@@ -114,7 +114,7 @@ body(.32,1.38,0,.32,.06,.36,rubber)
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
   body(.98,1.16,s*.44,.13,2.26,.12,steel)
-  box(forks,1.72,.15,s*.305,1.36,.08,.115,0x8294a0)
+  box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0)
   body(-1.21,.95,s*.43,.06,.14,.23,0xff3924)
   body(.65,1.87,s*.44,.12,.15,.18,0xffffdc)
   for(const x of [-.76,.66]) {
@@ -139,7 +139,7 @@ function reset() {
   x=-6
   z=0
   heading=Math.PI
-  target=velocity=omega=broken=delivered=wide=lift=0
+  liftSpeed=bend=target=velocity=omega=broken=delivered=wide=lift=0
   cargo=null
   for(const axis of axes) axis.q=axis.v=0
   keys.clear()
@@ -194,55 +194,112 @@ function replenish() {
     resting().some(p=>overlaps(area,footprint(p)))) return
   Object.assign(next,arrival,{active:true,a:0,moved:false})
 }
-function move(dx,dz,da,canPush=true) {
-  const t=rect(x+dx,z+dz,heading+da)
-  const parts=shapes(t)
-  if(parts.all.some(blocked)) return
+// SI units. The drive transmits only a fraction of the truck inertia through
+// the mast on impact. Tyre traction then competes with pallet floor friction.
+const gravity=9.81, truckMass=2800, friction=.48
+const clamp=THREE.MathUtils.clamp
+let liftSpeed, bend
+function approach(value,target,step) {
+  return value+clamp(target-value,-step,step)
+}
+function move(dx,dz,da,dt) {
   const others=resting()
+  let t=rect(x+dx,z+dz,heading+da)
+  let parts=shapes(t)
+  if(parts.all.some(blocked)) return false
   const contacts=others.filter(p=>hits(parts,footprint(p)))
   if(contacts.length) {
-    // High ground friction. A turning mast cannot sweep through a pallet.
-    if(da || contacts.some(p=>p.shipped)) return
-    if(canPush) return move(dx*.045,dz*.045,0,false)
+    if(contacts.some(p=>p.shipped)) return false
+    const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
+    const radius=da?Math.max(...contacts.map(p=>Math.hypot(p.x-x,p.z-z))):1
+    const speed=Math.abs(da?omega*radius:velocity)
+    const inertia=truckMass*(da?.085:.16)
+    const resistance=mass*gravity*friction
+    const creep=clamp((5900-resistance)/15000,.035,.23)
+    // Inelastic impact, then sustained low-speed pushing. A pallet already
+    // sliding with the truck does not receive another full impact each step.
+    const carried=contacts.reduce((sum,p)=>sum+p.mass*Math.max(0,
+      da?Math.sign(da)*((p.x-x)*p.vz-(p.z-z)*p.vx)/radius:
+      Math.sign(velocity)*(p.vx*t.c+p.vz*t.s)),0)
+    const shared=(inertia*speed+carried)/(inertia+mass)
+    const limited=Math.min(speed,Math.max(creep,shared-resistance*dt/(mass+inertia)))
+    const ratio=limited/(speed||1)
+    if(da) omega*=ratio
+    else velocity*=ratio
+    dx*=ratio
+    dz*=ratio
+    da*=ratio
+    t=rect(x+dx,z+dz,heading+da)
+    parts=shapes(t)
+    const pushed=[]
     for(const p of contacts) {
-      const b=rect(p.x+dx,p.z+dz,p.a,.7,.7)
-      if(blocked(b) || others.some(q=>!contacts.includes(q)&&overlaps(b,footprint(q)))) return
+      const px=p.x+dx+(Math.cos(da)-1)*(p.x-x)-Math.sin(da)*(p.z-z)
+      const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
+      const b=rect(px,pz,p.a+da,.7,.7)
+      if(blocked(b) || others.some(q=>!contacts.includes(q)&&overlaps(b,footprint(q)))) return false
+      pushed.push({p,px,pz})
     }
-    for(const p of contacts) {p.x+=dx; p.z+=dz}
+    for(const {p,px,pz} of pushed) {
+      Object.assign(p,{vx:(px-p.x)/dt,vz:(pz-p.z)/dt,x:px,z:pz,a:p.a+da,pushed:true})
+    }
   }
   x=t.x
   z=t.z
   heading=t.a
   if(cargo) Object.assign(cargo,{x:parts.load.x,z:parts.load.z,a:parts.load.a})
+  return true
+}
+function slide(dt) {
+  const others=resting()
+  const parts=shapes(rect(x,z,heading))
+  for(const p of others) {
+    if(p.pushed) {p.pushed=false;continue}
+    const speed=Math.hypot(p.vx,p.vz)
+    if(!speed) continue
+    const k=Math.max(0,1-friction*gravity*dt/speed)
+    p.vx*=k
+    p.vz*=k
+    const b=rect(p.x+p.vx*dt,p.z+p.vz*dt,p.a,.7,.7)
+    if(blocked(b)||hits(parts,b)||others.some(q=>q!==p&&overlaps(b,footprint(q)))) {
+      p.vx=p.vz=0
+    } else {
+      p.x=b.x
+      p.z=b.z
+    }
+  }
 }
 function drive(dt) {
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift')
-  if(turn) move(0,0,turn*(slow?.42:1.95)*dt)
-  if(speed) {
-    const distance=speed*(slow?.75:4)*dt
-    move(distance*Math.cos(heading),distance*Math.sin(heading),0)
-  }
+  const ratio=truckMass/(truckMass+loadMass())
+  const limit=slow?.75:3.35*ratio
+  const steering=slow?.42:1.75*ratio
+  omega=approach(omega,turn*steering,(turn?4.8:9)*dt)
+  velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*dt)
+  if(omega&&!move(0,0,omega*dt,dt)) omega=0
+  if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
+  slide(dt)
   replenish()
 }
-// The load and chassis each have two damped angular degrees of freedom.
 const axes=Array.from({length:4},()=>({q:0,v:0}))
 const [pitch,roll,nose,lean]=axes
-const clamp=THREE.MathUtils.clamp
-function spring(axis,goal,dt) {
-  axis.v+=((goal-axis.q)*66-9*axis.v)*dt
-  axis.q+=axis.v*dt
+function loadMass() {
+  return cargo?(cargo.lost?30:cargo.mass):0
 }
 for(const p of pallets) {
   p.mass=[740,940,650,850,1020,780][p.id-1]
+  // Local centre of mass in metres from the pallet base.
+  const [x,z,height]=[[0,0,.76],[.04,-.03,.86],[-.03,.02,.69],
+    [.02,.05,.79],[-.04,-.02,.92],[0,.03,.74]][p.id-1]
+  p.cg={x,z,height}
   p.box=p.model.userData.carton
   p.tag=document.createElement('div')
   p.tag.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none'
   document.querySelector('#view').append(p.tag)
 }
 function recycle(p) {
-  Object.assign(p,{active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  Object.assign(p,{vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
@@ -268,8 +325,8 @@ function support() {
     }
     if(!contacts.length) continue
     const sides=contacts.map(c=>c[1])
-    return {p,u,v,angle,front:Math.max(...contacts.map(c=>c[0])),
-      left:Math.min(...sides),right:Math.max(...sides)}
+    return {p,u,v,angle,back:Math.min(...contacts.map(c=>c[0])),front:Math.max(...contacts.map(c=>c[0])),
+      left:Math.min(...sides)-.0575,right:Math.max(...sides)+.0575}
   }
 }
 function handle() {
@@ -289,51 +346,92 @@ function lower() {
   }
   cargo=null
 }
-function balance(dt,accel,angularAccel) {
-  const p=cargo
-  const height=Math.max(0,lift-slack)
-  const weight=p&&!p.lost?p.mass/800:0
-  const fraction=Math.min(1,height/.32)
-  let forward=0,side=0
-  if(p && weight) {
-    // Effective centre of mass under braking, yaw acceleration and turning.
-    const arm=(.84+height*.24)/9.81
-    const fx=p.u+arm*(omega*omega*p.u-accel)
-    const fz=p.v-arm*(omega*velocity+angularAccel*p.u-omega*omega*p.v)
-    forward=(fx-clamp(fx,1.04,p.front))*1.65+.08*(fx-p.u)
-    side=(fz-clamp(fz,p.left,p.right))*1.55+.24*p.v
+// A flat pallet stays in hard contact while the resultant force intersects
+// the support interval. Outside it, integrate torque about the loaded edge.
+function tip(axis,center,height,low,high,inertia,mass,g,accel,limit,dt) {
+  const line=center+height*accel/g
+  const sign=Math.sign(axis.q)||Math.sign(line-clamp(line,low,high))
+  if(!sign) {axis.v=0;return}
+  const arm=center-(sign>0?high:low)
+  const c=Math.cos(axis.q),s=Math.sin(axis.q)
+  const torque=mass*(g*(arm*c+height*s)+accel*(height*c-arm*s))
+  const moment=inertia+mass*(arm*arm+height*height)
+  axis.v+=(torque/moment-3.8*axis.v)*dt
+  axis.q+=axis.v*dt
+  if(axis.q*sign<=0) axis.q=axis.v=0
+  if(Math.abs(axis.q)>limit) {
+    axis.q=sign*limit
+    axis.v=0
   }
-  const torque=weight*fraction
-  spring(pitch,clamp(forward*torque,-.48,.93),dt)
-  spring(roll,clamp(side*torque,-.88,.88),dt)
-  spring(nose,clamp(torque*((p?.u||0)*.021+forward*.12),-.09,.17),dt)
-  spring(lean,clamp(torque*(side*.27+(p?.v||0)*.14),-.26,.26),dt)
-  if(!p||p.lost) return
-  const tilt=Math.hypot(pitch.q+nose.q,roll.q+lean.q)*fraction
-  const stress=tilt>.29 ? (.125+tilt*.3)*weight : -.23
+}
+function balance(dt,accel,angularAccel,verticalAccel) {
+  const p=cargo
+  if(!p) {
+    for(const axis of axes) axis.q=axis.v=0
+    bend=0
+    return
+  }
+  const h=Math.max(0,lift-slack)
+  const contact=clamp(h/.065,0,1)
+  const mass=loadMass()
+  const g=gravity+verticalAccel
+  const weight=mass*g*contact
+  const cg=p.lost?{x:0,z:0,height:.15}:p.cg
+  const c=Math.cos(p.angle),s=Math.sin(p.angle)
+  const u=p.u+cg.x*c-cg.z*s,v=p.v+cg.z*c+cg.x*s
+  const ax=omega*omega*u+angularAccel*v-accel
+  const az=omega*omega*v-angularAccel*u-omega*velocity
+  const reach=clamp(u,p.back,p.front)-1.04
+  // Equivalent cantilever slope from deflection F L³ / (3 EI).
+  const stiffness=1.25e6*(p.right-p.left>.2?2:1)
+  bend=clamp(weight*reach*reach/(3*stiffness),0,.009)
+  const arm=h+cg.height
+  nose.q=clamp((weight*(u-.66)+mass*ax*arm*contact)/1.1e6,-.012,.03)
+  lean.q=clamp((weight*v+mass*az*arm*contact)/4e5,-.06,.06)
+  const inertia=mass*(1.4**2+1.36**2)/12
+  const height=cg.height-.24
+  // Floor and fork stops limit travel as the pallet first leaves the ground.
+  const frontDrop=.7+Math.abs(p.u-p.front)
+  const sideDrop=.7+Math.max(0,p.v-p.right,p.left-p.v)
+  tip(pitch,u,height,p.back,p.front,inertia,mass,g,ax+g*(nose.q+bend),
+    Math.min(.78,Math.asin(Math.min(1,h/frontDrop))),dt)
+  tip(roll,v,height,p.left,p.right,inertia,mass,g,az+g*lean.q,
+    Math.min(.74,Math.asin(Math.min(1,h/sideDrop))),dt)
+  if(p.lost) return
+  const tilt=Math.hypot(pitch.q+nose.q+bend,roll.q+lean.q)
+  const stress=tilt>.29 ? (.125+tilt*.3)*mass/800 : -.23
   p.damage=clamp(p.damage+stress*dt,0,1)
   if(p.damage>=1) rupture(p)
+}
+function alignForks() {
+  truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
+  truck.position.set(x,Math.abs(lean.q)*.57+Math.abs(nose.q)*.7,z)
+  forks.position.set(1.04,lift+.19,0)
+  forks.rotation.z=-bend
+  forks.updateWorldMatrix(true,false)
 }
 function pose(p) {
   if(p!==cargo) {
     p.model.position.set(p.x,ground,p.z)
-    p.model.rotation.set(0,-p.a,0,"YXZ")
+    p.model.rotation.set(0,-p.a,0,'YXZ')
     return
   }
-  const h=Math.max(0,lift-slack)
-  const f=Math.min(1,h/.32)
-  const a=f*(pitch.q+nose.q),b=f*(roll.q+lean.q)
-  p.model.rotation.set(b,-heading,-a,'YXZ')
-  p.model.rotateY(heading-p.a)
-  // Pivot around the supported edge instead of rotating through the floor.
-  const shift=Math.max(0,p.u-p.front)*Math.sin(a)
-    +(p.v-clamp(p.v,p.left,p.right))*Math.sin(b)
+  // Match a point on the underside of the deck to the same point on the
+  // forks. Even when tipping, the pallet pivots about this contact.
+  const u=pitch.q>0?p.front:pitch.q<0?p.back:p.u
+  const v=roll.q>0?p.right:roll.q<0?p.left:p.v
+  const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(roll.q,0,-pitch.q,'YXZ'))
+  const anchor=new THREE.Vector3(u-1.04,0,v).applyMatrix4(forks.matrixWorld)
+  forks.getWorldQuaternion(p.model.quaternion)
+  p.model.quaternion.multiply(tilt)
+  const delta=new THREE.Vector3(p.u-u,-.24,p.v-v).applyQuaternion(p.model.quaternion)
+  p.model.position.copy(anchor).add(delta)
+  p.model.rotateY(-p.angle)
   const m=new THREE.Matrix4().makeRotationFromQuaternion(p.model.quaternion).elements
-  const minHeight=.7*(Math.abs(m[1])+Math.abs(m[9]))
-  const forkDrop=Math.min(p.u,p.front)*Math.sin(nose.q)-truck.position.y
-  p.model.position.set(p.x,ground+Math.max(minHeight,h-shift-forkDrop*f),p.z)
+  p.model.position.y=Math.max(p.model.position.y,ground+.7*(Math.abs(m[1])+Math.abs(m[9])))
 }
 function rupture(p) {
+  alignForks()
   pose(p)
   scene.attach(p.box)
   p.lost=true
@@ -350,7 +448,7 @@ function fall(p,dt) {
     if(blocked(rect(next.x,next.z,0,.8,.8))) f.speed=0
     else box.position.copy(next)
     box.rotateOnWorldAxis(f.axis,2.4*dt)
-    f.vy-=9.81*dt
+    f.vy-=gravity*dt
     box.position.y+=f.vy*dt
     const m=new THREE.Matrix4().makeRotationFromQuaternion(box.quaternion).elements
     const bottom=.045+.635*(Math.abs(m[1])+Math.abs(m[9]))+.52*Math.abs(m[5])
@@ -373,24 +471,30 @@ function fall(p,dt) {
 }
 function simulate(dt) {
   const old=lift
-  lift+=clamp(target-lift,-dt,dt)
+  const previous=liftSpeed
+  const gap=target-lift
+  // Hydraulic force reserve and pump flow limit the loaded ascent.
+  const mass=loadMass()
+  const capacity=14500
+  const speed=gap>0 ? .98*(1-mass*gravity/(2*capacity)) : .84
+  const acceleration=gap>0 ? Math.min(3.2,capacity/(mass+100)-gravity) : 3.2
+  const desired=Math.sign(gap)*Math.min(speed,Math.sqrt(2*3.2*Math.abs(gap)))
+  liftSpeed=approach(liftSpeed,desired,acceleration*dt)
+  lift=clamp(lift+liftSpeed*dt,0,raised)
+  if(lift===target) liftSpeed=0
   if(old<=slack && lift>slack && !cargo) {
     const g=support()
     if(g) {
       const {p,...contact}=g
       cargo=p
-      Object.assign(cargo,{...contact,moved:true})
+      Object.assign(cargo,{...contact,moved:true,vx:0,vz:0,pushed:false})
     }
   }
   if(cargo && lift<=slack) lower()
-  const px=x,pz=z,pa=heading
+  const before=velocity,yaw=omega
   drive(dt)
-  const speed=((x-px)*Math.cos(heading)+(z-pz)*Math.sin(heading))/dt
-  const accel=(speed-velocity)*6
-  const angularAccel=((heading-pa)/dt-omega)*6
-  velocity+=accel*dt
-  omega+=angularAccel*dt
-  balance(dt,accel,angularAccel)
+  balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
+    clamp((liftSpeed-previous)/dt,-3.2,3.2))
   for(const p of pallets) if(p.fall) fall(p,dt)
 }
 function indicators() {
@@ -413,9 +517,7 @@ function indicators() {
 }
 function update() {
   dirty=true
-  truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
-  truck.position.y=Math.abs(lean.q)*.57+Math.abs(nose.q)*.7
-  forks.position.y=lift
+  alignForks()
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
     if(p.active && p.shipped && !parts.all.some(b=>overlaps(b,footprint(p)))) p.active=false
@@ -435,8 +537,6 @@ function update() {
   if(message.textContent!==hint) message.textContent=hint
 }
 function draw() {
-  truck.position.set(x,truck.position.y,z)
-  truck.rotation.y=-heading
   const cx=wide?0:x, cz=wide?0:z
   camera.zoom=wide===1?.56:wide===2?2.08:1.26
   camera.updateProjectionMatrix()
@@ -470,7 +570,7 @@ let last=performance.now()
 function frame(now) {
   let dt=Math.min(.1,(now-last)/1000)
   last=now
-  if(keys.size || lift!==target || cargo || pallets.some(p=>p.fall) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001) {
+  if(keys.size || lift!==target || cargo || pallets.some(p=>p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001) {
     while(dt>0) {
       const step=Math.min(dt,1/120)
       simulate(step)

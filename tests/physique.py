@@ -1,0 +1,127 @@
+"""Run from the checkout with Python, Playwright and Chromium."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'public'
+html = (root / 'index.html').read_text()
+for script in ('three.min.js', 'jeu.js'):
+    html = html.replace(f'<script src="{script}"></script>',
+                        f'<script>{(root / script).read_text()}</script>')
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=which('chromium'))
+    page = browser.new_page(viewport={'width': 1150, 'height': 810})
+    page.on('console', lambda msg: print(msg.text) if msg.type == 'log' else None)
+    page.evaluate('window.requestAnimationFrame = () => 0')
+    page.set_content(html)
+    page.evaluate("""() => {
+      const check=(ok,name)=>{if(!ok) throw Error(name)}
+      function run(n,k='') {
+        keys.clear()
+        if(k) keys.add(k)
+        for(let i=0;i<n;i++) simulate(1/120)
+        keys.clear()
+        update()
+      }
+      function impact(mass,speed) {
+        reset()
+        const p=pallets[0]
+        p.mass=mass
+        z=.305
+        x=-6.909
+        velocity=speed
+        run(1,'z')
+        const post=velocity
+        check(post>0 && post<speed,'impact')
+        run(60)
+        const travel=-10-p.x
+        console.log('impact',mass,speed,post,travel)
+        check(travel>0 && travel<.6 && !p.vx && !p.vz,'friction')
+        return travel
+      }
+      const light=impact(650,3)
+      check(light>impact(1020,3) && light>impact(650,1),'momentum')
+      reset()
+      z=.305
+      run(160,'z')
+      const start=pallets[0].x
+      run(120,'z')
+      const creep=start-pallets[0].x
+      check(creep>0 && creep<.3,'slow push')
+      console.log('sustained push, m/s',creep)
+      run(600,'z')
+      check(pallets[0].x>=-11.1 && velocity===0,'wall')
+      function raise(mass) {
+        reset()
+        x=-8
+        const p=pallets[0]
+        p.mass=mass
+        handle()
+        let frames=0
+        while(lift<raised && frames<400) {
+          run(1)
+          check(!pitch.q&&!roll.q,'flat contact')
+          frames++
+        }
+        check(cargo===p && lift===raised,'lift')
+        run(1)
+        const angle=bend
+        run(200)
+        console.log('raise',mass,frames/120,angle, nose.q)
+        check(bend===angle && bend<.01 && !p.damage,'stable')
+        const onFork=new THREE.Vector3(p.u-1.04,0,p.v).applyMatrix4(forks.matrixWorld)
+        p.model.updateMatrixWorld()
+        const under=new THREE.Vector3(0,.24,0).applyMatrix4(p.model.matrixWorld)
+        check(under.distanceTo(onFork)<.00001,'contact gap')
+        return {angle,frames}
+      }
+      const a=raise(650), b=raise(1020)
+      check(b.angle>a.angle && b.frames>a.frames,'load resistance')
+      run(60,'s')
+      run(100)
+      run(20,'q')
+      check(Math.abs(lean.q)>.005 && !cargo.lost,'turn')
+      run(40,'q')
+      run(200)
+      check(!roll.q&&!pitch.q,'settled')
+      handle()
+      run(250)
+      check(!cargo,'set down')
+      pallets[0].mass=740
+      const q=pallets[0].model.quaternion.clone()
+      run(80,'s')
+      run(90,'d')
+      check(q.angleTo(pallets[0].model.quaternion)<1e-6,'ground rotation')
+      reset()
+      x=-7.2
+      handle()
+      run(185)
+      check(pitch.q>.3 && cargo.damage>0,'overhang')
+      handle()
+      run(200)
+      check(!cargo&&!broken,'recovery')
+      reset()
+      x=-7.2
+      handle()
+      run(600)
+      check(broken===1 && cargo.fall.landed,'rupture')
+      reset()
+      for(let i=1;i<=6;i++){
+        x=-8;z=0;heading=Math.PI
+        handle();run(250)
+        check(cargo,'pickup')
+        function place(px,pz){
+          heading=0;x=px-cargo.u;z=pz-cargo.v
+          move(0,0,0,1/120)
+          handle();run(250)
+        }
+        place(0,3.25)
+        handle();run(250)
+        place(10,0)
+        check(delivered===i,'delivery')
+        x=5;update();replenish()
+      }
+      console.log('OK')
+    }""")
+    browser.close()
