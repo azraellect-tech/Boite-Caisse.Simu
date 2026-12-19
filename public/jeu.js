@@ -273,7 +273,7 @@ function drive(dt) {
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift')
   const ratio=truckMass/(truckMass+loadMass())
-  const limit=slow?.75:3.35*ratio
+  const limit=slow ? .75 : 5.025*ratio
   const steering=slow?.42:1.75*ratio
   omega=approach(omega,turn*steering,(turn?4.8:9)*dt)
   velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*dt)
@@ -469,9 +469,8 @@ function fall(p,dt) {
     if(!p.active) recycle(p)
   }
 }
-function simulate(dt) {
+function advanceLift(dt) {
   const old=lift
-  const previous=liftSpeed
   const gap=target-lift
   // Hydraulic force reserve and pump flow limit the loaded ascent.
   const mass=loadMass()
@@ -491,6 +490,13 @@ function simulate(dt) {
     }
   }
   if(cargo && lift<=slack) lower()
+}
+function simulate(dt) {
+  // Run the full hydraulic profile twice as fast, including both ramps.
+  // Keep the contact checks at their original resolution.
+  const previous=liftSpeed
+  advanceLift(dt)
+  advanceLift(dt)
   const before=velocity,yaw=omega
   drive(dt)
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
@@ -525,7 +531,8 @@ function update() {
     if(p.active) pose(p)
   }
   const count=resting().filter(p=>slots.some(b=>near(p,b))).length
-  const status='Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
+  const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
+  const status=kmh+' km/h    ·    Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
   const hint=delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Abaissez les fourches pour libérer la palette.':

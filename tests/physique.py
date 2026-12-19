@@ -53,6 +53,41 @@ with sync_playwright() as playwright:
         check(guide.hidden && cargo===p,'guide after pickup')
         reset()
       }
+      // Baseline at 120 Hz was 168 steps up empty and 186 down.
+      handle()
+      run(83)
+      check(lift<raised,'empty lift ramp')
+      run(1)
+      check(lift===raised,'empty ascent')
+      handle()
+      run(92)
+      check(lift>0,'descent ramp')
+      run(1)
+      check(lift===0,'descent')
+      heading=0
+      run(180,'z')
+      check(Math.abs(velocity-5.025)<1e-6,'top speed')
+      const brakeStart=x
+      run(150)
+      check(velocity===0 && x-brakeStart>2 && x-brakeStart<2.2,'braking distance')
+      function corner(slow) {
+        reset()
+        x=-8
+        handle()
+        run(103)
+        check(cargo && lift===raised,'loaded ascent')
+        heading=0
+        x=-5
+        move(0,0,0,1/120)
+        keys.add('z')
+        if(slow) keys.add('shift')
+        for(let i=0;i<180;i++) simulate(1/120)
+        check(slow ? velocity===.75 : velocity>3.9,'loaded speed')
+        keys.add('d')
+        for(let i=0;i<100;i++) simulate(1/120)
+        return cargo.damage
+      }
+      check(corner(true)===0 && corner(false)>0,'cornering load')
       function impact(mass,speed) {
         reset()
         const p=pallets[0]
