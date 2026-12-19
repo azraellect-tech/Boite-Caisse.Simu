@@ -5,7 +5,7 @@
 <title>Quai 07 · Gestion d’entrepôt</title>
 <style>
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
-main{width:min(94%,1000px);margin:3vh auto}
+main{width:min(94%,1200px);margin:3vh auto}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-size:26px;letter-spacing:2px} b{color:#ffbd46}
 canvas{display:block;width:100%;border-radius:10px;background:#283840}
@@ -13,10 +13,11 @@ p{color:#a7e6d5}footer{color:#bfccd0;font-size:14px}
 button{color:white;background:#27373e;border:1px solid #53646b;border-radius:6px;padding:8px;cursor:pointer}
 </style>
 <main>
-<header><h1>QUAI <b>07</b></h1><output></output></header>
-<canvas width="1000" height="560" aria-label="Entrepôt vu de dessus"></canvas>
+<header><h1>QUAI <b>07</b></h1><output style="white-space:pre"></output></header>
+<canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
 <p role="status"></p>
-<footer><span>Flèches ou ZQSD · Conduire</span><span>Espace · Prendre / déposer sur la case du chariot</span><button>Recommencer</button></footer>
+<footer><span>Z et S · Avancer et reculer　 Q et D · Tourner</span><span>Espace · Prendre / déposer　 V · Zoom</span><button>Recommencer</button></footer>
 </main>
+<script src="three.min.js"></script>
 <script src="jeu.js"></script>
 </html>

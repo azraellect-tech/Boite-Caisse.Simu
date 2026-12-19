@@ -1,114 +1,241 @@
-const ctx = document.querySelector('canvas').getContext('2d')
-const message = document.querySelector('p')
-const output = document.querySelector('output')
-const racks = new Set([23,24,25,26,63,64,65,66])
-const slots = [32,34,36,52,54,56]
-const arrival = 41, dock = 48
-let pos, angle, cargo, stock, waiting, delivered
+const canvas = document.querySelector('canvas')
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
+renderer.setSize(1600,896,false)
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x15252e)
+const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
+scene.add(new THREE.HemisphereLight(0xfffaff,0xb7cfe8,1.9))
+const sun = new THREE.DirectionalLight(0xffedd6,2.1)
+sun.position.set(-6,10,4)
+scene.add(sun)
 
-function reset() {
-  pos = 42
-  angle = Math.PI
-  cargo = null
-  stock = new Map()
-  waiting = 1
-  delivered = 0
-  draw()
+const cube = new THREE.BoxGeometry()
+const materials = new Map()
+const steel=0x304052, rubber=0x18202b, yellow=0xffaa09, orange=0xf86c23
+function part(parent,x,y,z,color,geometry=cube) {
+  if(!materials.has(color)) materials.set(color,new THREE.MeshLambertMaterial({color}))
+  const mesh = new THREE.Mesh(geometry,materials.get(color))
+  mesh.position.set(x,y,z)
+  parent.add(mesh)
+  return mesh
 }
-
-function handle() {
-  if (!cargo) {
-    if (pos === arrival && waiting <= 6) cargo = {id:waiting++, stored:false}
-    else if (stock.has(pos)) {
-      cargo = stock.get(pos)
-      stock.delete(pos)
-    } else return 'Placez le chariot sur un colis pour le prendre.'
-  } else if (slots.includes(pos) && !stock.has(pos)) {
-    cargo.stored = true
-    stock.set(pos,cargo)
-    cargo = null
-  } else if (pos === dock && cargo.stored) {
-    delivered++
-    cargo = null
-  } else return 'Déposez le colis sur une case bleue libre avant de le livrer au quai vert.'
+function box(parent,x,y,z,w,h,d,color) {
+  const mesh=part(parent,x,y,z,color)
+  mesh.scale.set(w,h,d)
+  return mesh
 }
-
-const moves = {arrowleft:-1,q:-1,a:-1,arrowright:1,d:1,arrowup:-10,z:-10,w:-10,arrowdown:10,s:10}
-document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return
-  const step = moves[e.key.toLowerCase()]
-  if (!step && e.key !== ' ') return
-  e.preventDefault()
-  if (!step) {
-    if (!e.repeat) draw(handle())
-    return
-  }
-  angle = Math.atan2(Math.trunc(step/10),step%10)
-  const next = pos + step
-  if (next >= 10 && next < 80 && Math.abs(next%10-pos%10)<=1 && !racks.has(next)) pos = next
-  draw()
-})
-document.querySelector('button').onclick = reset
-
-function box(x,y,w,h,color) {
-  ctx.fillStyle = color
-  ctx.fillRect(x,y,w,h)
+function floor(x,z,w,d,color,height=.012) {
+  return box(scene,x,height,z,w,.008,d,color)
 }
-function label(text,x,y,color='#ecf4ef',size=14) {
-  ctx.fillStyle=color
-  ctx.font='bold '+size+'px system-ui'
+function sign(text,x,y,z,width,color,flat=false) {
+  const c=document.createElement('canvas')
+  c.width=512
+  c.height=96
+  const ctx=c.getContext('2d')
+  ctx.font='900 72px sans-serif'
   ctx.textAlign='center'
-  ctx.fillText(text,x,y)
+  ctx.fillStyle=color
+  ctx.fillText(text,256,75)
+  const map=new THREE.CanvasTexture(c)
+  map.colorSpace=THREE.SRGBColorSpace
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(width,width*96/512),new THREE.MeshBasicMaterial({map,transparent:true}))
+  label.position.set(x,y,z)
+  if(flat) label.rotation.x=-Math.PI/2
+  scene.add(label)
 }
-function parcel(x,y,id) {
-  box(x-21,y-18,42,38,'#804e2b')
-  box(x-19,y-16,38,32,'#e6a862')
-  box(x-4,y-16,8,32,'#ffda98')
-  label(id,x,y+5,'#432a18')
-}
-function draw(note) {
-  box(0,0,1000,560,'#1c292f')
-  label('RÉCEPTION',150,42,'#ffbe53')
-  label('STOCKAGE   /   '+stock.size+' SUR 6',500,42,'#91ceff')
-  label('EXPÉDITION',850,42,'#70e1b4')
-  for(let i=10;i<80;i++) {
-    const x=i%10*100+50,y=Math.floor(i/10)*70+35
-    const color=i===arrival?'#ffbe53':i===dock?'#70e1b4':slots.includes(i)?'#91ceff':null
-    box(x-49,y-34,98,68,'#34454c')
-    if(color) {
-      box(x-46,y-31,92,62,color)
-      box(x-43,y-28,86,56,'#24343d')
-      label(i===dock?'QUAI':i===arrival?'ENTRÉE':'S'+(slots.indexOf(i)+1),x,y+5,color)
-    }
-    if(racks.has(i)) {
-      box(x-49,y-31,98,62,'#142128')
-      for(const dy of [-28,24]) box(x-48,y+dy,96,4,'#ce703d')
-      for(const dx of [-43,-13,17]) {
-        box(x+dx,y-19,26,38,'#796452')
-        box(x+dx+10,y-19,6,38,'#aa8d69')
+
+// Warehouse dimensions in metres. X and Z span the floor.
+box(scene,0,-.22,0,24,.44,16,steel)
+floor(0,0,24,16,0x84959e,0)
+for(let i=-10;i<=10;i+=4) floor(i,0,.022,16,0x71838e)
+for(let i=-6;i<=6;i+=4) floor(0,i,24,.022,0x71838e)
+box(scene,0,1.5,-8,24,3,.18,steel)
+sign('QUAI  07',0,2.3,-7.88,5,'white')
+for(const s of [-1,1]) {
+  floor(0,s*7.7,23.5,.1,yellow)
+  floor(s*11.7,0,.1,15.4,yellow)
+  for(let i=-8;i<=8;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
+  for(const x of [-10,10]) box(scene,x,1.25,-7.88,3.3,2.5,.13,0x718494)
+  for(let x=-7;x<=7;x+=3.5) {
+    const z=s*6.35
+    floor(x+.2,z-.15,3.55,2,0x586976)
+    const levels=s<0?2:1
+    for(const a of [-1,1]) for(const b of [-1,1])
+      box(scene,x+a*1.67,levels*.65,z+b*.76,.11,levels*1.3,.11,steel)
+    for(let j=0;j<levels;j++) {
+      box(scene,x,j*1.3+.16,z,3.4,.15,1.55,orange)
+      for(const a of [-1,0,1]) {
+        const h=.68+.12*((x+7+3*a+9)%3)
+        box(scene,x+a*1.04,.24+j*1.3+h/2,z,.94,h,1.24,a?0xbc8050:0xe9ae70)
+        box(scene,x+a*1.04,.25+j*1.3+h/2,z,.14,h,1.25,0xf3ce95)
       }
     }
-    if(i===arrival && waiting<=6) parcel(x,y,waiting)
-    if(stock.has(i)) parcel(x,y,stock.get(i).id)
-    if(i===pos) {
-      ctx.save()
-      ctx.translate(x,y)
-      ctx.rotate(angle)
-      for(const dy of [-13,9]) box(10,dy,23,4,'#e5edef')
-      for(const dy of [-21,13]) box(-24,dy,37,8,'#10191e')
-      box(-27,-16,41,32,'#ffb52e')
-      box(-16,-13,23,26,'#172831')
-      box(-12,-9,14,18,'#7295a2')
-      box(10,-20,5,40,'#10191e')
-      ctx.restore()
-      if(cargo) parcel(x,y,cargo.id)
+  }
+}
+
+function bay(x,z,color,name) {
+  floor(x,z,2.6,2.2,color,.022)
+  floor(x,z,2.43,2.03,0x394e5a,.032)
+  sign(name,x,.05,z+.62,2.5,'white',true)
+  return {x,z}
+}
+const arrival=bay(-10,0,yellow,'ENTRÉE')
+const dock=bay(10,0,0x39ffac,'DÉPART')
+const slots=[-3.25,3.25].flatMap((z,i)=>[-5,0,5].map((x,j)=>bay(x,z,0x45caff,'S 0'+(i*3+j+1))))
+function parcel() {
+  const p=new THREE.Group()
+  box(p,0,.09,0,1.24,.15,1.1,0xb98353)
+  box(p,0,.61,0,1.12,.9,1,0xe68c38)
+  for(const s of [-1,1]) box(p,s*.32,.62,0,.08,.91,1.01,0xffe6a1)
+  box(p,0,1.08,0,.42,.02,.32,0xffffef)
+  scene.add(p)
+  return p
+}
+for(const place of [arrival,...slots]) place.model=parcel()
+
+const truck=new THREE.Group()
+scene.add(truck)
+const body=(...args)=>box(truck,...args)
+body(0,.045,0,2.22,.012,1.28,0x45535e)
+body(-.12,.45,0,2.12,.46,1.14,yellow)
+body(-.86,.81,0,.67,.67,1.22,yellow)
+body(-1.2,.69,0,.08,.32,1.13,steel)
+body(-.36,.8,0,.54,.24,.68,rubber)
+body(-.58,1.12,0,.15,.65,.66,rubber)
+body(.42,1.03,0,.12,.72,.12,steel).rotation.z=-.23
+body(.32,1.38,0,.32,.06,.36,rubber)
+for(const s of [-1,1]) {
+  for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
+  body(.98,1.16,s*.44,.13,2.26,.12,steel)
+  body(1.63,.19,s*.36,1.3,.075,.12,steel)
+  body(-1.21,.95,s*.43,.06,.14,.23,0xff3924)
+  body(.65,1.87,s*.44,.12,.15,.18,0xffffdc)
+  for(const x of [-.76,.66]) {
+    for(const [r,w,color] of [[.33,.25,rubber],[.19,.265,0x94a2a9],[.094,.28,steel]]) {
+      const wheel=part(truck,x,.345,s*.57,color,new THREE.CylinderGeometry(r,r,w,24))
+      wheel.rotation.x=Math.PI/2
     }
   }
-  output.textContent = 'Livrés '+delivered+'/6   ·   En stock '+stock.size+'   ·   Chariot '+(cargo?'n° '+cargo.id:'vide')
-  message.textContent = note || (delivered===6?'Service terminé ! Les six colis sont livrés.':
-    cargo ? cargo.stored?'Livrez le colis au quai vert avec Espace.':'Déposez le colis sur une case bleue avec Espace.':
-    stock.has(pos)?'Colis en stock. Appuyez sur Espace pour le reprendre.':
-    pos===arrival && waiting<=6?'Appuyez sur Espace pour prendre le colis.':
-    waiting<=6?'Rejoignez la réception orange ou reprenez un colis en stock.':'Reprenez un colis en stock pour le livrer.')
+}
+body(0,2,0,1.54,.14,1.24,yellow)
+for(let i=-2;i<=2;i++) body(0,2.075,i*.19,.98,.02,.09,steel)
+body(-.59,2.18,.44,.17,.22,.17,orange)
+for(const h of [.4,1.15,2.2]) body(.99,h,0,.14,.12,1.02,steel)
+const load=parcel()
+truck.add(load)
+load.position.set(1.65,.24,0)
+
+const keys=new Set()
+const stock=new Map()
+let x,z,heading,cargo,waiting,delivered,wide,dirty
+const message=document.querySelector('p')
+function reset() {
+  x=-6
+  z=0
+  heading=Math.PI
+  waiting=1
+  delivered=0
+  cargo=null
+  wide=false
+  keys.clear()
+  stock.clear()
+  update()
+}
+function tip() {
+  return {x:x+1.65*Math.cos(heading),z:z+1.65*Math.sin(heading)}
+}
+function nearby() {
+  const t=tip()
+  return [arrival,dock,...slots].find(p=>Math.hypot(t.x-p.x,t.z-p.z)<1.25)
+}
+function handle() {
+  const p=nearby()
+  if(!cargo && p===arrival && waiting<=6) cargo={id:waiting++,stored:false}
+  else if(!cargo && stock.has(p)) {
+    cargo=stock.get(p)
+    stock.delete(p)
+  } else if(cargo && slots.includes(p) && !stock.has(p)) {
+    cargo.stored=true
+    stock.set(p,cargo)
+    cargo=null
+  } else if(cargo?.stored && p===dock) {
+    delivered++
+    cargo=null
+  } else return update('Visez le centre de la zone avec les fourches. Chaque colis doit passer en stock avant la livraison.')
+  update()
+}
+function update(note) {
+  dirty=true
+  load.visible=!!cargo
+  for(const p of [arrival,...slots]) {
+    p.model.visible=p===arrival?waiting<=6:stock.has(p)
+    p.model.position.set(p.x,.06,p.z)
+  }
+  document.querySelector('output').textContent='Livrés '+delivered+'/6    ·    En stock '+stock.size+'    ·    Chariot '+(cargo?'n° '+cargo.id:'vide')
+  message.textContent=note || (delivered===6?'Service terminé ! Les six colis sont livrés.':
+    cargo ? cargo.stored?'Livrez au quai vert à droite.':'Posez le colis sur un emplacement bleu avec Espace.':
+    stock.size?'Reprenez un colis en stock avec Espace pour le livrer.':'Avancez vers l’entrée jaune à gauche et appuyez sur Espace pour charger.')
+}
+
+// Three overlapping discs cover the counterweight, chassis and forks.
+function clearAt(px,pz,a) {
+  for(const [offset,r] of [[-.6,.72],[.48,.76],[1.68,.7]]) {
+    const u=Math.abs(px+offset*Math.cos(a)), v=Math.abs(pz+offset*Math.sin(a))
+    if(u+r>11.8 || v+r>7.8 || Math.hypot(Math.max(0,u-8.75),Math.max(0,Math.abs(v-6.35)-.85))<r) return false
+  }
+  return true
+}
+function drive(dt) {
+  const turn=Number(keys.has('d'))-Number(keys.has('q'))
+  const speed=4*(Number(keys.has('z'))-Number(keys.has('s')))
+  const next=heading+turn*1.95*dt
+  if(clearAt(x,z,next)) heading=next
+  const dx=speed*dt*Math.cos(heading), dz=speed*dt*Math.sin(heading)
+  if(clearAt(x+dx,z+dz,heading)) {
+    x+=dx
+    z+=dz
+  }
+}
+function draw() {
+  truck.position.set(x,0,z)
+  truck.rotation.y=-heading
+  const cx=wide?0:x, cz=wide?0:z
+  camera.zoom=wide?.56:1.26
+  camera.updateProjectionMatrix()
+  camera.position.set(cx+8,17,cz+16)
+  camera.lookAt(cx,.65,cz)
+  renderer.render(scene,camera)
+  dirty=false
+}
+const controls={arrowleft:'q',arrowright:'d',arrowup:'z',arrowdown:'s',a:'q',w:'z'}
+const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey) return
+  const k=key(e)
+  if(!['z','q','s','d',' ','v'].includes(k)) return
+  e.preventDefault()
+  if(e.repeat) return
+  if(k===' ') handle()
+  else if(k==='v') {wide=!wide;dirty=true}
+  else keys.add(k)
+})
+window.addEventListener('keyup',e=>keys.delete(key(e)))
+window.addEventListener('blur',()=>keys.clear())
+document.querySelector('button').onclick=reset
+let last=performance.now()
+function frame(now) {
+  let dt=Math.min(.1,(now-last)/1000)
+  last=now
+  if(keys.size) {
+    while(dt>0) {
+      const step=Math.min(dt,1/120)
+      drive(step)
+      dt-=step
+    }
+    dirty=true
+  }
+  if(dirty) draw()
+  requestAnimationFrame(frame)
 }
 reset()
+requestAnimationFrame(frame)
