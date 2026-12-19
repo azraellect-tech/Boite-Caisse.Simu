@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / 'public'
 html = (root / 'index.html').read_text()
-for script in ('three.min.js', 'jeu.js'):
+for script in ('three.min.js', 'cannon.min.js', 'jeu.js'):
     html = html.replace(f'<script src="{script}"></script>',
                         f'<script>{(root / script).read_text()}</script>')
 

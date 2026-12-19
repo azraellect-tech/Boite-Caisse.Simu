@@ -62,7 +62,7 @@ for(const s of [-1,1]) {
   box(scene,11*s,1.25,north+.12,3.3,2.5,.13,0x718494)
 }
 
-const ground=.045, pitchHeight=1.90, deck=.14
+const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
 const tiers=[0,pitchHeight,2*pitchHeight]
 const halfDepth=1.05, spacing=2.8
 const bays=[], posts=[]
@@ -211,9 +211,10 @@ const tierFor=h=>clamp(Math.round(h/pitchHeight),0,2)
 const tierName=['Sol','1er étage','2e étage']
 let instruction=''
 const heightLabel=document.querySelector('#height')
-const resting=()=>pallets.filter(p=>p.active && p!==cargo)
+const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
 function reset() {
+  remainder=0
   x=-6
   z=0
   heading=Math.PI
@@ -266,11 +267,20 @@ function bayFor(b) {
 function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
 }
+// Block solid intersections rather than requiring exact lift presets.
+function intersectsDeck(parts,h) {
+  const under=h+.11, top=h+.19
+  return tiers.slice(1).some(y=>{
+    const surface=ground+y
+    return (under<surface && top>surface-deck && parts.blades.some(inRack)) ||
+      (parts.load && inRack(parts.load) && h<y+slack-.001 && h-slack+palletHeight>y-deck)
+  })
+}
 function rackBlocks(parts) {
   if(blocked(parts.chassis) || parts.all.some(outside)) return true
   if(!inserted(parts)) return false
-  if(lift!==target || parts.all.some(b=>posts.some(post=>overlaps(b,post)))) return true
-  if(parts.load && Math.abs(roll.q)+Math.abs(pitch.q)>.15) return true
+  if(parts.all.some(b=>posts.some(post=>overlaps(b,post)))) return true
+  if(intersectsDeck(parts,lift)) return true
   return parts.all.some(b=>rows.some(row=>overlaps(row.bounds,b) &&
     (b.z-Math.abs(b.s)*b.w-Math.abs(b.c)*b.d < row.z-halfDepth+.08 ||
      Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d > spacing*3-.075)))
@@ -284,7 +294,7 @@ function shapes(t) {
 function hits(parts,b,tier=0) {
   if(overlaps(parts.chassis,b)) return true
   const difference=lift-tiers[tier]
-  if(parts.load && difference>slack-1.38 && difference<slack+1.38 && overlaps(parts.load,b)) return true
+  if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && overlaps(parts.load,b)) return true
   if(difference>1.32 || difference<-.14) return false
   if(!parts.blades.some(f=>overlaps(f,b))) return false
   if(difference>slack+.0001) return true
@@ -361,10 +371,7 @@ function move(dx,dz,da,dt) {
   if(rackBlocks(parts)) return false
   const contacts=others.filter(p=>hits(parts,footprint(p),p.tier))
   if(contacts.length) {
-    if(contacts.some(p=>p.shipped||p.bay)) {
-      if(parts.load && contacts.some(p=>p.bay)) instruction='Case occupée. Reculez et choisissez une autre place.'
-      return false
-    }
+    if(contacts.some(p=>p.shipped)) return false
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
     const radius=da?Math.max(...contacts.map(p=>Math.hypot(p.x-x,p.z-z))):1
     const speed=Math.abs(da?omega*radius:velocity)
@@ -391,7 +398,7 @@ function move(dx,dz,da,dt) {
       const px=p.x+dx+(Math.cos(da)-1)*(p.x-x)-Math.sin(da)*(p.z-z)
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
       const b=rect(px,pz,p.a+da,.7,.7)
-      if(blocked(b) || others.some(q=>!contacts.includes(q)&&overlaps(b,footprint(q)))) return false
+      if(palletBlocked(b) || others.some(q=>q.tier===p.tier && !contacts.includes(q)&&overlaps(b,footprint(q)))) return false
       pushed.push({p,px,pz})
     }
     for(const {p,px,pz} of pushed) {
@@ -404,22 +411,34 @@ function move(dx,dz,da,dt) {
   if(cargo) Object.assign(cargo,{x:parts.load.x,z:parts.load.z,a:parts.load.a})
   return true
 }
+function palletBlocked(b) {
+  if(outside(b) || posts.some(post=>overlaps(b,post))) return true
+  const back=b.z-.7*(Math.abs(b.s)+Math.abs(b.c))
+  return rows.some(row=>overlaps(row.bounds,b) && back<row.z-halfDepth+.08)
+}
+function reassessSupport(p) {
+  const b=footprint(p)
+  p.bay=bayFor(b)
+  if(p.bay) p.stored=true
+  else if(p.tier>0) freePallet(p,tiers[p.tier])
+}
 function slide(dt) {
   const others=resting()
   const parts=shapes(rect(x,z,heading))
   for(const p of others) {
-    if(p.pushed) {p.pushed=false;continue}
+    if(p.pushed) {p.pushed=false;reassessSupport(p);continue}
     const speed=Math.hypot(p.vx,p.vz)
     if(!speed) continue
     const k=Math.max(0,1-friction*gravity*dt/speed)
     p.vx*=k
     p.vz*=k
     const b=rect(p.x+p.vx*dt,p.z+p.vz*dt,p.a,.7,.7)
-    if(blocked(b)||hits(parts,b)||others.some(q=>q!==p&&overlaps(b,footprint(q)))) {
+    if(palletBlocked(b)||hits(parts,b,p.tier)||others.some(q=>q!==p&&q.tier===p.tier&&overlaps(b,footprint(q)))) {
       p.vx=p.vz=0
     } else {
       p.x=b.x
       p.z=b.z
+      reassessSupport(p)
     }
   }
 }
@@ -453,7 +472,163 @@ for(const p of pallets) {
   p.tag.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none'
   document.querySelector('#view').append(p.tag)
 }
+// Local bundle of cannon-es 0.20.0 (MIT), exporting World, Body, Box and Vec3.
+// Unsecured pallets use rigid bodies. The same nine feet, deck and carton
+// used for rendering bear on the rails, forks and nearby loads. Positions
+// of dynamic bodies are relative to the measured centre of mass.
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-gravity,0)})
+world.solver.iterations=18
+world.defaultContactMaterial.friction=.46
+world.defaultContactMaterial.restitution=.025
+world.defaultContactMaterial.contactEquationStiffness=1e9
+const vec=(x,y,z)=>new CANNON.Vec3(x,y,z)
+function solid(w,h,d) {
+  return new CANNON.Box(vec(w/2,h/2,d/2))
+}
+function obstacle(w,h,d,x,y,z) {
+  const body=new CANNON.Body({shape:solid(w,h,d),position:vec(x,y,z)})
+  world.addBody(body)
+  return body
+}
+const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
+for(const row of rows) {
+  for(const height of tiers.slice(1)) {
+    obstacle(6*spacing,deck,2*halfDepth,0,ground+height-deck/2,row.z)
+  }
+  obstacle(6*spacing,.24,.1,0,5.65,row.z+halfDepth-.055)
+}
+for(const post of posts) obstacle(.11,5.8,.11,post.x,2.9,post.z)
+const carriage=new CANNON.Body()
+for(const side of [-1,1]) carriage.addShape(solid(1.36,.08,.115),vec(.68,-.04,side*.305))
+world.addBody(carriage)
+const cab=new CANNON.Body()
+cab.addShape(solid(2.1,2,1.22),vec(-.1,1,0))
+for(const side of [-1,1]) cab.addShape(solid(.125,4.9,.12),vec(.98,2.45,side*.36))
+world.addBody(cab)
+const neighbours=pallets.map(()=>obstacle(1.34,palletHeight,1.34,0,-10,0))
+
+function syncCollider(body,model) {
+  body.position.copy(model.position)
+  body.quaternion.copy(model.quaternion)
+  body.aabbNeedsUpdate=true
+}
+function freePallet(p,base) {
+  const cg=p.cg
+  const body=new CANNON.Body({mass:p.mass,position:vec(p.x,ground+base,p.z)})
+  body.quaternion.setFromAxisAngle(vec(0,1,0),-p.a)
+  body.position.vadd(body.quaternion.vmult(vec(cg.x,cg.height,cg.z)),body.position)
+  const add=(w,h,d,x,y,z)=>body.addShape(solid(w,h,d),vec(x-cg.x,y-cg.height,z-cg.z))
+  for(const a of [-.61,0,.61]) for(const b of [-.61,0,.61]) add(.16,.24,.16,a,.12,b)
+  add(1.4,.08,1.4,0,.28,0)
+  add(1.27,1.06,1.27,0,.85,0)
+  body.velocity.set(p.vx,0,p.vz)
+  body.angularDamping=.16
+  world.addBody(body)
+  p.bay=null
+  p.loose={body,still:0,age:0,broken:false,base}
+  p.vx=p.vz=0
+}
+function removeBody(p) {
+  if(p.loose?.carton) world.removeBody(p.loose.carton)
+  if(p.loose) world.removeBody(p.loose.body)
+  p.loose=null
+}
+// A foot may catch on a shelf while the carton hangs over the aisle.
+// When the straps fail, preserve the carton’s pose and momentum.
+function splitLoad(p) {
+  const {body}=p.loose
+  scene.attach(p.box)
+  const carton=new CANNON.Body({mass:p.mass-30,shape:solid(1.27,1.04,1.27)})
+  syncCollider(carton,p.box)
+  body.getVelocityAtWorldPoint(carton.position,carton.velocity)
+  carton.angularVelocity.copy(body.angularVelocity)
+  body.mass=30
+  body.removeShape(body.shapes.at(-1))
+  world.addBody(carton)
+  p.loose.carton=carton
+}
+function bodyPose(p) {
+  const {body,carton}=p.loose
+  if(carton) {
+    p.box.position.copy(carton.position)
+    p.box.quaternion.copy(carton.quaternion)
+  }
+  const cg=p.cg
+  p.model.quaternion.copy(body.quaternion)
+  p.model.position.set(-cg.x,-cg.height,-cg.z).applyQuaternion(p.model.quaternion).add(body.position)
+  p.x=p.model.position.x
+  p.z=p.model.position.z
+  const forward=new THREE.Vector3(1,0,0).applyQuaternion(p.model.quaternion)
+  p.a=Math.atan2(forward.z,forward.x)
+}
+function stepLoose(dt) {
+  if(!pallets.some(p=>p.loose)) return
+  alignForks()
+  syncCollider(cab,truck)
+  cab.shapes.slice(1).forEach((shape,i)=>{
+    const y=1.15+mast.position.y/2
+    if(shape.halfExtents.y===y) return
+    shape.halfExtents.y=y
+    cab.shapeOffsets[i+1].y=y
+    shape.updateConvexPolyhedronRepresentation()
+    shape.updateBoundingSphereRadius()
+  })
+  carriage.position.copy(forks.getWorldPosition(new THREE.Vector3()))
+  carriage.quaternion.copy(forks.getWorldQuaternion(new THREE.Quaternion()))
+  carriage.aabbNeedsUpdate=true
+  pallets.forEach((p,i)=>{
+    const body=neighbours[i]
+    body.collisionFilterMask=p.active&&!p.loose ? -1 : 0
+    if(body.collisionFilterMask) {
+      pose(p)
+      syncCollider(body,p.model)
+      body.position.y+=palletHeight/2
+    }
+  })
+  world.step(dt)
+  for(const p of pallets) {
+    if(!p.loose) continue
+    const state=p.loose, body=state.body
+    bodyPose(p)
+    const upright=body.quaternion.vmult(vec(0,1,0)).y
+    const touching=other=>world.contacts.some(c=>
+      (c.bi===body && c.bj===other) || (c.bj===body && c.bi===other))
+    if(!state.broken) {
+      const tilt=Math.acos(clamp(upright,-1,1))
+      strain(p,tilt,dt)
+      const impact=touching(concrete) && state.base>.5
+      if(impact || p.damage>=1) {
+        if(!impact) splitLoad(p)
+        state.broken=true
+        p.damage=1
+        broken++
+        for(const band of p.box.children.slice(1,3)) band.visible=false
+      }
+    }
+    if(state.broken) {
+      state.age+=dt
+      if(state.age>3.5) recycle(p)
+      continue
+    }
+    // A small overhang can remain stable. Keep its exact location and
+    // yaw when returning it to the regular pickup and collision system.
+    const calm=body.velocity.length()<.04 && body.angularVelocity.length()<.06
+    const row=rows.find(r=>overlaps(r.bounds,footprint(p)))
+    const atLevel=Math.abs(p.model.position.y-ground-tiers[p.tier])<.012
+    const onTines=touching(carriage)
+    state.still=calm && upright>.999 && row && atLevel && !onTines ? state.still+dt : 0
+    if(state.still>.45) {
+      p.bay=nearestBay(p,row)
+      p.stored=true
+      removeBody(p)
+    }
+  }
+}
+function nearestBay(p,row) {
+  return bays.filter(b=>b.row===row).reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b)
+}
 function recycle(p) {
+  removeBody(p)
   Object.assign(p,{inbound:false,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
@@ -462,10 +637,13 @@ function recycle(p) {
   p.tag.hidden=true
   for(const band of p.box.children.slice(1,3)) band.visible=true
 }
-function support(tier) {
+function support(tier,base=tiers[tier]) {
   const t=rect(x,z,heading)
-  for(const p of resting()) {
-    if(p.shipped || p.tier!==tier) continue
+  for(const p of pallets) {
+    if(!p.active || p===cargo || p.shipped || p.tier!==tier) continue
+    if((p.loose?.base ?? tiers[tier])!==base) continue
+    if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
+      p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
     const u=(p.x-x)*t.c+(p.z-z)*t.s
     const v=(p.z-z)*t.c-(p.x-x)*t.s
     const angle=p.a-heading
@@ -491,33 +669,34 @@ function handle(step=0) {
   const lifted=levels.includes(target) && target!==0
   instruction=''
   if(step) {
-    if(inside) instruction='Reculez pour dégager les fourches avant de changer d’étage.'
-    else if(!lifted && tier===0 && support(0)) instruction='Appuyez sur Espace pour soulever la palette avant de monter.'
-    else {
-      const next=clamp(tier+step,0,2)
-      target=lifted?levels[next+1]:tiers[next]
+    if(step>0 && !lifted && support(tier)) {
+      instruction='Appuyez sur Espace pour soulever la palette avant de monter.'
+      update()
+      return
     }
-  } else if(inside && lift!==target) {
-    instruction='Attendez la fin de la manœuvre.'
+    const next=clamp(tier+step,0,2)
+    target=lifted?levels[next+1]:tiers[next]
   } else if(lifted) {
-    if(inside && cargo && !cargo.lost) {
-      const bay=bayFor(parts.load)
-      if(!bay) instruction='Engagez entièrement la palette dans une case avant de la poser.'
-      else if(resting().some(p=>p.bay===bay && p.tier===tier)) instruction='Cette case est occupée.'
-      else target=tiers[tier]
-    } else target=inside?tiers[tier]:0
+    target=inside?tiers[tier]:0
   } else target=levels[tier+1]
   update()
 }
-function lower(tier) {
+function lower(tier,base=tiers[tier]) {
   if(cargo.lost) {
     cargo.active=false
     if(!cargo.fall) recycle(cargo)
   } else {
-    cargo.bay=bayFor(footprint(cargo))
+    cargo.bay=base===tiers[tier] ? bayFor(footprint(cargo)) : null
     cargo.tier=tier
+    if(!cargo.bay && tier>0) {
+      // Retain the horizontal momentum of a moving or turning truck.
+      cargo.vx=velocity*Math.cos(heading)-omega*(cargo.z-z)
+      cargo.vz=velocity*Math.sin(heading)+omega*(cargo.x-x)
+      freePallet(cargo,base)
+      cargo.loose.body.angularVelocity.y=-omega
+    }
     if(cargo.bay) cargo.stored=true
-    if(cargo.stored && near(cargo,dock)) {
+    if(tier===0 && cargo.stored && near(cargo,dock)) {
       cargo.shipped=true
       delivered++
     }
@@ -598,9 +777,12 @@ function balance(dt,accel,angularAccel,verticalAccel) {
     Math.min(.74,Math.asin(Math.min(1,travelAboveSupport/sideDrop))),dt)
   if(p.lost) return
   const tilt=Math.hypot(pitch.q+nose.q+bend,roll.q+lean.q)
-  const stress=tilt>.29 ? (.125+tilt*.3)*mass/800 : -.23
-  p.damage=clamp(p.damage+stress*dt,0,1)
+  strain(p,tilt,dt)
   if(p.damage>=1) rupture(p)
+}
+function strain(p,tilt,dt) {
+  const stress=tilt>.29 ? (.125+tilt*.3)*p.mass/800 : -.23
+  p.damage=clamp(p.damage+stress*dt,0,1)
 }
 function alignForks() {
   truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
@@ -612,6 +794,7 @@ function alignForks() {
   forks.updateWorldMatrix(true,false)
 }
 function pose(p) {
+  if(p.loose) return bodyPose(p)
   if(p!==cargo) {
     p.model.position.set(p.x,ground+tiers[p.tier],p.z)
     p.model.rotation.set(0,-p.a,0,'YXZ')
@@ -686,28 +869,45 @@ function advanceLift(dt) {
   lift=gap>0 ? Math.min(next,target) : Math.max(next,target)
   lift=clamp(lift,0,raised)
   if(lift===target) liftSpeed=0
-  // Do not lower through a pallet parked in the aisle under a high load.
-  if(old>lift && old>1.5 && lift<=1.5) {
-    const parts=shapes(rect(x,z,heading))
-    if(resting().some(p=>!p.bay && [parts.load,...parts.blades].some(b=>b&&overlaps(b,footprint(p))))) {
-      lift=old
-      liftSpeed=0
-      target=cargo?levels[2]:tiers[1]
-      instruction='Une palette se trouve dessous. Décalez le chariot avant de descendre.'
-      return
-    }
-  }
+  const moving=shapes(rect(x,z,heading))
   const tier=tierFor(lift)
   const contactHeight=tiers[tier]+slack
-  if(old<=contactHeight && lift>contactHeight && !cargo) {
-    const g=support(tier)
+  // The feet touch the shelf before the blades do. Transfer the load
+  // before checking whether the forks themselves would cross the deck.
+  if(cargo && old>=contactHeight && lift<=contactHeight && (tier===0 || inRack(moving.load))) {
+    lower(tier)
+    moving.load=null
+  }
+  if(inserted(moving) && intersectsDeck(moving,lift)) {
+    const current=clamp(Math.floor((old+.07)/pitchHeight),0,2)
+    lift=old
+    liftSpeed=0
+    target=cargo?levels[current+1]:tiers[current]
+    return
+  }
+  // A carton in the aisle can also carry weight. Let the top pallet
+  // settle on it and leave the blades in its slots for a possible retry.
+  const stackedHeight=palletHeight+slack
+  if(lift<old && old>=palletHeight && lift<=stackedHeight) {
+    const below=resting().filter(p=>p.tier===0).map(footprint)
+    if(cargo && old>=stackedHeight && below.some(b=>overlaps(moving.load,b))) {
+      lower(1,palletHeight)
+    }
+    if(lift<=palletHeight && moving.blades.some(f=>below.some(b=>overlaps(f,b)))) {
+      lift=target=palletHeight
+      liftSpeed=0
+    }
+  }
+  const stack=old<=stackedHeight && lift>stackedHeight
+  if(!cargo && (stack || (old<=contactHeight && lift>contactHeight))) {
+    const g=support(tier,stack?palletHeight:tiers[tier])
     if(g) {
       const {p,...contact}=g
+      removeBody(p)
       cargo=p
       Object.assign(cargo,{...contact,bay:null,moved:true,vx:0,vz:0,pushed:false})
     }
   }
-  if(cargo && lift<=rackBase()+slack) lower(tier)
 }
 function simulate(dt) {
   // Run the full hydraulic profile twice as fast, including both ramps.
@@ -720,12 +920,13 @@ function simulate(dt) {
   unload(dt)
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
+  stepLoose(dt)
   for(const p of pallets) if(p.fall) fall(p,dt)
 }
 function indicators() {
   for(const p of pallets) {
-    const angry=p.fall?.landed
-    p.tag.hidden=!angry && (p!==cargo || p.lost)
+    const angry=p.fall?.landed || p.loose?.broken
+    p.tag.hidden=!angry && !(p.loose && p.damage>0) && (p!==cargo || p.lost)
     if(p.tag.hidden) continue
     const point=p.box.getWorldPosition(new THREE.Vector3())
     point.y+=.95
@@ -754,15 +955,14 @@ function update() {
   const status=kmh+' km/h    ·    Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
-  const height=(target===lift?'':target>lift?'↑ ':'↓ ')+(target===levels[1]?'Transport':tierName[tierFor(target)])
+  const height=(target===lift?'':target>lift?'↑ ':'↓ ')+(target===palletHeight?'Sur colis':target===levels[1]?'Transport':tierName[tierFor(target)])
   if(heightLabel.textContent!==height) heightLabel.textContent=height
   const working=inserted(parts)
-  const destination=parts.load && bayFor(parts.load)
   const hint=instruction || (delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
+    !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
     working && lift!==target?'Manœuvre en cours…':
-    working && cargo?(destination?'Case '+destination.id+' · Espace pour poser ou reculez pour sortir.':'Avancez dans la case pour poser ou reculez pour sortir.'):
-    working && support(tierFor(lift))?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
+    working && cargo?'Espace pour poser la palette à sa position actuelle.':
     working?'Reculez pour changer d’étage.':
     cargo ? (cargo.stored?'Rejoignez le quai vert et déposez avec Espace.':'↑ ↓ Choisissez un étage, puis entrez dans la case et posez avec Espace.') :
     resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
@@ -782,7 +982,9 @@ function drawGuide() {
     v:(b.z-z)*t.c-(b.x-x)*t.s,
     angle:b.a-heading
   })
-  const nearby=resting().filter(p=>{
+  const nearby=pallets.filter(p=>{
+    if(!p.active || p===cargo || p.loose?.broken) return false
+    if(p.loose && Math.abs(p.model.position.y-ground-lift)>.12) return false
     const {u,v}=local(p)
     return !p.shipped && p.tier===tierFor(lift) && u>1 && u<4.2 && Math.abs(v)<1.55
   })
@@ -790,7 +992,7 @@ function drawGuide() {
   if(guide.hidden) return
   guide.classList.toggle('left',wide===1 && truck.position.clone().project(camera).x>.25)
   const blades=shapes(t).blades
-  const grip=support(tierFor(lift))
+  const grip=lift===palletHeight ? support(1,palletHeight) : support(tierFor(lift))
   const p=grip?.p || nearby.reduce((best,p)=>{
     const score=b=>Math.hypot(local(b).u-2.4,local(b).v)
     return score(p)<score(best)?p:best
@@ -956,15 +1158,17 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys.delete(key(e)))
 window.addEventListener('blur',()=>keys.clear())
-let last=performance.now()
+// Keep the contact solver on a fixed time step at every display refresh rate.
+const physicsStep=1/120
+let last=performance.now(),remainder=0
 function frame(now) {
-  let dt=menu.open?0:clamp((now-last)/1000,0,.1)
+  const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==target || cargo || pallets.some(p=>p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
-    while(dt>0) {
-      const step=Math.min(dt,1/120)
-      simulate(step)
-      dt-=step
+  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==target || cargo || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
+    remainder+=dt
+    while(remainder>=physicsStep) {
+      simulate(physicsStep)
+      remainder-=physicsStep
     }
     update()
   }
