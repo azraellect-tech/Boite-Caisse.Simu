@@ -16,6 +16,8 @@ output{font-variant-numeric:tabular-nums;white-space:pre-wrap;text-align:center;
 #view{position:relative;overflow:hidden;border-radius:10px;background:#283840;container-type:size}
 canvas{display:block;width:100%;height:100%}
 p{color:#a7e6d5;font-size:clamp(13px,1.4vw,16px)}
+#forks{white-space:nowrap;font-size:14px;color:#bfccd0}
+#height{display:inline-block;min-width:100px}
 button{color:white;background:#27373e;border:1px solid #53646b;border-radius:7px;padding:8px 14px;cursor:pointer;font:600 14px system-ui;white-space:nowrap}
 button:hover{filter:brightness(1.2)}
 button:focus-visible{outline:2px solid white;outline-offset:3px}
@@ -35,12 +37,19 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 @media(max-width:720px){
  header{flex-wrap:wrap;gap:5px}
  output{width:100%;order:1;white-space:normal}
- footer{gap:6px}
+ footer{gap:6px;flex-wrap:wrap}
+ footer p{order:1;width:100%}
  button{font-size:12px;padding:6px 8px}
 }
 @media(max-width:470px){
  .controls{grid-template-columns:1fr;gap:7px;font-size:13px}
  kbd{min-width:68px}
+}
+@media(max-width:470px) and (max-height:650px){
+ dialog{padding:14px}
+ .controls{gap:4px}
+ kbd{padding:2px 6px}
+ h3{margin:8px 0;padding-top:8px}
 }
 @media(max-height:500px){
  dialog{padding:12px 18px}
@@ -62,7 +71,7 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 <canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
 <canvas id="guide" width="520" height="460" hidden aria-label="Vue des fourches et des pieds de la palette"></canvas>
 </div>
-<footer><p role="status"></p><button id="restart">Recommencer</button></footer>
+<footer><span id="forks">↑ ↓　Fourches · <b id="height">Sol</b></span><p role="status"></p><button id="restart">Recommencer</button></footer>
 </main>
 <dialog aria-labelledby="menu-title">
 <div class="brand">QUAI <b>07</b></div>
@@ -74,10 +83,11 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 </div>
 <h3>COMMANDES</h3>
 <div class="controls">
-<span><kbd>Z ↑</kbd>Avancer</span><span><kbd>S ↓</kbd>Reculer</span>
+<span><kbd>Z</kbd>Avancer</span><span><kbd>S</kbd>Reculer</span>
 <span><kbd>Q ←</kbd>Tourner à gauche</span><span><kbd>D →</kbd>Tourner à droite</span>
-<span><kbd>Espace</kbd>Lever / abaisser</span><span><kbd>Maj</kbd>Mode précision</span>
+<span><kbd>Espace</kbd>Prendre / poser</span><span><kbd>Maj</kbd>Mode précision</span>
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
+<span><kbd>↑ ↓</kbd>Changer de hauteur</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 </div>
 </dialog>

@@ -133,6 +133,10 @@ const pallets=Array.from({length:6},(_,i)=>({id:i+1,model:parcel()}))
 const message=document.querySelector('p')
 let x,z,heading,cargo,delivered,wide,dirty,lift,target,velocity,omega,broken
 const ground=.045, raised=1.12, slack=ground+.24-.19
+// The first centimetres of fork travel close the gap under the deck.
+const levels=[0,slack+.10,slack+(raised-slack)/2,raised]
+const levelNames=['Sol','Transport','Mi-hauteur','Maximum']
+const heightLabel=document.querySelector('#height')
 const resting=()=>pallets.filter(p=>p.active && p!==cargo)
 const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
 function reset() {
@@ -329,8 +333,10 @@ function support() {
       left:Math.min(...sides)-.0575,right:Math.max(...sides)+.0575}
   }
 }
-function handle() {
-  target=target?0:raised
+function handle(step=0) {
+  const index=levels.indexOf(target)
+  if(step===0) target=index?0:levels[1]
+  else if(index) target=levels[clamp(index+step,1,levels.length-1)]
   update()
 }
 function lower() {
@@ -479,7 +485,11 @@ function advanceLift(dt) {
   const acceleration=gap>0 ? Math.min(3.2,capacity/(mass+100)-gravity) : 3.2
   const desired=Math.sign(gap)*Math.min(speed,Math.sqrt(2*3.2*Math.abs(gap)))
   liftSpeed=approach(liftSpeed,desired,acceleration*dt)
-  lift=clamp(lift+liftSpeed*dt,0,raised)
+  // Stop exactly at intermediate levels, even with a fractional frame.
+  const travel=liftSpeed*dt
+  const next=lift+travel
+  lift=gap>0 ? Math.min(next,target) : Math.max(next,target)
+  lift=clamp(lift,0,raised)
   if(lift===target) liftSpeed=0
   if(old<=slack && lift>slack && !cargo) {
     const g=support()
@@ -535,11 +545,13 @@ function update() {
   const status=kmh+' km/h    ·    Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
-  const hint=delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Abaissez les fourches pour libérer la palette.':
+  const height=(target===lift?'':target>lift?'↑ ':'↓ ')+levelNames[levels.indexOf(target)]
+  if(heightLabel.textContent!==height) heightLabel.textContent=height
+  const hint=delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
-    cargo ? (cargo.stored?'Rejoignez le quai vert et abaissez les fourches.':'Abaissez les fourches sur une zone bleue pour stocker le colis.') :
-    resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Fourches hautes · Espace pour descendre.':
-    'Engagez les deux fourches sous une palette. Maintenez Maj pour manœuvrer lentement.'
+    cargo ? (cargo.stored?'Rejoignez le quai vert et déposez avec Espace.':'Déposez le colis sur une zone bleue avec Espace.') :
+    resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Espace pour revenir au sol.':
+    'Engagez les fourches sous une palette et appuyez sur Espace.'
   if(message.textContent!==hint) message.textContent=hint
 }
 // Plan view in truck coordinates. Forward stays up, even on the far side
@@ -677,7 +689,7 @@ menu.addEventListener('cancel',e=>{
   e.preventDefault()
   if(start.hidden) playGame()
 })
-const controls={arrowleft:'q',arrowright:'d',arrowup:'z',arrowdown:'s',a:'q',w:'z'}
+const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
@@ -697,10 +709,12 @@ window.addEventListener('keydown',e=>{
     return
   }
   const k=key(e)
-  if(!['z','q','s','d',' ','v','f','shift'].includes(k)) return
+  if(!['z','q','s','d',' ','v','f','shift','arrowup','arrowdown'].includes(k)) return
   e.preventDefault()
   if(e.repeat) return
   if(k===' ') handle()
+  else if(k==='arrowup') handle(1)
+  else if(k==='arrowdown') handle(-1)
   else if(k==='f') {guideEnabled=!guideEnabled;dirty=true}
   else if(k==='v') {wide=(wide+1)%3;dirty=true}
   else keys.add(k)

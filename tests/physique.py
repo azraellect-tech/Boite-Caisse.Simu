@@ -53,8 +53,13 @@ with sync_playwright() as playwright:
         check(guide.hidden && cargo===p,'guide after pickup')
         reset()
       }
+      function raiseToTop() {
+        handle()
+        handle(1)
+        handle(1)
+      }
       // Baseline at 120 Hz was 168 steps up empty and 186 down.
-      handle()
+      raiseToTop()
       run(83)
       check(lift<raised,'empty lift ramp')
       run(1)
@@ -73,7 +78,7 @@ with sync_playwright() as playwright:
       function corner(slow) {
         reset()
         x=-8
-        handle()
+        raiseToTop()
         run(103)
         check(cargo && lift===raised,'loaded ascent')
         heading=0
@@ -121,7 +126,7 @@ with sync_playwright() as playwright:
         x=-8
         const p=pallets[0]
         p.mass=mass
-        handle()
+        raiseToTop()
         let frames=0
         while(lift<raised && frames<400) {
           run(1)
@@ -159,7 +164,7 @@ with sync_playwright() as playwright:
       check(q.angleTo(pallets[0].model.quaternion)<1e-6,'ground rotation')
       reset()
       x=-7.2
-      handle()
+      raiseToTop()
       run(185)
       check(pitch.q>.3 && cargo.damage>0,'overhang')
       handle()
@@ -167,7 +172,7 @@ with sync_playwright() as playwright:
       check(!cargo&&!broken,'recovery')
       reset()
       x=-7.2
-      handle()
+      raiseToTop()
       run(600)
       check(broken===1 && cargo.fall.landed,'rupture')
       reset()
@@ -188,4 +193,15 @@ with sync_playwright() as playwright:
       }
       console.log('OK')
     }""")
+    page.evaluate('reset();x=-8;update()')
+    for key, level in [('ArrowUp', 0), ('Space', 1), ('ArrowUp', 2),
+                       ('ArrowUp', 3), ('ArrowUp', 3), ('ArrowDown', 2),
+                       ('ArrowDown', 1), ('ArrowDown', 1), ('Space', 0)]:
+        page.keyboard.down(key)
+        page.keyboard.down(key)  # Auto-repeat should not skip a level.
+        page.keyboard.up(key)
+        page.evaluate("for(let i=0;i<180;i++) simulate(1/120)")
+        assert page.evaluate("""index=>lift===levels[index] && !liftSpeed &&
+            !!cargo===(index>0) && x===-8 && z===0 && velocity===0""",level)
+    print('Keyboard lift levels OK')
     browser.close()
