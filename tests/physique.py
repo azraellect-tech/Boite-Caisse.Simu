@@ -58,14 +58,14 @@ with sync_playwright() as playwright:
         handle(1)
         handle(1)
       }
-      // Baseline at 120 Hz was 168 steps up empty and 186 down.
+      // Full travel to the second shelf at 120 simulation steps per second.
       raiseToTop()
-      run(83)
+      run(259)
       check(lift<raised,'empty lift ramp')
       run(1)
       check(lift===raised,'empty ascent')
       handle()
-      run(92)
+      run(298)
       check(lift>0,'descent ramp')
       run(1)
       check(lift===0,'descent')
@@ -79,7 +79,7 @@ with sync_playwright() as playwright:
         reset()
         x=-8
         raiseToTop()
-        run(103)
+        run(338)
         check(cargo && lift===raised,'loaded ascent')
         heading=0
         x=-5
@@ -155,7 +155,7 @@ with sync_playwright() as playwright:
       run(200)
       check(!roll.q&&!pitch.q,'settled')
       handle()
-      run(250)
+      run(320)
       check(!cargo,'set down')
       pallets[0].mass=740
       const q=pallets[0].model.quaternion.clone()
@@ -168,7 +168,7 @@ with sync_playwright() as playwright:
       run(185)
       check(pitch.q>.3 && cargo.damage>0,'overhang')
       handle()
-      run(200)
+      run(400)
       check(!cargo&&!broken,'recovery')
       reset()
       x=-7.2
@@ -200,7 +200,7 @@ with sync_playwright() as playwright:
         page.keyboard.down(key)
         page.keyboard.down(key)  # Auto-repeat should not skip a level.
         page.keyboard.up(key)
-        page.evaluate("for(let i=0;i<180;i++) simulate(1/120)")
+        page.evaluate("for(let i=0;i<260;i++) simulate(1/120)")
         assert page.evaluate("""index=>lift===levels[index] && !liftSpeed &&
             !!cargo===(index>0) && x===-8 && z===0 && velocity===0""",level)
     print('Keyboard lift levels OK')
