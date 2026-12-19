@@ -4,24 +4,83 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
 <style>
+*{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
-main{width:min(94%,1200px);margin:3vh auto}
-header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:26px;letter-spacing:2px} b{color:#ffbd46}
-canvas{display:block;width:100%;border-radius:10px;background:#283840}
-p{color:#a7e6d5}footer{color:#bfccd0;font-size:14px}
-button{color:white;background:#27373e;border:1px solid #53646b;border-radius:6px;padding:8px;cursor:pointer}
-#guide{position:absolute;bottom:2.5%;right:1.5%;width:clamp(168px,23%,270px);max-width:31%;border-radius:12px;background:#10202bf7;border:1px solid #79919d;box-shadow:0 6px 24px #0e1a2455;pointer-events:none}
-#guide[hidden]{display:none}
+main{width:min(100%,240dvh);height:100vh;height:100dvh;margin:auto;padding:0 clamp(8px,2vw,32px);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:clamp(6px,1.5vh,16px) 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(18px,3vh,28px);letter-spacing:2px;white-space:nowrap}
+b{color:#ffbd46}
+output{font-variant-numeric:tabular-nums;white-space:pre-wrap;text-align:center;font-size:clamp(12px,1.4vw,16px)}
+#view{position:relative;overflow:hidden;border-radius:10px;background:#283840;container-type:size}
+canvas{display:block;width:100%;height:100%}
+p{color:#a7e6d5;font-size:clamp(13px,1.4vw,16px)}
+button{color:white;background:#27373e;border:1px solid #53646b;border-radius:7px;padding:8px 14px;cursor:pointer;font:600 14px system-ui;white-space:nowrap}
+button:hover{filter:brightness(1.2)}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+#guide{position:absolute;bottom:2.5%;right:1.5%;width:clamp(168px,23%,270px);max-width:min(31%,65cqh);height:auto;border-radius:12px;background:#10202bf7;border:1px solid #79919d;box-shadow:0 6px 24px #0e1a2455;pointer-events:none}
+[hidden]{display:none!important}
 #guide.left{left:1.5%;right:auto}
+dialog{background:#14232c;color:inherit;width:min(520px,94vw);max-width:none;max-height:96dvh;padding:clamp(16px,4vh,32px);border:1px solid #53646b;border-radius:16px;box-shadow:0 15px 70px #0007}
+dialog::backdrop{background:#071218a8;backdrop-filter:blur(4px)}
+.brand,h3{font-weight:750;font-size:12px;letter-spacing:2px;color:#b1c6cb}
+h2{font-size:clamp(26px,5vh,42px);line-height:1.2;margin:5px 0 2.5vh}
+.actions button{flex:1;padding:12px}
+.primary{background:#ffbb40;color:#241e14;border-color:#ffc45a}
+h3{margin:3vh 0 1.6vh;padding-top:2.3vh;border-top:1px solid #344752}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:14px;color:#dae4e7}
+.controls span{display:flex;align-items:center;gap:9px}
+kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;background:#223640;color:#fff;padding:3px 6px;border-radius:5px;min-width:42px;text-align:center;white-space:nowrap}
+@media(max-width:720px){
+ header{flex-wrap:wrap;gap:5px}
+ output{width:100%;order:1;white-space:normal}
+ footer{gap:6px}
+ button{font-size:12px;padding:6px 8px}
+}
+@media(max-width:470px){
+ .controls{grid-template-columns:1fr;gap:7px;font-size:13px}
+ kbd{min-width:68px}
+}
+@media(max-height:500px){
+ dialog{padding:12px 18px}
+ .brand{display:none}
+ .controls{grid-template-columns:1fr 1fr;gap:5px 8px;font-size:12px}
+ kbd{padding:1px 4px;min-width:30px;font-size:11px}
+ .actions button{padding:7px}
+ h2,h3{margin:4px 0 8px}
+ h3{padding-top:6px}
+}
 </style>
 <main>
-<header><h1>QUAI <b>07</b></h1><output style="white-space:pre"></output></header>
-<div id="view" style="position:relative;overflow:hidden"><canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
-<canvas id="guide" width="520" height="460" hidden aria-label="Vue des fourches et des pieds de la palette"></canvas></div>
-<p role="status"></p>
-<footer><span>Z et S · Avancer et reculer　 Q et D · Tourner</span><span>Espace · Monter / descendre　 V · Vue　 F · Aide de prise　 Maj · Précision</span><button>Recommencer</button></footer>
+<header>
+<h1>QUAI <b>07</b></h1>
+<output></output>
+<button id="pause">Ⅱ　Pause · Échap</button>
+</header>
+<div id="view">
+<canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
+<canvas id="guide" width="520" height="460" hidden aria-label="Vue des fourches et des pieds de la palette"></canvas>
+</div>
+<footer><p role="status"></p><button id="restart">Recommencer</button></footer>
 </main>
+<dialog aria-labelledby="menu-title">
+<div class="brand">QUAI <b>07</b></div>
+<h2 id="menu-title">Pause</h2>
+<div class="actions">
+<button class="primary" id="resume" autofocus>Continuer</button>
+<button id="quit">Quitter</button>
+<button class="primary" id="start" hidden>Nouvelle partie</button>
+</div>
+<h3>COMMANDES</h3>
+<div class="controls">
+<span><kbd>Z ↑</kbd>Avancer</span><span><kbd>S ↓</kbd>Reculer</span>
+<span><kbd>Q ←</kbd>Tourner à gauche</span><span><kbd>D →</kbd>Tourner à droite</span>
+<span><kbd>Espace</kbd>Lever / abaisser</span><span><kbd>Maj</kbd>Mode précision</span>
+<span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
+<span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
+</div>
+</dialog>
 <script src="three.min.js"></script>
 <script src="jeu.js"></script>
 </html>

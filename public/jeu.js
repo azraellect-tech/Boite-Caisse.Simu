@@ -1,6 +1,6 @@
 const canvas = document.querySelector('canvas')
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
-renderer.setSize(1600,896,false)
+
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
 const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
@@ -610,7 +610,21 @@ function drawGuide() {
   for(const blade of blades) pen.fillRect(local(blade).v-blade.d,-2.4,blade.d*2,blade.w*2)
   pen.restore()
 }
+// Match the projection and drawing buffer to the actual play area.
+new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect
+  if(!width || !height) return
+  const density=Math.min(window.devicePixelRatio,1920/width,1440/height)
+  renderer.setSize(Math.round(width*density),Math.round(height*density),false)
+  dirty=true
+}).observe(document.querySelector('#view'))
 function draw() {
+  const aspect=canvas.width/canvas.height
+  const halfHeight=Math.max(5.6,(wide===1?10:5.6)/aspect)
+  camera.top=halfHeight
+  camera.bottom=-halfHeight
+  camera.right=halfHeight*aspect
+  camera.left=-camera.right
   const cx=wide?0:x, cz=wide?0:z
   camera.zoom=wide===1?.56:wide===2?2.08:1.26
   camera.updateProjectionMatrix()
@@ -626,10 +640,62 @@ function draw() {
   drawGuide()
   dirty=false
 }
+const menu=document.querySelector('dialog')
+const resume=document.querySelector('#resume')
+const quit=document.querySelector('#quit')
+const start=document.querySelector('#start')
+function pauseGame() {
+  keys.clear()
+  menu.showModal()
+  resume.focus()
+}
+function playGame() {
+  keys.clear()
+  menu.close()
+  last=performance.now()
+  document.activeElement.blur()
+}
+function home(visible) {
+  document.querySelector('#menu-title').textContent=visible?'Quai 07':'Pause'
+  document.querySelector('#escape-hint').hidden=visible
+  resume.hidden=quit.hidden=visible
+  start.hidden=!visible
+}
+document.querySelector('#pause').onclick=pauseGame
+document.querySelector('#restart').onclick=reset
+resume.onclick=playGame
+quit.onclick=()=>{
+  reset()
+  home(true)
+  start.focus()
+}
+start.onclick=()=>{
+  home(false)
+  playGame()
+}
+menu.addEventListener('cancel',e=>{
+  e.preventDefault()
+  if(start.hidden) playGame()
+})
 const controls={arrowleft:'q',arrowright:'d',arrowup:'z',arrowdown:'s',a:'q',w:'z'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
+  if(e.key==='Escape') {
+    e.preventDefault()
+    if(e.repeat || !start.hidden) return
+    if(menu.open) playGame()
+    else pauseGame()
+    return
+  }
+  if(menu.open) {
+    if(start.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+      e.preventDefault()
+      const next=document.activeElement===resume?quit:resume
+      next.focus()
+    }
+    return
+  }
   const k=key(e)
   if(!['z','q','s','d',' ','v','f','shift'].includes(k)) return
   e.preventDefault()
@@ -641,12 +707,11 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys.delete(key(e)))
 window.addEventListener('blur',()=>keys.clear())
-document.querySelector('button').onclick=reset
 let last=performance.now()
 function frame(now) {
-  let dt=Math.min(.1,(now-last)/1000)
+  let dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(keys.size || lift!==target || cargo || pallets.some(p=>p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001) {
+  if(dt>0 && (keys.size || lift!==target || cargo || pallets.some(p=>p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
     while(dt>0) {
       const step=Math.min(dt,1/120)
       simulate(step)
