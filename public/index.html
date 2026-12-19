@@ -11,12 +11,16 @@ h1{font-size:26px;letter-spacing:2px} b{color:#ffbd46}
 canvas{display:block;width:100%;border-radius:10px;background:#283840}
 p{color:#a7e6d5}footer{color:#bfccd0;font-size:14px}
 button{color:white;background:#27373e;border:1px solid #53646b;border-radius:6px;padding:8px;cursor:pointer}
+#guide{position:absolute;bottom:2.5%;right:1.5%;width:clamp(168px,23%,270px);max-width:31%;border-radius:12px;background:#10202bf7;border:1px solid #79919d;box-shadow:0 6px 24px #0e1a2455;pointer-events:none}
+#guide[hidden]{display:none}
+#guide.left{left:1.5%;right:auto}
 </style>
 <main>
 <header><h1>QUAI <b>07</b></h1><output style="white-space:pre"></output></header>
-<div id="view" style="position:relative;overflow:hidden"><canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas></div>
+<div id="view" style="position:relative;overflow:hidden"><canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
+<canvas id="guide" width="520" height="580" hidden aria-label="Vue des fourches et des pieds de la palette"></canvas></div>
 <p role="status"></p>
-<footer><span>Z et S · Avancer et reculer　 Q et D · Tourner</span><span>Espace · Monter / descendre　 V · Vue　 Maj · Précision</span><button>Recommencer</button></footer>
+<footer><span>Z et S · Avancer et reculer　 Q et D · Tourner</span><span>Espace · Monter / descendre　 V · Vue　 F · Aide de prise　 Maj · Précision</span><button>Recommencer</button></footer>
 </main>
 <script src="three.min.js"></script>
 <script src="jeu.js"></script>

@@ -532,9 +532,110 @@ function update() {
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     cargo ? (cargo.stored?'Rejoignez le quai vert et abaissez les fourches.':'Abaissez les fourches sur une zone bleue pour stocker le colis.') :
     resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Fourches hautes · Espace pour descendre.':
-    support()?'Fourches sous la palette · Espace pour lever. Une prise trop courte risque de basculer.':
+    support()?'Vérifiez que les fourches dépassent le centre de gravité avant de lever avec Espace.':
     'Engagez les deux fourches sous une palette. Maintenez Maj pour manœuvrer lentement.'
   if(message.textContent!==hint) message.textContent=hint
+}
+// Plan view in truck coordinates. Forward stays up, even on the far side
+// of the warehouse. Read only the same rectangles used for collisions.
+const guide=document.querySelector('#guide')
+const pen=guide.getContext('2d')
+let guideEnabled=true
+function drawGuide() {
+  const t=rect(x,z,heading)
+  const local=(b)=>({
+    u:(b.x-x)*t.c+(b.z-z)*t.s,
+    v:(b.z-z)*t.c-(b.x-x)*t.s,
+    angle:b.a-heading
+  })
+  const nearby=resting().filter(p=>{
+    const {u,v}=local(p)
+    return !p.shipped && u>1 && u<4.2 && Math.abs(v)<1.55
+  })
+  guide.hidden=!guideEnabled || !!cargo || !nearby.length
+  if(guide.hidden) return
+  guide.classList.toggle('left',wide===1 && truck.position.clone().project(camera).x>.25)
+  const blades=shapes(t).blades
+  const grip=support()
+  const p=grip?.p || nearby.reduce((best,p)=>{
+    const score=b=>Math.hypot(local(b).u-2.4,local(b).v)
+    return score(p)<score(best)?p:best
+  })
+  const {u,v,angle}=local(p)
+  const cg=local(offset(footprint(p),p.cg.x,p.cg.z))
+  const scale=Math.min(192,390/(u+.1),220/(Math.abs(v)+1))
+  const origin=141+(u+1.92)*scale/4
+  // Project a straight approach just past the load centre to flag a foot
+  // in the path. Do not steer or snap the truck to this prediction.
+  const length=Math.max(1.36,u+.18-1.04)
+  const paths=blades.map(b=>offset(b,(length-1.36)/2,0,length/2,b.d))
+  const feet=[]
+  for(const a of [-.61,0,.61]) for(const b of [-.61,0,.61]){
+    const foot=offset(footprint(p),a,b,.08,.08)
+    feet.push({a,b,blocked:paths.some(path=>overlaps(path,foot))})
+  }
+  const obstruction=feet.some(f=>f.blocked)
+  const centred=grip && cg.u>grip.back && cg.u<grip.front-.06 &&
+    cg.v>grip.left+.06 && cg.v<grip.right-.06
+  const high=lift>slack
+  const color=high?'#ffcd63':obstruction?'#ff8168':centred?'#68ebbd':'#ffcd63'
+  const label=high?'Abaissez les fourches':obstruction?'Pied sur la trajectoire':
+    centred?'Centre en appui':Math.abs(v)>.18?'Ajustez l’axe':'Avancez doucement'
+  guide.setAttribute('aria-label','Aide de prise · '+label)
+  pen.clearRect(0,0,520,580)
+  pen.save()
+  pen.scale(2,2)
+  pen.textAlign='center'
+  pen.fillStyle='#dae9f1'
+  pen.font='bold 12px system-ui'
+  pen.fillText('VUE DES FOURCHES',130,24)
+  pen.fillStyle='#203440'
+  pen.fillRect(10,36,240,210)
+  pen.save()
+  pen.beginPath()
+  pen.rect(10,36,240,210)
+  pen.clip()
+  pen.translate(130,origin)
+  pen.scale(scale/2,scale/2)
+  pen.save()
+  pen.translate(v,-u)
+  pen.rotate(angle)
+  pen.fillStyle='#b48b5638'
+  pen.strokeStyle='#e3b67d'
+  pen.lineWidth=.025
+  pen.fillRect(-.7,-.7,1.4,1.4)
+  pen.strokeRect(-.7,-.7,1.4,1.4)
+  for(const f of feet) {
+    pen.fillStyle=f.blocked?'#ff654c':'#ebbb7b'
+    pen.fillRect(f.b-.08,-f.a-.08,.16,.16)
+  }
+  pen.restore()
+  pen.lineWidth=.02
+  pen.strokeStyle='#b6d2e0'
+  pen.setLineDash([.07,.06])
+  for(const blade of blades) {
+    const {v}=local(blade)
+    pen.beginPath()
+    pen.moveTo(v,-2.4)
+    pen.lineTo(v,-Math.max(2.4,u+.7))
+    pen.stroke()
+  }
+  pen.setLineDash([])
+  pen.fillStyle='#ffb52e'
+  pen.fillRect(-.56,-1.06,1.12,.13)
+  pen.fillStyle='#ebf5fa'
+  for(const blade of blades) pen.fillRect(local(blade).v-blade.d,-2.4,blade.d*2,blade.w*2)
+  pen.beginPath()
+  pen.arc(cg.v,-cg.u,.068,0,Math.PI*2)
+  pen.fillStyle=color
+  pen.fill()
+  pen.strokeStyle='#10181d'
+  pen.stroke()
+  pen.restore()
+  pen.fillStyle=color
+  pen.font='bold 15px system-ui'
+  pen.fillText(label,130,273)
+  pen.restore()
 }
 function draw() {
   const cx=wide?0:x, cz=wide?0:z
@@ -549,6 +650,7 @@ function draw() {
   }
   renderer.render(scene,camera)
   indicators()
+  drawGuide()
   dirty=false
 }
 const controls={arrowleft:'q',arrowright:'d',arrowup:'z',arrowdown:'s',a:'q',w:'z'}
@@ -556,10 +658,11 @@ const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
   const k=key(e)
-  if(!['z','q','s','d',' ','v','shift'].includes(k)) return
+  if(!['z','q','s','d',' ','v','f','shift'].includes(k)) return
   e.preventDefault()
   if(e.repeat) return
   if(k===' ') handle()
+  else if(k==='f') {guideEnabled=!guideEnabled;dirty=true}
   else if(k==='v') {wide=(wide+1)%3;dirty=true}
   else keys.add(k)
 })

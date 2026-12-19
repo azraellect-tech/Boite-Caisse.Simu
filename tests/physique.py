@@ -24,6 +24,29 @@ with sync_playwright() as playwright:
         keys.clear()
         update()
       }
+      // All four sides of a pallet, including the approach behind the cab.
+      for(let i=0;i<4;i++) {
+        const p=pallets[0]
+        p.x=p.z=0
+        heading=i*Math.PI/2
+        function approachAt(distance,side) {
+          x=-distance*Math.cos(heading)-side*Math.sin(heading)
+          z=-distance*Math.sin(heading)+side*Math.cos(heading)
+          update()
+          drawGuide()
+          return guide.getAttribute('aria-label')
+        }
+        approachAt(5,0)
+        check(guide.hidden,'guide out of range')
+        check(approachAt(3.3,.305).includes('Pied'),'foot warning')
+        check(approachAt(2.65,0).includes('Avancez'),'short grip')
+        check(approachAt(2,0).includes('appui')&&!guide.hidden,'supported')
+        handle()
+        run(60)
+        drawGuide()
+        check(guide.hidden && cargo===p,'guide after pickup')
+        reset()
+      }
       function impact(mass,speed) {
         reset()
         const p=pallets[0]
