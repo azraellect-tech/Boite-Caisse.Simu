@@ -84,16 +84,19 @@ const dock=bay(10,0,0x39ffac,'DÉPART')
 const slots=[-3.25,3.25].flatMap((z,i)=>[-5,0,5].map((x,j)=>bay(x,z,0x45caff,'S 0'+(i*3+j+1))))
 function parcel() {
   const p=new THREE.Group()
-  box(p,0,.09,0,1.24,.15,1.1,0xb98353)
-  box(p,0,.61,0,1.12,.9,1,0xe68c38)
-  for(const s of [-1,1]) box(p,s*.32,.62,0,.08,.91,1.01,0xffe6a1)
-  box(p,0,1.08,0,.42,.02,.32,0xffffef)
+  for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
+    box(p,u,.12,v,.16,.24,.16,0x98592c)
+  for(let i=-3;i<=3;i++) box(p,i*.2,.28,0,.192,.08,1.4,0xe4ac69)
+  box(p,0,.84,0,1.27,1.04,1.27,0xd87721)
+  for(const s of [-1,1]) box(p,s*.38,.845,0,.075,1.05,1.285,0xffda86)
+  box(p,0,1.37,0,.42,.02,.32,0xffffef)
   scene.add(p)
   return p
 }
-for(const place of [arrival,...slots]) place.model=parcel()
 
 const truck=new THREE.Group()
+const forks=new THREE.Group()
+truck.add(forks)
 scene.add(truck)
 const body=(...args)=>box(truck,...args)
 body(0,.045,0,2.22,.012,1.28,0x45535e)
@@ -107,7 +110,7 @@ body(.32,1.38,0,.32,.06,.36,rubber)
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
   body(.98,1.16,s*.44,.13,2.26,.12,steel)
-  body(1.63,.19,s*.36,1.3,.075,.12,steel)
+  box(forks,1.72,.15,s*.305,1.36,.08,.115,0x8294a0)
   body(-1.21,.95,s*.43,.06,.14,.23,0xff3924)
   body(.65,1.87,s*.44,.12,.15,.18,0xffffdc)
   for(const x of [-.76,.66]) {
@@ -121,89 +124,182 @@ body(0,2,0,1.54,.14,1.24,yellow)
 for(let i=-2;i<=2;i++) body(0,2.075,i*.19,.98,.02,.09,steel)
 body(-.59,2.18,.44,.17,.22,.17,orange)
 for(const h of [.4,1.15,2.2]) body(.99,h,0,.14,.12,1.02,steel)
-const load=parcel()
-truck.add(load)
-load.position.set(1.65,.24,0)
-
 const keys=new Set()
-const stock=new Map()
-let x,z,heading,cargo,waiting,delivered,wide,dirty
+const pallets=Array.from({length:6},(_,i)=>({id:i+1,model:parcel()}))
 const message=document.querySelector('p')
+let x,z,heading,cargo,waiting,delivered,wide,dirty,lift,animation,notice
+const ground=.045, raised=.52, slack=ground+.24-.19
+const resting=()=>pallets.filter(p=>p.active && p!==cargo)
+const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
 function reset() {
   x=-6
   z=0
   heading=Math.PI
-  waiting=1
-  delivered=0
-  cargo=null
-  wide=false
+  waiting=delivered=wide=lift=0
+  cargo=animation=null
+  notice=''
   keys.clear()
-  stock.clear()
+  for(const p of pallets) Object.assign(p,{active:false,stored:false,shipped:false})
+  replenish()
   update()
-}
-function tip() {
-  return {x:x+1.65*Math.cos(heading),z:z+1.65*Math.sin(heading)}
-}
-function nearby() {
-  const t=tip()
-  return [arrival,dock,...slots].find(p=>Math.hypot(t.x-p.x,t.z-p.z)<1.25)
-}
-function handle() {
-  const p=nearby()
-  if(!cargo && p===arrival && waiting<=6) cargo={id:waiting++,stored:false}
-  else if(!cargo && stock.has(p)) {
-    cargo=stock.get(p)
-    stock.delete(p)
-  } else if(cargo && slots.includes(p) && !stock.has(p)) {
-    cargo.stored=true
-    stock.set(p,cargo)
-    cargo=null
-  } else if(cargo?.stored && p===dock) {
-    delivered++
-    cargo=null
-  } else return update('Visez le centre de la zone avec les fourches. Chaque colis doit passer en stock avant la livraison.')
-  update()
-}
-function update(note) {
-  dirty=true
-  load.visible=!!cargo
-  for(const p of [arrival,...slots]) {
-    p.model.visible=p===arrival?waiting<=6:stock.has(p)
-    p.model.position.set(p.x,.06,p.z)
-  }
-  document.querySelector('output').textContent='Livrés '+delivered+'/6    ·    En stock '+stock.size+'    ·    Chariot '+(cargo?'n° '+cargo.id:'vide')
-  message.textContent=note || (delivered===6?'Service terminé ! Les six colis sont livrés.':
-    cargo ? cargo.stored?'Livrez au quai vert à droite.':'Posez le colis sur un emplacement bleu avec Espace.':
-    stock.size?'Reprenez un colis en stock avec Espace pour le livrer.':'Avancez vers l’entrée jaune à gauche et appuyez sur Espace pour charger.')
 }
 
-// Three overlapping discs cover the counterweight, chassis and forks.
-function clearAt(px,pz,a) {
-  for(const [offset,r] of [[-.6,.72],[.48,.76],[1.68,.7]]) {
-    const u=Math.abs(px+offset*Math.cos(a)), v=Math.abs(pz+offset*Math.sin(a))
-    if(u+r>11.8 || v+r>7.8 || Math.hypot(Math.max(0,u-8.75),Math.max(0,Math.abs(v-6.35)-.85))<r) return false
+// Oriented rectangles, with half-extents in the object's local frame.
+function rect(x,z,a,w,d) {
+  return {x,z,a,w,d,c:Math.cos(a),s:Math.sin(a)}
+}
+function offset(p,u,v,w,d) {
+  return rect(p.x+u*p.c-v*p.s,p.z+u*p.s+v*p.c,p.a,w,d)
+}
+function overlaps(a,b) {
+  const x=b.x-a.x,z=b.z-a.z
+  const c=Math.abs(a.c*b.c+a.s*b.s),s=Math.abs(a.s*b.c-a.c*b.s)
+  return Math.abs(x*a.c+z*a.s)<a.w+c*b.w+s*b.d &&
+    Math.abs(z*a.c-x*a.s)<a.d+s*b.w+c*b.d &&
+    Math.abs(x*b.c+z*b.s)<b.w+c*a.w+s*a.d &&
+    Math.abs(z*b.c-x*b.s)<b.d+s*a.w+c*a.d
+}
+const footprint=p=>rect(p.x,p.z,p.a,.7,.7)
+const racks=[-6.35,6.35].map(v=>rect(0,v,0,8.75,.85))
+function blocked(b) {
+  return Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>11.8 ||
+    Math.abs(b.z)+Math.abs(b.s)*b.w+Math.abs(b.c)*b.d>7.8 ||
+    racks.some(r=>overlaps(r,b))
+}
+function shapes(t) {
+  const chassis=offset(t,-.09,0,1.16,.71)
+  const blades=[-.305,.305].map(v=>offset(t,1.72,v,.68,.0575))
+  const load=cargo && footprint({...offset(t,cargo.u,cargo.v),a:t.a+cargo.angle})
+  return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
+}
+function hits(parts,b) {
+  if(overlaps(parts.chassis,b) || (parts.load && overlaps(parts.load,b))) return true
+  if(!parts.blades.some(f=>overlaps(f,b))) return false
+  for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61]) {
+    const foot=offset(b,u,v,.08,.08)
+    if(parts.blades.some(f=>overlaps(f,foot))) return true
   }
-  return true
+  return false
+}
+function replenish() {
+  if(waiting===6 || resting().some(p=>!p.stored && !p.moved)) return
+  const area=rect(arrival.x,arrival.z,0,.95,.95)
+  if(shapes(rect(x,z,heading)).all.some(b=>overlaps(area,b)) ||
+    resting().some(p=>overlaps(area,footprint(p)))) return
+  Object.assign(pallets[waiting++],arrival,{active:true,a:0,moved:false})
+}
+function move(dx,dz,da,canPush=true) {
+  const t=rect(x+dx,z+dz,heading+da)
+  const parts=shapes(t)
+  if(parts.all.some(blocked)) return
+  const others=resting()
+  const contacts=others.filter(p=>hits(parts,footprint(p)))
+  if(contacts.length) {
+    // High ground friction. A turning mast cannot sweep through a pallet.
+    if(da || contacts.some(p=>p.shipped)) return
+    if(canPush) return move(dx*.045,dz*.045,0,false)
+    for(const p of contacts) {
+      const b=rect(p.x+dx,p.z+dz,p.a,.7,.7)
+      if(blocked(b) || others.some(q=>!contacts.includes(q)&&overlaps(b,footprint(q)))) return
+    }
+    for(const p of contacts) {p.x+=dx; p.z+=dz}
+  }
+  x=t.x
+  z=t.z
+  heading=t.a
+  if(cargo) Object.assign(cargo,{x:parts.load.x,z:parts.load.z,a:parts.load.a})
 }
 function drive(dt) {
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
-  const speed=4*(Number(keys.has('z'))-Number(keys.has('s')))
-  const next=heading+turn*1.95*dt
-  if(clearAt(x,z,next)) heading=next
-  const dx=speed*dt*Math.cos(heading), dz=speed*dt*Math.sin(heading)
-  if(clearAt(x+dx,z+dz,heading)) {
-    x+=dx
-    z+=dz
+  const speed=Number(keys.has('z'))-Number(keys.has('s'))
+  const slow=keys.has('shift')
+  if(turn) move(0,0,turn*(slow?.42:1.95)*dt)
+  if(speed) {
+    const distance=speed*(slow?.75:4)*dt
+    move(distance*Math.cos(heading),distance*Math.sin(heading),0)
   }
+  replenish()
+}
+function grip() {
+  const t=rect(x,z,heading)
+  for(const p of resting()) {
+    if(p.shipped) continue
+    const u=(p.x-x)*t.c+(p.z-z)*t.s
+    const v=(p.z-z)*t.c-(p.x-x)*t.s
+    const angle=p.a-heading
+    // Each blade must stay inside its own opening through the centre row.
+    const skew=angle-Math.round(angle/(Math.PI/2))*Math.PI/2
+    if(u<1.76 || u>2.14 || Math.abs(skew)>.21) continue
+    const aligned=[-.305,.305].every(side=>[-.69,.25].every(depth=>{
+      const lateral=(side-v-depth*Math.sin(skew))/Math.cos(skew)
+      return Math.abs(lateral-side)+.0575/Math.cos(skew)<.225
+    }))
+    if(aligned) return {p,u,v,angle}
+  }
+}
+function handle() {
+  if(animation) return
+  notice=''
+  if(cargo) animation='down'
+  else {
+    const g=grip()
+    if(!g) {
+      notice='Alignez les deux fourches dans les ouvertures et avancez au-delà du milieu de la palette.'
+      return update()
+    }
+    cargo=g.p
+    Object.assign(cargo,{u:g.u,v:g.v,angle:g.angle,moved:true})
+    animation='up'
+  }
+  update()
+}
+function animateLift(dt) {
+  lift=THREE.MathUtils.clamp(lift+(animation==='up'?1:-1)*dt,0,raised)
+  if(lift===0) {
+    if(slots.some(b=>near(cargo,b))) cargo.stored=true
+    if(cargo.stored && near(cargo,dock)) {
+      cargo.shipped=true
+      delivered++
+    }
+    cargo=null
+    animation=null
+  } else if(lift===raised) animation=null
+}
+function update() {
+  dirty=true
+  forks.position.y=lift
+  const parts=shapes(rect(x,z,heading))
+  for(const p of pallets) {
+    if(p.active && p.shipped && !parts.all.some(b=>overlaps(b,footprint(p)))) p.active=false
+    p.model.visible=p.active
+    if(!p.active) continue
+    p.model.position.set(p.x,ground+(p===cargo?Math.max(0,lift-slack):0),p.z)
+    p.model.rotation.y=-p.a
+  }
+  const count=resting().filter(p=>slots.some(b=>near(p,b))).length
+  const status='Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Chariot '+(cargo?'n° '+cargo.id:'vide')
+  const output=document.querySelector('output')
+  if(output.textContent!==status) output.textContent=status
+  const hint=animation?'Manutention en cours…':delivered===6?'Service terminé !':notice ||
+    (cargo ? (near(cargo,dock)&&cargo.stored?'Espace pour livrer.':slots.some(b=>near(cargo,b))?'Espace pour stocker.':
+      cargo.stored?'Rejoignez le quai vert ou posez la palette au sol.':'Déposez la palette dans une zone bleue avant livraison.') :
+      resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':grip()?'Fourches engagées · Espace pour lever.':
+      'Engagez les deux fourches sous une palette. Maintenez Maj pour manœuvrer lentement.')
+  if(message.textContent!==hint) message.textContent=hint
 }
 function draw() {
   truck.position.set(x,0,z)
   truck.rotation.y=-heading
   const cx=wide?0:x, cz=wide?0:z
-  camera.zoom=wide?.56:1.26
+  camera.zoom=wide===1?.56:wide===2?2.45:1.26
   camera.updateProjectionMatrix()
   camera.position.set(cx+8,17,cz+16)
   camera.lookAt(cx,.65,cz)
+  if(wide===2) {
+    const focus=offset(rect(x,z,heading),1.25,0)
+    camera.position.set(focus.x+8,6,focus.z+16)
+    camera.lookAt(focus.x,.87,focus.z)
+  }
   renderer.render(scene,camera)
   dirty=false
 }
@@ -212,12 +308,12 @@ const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
   const k=key(e)
-  if(!['z','q','s','d',' ','v'].includes(k)) return
+  if(!['z','q','s','d',' ','v','shift'].includes(k)) return
   e.preventDefault()
   if(e.repeat) return
   if(k===' ') handle()
-  else if(k==='v') {wide=!wide;dirty=true}
-  else keys.add(k)
+  else if(k==='v') {wide=(wide+1)%3;dirty=true}
+  else {notice=''; keys.add(k)}
 })
 window.addEventListener('keyup',e=>keys.delete(key(e)))
 window.addEventListener('blur',()=>keys.clear())
@@ -226,13 +322,14 @@ let last=performance.now()
 function frame(now) {
   let dt=Math.min(.1,(now-last)/1000)
   last=now
-  if(keys.size) {
+  if(keys.size || animation) {
     while(dt>0) {
       const step=Math.min(dt,1/120)
-      drive(step)
+      if(animation) animateLift(step)
+      else drive(step)
       dt-=step
     }
-    dirty=true
+    update()
   }
   if(dirty) draw()
   requestAnimationFrame(frame)
