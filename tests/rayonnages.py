@@ -43,10 +43,16 @@ with sync_playwright() as playwright:
       }
       for(const bay of bays) {
         reset();run(600)
-        for(const tier of [0,1,2]) {
-          x=bay.x;z=bay.z+5.4;heading=-Math.PI/2
-          const p=pallets[tier]
-          Object.assign(p,{x,z:bay.z+3.4,a:0,active:true})
+        // Stage six pallets away from the docks, then fill the whole bay.
+        // Vary the approach by 10 cm either side of the painted marks.
+        const positions=pallets.map((p,i)=>{
+          Object.assign(p,{x:i*2-5,z:5,a:0,active:true})
+          const tier=Math.floor(i/2),side=i%2 ? 1 : -1
+          return {p,tier,px:bay.x+side*(.85+(tier-1)*.10)}
+        })
+        for(const {p,tier,px} of positions) {
+          x=px;z=bay.z+5.4;heading=-Math.PI/2
+          Object.assign(p,{x,z:bay.z+3.4})
           command()
           check(cargo===p,'ground pickup')
           for(let i=0;i<tier;i++) command(1)
@@ -60,19 +66,24 @@ with sync_playwright() as playwright:
           withdraw()
           while(target>0) command(-1)
         }
-        check(document.querySelector('output').textContent.includes('En stock 3'),'count')
-        for(const tier of [1,2,0]) {
+        check(document.querySelector('output').textContent.includes('En stock 6'),'count')
+        for(const index of [3,4,0,2,5,1]) {
+          const {p,tier,px}=positions[index]
+          const neighbour=pallets[index^1]
+          const before=[neighbour.x,neighbour.z,neighbour.a]
+          x=px
           for(let i=0;i<tier;i++) command(1)
           approachRack()
           command()
-          check(cargo===pallets[tier],'retrieve '+tier)
+          check(cargo===p,'retrieve '+bay.id+' '+index)
           withdraw()
           while(target>levels[1]) command(-1)
-          check(cargo===pallets[tier],'retained during descent')
-          x=8;z=0;heading=0
+          check(cargo===p,'retained during descent')
+          check(before.every((v,i)=>v===[neighbour.x,neighbour.z,neighbour.a][i]),'neighbour moved')
+          x=dock.x-2;z=dock.z;heading=0
           move(0,0,0,1/120)
           command()
-          check(!cargo && pallets[tier].shipped,'delivery')
+          check(!cargo && p.shipped,'delivery')
           x=bay.x;z=bay.z+5.4;heading=-Math.PI/2
           update()
         }
@@ -94,7 +105,7 @@ with sync_playwright() as playwright:
       check(load.bay===bays[0],'original pallet still stored')
       command()
       check(!cargo && !overlaps(footprint(load),footprint(other)),'set down beside occupied bay')
-      console.log('54 storage and retrieval cycles OK')
+      console.log('108 storage and retrieval cycles OK')
 
       // The reference point is the lip, not the centre of the bay.
       function edge(tier,distance,angle=0) {
@@ -156,7 +167,7 @@ with sync_playwright() as playwright:
       // Lower onto another carton and retrieve directly from that height.
       unload(5)
       const upper=pallets[0]
-      x=-8;handle();handle(1);run(270)
+      x=inlets[0].x+2;handle();handle(1);run(270)
       z=inlets[1].z;move(0,0,0,1/120)
       handle();run(270)
       check(!cargo && Math.abs(upper.model.position.y-ground-palletHeight)<.005,'stacked')

@@ -80,7 +80,7 @@ with sync_playwright() as playwright:
       // Measure lateral motion at 60 fps in local space, excluding yaw.
       function slalom(tier,mass) {
         reset();unload(5)
-        x=-8
+        x=inlets[0].x+2
         pallets[0].mass=mass
         handle()
         for(let i=0;i<tier;i++) handle(1)
@@ -113,7 +113,7 @@ with sync_playwright() as playwright:
       pallets[0].mass=740
       function corner(slow) {
         reset();unload(5)
-        x=-8
+        x=inlets[0].x+2
         raiseToTop()
         run(338)
         check(cargo && lift===raised,'loaded ascent')
@@ -134,13 +134,13 @@ with sync_playwright() as playwright:
         const p=pallets[0]
         p.mass=mass
         z=.305
-        x=-6.909
+        x=inlets[0].x+3.091
         velocity=speed
         run(1,'z')
         const post=velocity
         check(post>0 && post<speed,'impact')
         run(60)
-        const travel=-10-p.x
+        const travel=inlets[0].x-p.x
         console.log('impact',mass,speed,post,travel)
         check(travel>0 && travel<.6 && !p.vx && !p.vz,'friction')
         return travel
@@ -156,10 +156,10 @@ with sync_playwright() as playwright:
       check(creep>0 && creep<.3,'slow push')
       console.log('sustained push, m/s',creep)
       run(600,'z')
-      check(pallets[0].x>=-11.1 && velocity===0,'wall')
+      check(pallets[0].x>=inlets[0].x-1.1 && velocity===0,'wall')
       function raise(mass) {
         reset();unload(5)
-        x=-8
+        x=inlets[0].x+2
         const p=pallets[0]
         p.mass=mass
         raiseToTop()
@@ -199,7 +199,7 @@ with sync_playwright() as playwright:
       run(90,'d')
       check(q.angleTo(pallets[0].model.quaternion)<1e-6,'ground rotation')
       reset();unload(5)
-      x=-7.2
+      x=inlets[0].x+2.8
       raiseToTop()
       run(185)
       check(pitch.q>.3 && cargo.damage>0,'overhang')
@@ -207,13 +207,13 @@ with sync_playwright() as playwright:
       run(400)
       check(!cargo&&!broken,'recovery')
       reset();unload(5)
-      x=-7.2
+      x=inlets[0].x+2.8
       raiseToTop()
       run(600)
       check(broken===1 && cargo.fall.landed,'rupture')
       reset();unload(5)
       for(let i=1;i<=6;i++){
-        x=-8;z=inlets[(i-1)%2].z;heading=Math.PI
+        x=inlets[0].x+2;z=inlets[(i-1)%2].z;heading=Math.PI
         handle();run(250)
         check(cargo,'pickup')
         function place(px,pz){
@@ -227,13 +227,13 @@ with sync_playwright() as playwright:
         handle();run(250)
         check(!cargo && resting().some(p=>p.bay===bay),'placed in rack')
         handle();run(250)
-        place(10,0)
+        place(dock.x,dock.z)
         check(delivered===i,'delivery')
         x=5;update();replenish()
       }
       console.log('OK')
     }""")
-    page.evaluate('reset();unload(5);x=-8;update()')
+    page.evaluate('reset();unload(5);x=inlets[0].x+2;update()')
     for key, level in [('ArrowUp', 0), ('Space', 1), ('ArrowUp', 2),
                        ('ArrowUp', 3), ('ArrowUp', 3), ('ArrowDown', 2),
                        ('ArrowDown', 1), ('ArrowDown', 1), ('Space', 0)]:
@@ -242,6 +242,6 @@ with sync_playwright() as playwright:
         page.keyboard.up(key)
         page.evaluate("for(let i=0;i<260;i++) simulate(1/120)")
         assert page.evaluate("""index=>lift===levels[index] && !liftSpeed &&
-            !!cargo===(index>0) && x===-8 && z===0 && velocity===0""",level)
+            !!cargo===(index>0) && x===inlets[0].x+2 && z===0 && velocity===0""",level)
     print('Keyboard lift levels OK')
     browser.close()

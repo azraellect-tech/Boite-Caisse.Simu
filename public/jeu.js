@@ -46,37 +46,42 @@ function sign(text,x,y,z,width,color,flat=false) {
 }
 
 // Floor coordinates in metres. The receiving apron stays at z = 0.
-const north=-32, south=8, sideWall=14, centreZ=(north+south)/2
+// Two 1.40 m pallets with 30 cm between them and at each upright.
+const palletWidth=1.4, margin=.30, postWidth=.15
+const spacing=2*palletWidth+3*margin+postWidth
+const rowHalfWidth=3*spacing, aisleX=rowHalfWidth+2.5
+const sideWall=rowHalfWidth+5.6, dockX=sideWall-4
+const north=-32, south=8, centreZ=(north+south)/2
 const depth=south-north
 box(scene,0,-.22,centreZ,2*sideWall,.44,depth,steel)
 floor(0,centreZ,2*sideWall,depth,0x84959e,0)
-for(let i=-12;i<=12;i+=4) floor(i,centreZ,.022,depth,0x71838e)
+for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) floor(i,centreZ,.022,depth,0x71838e)
 for(let i=north+2;i<south;i+=4) floor(0,i,2*sideWall,.022,0x71838e)
 box(scene,0,1.5,north,2*sideWall,3,.18,steel)
 sign('QUAI  07',0,.04,7.3,5,'white',true)
 for(const s of [-1,1]) {
   floor(0,centreZ+s*(depth/2-.3),2*sideWall-.5,.1,yellow)
   floor(s*(sideWall-.3),centreZ,.1,depth-.6,yellow)
-  for(let i=north+1;i<-4;i+=1.5) floor(s*10.9,i,.08,.72,0xf5ebca)
-  for(let i=-8;i<=8;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
-  box(scene,11*s,1.25,north+.12,3.3,2.5,.13,0x718494)
+  for(let i=north+1;i<-4;i+=1.5) floor(s*aisleX,i,.08,.72,0xf5ebca)
+  for(let i=.6-rowHalfWidth;i<rowHalfWidth;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
+  box(scene,aisleX*s,1.25,north+.12,3.3,2.5,.13,0x718494)
 }
 
 const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
 const tiers=[0,pitchHeight,2*pitchHeight]
-const halfDepth=1.05, spacing=2.8
+const halfDepth=1.05
 const bays=[], posts=[]
 function buildRow(letter,z) {
   const frame=new THREE.Group()
   scene.add(frame)
-  const row={frame,z,bounds:rect(0,z,0,spacing*3+.08,halfDepth)}
+  const row={frame,z,bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
   for(let i=0;i<=6;i++) {
     const x=(i-3)*spacing
     for(const side of [-1,1]) {
       const rail=z+side*(halfDepth-.055)
       box(frame,x,2.9,rail,.11,5.8,.11,0x244864)
-      box(scene,x,.24,rail,.15,.48,.15,yellow)
-      posts.push(rect(x,rail,0,.075,.075))
+      box(scene,x,.24,rail,postWidth,.48,postWidth,yellow)
+      posts.push(rect(x,rail,0,postWidth/2,postWidth/2))
     }
     for(const h of [.14,1.85,3.75,5.65]) box(frame,x,h,z,.085,.08,2,steel)
   }
@@ -84,8 +89,15 @@ function buildRow(letter,z) {
     const x=(i-2.5)*spacing
     const id=letter+'0'+(i+1)
     bays.push({x,z,id,row})
-    floor(x,z,spacing-.15,2*halfDepth,0x37637a,.031)
-    for(const side of [-1,1]) floor(x+side*1.15,z+1.36,.06,.6,0xf6ca64)
+    floor(x,z,spacing-postWidth,2*halfDepth,0x37637a,.031)
+    for(const side of [-1,1]) floor(x+side*(spacing/2-.2),z+1.36,.06,.6,0xf6ca64)
+    // Painted reference marks only. Placement stays continuous.
+    for(const side of [-1,1]) {
+      const centre=x+side*(palletWidth+margin)/2
+      floor(centre,z+halfDepth+.12,.18,.22,0xfff1cc)
+      for(const y of tiers.slice(1))
+        box(frame,centre,ground+y-deck/2,z+halfDepth+.024,.18,.095,.006,0xfff1cc)
+    }
     for(const y of tiers.slice(1)) {
       box(frame,x,ground+y-deck/2,z,spacing,deck,2*halfDepth,0x587184)
       box(frame,x,ground+y-deck/2,z+halfDepth,spacing,deck,.045,orange)
@@ -95,7 +107,7 @@ function buildRow(letter,z) {
     frame.add(sign(id,x,5.65,z+halfDepth+.01,1.53,'white'))
     sign(id,x,.055,z+1.41,2,'white',true)
   }
-  for(const s of [-1,1]) sign(letter,s*9.58,.04,z+2,2.4,'#ffecb0',true)
+  for(const s of [-1,1]) sign(letter,s*(rowHalfWidth+1.18),.04,z+2,2.4,'#ffecb0',true)
   // Keep opacity independent of shared forklift and warehouse materials.
   const surfaces=new Map()
   for(const mesh of frame.children) {
@@ -112,33 +124,33 @@ function bay(x,z,color,name) {
   sign(name,x,.05,z+.62,2.5,'white',true)
   return {x,z}
 }
-const dock=bay(10,0,0x39ffac,'DÉPART')
+const dock=bay(dockX,0,0x39ffac,'DÉPART')
 function receivingDock(id,z) {
-  const x=-10
+  const x=-dockX
   const door=new THREE.Group(),belt=new THREE.Group()
   scene.add(door,belt)
   floor(x,z,2.3,2.36,yellow,.018)
   floor(x,z,2.12,2.18,steel,.025)
   sign(id,x,.046,z+.9,1.95,'white',true)
-  box(scene,-13.93,1.62,z,.12,3.24,3.2,0x12202a)
+  box(scene,x-3.93,1.62,z,.12,3.24,3.2,0x12202a)
   for(const s of [-1,1]) {
-    box(scene,-12.97,1.65,z+s*1.52,1.95,3.3,.16,steel)
-    box(scene,-11.97,1.6,z+s*1.41,.2,3.2,.22,0x263645)
-    for(let i=0;i<3;i++) box(scene,-11.84,.18+i*.36,z+s*1.41,.12,.19,.23,yellow)
+    box(scene,x-2.97,1.65,z+s*1.52,1.95,3.3,.16,steel)
+    box(scene,x-1.97,1.6,z+s*1.41,.2,3.2,.22,0x263645)
+    for(let i=0;i<3;i++) box(scene,x-1.84,.18+i*.36,z+s*1.41,.12,.19,.23,yellow)
   }
-  box(scene,-12.95,3.29,z,2.14,.2,3.35,0x41586b)
-  box(scene,-11.87,2.99,z,.25,.58,3.3,0x203446)
-  sign(id,-11.73,3,z,3,'#ffcf68').rotation.y=Math.PI/2
+  box(scene,x-2.95,3.29,z,2.14,.2,3.35,0x41586b)
+  box(scene,x-1.87,2.99,z,.25,.58,3.3,0x203446)
+  sign(id,x-1.73,3,z,3,'#ffcf68').rotation.y=Math.PI/2
   for(let i=0;i<12;i++) {
-    box(door,-12.06,.115+i*.228,z,.09,.216,2.64,0x7890a0)
+    box(door,x-2.06,.115+i*.228,z,.09,.216,2.64,0x7890a0)
   }
-  box(door,-12,.07,z,.12,.11,2.65,yellow)
+  box(door,x-2,.07,z,.12,.11,2.65,yellow)
   // The conveyor slides out of the sill and its slats run towards the aisle.
-  belt.position.set(-11.93,0,z)
+  belt.position.set(x-1.93,0,z)
   box(belt,.5,.015,0,1,.04,1.72,0x142029)
   for(const s of [-1,1]) box(belt,.5,.044,s*.9,1,.08,.09,0xb9c9cc)
   const slats=Array.from({length:15},()=>box(scene,0,.04,z,.064,.009,1.68,0x728697))
-  return {x,z,id,door,belt,slats,area:rect(-10.49,z,0,1.51,1.16)}
+  return {x,z,id,door,belt,slats,area:rect(x-0.49,z,0,1.51,1.16)}
 }
 const inlets=[receivingDock('D01',0),receivingDock('D02',4.4)]
 function parcel() {
@@ -215,7 +227,7 @@ const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
 function reset() {
   remainder=0
-  x=-6
+  x=inlets[0].x+4
   z=0
   heading=Math.PI
   yawTransfer=liftSpeed=bend=target=velocity=omega=broken=delivered=wide=lift=0
@@ -248,9 +260,9 @@ function overlaps(a,b) {
     Math.abs(x*b.c+z*b.s)<b.w+c*a.w+s*a.d &&
     Math.abs(z*b.c-x*b.s)<b.d+s*a.w+c*a.d
 }
-const footprint=p=>rect(p.x,p.z,p.a,.7,.7)
+const footprint=p=>rect(p.x,p.z,p.a,palletWidth/2,palletWidth/2)
 const inRack=b=>rows.some(row=>overlaps(row.bounds,b))
-const housing=rect(-13,2.2,0,1.22,3.83)
+const housing=rect(-dockX-3,2.2,0,1.22,3.83)
 function outside(b) {
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
   return Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 ||
@@ -261,7 +273,7 @@ const blocked=b=>outside(b)||inRack(b)
 function bayFor(b) {
   const width=Math.abs(b.c)*b.w+Math.abs(b.s)*b.d
   const depth=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
-  return bays.find(slot=>Math.abs(b.x-slot.x)+width<=spacing/2-.08 &&
+  return bays.find(slot=>Math.abs(b.x-slot.x)+width<=(spacing-postWidth)/2 &&
     Math.abs(b.z-slot.z)+depth<=halfDepth+.0001)
 }
 function inserted(parts) {
@@ -283,7 +295,7 @@ function rackBlocks(parts) {
   if(intersectsDeck(parts,lift)) return true
   return parts.all.some(b=>rows.some(row=>overlaps(row.bounds,b) &&
     (b.z-Math.abs(b.s)*b.w-Math.abs(b.c)*b.d < row.z-halfDepth+.08 ||
-     Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d > spacing*3-.075)))
+     Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d > rowHalfWidth-postWidth/2)))
 }
 function shapes(t) {
   const chassis=offset(t,-.09,0,1.16,.71)
@@ -343,7 +355,7 @@ function unload(dt) {
     conveyor(inlet,open,2.76*extension)
     const p=inlet.load
     if(p) {
-      p.x=-13.25+3.25*progress
+      p.x=inlet.x-3.25*(1-progress)
       p.z=inlet.z
       p.a=0
       if(progress===1) {
@@ -397,7 +409,7 @@ function move(dx,dz,da,dt) {
     for(const p of contacts) {
       const px=p.x+dx+(Math.cos(da)-1)*(p.x-x)-Math.sin(da)*(p.z-z)
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
-      const b=rect(px,pz,p.a+da,.7,.7)
+      const b=footprint({x:px,z:pz,a:p.a+da})
       if(palletBlocked(b) || others.some(q=>q.tier===p.tier && !contacts.includes(q)&&overlaps(b,footprint(q)))) return false
       pushed.push({p,px,pz})
     }
@@ -413,7 +425,7 @@ function move(dx,dz,da,dt) {
 }
 function palletBlocked(b) {
   if(outside(b) || posts.some(post=>overlaps(b,post))) return true
-  const back=b.z-.7*(Math.abs(b.s)+Math.abs(b.c))
+  const back=b.z-palletWidth/2*(Math.abs(b.s)+Math.abs(b.c))
   return rows.some(row=>overlaps(row.bounds,b) && back<row.z-halfDepth+.08)
 }
 function reassessSupport(p) {
@@ -432,7 +444,7 @@ function slide(dt) {
     const k=Math.max(0,1-friction*gravity*dt/speed)
     p.vx*=k
     p.vz*=k
-    const b=rect(p.x+p.vx*dt,p.z+p.vz*dt,p.a,.7,.7)
+    const b=footprint({x:p.x+p.vx*dt,z:p.z+p.vz*dt,a:p.a})
     if(palletBlocked(b)||hits(parts,b,p.tier)||others.some(q=>q!==p&&q.tier===p.tier&&overlaps(b,footprint(q)))) {
       p.vx=p.vz=0
     } else {
@@ -493,9 +505,9 @@ function obstacle(w,h,d,x,y,z) {
 const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
 for(const row of rows) {
   for(const height of tiers.slice(1)) {
-    obstacle(6*spacing,deck,2*halfDepth,0,ground+height-deck/2,row.z)
+    obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z)
   }
-  obstacle(6*spacing,.24,.1,0,5.65,row.z+halfDepth-.055)
+  obstacle(2*rowHalfWidth,.24,.1,0,5.65,row.z+halfDepth-.055)
 }
 for(const post of posts) obstacle(.11,5.8,.11,post.x,2.9,post.z)
 const carriage=new CANNON.Body()
@@ -519,7 +531,7 @@ function freePallet(p,base) {
   body.position.vadd(body.quaternion.vmult(vec(cg.x,cg.height,cg.z)),body.position)
   const add=(w,h,d,x,y,z)=>body.addShape(solid(w,h,d),vec(x-cg.x,y-cg.height,z-cg.z))
   for(const a of [-.61,0,.61]) for(const b of [-.61,0,.61]) add(.16,.24,.16,a,.12,b)
-  add(1.4,.08,1.4,0,.28,0)
+  add(palletWidth,.08,palletWidth,0,.28,0)
   add(1.27,1.06,1.27,0,.85,0)
   body.velocity.set(p.vx,0,p.vz)
   body.angularDamping=.16
@@ -1050,7 +1062,7 @@ new ResizeObserver(([entry])=>{
 }).observe(document.querySelector('#view'))
 function draw() {
   const aspect=canvas.width/canvas.height
-  const halfHeight=wide===1?Math.max(21,23/aspect):Math.max(5.6,5.6/aspect)
+  const halfHeight=wide===1?Math.max(21,(sideWall+9)/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight
   camera.right=halfHeight*aspect
@@ -1072,7 +1084,7 @@ function draw() {
   }
   for(const p of resting()) if(p.bay) p.model.visible=p.bay.row.alpha>.5
   const rise=Math.min(1,lift/tiers[2])
-  const atRack=(1-THREE.MathUtils.smoothstep(Math.abs(x),8.4,10.5))*
+  const atRack=(1-THREE.MathUtils.smoothstep(Math.abs(x),rowHalfWidth,rowHalfWidth+2.1))*
     Math.max(...rows.map(row=>1-THREE.MathUtils.smoothstep(Math.abs(row.z-z),2.6,5.1)))
   const framing=wide===1?1.95:Math.max(.65+rise*2.15,2.1*atRack)
   camera.zoom=wide===1?1:wide===2?2.08-.55*rise:1.26-.22*rise

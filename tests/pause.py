@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
     page.set_content(html)
     page.wait_for_function('canvas.width===canvas.clientWidth')
     press = page.keyboard.press
-    page.evaluate('unload(5);x=-7.2;handle();handle(1);handle(1);update()')
+    page.evaluate('unload(5);x=inlets[0].x+2.8;handle();handle(1);handle(1);update()')
     page.wait_for_function('cargo && lift>0.15 && lift<raised')
     press('Escape')
     assert page.locator('dialog').is_visible()
@@ -50,6 +50,6 @@ with sync_playwright() as playwright:
     press('Escape')
     assert page.locator('#start').is_visible()
     page.click('#start')
-    assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && x===-6')
+    assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && x===inlets[0].x+4')
     browser.close()
     print('Pause, controls, quit, new game and 9 viewport sizes OK')

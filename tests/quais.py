@@ -34,7 +34,7 @@ with sync_playwright() as playwright:
         pallets[i].x===d.x && pallets[i].z===d.z && pallets[i].active),'ready')
       for(let i=0;i<2;i++) {
         const d=inlets[i]
-        x=-8;z=d.z
+        x=d.x+2;z=d.z
         handle();run(90)
         check(cargo===pallets[i] && !d.moving,'pickup blocks refill')
         keys.add('s');run(150);keys.clear();run(80)
@@ -44,7 +44,7 @@ with sync_playwright() as playwright:
       }
       reset();run(600)
       for(const side of [-1,1]) {
-        x=side*11;z=-3.25;heading=-Math.PI/2
+        x=side*aisleX;z=-3.25;heading=-Math.PI/2
         keys.add('z');run(580);keys.clear();run(130)
         check(z<-24,'side aisle clear')
       }
