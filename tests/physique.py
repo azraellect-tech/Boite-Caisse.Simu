@@ -34,13 +34,19 @@ with sync_playwright() as playwright:
           z=-distance*Math.sin(heading)+side*Math.cos(heading)
           update()
           drawGuide()
-          return guide.getAttribute('aria-label')
+          return guide.toDataURL()
         }
         approachAt(5,0)
         check(guide.hidden,'guide out of range')
-        check(approachAt(3.3,.305).includes('Pied'),'foot warning')
-        check(approachAt(2.65,0).includes('Avancez'),'short grip')
-        check(approachAt(2,0).includes('appui')&&!guide.hidden,'supported')
+        const offAxis=approachAt(3.3,.305)
+        check(!guide.hidden,'off-axis view')
+        const short=approachAt(2.65,0)
+        const aligned=approachAt(2,0)
+        check(!guide.hidden && short!==aligned && offAxis!==short,'guide tracks position')
+        const cg=p.cg
+        p.cg={...cg,x:.28,z:.28}
+        check(approachAt(2,0)===aligned,'no centre of gravity marker')
+        p.cg=cg
         handle()
         run(60)
         drawGuide()

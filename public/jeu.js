@@ -532,7 +532,6 @@ function update() {
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     cargo ? (cargo.stored?'Rejoignez le quai vert et abaissez les fourches.':'Abaissez les fourches sur une zone bleue pour stocker le colis.') :
     resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Fourches hautes · Espace pour descendre.':
-    support()?'Vérifiez que les fourches dépassent le centre de gravité avant de lever avec Espace.':
     'Engagez les deux fourches sous une palette. Maintenez Maj pour manœuvrer lentement.'
   if(message.textContent!==hint) message.textContent=hint
 }
@@ -562,38 +561,15 @@ function drawGuide() {
     return score(p)<score(best)?p:best
   })
   const {u,v,angle}=local(p)
-  const cg=local(offset(footprint(p),p.cg.x,p.cg.z))
   const scale=Math.min(192,390/(u+.1),220/(Math.abs(v)+1))
-  const origin=141+(u+1.92)*scale/4
-  // Project a straight approach just past the load centre to flag a foot
-  // in the path. Do not steer or snap the truck to this prediction.
-  const length=Math.max(1.36,u+.18-1.04)
-  const paths=blades.map(b=>offset(b,(length-1.36)/2,0,length/2,b.d))
-  const feet=[]
-  for(const a of [-.61,0,.61]) for(const b of [-.61,0,.61]){
-    const foot=offset(footprint(p),a,b,.08,.08)
-    feet.push({a,b,blocked:paths.some(path=>overlaps(path,foot))})
-  }
-  const obstruction=feet.some(f=>f.blocked)
-  const centred=grip && cg.u>grip.back && cg.u<grip.front-.06 &&
-    cg.v>grip.left+.06 && cg.v<grip.right-.06
-  const high=lift>slack
-  const color=high?'#ffcd63':obstruction?'#ff8168':centred?'#68ebbd':'#ffcd63'
-  const label=high?'Abaissez les fourches':obstruction?'Pied sur la trajectoire':
-    centred?'Centre en appui':Math.abs(v)>.18?'Ajustez l’axe':'Avancez doucement'
-  guide.setAttribute('aria-label','Aide de prise · '+label)
-  pen.clearRect(0,0,520,580)
+  const origin=115+(u+1.92)*scale/4
+  pen.clearRect(0,0,guide.width,guide.height)
   pen.save()
   pen.scale(2,2)
-  pen.textAlign='center'
-  pen.fillStyle='#dae9f1'
-  pen.font='bold 12px system-ui'
-  pen.fillText('VUE DES FOURCHES',130,24)
   pen.fillStyle='#203440'
-  pen.fillRect(10,36,240,210)
-  pen.save()
+  pen.fillRect(10,10,240,210)
   pen.beginPath()
-  pen.rect(10,36,240,210)
+  pen.rect(10,10,240,210)
   pen.clip()
   pen.translate(130,origin)
   pen.scale(scale/2,scale/2)
@@ -605,9 +581,9 @@ function drawGuide() {
   pen.lineWidth=.025
   pen.fillRect(-.7,-.7,1.4,1.4)
   pen.strokeRect(-.7,-.7,1.4,1.4)
-  for(const f of feet) {
-    pen.fillStyle=f.blocked?'#ff654c':'#ebbb7b'
-    pen.fillRect(f.b-.08,-f.a-.08,.16,.16)
+  pen.fillStyle='#ebbb7b'
+  for(const a of [-.61,0,.61]) for(const b of [-.61,0,.61]) {
+    pen.fillRect(b-.08,-a-.08,.16,.16)
   }
   pen.restore()
   pen.lineWidth=.02
@@ -617,7 +593,7 @@ function drawGuide() {
     const {v}=local(blade)
     pen.beginPath()
     pen.moveTo(v,-2.4)
-    pen.lineTo(v,-Math.max(2.4,u+.7))
+    pen.lineTo(v,-(origin-10)*2/scale)
     pen.stroke()
   }
   pen.setLineDash([])
@@ -625,16 +601,6 @@ function drawGuide() {
   pen.fillRect(-.56,-1.06,1.12,.13)
   pen.fillStyle='#ebf5fa'
   for(const blade of blades) pen.fillRect(local(blade).v-blade.d,-2.4,blade.d*2,blade.w*2)
-  pen.beginPath()
-  pen.arc(cg.v,-cg.u,.068,0,Math.PI*2)
-  pen.fillStyle=color
-  pen.fill()
-  pen.strokeStyle='#10181d'
-  pen.stroke()
-  pen.restore()
-  pen.fillStyle=color
-  pen.font='bold 15px system-ui'
-  pen.fillText(label,130,273)
   pen.restore()
 }
 function draw() {
