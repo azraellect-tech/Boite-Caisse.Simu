@@ -315,17 +315,22 @@ function balance(dt,accel,angularAccel) {
   if(p.damage>=1) rupture(p)
 }
 function pose(p) {
-  const h=p===cargo?Math.max(0,lift-slack):0
+  if(p!==cargo) {
+    p.model.position.set(p.x,ground,p.z)
+    p.model.rotation.set(0,-p.a,0,"YXZ")
+    return
+  }
+  const h=Math.max(0,lift-slack)
   const f=Math.min(1,h/.32)
   const a=f*(pitch.q+nose.q),b=f*(roll.q+lean.q)
   p.model.rotation.set(b,-heading,-a,'YXZ')
-  p.model.rotateY(p.a-heading)
+  p.model.rotateY(heading-p.a)
   // Pivot around the supported edge instead of rotating through the floor.
-  const shift=p===cargo?Math.max(0,p.u-p.front)*Math.sin(a)
-    +(p.v-clamp(p.v,p.left,p.right))*Math.sin(b):0
+  const shift=Math.max(0,p.u-p.front)*Math.sin(a)
+    +(p.v-clamp(p.v,p.left,p.right))*Math.sin(b)
   const m=new THREE.Matrix4().makeRotationFromQuaternion(p.model.quaternion).elements
   const minHeight=.7*(Math.abs(m[1])+Math.abs(m[9]))
-  const forkDrop=p===cargo ? Math.min(p.u,p.front)*Math.sin(nose.q)-truck.position.y : 0
+  const forkDrop=Math.min(p.u,p.front)*Math.sin(nose.q)-truck.position.y
   p.model.position.set(p.x,ground+Math.max(minHeight,h-shift-forkDrop*f),p.z)
 }
 function rupture(p) {
