@@ -75,6 +75,41 @@ with sync_playwright() as playwright:
       const brakeStart=x
       run(150)
       check(velocity===0 && x-brakeStart>2 && x-brakeStart<2.2,'braking distance')
+      // Alternate steering every 300 ms with the truck stationary.
+      // Measure lateral motion at 60 fps in local space, excluding yaw.
+      function slalom(tier,mass) {
+        reset()
+        x=-8
+        pallets[0].mass=mass
+        handle()
+        for(let i=0;i<tier;i++) handle(1)
+        run(600)
+        const lateral=()=>{
+          const point=cargo.box.getWorldPosition(new THREE.Vector3())
+          return (point.z-z)*Math.cos(heading)-(point.x-x)*Math.sin(heading)
+        }
+        const start=lateral()
+        let previous=start,peak=0,jump=0
+        for(const key of ['q','d','q','d','']) {
+          const frames=key?18:60
+          for(let i=0;i<frames;i++) {
+            run(2,key)
+            const current=lateral()
+            peak=Math.max(peak,Math.abs(current-start))
+            jump=Math.max(jump,Math.abs(current-previous))
+            previous=current
+          }
+        }
+        console.log('sway',tier,mass,'max step (cm)',jump*100)
+        check(jump<.025 && peak<.15,'abrupt sway')
+        check(Math.abs(previous-start)<.001 && !cargo.damage,'steering recovery')
+        return peak
+      }
+      for(const mass of [740,1020]){
+        const first=slalom(1,mass),second=slalom(2,mass)
+        check(first>0 && second>first,'mast height effect')
+      }
+      pallets[0].mass=740
       function corner(slow) {
         reset()
         x=-8

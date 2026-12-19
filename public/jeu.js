@@ -170,7 +170,7 @@ function reset() {
   x=-6
   z=0
   heading=Math.PI
-  liftSpeed=bend=target=velocity=omega=broken=delivered=wide=lift=0
+  yawTransfer=liftSpeed=bend=target=velocity=omega=broken=delivered=wide=lift=0
   instruction=''
   cargo=null
   for(const axis of axes) axis.q=axis.v=0
@@ -252,7 +252,7 @@ function replenish() {
 // the mast on impact. Tyre traction then competes with pallet floor friction.
 const gravity=9.81, truckMass=2800, friction=.48
 const clamp=THREE.MathUtils.clamp
-let liftSpeed, bend
+let liftSpeed, bend, yawTransfer
 function approach(value,target,step) {
   return value+clamp(target-value,-step,step)
 }
@@ -448,10 +448,22 @@ function tip(axis,center,height,low,high,inertia,mass,g,accel,limit,dt) {
 function rackBase() {
   return cargo && inRack(footprint(cargo)) ? tiers[tierFor(lift)] : 0
 }
+// Critically damped chassis response. Integrate the step exactly so a
+// steering reversal changes the torque, never the angle instantaneously.
+function settle(axis,goal,rate,dt) {
+  const offset=axis.q-goal
+  const impulse=axis.v+rate*offset
+  const decay=Math.exp(-rate*dt)
+  axis.q=goal+(offset+impulse*dt)*decay
+  axis.v=(axis.v-rate*impulse*dt)*decay
+}
 function balance(dt,accel,angularAccel,verticalAccel) {
   const p=cargo
   if(!p) {
-    for(const axis of axes) axis.q=axis.v=0
+    yawTransfer=0
+    pitch.q=pitch.v=roll.q=roll.v=0
+    settle(lean,0,14,dt)
+    settle(nose,0,18,dt)
     bend=0
     return
   }
@@ -463,15 +475,20 @@ function balance(dt,accel,angularAccel,verticalAccel) {
   const cg=p.lost?{x:0,z:0,height:.15}:p.cg
   const c=Math.cos(p.angle),s=Math.sin(p.angle)
   const u=p.u+cg.x*c-cg.z*s,v=p.v+cg.z*c+cg.x*s
-  const ax=omega*omega*u+angularAccel*v-accel
-  const az=omega*omega*v-angularAccel*u-omega*velocity
+  // Short steering impulses transfer progressively through the mast.
+  // Leave sustained cornering and braking forces intact.
+  yawTransfer+=(angularAccel-yawTransfer)*(-Math.expm1(-dt/.085))
+  const ax=omega*omega*u+yawTransfer*v-accel
+  const az=omega*omega*v-yawTransfer*u-omega*velocity
   const reach=clamp(u,p.back,p.front)-1.04
   // Equivalent cantilever slope from deflection F L³ / (3 EI).
   const stiffness=1.25e6*(p.right-p.left>.2?2:1)
   bend=clamp(weight*reach*reach/(3*stiffness),0,.009)
   const arm=h+cg.height
-  nose.q=clamp((weight*(u-.66)+mass*ax*arm*contact)/1.1e6,-.012,.03)
-  lean.q=clamp((weight*v+mass*az*arm*contact)/4e5,-.06,.06)
+  const forwardMoment=weight*(u-.66)+mass*ax*arm*contact
+  const lateralMoment=weight*v+mass*az*arm*contact
+  settle(nose,clamp(forwardMoment/1.1e6,-.012,.03),18,dt)
+  settle(lean,clamp(lateralMoment/1.6e6,-.025,.025),14,dt)
   const inertia=mass*(1.4**2+1.36**2)/12
   const height=cg.height-.24
   // Floor and fork stops limit travel as the pallet first leaves the ground.
