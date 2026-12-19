@@ -42,58 +42,105 @@ function sign(text,x,y,z,width,color,flat=false) {
   label.position.set(x,y,z)
   if(flat) label.rotation.x=-Math.PI/2
   scene.add(label)
+  return label
 }
 
-// Warehouse dimensions in metres. X and Z span the floor.
-box(scene,0,-.22,0,24,.44,16,steel)
-floor(0,0,24,16,0x84959e,0)
-for(let i=-10;i<=10;i+=4) floor(i,0,.022,16,0x71838e)
-for(let i=-6;i<=6;i+=4) floor(0,i,24,.022,0x71838e)
-box(scene,0,1.5,-8,24,3,.18,steel)
+// Floor coordinates in metres. The receiving apron stays at z = 0.
+const north=-32, south=8, sideWall=14, centreZ=(north+south)/2
+const depth=south-north
+box(scene,0,-.22,centreZ,2*sideWall,.44,depth,steel)
+floor(0,centreZ,2*sideWall,depth,0x84959e,0)
+for(let i=-12;i<=12;i+=4) floor(i,centreZ,.022,depth,0x71838e)
+for(let i=north+2;i<south;i+=4) floor(0,i,2*sideWall,.022,0x71838e)
+box(scene,0,1.5,north,2*sideWall,3,.18,steel)
 sign('QUAI  07',0,.04,7.3,5,'white',true)
 for(const s of [-1,1]) {
-  floor(0,s*7.7,23.5,.1,yellow)
-  floor(s*11.7,0,.1,15.4,yellow)
+  floor(0,centreZ+s*(depth/2-.3),2*sideWall-.5,.1,yellow)
+  floor(s*(sideWall-.3),centreZ,.1,depth-.6,yellow)
+  for(let i=north+1;i<-4;i+=1.5) floor(s*10.9,i,.08,.72,0xf5ebca)
   for(let i=-8;i<=8;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
-  box(scene,10*s,1.25,-7.88,3.3,2.5,.13,0x718494)
+  box(scene,11*s,1.25,north+.12,3.3,2.5,.13,0x718494)
 }
 
-// Six columns. The deck surface is the reference for both tines and feet.
 const ground=.045, pitchHeight=1.90, deck=.14
 const tiers=[0,pitchHeight,2*pitchHeight]
-const rackZ=-6.60, halfDepth=1.05, spacing=2.8
-const bays=Array.from({length:6},(_,i)=>({x:(i-2.5)*spacing,z:rackZ,id:'A0'+(i+1)}))
-const posts=[]
-for(let i=0;i<=bays.length;i++) {
-  const x=(i-3)*spacing
-  for(const z of [rackZ-halfDepth+.055,rackZ+halfDepth-.055]) {
-    box(scene,x,2.9,z,.11,5.8,.11,0x244864)
-    box(scene,x,.24,z,.15,.48,.15,yellow)
-    posts.push(rect(x,z,0,.075,.075))
+const halfDepth=1.05, spacing=2.8
+const bays=[], posts=[]
+function buildRow(letter,z) {
+  const frame=new THREE.Group()
+  scene.add(frame)
+  const row={frame,z,bounds:rect(0,z,0,spacing*3+.08,halfDepth)}
+  for(let i=0;i<=6;i++) {
+    const x=(i-3)*spacing
+    for(const side of [-1,1]) {
+      const rail=z+side*(halfDepth-.055)
+      box(frame,x,2.9,rail,.11,5.8,.11,0x244864)
+      box(scene,x,.24,rail,.15,.48,.15,yellow)
+      posts.push(rect(x,rail,0,.075,.075))
+    }
+    for(const h of [.14,1.85,3.75,5.65]) box(frame,x,h,z,.085,.08,2,steel)
   }
-  for(const h of [.14,1.85,3.75,5.65]) box(scene,x,h,rackZ,.085,.08,2,steel)
-}
-for(const b of bays) {
-  floor(b.x,b.z,spacing-.15,2*halfDepth,0x37637a,.031)
-  for(const side of [-1,1]) floor(b.x+side*1.15,-5.24,.06,.6,0xf6ca64)
-  for(const y of tiers.slice(1)) {
-    box(scene,b.x,ground+y-deck/2,b.z,spacing,deck,2*halfDepth,0x587184)
-    box(scene,b.x,ground+y-deck/2,b.z+halfDepth,.01+spacing,deck,.045,orange)
-    box(scene,b.x,ground+y+.08,-7.61,spacing,.16,.08,steel)
+  for(let i=0;i<6;i++) {
+    const x=(i-2.5)*spacing
+    const id=letter+'0'+(i+1)
+    bays.push({x,z,id,row})
+    floor(x,z,spacing-.15,2*halfDepth,0x37637a,.031)
+    for(const side of [-1,1]) floor(x+side*1.15,z+1.36,.06,.6,0xf6ca64)
+    for(const y of tiers.slice(1)) {
+      box(frame,x,ground+y-deck/2,z,spacing,deck,2*halfDepth,0x587184)
+      box(frame,x,ground+y-deck/2,z+halfDepth,spacing,deck,.045,orange)
+      box(frame,x,ground+y+.08,z-halfDepth+.04,spacing,.16,.08,steel)
+    }
+    box(frame,x,5.65,z+halfDepth-.055,spacing,.24,.1,0x1b3649)
+    frame.add(sign(id,x,5.65,z+halfDepth+.01,1.53,'white'))
+    sign(id,x,.055,z+1.41,2,'white',true)
   }
-  box(scene,b.x,5.65,-5.605,spacing,.24,.1,0x1b3649)
-  sign(b.id,b.x,5.65,-5.54,1.53,'white')
-  sign(b.id,b.x,.055,-5.19,2,'white',true)
+  for(const s of [-1,1]) sign(letter,s*9.58,.04,z+2,2.4,'#ffecb0',true)
+  // Keep opacity independent of shared forklift and warehouse materials.
+  const surfaces=new Map()
+  for(const mesh of frame.children) {
+    if(!surfaces.has(mesh.material)) surfaces.set(mesh.material,mesh.material.clone())
+    mesh.material=surfaces.get(mesh.material)
+  }
+  row.surfaces=[...surfaces.values()]
+  return row
 }
+const rows=['A','B','C'].map((letter,i)=>buildRow(letter,-6.6-12*i))
 function bay(x,z,color,name) {
   floor(x,z,2.6,2.2,color,.022)
   floor(x,z,2.43,2.03,0x394e5a,.032)
   sign(name,x,.05,z+.62,2.5,'white',true)
   return {x,z}
 }
-const arrival=bay(-10,0,yellow,'ENTRÉE')
 const dock=bay(10,0,0x39ffac,'DÉPART')
-const slots=[-3.25,3.25].flatMap((z,i)=>[-5,0,5].map((x,j)=>bay(x,z,0x45caff,'S 0'+(i*3+j+1))))
+function receivingDock(id,z) {
+  const x=-10
+  const door=new THREE.Group(),belt=new THREE.Group()
+  scene.add(door,belt)
+  floor(x,z,2.3,2.36,yellow,.018)
+  floor(x,z,2.12,2.18,steel,.025)
+  sign(id,x,.046,z+.9,1.95,'white',true)
+  box(scene,-13.93,1.62,z,.12,3.24,3.2,0x12202a)
+  for(const s of [-1,1]) {
+    box(scene,-12.97,1.65,z+s*1.52,1.95,3.3,.16,steel)
+    box(scene,-11.97,1.6,z+s*1.41,.2,3.2,.22,0x263645)
+    for(let i=0;i<3;i++) box(scene,-11.84,.18+i*.36,z+s*1.41,.12,.19,.23,yellow)
+  }
+  box(scene,-12.95,3.29,z,2.14,.2,3.35,0x41586b)
+  box(scene,-11.87,2.99,z,.25,.58,3.3,0x203446)
+  sign(id,-11.73,3,z,3,'#ffcf68').rotation.y=Math.PI/2
+  for(let i=0;i<12;i++) {
+    box(door,-12.06,.115+i*.228,z,.09,.216,2.64,0x7890a0)
+  }
+  box(door,-12,.07,z,.12,.11,2.65,yellow)
+  // The conveyor slides out of the sill and its slats run towards the aisle.
+  belt.position.set(-11.93,0,z)
+  box(belt,.5,.015,0,1,.04,1.72,0x142029)
+  for(const s of [-1,1]) box(belt,.5,.044,s*.9,1,.08,.09,0xb9c9cc)
+  const slats=Array.from({length:15},()=>box(scene,0,.04,z,.064,.009,1.68,0x728697))
+  return {x,z,id,door,belt,slats,area:rect(-10.49,z,0,1.51,1.16)}
+}
+const inlets=[receivingDock('D01',0),receivingDock('D02',4.4)]
 function parcel() {
   const p=new THREE.Group()
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
@@ -176,7 +223,12 @@ function reset() {
   for(const axis of axes) axis.q=axis.v=0
   keys.clear()
   for(const p of pallets) recycle(p)
+  for(const inlet of inlets) {
+    Object.assign(inlet,{time:0,load:null,moving:false})
+    conveyor(inlet,0,0)
+  }
   replenish()
+  unload(0)
   update()
 }
 
@@ -196,11 +248,13 @@ function overlaps(a,b) {
     Math.abs(z*b.c-x*b.s)<b.d+s*a.w+c*a.d
 }
 const footprint=p=>rect(p.x,p.z,p.a,.7,.7)
-const rack=rect(0,rackZ,0,spacing*3+.08,halfDepth)
-const inRack=b=>overlaps(rack,b)
+const inRack=b=>rows.some(row=>overlaps(row.bounds,b))
+const housing=rect(-13,2.2,0,1.22,3.83)
 function outside(b) {
-  return Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>11.8 ||
-    Math.abs(b.z)+Math.abs(b.s)*b.w+Math.abs(b.c)*b.d>7.8
+  const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
+  return Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 ||
+    b.z-extent<north+.2 || b.z+extent>south-.2 || overlaps(housing,b) ||
+    inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
 const blocked=b=>outside(b)||inRack(b)
 function bayFor(b) {
@@ -217,9 +271,9 @@ function rackBlocks(parts) {
   if(!inserted(parts)) return false
   if(lift!==target || parts.all.some(b=>posts.some(post=>overlaps(b,post)))) return true
   if(parts.load && Math.abs(roll.q)+Math.abs(pitch.q)>.15) return true
-  return parts.all.some(b=>inRack(b) &&
-    (b.z-Math.abs(b.s)*b.w-Math.abs(b.c)*b.d < rackZ-halfDepth+.08 ||
-     Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d > spacing*3-.075))
+  return parts.all.some(b=>rows.some(row=>overlaps(row.bounds,b) &&
+    (b.z-Math.abs(b.s)*b.w-Math.abs(b.c)*b.d < row.z-halfDepth+.08 ||
+     Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d > spacing*3-.075)))
 }
 function shapes(t) {
   const chassis=offset(t,-.09,0,1.16,.71)
@@ -240,13 +294,56 @@ function hits(parts,b,tier=0) {
   }
   return false
 }
+// A dock reserves a single pallet until it reaches the pickup position.
+// Only the exposed area is locked while the conveyor is extending.
 function replenish() {
-  const next=pallets.find(p=>!p.active && !p.shipped && !p.fall)
-  if(!next || resting().some(p=>!p.stored && !p.moved)) return
-  const area=rect(arrival.x,arrival.z,0,.95,.95)
-  if(shapes(rect(x,z,heading)).all.some(b=>overlaps(area,b)) ||
-    resting().some(p=>overlaps(area,footprint(p)))) return
-  Object.assign(next,arrival,{active:true,a:0,moved:false})
+  const parts=shapes(rect(x,z,heading))
+  for(const inlet of inlets) {
+    if(inlet.moving || parts.all.some(b=>overlaps(inlet.area,b)) ||
+      resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
+    const next=pallets.find(p=>!p.active && !p.shipped && !p.fall && !p.inbound)
+    if(!next) break
+    next.inbound=true
+    inlet.load=next
+    inlet.moving=true
+    inlet.time=0
+  }
+}
+function conveyor(inlet,open,length) {
+  inlet.door.position.y=2.74*open
+  for(const panel of inlet.door.children) {
+    panel.visible=panel.position.y+inlet.door.position.y<2.82
+  }
+  inlet.belt.visible=length>0
+  inlet.belt.scale.x=length
+  inlet.slats.forEach((slat,i)=>{
+    const offset=i*.19+(inlet.time*1.42)%.19
+    slat.visible=offset<length
+    slat.position.x=inlet.belt.position.x+offset
+  })
+}
+function unload(dt) {
+  for(const inlet of inlets) {
+    if(!inlet.moving) continue
+    inlet.time+=dt
+    const t=inlet.time
+    const open=THREE.MathUtils.smoothstep(Math.min(t,4.9-t),0,.85)
+    const progress=clamp((t-.85)/2.3,0,1)
+    const extension=clamp(Math.min((t-.70)/2.0,(4.05-t)/.90),0,1)
+    conveyor(inlet,open,2.76*extension)
+    const p=inlet.load
+    if(p) {
+      p.x=-13.25+3.25*progress
+      p.z=inlet.z
+      p.a=0
+      if(progress===1) {
+        p.inbound=false
+        p.active=true
+        inlet.load=null
+      }
+    }
+    if(t>=4.9) inlet.moving=false
+  }
 }
 // SI units. The drive transmits only a fraction of the truck inertia through
 // the mast on impact. Tyre traction then competes with pallet floor friction.
@@ -357,7 +454,7 @@ for(const p of pallets) {
   document.querySelector('#view').append(p.tag)
 }
 function recycle(p) {
-  Object.assign(p,{bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  Object.assign(p,{inbound:false,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
@@ -419,7 +516,7 @@ function lower(tier) {
   } else {
     cargo.bay=bayFor(footprint(cargo))
     cargo.tier=tier
-    if(cargo.bay || slots.some(b=>near(cargo,b))) cargo.stored=true
+    if(cargo.bay) cargo.stored=true
     if(cargo.stored && near(cargo,dock)) {
       cargo.shipped=true
       delivered++
@@ -620,6 +717,7 @@ function simulate(dt) {
   advanceLift(dt)
   const before=velocity,yaw=omega
   drive(dt)
+  unload(dt)
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   for(const p of pallets) if(p.fall) fall(p,dt)
@@ -648,10 +746,10 @@ function update() {
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
     if(p.active && p.shipped && !parts.all.some(b=>overlaps(b,footprint(p)))) p.active=false
-    p.model.visible=p.active
-    if(p.active) pose(p)
+    p.model.visible=p.active || p.inbound
+    if(p.model.visible) pose(p)
   }
-  const count=resting().filter(p=>p.bay || slots.some(b=>near(p,b))).length
+  const count=resting().filter(p=>p.bay).length
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
   const status=kmh+' km/h    ·    Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
@@ -668,6 +766,7 @@ function update() {
     working?'Reculez pour changer d’étage.':
     cargo ? (cargo.stored?'Rejoignez le quai vert et déposez avec Espace.':'↑ ↓ Choisissez un étage, puis entrez dans la case et posez avec Espace.') :
     resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
+    inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
     'Engagez les fourches sous une palette et appuyez sur Espace.')
   if(message.textContent!==hint) message.textContent=hint
 }
@@ -749,16 +848,32 @@ new ResizeObserver(([entry])=>{
 }).observe(document.querySelector('#view'))
 function draw() {
   const aspect=canvas.width/canvas.height
-  const halfHeight=Math.max(5.6,(wide===1?10:5.6)/aspect)
+  const halfHeight=wide===1?Math.max(21,23/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight
   camera.right=halfHeight*aspect
   camera.left=-camera.right
-  const cx=wide?0:x, cz=wide?0:z
+  const cx=wide===1?0:x, cz=wide===1?centreZ:z
+  // Cut away foreground racks, including their stock, keeping the bases
+  // visible so the driver can still see the physical limits of the aisle.
+  for(const row of rows) {
+    const distance=row.z-z
+    const alpha=1-THREE.MathUtils.smoothstep(distance,-1.1,.6)
+    row.frame.visible=alpha>0
+    if(row.alpha===alpha) continue
+    row.alpha=alpha
+    for(const surface of row.surfaces) {
+      surface.opacity=alpha
+      surface.transparent=!!surface.map || alpha<1
+      surface.depthWrite=alpha===1
+    }
+  }
+  for(const p of resting()) if(p.bay) p.model.visible=p.bay.row.alpha>.5
   const rise=Math.min(1,lift/tiers[2])
-  const atRack=clamp((-z-1.5)/2.5,0,1)
+  const atRack=(1-THREE.MathUtils.smoothstep(Math.abs(x),8.4,10.5))*
+    Math.max(...rows.map(row=>1-THREE.MathUtils.smoothstep(Math.abs(row.z-z),2.6,5.1)))
   const framing=wide===1?1.95:Math.max(.65+rise*2.15,2.1*atRack)
-  camera.zoom=wide===1?.49:wide===2?2.08-.55*rise:1.26-.22*rise
+  camera.zoom=wide===1?1:wide===2?2.08-.55*rise:1.26-.22*rise
   camera.updateProjectionMatrix()
   camera.position.set(cx+8,framing+16.35-(wide===1?0:8*atRack),cz+16)
   camera.lookAt(cx,framing,cz)
@@ -845,7 +960,7 @@ let last=performance.now()
 function frame(now) {
   let dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && (keys.size || lift!==target || cargo || pallets.some(p=>p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
+  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==target || cargo || pallets.some(p=>p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
     while(dt>0) {
       const step=Math.min(dt,1/120)
       simulate(step)

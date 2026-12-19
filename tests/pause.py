@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
     page.set_content(html)
     page.wait_for_function('canvas.width===canvas.clientWidth')
     press = page.keyboard.press
-    page.evaluate('x=-7.2;handle();handle(1);handle(1);update()')
+    page.evaluate('unload(5);x=-7.2;handle();handle(1);handle(1);update()')
     page.wait_for_function('cargo && lift>0.15 && lift<raised')
     press('Escape')
     assert page.locator('dialog').is_visible()

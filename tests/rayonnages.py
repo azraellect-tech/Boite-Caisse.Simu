@@ -42,11 +42,11 @@ with sync_playwright() as playwright:
         check(!inserted(shapes(rect(x,z,heading))),'withdraw')
       }
       for(const bay of bays) {
-        reset()
+        reset();run(600)
         for(const tier of [0,1,2]) {
-          x=bay.x;z=-1.2;heading=-Math.PI/2
+          x=bay.x;z=bay.z+5.4;heading=-Math.PI/2
           const p=pallets[tier]
-          Object.assign(p,{x,z:-3.2,a:0,active:true})
+          Object.assign(p,{x,z:bay.z+3.4,a:0,active:true})
           command()
           check(cargo===p,'ground pickup')
           for(let i=0;i<tier;i++) command(1)
@@ -73,11 +73,11 @@ with sync_playwright() as playwright:
           move(0,0,0,1/120)
           command()
           check(!cargo && pallets[tier].shipped,'delivery')
-          x=bay.x;z=-1.2;heading=-Math.PI/2
+          x=bay.x;z=bay.z+5.4;heading=-Math.PI/2
           update()
         }
       }
-      reset()
+      reset();run(600)
       x=bays[0].x;z=-1;heading=-Math.PI/2
       const load=pallets[0]
       Object.assign(load,{x,z:-2.771,a:0})
@@ -92,6 +92,6 @@ with sync_playwright() as playwright:
       run(250,'z')
       check(cargo===other && !overlaps(footprint(load),footprint(other)),'occupied')
       check(load.bay===bays[0],'original pallet still stored')
-      console.log('18 storage and retrieval cycles OK')
+      console.log('54 storage and retrieval cycles OK')
     }""")
     browser.close()

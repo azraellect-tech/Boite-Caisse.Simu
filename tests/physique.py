@@ -24,6 +24,7 @@ with sync_playwright() as playwright:
         keys.clear()
         update()
       }
+      unload(5)
       // All four sides of a pallet, including the approach behind the cab.
       for(let i=0;i<4;i++) {
         const p=pallets[0]
@@ -51,7 +52,7 @@ with sync_playwright() as playwright:
         run(60)
         drawGuide()
         check(guide.hidden && cargo===p,'guide after pickup')
-        reset()
+        reset();unload(5)
       }
       function raiseToTop() {
         handle()
@@ -78,7 +79,7 @@ with sync_playwright() as playwright:
       // Alternate steering every 300 ms with the truck stationary.
       // Measure lateral motion at 60 fps in local space, excluding yaw.
       function slalom(tier,mass) {
-        reset()
+        reset();unload(5)
         x=-8
         pallets[0].mass=mass
         handle()
@@ -111,7 +112,7 @@ with sync_playwright() as playwright:
       }
       pallets[0].mass=740
       function corner(slow) {
-        reset()
+        reset();unload(5)
         x=-8
         raiseToTop()
         run(338)
@@ -129,7 +130,7 @@ with sync_playwright() as playwright:
       }
       check(corner(true)===0 && corner(false)>0,'cornering load')
       function impact(mass,speed) {
-        reset()
+        reset();unload(5)
         const p=pallets[0]
         p.mass=mass
         z=.305
@@ -146,7 +147,7 @@ with sync_playwright() as playwright:
       }
       const light=impact(650,3)
       check(light>impact(1020,3) && light>impact(650,1),'momentum')
-      reset()
+      reset();unload(5)
       z=.305
       run(160,'z')
       const start=pallets[0].x
@@ -157,7 +158,7 @@ with sync_playwright() as playwright:
       run(600,'z')
       check(pallets[0].x>=-11.1 && velocity===0,'wall')
       function raise(mass) {
-        reset()
+        reset();unload(5)
         x=-8
         const p=pallets[0]
         p.mass=mass
@@ -197,7 +198,7 @@ with sync_playwright() as playwright:
       run(80,'s')
       run(90,'d')
       check(q.angleTo(pallets[0].model.quaternion)<1e-6,'ground rotation')
-      reset()
+      reset();unload(5)
       x=-7.2
       raiseToTop()
       run(185)
@@ -205,14 +206,14 @@ with sync_playwright() as playwright:
       handle()
       run(400)
       check(!cargo&&!broken,'recovery')
-      reset()
+      reset();unload(5)
       x=-7.2
       raiseToTop()
       run(600)
       check(broken===1 && cargo.fall.landed,'rupture')
-      reset()
+      reset();unload(5)
       for(let i=1;i<=6;i++){
-        x=-8;z=0;heading=Math.PI
+        x=-8;z=inlets[(i-1)%2].z;heading=Math.PI
         handle();run(250)
         check(cargo,'pickup')
         function place(px,pz){
@@ -220,7 +221,11 @@ with sync_playwright() as playwright:
           move(0,0,0,1/120)
           handle();run(250)
         }
-        place(0,3.25)
+        const bay=bays[i-1]
+        heading=-Math.PI/2;x=bay.x;z=bay.z+.2+cargo.u
+        move(0,0,0,1/120)
+        handle();run(250)
+        check(!cargo && resting().some(p=>p.bay===bay),'placed in rack')
         handle();run(250)
         place(10,0)
         check(delivered===i,'delivery')
@@ -228,7 +233,7 @@ with sync_playwright() as playwright:
       }
       console.log('OK')
     }""")
-    page.evaluate('reset();x=-8;update()')
+    page.evaluate('reset();unload(5);x=-8;update()')
     for key, level in [('ArrowUp', 0), ('Space', 1), ('ArrowUp', 2),
                        ('ArrowUp', 3), ('ArrowUp', 3), ('ArrowDown', 2),
                        ('ArrowDown', 1), ('ArrowDown', 1), ('Space', 0)]:
