@@ -87,9 +87,13 @@ function parcel() {
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
     box(p,u,.12,v,.16,.24,.16,0x98592c)
   for(let i=-3;i<=3;i++) box(p,i*.2,.28,0,.192,.08,1.4,0xe4ac69)
-  box(p,0,.84,0,1.27,1.04,1.27,0xd87721)
-  for(const s of [-1,1]) box(p,s*.38,.845,0,.075,1.05,1.285,0xffda86)
-  box(p,0,1.37,0,.42,.02,.32,0xffffef)
+  const carton=new THREE.Group()
+  p.add(carton)
+  p.userData.carton=carton
+  carton.position.y=.84
+  box(carton,0,0,0,1.27,1.04,1.27,0xd87721)
+  for(const s of [-1,1]) box(carton,s*.38,.005,0,.075,1.05,1.285,0xffda86)
+  box(carton,0,.53,0,.42,.02,.32,0xffffef)
   scene.add(p)
   return p
 }
@@ -127,19 +131,19 @@ for(const h of [.4,1.15,2.2]) body(.99,h,0,.14,.12,1.02,steel)
 const keys=new Set()
 const pallets=Array.from({length:6},(_,i)=>({id:i+1,model:parcel()}))
 const message=document.querySelector('p')
-let x,z,heading,cargo,waiting,delivered,wide,dirty,lift,animation,notice
-const ground=.045, raised=.52, slack=ground+.24-.19
+let x,z,heading,cargo,delivered,wide,dirty,lift,target,velocity,omega,broken
+const ground=.045, raised=1.12, slack=ground+.24-.19
 const resting=()=>pallets.filter(p=>p.active && p!==cargo)
 const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
 function reset() {
   x=-6
   z=0
   heading=Math.PI
-  waiting=delivered=wide=lift=0
-  cargo=animation=null
-  notice=''
+  target=velocity=omega=broken=delivered=wide=lift=0
+  cargo=null
+  for(const axis of axes) axis.q=axis.v=0
   keys.clear()
-  for(const p of pallets) Object.assign(p,{active:false,stored:false,shipped:false})
+  for(const p of pallets) recycle(p)
   replenish()
   update()
 }
@@ -175,6 +179,7 @@ function shapes(t) {
 function hits(parts,b) {
   if(overlaps(parts.chassis,b) || (parts.load && overlaps(parts.load,b))) return true
   if(!parts.blades.some(f=>overlaps(f,b))) return false
+  if(lift>slack) return true
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61]) {
     const foot=offset(b,u,v,.08,.08)
     if(parts.blades.some(f=>overlaps(f,foot))) return true
@@ -182,11 +187,12 @@ function hits(parts,b) {
   return false
 }
 function replenish() {
-  if(waiting===6 || resting().some(p=>!p.stored && !p.moved)) return
+  const next=pallets.find(p=>!p.active && !p.shipped && !p.fall)
+  if(!next || resting().some(p=>!p.stored && !p.moved)) return
   const area=rect(arrival.x,arrival.z,0,.95,.95)
   if(shapes(rect(x,z,heading)).all.some(b=>overlaps(area,b)) ||
     resting().some(p=>overlaps(area,footprint(p)))) return
-  Object.assign(pallets[waiting++],arrival,{active:true,a:0,moved:false})
+  Object.assign(next,arrival,{active:true,a:0,moved:false})
 }
 function move(dx,dz,da,canPush=true) {
   const t=rect(x+dx,z+dz,heading+da)
@@ -220,87 +226,224 @@ function drive(dt) {
   }
   replenish()
 }
-function grip() {
+// The load and chassis each have two damped angular degrees of freedom.
+const axes=Array.from({length:4},()=>({q:0,v:0}))
+const [pitch,roll,nose,lean]=axes
+const clamp=THREE.MathUtils.clamp
+function spring(axis,goal,dt) {
+  axis.v+=((goal-axis.q)*66-9*axis.v)*dt
+  axis.q+=axis.v*dt
+}
+for(const p of pallets) {
+  p.mass=[740,940,650,850,1020,780][p.id-1]
+  p.box=p.model.userData.carton
+  p.tag=document.createElement('div')
+  p.tag.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none'
+  document.querySelector('#view').append(p.tag)
+}
+function recycle(p) {
+  Object.assign(p,{active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  p.model.add(p.box)
+  p.box.position.set(0,.84,0)
+  p.box.rotation.set(0,0,0)
+  p.box.visible=true
+  p.tag.hidden=true
+  for(const band of p.box.children.slice(1,3)) band.visible=true
+}
+function support() {
   const t=rect(x,z,heading)
   for(const p of resting()) {
     if(p.shipped) continue
     const u=(p.x-x)*t.c+(p.z-z)*t.s
     const v=(p.z-z)*t.c-(p.x-x)*t.s
     const angle=p.a-heading
-    // Each blade must stay inside its own opening through the centre row.
-    const skew=angle-Math.round(angle/(Math.PI/2))*Math.PI/2
-    if(u<1.76 || u>2.14 || Math.abs(skew)>.21) continue
-    const aligned=[-.305,.305].every(side=>[-.69,.25].every(depth=>{
-      const lateral=(side-v-depth*Math.sin(skew))/Math.cos(skew)
-      return Math.abs(lateral-side)+.0575/Math.cos(skew)<.225
-    }))
-    if(aligned) return {p,u,v,angle}
+    const b=footprint(p)
+    // Sample the portions of each tine actually under the deck.
+    const contacts=[]
+    for(const side of [-.305,.305]) {
+      for(let i=0;i<=34;i++) {
+        const d=1.04+i*.04
+        if(overlaps(b,offset(t,d,side,.019,.055))) contacts.push([d,side])
+      }
+    }
+    if(!contacts.length) continue
+    const sides=contacts.map(c=>c[1])
+    return {p,u,v,angle,front:Math.max(...contacts.map(c=>c[0])),
+      left:Math.min(...sides),right:Math.max(...sides)}
   }
 }
 function handle() {
-  if(animation) return
-  notice=''
-  if(cargo) animation='down'
-  else {
-    const g=grip()
-    if(!g) {
-      notice='Alignez les deux fourches dans les ouvertures et avancez au-delà du milieu de la palette.'
-      return update()
-    }
-    cargo=g.p
-    Object.assign(cargo,{u:g.u,v:g.v,angle:g.angle,moved:true})
-    animation='up'
-  }
+  target=target?0:raised
   update()
 }
-function animateLift(dt) {
-  lift=THREE.MathUtils.clamp(lift+(animation==='up'?1:-1)*dt,0,raised)
-  if(lift===0) {
+function lower() {
+  if(cargo.lost) {
+    cargo.active=false
+    if(!cargo.fall) recycle(cargo)
+  } else {
     if(slots.some(b=>near(cargo,b))) cargo.stored=true
     if(cargo.stored && near(cargo,dock)) {
       cargo.shipped=true
       delivered++
     }
-    cargo=null
-    animation=null
-  } else if(lift===raised) animation=null
+  }
+  cargo=null
+}
+function balance(dt,accel,angularAccel) {
+  const p=cargo
+  const height=Math.max(0,lift-slack)
+  const weight=p&&!p.lost?p.mass/800:0
+  const fraction=Math.min(1,height/.32)
+  let forward=0,side=0
+  if(p && weight) {
+    // Effective centre of mass under braking, yaw acceleration and turning.
+    const arm=(.84+height*.24)/9.81
+    const fx=p.u+arm*(omega*omega*p.u-accel)
+    const fz=p.v-arm*(omega*velocity+angularAccel*p.u-omega*omega*p.v)
+    forward=(fx-clamp(fx,1.04,p.front))*1.65+.08*(fx-p.u)
+    side=(fz-clamp(fz,p.left,p.right))*1.55+.24*p.v
+  }
+  const torque=weight*fraction
+  spring(pitch,clamp(forward*torque,-.48,.93),dt)
+  spring(roll,clamp(side*torque,-.88,.88),dt)
+  spring(nose,clamp(torque*((p?.u||0)*.021+forward*.12),-.09,.17),dt)
+  spring(lean,clamp(torque*(side*.27+(p?.v||0)*.14),-.26,.26),dt)
+  if(!p||p.lost) return
+  const tilt=Math.hypot(pitch.q+nose.q,roll.q+lean.q)*fraction
+  const stress=tilt>.29 ? (.125+tilt*.3)*weight : -.23
+  p.damage=clamp(p.damage+stress*dt,0,1)
+  if(p.damage>=1) rupture(p)
+}
+function pose(p) {
+  const h=p===cargo?Math.max(0,lift-slack):0
+  const f=Math.min(1,h/.32)
+  const a=f*(pitch.q+nose.q),b=f*(roll.q+lean.q)
+  p.model.rotation.set(b,-heading,-a,'YXZ')
+  p.model.rotateY(p.a-heading)
+  // Pivot around the supported edge instead of rotating through the floor.
+  const shift=p===cargo?Math.max(0,p.u-p.front)*Math.sin(a)
+    +(p.v-clamp(p.v,p.left,p.right))*Math.sin(b):0
+  const m=new THREE.Matrix4().makeRotationFromQuaternion(p.model.quaternion).elements
+  const minHeight=.7*(Math.abs(m[1])+Math.abs(m[9]))
+  const forkDrop=p===cargo ? Math.min(p.u,p.front)*Math.sin(nose.q)-truck.position.y : 0
+  p.model.position.set(p.x,ground+Math.max(minHeight,h-shift-forkDrop*f),p.z)
+}
+function rupture(p) {
+  pose(p)
+  scene.attach(p.box)
+  p.lost=true
+  broken++
+  for(const band of p.box.children.slice(1,3)) band.visible=false
+  const angle=heading+Math.atan2(roll.q+lean.q,pitch.q+nose.q)
+  const dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle))
+  p.fall={dir,axis:new THREE.Vector3(dir.z,0,-dir.x),vy:0,speed:2.9,age:0,landed:false}
+}
+function fall(p,dt) {
+  const f=p.fall,box=p.box
+  if(!f.landed) {
+    const next=box.position.clone().addScaledVector(f.dir,f.speed*dt)
+    if(blocked(rect(next.x,next.z,0,.8,.8))) f.speed=0
+    else box.position.copy(next)
+    box.rotateOnWorldAxis(f.axis,2.4*dt)
+    f.vy-=9.81*dt
+    box.position.y+=f.vy*dt
+    const m=new THREE.Matrix4().makeRotationFromQuaternion(box.quaternion).elements
+    const bottom=.045+.635*(Math.abs(m[1])+Math.abs(m[9]))+.52*Math.abs(m[5])
+    if(box.position.y<=bottom) {
+      box.position.y=bottom
+      f.start=box.quaternion.clone()
+      f.end=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,p.a*-1,Math.PI/2,'YXZ'))
+      f.y=bottom
+      f.landed=true
+    }
+  } else if((f.age+=dt)<.32) {
+    const t=Math.sin(f.age/.32*Math.PI/2)
+    box.quaternion.slerpQuaternions(f.start,f.end,t)
+    box.position.y=THREE.MathUtils.lerp(f.y,.68,t)
+  } else if(f.age>3.5) {
+    box.visible=false
+    p.fall=null
+    if(!p.active) recycle(p)
+  }
+}
+function simulate(dt) {
+  const old=lift
+  lift+=clamp(target-lift,-dt,dt)
+  if(old<=slack && lift>slack && !cargo) {
+    const g=support()
+    if(g) {
+      const {p,...contact}=g
+      cargo=p
+      Object.assign(cargo,{...contact,moved:true})
+    }
+  }
+  if(cargo && lift<=slack) lower()
+  const px=x,pz=z,pa=heading
+  drive(dt)
+  const speed=((x-px)*Math.cos(heading)+(z-pz)*Math.sin(heading))/dt
+  const accel=(speed-velocity)*6
+  const angularAccel=((heading-pa)/dt-omega)*6
+  velocity+=accel*dt
+  omega+=angularAccel*dt
+  balance(dt,accel,angularAccel)
+  for(const p of pallets) if(p.fall) fall(p,dt)
+}
+function indicators() {
+  for(const p of pallets) {
+    const angry=p.fall?.landed
+    p.tag.hidden=!angry && (p!==cargo || p.lost)
+    if(p.tag.hidden) continue
+    const point=p.box.getWorldPosition(new THREE.Vector3())
+    point.y+=.95
+    point.project(camera)
+    p.tag.style.left=clamp(50+50*point.x,8,92)+'%'
+    p.tag.style.top=clamp(50-50*point.y,16,96)+'%'
+    const n=Math.round(100*p.damage)
+    const color=n>65?'#ff5743':n>0?'#ffc140':'#57eab0'
+    const html=angry?
+      '<div style="background:white;border:3px solid #101820;border-radius:50%;padding:4px 14px;font-size:34px">😡</div><div style="margin:-6px auto;width:0;border:10px solid transparent;border-top:14px solid white"></div>':
+      '<div style="padding:6px 10px;background:#10202eee;border-radius:6px;font:bold 12px system-ui;color:white">SANGLES · '+(100-n)+' %<div style="background:#5b4444;margin-top:4px;height:5px"><div style="height:100%;width:'+(100-n)+'%;background:'+color+'"></div></div></div>'
+    if(p.label!==html) {p.tag.innerHTML=html;p.label=html}
+  }
 }
 function update() {
   dirty=true
+  truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
+  truck.position.y=Math.abs(lean.q)*.57+Math.abs(nose.q)*.7
   forks.position.y=lift
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
     if(p.active && p.shipped && !parts.all.some(b=>overlaps(b,footprint(p)))) p.active=false
     p.model.visible=p.active
-    if(!p.active) continue
-    p.model.position.set(p.x,ground+(p===cargo?Math.max(0,lift-slack):0),p.z)
-    p.model.rotation.y=-p.a
+    if(p.active) pose(p)
   }
   const count=resting().filter(p=>slots.some(b=>near(p,b))).length
-  const status='Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Chariot '+(cargo?'n° '+cargo.id:'vide')
+  const status='Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
-  const hint=animation?'Manutention en cours…':delivered===6?'Service terminé !':notice ||
-    (cargo ? (near(cargo,dock)&&cargo.stored?'Espace pour livrer.':slots.some(b=>near(cargo,b))?'Espace pour stocker.':
-      cargo.stored?'Rejoignez le quai vert ou posez la palette au sol.':'Déposez la palette dans une zone bleue avant livraison.') :
-      resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':grip()?'Fourches engagées · Espace pour lever.':
-      'Engagez les deux fourches sous une palette. Maintenez Maj pour manœuvrer lentement.')
+  const hint=delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Abaissez les fourches pour libérer la palette.':
+    cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
+    cargo ? (cargo.stored?'Rejoignez le quai vert et abaissez les fourches.':'Abaissez les fourches sur une zone bleue pour stocker le colis.') :
+    resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Fourches hautes · Espace pour descendre.':
+    support()?'Fourches sous la palette · Espace pour lever. Une prise trop courte risque de basculer.':
+    'Engagez les deux fourches sous une palette. Maintenez Maj pour manœuvrer lentement.'
   if(message.textContent!==hint) message.textContent=hint
 }
 function draw() {
-  truck.position.set(x,0,z)
+  truck.position.set(x,truck.position.y,z)
   truck.rotation.y=-heading
   const cx=wide?0:x, cz=wide?0:z
-  camera.zoom=wide===1?.56:wide===2?2.45:1.26
+  camera.zoom=wide===1?.56:wide===2?2.08:1.26
   camera.updateProjectionMatrix()
   camera.position.set(cx+8,17,cz+16)
   camera.lookAt(cx,.65,cz)
   if(wide===2) {
     const focus=offset(rect(x,z,heading),1.25,0)
     camera.position.set(focus.x+8,6,focus.z+16)
-    camera.lookAt(focus.x,.87,focus.z)
+    camera.lookAt(focus.x,1.34,focus.z)
   }
   renderer.render(scene,camera)
+  indicators()
   dirty=false
 }
 const controls={arrowleft:'q',arrowright:'d',arrowup:'z',arrowdown:'s',a:'q',w:'z'}
@@ -313,7 +456,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat) return
   if(k===' ') handle()
   else if(k==='v') {wide=(wide+1)%3;dirty=true}
-  else {notice=''; keys.add(k)}
+  else keys.add(k)
 })
 window.addEventListener('keyup',e=>keys.delete(key(e)))
 window.addEventListener('blur',()=>keys.clear())
@@ -322,11 +465,10 @@ let last=performance.now()
 function frame(now) {
   let dt=Math.min(.1,(now-last)/1000)
   last=now
-  if(keys.size || animation) {
+  if(keys.size || lift!==target || cargo || pallets.some(p=>p.fall) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001) {
     while(dt>0) {
       const step=Math.min(dt,1/120)
-      if(animation) animateLift(step)
-      else drive(step)
+      simulate(step)
       dt-=step
     }
     update()
