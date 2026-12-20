@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 05 — Tablette des commandes**
+**En essai · 06 — Argent, réputation et primes**
 
-**Après validation · 06 — Argent, réputation et primes**
+**Après validation · 07 — Bilan de fin de journée**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
@@ -42,15 +42,17 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
   **Essai** — Poser deux cartons semblables côte à côte dans la même travée. Les distinguer en cabine et en vue extérieure, puis retrouver leurs références après sauvegarde.
 
-- [ ] **05 — Tablette des commandes avec Tab.** Présenter les commandes du jour, les références attendues, les quantités, le quai E01 ou E02, l’heure limite et la rémunération. Afficher l’avancement et les incidents. Rendre la souris à la tablette en cabine puis rétablir les commandes du chariot à la fermeture.
+- [x] **05 — Tablette des commandes avec Tab.** Présenter les commandes du jour, les références attendues, les quantités, le quai E01 ou E02, l’heure limite et la rémunération. Afficher l’avancement et les incidents. Rendre la souris à la tablette en cabine puis rétablir les commandes du chariot à la fermeture.
 
-  **Version en essai** — La tablette met la partie en pause et situe les six références du jour. Les départs au bon quai font progresser la commande du client. L’onglet **Incidents** conserve les erreurs de quai, retards et casses. Les flèches gauche et droite permettent de consulter les jours précédents. Les montants restent prévisionnels jusqu’à l’étape 06.
+  **Réalisé** — Depuis `b4e10da`, la tablette met la partie en pause et situe les six références du jour. Les départs au bon quai font progresser la commande du client. L’onglet **Incidents** conserve les erreurs de quai, retards et casses. Les flèches gauche et droite permettent de consulter les jours précédents.
 
   **Essai** — Expédier un premier colis directement depuis D01 et le suivant depuis une étagère. Chacun compte une fois, au départ du camion. Un mauvais colis ou un mauvais quai reste physiquement possible et crée un incident explicite. La commande indique ce qui manque encore.
 
 ### 06 à 08 · Gagner, comprendre et investir
 
 - [ ] **06 — Argent, réputation et primes.** Créditer les livraisons conformes. Récompenser la ponctualité et les journées sans casse. Faire évoluer la réputation sur cinq étoiles et attribuer de l’expérience. Afficher le coût des erreurs, du loyer, de l’électricité et de l’entretien.
+
+  **Version en essai** — La carrière démarre avec 200 €, 3 étoiles et 0 XP. **Tab → Finances** explique les variations par référence. Le dernier départ ponctuel de la commande Technova rapporte 100 € de prime. À 18 h, une journée sans casse avec au moins une livraison au bon quai rapporte 150 € et les charges s’élèvent à 260 €. Le [barème d’essai](CONCEPT.md#finances-de-la-carrière) prévoit des pénalités pour les retards, les erreurs de quai et les casses. Un découvert laisse la carrière jouable.
 
   **Essai** — Comparer une livraison à l’heure, une livraison tardive et une casse. Pouvoir expliquer chaque variation de solde et de réputation. Recharger la partie ne verse aucune prime supplémentaire.
 

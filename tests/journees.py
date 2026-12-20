@@ -122,7 +122,7 @@ with sync_playwright() as pw:
     page.reload()
     choose('continue')
     assert evaluate("shift.day===1 && shift.pending===1 && resting().length===2 && clockTime.textContent==='09:00'")
-    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===4")
+    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===5")
     assert not errors, errors
     browser.close()
     print('Horloge, 8 formats, arrivages, pause à 17 h 59, clôture, reports et migration OK')

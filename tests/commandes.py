@@ -76,7 +76,7 @@ with sync_playwright() as pw:
         press(key)
     evaluate('frame(last+720000)')
     assert evaluate('captureCareer()') == before, {k:(before[k],v) for k,v in evaluate('captureCareer()').items() if v!=before[k]}
-    assert evaluate("tablet.open && showIncidents && !menu.open")
+    assert evaluate("tablet.open && orderTab==='finance' && !menu.open")
     choose('show-orders')
     press('Tab')
     check_pointer(True)

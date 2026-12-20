@@ -363,6 +363,48 @@ main[inert]{visibility:hidden}
 @container (width < 410px){
  #orders-toggle svg,#inspect svg{display:none}
 }
+#cash{color:#92e6c6;font-variant-numeric:tabular-nums;padding-left:.7em;border-left:1px solid #405462}
+#cash.debt{color:#ffa488}
+#review-day{display:flex;justify-content:space-between;align-items:center;color:#c5d6e0;gap:8px}
+#review-day b{color:#fff}
+#review-day::after{content:'›';font-size:1.2em}
+#review-day span{margin-right:auto}
+#finance{display:grid;gap:1em}
+.accounts,.terms{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:1em}
+.accounts>div,.ledger{border:1px solid var(--line);border-radius:11px;background:#1a2936;padding:1em 1.25em}
+.accounts>div:first-child{background:linear-gradient(112deg,#18383a,#192e36);border-color:#315755}
+.accounts small,.ledger-title,.terms b{color:var(--muted);font-weight:700;font-size:.78em;text-transform:uppercase;letter-spacing:.085em}
+.accounts b{display:flex;align-items:baseline;gap:.45em;font-size:1.65em;margin-top:.18em;white-space:nowrap;line-height:1.2}
+.accounts em{color:#79dcf5;font-size:.67em;font-style:normal}
+.rating{font-size:.77em;letter-spacing:.06em;background:linear-gradient(90deg,#ffbf47 var(--level),#546576 var(--level));background-clip:text;color:transparent}
+.ledger{padding-block:.8em .4em}
+.ledger-title,.ledger-total{display:flex;justify-content:space-between;align-items:center;padding:.3em 0 .85em}
+.ledger-title span{letter-spacing:normal;text-transform:none;font-weight:500;font-size:1.12em}
+.posting,.ledger-total{border-top:1px solid var(--line);font-size:.91em;padding:.57em 0}
+.posting{display:grid;grid-template-columns:3.7em 1fr 5em 5.2em 6em;gap:.55em;align-items:center;text-align:right}
+.posting span:first-of-type{text-align:left}
+.posting time{color:var(--muted);text-align:left}
+.points{color:#8cdff2}
+.ledger p{color:var(--muted);font-size:.92em;padding:.6em 0}
+.ledger-total{font-weight:700;font-size:1em}
+.terms{grid-template-columns:1fr 1fr;color:#bccdd7;font-size:.88em;line-height:1.45;gap:1.5em}
+.terms b{display:block;color:#ffca69;font-size:.93em;margin-bottom:.3em}
+@container (width < 560px){#cash{display:none}}
+@media(max-width:630px){
+ .accounts{grid-template-columns:1fr 1fr;gap:.6em}
+ .accounts>div,.ledger{padding:.75em}
+ .accounts>div:nth-child(2){grid-column:span 2;grid-row:2;display:flex;align-items:center;justify-content:space-between}
+ .accounts b{font-size:1.35em}
+ .posting{grid-template-columns:3.2em 1fr auto auto;gap:.25em .6em}
+ .posting span:first-of-type{grid-column:2/5}
+ .posting .points{grid-column:2}
+ .terms{grid-template-columns:1fr;gap:.7em}
+ .ledger-title{letter-spacing:0}
+}
+@media(max-height:415px){
+ #complete{gap:4px;padding-block:6px}
+ #complete button{padding-block:4px}
+}
 </style>
 <main inert>
 <header>
@@ -379,7 +421,7 @@ main[inert]{visibility:hidden}
 <canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
 <button id="orders-toggle" aria-haspopup="dialog" hidden>
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
-  Commandes <span id="orders-alert"></span><kbd>Tab</kbd>
+  Commandes <span id="orders-alert"></span><kbd>Tab</kbd><b id="cash"></b>
 </button>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
@@ -471,15 +513,17 @@ main[inert]{visibility:hidden}
   <div class="tablet-nav">
     <h2 id="tablet-title"><button id="show-orders" aria-pressed="true">Commandes</button></h2>
     <button id="show-incidents" aria-pressed="false">Incidents <span id="incident-count"></span></button>
+    <button id="show-finance" aria-pressed="false">Finances</button>
     <span id="order-summary"></span>
   </div>
   <div id="order-content">
     <div id="order-list"></div>
     <div id="incident-list" hidden></div>
+    <div id="finance" hidden></div>
   </div>
   <div class="tablet-foot">
     <span id="tablet-hint"></span>
-    <button id="leave-tablet"><kbd>Tab</kbd> Reprendre</button>
+    <button id="leave-tablet"><kbd>Tab</kbd> <span id="tablet-action">Reprendre</span></button>
   </div>
 </dialog>
 <section id="front" aria-label="Menu principal">
@@ -545,6 +589,7 @@ main[inert]{visibility:hidden}
         <span><b id="stored"></b>En stock</span>
         <span><b id="damaged"></b>Cassés</span>
       </div>
+      <button id="review-day"><span>Finances</span><b id="end-cash"></b></button>
       <p id="overnight"></p>
       <button class="primary" id="next-day"></button>
       <button data-back>Menu principal</button>

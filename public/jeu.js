@@ -849,6 +849,7 @@ const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDep
 function reset() {
   freeSerial=0
   outcomes.clear()
+  economyStart=1
   legacyThrough=0
   updateOrderAlert()
   setInspection(false)
@@ -2348,7 +2349,8 @@ function closeDay() {
   document.querySelector('#overnight').textContent=storageIssue?
     'Reprise dans cet onglet seulement. Gardez-le ouvert.':
     'Le stock et les manœuvres en cours seront conservés demain matin.'
-  showScreen('complete')
+  document.querySelector('#end-cash').textContent=euros.format(updateCash())
+  showScreen('complete','next-day')
 }
 skip.onclick=()=>{
   if(!careerMode || !front.hidden || menu.open || tablet.open || !canSkip()) return
@@ -2372,7 +2374,8 @@ const tablet=document.querySelector('#tablet')
 const ordersToggle=document.querySelector('#orders-toggle')
 const outcomes=new Map()
 const rates=[50,180]
-let legacyThrough=0,orderDay=1,showIncidents=false
+let legacyThrough=0,orderDay=1,orderTab='orders'
+const orderTabs=['orders','incidents','finance']
 const orderIndex=n=>Math.floor((n-1)/batchSize)
 const orderCode=index=>String(41+index).padStart(4,'0')
 function orderInfo(index) {
@@ -2402,11 +2405,113 @@ function recordOutcome(p,dock) {
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
   const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock}
   outcomes.set(event.number,event)
+  updateCash()
   const issue=incidentText(event)
   if(issue) {
     instruction=p.bill.ref+' · '+issue+' · Tab pour les détails'
     updateOrderAlert()
   }
+}
+// The immutable shipment log is the source of truth. Reading a statement
+// never posts a payment, even on a second visit to the closing screen.
+let economyStart=1
+const expenses=[['Loyer',150],['Électricité',60],['Entretien du chariot',50]]
+const dailyCost=expenses.reduce((sum,[,amount])=>sum+amount,0)
+const punctuality=100,safetyBonus=150
+const stars=n=>(n/100).toFixed(2).replace('.',',')
+const signedMoney=n=>(n>0?'+':'')+euros.format(n)
+function statement(day) {
+  const account={cash:200,rating:300,xp:0,net:0,entries:[]}
+  if(day<economyStart) return account
+  const closed=day<shift.day || shift.elapsed===closing
+  // Empty past days cost the same as worked days. Only days with events
+  // need to be replayed to calculate bonuses and cap changes in reputation.
+  account.cash-=(day-economyStart)*dailyCost
+  const groups=new Map()
+  for(const event of outcomes.values()) {
+    if(event.day<economyStart || event.day>day) continue
+    if(!groups.has(event.day)) groups.set(event.day,[])
+    groups.get(event.day).push(event)
+  }
+  if(!groups.has(day)) groups.set(day,[])
+  for(const [date,events] of groups) {
+    function post(time,label,amount,reputation=0,xp=0) {
+      const change=clamp(account.rating+reputation,0,500)-account.rating
+      account.cash+=amount
+      account.rating+=change
+      account.xp+=xp
+      if(date===day) {
+        account.net+=amount
+        account.entries.push({time,label,amount,change,xp})
+      }
+    }
+    let intact=true,deliveredHere=false,onTime=0
+    for(const event of events) {
+      const order=orderInfo(orderIndex(event.number))
+      const time=clockLabel(event.elapsed)
+      const ref='Q'+String(event.number).padStart(3,'0')+' · '
+      if(!event.dock) {
+        intact=false
+        post(time,ref+'Casse',-100,-30)
+      } else if(event.dock!==order.dock) {
+        post(time,ref+'Erreur de quai '+event.dock,-50,-20)
+      } else {
+        deliveredHere=true
+        if(isLate(order,date,event.elapsed)) {
+          post(time,ref+'Retard (−20 %)',order.rate*.8,-10,5)
+        } else {
+          post(time,ref+order.client,order.rate,5,10)
+          if(order.dock==='E02' && ++onTime===batchSize)
+            post(time,'Prime de ponctualité · Technova',punctuality)
+        }
+      }
+    }
+    if(date===day && !closed) continue
+    if(intact && deliveredHere) post('18:00','Prime sans casse',safetyBonus)
+    if(date===day) for(const [name,cost] of expenses) post('18:00',name,-cost)
+  }
+  return account
+}
+function updateCash() {
+  const cash=statement(shift.day).cash
+  const display=document.querySelector('#cash')
+  display.textContent=euros.format(cash)
+  display.classList.toggle('debt',cash<0)
+  return cash
+}
+function renderFinance() {
+  const panel=document.querySelector('#finance')
+  if(orderDay<economyStart) {
+    panel.textContent='Comptabilité disponible à partir du jour '+economyStart+'.'
+    return
+  }
+  const {cash,rating,xp,net,entries}=statement(orderDay)
+  const closed=orderDay<shift.day || shift.elapsed===closing
+  const color=n=>n<0?'warning':'success'
+  const items=entries.slice().reverse().map(e=>
+    `<div class="posting">
+       <time>${e.time}</time><span>${e.label}</span>
+       <span class="points">${e.xp?'+'+e.xp+' XP':''}</span>
+       <span class="${color(e.change)}">${e.change?(e.change>0?'+':'')+stars(e.change)+' ★':''}</span>
+       <b class="${color(e.amount)}">${signedMoney(e.amount)}</b>
+     </div>`).join('')
+  panel.innerHTML=`
+    <div class="accounts">
+      <div><small>Trésorerie</small><b class="${color(cash)}">${euros.format(cash)}</b></div>
+      <div><small>Réputation</small><b>${stars(rating)} <span class="rating" style="--level:${rating/5}%">★★★★★</span></b></div>
+      <div><small>Expérience</small><b>${xp} <em>XP</em></b></div>
+    </div>
+    <div class="ledger">
+      <div class="ledger-title">Opérations du jour <span>Ouverture · ${euros.format(cash-net)}</span></div>
+      ${items || '<p>Aucune opération. Le premier paiement arrive au départ du camion.</p>'}
+      <div class="ledger-total">Résultat du jour <b class="${color(net)}">${signedMoney(net)}</b></div>
+    </div>
+    <div class="terms">
+      <div><b>Primes</b> +${euros.format(punctuality)} pour les trois colis Technova à temps.
+        +${euros.format(safetyBonus)} à 18 h sans casse avec au moins une livraison au bon quai.</div>
+      <div><b>Frais à 18 h · ${euros.format(dailyCost)}</b> ${expenses.map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}</div>
+    </div>`
+  document.querySelector('#order-summary').textContent=closed?'Journée clôturée':'Journée en cours'
 }
 function orderLine(order,n) {
   const ref='Q'+String(n).padStart(3,'0')
@@ -2469,31 +2574,37 @@ function renderOrders() {
   document.querySelector('#following-day').disabled=orderDay===shift.day
   document.querySelector('#tablet-time').textContent=clockLabel(shift.elapsed)
   document.querySelector('#order-summary').textContent=total+' / '+deliveryGoal()+' colis conformes'
-  document.querySelector('#show-orders').setAttribute('aria-pressed',String(!showIncidents))
-  document.querySelector('#show-incidents').setAttribute('aria-pressed',String(showIncidents))
+  for(const name of orderTabs)
+    document.querySelector('#show-'+name).setAttribute('aria-pressed',String(orderTab===name))
   const badge=document.querySelector('#incident-count')
   badge.textContent=issues.length
   badge.classList.toggle('alert',!!issues.length)
   const list=document.querySelector('#order-list')
   const log=document.querySelector('#incident-list')
-  list.hidden=showIncidents
-  log.hidden=!showIncidents
+  list.hidden=orderTab!=='orders'
+  log.hidden=orderTab!=='incidents'
+  document.querySelector('#finance').hidden=orderTab!=='finance'
   list.innerHTML=cards.map(card=>card.html).join('')
   log.innerHTML=issues.map(e=>{
     const order=orderInfo(orderIndex(e.number))
     return `<div class="incident"><small>${clockLabel(e.elapsed)} · N° ${order.code} · ${order.client}</small>
       <strong>Q${String(e.number).padStart(3,'0')}</strong> · ${incidentText(e)}</div>`
   }).join('') || 'Aucun incident enregistré ce jour.'
-  document.querySelector('#tablet-hint').textContent=showIncidents?
-    'Les incidents sont classés par jour de survenue.':'Validation au départ du camion, au quai prévu.'
+  if(orderTab==='finance') renderFinance()
+  document.querySelector('#tablet-hint').textContent={
+    orders:'Validation au départ du camion, au quai prévu.',
+    incidents:'Les incidents sont classés par jour de survenue.',
+    finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €'
+  }[orderTab]
   document.querySelector('#order-content').scrollTop=0
 }
 function openOrders() {
-  if(!careerMode || !front.hidden || menu.open || tablet.open) return
+  if(!careerMode || (!front.hidden && screenId!=='complete') || menu.open || tablet.open) return
   keys.clear()
   saveCareer()
   orderDay=shift.day
-  showIncidents=false
+  orderTab=front.hidden?'orders':'finance'
+  document.querySelector('#tablet-action').textContent=front.hidden?'Reprendre':'Retour'
   renderOrders()
   tablet.showModal()
   syncDriverPointer()
@@ -2502,6 +2613,10 @@ function closeOrders() {
   if(!tablet.open) return
   keys.clear()
   tablet.close()
+  if(!front.hidden) {
+    document.querySelector('#review-day').focus()
+    return
+  }
   last=performance.now()
   syncDriverPointer()
   document.activeElement.blur()
@@ -2511,8 +2626,9 @@ function changeOrderDay(step) {
   renderOrders()
 }
 ordersToggle.onclick=openOrders
-document.querySelector('#show-orders').onclick=()=>{showIncidents=false;renderOrders()}
-document.querySelector('#show-incidents').onclick=()=>{showIncidents=true;renderOrders()}
+document.querySelector('#review-day').onclick=openOrders
+for(const name of orderTabs)
+  document.querySelector('#show-'+name).onclick=()=>{orderTab=name;renderOrders()}
 document.querySelector('#previous-day').onclick=()=>changeOrderDay(-1)
 document.querySelector('#following-day').onclick=()=>changeOrderDay(1)
 document.querySelector('#close-tablet').onclick=closeOrders
@@ -2547,7 +2663,7 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:4,shift:{...shift},legacyThrough,outcomes:[...outcomes.values()],
+    version:5,shift:{...shift},economyStart,legacyThrough,outcomes:[...outcomes.values()],
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -2567,7 +2683,8 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
-  if(s.version!==4 || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
+  if(s.version!==5 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
+    s.economyStart>s.shift.day+Number(s.shift.elapsed===closing) || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
     !Number.isSafeInteger(s.delivered) || s.delivered<0 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
@@ -2656,6 +2773,7 @@ function restorePallet(p,s) {
 }
 function restoreCareer(s) {
   shift=pick(s.shift,['day','elapsed','pending'])
+  economyStart=s.economyStart
   legacyThrough=s.legacyThrough
   for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock']))
   updateOrderAlert()
@@ -2729,6 +2847,11 @@ function readCareer() {
       data.legacyThrough=issuedCount(data.shift)
       data.outcomes=[]
     }
+    if(data?.version===4) {
+      // Start on the first playable day, never charge for earlier shifts.
+      data.version=5
+      data.economyStart=data.shift.day+Number(data.shift.elapsed===closing)
+    }
     if(validCareer(data)) {
       suspended=data
       return
@@ -2791,6 +2914,7 @@ function launch(career,restore=null) {
   careerMode=career
   reset()
   if(restore) restoreCareer(restore)
+  if(career) updateCash()
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
   document.querySelector('#escape-hint').hidden=career
@@ -2825,6 +2949,7 @@ document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
   if(careerMode && !confirm('Revenir au jour 1 et remplacer toute votre carrière ?')) return
   reset()
+  if(careerMode) updateCash()
   updateClock()
   saveCareer()
 }
@@ -3030,7 +3155,7 @@ const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
-  if(!front.hidden) return navigateMenu(e)
+  if(!front.hidden && !tablet.open && !(screenId==='complete' && e.key==='Tab')) return navigateMenu(e)
   if(tablet.open) {
     // Space belongs to the forks. Do not let it activate the focused button.
     if(e.key===' ') e.preventDefault()
@@ -3038,7 +3163,11 @@ window.addEventListener('keydown',e=>{
       e.preventDefault()
       if(e.repeat) return
       if(e.key==='ArrowLeft' || e.key==='ArrowRight') changeOrderDay(e.key==='ArrowLeft'?-1:1)
-      else if(e.key==='ArrowUp' || e.key==='ArrowDown') {showIncidents=!showIncidents;renderOrders()}
+      else if(e.key==='ArrowUp' || e.key==='ArrowDown') {
+        const next=orderTabs.indexOf(orderTab)+(e.key==='ArrowDown'?1:-1)
+        orderTab=orderTabs[(next+orderTabs.length)%orderTabs.length]
+        renderOrders()
+      }
       else closeOrders()
     }
     return
