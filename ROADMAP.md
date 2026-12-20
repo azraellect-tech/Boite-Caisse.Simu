@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 04 — Colis identifiables**
+**En essai · 05 — Tablette des commandes**
 
-**Après validation · 05 — Tablette des commandes**
+**Après validation · 06 — Argent, réputation et primes**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
@@ -36,13 +36,15 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 ### 04 et 05 · Savoir quoi livrer, où et quand
 
-- [ ] **04 — Colis identifiables.** Donner à chaque colis une référence unique, un client, un type de marchandise, une masse, une valeur, une fragilité, une destination et une échéance. Rendre la référence lisible sur une étiquette physique et dans la fiche du colis.
+- [x] **04 — Colis identifiables.** Donner à chaque colis une référence unique, un client, un type de marchandise, une masse, une valeur, une fragilité, une destination et une échéance. Rendre la référence lisible sur une étiquette physique et dans la fiche du colis.
 
-  **Version en essai** — La référence, la masse et le quai figurent sur les quatre côtés du carton et sur le dessus. **I** affiche la fiche, **N** passe au suivant. En vue extérieure, cliquer sur un carton. En cabine, utiliser le réticule. La sauvegarde conserve les références d’un jour à l’autre.
+  **Réalisé** — Depuis `2be03e8`, la référence, la masse et le quai figurent sur les quatre côtés du carton et sur le dessus. **I** affiche la fiche, **N** passe au suivant. En vue extérieure, cliquer sur un carton. En cabine, utiliser le réticule. La sauvegarde conserve les références d’un jour à l’autre.
 
   **Essai** — Poser deux cartons semblables côte à côte dans la même travée. Les distinguer en cabine et en vue extérieure, puis retrouver leurs références après sauvegarde.
 
 - [ ] **05 — Tablette des commandes avec Tab.** Présenter les commandes du jour, les références attendues, les quantités, le quai E01 ou E02, l’heure limite et la rémunération. Afficher l’avancement et les incidents. Rendre la souris à la tablette en cabine puis rétablir les commandes du chariot à la fermeture.
+
+  **Version en essai** — La tablette met la partie en pause et situe les six références du jour. Les départs au bon quai font progresser la commande du client. L’onglet **Incidents** conserve les erreurs de quai, retards et casses. Les flèches gauche et droite permettent de consulter les jours précédents. Les montants restent prévisionnels jusqu’à l’étape 06.
 
   **Essai** — Expédier un premier colis directement depuis D01 et le suivant depuis une étagère. Chacun compte une fois, au départ du camion. Un mauvais colis ou un mauvais quai reste physiquement possible et crée un incident explicite. La commande indique ce qui manque encore.
 

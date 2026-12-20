@@ -848,6 +848,9 @@ const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDepth/2
 function reset() {
   freeSerial=0
+  outcomes.clear()
+  legacyThrough=0
+  updateOrderAlert()
   setInspection(false)
   shift=newShift()
   remainder=0
@@ -1076,6 +1079,7 @@ function dispatch(dt) {
     if(t>=leavingAt && !p.shipped) {
       p.shipped=true
       delivered++
+      recordOutcome(p,d.id)
     }
     if(p.shipped && distance>=9) p.active=false
     if(t>=closedAt) {
@@ -1384,6 +1388,7 @@ function stepLoose(dt) {
         state.broken=true
         p.damage=1
         broken++
+        recordOutcome(p,null)
         for(const band of p.box.children.slice(1,3)) band.visible=false
       }
     }
@@ -1604,6 +1609,7 @@ function rupture(p) {
   scene.attach(p.box)
   p.lost=true
   broken++
+  recordOutcome(p,null)
   for(const band of p.box.children.slice(1,3)) band.visible=false
   const angle=heading+Math.atan2(roll.q+lean.q,pitch.q+nose.q)
   const dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle))
@@ -1776,7 +1782,7 @@ function update() {
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
-  const status=kmh+' km/h    ·    Livrés '+sent+queue+'    ·    En stock '+count+
+  const status=kmh+' km/h    ·    '+(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count+
     '    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
@@ -1798,6 +1804,7 @@ function update() {
     !cargo && fork.carry?'Pour prendre une palette, engagez les fourches en mode Déposer.':
     cargo && tier>0?'Pour expédier, revenez au sol avec ↓. Pour stocker, avancez vers une étagère.':
     cargo && exits.some(d=>onExit(cargo,d))?'Espace pour déposer le colis, puis S pour dégager le tapis.':
+    cargo && careerMode && cargo.bill?cargo.bill.ref+' · Quai '+cargo.bill.dock+' au fond, ou stockage en rayon avec ↑ ↓.':
     cargo?'Livrez au fond sur E01 ou E02, ou rangez la palette en rayon avec ↑ ↓.':
     target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
     inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
@@ -2344,7 +2351,7 @@ function closeDay() {
   showScreen('complete')
 }
 skip.onclick=()=>{
-  if(!careerMode || !front.hidden || menu.open || !canSkip()) return
+  if(!careerMode || !front.hidden || menu.open || tablet.open || !canSkip()) return
   skip.blur()
   advanceClock(nextEvent()-shift.elapsed)
   if(front.hidden) {
@@ -2358,6 +2365,159 @@ document.querySelector('#next-day').onclick=()=>{
   // cannot count again when the next shift begins.
   launch(true,{...suspended,shift:newShift(shift.day+1,shift.pending),delivered:0,broken:0})
 }
+
+// Plan orders from the arrival sequence, independently of the reusable 3D
+// models. Only final outcomes need to be persisted.
+const tablet=document.querySelector('#tablet')
+const ordersToggle=document.querySelector('#orders-toggle')
+const outcomes=new Map()
+const rates=[50,180]
+let legacyThrough=0,orderDay=1,showIncidents=false
+const orderIndex=n=>Math.floor((n-1)/batchSize)
+const orderCode=index=>String(41+index).padStart(4,'0')
+function orderInfo(index) {
+  const wave=index%arrivals.length
+  return {...destinations[wave],code:orderCode(index),day:1+Math.floor(index/arrivals.length),
+    arrival:arrivals[wave],rate:rates[wave],first:index*batchSize+1}
+}
+function isLate(order,day,elapsed) {
+  // The entire minute shown on the clock is included in the deadline.
+  return day>order.day || (day===order.day && clockLabel(elapsed)>order.due)
+}
+function incidentText(event) {
+  const order=orderInfo(orderIndex(event.number))
+  if(!event.dock) return 'Colis cassé avant expédition'
+  if(event.dock!==order.dock) return 'Mauvais quai · '+event.dock+' au lieu de '+order.dock
+  if(isLate(order,event.day,event.elapsed)) return 'Livraison tardive · échéance J'+order.day+' à '+order.due
+  return ''
+}
+function incidentsFor(day) {
+  return [...outcomes.values()].filter(e=>e.day===day && incidentText(e)).reverse()
+}
+function updateOrderAlert() {
+  const n=incidentsFor(shift.day).length
+  document.querySelector('#orders-alert').textContent=n || ''
+}
+function recordOutcome(p,dock) {
+  if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
+  const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock}
+  outcomes.set(event.number,event)
+  const issue=incidentText(event)
+  if(issue) {
+    instruction=p.bill.ref+' · '+issue+' · Tab pour les détails'
+    updateOrderAlert()
+  }
+}
+function orderLine(order,n) {
+  const ref='Q'+String(n).padStart(3,'0')
+  const event=outcomes.get(n)
+  if(event) {
+    const time=(event.day===order.day?'':'J'+event.day+' · ')+clockLabel(event.elapsed)
+    const valid=event.dock===order.dock
+    const status=!event.dock?'Cassé':!valid?'Mauvais quai '+event.dock:
+      incidentText(event)?'Livré en retard':'Livré'
+    return {ref,valid,issue:!!incidentText(event),text:status+' · '+time}
+  }
+  const p=pallets.find(item=>item.bill?.number===n)
+  let text
+  if(n<=legacyThrough && (!p || p.shipped || p.lost || p.loose?.broken)) {
+    text='Historique indisponible'
+  } else if(n>issuedCount(shift)) {
+    text=order.day===shift.day && shift.elapsed<order.arrival?
+      'Arrivée à '+clockLabel(order.arrival):'En attente du quai'
+  } else if(p?.outbound || p?.destination) {
+    text='Chargement · '+(p.outbound || p.destination).id
+  } else if(p && p===cargo) text='Sur les fourches'
+  else if(p?.bay) text='Stock · '+p.bay.id+' · '+tierName[p.tier]
+  else if(p) {
+    const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
+    text=inlet?'Réception · '+inlet.id:p.loose?'En mouvement':'Au sol'
+  } else text='Manquant'
+  return {ref,text,valid:false,issue:false}
+}
+function orderCard(order) {
+  const lines=Array.from({length:batchSize},(_,i)=>orderLine(order,order.first+i))
+  const count=lines.filter(line=>line.valid).length
+  const late=count<batchSize && isLate(order,shift.day,shift.elapsed)
+  const status=count===batchSize?'Terminée':late?'Échéance dépassée':
+    lines.some(line=>line.issue)?'Incomplète':shift.elapsed<order.arrival?'À venir':'En cours'
+  return {count,html:`<article class="order" data-dock="${order.dock}">
+    <div class="order-top">
+      <div><small>Commande n° ${order.code}</small><h3>${order.client}</h3></div>
+      <b>${order.dock}</b>
+    </div>
+    <div class="order-terms">
+      <div><small>Marchandise</small><span>${order.goods}</span></div>
+      <div><small>Échéance</small><span>${order.due}</span></div>
+      <div><small>Rémunération</small><span>${euros.format(order.rate*batchSize)}</span></div>
+    </div>
+    <div class="order-progress">
+      <span class="${late?'warning':''}">${status}</span>
+      <span>${count} / ${batchSize} colis</span>
+    </div>
+    <div class="segments" aria-hidden="true">${lines.map((_,i)=>'<i class="'+(i<count?'filled':'')+'"></i>').join('')}</div>
+    ${lines.map(line=>`<div class="order-row"><strong>${line.ref}</strong>
+      <span class="${line.issue?'warning':line.valid?'success':''}">${line.text}</span></div>`).join('')}
+  </article>`}
+}
+function renderOrders() {
+  const issues=incidentsFor(orderDay)
+  const cards=arrivals.map((_,i)=>orderCard(orderInfo((orderDay-1)*arrivals.length+i)))
+  const total=cards.reduce((sum,c)=>sum+c.count,0)
+  document.querySelector('#order-day').textContent='Jour '+orderDay
+  document.querySelector('#previous-day').disabled=orderDay===1
+  document.querySelector('#following-day').disabled=orderDay===shift.day
+  document.querySelector('#tablet-time').textContent=clockLabel(shift.elapsed)
+  document.querySelector('#order-summary').textContent=total+' / '+deliveryGoal()+' colis conformes'
+  document.querySelector('#show-orders').setAttribute('aria-pressed',String(!showIncidents))
+  document.querySelector('#show-incidents').setAttribute('aria-pressed',String(showIncidents))
+  const badge=document.querySelector('#incident-count')
+  badge.textContent=issues.length
+  badge.classList.toggle('alert',!!issues.length)
+  const list=document.querySelector('#order-list')
+  const log=document.querySelector('#incident-list')
+  list.hidden=showIncidents
+  log.hidden=!showIncidents
+  list.innerHTML=cards.map(card=>card.html).join('')
+  log.innerHTML=issues.map(e=>{
+    const order=orderInfo(orderIndex(e.number))
+    return `<div class="incident"><small>${clockLabel(e.elapsed)} · N° ${order.code} · ${order.client}</small>
+      <strong>Q${String(e.number).padStart(3,'0')}</strong> · ${incidentText(e)}</div>`
+  }).join('') || 'Aucun incident enregistré ce jour.'
+  document.querySelector('#tablet-hint').textContent=showIncidents?
+    'Les incidents sont classés par jour de survenue.':'Validation au départ du camion, au quai prévu.'
+  document.querySelector('#order-content').scrollTop=0
+}
+function openOrders() {
+  if(!careerMode || !front.hidden || menu.open || tablet.open) return
+  keys.clear()
+  saveCareer()
+  orderDay=shift.day
+  showIncidents=false
+  renderOrders()
+  tablet.showModal()
+  syncDriverPointer()
+}
+function closeOrders() {
+  if(!tablet.open) return
+  keys.clear()
+  tablet.close()
+  last=performance.now()
+  syncDriverPointer()
+  document.activeElement.blur()
+}
+function changeOrderDay(step) {
+  orderDay=clamp(orderDay+step,1,shift.day)
+  renderOrders()
+}
+ordersToggle.onclick=openOrders
+document.querySelector('#show-orders').onclick=()=>{showIncidents=false;renderOrders()}
+document.querySelector('#show-incidents').onclick=()=>{showIncidents=true;renderOrders()}
+document.querySelector('#previous-day').onclick=()=>changeOrderDay(-1)
+document.querySelector('#following-day').onclick=()=>changeOrderDay(1)
+document.querySelector('#close-tablet').onclick=closeOrders
+document.querySelector('#leave-tablet').onclick=closeOrders
+tablet.addEventListener('cancel',e=>{e.preventDefault();closeOrders()})
 
 // The scene belongs to both game modes. Save only simulation data and IDs,
 // never meshes, materials or references into the physics world.
@@ -2387,7 +2547,8 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:3,shift:{...shift},x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+    version:4,shift:{...shift},legacyThrough,outcomes:[...outcomes.values()],
+    x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
     axes:axes.map(a=>[a.q,a.v]),head:{...head},spins:tyres.map(t=>t.rim.rotation.z),
@@ -2406,7 +2567,7 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
-  if(s.version!==3 || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
+  if(s.version!==4 || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
     !Number.isSafeInteger(s.delivered) || s.delivered<0 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
@@ -2430,7 +2591,15 @@ function validCareer(s) {
       (d.load!==null && byId(s.pallets,d.load)?.shipped!==(d.time>=leavingAt))) return false
   }
   const issued=issuedCount(s.shift)
-  if(!Number.isSafeInteger(issued) || issued<0) return false
+  if(!Number.isSafeInteger(issued) || issued<0 || !Number.isSafeInteger(s.legacyThrough) ||
+    s.legacyThrough<0 || s.legacyThrough>issued || !Array.isArray(s.outcomes)) return false
+  const recorded=new Set()
+  for(const e of s.outcomes) {
+    if(!Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
+       !Number.isSafeInteger(e.day) || e.day<orderInfo(orderIndex(e.number)).day || e.day>s.shift.day ||
+       !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || !ref(exits,e.dock)) return false
+    recorded.add(e.number)
+  }
   const seen=new Set()
   for(const p of s.pallets) {
     const {loose:l,fall:f,bill}=p
@@ -2487,6 +2656,9 @@ function restorePallet(p,s) {
 }
 function restoreCareer(s) {
   shift=pick(s.shift,['day','elapsed','pending'])
+  legacyThrough=s.legacyThrough
+  for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock']))
+  updateOrderAlert()
   while(pallets.length<s.pallets.length) {
     addPallet()
   }
@@ -2551,6 +2723,12 @@ function readCareer() {
       }
       data.version=3
     }
+    if(data?.version===3) {
+      // Previous saves did not record the destination or time of past departures.
+      data.version=4
+      data.legacyThrough=issuedCount(data.shift)
+      data.outcomes=[]
+    }
     if(validCareer(data)) {
       suspended=data
       return
@@ -2613,6 +2791,9 @@ function launch(career,restore=null) {
   careerMode=career
   reset()
   if(restore) restoreCareer(restore)
+  ordersToggle.hidden=!career
+  document.querySelector('#orders-hint').hidden=!career
+  document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
   guideEnabled=forkOption.checked
   document.querySelector('#game-mode').textContent=career?'Les débuts':'Mode libre'
@@ -2791,7 +2972,7 @@ function updateInspection() {
 inspectButton.onclick=()=>setInspection(info.hidden)
 nextTicket.onclick=cycleTicket
 canvas.addEventListener('click',event=>{
-  if(!front.hidden || menu.open || wide===driverView) return
+  if(!front.hidden || menu.open || tablet.open || wide===driverView) return
   const r=canvas.getBoundingClientRect()
   const p=hitCarton(visibleGoods(),2*(event.clientX-r.left)/r.width-1,1-2*(event.clientY-r.top)/r.height)
   if(p) setInspection(true,p)
@@ -2799,7 +2980,7 @@ canvas.addEventListener('click',event=>{
 })
 
 const viewport=document.querySelector('#view')
-const driving=()=>front.hidden && wide===driverView && !menu.open
+const driving=()=>front.hidden && wide===driverView && !menu.open && !tablet.open
 async function lockDriverPointer() {
   if(document.pointerLockElement===viewport || !viewport.requestPointerLock) return
   try {
@@ -2829,7 +3010,7 @@ function viewLabel() {
   syncDriverPointer()
   document.querySelector('#driver-help').hidden=wide!==driverView
 }
-for(const area of [game,menu,front])
+for(const area of [game,menu,front,tablet])
   area.addEventListener('contextmenu',event=>event.preventDefault())
 viewport.addEventListener('mousedown',event=>{
   if(!driving() || event.button>2) return
@@ -2850,6 +3031,23 @@ const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
   if(!front.hidden) return navigateMenu(e)
+  if(tablet.open) {
+    // Space belongs to the forks. Do not let it activate the focused button.
+    if(e.key===' ') e.preventDefault()
+    if(['Tab','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+      e.preventDefault()
+      if(e.repeat) return
+      if(e.key==='ArrowLeft' || e.key==='ArrowRight') changeOrderDay(e.key==='ArrowLeft'?-1:1)
+      else if(e.key==='ArrowUp' || e.key==='ArrowDown') {showIncidents=!showIncidents;renderOrders()}
+      else closeOrders()
+    }
+    return
+  }
+  if(e.key==='Tab' && careerMode && !menu.open) {
+    e.preventDefault()
+    if(!e.repeat) openOrders()
+    return
+  }
   if(e.key==='Escape') {
     e.preventDefault()
     if(e.repeat) return
@@ -2921,7 +3119,7 @@ const physicsStep=1/120
 let last=performance.now(),remainder=0
 function frame(now) {
   if(!front.hidden) return
-  const elapsed=menu.open || document.hidden?0:Math.max(0,now-last)
+  const elapsed=menu.open || tablet.open || document.hidden?0:Math.max(0,now-last)
   const activeMs=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   const dt=Math.min(activeMs/1000,.1)
   last=now
@@ -2941,7 +3139,7 @@ function frame(now) {
     advanceClock(activeMs)
     if(!front.hidden) return
   }
-  if(careerMode && !menu.open && now>=nextSave) saveCareer()
+  if(careerMode && !menu.open && !tablet.open && now>=nextSave) saveCareer()
   if(dirty) draw()
   animationFrame=requestAnimationFrame(frame)
 }

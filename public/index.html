@@ -270,6 +270,99 @@ main[inert]{visibility:hidden}
  #inspection button{padding-block:.12em}
  #ticket{line-height:1.12}
 }
+#orders-toggle{position:absolute;top:2%;left:1.5%;display:flex;align-items:center;gap:.65em;
+ background:#101e29f5;border:1px solid #718491;border-radius:9px;padding:.65em .9em;
+ font-size:clamp(12px,1vw,15px);box-shadow:0 6px 24px #08121844}
+#orders-toggle svg,.tablet-brand svg{width:1.4em;height:1.4em;fill:none;stroke:#ffbf47;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+#orders-toggle kbd,#leave-tablet kbd{font:bold .9em monospace;min-width:0;padding:.1em .3em;border-bottom-width:2px}
+#view.driving #orders-toggle{pointer-events:none}
+#view:has(#inspection.left) #orders-toggle{left:auto;right:1.5%}
+#orders-alert,#incident-count{border-radius:1em;font-size:.85em;padding:.1em .55em;background:#384854;color:#ecf0f3}
+#orders-alert:not(:empty),#incident-count.alert{background:#ff9775;color:#2c1710}
+#orders-alert:empty{display:none}
+#tablet{--muted:#a9bdc9;--line:#354754;--pad:clamp(14px,2.4vw,32px);width:min(980px,96vw);
+ padding:0;background:#101b25;border:8px solid #202f3b;border-radius:24px;
+ box-shadow:0 0 0 2px #556773,0 24px 80px #000b;font-size:clamp(13px,1.1vw,16px);
+ font-variant-numeric:tabular-nums;overflow:hidden;max-height:94dvh}
+#tablet[open]{display:flex;flex-direction:column}
+#tablet::backdrop{background:#061019a3;backdrop-filter:blur(5px)}
+#tablet button{font-size:inherit}
+#tablet button:focus-visible{outline-offset:-2px}
+.tablet-head,.tablet-nav,.tablet-foot,.tablet-brand,#order-date,.order-top,.order-progress,.order-row,.order-terms{display:flex;align-items:center}
+.tablet-head,.tablet-foot{padding:.95em var(--pad);gap:1em;background:#172530}
+.tablet-brand{gap:.65em;font-weight:850;font-size:1.2em;letter-spacing:.1em}
+#order-date{gap:.75em;margin-left:auto}
+#order-day{text-align:center;min-width:4em}
+#order-date button,#close-tablet{background:#233542;border-color:#435563;font:500 1.4em/1 system-ui;width:1.6em;height:1.6em;padding:0}
+#order-date button:disabled{opacity:.34;cursor:default}
+#tablet-time{color:#ffbf47;font-weight:750;border-left:1px solid #425561;padding-left:1em}
+#tablet-time::before{content:"";display:inline-block;width:3px;height:.8em;border-inline:3px solid;margin-right:.45em}
+.tablet-nav{gap:1.6em;margin-inline:var(--pad);border-bottom:1px solid var(--line)}
+.tablet-nav h2{margin:0;font:inherit}
+.tablet-nav button{background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:1.3em 0 1em}
+.tablet-nav button[aria-pressed=true]{color:white;border-color:#ffbf47}
+#incident-count{margin-left:.3em}
+#order-summary{margin-left:auto;color:var(--muted);font-size:.9em}
+#order-content{overflow:auto;scrollbar-width:thin;padding:1.35em var(--pad);min-height:0}
+#order-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2em}
+.order{--route:#ffbf47;background:#1a2936;border:1px solid #374958;border-radius:12px;padding:1.35em}
+.order[data-dock=E02]{--route:#79dcf5}
+.order-top{justify-content:space-between;gap:.5em}
+.order-top small{color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-size:.77em;font-weight:700}
+.order h3{margin:.25em 0 0;border:none;padding:0;letter-spacing:-.02em;color:white;font-size:1.4em}
+.order-top b{background:var(--route);color:#11202c;font-size:1.13em;padding:.36em .65em;border-radius:5px}
+.order-terms{justify-content:space-between;gap:.4em;border-block:1px solid var(--line);margin:1.15em 0;padding:1em 0}
+.order-terms small{display:block;color:var(--muted);font-size:.83em;margin-bottom:.3em}
+.order-terms span{font-weight:650}
+.order-terms div:last-child{text-align:right}
+.order-progress,.order-row{justify-content:space-between;gap:.45em}
+.order-progress{font-size:.92em;font-weight:650}
+.order-progress span:last-child{color:var(--route)}
+.segments{display:flex;gap:.4em;margin:.65em 0}
+.segments i{flex:1;background:#3a4d5c;height:5px;border-radius:4px}
+.segments .filled{background:var(--route)}
+.order-row{padding:.72em 0;color:#c7d7e1;font-size:.92em;text-align:right}
+.order-row+.order-row{border-top:1px solid #324350}
+.order-row:last-child{padding-bottom:.1em}
+.order-row strong{font:700 1.12em monospace;color:#f3f6fa}
+#tablet .warning{color:#ffa488}
+#tablet .success{color:#8fe3c7}
+.incident{padding:1em;background:#1c2b37;border-left:3px solid #ff9976;border-radius:4px;line-height:1.5}
+.incident+.incident{margin-top:.7em}
+.incident small{display:block;color:var(--muted);margin-bottom:.2em}
+.tablet-foot{justify-content:space-between;color:var(--muted);font-size:.92em}
+#leave-tablet{display:flex;gap:.65em;align-items:center}
+@media(max-width:750px){
+ #tablet{--pad:13px;font-size:12px;border-width:5px;border-radius:16px}
+ .order{padding:.85em}
+ #order-list{gap:.75em}
+ .order h3{font-size:1.2em}
+ .tablet-head,.tablet-nav,.tablet-foot{gap:.8em}
+}
+@media(max-width:630px){
+ #order-list{grid-template-columns:minmax(0,1fr)}
+ #order-summary,.tablet-brand span{display:none}
+ .tablet-head,.tablet-foot{padding-block:.65em}
+ #order-date{margin:auto;gap:.4em}
+ #tablet-time{padding-left:.6em}
+ .tablet-foot{font-size:11px}
+ #leave-tablet{padding:6px}
+}
+@media(max-height:560px){
+ #tablet{font-size:12px;--pad:12px}
+ .tablet-head,.tablet-foot{padding-block:.45em}
+ .tablet-nav button,#order-content{padding-block:.65em}
+ .order{padding:.75em}
+ .order-terms{margin:.6em 0;padding:.5em 0}
+ .order-row{padding:.42em 0}
+ #leave-tablet{padding:4px 8px}
+}
+@container (width < 700px) or (height < 440px){
+ #orders-toggle{font-size:11px;padding:.35em .65em}
+}
+@container (width < 410px){
+ #orders-toggle svg,#inspect svg{display:none}
+}
 </style>
 <main inert>
 <header>
@@ -284,6 +377,10 @@ main[inert]{visibility:hidden}
 </header>
 <div id="view">
 <canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
+<button id="orders-toggle" aria-haspopup="dialog" hidden>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
+  Commandes <span id="orders-alert"></span><kbd>Tab</kbd>
+</button>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
   <button id="inspect" aria-controls="parcel-info" aria-expanded="false">
@@ -351,10 +448,39 @@ main[inert]{visibility:hidden}
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
 <span><kbd>↑ ↓</kbd>Changer de niveau</span>
 <span><kbd>I</kbd>Fiche colis</span><span><kbd>N</kbd>Colis suivant</span>
+<span id="orders-hint" hidden><kbd>Tab</kbd>Commandes</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 <span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
 <span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>
 </div>
+</dialog>
+<dialog id="tablet" aria-labelledby="tablet-title">
+  <div class="tablet-head">
+    <div class="tablet-brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
+      <span>QUAI <b>07</b></span>
+    </div>
+    <div id="order-date">
+      <button id="previous-day" aria-label="Jour précédent">‹</button>
+      <strong id="order-day"></strong>
+      <button id="following-day" aria-label="Jour suivant">›</button>
+    </div>
+    <span id="tablet-time"></span>
+    <button id="close-tablet" aria-label="Fermer la tablette" autofocus>×</button>
+  </div>
+  <div class="tablet-nav">
+    <h2 id="tablet-title"><button id="show-orders" aria-pressed="true">Commandes</button></h2>
+    <button id="show-incidents" aria-pressed="false">Incidents <span id="incident-count"></span></button>
+    <span id="order-summary"></span>
+  </div>
+  <div id="order-content">
+    <div id="order-list"></div>
+    <div id="incident-list" hidden></div>
+  </div>
+  <div class="tablet-foot">
+    <span id="tablet-hint"></span>
+    <button id="leave-tablet"><kbd>Tab</kbd> Reprendre</button>
+  </div>
 </dialog>
 <section id="front" aria-label="Menu principal">
   <div class="front-body">
@@ -398,7 +524,7 @@ main[inert]{visibility:hidden}
     <section id="briefing" class="sheet" hidden aria-labelledby="mission-title">
       <strong>Carrière &nbsp; / &nbsp; Chapitre 01</strong>
       <h2 id="mission-title">Les débuts</h2>
-      <p>De 8 h à 18 h, réceptionnez trois colis à 9 h puis trois à 13 h. Livrez-les à E01 ou E02, ou gardez-les en rayon pour demain.</p>
+      <p>De 8 h à 18 h, réceptionnez trois colis à 9 h puis trois à 13 h. Ouvrez les commandes avec Tab pour connaître les quais et les délais.</p>
       <p id="career-note"></p>
       <button class="primary" id="begin">Démarrer la carrière</button>
       <button id="cancel-career" data-back>Retour</button>
@@ -415,7 +541,7 @@ main[inert]{visibility:hidden}
       <strong id="closed-day"></strong>
       <h2 id="result-title">Fin de journée</h2>
       <div id="totals">
-        <span><b id="sent"></b>Livrés</span>
+        <span><b id="sent"></b>Expédiés</span>
         <span><b id="stored"></b>En stock</span>
         <span><b id="damaged"></b>Cassés</span>
       </div>
