@@ -68,7 +68,8 @@ with sync_playwright() as pw:
     choose('career')
     check_layout()
     press('Enter')
-    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===2')
+    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===6 && !shift.elapsed && !inlets.some(d=>d.load)')
+    choose('skip')
     evaluate("""() => {
       window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
       run(620)
@@ -95,7 +96,7 @@ with sync_playwright() as pw:
     assert evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]') == saved
     # Return to the menu during loading and finish both deliveries.
     evaluate("""() => {
-      reset()
+      reset();advanceClock(arrivals[0])
       run(600)
       for(let i=0;i<2;i++){
         const d=exits[i]
@@ -115,9 +116,17 @@ with sync_playwright() as pw:
     choose('continue')
     assert times == evaluate('exits.map(d=>d.time)')
     evaluate('run(1000); frame(last+50)')
-    assert evaluate("delivered===2 && !front.hidden && screenId==='complete'")
+    assert evaluate("delivered===2 && front.hidden && exits.every(d=>!d.load)")
+    choose('skip')
+    evaluate("run(640)")
+    choose('skip')
+    assert evaluate("screenId==='complete' && !front.hidden && shift.elapsed===closing")
+    check_layout()
     press('Enter')
-    assert evaluate("screenId==='choices' && continueCareer.disabled")
+    assert evaluate("front.hidden && shift.day===2 && !shift.elapsed && !delivered")
+    press('Escape')
+    choose('quit')
+    assert evaluate("screenId==='choices' && !continueCareer.disabled")
     assert not errors, errors
     browser.close()
     print('Menu, options, clavier, 8 formats, mission, reprise, indépendance et fin OK')

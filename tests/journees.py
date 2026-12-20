@@ -1,0 +1,128 @@
+"""Horloge de carrière, arrivages, report du stock et clôture à 18 h."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'public'
+url = 'http://quai.test/'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'))
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
+    page.add_init_script("""window.requestAnimationFrame=()=>0
+      window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update();updateClock()}
+      window.storeLoad=(p,i)=>{
+        const bay=bays[i]
+        Object.assign(p,{bay,x:bay.x+.45,z:bay.z,a:.065,stored:true,tier:2})
+      }""")
+    page.goto(url)
+    evaluate = page.evaluate
+
+    def choose(button):
+        assert evaluate(f"!document.getElementById('{button}').disabled"), button
+        page.locator('#'+button).dispatch_event('click')
+        assert not errors, errors
+
+    def check_layout():
+        for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
+            page.set_viewport_size({'width':w,'height':h})
+            assert evaluate("""() => {
+              const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
+              return fits(document.documentElement) && fits(document.querySelector('header')) &&
+                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#shift,#skip,output')].every(el=>{
+                  const r=el.getBoundingClientRect()
+                  return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
+                })
+            }"""), (w,h)
+        page.set_viewport_size({'width':1280,'height':720})
+
+    choose('career')
+    choose('begin')
+    check_layout()
+    assert evaluate("clockTime.textContent==='08:00' && closing===720000 && !shift.pending")
+    evaluate("frame(last+71999)")
+    assert evaluate("clockTime.textContent==='08:59' && !inlets.some(d=>d.moving)")
+    evaluate("frame(last+1)")
+    assert evaluate("clockTime.textContent==='09:00' && shift.pending===1 && inlets.every(d=>d.moving) && skip.disabled")
+    assert evaluate("document.querySelector('output').textContent.includes('En attente 1')")
+    evaluate("run(620);storeLoad(pallets[0],0);run(620)")
+    assert evaluate("!shift.pending && resting().length===3 && !skip.disabled")
+    choose('skip')
+    assert evaluate("clockTime.textContent==='13:00' && shift.pending===3")
+    evaluate("storeLoad(pallets[1],1);storeLoad(pallets[2],2);run(620);storeLoad(pallets[3],3);run(620)")
+    assert evaluate("!shift.pending && resting().length===6")
+    # Keep one load in the truck before departure and another just after.
+    evaluate("""() => {
+      for(let i=0;i<2;i++) {
+        const d=exits[i],p=pallets[4+i]
+        p.x=d.x;p.z=d.z
+        startShipment(d,p)
+        dispatch(4.7)
+      }
+      frame(last+closing-shift.elapsed-minuteMs)
+    }""")
+    assert evaluate("delivered===1 && clockTime.textContent==='17:59'")
+    page.keyboard.press('Escape')
+    frozen = evaluate('captureCareer()')
+    evaluate('frame(last+720000)')
+    assert evaluate('captureCareer()') == frozen
+    page.reload()
+    choose('continue')
+    assert evaluate('captureCareer()') == frozen
+    evaluate('frame(last+1199)')
+    assert evaluate("front.hidden && clockTime.textContent==='17:59'")
+    evaluate('frame(last+1);frame(last+8000)')
+    assert evaluate("!front.hidden && screenId==='complete' && shift.day===1 && delivered===1")
+    end = evaluate('captureCareer()')
+    page.reload()
+    choose('continue')
+    assert evaluate("screenId==='complete'") and evaluate('captureCareer()') == end
+    choose('next-day')
+    assert evaluate("shift.day===2 && !delivered && clockTime.textContent==='08:00'")
+    assert evaluate('captureCareer().pallets') == end['pallets']
+    evaluate("run(1100)")
+    assert evaluate("delivered===1 && exits.every(d=>!d.load)")
+    # Stock from the first day must not prevent day two from receiving six more.
+    choose('skip')
+    evaluate("run(620);storeLoad(pallets[4],4);run(620)")
+    assert evaluate("pallets.length===7 && resting().length===7")
+    page.reload()
+    choose('continue')
+    assert evaluate("pallets.length===7 && resting().length===7 && pallets[0].a===.065")
+    choose('skip')
+    evaluate('storeLoad(pallets[5],5);storeLoad(pallets[6],6);run(620);storeLoad(pallets[7],7);run(620)')
+    assert evaluate('resting().length===10 && !shift.pending')
+    evaluate("""() => {
+      for(const p of pallets.slice(4,9)) {
+        const d=exits[0]
+        Object.assign(p,{x:d.x,z:d.z,bay:null,tier:0})
+        startShipment(d,p);dispatch(12.4)
+      }
+      frame(last+50)
+    }""")
+    assert evaluate("front.hidden && delivered===6 && !message.textContent.includes('Service terminé')")
+    choose('skip')
+    assert evaluate("screenId==='complete' && shift.day===2")
+    page.keyboard.press('Escape')
+    choose('start')
+    assert evaluate("!careerMode && clockPanel.hidden && inlets.every(d=>d.load)")
+    page.keyboard.press('Escape')
+    choose('quit')
+    choose('continue')
+    assert evaluate("screenId==='complete' && shift.day===2 && delivered===6")
+    # A v1 career has only two scheduled loads and no clock.
+    evaluate("""() => {
+      reset();advanceClock(arrivals[0]);run(620)
+      const old=captureCareer()
+      old.version=1;delete old.shift;old.pallets=old.pallets.slice(0,6)
+      localStorage.setItem(saveKey,JSON.stringify(old))
+    }""")
+    page.reload()
+    choose('continue')
+    assert evaluate("shift.day===1 && shift.pending===1 && resting().length===2 && clockTime.textContent==='09:00'")
+    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===2")
+    assert not errors, errors
+    browser.close()
+    print('Horloge, 8 formats, arrivages, pause à 17 h 59, clôture, reports et migration OK')

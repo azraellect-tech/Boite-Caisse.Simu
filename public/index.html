@@ -201,10 +201,39 @@ main[inert]{visibility:hidden}
  #shortcuts{font-size:10px}
  .sheet label{font-size:13px}
 }
+#shift{display:flex;align-items:center;gap:12px;white-space:nowrap}
+#timepiece{display:flex;align-items:center;gap:10px;padding:4px 0 6px;position:relative}
+#timepiece::after{content:"";position:absolute;inset:auto 0 0;height:3px;border-radius:4px;
+ background:linear-gradient(to right,#ffbc46 var(--progress),#384751 var(--progress))}
+#day{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#c3d1db;font-weight:700}
+#clock{font:bold 20px ui-monospace,monospace;color:#ffbe47}
+#skip{font-size:12px;padding:7px 10px;color:#ffd483;background:#31291c;border-color:#785c2f}
+#skip:disabled{color:#92a1aa;background:#1a262c;border-color:#33444b;cursor:default;filter:none}
+#totals{display:flex;gap:10px;color:#c6d3db;font-size:13px}
+#totals span{flex:1;background:#192a37;text-align:center;padding:10px 0;border-radius:4px}
+#totals b{display:block;color:white;font-size:23px;font-variant-numeric:tabular-nums}
+@media(max-width:1380px){header:has(#shift:not([hidden])) #driver-help span{display:none}}
+@media(max-width:1060px){
+ header:has(#shift:not([hidden])){flex-wrap:wrap;gap:6px}
+ header:has(#shift:not([hidden])) output{order:1;width:100%;white-space:normal}
+}
+@media(max-width:630px){
+ header:has(#shift:not([hidden])) h1{display:none}
+ #shift{gap:7px} #timepiece{gap:6px} #clock{font-size:16px}
+ #day{font-size:10px} #skip{font-size:11px;padding:6px}
+}
+@media(max-width:420px){header:has(#shift:not([hidden])) #driver-help{display:none}}
+@media(max-height:500px){
+ #totals span{padding:4px 0} #totals b{font-size:17px}
+}
 </style>
 <main inert>
 <header>
 <h1>QUAI <b>07</b><span id="game-mode"></span></h1>
+<div id="shift" hidden>
+  <div id="timepiece"><span id="day"></span><time id="clock"></time></div>
+  <button id="skip" title="Avancer le temps à l’arrêt, à vide et sans manœuvre en cours"></button>
+</div>
 <output></output>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer</span></div>
 <button id="pause">Pause · Échap</button>
@@ -301,9 +330,9 @@ main[inert]{visibility:hidden}
     <section id="briefing" class="sheet" hidden aria-labelledby="mission-title">
       <strong>Carrière &nbsp; / &nbsp; Chapitre 01</strong>
       <h2 id="mission-title">Les débuts</h2>
-      <p>Livrez les deux colis de D01 et D02. Amenez-les aux quais E01 ou E02, au fond de l’entrepôt.</p>
+      <p>De 8 h à 18 h, réceptionnez trois colis à 9 h puis trois à 13 h. Livrez-les à E01 ou E02, ou gardez-les en rayon pour demain.</p>
       <p id="career-note"></p>
-      <button class="primary" id="begin">Démarrer la mission</button>
+      <button class="primary" id="begin">Démarrer la carrière</button>
       <button id="cancel-career" data-back>Retour</button>
     </section>
     <section id="settings" class="sheet" hidden aria-labelledby="settings-title">
@@ -315,10 +344,16 @@ main[inert]{visibility:hidden}
       <button data-back class="primary">Retour</button>
     </section>
     <section id="complete" class="sheet" hidden aria-labelledby="result-title">
-      <strong>Carrière &nbsp; / &nbsp; Les débuts</strong>
-      <h2 id="result-title">Mission réussie</h2>
-      <p id="result"></p>
-      <button class="primary" data-back>Menu principal</button>
+      <strong id="closed-day"></strong>
+      <h2 id="result-title">Fin de journée</h2>
+      <div id="totals">
+        <span><b id="sent"></b>Livrés</span>
+        <span><b id="stored"></b>En stock</span>
+        <span><b id="damaged"></b>Cassés</span>
+      </div>
+      <p id="overnight"></p>
+      <button class="primary" id="next-day"></button>
+      <button data-back>Menu principal</button>
     </section>
     <section id="farewell" class="sheet" hidden aria-labelledby="farewell-title">
       <h2 id="farewell-title">Fin de service</h2>

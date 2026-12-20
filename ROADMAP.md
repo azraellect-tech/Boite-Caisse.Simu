@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 02 — Sauvegarde automatique**
+**En essai · 03 — Journées et horloge**
 
-**Après validation · 03 — Journées et horloge**
+**Après validation · 04 — Colis identifiables**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
@@ -18,17 +18,19 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 - [x] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause.
 
-  **Réalisé** — Le menu et la mission « Les débuts » sont disponibles depuis `ce5ea00`. La carrière demande deux livraisons. Le mode libre reste indépendant.
+  **Réalisé** — Le menu et la mission « Les débuts » sont disponibles depuis `ce5ea00`. La mission initiale demandait deux livraisons. Le mode libre reste indépendant.
 
   **Essai** — Lancer une partie libre, revenir au menu puis démarrer une carrière. Les deux parties restent indépendantes. Sans sauvegarde, **Continuer** est grisé.
 
-- [ ] **02 — Sauvegarde automatique.** Enregistrer localement la progression, le chariot, ses fourches et la position exacte des marchandises. Conserver l’angle, le niveau et l’identité de chaque palette. Ajouter les données de chaque étape suivante à la sauvegarde. Protéger la carrière existante avant tout remplacement.
+- [x] **02 — Sauvegarde automatique.** Enregistrer localement la progression, le chariot, ses fourches et la position exacte des marchandises. Conserver l’angle, le niveau et l’identité de chaque palette. Ajouter les données de chaque étape suivante à la sauvegarde. Protéger la carrière existante avant tout remplacement.
 
-  **Version en essai** — La carrière se sauvegarde automatiquement dans le navigateur. La pause confirme l’enregistrement ou prévient si la reprise se limite à l’onglet. **Continuer** reprend aussi les mouvements des fourches, les chutes et les cycles des quais. Le remplacement de la partie nécessite une confirmation.
+  **Réalisé** — Depuis `406891a`, la carrière se sauvegarde automatiquement dans le navigateur. La pause confirme l’enregistrement ou prévient si la reprise se limite à l’onglet. **Continuer** reprend aussi les mouvements des fourches, les chutes et les cycles des quais. Le remplacement de la partie nécessite une confirmation.
 
   **Essai** — Ranger une palette de travers, en prendre une autre, fermer puis rouvrir le jeu. **Continuer** restitue le stock et la charge portée. Une expédition interrompue ne crée ni doublon ni perte.
 
 - [ ] **03 — Journées et horloge.** Ouvrir à 8 h et clôturer à 18 h, soit environ 10 à 15 minutes de jeu. Planifier les arrivages, suspendre le temps en pause et conserver l’heure après reprise. En carrière, le sixième départ ne termine plus la partie.
+
+  **Version en essai** — Une journée dure 12 minutes hors pause. Trois colis sont programmés à 9 h puis trois autres à 13 h. Le bouton **Avancer à** permet de rejoindre le prochain horaire lorsque le chariot est immobile, à vide et sans opération en cours. À 18 h, la sauvegarde conserve le stock, les colis en attente et les mouvements en cours pour la reprise du lendemain.
 
   **Essai** — Mettre en pause à 17 h 59, reprendre et franchir 18 h une seule fois. Une palette encore en rayon reste à sa place à 8 h le lendemain.
 

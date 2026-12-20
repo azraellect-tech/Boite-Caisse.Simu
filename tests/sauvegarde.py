@@ -37,6 +37,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page = open_game()
     choose('career')
     choose('begin')
+    choose('skip')
     page.evaluate('run(200);frame(nextSave+1)')
     assert page.evaluate('JSON.parse(localStorage.getItem(saveKey)).inlets.every(i=>i.load && i.time>1)')
     reload_game()
@@ -93,6 +94,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
 
     page.once('dialog', lambda d: d.accept())
     choose('restart')
+    choose('skip')
     page.evaluate("""() => {
       run(600)
       for(let i=0;i<2;i++){
@@ -111,10 +113,14 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     assert page.evaluate('delivered===2 && exits.every(d=>d.load.shipped)')
     reload_game()
     page.evaluate('run(500);frame(last+50)')
-    assert page.evaluate("screenId==='complete' && delivered===2 && localStorage.getItem(saveKey)===null")
-    page.reload()
-    assert page.evaluate('continueCareer.disabled')
-    print('Deux expéditions simultanées, reprise avant et après départ, fin unique OK')
+    assert page.evaluate("front.hidden && delivered===2 && exits.every(d=>!d.load)")
+    page.evaluate('advanceClock(closing-shift.elapsed)')
+    assert page.evaluate("screenId==='complete' && delivered===2 && JSON.parse(localStorage.getItem(saveKey)).shift.elapsed===closing")
+    reload_game()
+    assert page.evaluate("screenId==='complete' && delivered===2")
+    choose('next-day')
+    assert page.evaluate("shift.day===2 && !delivered && !shift.elapsed")
+    print('Deux expéditions simultanées, reprise avant et après départ, clôture et lendemain OK')
 
     for data in ('{', '{"version":42}', '{"version":1,"pallets":[]}'):
         page.evaluate('value=>localStorage.setItem(saveKey,value)', data)
@@ -132,6 +138,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.reload()
     choose('career')
     choose('begin')
+    choose('skip')
     page.evaluate('run(123)')
     page.keyboard.press('Escape')
     choose('quit')

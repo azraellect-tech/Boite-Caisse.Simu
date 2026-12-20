@@ -764,10 +764,13 @@ for(const side of [-1,1]) {
 box(mast,.97,2.22,0,.12,.10,.78,steel)
 box(forks,-.055,.23,0,.10,.13,1.04,steel)
 const keys=new Set()
-const pallets=Array.from({length:6},(_,i)=>({id:i+1,model:parcel()}))
+const pallets=[]
+const freeLoads=6
+// Grow the model pool when yesterday’s stock still occupies the original slots.
+const poolLimit=128
 const message=document.querySelector('footer p')
 let careerMode=false
-const deliveryGoal=()=>careerMode?2:pallets.length
+const deliveryGoal=()=>careerMode?batchSize*arrivals.length:freeLoads
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
 const slack=ground+.24-.19
 const clearance=slack+.10
@@ -791,6 +794,7 @@ const heightLabel=document.querySelector('#height')
 const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDepth/2
 function reset() {
+  shift=newShift()
   remainder=0
   resetPlacementView()
   x=inlets[0].x+4
@@ -895,12 +899,20 @@ function hits(parts,b,tier=0) {
 // A dock reserves a single pallet until it reaches the pickup position.
 // Only the exposed area is locked while the conveyor is extending.
 function replenish() {
+  if(careerMode && !shift.pending) return
   const parts=shapes(rect(x,z,heading))
   for(const inlet of inlets) {
     if(inlet.moving || parts.all.some(b=>overlaps(inlet.area,b)) ||
       resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
-    const next=pallets.find(p=>p.id<=deliveryGoal() && !p.active && !p.shipped && !p.fall && !p.inbound)
+    if(careerMode && !shift.pending) break
+    let next=pallets.find(p=>!p.active && !p.outbound && !p.fall && !p.inbound &&
+      (careerMode || (p.id<=freeLoads && !p.shipped)))
+    if(!next && careerMode && pallets.length<poolLimit) next=addPallet()
     if(!next) break
+    if(careerMode) {
+      shift.pending--
+      recycle(next)
+    }
     next.inbound=true
     inlet.load=next
     inlet.moving=true
@@ -1164,17 +1176,25 @@ const [pitch,roll,nose,lean]=axes
 function loadMass() {
   return cargo?(cargo.lost?30:cargo.mass):0
 }
-for(const p of pallets) {
+function addPallet() {
+  const index=pallets.length%kraftTones.length
+  const p={id:pallets.length+1,model:parcel()}
   p.shade=contactPatch(1.81,1.81,.94,finish.footShade)
-  p.mass=[740,940,650,850,1020,780][p.id-1]
+  p.mass=[740,940,650,850,1020,780][index]
   // Local centre of mass in metres from the pallet base.
   const [x,z,height]=[[0,0,.76],[.04,-.03,.86],[-.03,.02,.69],
-    [.02,.05,.79],[-.04,-.02,.92],[0,.03,.74]][p.id-1]
+    [.02,.05,.79],[-.04,-.02,.92],[0,.03,.74]][index]
   p.cg={x,z,height}
   p.box=p.model.userData.carton
   p.tag=document.createElement('div')
   p.tag.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none'
   document.querySelector('#view').append(p.tag)
+  p.model.traverse(configureShadows)
+  p.surfaces=fadeMaterials(p.box)
+  for(const m of p.surfaces) if(m.map!==finish.paper) m.color.setHex(kraftTones[index])
+  neighbours.push(obstacle(1.34,palletHeight,1.34,0,-10,0))
+  pallets.push(p)
+  return p
 }
 // Local bundle of cannon-es 0.20.0 (MIT), exporting World, Body, Box and Vec3.
 // Unsecured pallets use rigid bodies. The same nine feet, deck and carton
@@ -1209,7 +1229,7 @@ const cab=new CANNON.Body()
 cab.addShape(solid(2.1,2,1.22),vec(-.1,1,0))
 for(const side of [-1,1]) cab.addShape(solid(.125,4.9,.12),vec(.98,2.45,side*.36))
 world.addBody(cab)
-const neighbours=pallets.map(()=>obstacle(1.34,palletHeight,1.34,0,-10,0))
+const neighbours=[]
 
 function syncCollider(body,model) {
   body.position.copy(model.position)
@@ -1695,7 +1715,10 @@ function update() {
   }
   const count=resting().filter(p=>p.bay).length
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
-  const status=kmh+' km/h    ·    Livrés '+delivered+'/'+deliveryGoal()+'    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
+  const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
+  const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
+  const status=kmh+' km/h    ·    Livrés '+sent+queue+'    ·    En stock '+count+
+    '    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
   const target=fork.target
@@ -1703,7 +1726,7 @@ function update() {
   updateForkMeters(tier,target)
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
-  const hint=instruction || (delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
+  const hint=instruction || (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     nearbyExit && !cargo?departureHint(nearbyExit):
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
@@ -1719,6 +1742,9 @@ function update() {
     cargo?'Livrez au fond sur E01 ou E02, ou rangez la palette en rayon avec ↑ ↓.':
     target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
     inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
+    careerMode && !resting().length && !inlets.some(d=>d.moving) && !exits.some(d=>d.load)?
+      (nextEvent()===closing?'Plus d’arrivage prévu. Fermeture à 18 h.':
+        'Prochain arrivage à '+clockLabel(nextEvent())+' sur D01 et D02.'):
     'Engagez les fourches sous une palette et appuyez sur Espace.')
   if(message.textContent!==hint) message.textContent=hint
 }
@@ -1805,11 +1831,12 @@ function fadeMaterials(group) {
 }
 // Cast from structural pieces, never from the cutaway depth pass or hall roof.
 // The three driver cameras share a single shadow map per rendered frame.
-scene.traverse(mesh=>{
+function configureShadows(mesh) {
   if(!mesh.isMesh || mesh.material.isMeshBasicMaterial) return
   mesh.receiveShadow=true
   mesh.castShadow=mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0)
-})
+}
+scene.traverse(configureShadows)
 const cabSurfaces=fadeMaterials(truck)
 // Only blend the nearest truck surface at each pixel. Otherwise the
 // overlapping roof, seat, wheels and mast turn opaque over the pallet.
@@ -1827,10 +1854,7 @@ for(const mesh of cabParts) {
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
   new THREE.LineBasicMaterial({color:0xffe6af,transparent:true,depthWrite:false}))
 outline.renderOrder=1
-for(const p of pallets) {
-  p.surfaces=fadeMaterials(p.box)
-  for(const m of p.surfaces) if(m.map!==finish.paper) m.color.setHex(kraftTones[p.id-1])
-}
+for(let i=0;i<freeLoads;i++) addPallet()
 function fade(surfaces,opacity) {
   for(const material of surfaces) {
     material.opacity=opacity
@@ -2196,6 +2220,85 @@ let suspended=null
 let screenId='choices'
 let lastChoice='career'
 
+// One game minute lasts 1.2 real seconds. Only the active career owns a clock.
+const minuteMs=1200
+const closing=600*minuteMs
+const arrivals=[60*minuteMs,300*minuteMs]
+const batchSize=3
+const newShift=(day=1,pending=0)=>({day,elapsed:0,pending})
+let shift=newShift()
+const clockPanel=document.querySelector('#shift')
+const clockTime=document.querySelector('#clock')
+const skip=document.querySelector('#skip')
+const nextEvent=()=>arrivals.find(at=>at>shift.elapsed) ?? closing
+function clockLabel(ms) {
+  const minutes=8*60+Math.floor(ms/minuteMs)
+  const pad=n=>String(n).padStart(2,'0')
+  return pad(Math.floor(minutes/60))+':'+pad(minutes%60)
+}
+function canSkip() {
+  return !cargo && !keys.size && !velocity && !omega && lift===fork.target &&
+    !inlets.some(d=>d.moving) && !exits.some(d=>d.load) &&
+    !pallets.some(p=>p.loose || p.fall || p.vx || p.vz)
+}
+function updateClock() {
+  if(clockPanel.hidden===careerMode) clockPanel.hidden=!careerMode
+  if(!careerMode) return
+  const label=clockLabel(shift.elapsed)
+  const day='Jour '+shift.day
+  if(clockTime.textContent!==label || clockPanel.dataset.day!==day) {
+    clockPanel.dataset.day=day
+    document.querySelector('#day').textContent=day
+    clockTime.textContent=label
+    clockPanel.style.setProperty('--progress',shift.elapsed/closing*100+'%')
+    skip.textContent='Avancer à '+clockLabel(nextEvent())
+  }
+  const disabled=!canSkip()
+  if(skip.disabled!==disabled) skip.disabled=disabled
+}
+function advanceClock(ms) {
+  const before=shift.elapsed
+  shift.elapsed=Math.min(closing,before+ms)
+  for(const at of arrivals) {
+    if(before<at && at<=shift.elapsed) {
+      shift.pending+=batchSize
+      replenish()
+      unload(0)
+      update()
+    }
+  }
+  updateClock()
+  if(shift.elapsed===closing) closeDay()
+}
+function closeDay() {
+  saveCareer()
+  lastChoice='continue'
+  document.querySelector('#closed-day').textContent='Jour '+shift.day+'   /   18:00'
+  document.querySelector('#sent').textContent=delivered
+  document.querySelector('#stored').textContent=resting().filter(p=>p.bay).length
+  document.querySelector('#damaged').textContent=broken
+  document.querySelector('#next-day').textContent='Commencer le jour '+(shift.day+1)+' à 8 h'
+  document.querySelector('#overnight').textContent=storageIssue?
+    'Reprise dans cet onglet seulement. Gardez-le ouvert.':
+    'Le stock et les manœuvres en cours seront conservés demain matin.'
+  showScreen('complete')
+}
+skip.onclick=()=>{
+  if(!careerMode || !front.hidden || menu.open || !canSkip()) return
+  skip.blur()
+  advanceClock(nextEvent()-shift.elapsed)
+  if(front.hidden) {
+    last=performance.now()
+    saveCareer()
+  }
+}
+document.querySelector('#next-day').onclick=()=>{
+  if(screenId!=='complete' || !suspended) return
+  // Resume the frozen scene. A departing truck keeps its shipped flag so it
+  // cannot count again when the next shift begins.
+  launch(true,{...suspended,shift:newShift(shift.day+1,shift.pending),delivered:0,broken:0})
+}
+
 // The scene belongs to both game modes. Save only simulation data and IDs,
 // never meshes, materials or references into the physics world.
 const saveKey='quai07.career'
@@ -2224,7 +2327,7 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:1,x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+    version:2,shift:{...shift},x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
     axes:axes.map(a=>[a.q,a.v]),head:{...head},spins:tyres.map(t=>t.rim.rotation.z),
@@ -2243,17 +2346,21 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
-  if(s.version!==1 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
+  if(s.version!==2 || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
+    !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
+    !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
+    !Number.isSafeInteger(s.delivered) || s.delivered<0 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
     'liftSpeed','bend','yawTransfer','angle']) || ![0,1,2,3].includes(s.wide) ||
     ![...tiers,palletHeight].includes(s.base) || typeof s.carry!=='boolean' ||
     typeof s.instruction!=='string' || !Number.isInteger(s.broken) || s.broken<0 ||
     !numbers(s.head,Object.keys(head)) || !vector(s.spins,tyres.length) ||
     !list(s.axes,axes.length) || !s.axes.every(a=>vector(a,2)) ||
-    !matches(s.pallets,pallets) || !matches(s.inlets,inlets) || !matches(s.exits,exits)) return false
+    !Array.isArray(s.pallets) || s.pallets.length<freeLoads || s.pallets.length>poolLimit ||
+    !s.pallets.every((p,i)=>p.id===i+1) || !matches(s.inlets,inlets) || !matches(s.exits,exits)) return false
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
     !byId(s.pallets,s.cargo.id)?.active)) return false
   const loads=[s.cargo?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
-  if(new Set(loads).size!==loads.length || s.delivered!==s.pallets.filter(p=>p.shipped).length) return false
+  if(new Set(loads).size!==loads.length) return false
   for(const d of s.inlets) {
     if(!Number.isFinite(d.time) || typeof d.moving!=='boolean' ||
       (d.load!==null && (!d.moving || !byId(s.pallets,d.load)?.inbound))) return false
@@ -2306,13 +2413,17 @@ function restorePallet(p,s) {
   for(const band of p.box.children.slice(1,3)) band.visible=!p.lost && !l?.broken
 }
 function restoreCareer(s) {
+  shift=pick(s.shift,['day','elapsed','pending'])
+  while(pallets.length<s.pallets.length) {
+    addPallet()
+  }
   ({x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction}=s)
   fork.base=s.base
   fork.carry=s.carry
   axes.forEach((a,i)=>[a.q,a.v]=s.axes[i])
   Object.assign(head,pick(s.head,Object.keys(head)))
-  pallets.forEach((p,i)=>restorePallet(p,s.pallets[i]))
+  s.pallets.forEach((saved,i)=>restorePallet(pallets[i],saved))
   cargo=byId(pallets,s.cargo?.id)
   if(cargo) Object.assign(cargo,pick(s.cargo,contacts),{withdrawing:s.cargo.withdrawing})
   tyres.forEach((t,i)=>t.rim.rotation.z=s.spins[i])
@@ -2351,6 +2462,12 @@ function readCareer() {
   if(savedText===null) return
   try {
     const data=JSON.parse(savedText)
+    // The old two-load mission becomes the first morning batch.
+    if(data?.version===1 && data.pallets?.length===freeLoads &&
+       data.delivered===data.pallets.filter(p=>p.shipped).length) {
+      data.version=2
+      data.shift={day:1,elapsed:arrivals[0],pending:batchSize-2}
+    }
     if(validCareer(data)) {
       suspended=data
       return
@@ -2382,7 +2499,10 @@ function saveCareer() {
   saveStatus.textContent=storageIssue?'Reprise dans cet onglet seulement':'Carrière sauvegardée'
 }
 window.addEventListener('pagehide',saveCareer)
-document.addEventListener('visibilitychange',()=>{if(document.hidden) saveCareer()})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) saveCareer()
+  last=performance.now()
+})
 
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
@@ -2396,7 +2516,7 @@ function showScreen(id,focusId) {
   document.querySelector('#back-hint').hidden=id==='choices'
   continueCareer.disabled=!suspended
   continueCareer.querySelector('small').textContent=suspended?
-    (storageIssue?'Cet onglet seul':suspended.delivered+' / 2 livrés'):(storageIssue || 'Aucune sauvegarde')
+    (storageIssue?'Cet onglet seul':'J'+suspended.shift.day+' · '+clockLabel(suspended.shift.elapsed)):(storageIssue || 'Aucune sauvegarde')
   document.querySelector('#exit-note').textContent=suspended?
     (storageIssue?'Votre progression ne sera pas conservée si vous fermez cet onglet.':
       'Carrière sauvegardée. Rouvrez ce jeu dans ce navigateur pour continuer.'):
@@ -2415,6 +2535,8 @@ function launch(career,restore=null) {
   document.querySelector('#game-mode').textContent=career?'Les débuts':'Mode libre'
   front.hidden=true
   game.inert=false
+  updateClock()
+  if(career && shift.elapsed===closing) return closeDay()
   saveCareer()
   last=performance.now()
   viewLabel()
@@ -2437,8 +2559,9 @@ function playGame() {
 }
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
-  if(careerMode && !confirm('Recommencer la mission et remplacer votre sauvegarde ?')) return
+  if(careerMode && !confirm('Revenir au jour 1 et remplacer toute votre carrière ?')) return
   reset()
+  updateClock()
   saveCareer()
 }
 resume.onclick=playGame
@@ -2456,7 +2579,7 @@ document.querySelector('#career').onclick=()=>{
     'Démarrer remplacera la sauvegarde actuelle. Choisissez Retour pour la conserver.':
     storageIssue?'Stockage bloqué. La carrière restera dans cet onglet seulement.':
     'Sauvegarde automatique dans ce navigateur. Reprenez avec Continuer.'
-  document.querySelector('#begin').textContent=replace?'Remplacer et démarrer':'Démarrer la mission'
+  document.querySelector('#begin').textContent=replace?'Remplacer et démarrer':'Démarrer la carrière'
   showScreen('briefing',replace?'cancel-career':'begin')
 }
 document.querySelector('#begin').onclick=()=>launch(true)
@@ -2610,7 +2733,9 @@ const physicsStep=1/120
 let last=performance.now(),remainder=0
 function frame(now) {
   if(!front.hidden) return
-  const dt=menu.open?0:clamp((now-last)/1000,0,.1)
+  const elapsed=menu.open || document.hidden?0:Math.max(0,now-last)
+  const activeMs=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
+  const dt=Math.min(activeMs/1000,.1)
   last=now
   if(dt>0 && ((wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
     cargo || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
@@ -2624,12 +2749,9 @@ function frame(now) {
     }
     update()
   }
-  if(!menu.open && careerMode && delivered===deliveryGoal() && exits.every(d=>!d.load)) {
-    document.querySelector('#result').textContent='Deux colis livrés. '+
-      (broken?'Colis cassés pendant la mission · '+broken:'Aucune casse, service impeccable !')
-    lastChoice='career'
-    writeCareer(null)
-    return showScreen('complete')
+  if(careerMode && activeMs>0) {
+    advanceClock(activeMs)
+    if(!front.hidden) return
   }
   if(careerMode && !menu.open && now>=nextSave) saveCareer()
   if(dirty) draw()
