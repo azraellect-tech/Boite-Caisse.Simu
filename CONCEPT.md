@@ -4,7 +4,7 @@
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b9d2deb`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b9d2deb679796b6d4bf71389adb95c6c603f33e6). Cette version inclut les quais d’expédition E01 et E02, le chargement des camions par tapis rétractable et les livraisons directes depuis la réception.
 
-**En cours d’essai** — La quatrième vue place le joueur au poste de conduite avec deux rétroviseurs, un tableau de bord et des commandes de levée à la souris.
+**En cours d’essai** — La quatrième vue place le joueur au poste de conduite avec deux rétroviseurs, un tableau de bord, des commandes de levée à la souris et un réticule fixe.
 
 ## Reprendre dans un nouveau chat
 
@@ -70,7 +70,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
 | **V** | Passer du suivi trois-quarts à la vue générale, puis à la vue rapprochée, à la cabine et de nouveau au suivi |
 | **Clic gauche / droit** | En cabine, monter / descendre d’un niveau en conservant le mode |
-| **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas |
+| **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas en gardant le réticule au centre |
 | **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
 | **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
@@ -115,9 +115,11 @@ La vue principale est une **3D orthographique de trois-quarts**, avec un chariot
 
 Appuyer trois fois sur **V** au démarrage pour entrer en cabine. Le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
 
-Le regard suit progressivement la levée, l’accélération et les virages. Déplacer la souris dans la zone de jeu pour ajuster le regard. Le pointeur reste libre de quitter cette zone. Le recentrage se fait avec **C** ou le bouton central de la souris. Maintenir **←** ou **→** pour voir sur le côté du mât. **Q** et **D** restent les commandes de direction.
+Le regard suit progressivement la levée, l’accélération et les virages. Le déplacement de la souris oriente la caméra. Le réticule blanc reste au centre de la vue 3D, y compris si la fenêtre change de taille. Le recentrage se fait avec **C** ou le bouton central de la souris. Maintenir **←** ou **→** pour voir sur le côté du mât. **Q** et **D** restent les commandes de direction.
 
-Le clic gauche reprend la commande **↑**, le clic droit reprend **↓**. Pour prendre une palette, engager les fourches et appuyer sur **Espace** avant de monter. Les clics de levée fonctionnent uniquement dans la scène en cabine, hors pause. Le jeu annule le menu contextuel du navigateur dans son interface. Les boutons de pause et de redémarrage restent utilisables.
+Le clic gauche reprend la commande **↑**, le clic droit reprend **↓**. Pour prendre une palette, engager les fourches et appuyer sur **Espace** avant de monter. Les clics de levée fonctionnent uniquement dans la scène en cabine, hors pause. Le jeu annule le menu contextuel du navigateur dans son interface. En cabine, utiliser **Échap** pour ouvrir la pause et libérer la souris. **Continuer** réactive la commande du regard. **V** rend le curseur et redonne accès au bouton **Recommencer**.
+
+Le jeu demande le verrouillage du pointeur à l’entrée en cabine et à la reprise. La souris peut ainsi piloter le regard sans buter contre le bord de l’écran. Si le navigateur libère le pointeur en cours de conduite, le jeu passe en pause. Si le navigateur refuse le verrouillage, le réticule reste centré et les mouvements sont lus dans les limites de la vue. Un clic dans la scène retente le verrouillage et conserve sa fonction de conduite.
 
 Les étagères et la cabine restent visibles à la première personne, y compris au moment d’une dépose ou d’une expédition. Le joueur peut garder l’aide de visée **F**. Appuyer sur **V** pour revenir au suivi extérieur et retrouver les transitions automatiques.
 
@@ -243,7 +245,7 @@ python3 tests/fourches.py
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
-- **Cabine** vérifie les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, la pause, la sortie et la remise à zéro.
+- **Cabine** vérifie les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
@@ -273,6 +275,7 @@ Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
 Trois pressions sur V depuis le départ donnent la vue cabine. En cabine, clic gauche
 pour monter et droit pour descendre, souris pour regarder, C ou clic molette
 pour recentrer, ← / → pour se pencher. Espace garde sa fonction.
+Le réticule reste au centre. Échap libère la souris et ouvre la pause.
 En vue extérieure, à l’approche et à la reprise, la vue passe derrière le chariot.
 Le chariot et le carton deviennent translucides pendant la manœuvre.
 Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
@@ -303,6 +306,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `218d12a` | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
 | `fe9af5b` | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
 | `b9d2deb` | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
-| En cours d’essai | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
+| `3a87f8d` (en essai) | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
+| En cours d’essai | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

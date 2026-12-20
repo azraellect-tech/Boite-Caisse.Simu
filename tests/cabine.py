@@ -18,6 +18,13 @@ with sync_playwright() as pw:
     page.set_content(html)
     page.evaluate("""() => {
       unload(5)
+      window.centered=()=>{
+        const cross=document.querySelector('#reticle').getBoundingClientRect()
+        const frame=canvas.getBoundingClientRect()
+        return cross.width>0 && cross.height>0 &&
+          Math.abs(cross.x+cross.width/2-frame.x-frame.width/2)<.1 &&
+          Math.abs(cross.y+cross.height/2-frame.y-frame.height/2)<.1
+      }
       window.contexts=[]
       window.addEventListener('contextmenu',e=>contexts.push(e.defaultPrevented))
       window.run=n=>{
@@ -32,11 +39,20 @@ with sync_playwright() as pw:
       })
     }""")
     press = page.keyboard.press
+
+    def check_pointer(captured):
+        state = 'document.pointerLockElement===viewport' if captured else '!document.pointerLockElement'
+        page.wait_for_function(state, polling=20, timeout=3000)
+        assert page.evaluate('centered()') == captured
+        assert page.evaluate("getComputedStyle(canvas).cursor==='none'") == captured
+
+    check_pointer(False)
     page.mouse.move(588, 352)
     for i in range(3):
         page.mouse.click(588, 352)
         assert page.evaluate('fork.target===0')
         press('v')
+    check_pointer(True)
     page.evaluate('run(1)')
     assert page.evaluate("""wide===3 && driver.isPerspectiveCamera && interior.visible &&
       hall.visible && rows.every(row=>row.frame.visible) && !guide.hidden &&
@@ -53,10 +69,13 @@ with sync_playwright() as pw:
             page.evaluate('run(230)')
             assert page.evaluate("""([tier,loaded])=>fork.base===tiers[tier] &&
               lift===fork.target && fork.carry===loaded && !!cargo===loaded""",[tier,loaded])
-    assert page.evaluate('contexts.length===6 && contexts.every(Boolean)')
+    # Chromium suppresses the event altogether under pointer lock.
+    assert page.evaluate('contexts.every(Boolean)')
+    assert page.evaluate('''!canvas.dispatchEvent(new MouseEvent('contextmenu',
+        {button:2, bubbles:true, cancelable:true}))''')
     page.mouse.move(695, 310)
     page.evaluate('run(140)')
-    assert page.evaluate('head.turn>.3 && head.tilt>lookHeight()')
+    assert page.evaluate('head.turn>.3 && head.tilt>lookHeight() && centered() && heading===Math.PI')
     page.mouse.click(695,310,button='middle')
     page.evaluate('run(180)')
     assert page.evaluate('!head.yaw && !head.pitch && fork.base===0')
@@ -72,15 +91,23 @@ with sync_playwright() as pw:
     page.evaluate('run(30)')
     assert page.evaluate('wheel.rotation.z<-.4 && heading>Math.PI')
     page.keyboard.up('d')
-    page.click('#pause')
+    press('Escape')
+    check_pointer(False)
     assert page.evaluate('menu.open && !fork.base')
     page.mouse.click(100, 100)
     page.mouse.click(100, 100, button='right')
     assert page.evaluate('menu.open && !fork.base && contexts.every(Boolean)')
+    page.click('#resume')
+    check_pointer(True)
+    page.evaluate('document.exitPointerLock()')
+    page.wait_for_function('menu.open', polling=20, timeout=3000)
+    check_pointer(False)
     press('Escape')
+    check_pointer(True)
     page.mouse.click(590,345)
     assert page.evaluate('fork.base===tiers[1]')
     press('v')
+    check_pointer(False)
     page.evaluate('run(5)')
     page.mouse.click(590,345,button='right')
     assert page.evaluate("""wide===0 && !interior.visible && !hall.visible &&
@@ -89,10 +116,22 @@ with sync_playwright() as pw:
         press('v')
     for w,h in [(1920,1080),(1024,600),(721,640),(568,320),(390,844),(320,568)]:
         page.set_viewport_size({'width':w,'height':h})
+        check_pointer(True)
         assert page.evaluate("""() => {
           const fits=el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1
           return fits(document.documentElement) && fits(document.querySelector('header'))
         }"""), (w,h)
+    page.evaluate('reset()')
+    check_pointer(False)
+    # A browser that denies capture must still hide the moving cursor.
+    page.evaluate("()=>{viewport.requestPointerLock=()=>Promise.reject(new Error('Denied'))}")
+    for _ in range(3):
+        press('v')
+    page.mouse.move(110,200)
+    page.mouse.move(150,230)
+    assert page.evaluate('!document.pointerLockElement && centered() && head.yaw!==0')
+    page.mouse.click(150,230,button='right')
+    assert page.evaluate('contexts.length>1 && contexts.every(Boolean)')
     page.click('#restart')
     page.evaluate('run(1)')
     assert page.evaluate('wide===0 && !cargo && !fork.target && !interior.visible')

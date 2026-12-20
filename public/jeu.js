@@ -1697,11 +1697,13 @@ const start=document.querySelector('#start')
 function pauseGame() {
   keys.clear()
   menu.showModal()
+  syncDriverPointer()
   resume.focus()
 }
 function playGame() {
   keys.clear()
   menu.close()
+  syncDriverPointer()
   last=performance.now()
   document.activeElement.blur()
 }
@@ -1728,22 +1730,47 @@ menu.addEventListener('cancel',e=>{
   if(start.hidden) playGame()
 })
 const viewport=document.querySelector('#view')
+const driving=()=>wide===driverView && !menu.open
+async function lockDriverPointer() {
+  if(document.pointerLockElement===viewport || !viewport.requestPointerLock) return
+  try {
+    await viewport.requestPointerLock()
+  } catch {
+    // Embedded browsers can deny capture. Relative movement still works
+    // inside the view and a subsequent user gesture can retry the lock.
+  }
+}
+function syncDriverPointer() {
+  viewport.classList.toggle('driving',driving())
+  if(driving()) lockDriverPointer()
+  else if(document.pointerLockElement===viewport) document.exitPointerLock()
+}
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===viewport) {
+    // The request may finish after a rapid view change or pause.
+    if(!driving()) document.exitPointerLock()
+  } else if(driving()) {
+    // Some browsers consume Escape themselves when releasing the pointer.
+    pauseGame()
+  }
+})
 function viewLabel() {
   const names=['Vue trois-quarts','Vue générale','Vue rapprochée','Vue conducteur']
   canvas.setAttribute('aria-label',names[wide])
-  viewport.classList.toggle('driving',wide===driverView)
+  syncDriverPointer()
   document.querySelector('#driver-help').hidden=wide!==driverView
 }
 for(const area of [document.querySelector('main'),menu])
   area.addEventListener('contextmenu',event=>event.preventDefault())
 viewport.addEventListener('mousedown',event=>{
-  if(wide!==driverView || menu.open || event.button>2) return
+  if(!driving() || event.button>2) return
   event.preventDefault()
+  lockDriverPointer()
   if(event.button===1) centreLook()
   else handle(event.button===0?1:-1)
 })
 viewport.addEventListener('mousemove',event=>{
-  if(wide!==driverView || menu.open) return
+  if(!driving()) return
   head.yaw=clamp(head.yaw+event.movementX*.005,-3.04,3.04)
   head.pitch=clamp(head.pitch-event.movementY*.005,-1.23-lookHeight(),1.34-lookHeight())
   dirty=true
