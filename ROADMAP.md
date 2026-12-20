@@ -1,10 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 08 — Première boutique d’améliorations**
+**Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
-**Après validation · Fin des huit premières étapes de carrière**
-
-**Premier jalon jouable · Terminer une journée et reprendre le lendemain**
+**Prochaine étape proposée · 09 — Marchandises et contrats** · [Consulter la suite de la roadmap](#suite)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
@@ -62,9 +60,9 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
   **Essai** — À 18 h, retrouver chaque opération dans le bilan. Vérifier qu’un camion en cours de chargement ne donne lieu qu’à un paiement et qu’une reprise du bilan ne prélève pas deux fois les frais.
 
-- [ ] **08 — Première boutique d’améliorations.** Commencer par les pneus renforcés, les freins et la pompe hydraulique. Montrer le prix, le gain attendu et la pièce installée sur le chariot. Autoriser le joueur à économiser pour plus tard.
+- [x] **08 — Première boutique d’améliorations.** Commencer par les pneus renforcés, les freins et la pompe hydraulique. Montrer le prix, le gain attendu et la pièce installée sur le chariot. Autoriser le joueur à économiser pour plus tard.
 
-  **Version en essai** — À la fermeture du dépôt, le joueur peut confirmer l’achat et l’installation des pneus à 500 €, des freins à 800 € ou de la pompe à 1 200 €. L’écran montre le solde restant. Les pièces modifient le modèle 3D et les performances de la machine. Un achat est enregistré une seule fois dans la carrière.
+  **Réalisé** — Depuis `7ca0d82`, le joueur peut confirmer à la fermeture du dépôt l’achat et l’installation des pneus à 500 €, des freins à 800 € ou de la pompe à 1 200 €. L’écran montre le solde restant. Les pièces modifient le modèle 3D et les performances de la machine. Un achat est enregistré une seule fois dans la carrière.
 
   **Essai** — Acheter les freins, reprendre le lendemain et comparer la distance d’arrêt à charge et vitesse identiques. Vérifier le débit unique, la persistance de la pièce et le refus d’un achat sans fonds suffisants.
 
@@ -88,7 +86,11 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doit comprendre ce qu’il a perdu et pouvoir poursuivre sa carrière. Prévoir un remplacement ou un report lorsqu’un colis indispensable disparaît.
 
-## 3. Enrichir le jeu après les huit priorités
+<a id="suite"></a>
+
+## 3. Suite proposée · Étapes 09 à 13
+
+La priorité proposée est de donner une raison de stocker une palette et de choisir son emplacement. Les cinq étapes ci-dessous restent à valider en jeu au fil du développement.
 
 | Ordre | Développement | Ce que le joueur pourra faire |
 |---|---|---|
@@ -97,6 +99,29 @@ Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doi
 | 11 | Organisation du travail | Acheter un outil de suivi des stocks, gérer l’autonomie et les batteries, puis recruter du personnel pour les tâches répétitives. Garder la conduite manuelle accessible. |
 | 12 | Imprévus | Introduire progressivement urgences, retards de camion, annulations, pannes, coupures, palettes déjà abîmées et contrôles de sécurité. Signaler la cause et laisser le temps de réagir. |
 | 13 | Campagne et récompenses | Relier les cinq chapitres, débloquer les succès, mettre en scène le rachat et permettre de continuer après le générique. |
+
+### 09 · Marchandises et contrats
+
+**09.1 — Préparer demain.** À 13 h, une palette supplémentaire arrive pour une commande du lendemain. La tablette affiche dès la réception le client, le jour prévu, le quai et la référence. Le joueur choisit entre une travée facile d’accès et un emplacement qui libère les allées. Il garde la possibilité de la laisser au sol ou de l’expédier trop tôt. Dans ce dernier cas, la conséquence doit être lisible dans le journal.
+
+**Essai** — Ranger la palette à côté d’un colis semblable, fermer le jeu puis reprendre au jour 2. Retrouver la bonne référence dans la tablette et au même emplacement. Vérifier que la commande du lendemain est réglée une seule fois. Rejouer avec un départ anticipé puis une casse et vérifier que la carrière peut continuer.
+
+**09.2 — Adapter la conduite à la marchandise.** Introduire la verrerie sensible aux chocs et l’électroménager lourd. Annoncer la masse, les précautions et le tarif avant acceptation. La manutention reste libre.
+
+**Essai** — Refaire le même trajet avec deux charges, comparer le freinage et les conséquences d’un virage brusque, puis vérifier que le joueur peut expliquer les dégâts éventuels.
+
+**09.3 — Choisir ses clients.** Proposer plusieurs contrats dans la tablette. Afficher le volume, les échéances, le nombre de places à réserver et la rémunération. Faire dépendre les offres récurrentes de la réputation.
+
+**Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Seule l’offre acceptée doit générer les arrivages, les obligations et les paiements correspondants.
+
+### 10 à 13 · Essais proposés pour chaque étape
+
+| Étape | Essai en jeu |
+|---|---|
+| 10 · Chariot et entrepôt | Ajouter un rayonnage ou un quai. Recharger la partie et vérifier l’accès aux nouvelles places, la visibilité et la conservation des anciennes palettes. |
+| 11 · Organisation | Confier une tâche à un employé tout en conduisant. Vérifier qu’une même palette ne peut être réservée ou expédiée deux fois. |
+| 12 · Imprévus | Annoncer un camion retardé, laisser le joueur réorganiser ses priorités et expliquer les conséquences dans le bilan. |
+| 13 · Campagne | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
 
 ### Repères pour équilibrer les contrats et les achats
 

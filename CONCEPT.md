@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `3e9be9d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3e9be9d2cb43c967a422991fcf6f1f8086aa4ea6). Le bilan de 18 h et l’aperçu de la boutique sont publiés.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `7ca0d82`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ca0d829799d2cfccb9697c0471fdb9ce2e6691f). La boutique permet d’acheter et d’installer les trois améliorations du chariot.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. La boutique et les effets des améliorations (étape 08) sont en essai. Après validation et publication, les huit premières étapes seront terminées. La suite de la campagne reste à définir avec le créateur.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Les étapes 01 à 08 sont validées et publiées. La prochaine étape proposée concerne les marchandises et les contrats. Le premier essai envisagé consiste à recevoir une palette la veille de sa commande. Les étapes 09 à 13 restent à développer.
 
 ## Reprendre dans un nouveau chat
 
@@ -525,6 +525,8 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 
 **`3e9be9d`** — Étape 07 de la carrière. Bilan de 18 h, détail des reports et des incidents, résultats financiers, progression et aperçu de la boutique. Correction de la numérotation des colis lors du franchissement de plusieurs arrivages et prise en compte des tapis de réception en cours. Ajout de `tests/bilan.py`.
 
-**En essai après `3e9be9d`** — Étape 08 de la carrière. Boutique illustrée, achat et installation des pneus, des freins et de la pompe. Modifications du chariot en 3D, effets sur la conduite, achats dans le relevé financier, sauvegarde au format 6 et ajout de `tests/boutique.py`.
+**`7ca0d82`** — Étape 08 de la carrière. Boutique illustrée, achat et installation des pneus, des freins et de la pompe. Modifications du chariot en 3D, effets sur la conduite, achats dans le relevé financier, sauvegarde au format 6 et ajout de `tests/boutique.py`.
+
+**Après `7ca0d82`** — Validation de la boutique et clôture des huit premières étapes. La feuille de route détaille la suite proposée et les essais des étapes 09 à 13.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
