@@ -52,6 +52,7 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 [hidden]{display:none!important}
 #guide.left{left:1.5%;right:auto}
 dialog{background:#14232c;color:inherit;width:min(520px,94vw);max-width:none;max-height:96dvh;padding:clamp(16px,4vh,32px);border:1px solid #53646b;border-radius:16px;box-shadow:0 15px 70px #0007}
+#save-status{float:right;letter-spacing:0;font-size:clamp(10px,2.4vw,13px);color:#ffc45a}
 dialog::backdrop{background:#071218a8;backdrop-filter:blur(4px)}
 .brand,h3{font-weight:750;font-size:12px;letter-spacing:2px;color:#b1c6cb}
 h2{font-size:clamp(26px,5vh,42px);line-height:1.2;margin:5px 0 2.5vh}
@@ -240,7 +241,7 @@ main[inert]{visibility:hidden}
 </footer>
 </main>
 <dialog aria-labelledby="menu-title">
-<div class="brand">QUAI <b>07</b></div>
+<div class="brand">QUAI <b>07</b><span id="save-status" hidden></span></div>
 <h2 id="menu-title">Pause</h2>
 <div class="actions">
 <button class="primary" id="resume" autofocus>Continuer</button>
@@ -321,7 +322,7 @@ main[inert]{visibility:hidden}
     </section>
     <section id="farewell" class="sheet" hidden aria-labelledby="farewell-title">
       <h2 id="farewell-title">Fin de service</h2>
-      <p>Vous pouvez fermer cet onglet pour quitter le jeu. La progression sera perdue à la fermeture.</p>
+      <p id="exit-note"></p>
       <button class="primary" data-back>Menu principal</button>
     </section>
   </div>

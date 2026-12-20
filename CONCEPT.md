@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `06b2ab9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/06b2ab98472c205a2a1cb52990f88f18ecf61303). En marche arrière, le chariot pivote désormais dans le sens correspondant au braquage des roues arrière.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `06b2ab9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/06b2ab98472c205a2a1cb52990f88f18ecf61303). En marche arrière, le chariot pivote désormais dans le sens correspondant au braquage des roues arrière.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Le menu principal est en essai. La sauvegarde persistante est la prochaine étape.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Le menu et la mission « Les débuts » sont disponibles localement depuis `ce5ea00`. La sauvegarde automatique (étape 02) est en essai. Attendre la validation du créateur avant de commencer les journées et l’horloge (étape 03), puis procéder de même pour chaque étape suivante.
 
 ## Reprendre dans un nouveau chat
 
@@ -31,12 +31,19 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Choix | Comportement |
 |---|---|
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Livrer les deux colis de D01 et D02 à E01 ou E02. L’écran de réussite indique les casses après la fermeture du dernier portail. Une nouvelle mission remplace une carrière suspendue après confirmation. |
-| Continuer | Grisé au premier lancement. Reprend une carrière suspendue dans cet onglet, même après une partie libre. |
+| Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le nombre de livraisons et reprend la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
 | Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. |
 | Quitter | Affiche l’écran de sortie. Fermer l’onglet pour quitter le jeu ou choisir **Menu principal** pour revenir. |
 
-**Limite de cette étape** — Fermer ou recharger la page efface la progression. La reprise en mémoire conserve notamment le chariot, ses fourches, la cargaison, les palettes, les compteurs et les opérations des quais. Le mode carrière couvre pour le moment une mission dans l’entrepôt actuel.
+### Sauvegarde automatique de la carrière
+
+La carrière dispose d’un emplacement local. Le jeu enregistre la mission au démarrage, toutes les deux secondes pendant la partie, à la pause, au retour au menu et lorsque la page devient invisible ou se ferme. **Échap** permet de vérifier la mention « Carrière sauvegardée ». **Continuer** restitue la scène sans faire avancer le temps écoulé hors jeu.
+
+- **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau et l’état des sangles. Une chute ou une levée peut reprendre en cours de mouvement.
+- **Quais.** Chaque tapis ou camion reprend son cycle avec la même palette. Le départ d’un camion déjà compté ne déclenche aucune nouvelle livraison. À la fin de la mission, le dernier portail se ferme, le bilan apparaît et l’emplacement est libéré.
+- **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour écraser la partie. **Recommencer** en carrière demande également confirmation. Le mode libre ne sauvegarde rien.
+- **Limites.** Rouvrir le même fichier au même endroit dans le même profil du navigateur. Sur un serveur, conserver la même origine. Le comportement du stockage des fichiers locaux varie selon le navigateur. En navigation privée ou après effacement des données, la sauvegarde peut disparaître. Elle ne voyage pas avec le ZIP. Si l’écriture échoue ou si un autre onglet a changé la sauvegarde, la pause signale que la reprise se limite à cet onglet. Une sauvegarde incompatible ou illisible reste intacte tant que le joueur ne confirme pas son remplacement.
 
 ### Mode libre
 
@@ -228,7 +235,9 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 |---|---|
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `public/accueil.webp` | Illustration du menu, intégrée au HTML pour la distribution hors ligne |
-| `showScreen`, `navigateMenu`, `launch`, `suspendCareer` | Navigation au clavier et à la souris, démarrage des modes et reprise en mémoire |
+| `showScreen`, `navigateMenu`, `launch` | Navigation au clavier et à la souris, démarrage et reprise |
+| `captureCareer`, `restoreCareer`, `savePallet`, `restorePallet` | État du chariot et des marchandises, reconstruction des corps physiques et des liens entre palettes et quais |
+| `readCareer`, `validCareer`, `saveCareer`, `writeCareer` | Lecture et vérification du format, écriture locale et reprise en mémoire si nécessaire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
@@ -256,7 +265,9 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Le stockage est facultatif. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et une première mission de carrière. La sauvegarde persistante, l’économie, le personnel, les commandes chronométrées et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
+**Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 1). Sauvegarder les données de simulation et les identifiants des objets. Reconstruire les références après `reset()`. Pour chaque nouvelle mécanique, étendre la capture, la validation et la restauration. Prévoir des valeurs par défaut ou une migration pour les anciennes parties et compléter le test de reprise.
+
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et une première mission de carrière. L’économie, le personnel, les commandes chronométrées et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
 
 ## 7. Lancer, vérifier et partager
 
@@ -270,10 +281,11 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les dix scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les onze scripts.
 
 ```sh
 python3 tests/menu.py
+python3 tests/sauvegarde.py
 python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
@@ -286,6 +298,7 @@ python3 tests/fourches.py
 ```
 
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et la réussite de la première mission.
+- **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
 - **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
 - **Roues** contrôle le roulement, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
@@ -320,7 +333,9 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
 Choisir Nouvelle carrière pour deux livraisons ou Mode libre pour six.
-Échap puis Menu principal suspend la carrière dans cet onglet. Continuer la reprend.
+Échap enregistre la carrière et indique si la sauvegarde est disponible.
+Rouvrir le même fichier avec le même navigateur et choisir Continuer.
+Si le stockage est bloqué, la reprise reste possible dans cet onglet uniquement.
 Livrer directement ou après stockage. Au fond des allées, déposer au sol
 sur E01 ou E02 avec Espace et reculer avec S pour libérer le tapis. Z/S pour avancer ou reculer,
 Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
@@ -331,7 +346,7 @@ pour recentrer, ← / → pour se pencher. Espace garde sa fonction.
 Le réticule reste au centre. Échap libère la souris et ouvre la pause.
 En vue extérieure, à l’approche et à la reprise, la vue passe derrière le chariot.
 Le chariot et le carton deviennent translucides pendant la manœuvre.
-Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
+Échap ouvre la pause et le rappel des commandes. Le mode libre ne se sauvegarde pas.
 """
 with ZipFile("Quai-07-PC.zip", "w", ZIP_DEFLATED) as archive:
     for name in ("three.LICENSE", "cannon.LICENSE"):
@@ -367,6 +382,8 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 
 **Décision de conception après `06b2ab9`** — Carrière « De cariste à patron » retenue. La feuille de route décrit les huit priorités, la première journée et la progression jusqu’au rachat. Le jeu reste inchangé à cette étape.
 
-**En essai après `06b2ab9`** — Étape 01 de la carrière. Menu principal illustré, options, première mission de deux livraisons, reprise en mémoire et mode libre indépendant. Ajout du test `tests/menu.py` et de l’illustration dans la distribution autonome.
+**`ce5ea00`** — Étape 01 de la carrière. Menu principal illustré, options, première mission de deux livraisons, reprise en mémoire et mode libre indépendant. Ajout du test `tests/menu.py` et de l’illustration dans la distribution autonome.
+
+**En essai après `ce5ea00`** — Étape 02 de la carrière. Sauvegarde automatique locale, confirmation du remplacement et reprise du chariot, des palettes et des opérations des quais après fermeture du navigateur. Ajout de `tests/sauvegarde.py` et mise à jour du guide de distribution.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

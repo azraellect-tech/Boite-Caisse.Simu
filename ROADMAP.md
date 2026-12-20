@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 01 — Menu principal et première mission**
+**En essai · 02 — Sauvegarde automatique**
 
-**Étape suivante · 02 — Sauvegarde automatique**
+**Après validation · 03 — Journées et horloge**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
@@ -16,13 +16,15 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 ### 01 à 03 · Démarrer, reprendre et gérer son temps
 
-- [ ] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause.
+- [x] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause.
 
-  **Version en essai** — L’accueil propose les cinq choix. La mission « Les débuts » demande deux livraisons. **Continuer** reprend une carrière suspendue dans l’onglet, même après un passage en mode libre. La fermeture ou le rechargement efface cette session. La case reste ouverte jusqu’à la validation du créateur.
+  **Réalisé** — Le menu et la mission « Les débuts » sont disponibles depuis `ce5ea00`. La carrière demande deux livraisons. Le mode libre reste indépendant.
 
   **Essai** — Lancer une partie libre, revenir au menu puis démarrer une carrière. Les deux parties restent indépendantes. Sans sauvegarde, **Continuer** est grisé.
 
 - [ ] **02 — Sauvegarde automatique.** Enregistrer localement la progression, le chariot, ses fourches et la position exacte des marchandises. Conserver l’angle, le niveau et l’identité de chaque palette. Ajouter les données de chaque étape suivante à la sauvegarde. Protéger la carrière existante avant tout remplacement.
+
+  **Version en essai** — La carrière se sauvegarde automatiquement dans le navigateur. La pause confirme l’enregistrement ou prévient si la reprise se limite à l’onglet. **Continuer** reprend aussi les mouvements des fourches, les chutes et les cycles des quais. Le remplacement de la partie nécessite une confirmation.
 
   **Essai** — Ranger une palette de travers, en prendre une autre, fermer puis rouvrir le jeu. **Continuer** restitue le stock et la charge portée. Une expédition interrompue ne crée ni doublon ni perte.
 

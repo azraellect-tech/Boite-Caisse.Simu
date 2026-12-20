@@ -1333,7 +1333,7 @@ function nearestBay(p,row) {
 }
 function recycle(p) {
   removeBody(p)
-  Object.assign(p,{inbound:false,outbound:null,destination:null,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
@@ -2196,45 +2196,193 @@ let suspended=null
 let screenId='choices'
 let lastChoice='career'
 
-// One in-memory checkpoint for the current tab. The scene and its meshes are
-// reused by both modes. Keep the physics bodies of any loose loads detached
-// while the player uses the warehouse in free play.
-function suspendCareer() {
-  const state={x,z,heading,wide,velocity,omega,steeringInput,cargo,lift,liftSpeed,bend,
-    yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry}
-  const objects=[...inlets,...exits,...axes,head,...pallets]
-  const snapshots=objects.map(obj=>({...obj}))
-  const spins=tyres.map(t=>t.rim.rotation.z)
-  const angle=beacon.rotation.y
-  const boxes=pallets.map(({box})=>({
-    parent:box.parent,position:box.position.clone(),rotation:box.quaternion.clone(),
-    visible:box.visible,straps:box.children[1].visible
-  }))
-  return function restore() {
-    ({x,z,heading,wide,velocity,omega,steeringInput,cargo,lift,liftSpeed,bend,
-      yawTransfer,broken,delivered,instruction}=state)
-    fork.base=state.base
-    fork.carry=state.carry
-    objects.forEach((obj,i)=>Object.assign(obj,snapshots[i]))
-    pallets.forEach(({box,loose},i)=>{
-      const saved=boxes[i]
-      saved.parent.add(box)
-      box.position.copy(saved.position)
-      box.quaternion.copy(saved.rotation)
-      box.visible=saved.visible
-      for(const band of box.children.slice(1,3)) band.visible=saved.straps
-      if(loose) world.addBody(loose.body)
-      if(loose?.carton) world.addBody(loose.carton)
-    })
-    tyres.forEach((t,i)=>t.rim.rotation.z=spins[i])
-    animateWheels(0,0,0,0)
-    beacon.rotation.y=angle
-    for(const inlet of inlets) conveyor(inlet,0,0)
-    unload(0)
-    dispatch(0)
-    if(wide!==driverView) trackPlacement(0)
+// The scene belongs to both game modes. Save only simulation data and IDs,
+// never meshes, materials or references into the physics world.
+const saveKey='quai07.career'
+const saveStatus=document.querySelector('#save-status')
+const palletNumbers=['x','z','a','vx','vz','tier','damage']
+const palletFlags=['inbound','active','pushed','stored','shipped','lost']
+const contacts=['u','v','angle','back','front','left','right']
+const pick=(obj,names)=>Object.fromEntries(names.map(k=>[k,obj[k]]))
+const idOf=obj=>obj?.id ?? null
+const byId=(list,id)=>list.find(item=>item.id===id) ?? null
+const bodyFields=['position','quaternion','velocity','angularVelocity']
+function saveBody(body) {
+  return bodyFields.map(k=>body[k].toArray())
+}
+function savePallet(p) {
+  const {fall:f,loose:l,box}=p
+  return {
+    id:p.id,...pick(p,palletNumbers),...pick(p,palletFlags),
+    bay:idOf(p.bay),destination:idOf(p.destination),
+    fall:f && {dir:f.dir.toArray(),vy:f.vy,speed:f.speed,age:f.age,landed:f.landed,
+      start:f.start?.toArray(),end:f.end?.toArray(),y:f.y,
+      position:box.position.toArray(),rotation:box.quaternion.toArray()},
+    loose:l && {base:l.base,still:l.still,age:l.age,broken:l.broken,
+      body:saveBody(l.body),carton:l.carton?saveBody(l.carton):null}
   }
 }
+function captureCareer() {
+  return {
+    version:1,x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+    yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
+    cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
+    axes:axes.map(a=>[a.q,a.v]),head:{...head},spins:tyres.map(t=>t.rim.rotation.z),
+    angle:beacon.rotation.y,pallets:pallets.map(savePallet),
+    inlets:inlets.map(d=>({id:d.id,time:d.time,load:idOf(d.load),moving:d.moving})),
+    exits:exits.map(d=>({id:d.id,time:d.time,load:idOf(d.load),
+      startX:d.load?d.startX:0,startZ:d.load?d.startZ:0}))
+  }
+}
+
+// Reject unknown formats and incomplete snapshots before touching the scene.
+function validCareer(s) {
+  const list=(a,n)=>Array.isArray(a) && a.length===n
+  const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
+  const numbers=(o,fields)=>fields.every(k=>Number.isFinite(o[k]))
+  const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
+  const ref=(items,id)=>id===null || !!byId(items,id)
+  const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
+  if(s.version!==1 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
+    'liftSpeed','bend','yawTransfer','angle']) || ![0,1,2,3].includes(s.wide) ||
+    ![...tiers,palletHeight].includes(s.base) || typeof s.carry!=='boolean' ||
+    typeof s.instruction!=='string' || !Number.isInteger(s.broken) || s.broken<0 ||
+    !numbers(s.head,Object.keys(head)) || !vector(s.spins,tyres.length) ||
+    !list(s.axes,axes.length) || !s.axes.every(a=>vector(a,2)) ||
+    !matches(s.pallets,pallets) || !matches(s.inlets,inlets) || !matches(s.exits,exits)) return false
+  if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
+    !byId(s.pallets,s.cargo.id)?.active)) return false
+  const loads=[s.cargo?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
+  if(new Set(loads).size!==loads.length || s.delivered!==s.pallets.filter(p=>p.shipped).length) return false
+  for(const d of s.inlets) {
+    if(!Number.isFinite(d.time) || typeof d.moving!=='boolean' ||
+      (d.load!==null && (!d.moving || !byId(s.pallets,d.load)?.inbound))) return false
+  }
+  for(const d of s.exits) {
+    if(!numbers(d,['time','startX','startZ']) || d.time<0 || d.time>=closedAt ||
+      (d.load!==null && byId(s.pallets,d.load)?.shipped!==(d.time>=leavingAt))) return false
+  }
+  for(const p of s.pallets) {
+    const {loose:l,fall:f}=p
+    if(!numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
+      ![0,1,2].includes(p.tier) || !ref(bays,p.bay) || !ref(exits,p.destination) ||
+      p.inbound!==s.inlets.some(d=>d.load===p.id)) return false
+    if(l!==null && (!numbers(l,['base','still','age']) || typeof l.broken!=='boolean' ||
+      !body(l.body) || (l.carton!==null && !body(l.carton)))) return false
+    if(f!==null && (!numbers(f,['vy','speed','age']) || typeof f.landed!=='boolean' ||
+      !vector(f.dir,3) || !vector(f.position,3) || !vector(f.rotation,4) ||
+      (f.landed && (!vector(f.start,4) || !vector(f.end,4) || !Number.isFinite(f.y))))) return false
+  }
+  return true
+}
+function restoreBody(body,data) {
+  bodyFields.forEach((key,i)=>body[key].set(...data[i]))
+  body.aabbNeedsUpdate=true
+}
+function restorePallet(p,s) {
+  const {loose:l,fall:f}=s
+  Object.assign(p,pick(s,palletNumbers),pick(s,palletFlags))
+  p.bay=byId(bays,s.bay)
+  p.destination=byId(exits,s.destination)
+  if(l) {
+    freePallet(p,l.base)
+    if(l.carton) {
+      splitLoad(p)
+      restoreBody(p.loose.carton,l.carton)
+    }
+    restoreBody(p.loose.body,l.body)
+    Object.assign(p.loose,pick(l,['still','age','broken']))
+  }
+  if(f) {
+    const dir=new THREE.Vector3().fromArray(f.dir)
+    p.fall={dir,axis:new THREE.Vector3(dir.z,0,-dir.x),...pick(f,['vy','speed','age','landed'])}
+    if(f.landed) Object.assign(p.fall,{y:f.y,start:new THREE.Quaternion().fromArray(f.start),
+      end:new THREE.Quaternion().fromArray(f.end)})
+    scene.add(p.box)
+    p.box.position.fromArray(f.position)
+    p.box.quaternion.fromArray(f.rotation)
+  }
+  p.box.visible=!p.lost || !!f
+  for(const band of p.box.children.slice(1,3)) band.visible=!p.lost && !l?.broken
+}
+function restoreCareer(s) {
+  ({x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+    yawTransfer,broken,delivered,instruction}=s)
+  fork.base=s.base
+  fork.carry=s.carry
+  axes.forEach((a,i)=>[a.q,a.v]=s.axes[i])
+  Object.assign(head,pick(s.head,Object.keys(head)))
+  pallets.forEach((p,i)=>restorePallet(p,s.pallets[i]))
+  cargo=byId(pallets,s.cargo?.id)
+  if(cargo) Object.assign(cargo,pick(s.cargo,contacts),{withdrawing:s.cargo.withdrawing})
+  tyres.forEach((t,i)=>t.rim.rotation.z=s.spins[i])
+  animateWheels(0,0,0,0)
+  beacon.rotation.y=s.angle
+  for(const d of inlets) {
+    const saved=byId(s.inlets,d.id)
+    Object.assign(d,{time:saved.time,moving:saved.moving,load:byId(pallets,saved.load)})
+    conveyor(d,0,0)
+  }
+  for(const d of exits) {
+    const {load,time,startX,startZ}=byId(s.exits,d.id)
+    if(!load) continue
+    // Rebuild the belt path from the original deposit, not the current
+    // position on the belt. The shipped flag survives the departure.
+    const p=byId(pallets,load)
+    p.x=startX
+    p.z=startZ
+    startShipment(d,p)
+    d.time=time
+    if(time>dockedAt && time<stowedAt) d.area=d.path
+  }
+  unload(0)
+  dispatch(0)
+  if(wide!==driverView) trackPlacement(0)
+}
+
+let savedText=null,storageIssue='',nextSave=0
+function readCareer() {
+  try {
+    savedText=localStorage.getItem(saveKey)
+  } catch {
+    storageIssue='Stockage bloqué'
+    return
+  }
+  if(savedText===null) return
+  try {
+    const data=JSON.parse(savedText)
+    if(validCareer(data)) {
+      suspended=data
+      return
+    }
+  } catch {}
+  storageIssue='Sauvegarde illisible'
+}
+function writeCareer(data) {
+  suspended=data
+  try {
+    // Don't overwrite progress made since opening this tab.
+    if(localStorage.getItem(saveKey)!==savedText) {
+      storageIssue='Autre onglet actif'
+      return
+    }
+    const text=data && JSON.stringify(data)
+    if(text===null) localStorage.removeItem(saveKey)
+    else if(text!==savedText) localStorage.setItem(saveKey,text)
+    savedText=text
+    storageIssue=''
+  } catch {
+    storageIssue='Stockage indisponible'
+  }
+}
+function saveCareer() {
+  if(!careerMode || !front.hidden) return
+  writeCareer(captureCareer())
+  nextSave=performance.now()+2000
+  saveStatus.textContent=storageIssue?'Reprise dans cet onglet seulement':'Carrière sauvegardée'
+}
+window.addEventListener('pagehide',saveCareer)
+document.addEventListener('visibilitychange',()=>{if(document.hidden) saveCareer()})
 
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
@@ -2247,7 +2395,12 @@ function showScreen(id,focusId) {
   for(const panel of front.querySelectorAll('nav,.sheet')) panel.hidden=panel.id!==id
   document.querySelector('#back-hint').hidden=id==='choices'
   continueCareer.disabled=!suspended
-  continueCareer.querySelector('small').textContent=suspended?'Carrière en cours':'Aucune sauvegarde'
+  continueCareer.querySelector('small').textContent=suspended?
+    (storageIssue?'Cet onglet seul':suspended.delivered+' / 2 livrés'):(storageIssue || 'Aucune sauvegarde')
+  document.querySelector('#exit-note').textContent=suspended?
+    (storageIssue?'Votre progression ne sera pas conservée si vous fermez cet onglet.':
+      'Carrière sauvegardée. Rouvrez ce jeu dans ce navigateur pour continuer.'):
+    'Vous pouvez fermer cet onglet pour quitter le jeu.'
   const panel=document.getElementById(id)
   const focus=focusId && document.getElementById(focusId)
   const target=focus || panel.querySelector('button:enabled,input')
@@ -2256,18 +2409,20 @@ function showScreen(id,focusId) {
 function launch(career,restore=null) {
   careerMode=career
   reset()
-  if(restore) restore()
-  if(career) suspended=null
+  if(restore) restoreCareer(restore)
+  saveStatus.hidden=!career
   guideEnabled=forkOption.checked
   document.querySelector('#game-mode').textContent=career?'Les débuts':'Mode libre'
   front.hidden=true
   game.inert=false
+  saveCareer()
   last=performance.now()
   viewLabel()
   update()
   animationFrame=requestAnimationFrame(frame)
 }
 function pauseGame() {
+  saveCareer()
   keys.clear()
   menu.showModal()
   syncDriverPointer()
@@ -2281,10 +2436,14 @@ function playGame() {
   document.activeElement.blur()
 }
 document.querySelector('#pause').onclick=pauseGame
-document.querySelector('#restart').onclick=reset
+document.querySelector('#restart').onclick=()=>{
+  if(careerMode && !confirm('Recommencer la mission et remplacer votre sauvegarde ?')) return
+  reset()
+  saveCareer()
+}
 resume.onclick=playGame
 quit.onclick=()=>{
-  if(careerMode) suspended=suspendCareer()
+  saveCareer()
   showScreen('choices',suspended?'continue':'start')
 }
 menu.addEventListener('cancel',e=>{
@@ -2292,10 +2451,13 @@ menu.addEventListener('cancel',e=>{
   playGame()
 })
 document.querySelector('#career').onclick=()=>{
-  document.querySelector('#career-note').textContent=suspended?
-    'Démarrer remplacera la carrière en cours. Revenez au menu pour la continuer.':
-    'Vous pouvez reprendre cette mission tant que cet onglet reste ouvert.'
-  showScreen('briefing',suspended?'cancel-career':'begin')
+  const replace=suspended || savedText!==null
+  document.querySelector('#career-note').textContent=replace?
+    'Démarrer remplacera la sauvegarde actuelle. Choisissez Retour pour la conserver.':
+    storageIssue?'Stockage bloqué. La carrière restera dans cet onglet seulement.':
+    'Sauvegarde automatique dans ce navigateur. Reprenez avec Continuer.'
+  document.querySelector('#begin').textContent=replace?'Remplacer et démarrer':'Démarrer la mission'
+  showScreen('briefing',replace?'cancel-career':'begin')
 }
 document.querySelector('#begin').onclick=()=>launch(true)
 continueCareer.onclick=()=>launch(true,suspended)
@@ -2466,9 +2628,12 @@ function frame(now) {
     document.querySelector('#result').textContent='Deux colis livrés. '+
       (broken?'Colis cassés pendant la mission · '+broken:'Aucune casse, service impeccable !')
     lastChoice='career'
+    writeCareer(null)
     return showScreen('complete')
   }
+  if(careerMode && !menu.open && now>=nextSave) saveCareer()
   if(dirty) draw()
   animationFrame=requestAnimationFrame(frame)
 }
-showScreen('choices','career')
+readCareer()
+showScreen('choices',suspended?'continue':'career')
