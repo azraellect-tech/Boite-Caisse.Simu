@@ -2,9 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `fe9af5b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/fe9af5b302b8d747d286d80d3bc64e8ba9d235e8). Cette version inclut la reprise en marche arrière, les commandes indépendantes du mode et du niveau des fourches, les deux afficheurs et la vue arrière automatique avec chariot translucide.
-
-**En cours d’essai** — Deux départs E01 et E02 avec chargement par tapis roulant et livraisons directes depuis la réception.
+**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b9d2deb`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b9d2deb679796b6d4bf71389adb95c6c603f33e6). Cette version inclut les quais d’expédition E01 et E02, le chargement des camions par tapis rétractable et les livraisons directes depuis la réception.
 
 ## Reprendre dans un nouveau chat
 
@@ -282,6 +280,6 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `f86d082` | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
 | `218d12a` | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
 | `fe9af5b` | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
-| En cours d’essai | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
+| `b9d2deb` | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
