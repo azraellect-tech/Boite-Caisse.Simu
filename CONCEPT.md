@@ -2,9 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit où les ranger et les ressort pour les expédier. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b7170d5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b7170d5367d0cd0f8be033ec881ff84ea039cfa5). Cette version inclut les travées doubles. Les valeurs ci-dessous décrivent cette version et peuvent évoluer.
-
-**En cours d’essai** — La reprise en marche arrière, les commandes indépendantes du mode et du niveau, les afficheurs et la vue arrière automatique à la dépose et à la reprise sont décrits en sections 2 à 4. Ces évolutions sont postérieures à la référence jouable ci-dessus.
+**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `fe9af5b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/fe9af5b302b8d747d286d80d3bc64e8ba9d235e8). Cette version inclut la reprise en marche arrière, les commandes indépendantes du mode et du niveau des fourches, les deux afficheurs et la vue arrière automatique avec chariot translucide.
 
 ## Reprendre dans un nouveau chat
 
@@ -264,9 +262,9 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `c7d1672` | Entrepôt agrandi, trois rangées, deux quais à convoyeur et couloir dégagé |
 | `afa8b63` | Dépose en porte-à-faux, basculement, chutes et empilement |
 | `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
-| `abf4c37` (en essai) | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
-| `f86d082` (en essai) | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
-| `218d12a` (en essai) | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
-| En cours d’essai | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
+| `abf4c37` | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
+| `f86d082` | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
+| `218d12a` | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
+| `fe9af5b` | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
