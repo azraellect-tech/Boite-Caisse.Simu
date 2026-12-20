@@ -185,7 +185,7 @@ body(.32,1.38,0,.32,.06,.36,rubber)
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
   body(.98,1.16,s*.44,.13,2.26,.12,steel)
-  box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0)
+  box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0).userData.blade=true
   body(-1.21,.95,s*.43,.06,.14,.23,0xff3924)
   body(.65,1.87,s*.44,.12,.15,.18,0xffffdc)
   for(const x of [-.76,.66]) {
@@ -227,6 +227,7 @@ const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
 function reset() {
   remainder=0
+  resetPlacementView()
   x=inlets[0].x+4
   z=0
   heading=Math.PI
@@ -917,6 +918,7 @@ function advanceLift(dt) {
       const {p,...contact}=g
       removeBody(p)
       cargo=p
+      placement.retrieving=inRack(footprint(p))
       Object.assign(cargo,{...contact,bay:null,moved:true,vx:0,vz:0,pushed:false})
     }
   }
@@ -934,6 +936,7 @@ function simulate(dt) {
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
   for(const p of pallets) if(p.fall) fall(p,dt)
+  trackPlacement(dt)
 }
 function indicators() {
   for(const p of pallets) {
@@ -1000,7 +1003,7 @@ function drawGuide() {
     const {u,v}=local(p)
     return !p.shipped && p.tier===tierFor(lift) && u>1 && u<4.2 && Math.abs(v)<1.55
   })
-  guide.hidden=!guideEnabled || !!cargo || !nearby.length
+  guide.hidden=!guideEnabled || placement.progress>0 || !!cargo || !nearby.length
   if(guide.hidden) return
   guide.classList.toggle('left',wide===1 && truck.position.clone().project(camera).x>.25)
   const blades=shapes(t).blades
@@ -1052,6 +1055,88 @@ function drawGuide() {
   for(const blade of blades) pen.fillRect(local(blade).v-blade.d,-2.4,blade.d*2,blade.w*2)
   pen.restore()
 }
+// The cab and each carton share colours with other objects. Give just
+// the meshes that fade their own materials, once, outside the render loop.
+function fadeMaterials(group) {
+  const copies=new Map()
+  group.traverse(mesh=>{
+    if(!mesh.isMesh || mesh.userData.blade) return
+    if(!copies.has(mesh.material)) copies.set(mesh.material,mesh.material.clone())
+    mesh.material=copies.get(mesh.material)
+  })
+  return [...copies.values()]
+}
+const cabSurfaces=fadeMaterials(truck)
+const outline=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
+  new THREE.LineBasicMaterial({color:0xffe6af,transparent:true,depthWrite:false}))
+outline.renderOrder=1
+for(const p of pallets) p.surfaces=fadeMaterials(p.box)
+function fade(surfaces,opacity) {
+  for(const material of surfaces) {
+    material.opacity=opacity
+    material.visible=opacity>0
+    if(material.transparent!==(opacity<1)) material.needsUpdate=true
+    material.transparent=opacity<1
+    material.depthWrite=opacity===1
+  }
+}
+const placement={active:false,progress:0,load:null,focus:new THREE.Vector3(),eye:new THREE.Vector3()}
+function resetPlacementView() {
+  if(placement.load) fade(placement.load.surfaces,1)
+  fade(cabSurfaces,1)
+  outline.removeFromParent()
+  placement.active=false
+  placement.retrieving=false
+  placement.progress=0
+  placement.load=null
+}
+function trackPlacement(dt) {
+  const v=placement
+  if(wide===1 || (!cargo && !v.load)) return
+  // Picking up from a shelf to reverse out should not initiate a zoom.
+  if(velocity>0 || !cargo) v.retrieving=false
+  // Measure from the leading corner to the open face. Wider exit limits
+  // prevent repeated transitions during small steering corrections.
+  const forward=-Math.sin(heading)
+  const reach=cargo && palletWidth/2*(Math.abs(Math.cos(cargo.a))+Math.abs(Math.sin(cargo.a)))
+  const facing=forward>(v.active ? .55 : .72)
+  v.active=!!cargo && !cargo.lost && !v.retrieving && facing && (v.active || velocity>=0) &&
+    rows.some(row=>{
+      const lip=row.z+halfDepth
+      const gap=cargo.z-reach-lip
+      const aim=cargo.x+Math.max(0,gap)*Math.cos(heading)/forward
+      return z>lip && gap<(v.active?2.55:2) && Math.abs(aim)<rowHalfWidth+reach
+    })
+  if(v.active && v.load!==cargo) {
+    if(v.load) fade(v.load.surfaces,1)
+    cargo.box.children[0].add(outline)
+    v.load=cargo
+  }
+  if(cargo && v.load===cargo && forward>0) {
+    // Follow the fork axis, leaving any lateral pickup error visible.
+    const c=Math.cos(heading)
+    v.focus.set(x+2*c, lift+.62, z-2*forward)
+    v.eye.set(-c,.36,forward).normalize()
+  }
+  v.progress=approach(v.progress,v.active?1:0,dt/.48)
+  if(!v.progress && v.load) resetPlacementView()
+}
+function placeCamera(focus,eye,aspect) {
+  const v=placement
+  const t=THREE.MathUtils.smoothstep(v.progress,0,1)
+  if(v.load) {
+    fade(cabSurfaces,1-THREE.MathUtils.smoothstep(t,.12,.87))
+    fade(v.load.surfaces,1-.72*t)
+    outline.material.opacity=.85*t
+    focus.lerp(v.focus,t)
+    eye.lerp(v.eye,t).normalize()
+    const closeZoom=camera.top/Math.max(1.95,2.7/aspect)
+    camera.zoom=THREE.MathUtils.lerp(camera.zoom,closeZoom,t)
+  }
+  camera.position.copy(focus).addScaledVector(eye,22)
+  camera.lookAt(focus)
+  camera.updateProjectionMatrix()
+}
 // Match the projection and drawing buffer to the actual play area.
 new ResizeObserver(([entry])=>{
   const {width,height}=entry.contentRect
@@ -1088,14 +1173,10 @@ function draw() {
     Math.max(...rows.map(row=>1-THREE.MathUtils.smoothstep(Math.abs(row.z-z),2.6,5.1)))
   const framing=wide===1?1.95:Math.max(.65+rise*2.15,2.1*atRack)
   camera.zoom=wide===1?1:wide===2?2.08-.55*rise:1.26-.22*rise
-  camera.updateProjectionMatrix()
-  camera.position.set(cx+8,framing+16.35-(wide===1?0:8*atRack),cz+16)
-  camera.lookAt(cx,framing,cz)
-  if(wide===2) {
-    const focus=offset(rect(x,z,heading),1.25,0)
-    camera.position.set(focus.x+8,6+rise*1.52,focus.z+16)
-    camera.lookAt(focus.x,1.34+rise*1.52,focus.z)
-  }
+  const follow=wide===2?offset(rect(x,z,heading),1.25,0):{x:cx,z:cz}
+  const focus=new THREE.Vector3(follow.x,wide===2?1.34+rise*1.52:framing,follow.z)
+  const eye=new THREE.Vector3(8,wide===2?4.66:16.35-(wide===1?0:8*atRack),16).normalize()
+  placeCamera(focus,eye,aspect)
   renderer.render(scene,camera)
   indicators()
   drawGuide()
@@ -1165,7 +1246,11 @@ window.addEventListener('keydown',e=>{
   else if(k==='arrowup') handle(1)
   else if(k==='arrowdown') handle(-1)
   else if(k==='f') {guideEnabled=!guideEnabled;dirty=true}
-  else if(k==='v') {wide=(wide+1)%3;dirty=true}
+  else if(k==='v') {
+    wide=(wide+1)%3
+    if(wide===1) resetPlacementView()
+    dirty=true
+  }
   else {instruction='';keys.add(k)}
 })
 window.addEventListener('keyup',e=>keys.delete(key(e)))
@@ -1176,7 +1261,7 @@ let last=performance.now(),remainder=0
 function frame(now) {
   const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==target || cargo || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
+  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==target || cargo || placement.progress>0 || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
     remainder+=dt
     while(remainder>=physicsStep) {
       simulate(physicsStep)

@@ -4,6 +4,8 @@
 
 **Référence jouable** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b7170d5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b7170d5367d0cd0f8be033ec881ff84ea039cfa5). Cette version inclut les travées doubles. Les valeurs ci-dessous décrivent cette version et peuvent évoluer.
 
+**En cours d’essai** — La vue de dépose automatique est décrite en section 4. Elle est postérieure à la référence jouable ci-dessus.
+
 ## Reprendre dans un nouveau chat
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
@@ -77,6 +79,16 @@ Les petits traits clairs indiquent les centres conseillés. Le placement reste c
 
 La vue principale est une **3D orthographique de trois-quarts**, avec un chariot modélisé sous tous les angles. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
 
+### Vue de dépose automatique
+
+Quand le chariot porte un colis et fait face à une étagère, la caméra se rapproche en 0,48 s dès que le bord avant de la palette arrive à moins de 2 m de la façade. Elle regarde dans l’axe des fourches, légèrement en plongée, à la hauteur de la charge. Une prise décentrée reste donc visible. La vue générale choisie avec **V** garde la priorité.
+
+Le mât et la cabine s’effacent. Le carton porté apparaît à 28 % d’opacité avec un contour fin. Les lames, les pieds de la palette, les repères et les colis voisins restent opaques. Le joueur peut ajuster sa position avec **Maj** et poser avec **Espace** aux trois niveaux. Cette aide visuelle conserve les collisions, l’équilibre et la liberté de dépose.
+
+Après la dépose, la perte du carton ou un changement de direction qui éloigne les fourches de la travée, la vue précédente revient progressivement. En marche arrière, le retour se déclenche au-delà de 2,55 m, ce qui évite les changements répétés pendant les petites corrections. Reprendre une palette sur l’étagère et reculer ne déclenche pas ce rapprochement.
+
+### Vue auxiliaire de prise
+
 Lorsque le chariot masque la prise, une petite vue en plan orientée dans le sens de conduite montre la palette, ses pieds, les deux fourches et leur prolongement en pointillés. Elle apparaît à proximité d’une palette accessible et disparaît pendant le transport. **Ne pas ajouter de voyant rouge ou vert, d’alerte de contact avec un pied, de marqueur du centre de gravité ou de confirmation d’alignement.** La jauge de sangles au-dessus du carton a une fonction distincte.
 
 ## 5. Conduite et physique des charges
@@ -141,6 +153,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
 | `strain`, `rupture`, `fall`, `recycle` | Sangles, chute en transport et remise en circulation |
+| `trackPlacement`, `placeCamera`, `resetPlacementView` | Détection de l’approche, fondu du carton et transition de la caméra de dépose |
 | `frame`, `simulate`, `update`, `draw`, `drawGuide` | Temps, logique, interface, caméra et vue des fourches |
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
@@ -161,18 +174,20 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les quatre scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les cinq scripts.
 
 ```sh
 python3 tests/physique.py
 python3 tests/rayonnages.py
 python3 tests/quais.py
 python3 tests/pause.py
+python3 tests/camera.py
 ```
 
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie les deux convoyeurs, leur réapprovisionnement, la visibilité et la circulation dans les allées.
+- **Caméra** vérifie la transition aux trois niveaux, la transparence ciblée, les corrections de trajectoire, la dépose, la reprise, la vue générale et la réinitialisation.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
 Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
@@ -197,6 +212,7 @@ guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur
 Stocker puis livrer six colis au quai DÉPART. Z/S pour avancer ou reculer,
 Q/D pour tourner, Maj pour ralentir, Espace pour prendre ou poser,
 ↑/↓ pour changer de niveau, V pour la caméra, F pour la vue des fourches.
+En approche chargée, la vue passe derrière le carton qui devient translucide.
 Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
 """
 with ZipFile("Quai-07-PC.zip", "w", ZIP_DEFLATED) as archive:
@@ -220,5 +236,6 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `c7d1672` | Entrepôt agrandi, trois rangées, deux quais à convoyeur et couloir dégagé |
 | `afa8b63` | Dépose en porte-à-faux, basculement, chutes et empilement |
 | `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
+| En cours d’essai | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
