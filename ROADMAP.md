@@ -1,6 +1,9 @@
 # Quai 07 — De cariste à patron
 
-**Prochaine étape · 01 — Menu principal**
+**En essai · 01 — Menu principal et première mission**
+
+**Étape suivante · 02 — Sauvegarde automatique**
+
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
@@ -14,6 +17,8 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 ### 01 à 03 · Démarrer, reprendre et gérer son temps
 
 - [ ] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause.
+
+  **Version en essai** — L’accueil propose les cinq choix. La mission « Les débuts » demande deux livraisons. **Continuer** reprend une carrière suspendue dans l’onglet, même après un passage en mode libre. La fermeture ou le rechargement efface cette session. La case reste ouverte jusqu’à la validation du créateur.
 
   **Essai** — Lancer une partie libre, revenir au menu puis démarrer une carrière. Les deux parties restent indépendantes. Sans sauvegarde, **Continuer** est grisé.
 

@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.evaluate('window.requestAnimationFrame=()=>0')
     page.set_content(html)
+    page.evaluate("document.querySelector('#start').click()")
     page.evaluate("""() => {
       unload(5)
       window.centered=()=>{

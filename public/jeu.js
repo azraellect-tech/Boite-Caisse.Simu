@@ -765,7 +765,9 @@ box(mast,.97,2.22,0,.12,.10,.78,steel)
 box(forks,-.055,.23,0,.10,.13,1.04,steel)
 const keys=new Set()
 const pallets=Array.from({length:6},(_,i)=>({id:i+1,model:parcel()}))
-const message=document.querySelector('p')
+const message=document.querySelector('footer p')
+let careerMode=false
+const deliveryGoal=()=>careerMode?2:pallets.length
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
 const slack=ground+.24-.19
 const clearance=slack+.10
@@ -897,7 +899,7 @@ function replenish() {
   for(const inlet of inlets) {
     if(inlet.moving || parts.all.some(b=>overlaps(inlet.area,b)) ||
       resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
-    const next=pallets.find(p=>!p.active && !p.shipped && !p.fall && !p.inbound)
+    const next=pallets.find(p=>p.id<=deliveryGoal() && !p.active && !p.shipped && !p.fall && !p.inbound)
     if(!next) break
     next.inbound=true
     inlet.load=next
@@ -1693,7 +1695,7 @@ function update() {
   }
   const count=resting().filter(p=>p.bay).length
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
-  const status=kmh+' km/h    ·    Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
+  const status=kmh+' km/h    ·    Livrés '+delivered+'/'+deliveryGoal()+'    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
   const target=fork.target
@@ -1701,7 +1703,7 @@ function update() {
   updateForkMeters(tier,target)
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
-  const hint=instruction || (delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
+  const hint=instruction || (delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     nearbyExit && !cargo?departureHint(nearbyExit):
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
@@ -2181,10 +2183,90 @@ function renderExterior(aspect,halfHeight,cx,cz) {
   drawHalo()
   renderer.render(scene,camera)
 }
+const front=document.querySelector('#front')
+const game=document.querySelector('main')
 const menu=document.querySelector('dialog')
 const resume=document.querySelector('#resume')
 const quit=document.querySelector('#quit')
-const start=document.querySelector('#start')
+const continueCareer=document.querySelector('#continue')
+const forkOption=document.querySelector('#fork-option')
+const sensitivity=document.querySelector('#sensitivity')
+let animationFrame
+let suspended=null
+let screenId='choices'
+let lastChoice='career'
+
+// One in-memory checkpoint for the current tab. The scene and its meshes are
+// reused by both modes. Keep the physics bodies of any loose loads detached
+// while the player uses the warehouse in free play.
+function suspendCareer() {
+  const state={x,z,heading,wide,velocity,omega,steeringInput,cargo,lift,liftSpeed,bend,
+    yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry}
+  const objects=[...inlets,...exits,...axes,head,...pallets]
+  const snapshots=objects.map(obj=>({...obj}))
+  const spins=tyres.map(t=>t.rim.rotation.z)
+  const angle=beacon.rotation.y
+  const boxes=pallets.map(({box})=>({
+    parent:box.parent,position:box.position.clone(),rotation:box.quaternion.clone(),
+    visible:box.visible,straps:box.children[1].visible
+  }))
+  return function restore() {
+    ({x,z,heading,wide,velocity,omega,steeringInput,cargo,lift,liftSpeed,bend,
+      yawTransfer,broken,delivered,instruction}=state)
+    fork.base=state.base
+    fork.carry=state.carry
+    objects.forEach((obj,i)=>Object.assign(obj,snapshots[i]))
+    pallets.forEach(({box,loose},i)=>{
+      const saved=boxes[i]
+      saved.parent.add(box)
+      box.position.copy(saved.position)
+      box.quaternion.copy(saved.rotation)
+      box.visible=saved.visible
+      for(const band of box.children.slice(1,3)) band.visible=saved.straps
+      if(loose) world.addBody(loose.body)
+      if(loose?.carton) world.addBody(loose.carton)
+    })
+    tyres.forEach((t,i)=>t.rim.rotation.z=spins[i])
+    animateWheels(0,0,0,0)
+    beacon.rotation.y=angle
+    for(const inlet of inlets) conveyor(inlet,0,0)
+    unload(0)
+    dispatch(0)
+    if(wide!==driverView) trackPlacement(0)
+  }
+}
+
+function showScreen(id,focusId) {
+  cancelAnimationFrame(animationFrame)
+  screenId=id
+  keys.clear()
+  game.inert=true
+  front.hidden=false
+  if(menu.open) menu.close()
+  syncDriverPointer()
+  for(const panel of front.querySelectorAll('nav,.sheet')) panel.hidden=panel.id!==id
+  document.querySelector('#back-hint').hidden=id==='choices'
+  continueCareer.disabled=!suspended
+  continueCareer.querySelector('small').textContent=suspended?'Carrière en cours':'Aucune sauvegarde'
+  const panel=document.getElementById(id)
+  const focus=focusId && document.getElementById(focusId)
+  const target=focus || panel.querySelector('button:enabled,input')
+  target.focus()
+}
+function launch(career,restore=null) {
+  careerMode=career
+  reset()
+  if(restore) restore()
+  if(career) suspended=null
+  guideEnabled=forkOption.checked
+  document.querySelector('#game-mode').textContent=career?'Les débuts':'Mode libre'
+  front.hidden=true
+  game.inert=false
+  last=performance.now()
+  viewLabel()
+  update()
+  animationFrame=requestAnimationFrame(frame)
+}
 function pauseGame() {
   keys.clear()
   menu.showModal()
@@ -2198,30 +2280,61 @@ function playGame() {
   last=performance.now()
   document.activeElement.blur()
 }
-function home(visible) {
-  document.querySelector('#menu-title').textContent=visible?'Quai 07':'Pause'
-  document.querySelector('#escape-hint').hidden=visible
-  resume.hidden=quit.hidden=visible
-  start.hidden=!visible
-}
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=reset
 resume.onclick=playGame
 quit.onclick=()=>{
-  reset()
-  home(true)
-  start.focus()
-}
-start.onclick=()=>{
-  home(false)
-  playGame()
+  if(careerMode) suspended=suspendCareer()
+  showScreen('choices',suspended?'continue':'start')
 }
 menu.addEventListener('cancel',e=>{
   e.preventDefault()
-  if(start.hidden) playGame()
+  playGame()
 })
+document.querySelector('#career').onclick=()=>{
+  document.querySelector('#career-note').textContent=suspended?
+    'Démarrer remplacera la carrière en cours. Revenez au menu pour la continuer.':
+    'Vous pouvez reprendre cette mission tant que cet onglet reste ouvert.'
+  showScreen('briefing',suspended?'cancel-career':'begin')
+}
+document.querySelector('#begin').onclick=()=>launch(true)
+continueCareer.onclick=()=>launch(true,suspended)
+document.querySelector('#start').onclick=()=>launch(false)
+document.querySelector('#options').onclick=()=>showScreen('settings')
+document.querySelector('#exit').onclick=()=>showScreen('farewell')
+document.querySelector('#shadow-option').onchange=event=>{
+  renderer.shadowMap.enabled=event.target.checked
+}
+sensitivity.oninput=()=>document.querySelector('#percent').textContent=sensitivity.value+' %'
+for(const button of front.querySelectorAll('[data-back]')) button.onclick=()=>showScreen('choices',lastChoice)
+for(const button of front.querySelectorAll('nav button')) {
+  button.onfocus=()=>{lastChoice=button.id}
+  button.onpointerenter=()=>{if(!button.disabled) button.focus()}
+}
+function navigateMenu(event) {
+  if(event.key==='Escape') {
+    event.preventDefault()
+    if(!event.repeat && screenId!=='choices') showScreen('choices',lastChoice)
+    return
+  }
+  if(event.key==='Enter' && event.repeat) {
+    event.preventDefault()
+    return
+  }
+  if(event.key==='Enter' && event.target.type==='checkbox') {
+    event.preventDefault()
+    event.target.click()
+    return
+  }
+  if(!['ArrowDown','ArrowUp'].includes(event.key)) return
+  event.preventDefault()
+  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input')]
+  const current=items.indexOf(document.activeElement)
+  const step=event.key==='ArrowDown'?1:-1
+  items[current<0?0:(current+step+items.length)%items.length].focus()
+}
 const viewport=document.querySelector('#view')
-const driving=()=>wide===driverView && !menu.open
+const driving=()=>front.hidden && wide===driverView && !menu.open
 async function lockDriverPointer() {
   if(document.pointerLockElement===viewport || !viewport.requestPointerLock) return
   try {
@@ -2251,7 +2364,7 @@ function viewLabel() {
   syncDriverPointer()
   document.querySelector('#driver-help').hidden=wide!==driverView
 }
-for(const area of [document.querySelector('main'),menu])
+for(const area of [game,menu,front])
   area.addEventListener('contextmenu',event=>event.preventDefault())
 viewport.addEventListener('mousedown',event=>{
   if(!driving() || event.button>2) return
@@ -2262,23 +2375,25 @@ viewport.addEventListener('mousedown',event=>{
 })
 viewport.addEventListener('mousemove',event=>{
   if(!driving()) return
-  head.yaw=clamp(head.yaw+event.movementX*.005,-3.04,3.04)
-  head.pitch=clamp(head.pitch-event.movementY*.005,-1.23-lookHeight(),1.34-lookHeight())
+  const speed=.005*sensitivity.valueAsNumber/100
+  head.yaw=clamp(head.yaw+event.movementX*speed,-3.04,3.04)
+  head.pitch=clamp(head.pitch-event.movementY*speed,-1.23-lookHeight(),1.34-lookHeight())
   dirty=true
 })
 const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
+  if(!front.hidden) return navigateMenu(e)
   if(e.key==='Escape') {
     e.preventDefault()
-    if(e.repeat || !start.hidden) return
+    if(e.repeat) return
     if(menu.open) playGame()
     else pauseGame()
     return
   }
   if(menu.open) {
-    if(start.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
       const next=document.activeElement===resume?quit:resume
       next.focus()
@@ -2300,7 +2415,11 @@ window.addEventListener('keydown',e=>{
   if(k===' ') handle()
   else if(k==='arrowup') handle(1)
   else if(k==='arrowdown') handle(-1)
-  else if(k==='f') {guideEnabled=!guideEnabled;dirty=true}
+  else if(k==='f') {
+    guideEnabled=!guideEnabled
+    forkOption.checked=guideEnabled
+    dirty=true
+  }
   else if(k==='v') {
     // Keep all four views accessible even during an automatic approach.
     wide=(wide+1)%4
@@ -2328,6 +2447,7 @@ window.addEventListener('blur',()=>keys.clear())
 const physicsStep=1/120
 let last=performance.now(),remainder=0
 function frame(now) {
+  if(!front.hidden) return
   const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
   if(dt>0 && ((wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
@@ -2342,8 +2462,13 @@ function frame(now) {
     }
     update()
   }
+  if(!menu.open && careerMode && delivered===deliveryGoal() && exits.every(d=>!d.load)) {
+    document.querySelector('#result').textContent='Deux colis livrés. '+
+      (broken?'Colis cassés pendant la mission · '+broken:'Aucune casse, service impeccable !')
+    lastChoice='career'
+    return showScreen('complete')
+  }
   if(dirty) draw()
-  requestAnimationFrame(frame)
+  animationFrame=requestAnimationFrame(frame)
 }
-reset()
-requestAnimationFrame(frame)
+showScreen('choices','career')

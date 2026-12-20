@@ -1,0 +1,123 @@
+"""Parcours du menu, de la mission et du mode libre sur une seule page."""
+from pathlib import Path
+from base64 import b64encode
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'public'
+html = (root / 'index.html').read_text()
+cover = b64encode((root / 'accueil.webp').read_bytes()).decode()
+html = html.replace('url(accueil.webp)', f'url(data:image/webp;base64,{cover})')
+for script in ('three.min.js', 'cannon.min.js', 'jeu.js'):
+    html = html.replace(f'<script src="{script}"></script>',
+                        f'<script>{(root / script).read_text()}</script>')
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'))
+    page = browser.new_page(offline=True, viewport={'width': 1280, 'height': 720})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.evaluate('window.requestAnimationFrame=()=>0')
+    page.set_content(html)
+    press = page.keyboard.press
+    evaluate = page.evaluate
+
+    def choose(button):
+        page.locator('#' + button).dispatch_event('click')
+
+    def check_layout():
+        for width, height in [(1920,1080),(1366,768),(1024,600),(800,450),
+                              (640,360),(568,320),(390,844),(320,568)]:
+            page.set_viewport_size({'width':width, 'height':height})
+            assert evaluate("""() => {
+              const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
+              return fits(front) && fits(document.documentElement) &&
+                [...front.querySelectorAll('button,label,input,.wordmark,#shortcuts')].every(el=>{
+                  const r=el.getBoundingClientRect()
+                  return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
+                })
+            }"""), (width, height, evaluate('screenId'))
+        page.set_viewport_size({'width':1280, 'height':720})
+
+    assert evaluate("!front.hidden && game.inert && continueCareer.disabled && document.activeElement.id==='career'")
+    check_layout()
+    press('ArrowDown')
+    assert evaluate("document.activeElement.id==='start'")
+    press('ArrowDown')
+    press('Enter')
+    assert evaluate("screenId==='settings'")
+    check_layout()
+    press('Space')
+    press('ArrowDown')
+    press('Space')
+    press('ArrowDown')
+    press('ArrowRight')
+    assert evaluate('!forkOption.checked && !renderer.shadowMap.enabled && sensitivity.valueAsNumber===105')
+    press('Escape')
+    press('ArrowDown')
+    press('Enter')
+    assert evaluate("screenId==='farewell'")
+    press('Escape')
+    choose('start')
+    assert evaluate('front.hidden && !careerMode && !guideEnabled && deliveryGoal()===6')
+    evaluate('unload(5);x=3;update()')
+    press('Escape')
+    press('ArrowRight')
+    press('Enter')
+    assert evaluate('!front.hidden && !menu.open && continueCareer.disabled')
+    choose('career')
+    check_layout()
+    press('Enter')
+    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===2')
+    evaluate("""() => {
+      window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
+      run(620)
+      x=inlets[0].x+2
+      handle()
+      run(80)
+      wide=2
+      draw()
+    }""")
+    assert evaluate('cargo===pallets[0] && pallets.filter(p=>p.active).length===2')
+    saved = evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]')
+    press('Escape')
+    choose('quit')
+    assert evaluate('!continueCareer.disabled && !front.hidden')
+    choose('career')
+    assert evaluate("document.activeElement.id==='cancel-career'")
+    press('Escape')
+    choose('start')
+    evaluate('run(700)')
+    assert evaluate('!cargo && !lift && !delivered && deliveryGoal()===6')
+    press('Escape')
+    choose('quit')
+    choose('continue')
+    assert evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]') == saved
+    # Return to the menu during loading and finish both deliveries.
+    evaluate("""() => {
+      reset()
+      run(600)
+      for(let i=0;i<2;i++){
+        const d=exits[i]
+        x=d.x;z=d.z+2;heading=-Math.PI/2
+        Object.assign(pallets[i],{x,z:z-2,a:0})
+        handle();run(60);handle();run(35)
+      }
+      x=z=0
+      run(610)
+    }""")
+    times = evaluate('exits.map(d=>d.time)')
+    assert evaluate('exits.every(d=>d.load && d.belt.visible)')
+    press('Escape')
+    choose('quit')
+    evaluate('frame(performance.now()+1000)')
+    assert times == evaluate('exits.map(d=>d.time)')
+    choose('continue')
+    assert times == evaluate('exits.map(d=>d.time)')
+    evaluate('run(1000); frame(last+50)')
+    assert evaluate("delivered===2 && !front.hidden && screenId==='complete'")
+    press('Enter')
+    assert evaluate("screenId==='choices' && continueCareer.disabled")
+    assert not errors, errors
+    browser.close()
+    print('Menu, options, clavier, 8 formats, mission, reprise, indépendance et fin OK')

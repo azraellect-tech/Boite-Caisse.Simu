@@ -15,6 +15,7 @@ with sync_playwright() as playwright:
     page.on('console', lambda msg: print(msg.text) if msg.type == 'log' else None)
     page.evaluate('window.requestAnimationFrame = () => 0')
     page.set_content(html)
+    page.evaluate("document.querySelector('#start').click()")
     page.evaluate("""() => {
       window.run=n=>{
         for(let i=0;i<n;i++) simulate(1/120)

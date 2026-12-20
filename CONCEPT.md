@@ -4,7 +4,7 @@
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `06b2ab9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/06b2ab98472c205a2a1cb52990f88f18ecf61303). En marche arrière, le chariot pivote désormais dans le sens correspondant au braquage des roues arrière.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Le menu principal est la prochaine étape.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Le menu principal est en essai. La sauvegarde persistante est la prochaine étape.
 
 ## Reprendre dans un nouveau chat
 
@@ -23,6 +23,22 @@ Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, 
 - **Garder une lecture claire.** Le joueur juge lui-même l’alignement et la stabilité. Les réactions du chariot restent progressives, surtout lors des inversions gauche-droite en hauteur.
 
 ## 2. Déroulement d’un service
+
+### Accueil et choix de partie
+
+L’accueil affiche une illustration originale du chariot. Le jeu utilise ses modèles 3D habituels dès le départ de la mission. La simulation reste figée tant que le menu est affiché. Cliquer sur un choix ou utiliser **↑ / ↓** et **Entrée**. **Échap** revient au menu depuis un sous-écran.
+
+| Choix | Comportement |
+|---|---|
+| Nouvelle carrière | Ouvre le briefing de « Les débuts ». Livrer les deux colis de D01 et D02 à E01 ou E02. L’écran de réussite indique les casses après la fermeture du dernier portail. Une nouvelle mission remplace une carrière suspendue après confirmation. |
+| Continuer | Grisé au premier lancement. Reprend une carrière suspendue dans cet onglet, même après une partie libre. |
+| Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
+| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. |
+| Quitter | Affiche l’écran de sortie. Fermer l’onglet pour quitter le jeu ou choisir **Menu principal** pour revenir. |
+
+**Limite de cette étape** — Fermer ou recharger la page efface la progression. La reprise en mémoire conserve notamment le chariot, ses fourches, la cargaison, les palettes, les compteurs et les opérations des quais. Le mode carrière couvre pour le moment une mission dans l’entrepôt actuel.
+
+### Mode libre
 
 L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D02 compte autant qu’une livraison après stockage. Les étapes 4 et 5 sont facultatives. La capacité de l’entrepôt atteint 108 palettes. Le prototype utilise six charges pour un service.
 
@@ -94,7 +110,7 @@ En mode **Déposer**, les lames descendent de 19,5 cm par rapport à la position
 
 Deux petits écrans restent visibles en bas à gauche. **Mode** affiche en ambre la position choisie avec Espace. **Niveau** indique en bleu le niveau visé avec ↑ et ↓. Une flèche signale le mouvement jusqu’à l’arrêt. Sur les écrans assez larges, un pictogramme montre la position des lames et trois barres suivent le niveau le plus proche de la hauteur réelle. Lors d’un empilement, la mention **Sur colis** signale un appui intermédiaire.
 
-Le bandeau supérieur indique la vitesse, les livraisons, le stock actuel, les casses et la masse réellement portée. Le choix du mode reste indépendant de la présence d’une charge. La consigne contextuelle et le bouton **Recommencer** restent en bas. Toute l’interface doit tenir dans la fenêtre. La pause fige la simulation et présente **Continuer**, **Quitter** et les commandes. **Quitter** réinitialise la partie et affiche **Nouvelle partie**. Fermer ou recharger la page perd la progression.
+Le bandeau supérieur indique la vitesse, les livraisons, le stock actuel, les casses et la masse réellement portée. Le choix du mode reste indépendant de la présence d’une charge. La consigne contextuelle et le bouton **Recommencer** restent en bas. Toute l’interface doit tenir dans la fenêtre. La pause fige la simulation et présente **Continuer**, **Menu principal** et les commandes. **Continuer** reprend immédiatement la partie en cours. **Menu principal** suspend la carrière ou termine le service libre.
 
 ## 4. Entrepôt, caméra et repères
 
@@ -211,6 +227,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | Fichier ou fonction | Rôle |
 |---|---|
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
+| `public/accueil.webp` | Illustration du menu, intégrée au HTML pour la distribution hors ligne |
+| `showScreen`, `navigateMenu`, `launch`, `suspendCareer` | Navigation au clavier et à la souris, démarrage des modes et reprise en mémoire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
@@ -238,7 +256,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Le stockage est facultatif. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions sont prévues dans la [feuille de route](ROADMAP.md). Le service actuel restera accessible en mode libre.
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et une première mission de carrière. La sauvegarde persistante, l’économie, le personnel, les commandes chronométrées et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
 
 ## 7. Lancer, vérifier et partager
 
@@ -252,9 +270,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les neuf scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les dix scripts.
 
 ```sh
+python3 tests/menu.py
 python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
@@ -266,6 +285,7 @@ python3 tests/cabine.py
 python3 tests/fourches.py
 ```
 
+- **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et la réussite de la première mission.
 - **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
 - **Roues** contrôle le roulement, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
@@ -283,11 +303,15 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 La distribution s’appelle `Quai-07-PC.zip`. Le destinataire extrait le dossier puis ouvre **JOUER.html**. Le ZIP partagé avec le créateur du jeu est un fichier de distribution séparé du dépôt. Le script ci-dessous permet de refaire une archive autonome depuis les sources, avec un guide abrégé et les licences. L’enregistrer dans un fichier Python et l’exécuter depuis la racine du dépôt.
 
 ```python
+from base64 import b64encode
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 source = Path("public")
 html = (source / "index.html").read_text(encoding="utf-8")
+cover = b64encode((source / "accueil.webp").read_bytes()).decode("ascii")
+assert html.count("url(accueil.webp)") == 1
+html = html.replace("url(accueil.webp)", f"url(data:image/webp;base64,{cover})")
 for script in ("three.min.js", "cannon.min.js", "jeu.js"):
     tag = f'<script src="{script}"></script>'
     code = (source / script).read_text(encoding="utf-8")
@@ -295,7 +319,9 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
     html = html.replace(tag, f"<script>\n{code}\n</script>")
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
-Livrer six colis directement ou après stockage. Au fond des allées, déposer au sol
+Choisir Nouvelle carrière pour deux livraisons ou Mode libre pour six.
+Échap puis Menu principal suspend la carrière dans cet onglet. Continuer la reprend.
+Livrer directement ou après stockage. Au fond des allées, déposer au sol
 sur E01 ou E02 avec Espace et reculer avec S pour libérer le tapis. Z/S pour avancer ou reculer,
 Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
 ↑/↓ pour changer de niveau sans changer le mode, V pour la caméra, F pour la vue des fourches.
@@ -340,5 +366,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `06b2ab9` | Correction du sens de rotation du chariot en marche arrière. Le braquage des roues et du volant reste inchangé. |
 
 **Décision de conception après `06b2ab9`** — Carrière « De cariste à patron » retenue. La feuille de route décrit les huit priorités, la première journée et la progression jusqu’au rachat. Le jeu reste inchangé à cette étape.
+
+**En essai après `06b2ab9`** — Étape 01 de la carrière. Menu principal illustré, options, première mission de deux livraisons, reprise en mémoire et mode libre indépendant. Ajout du test `tests/menu.py` et de l’illustration dans la distribution autonome.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

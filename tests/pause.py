@@ -13,6 +13,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width': 1366, 'height': 768})
     page.set_content(html)
+    page.evaluate("document.querySelector('#start').click()")
     page.wait_for_function('canvas.width===canvas.clientWidth')
     press = page.keyboard.press
     page.evaluate('unload(5);x=inlets[0].x+2.8;handle();handle(1);handle(1);update()')

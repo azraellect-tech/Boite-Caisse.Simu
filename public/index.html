@@ -114,10 +114,96 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
  h2{font-size:20px}
  h2,h3{margin:2px 0 5px}
 }
+/* Title screen. Keep the game viewport sized while the simulation is parked. */
+main[inert]{visibility:hidden}
+#game-mode{display:block;color:#bbcdd2;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+@media(max-height:500px),(max-width:720px){#game-mode{display:none}}
+#front{
+  --gold:#ffb521;--row:clamp(44px,7.3dvh,74px);
+  position:fixed;inset:0;display:grid;align-items:center;
+  padding:0 7.5vw 3dvh;color:#fbfbfa;isolation:isolate;
+  background:linear-gradient(90deg,#020a12c9,#04122179 33%,transparent 62%),
+    linear-gradient(0deg,#020a12ab,transparent 19%),#07131d url(accueil.webp) 62% center/cover no-repeat
+}
+.front-body{width:clamp(332px,30.5vw,550px);max-width:100%}
+.wordmark{width:100%;margin-bottom:clamp(22px,6.4dvh,84px)}
+.wordmark svg{display:block;width:100%;overflow:visible}
+.wordmark div{
+  display:flex;gap:.8em;align-items:center;margin-top:1.6dvh;
+  font-size:clamp(11px,1vw,18px);font-weight:750;letter-spacing:.23em;text-transform:uppercase;color:#ced7de
+}
+.wordmark div::before,.wordmark div::after{
+  content:"";height:.8em;background:repeating-linear-gradient(110deg,var(--gold) 0 .4em,transparent .4em .65em);width:2.6em
+}
+.wordmark div::after{flex:1;background:#afc0c966;height:1px}
+#choices{display:grid;gap:clamp(4px,.95dvh,11px)}
+#choices button{
+  position:relative;display:flex;align-items:center;text-align:left;gap:1em;padding:0 1.15em;height:var(--row);
+  font-size:clamp(17px,1.44vw,27px);font-weight:650;letter-spacing:.01em;
+  border:0;border-left:3px solid #7184937a;border-radius:0;
+  background:linear-gradient(100deg,#152433dd,#0c1723ad);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+  transition:background-color .15s,color .15s
+}
+#choices svg{width:1.2em;height:1.2em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#choices small{font-size:.64em;font-weight:500;letter-spacing:0;margin-left:auto}
+#choices button:disabled{color:#8e9ba8;cursor:default;background:#101b2580;border-color:#51607066;filter:none}
+#choices button:enabled:focus{
+  background:linear-gradient(105deg,#ffc13c,var(--gold));color:#101920;border-color:#ffe3a2;outline:0;filter:none
+}
+#choices button:enabled:focus::after{
+  content:"";position:absolute;right:1.25em;width:.47em;height:.47em;
+  border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)
+}
+#choices button:enabled:focus small{margin-right:1.5em}
+#shortcuts{position:absolute;bottom:4.7dvh;left:7.5vw;display:flex;align-items:center;gap:1.6em;color:#d4dce4;font-size:clamp(12px,1vw,17px)}
+#shortcuts kbd{display:inline-block;min-width:1.85em;padding:.2em .5em;font-size:.95em;background:#142230bc;border-color:#74828f;border-width:1px 1px 2px;border-radius:4px}
+#shortcuts kbd:last-child{margin-right:.45em}
+.sheet{background:#091622ed;border-top:3px solid var(--gold);padding:clamp(16px,2vw,34px);display:grid;gap:clamp(10px,1.6dvh,20px)}
+.sheet strong{color:var(--gold);font-size:clamp(11px,.95vw,16px);text-transform:uppercase;letter-spacing:.16em}
+.sheet h2{font-size:clamp(24px,2.4vw,48px);margin:0}
+.sheet p,.sheet label{font-size:clamp(14px,1.15vw,22px);line-height:1.45;color:#e3eaf0}
+#career-note{font-size:clamp(13px,1vw,18px);color:#bfccd6}
+.sheet button{font-size:clamp(14px,1.14vw,21px);border-radius:4px;padding:.7em}
+.sheet label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sheet input{margin:0;accent-color:var(--gold);cursor:pointer}
+.sheet input[type=checkbox]{width:1.25rem;height:1.25rem}
+.sheet input[type=range]{width:100%}
+.sheet input:focus-visible{outline:2px solid white;outline-offset:3px}
+#front:has(.sheet:not([hidden])) .wordmark{width:65%;margin-bottom:3.5dvh}
+#front:has(.sheet:not([hidden])) .wordmark div{display:none}
+@media(max-aspect-ratio:1/1){
+ #front{background-position:center,center,80% center;align-items:end;padding:0 6vw 11dvh}
+ #front::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#030d17 4%,#061424ac 50%,transparent 95%);z-index:-1}
+ .front-body{width:min(100%,410px);min-width:0}
+ .wordmark{max-width:95%;margin-bottom:4dvh}
+ #shortcuts{left:6vw;bottom:3dvh;gap:.8em}
+}
+@media(max-height:600px){
+ #front{--row:clamp(33px,8.5dvh,46px)}
+ #front:has(.sheet:not([hidden])) .wordmark{display:none}
+ .sheet{padding:12px 16px;gap:7px}
+ .sheet button{padding:6px}
+ .wordmark{margin-bottom:3dvh;width:78%}
+ .wordmark div{font-size:10px}
+ #choices button{font-size:15px}
+ #shortcuts{bottom:2.6dvh;font-size:11px}
+}
+@media(max-height:415px){
+ .wordmark{width:60%}
+ .wordmark div,#shortcuts{display:none}
+ .front-body{width:290px}
+ .sheet p,.sheet label,#career-note{font-size:12px;line-height:1.35}
+}
+@media(max-width:360px){
+ #choices button{font-size:15px;padding-inline:.75em}
+ #shortcuts{font-size:10px}
+ .sheet label{font-size:13px}
+}
 </style>
-<main>
+<main inert>
 <header>
-<h1>QUAI <b>07</b></h1>
+<h1>QUAI <b>07</b><span id="game-mode"></span></h1>
 <output></output>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer</span></div>
 <button id="pause">Pause · Échap</button>
@@ -158,8 +244,7 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 <h2 id="menu-title">Pause</h2>
 <div class="actions">
 <button class="primary" id="resume" autofocus>Continuer</button>
-<button id="quit">Quitter</button>
-<button class="primary" id="start" hidden>Nouvelle partie</button>
+<button id="quit">Menu principal</button>
 </div>
 <h3>COMMANDES</h3>
 <div class="controls">
@@ -173,6 +258,76 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 <span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>
 </div>
 </dialog>
+<section id="front" aria-label="Menu principal">
+  <div class="front-body">
+    <div class="wordmark">
+      <svg viewBox="0 0 433 92" role="img" aria-label="Quai 07" fill="currentColor" fill-rule="evenodd">
+        <g transform="translate(12 2) skewX(-8)">
+          <path d="M0 13 13 0H62L73 11V66L66 74 77 88H52L46 81H11L0 70ZM22 21V60L25 63H36L28 50H48L51 54V21L48 18H25Z"/>
+          <path d="M81 0H104V60L107 63H126L129 60V0H152V69L140 81H93L81 69Z"/>
+          <path d="M154 81 177 0H214L236 81H212L209 66H180L177 81ZM184 49H205L198 18H192Z"/>
+          <path d="M242 0H265V81H242Z"/>
+          <g fill="#ffb521">
+            <path d="M287 12 299 0H344L356 12V69L344 81H299L287 69ZM309 20V61L312 64H331L334 61V20L331 17H312Z"/>
+            <path d="M363 0H422V17L394 81H369L397 19H363Z"/>
+          </g>
+        </g>
+      </svg>
+      <div>Simulateur d’entrepôt</div>
+    </div>
+    <nav id="choices" aria-label="Choisir une partie">
+      <button id="career">
+        <svg viewBox="0 0 24 24"><path d="M8 7V4h8v3M2 11l8 3h4l8-3M11 13v3h2v-3"/><rect x="2" y="7" width="20" height="13" rx="2"/></svg>
+        Nouvelle carrière
+      </button>
+      <button id="continue" disabled>
+        <svg viewBox="0 0 24 24"><path d="M5 4v16l15-8Z"/></svg>
+        Continuer <small>Aucune sauvegarde</small>
+      </button>
+      <button id="start">
+        <svg viewBox="0 0 24 24"><path d="M12 12C9 8 8 7 6 7a5 5 0 0 0 0 10c4 0 8-10 12-10a5 5 0 0 1 0 10c-2 0-3-1-6-5Z"/></svg>
+        Mode libre
+      </button>
+      <button id="options">
+        <svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+        Options
+      </button>
+      <button id="exit">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4v16h7m-1-8h12l-5-5m0 10 5-5"/></svg>
+        Quitter
+      </button>
+    </nav>
+    <section id="briefing" class="sheet" hidden aria-labelledby="mission-title">
+      <strong>Carrière &nbsp; / &nbsp; Chapitre 01</strong>
+      <h2 id="mission-title">Les débuts</h2>
+      <p>Livrez les deux colis de D01 et D02. Amenez-les aux quais E01 ou E02, au fond de l’entrepôt.</p>
+      <p id="career-note"></p>
+      <button class="primary" id="begin">Démarrer la mission</button>
+      <button id="cancel-career" data-back>Retour</button>
+    </section>
+    <section id="settings" class="sheet" hidden aria-labelledby="settings-title">
+      <h2 id="settings-title">Options</h2>
+      <label>Vue des fourches <input id="fork-option" type="checkbox" checked></label>
+      <label>Ombres dynamiques <input id="shadow-option" type="checkbox" checked></label>
+      <label for="sensitivity">Sensibilité en cabine <b id="percent">100 %</b></label>
+      <input id="sensitivity" type="range" min="25" max="200" value="100" step="5">
+      <button data-back class="primary">Retour</button>
+    </section>
+    <section id="complete" class="sheet" hidden aria-labelledby="result-title">
+      <strong>Carrière &nbsp; / &nbsp; Les débuts</strong>
+      <h2 id="result-title">Mission réussie</h2>
+      <p id="result"></p>
+      <button class="primary" data-back>Menu principal</button>
+    </section>
+    <section id="farewell" class="sheet" hidden aria-labelledby="farewell-title">
+      <h2 id="farewell-title">Fin de service</h2>
+      <p>Vous pouvez fermer cet onglet pour quitter le jeu. La progression sera perdue à la fermeture.</p>
+      <button class="primary" data-back>Menu principal</button>
+    </section>
+  </div>
+  <div id="shortcuts"><span><kbd>↑</kbd> <kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span id="back-hint" hidden><kbd>Échap</kbd> Retour</span></div>
+</section>
+
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>
 <script src="jeu.js"></script>
