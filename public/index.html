@@ -89,14 +89,15 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
  #restart{padding-inline:6px;max-width:92px;font-size:11px}
 }
 @media(max-width:470px){
- .controls{grid-template-columns:1fr;gap:7px;font-size:13px}
+ .controls{grid-template-columns:1fr;gap:4px;font-size:13px}
+ .controls kbd{padding-block:2px}
  kbd{min-width:68px}
 }
 @media(max-width:470px) and (max-height:650px){
  dialog{padding:14px}
  .brand{display:none}
- .controls{gap:2px}
- kbd{padding:1px 6px;font-size:12px}
+ .controls{gap:1px}
+ .controls kbd{padding:1px 6px;font-size:12px}
  .actions button{padding:8px}
  h3{margin:8px 0;padding-top:8px}
 }
@@ -226,6 +227,49 @@ main[inert]{visibility:hidden}
 @media(max-height:500px){
  #totals span{padding:4px 0} #totals b{font-size:17px}
 }
+#inspection,#pin{position:absolute;z-index:2;--route:#ffbf47}
+#inspection{right:1.5%;top:2%;max-height:96%;font-size:clamp(12px,1vw,15px);
+ background:#101e29f5;color:#f5f8fa;border:1px solid #718491;border-radius:9px;
+ box-shadow:0 6px 24px #08121844;overflow:auto;scrollbar-width:thin}
+#inspection.left{left:1.5%;right:auto}
+#view.driving #inspection,#pin{pointer-events:none}
+#inspection button{width:100%;display:flex;align-items:center;gap:.65em;font-size:1em;
+ background:transparent;padding:.65em .9em;border:none;border-radius:0}
+#inspection button:focus-visible{outline-offset:-3px}
+#inspection button:hover{background:#263b48}
+#inspection kbd{font:bold .9em monospace;margin-left:auto;min-width:1.6em;padding:.1em .3em;border-bottom-width:2px}
+#inspect svg{width:1.35em;height:1.35em;fill:none;stroke:#ffbf47;stroke-width:1.8;stroke-linejoin:round}
+#parcel-info{width:18em;max-width:90cqw;border-top:1px solid #405463}
+#empty-ticket{padding:1em;color:#d4dfe3}
+#routing{display:flex;align-items:center;justify-content:space-between;
+ background:var(--route);color:#101c27;margin:0 0 .85em;padding:.45em .95em}
+#reference{font:900 1.8em monospace;letter-spacing:.04em}
+#dock{font-weight:750}
+#client,#goods{display:block;padding:0 1em}
+#client{font-size:1.15em;padding-inline:.87em}
+#inspection dl{display:grid;grid-template-columns:auto 1fr;gap:.48em .5em;border-block:1px solid #405463;
+ margin:.8em 0 0;padding:.8em 1em;font-variant-numeric:tabular-nums}
+#goods,#inspection dt{color:#b4c7d2}
+#inspection dd{margin:0;text-align:right;font-weight:650}
+#inspection button:disabled{color:#a7bac5;cursor:default}
+#pin{transform:translate(-50%,-100%);background:var(--route);color:#101c27;padding:.18em .5em;
+ font:800 clamp(11px,1vw,15px) monospace;border-radius:4px;box-shadow:0 2px 6px #0005}
+#pin::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;
+ border:5px solid transparent;border-top-color:var(--route)}
+@container (height < 440px) or (width < 700px){
+ #inspection{font-size:11px}
+ #inspection button{padding:.35em .65em}
+ #inspection dl{gap:.15em;margin-top:.3em;padding:.4em .65em}
+ #routing{padding:.18em .65em;margin-bottom:.3em}
+ #client,#goods{padding-inline:.6em}
+ #reference{font-size:1.45em}
+}
+@container (height < 265px){
+ #inspection{font-size:10px}
+ #inspection dl{gap:0;margin-top:.1em;padding-block:.15em}
+ #inspection button{padding-block:.12em}
+ #ticket{line-height:1.12}
+}
 </style>
 <main inert>
 <header>
@@ -240,6 +284,29 @@ main[inert]{visibility:hidden}
 </header>
 <div id="view">
 <canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
+<div id="pin" hidden aria-hidden="true"></div>
+<aside id="inspection" aria-label="Fiche du colis">
+  <button id="inspect" aria-controls="parcel-info" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2l10 5v10l-10 5-10-5ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5V13"/></svg>
+    Fiche colis <kbd>I</kbd>
+  </button>
+  <div id="parcel-info" hidden>
+    <div id="empty-ticket">Aucun colis en vue</div>
+    <div id="ticket" hidden>
+      <div id="routing"><strong id="reference"></strong><span id="dock"></span></div>
+      <strong id="client"></strong>
+      <div id="goods"></div>
+      <dl>
+        <dt>Masse</dt><dd id="mass"></dd>
+        <dt>Valeur</dt><dd id="value"></dd>
+        <dt>Fragilité</dt><dd id="fragility"></dd>
+        <dt>Échéance</dt><dd id="deadline"></dd>
+        <dt>Position</dt><dd id="location"></dd>
+      </dl>
+      <button id="next-ticket">Colis suivant <kbd>N</kbd></button>
+    </div>
+  </div>
+</aside>
 <svg id="reticle" width="17" height="17" aria-hidden="true">
   <path d="M.5 8.5h16M8.5 .5v16" stroke="white" stroke-width="1" stroke-linecap="round"/>
 </svg>
@@ -283,6 +350,7 @@ main[inert]{visibility:hidden}
 <span><kbd>Espace</kbd>Porter / Déposer</span><span><kbd>Maj</kbd>Mode précision</span>
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
 <span><kbd>↑ ↓</kbd>Changer de niveau</span>
+<span><kbd>I</kbd>Fiche colis</span><span><kbd>N</kbd>Colis suivant</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 <span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
 <span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>

@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `406891a`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/406891a96c4223b6f16fc177922e35c4376cbdd1). Le menu, la première mission et la sauvegarde automatique sont publiés.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `15d60d1`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/15d60d114d3786fa4081255c0f947730c077e8c9). Les journées de 8 h à 18 h, les arrivages et la reprise le lendemain sont publiés.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Les journées et l’horloge (étape 03) sont en essai. Attendre la validation du créateur avant de commencer les colis identifiables (étape 04), puis procéder de même pour chaque étape suivante.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Les colis identifiables (étape 04) sont en essai. Attendre la validation du créateur avant de commencer la tablette des commandes (étape 05), puis procéder de même pour chaque étape suivante.
 
 ## Reprendre dans un nouveau chat
 
@@ -43,6 +43,22 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 - **Avancer à.** Dans le bandeau, ce bouton permet de rejoindre le prochain arrivage ou la fermeture. Il est disponible à l’arrêt, à vide, une fois les mouvements des fourches, des colis et des quais terminés. En cabine, utiliser **V** pour retrouver le curseur.
 - **18 h.** Le jeu fige la scène et enregistre la clôture. L’écran **Fin de journée** affiche les livraisons et les casses du jour ainsi que le nombre de palettes en rayon. On peut enchaîner sur le jour suivant ou revenir au menu. La reprise d’une sauvegarde à 18 h affiche de nouveau cet écran.
 - **Le lendemain à 8 h.** Les compteurs de livraisons et de casses repartent à zéro. Le chariot, les fourches, les charges et les camions reprennent à la position exacte de la veille. Les colis en attente restent dans la file. Une livraison est attribuée au jour où le camion repart avec le colis, même si le chargement a commencé la veille.
+
+### Étiquettes et fiche du colis
+
+Une étiquette apposée sur les quatre côtés du carton et sur le dessus porte la référence, la masse et le quai de départ. Le bandeau jaune correspond à E01, le bleu à E02. Les références de carrière commencent par **Q001**. Un carton garde son numéro lorsqu’on le range, le reprend ou le retrouve le lendemain. Les références du mode libre commencent par **L001** et n’ont pas d’échéance.
+
+**I** ouvre ou ferme la fiche sans arrêter la simulation. La fiche indique la référence, le client, le type de marchandise, la masse physique, la valeur déclarée, la fragilité, la destination, le jour et l’heure limites et la position actuelle. **N** passe au colis suivant dans la vue. La référence du colis consulté s’affiche aussi au-dessus du carton lorsqu’il est visible et que le chariot ne le porte pas.
+
+- **Vue extérieure.** Cliquer sur un carton pour le sélectionner. Un clic ailleurs dans la scène referme la fiche. Sans sélection explicite, la fiche privilégie la charge portée puis le carton proche des fourches.
+- **Cabine.** Viser le carton avec le réticule et ouvrir la fiche avec **I**. La sélection automatique suit le regard. **N** permet de choisir un voisin si le mât gêne la lecture. Fermer puis rouvrir la fiche pour retrouver la sélection automatique. Les clics continuent à commander la hauteur des fourches.
+
+| Arrivage de carrière | Client | Marchandise | Valeur par colis | Fragilité | Quai | Échéance |
+|---|---|---|---|---|---|---|
+| 9 h | Ateliers Marceau | Fournitures | 1 250 € | Standard | E01 | 11 h |
+| 13 h | Technova | Informatique | 4 800 € | Élevée | E02 | 14 h 30 |
+
+Ces valeurs sont des paramètres d’essai. La valeur déclarée représente la marchandise. La rémunération de l’expédition sera traitée avec l’économie. La masse correspond à celle utilisée par la physique. La fragilité reste descriptive. Les échéances et les destinations sont indicatives et le joueur peut encore livrer librement à l’un ou l’autre quai.
 
 ### Sauvegarde automatique de la carrière
 
@@ -104,6 +120,9 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas en gardant le réticule au centre |
 | **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
 | **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
+| **I** | Afficher ou masquer la fiche du colis |
+| **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
+| **Clic gauche sur un carton** | En vue extérieure, consulter directement sa fiche |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
 | **Échap** | Mettre en pause ou reprendre |
 
@@ -197,7 +216,7 @@ Le chariot accélère et freine progressivement. La charge réduit sa vitesse et
 | Mode précision | 0,75 m/s, soit 2,7 km/h |
 | Vitesse angulaire maximale à vide | 1,75 rad/s, réduite à 0,42 rad/s en précision |
 | Gravité | 9,81 m/s² |
-| Masses des six charges | 740, 940, 650, 850, 1 020 et 780 kg |
+| Masses des six modèles de charge | 740, 940, 650, 850, 1 020 et 780 kg |
 | Hauteur du centre de gravité | De 0,69 à 0,92 m au-dessus de la base, avec des décalages horizontaux propres à chaque charge |
 | Palette chargée | Empreinte de 1,40 × 1,40 m, hauteur totale de 1,38 m |
 | Fourches | Deux lames de 1,36 m, espacées de 61 cm d’axe à axe |
@@ -246,6 +265,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `showScreen`, `navigateMenu`, `launch` | Navigation au clavier et à la souris, démarrage et reprise |
 | `advanceClock`, `updateClock`, `closeDay` | Horloge de carrière, arrivages, affichage, clôture et passage au lendemain |
 | `addPallet`, `replenish` | Création ou réemploi des modèles et affectation des colis aux quais libres |
+| `shipment`, `issuedCount`, `assignShipment`, `attachTickets` | Identité des arrivages et impression des étiquettes sur les cartons |
+| `setInspection`, `updateInspection`, `hitCarton`, `cycleTicket` | Fiche en jeu, sélection par clic ou au réticule, passage d’un colis au suivant |
 | `captureCareer`, `restoreCareer`, `savePallet`, `restorePallet` | État du chariot et des marchandises, reconstruction des corps physiques et des liens entre palettes et quais |
 | `readCareer`, `validCareer`, `saveCareer`, `writeCareer` | Lecture et vérification du format, écriture locale et reprise en mémoire si nécessaire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
@@ -267,7 +288,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
 
-**Rendu.** Les textures sont dessinées une seule fois au démarrage sur des canevas en mémoire avec une graine fixe. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Prévoir un navigateur WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
+**Rendu.** Les textures de l’entrepôt sont dessinées une seule fois au démarrage sur des canevas en mémoire avec une graine fixe. Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Prévoir un navigateur WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
 **Animation du train roulant.** À chaque pas de simulation, `drive` mesure la translation longitudinale et la variation du cap après résolution des contacts. `animateWheels` en déduit la rotation de chaque roue avec un rayon de 33 cm et une voie de 1,14 m. L’empattement de 1,42 m sert à différencier les angles de braquage. Cette représentation visuelle ne simule pas le glissement individuel de chaque pneu.
 
@@ -275,7 +296,9 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Le stockage est facultatif. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
-**Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 2). `shift` conserve le jour, le temps de jeu écoulé depuis 8 h en millisecondes et le nombre de colis en attente. La reprise d’une ancienne partie de version 1 la place au jour 1 à 9 h avec les deux colis de la mission initiale et le troisième en attente. La conversion est enregistrée à la reprise. Sauvegarder les données de simulation et les identifiants des objets. Reconstruire les références après `reset()`. Pour chaque nouvelle mécanique, étendre la capture, la validation et la restauration. Prévoir des valeurs par défaut ou une migration pour les anciennes parties et compléter le test de reprise.
+**Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 3). `shift` conserve le jour, le temps de jeu écoulé depuis 8 h en millisecondes et le nombre de colis en attente. La reprise d’une ancienne partie de version 1 la place au jour 1 à 9 h avec les deux colis de la mission initiale et le troisième en attente. Pour les versions 1 et 2, le jeu attribue des références distinctes aux colis déjà présents. Leur ordre historique exact ne figurait pas dans ces anciennes données. La conversion est enregistrée à la reprise. Sauvegarder les données de simulation et les identifiants des objets. Reconstruire les références après `reset()`. Pour chaque nouvelle mécanique, étendre la capture, la validation et la restauration. Prévoir des valeurs par défaut ou une migration pour les anciennes parties et compléter le test de reprise.
+
+**Identité des colis.** `p.id` est le numéro du modèle 3D réutilisable. `p.bill.ref` est la référence unique du colis pendant une carrière. `issuedCount` compte les arrivages planifiés depuis le jour 1 et en déduit les colis encore en attente. L’ordre de sortie de cette file donne la référence et l’échéance initiale, même en cas de déchargement le lendemain. `p.bill.dock` est la destination prévue. `p.destination` et `p.outbound` restent liés à la manœuvre réelle. Les données de la fiche sont sauvegardées et vérifiées avant de reconstruire les étiquettes.
 
 **Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 128 palettes simultanées, dont 108 places en rayon. Au-delà, les arrivages restent dans la file. L’économie, le personnel, les commandes chronométrées et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
 
@@ -291,12 +314,13 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les douze scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les treize scripts.
 
 ```sh
 python3 tests/menu.py
 python3 tests/sauvegarde.py
 python3 tests/journees.py
+python3 tests/colis.py
 python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
@@ -311,6 +335,7 @@ python3 tests/fourches.py
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
 - **Journées** vérifie l’horloge sur huit formats, les deux arrivages, la pause à 17 h 59, les sauvegardes avant et après 18 h, le stock conservé, les livraisons à cheval sur deux jours, la poursuite après six départs, le mode libre et la migration du format précédent.
+- **Colis** vérifie les cinq étiquettes, la sélection de deux cartons de la même travée au clic et en cabine, la fiche sur huit tailles d’écran, la persistance des références, le réemploi des modèles, le report des arrivages et la migration du format 2.
 - **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
 - **Roues** contrôle le roulement, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
@@ -348,6 +373,8 @@ La carrière se joue de 8 h à 18 h en 12 minutes. Trois colis arrivent à 9 h e
 À vide et à l’arrêt, hors manœuvre, Avancer à rejoint le prochain horaire.
 À 18 h, choisir le jour suivant pour retrouver le stock et le chariot à 8 h.
 Le mode libre conserve son service de six livraisons sans horloge.
+I ouvre ou ferme la fiche du colis. N passe au suivant. En vue extérieure, cliquer
+sur un carton pour le sélectionner. En cabine, viser avec le réticule et appuyer sur I.
 Échap enregistre la carrière et indique si la sauvegarde est disponible.
 Rouvrir le même fichier avec le même navigateur et choisir Continuer.
 Si le stockage est bloqué, la reprise reste possible dans cet onglet uniquement.
@@ -401,6 +428,8 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 
 **`406891a`** — Étape 02 de la carrière. Sauvegarde automatique locale, confirmation du remplacement et reprise du chariot, des palettes et des opérations des quais après fermeture du navigateur. Ajout de `tests/sauvegarde.py` et mise à jour du guide de distribution.
 
-**En essai après `406891a`** — Étape 03 de la carrière. Journées de 12 minutes, deux arrivages, avance facultative jusqu’au prochain horaire, clôture à 18 h et reprise à 8 h. Le stock, la file et les expéditions se poursuivent d’un jour à l’autre. Passage au format de sauvegarde 2, migration des anciennes parties et ajout de `tests/journees.py`.
+**`15d60d1`** — Étape 03 de la carrière. Journées de 12 minutes, deux arrivages, avance facultative jusqu’au prochain horaire, clôture à 18 h et reprise à 8 h. Le stock, la file et les expéditions se poursuivent d’un jour à l’autre. Passage au format de sauvegarde 2, migration des anciennes parties et ajout de `tests/journees.py`.
+
+**En essai après `15d60d1`** — Étape 04 de la carrière. Références uniques, étiquettes sur cinq faces, fiches des colis, sélection au clic et au réticule, raccourcis I et N. Migration au format de sauvegarde 3, adaptation de la pause aux petits écrans et ajout de `tests/colis.py`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

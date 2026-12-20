@@ -114,16 +114,6 @@ function buildFinishes() {
     }
     edge(ctx,w,h,.38)
   })
-  function waybill(ctx,x,y) {
-    ctx.fillStyle='#fffcf2'
-    ctx.fillRect(x,y,158,111)
-    ctx.fillStyle='#28282b'
-    ctx.fillRect(x+8,y+7,36,32)
-    ctx.font='bold 22px sans-serif'
-    ctx.fillText('Q  /  07',x+53,y+30)
-    for(let i=0;i<3;i++) ctx.fillRect(x+9,y+47+i*6,110-25*i,3)
-    for(let i=9;i<148;i+=2+Math.floor(rand()*5)) ctx.fillRect(x+i,y+71,rand()*3+1,31)
-  }
   const paper=surface(512,512,(ctx,w,h)=>{
     noise(ctx,w,h,237,42)
     ctx.fillStyle='#60350c0d'
@@ -140,10 +130,7 @@ function buildFinishes() {
     ctx.fillStyle='#ffe0a872'
     ctx.fillRect(229,0,54,60)
     ctx.fillRect(229,475,54,37)
-    waybill(ctx,173,104)
     ctx.fillStyle='#553918'
-    ctx.font='bold 16px monospace'
-    ctx.fillText('FR  •  1400 × 1400',177,240)
     for(const x of [368,404]) {
       ctx.fillRect(x-5,400,10,40)
       ctx.beginPath()
@@ -169,7 +156,6 @@ function buildFinishes() {
     ctx.fillRect(229,0,54,h)
     ctx.fillStyle='#5e401c'
     ctx.fillRect(255,0,2,h)
-    waybill(ctx,174,199)
   })
   const upright=surface(32,1024,(ctx,w,h)=>{
     noise(ctx,w,h,245,18)
@@ -556,6 +542,73 @@ const kraftTones=[0xfffefa,0xf5ebd9,0xffe6ce,0xe8ecf1,0xffefd9,0xf5eee9]
 const cardboard=new THREE.MeshLambertMaterial({map:finish.carton})
 const cartonLid=new THREE.MeshLambertMaterial({map:finish.lid})
 const straps=new THREE.MeshPhongMaterial({color:0xffe6a8,map:finish.paper})
+// A model slot can be reused by several deliveries. The number belongs to
+// the arriving load and follows it through storage, transport and dispatch.
+const masses=[740,940,650,850,1020,780]
+const destinations=[
+  {client:'Ateliers Marceau',goods:'Fournitures',value:1250,fragility:'Standard',dock:'E01',due:'11:00'},
+  {client:'Technova',goods:'Informatique',value:4800,fragility:'Élevée',dock:'E02',due:'14:30'}
+]
+const issuedCount=s=>(s.day-1)*batchSize*arrivals.length+
+  arrivals.filter(at=>s.elapsed>=at).length*batchSize-s.pending
+function shipment(number,mass,career) {
+  const offset=number-1
+  const wave=Math.floor(offset/batchSize)%destinations.length
+  const day=career?1+Math.floor(offset/(batchSize*arrivals.length)):null
+  const ref=(career?'Q':'L')+String(number).padStart(3,'0')
+  return {...destinations[wave],ref,number,mass,day,due:career?destinations[wave].due:null}
+}
+const ticketShape=new THREE.PlaneGeometry(1,1)
+function attachTickets(carton) {
+  const paper=document.createElement('canvas')
+  paper.width=384
+  paper.height=256
+  const map=new THREE.CanvasTexture(paper)
+  map.colorSpace=THREE.SRGBColorSpace
+  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+  const ink=new THREE.MeshBasicMaterial({map})
+  // Fit between the straps. A single print is shared by all five faces.
+  for(const side of [-1,1]) {
+    const end=part(carton,.638*side,.066,0,ink,ticketShape)
+    end.rotation.y=side*Math.PI/2
+    end.scale.set(.92,.61,1)
+    const face=part(carton,0,.066,.638*side,ink,ticketShape)
+    face.rotation.y=side<0?Math.PI:0
+    face.scale.set(.67,.45,1)
+  }
+  const top=part(carton,0,.524,0,ink,ticketShape)
+  top.rotation.x=-Math.PI/2
+  top.scale.set(.67,.45,1)
+  return map
+}
+function assignShipment(p,bill) {
+  p.bill=bill
+  if(!bill) return
+  p.mass=bill.mass
+  const ctx=p.ticket.image.getContext('2d')
+  const dark='#101c27'
+  ctx.fillStyle='#fffcf0'
+  ctx.fillRect(0,0,384,256)
+  ctx.fillStyle=bill.dock==='E01'?'#ffb320':'#77d8f6'
+  ctx.fillRect(0,0,384,68)
+  ctx.fillStyle=dark
+  ctx.font='900 62px sans-serif'
+  ctx.fillText(bill.dock,12,56)
+  ctx.font='bold 30px sans-serif'
+  ctx.textAlign='right'
+  ctx.fillText(bill.mass+' kg',370,45)
+  ctx.textAlign='center'
+  ctx.font='900 142px sans-serif'
+  ctx.fillText(bill.ref,192,189,365)
+  ctx.textAlign='left'
+  // Decorative routing bars below the human-readable identifier.
+  for(let i=0;i<48;i++) {
+    const w=2+(bill.ref.charCodeAt(i%bill.ref.length)+i)%5
+    ctx.fillRect(16+i*7.4,206,w,36)
+  }
+  p.ticket.needsUpdate=true
+}
+
 function parcel() {
   const p=new THREE.Group()
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
@@ -769,7 +822,7 @@ const freeLoads=6
 // Grow the model pool when yesterday’s stock still occupies the original slots.
 const poolLimit=128
 const message=document.querySelector('footer p')
-let careerMode=false
+let careerMode=false,freeSerial=0
 const deliveryGoal=()=>careerMode?batchSize*arrivals.length:freeLoads
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
 const slack=ground+.24-.19
@@ -794,6 +847,8 @@ const heightLabel=document.querySelector('#height')
 const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDepth/2
 function reset() {
+  freeSerial=0
+  setInspection(false)
   shift=newShift()
   remainder=0
   resetPlacementView()
@@ -913,6 +968,8 @@ function replenish() {
       shift.pending--
       recycle(next)
     }
+    const serial=careerMode?issuedCount(shift):++freeSerial
+    assignShipment(next,shipment(serial,next.mass,careerMode))
     next.inbound=true
     inlet.load=next
     inlet.moving=true
@@ -1180,7 +1237,7 @@ function addPallet() {
   const index=pallets.length%kraftTones.length
   const p={id:pallets.length+1,model:parcel()}
   p.shade=contactPatch(1.81,1.81,.94,finish.footShade)
-  p.mass=[740,940,650,850,1020,780][index]
+  p.mass=masses[index]
   // Local centre of mass in metres from the pallet base.
   const [x,z,height]=[[0,0,.76],[.04,-.03,.86],[-.03,.02,.69],
     [.02,.05,.79],[-.04,-.02,.92],[0,.03,.74]][index]
@@ -1190,8 +1247,9 @@ function addPallet() {
   p.tag.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none'
   document.querySelector('#view').append(p.tag)
   p.model.traverse(configureShadows)
+  p.ticket=attachTickets(p.box)
   p.surfaces=fadeMaterials(p.box)
-  for(const m of p.surfaces) if(m.map!==finish.paper) m.color.setHex(kraftTones[index])
+  for(const m of p.surfaces) if(m.map===finish.carton || m.map===finish.lid) m.color.setHex(kraftTones[index])
   neighbours.push(obstacle(1.34,palletHeight,1.34,0,-10,0))
   pallets.push(p)
   return p
@@ -1353,6 +1411,7 @@ function nearestBay(p,row) {
 }
 function recycle(p) {
   removeBody(p)
+  p.bill=null
   Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
@@ -2179,6 +2238,7 @@ function draw() {
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()
   drawGuide()
+  updateInspection()
   dirty=false
 }
 function renderExterior(aspect,halfHeight,cx,cz) {
@@ -2316,7 +2376,7 @@ function saveBody(body) {
 function savePallet(p) {
   const {fall:f,loose:l,box}=p
   return {
-    id:p.id,...pick(p,palletNumbers),...pick(p,palletFlags),
+    id:p.id,bill:p.bill,...pick(p,palletNumbers),...pick(p,palletFlags),
     bay:idOf(p.bay),destination:idOf(p.destination),
     fall:f && {dir:f.dir.toArray(),vy:f.vy,speed:f.speed,age:f.age,landed:f.landed,
       start:f.start?.toArray(),end:f.end?.toArray(),y:f.y,
@@ -2327,7 +2387,7 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:2,shift:{...shift},x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+    version:3,shift:{...shift},x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
     axes:axes.map(a=>[a.q,a.v]),head:{...head},spins:tyres.map(t=>t.rim.rotation.z),
@@ -2346,7 +2406,7 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
-  if(s.version!==2 || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
+  if(s.version!==3 || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
     !Number.isSafeInteger(s.delivered) || s.delivered<0 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
@@ -2369,8 +2429,20 @@ function validCareer(s) {
     if(!numbers(d,['time','startX','startZ']) || d.time<0 || d.time>=closedAt ||
       (d.load!==null && byId(s.pallets,d.load)?.shipped!==(d.time>=leavingAt))) return false
   }
+  const issued=issuedCount(s.shift)
+  if(!Number.isSafeInteger(issued) || issued<0) return false
+  const seen=new Set()
   for(const p of s.pallets) {
-    const {loose:l,fall:f}=p
+    const {loose:l,fall:f,bill}=p
+    if(bill===null) {
+      if(p.active || p.inbound || p.shipped || f || l) return false
+    } else {
+      const n=bill.number
+      if(!Number.isSafeInteger(n) || n<1 || n>issued || seen.has(n)) return false
+      const expected=shipment(n,masses[(p.id-1)%masses.length],true)
+      if(!Object.keys(expected).every(key=>bill[key]===expected[key])) return false
+      seen.add(n)
+    }
     if(!numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
       ![0,1,2].includes(p.tier) || !ref(bays,p.bay) || !ref(exits,p.destination) ||
       p.inbound!==s.inlets.some(d=>d.load===p.id)) return false
@@ -2388,6 +2460,7 @@ function restoreBody(body,data) {
 }
 function restorePallet(p,s) {
   const {loose:l,fall:f}=s
+  assignShipment(p,s.bill)
   Object.assign(p,pick(s,palletNumbers),pick(s,palletFlags))
   p.bay=byId(bays,s.bay)
   p.destination=byId(exits,s.destination)
@@ -2467,6 +2540,16 @@ function readCareer() {
        data.delivered===data.pallets.filter(p=>p.shipped).length) {
       data.version=2
       data.shift={day:1,elapsed:arrivals[0],pending:batchSize-2}
+    }
+    if(data?.version===2) {
+      // Old saves only knew the model slots. Assign distinct numbers from
+      // the goods already released, without consuming pending arrivals.
+      let n=issuedCount(data.shift)
+      for(const p of [...data.pallets].reverse()) {
+        p.bill=p.active || p.inbound || p.shipped || p.fall?
+          shipment(n--,masses[(p.id-1)%masses.length],true):null
+      }
+      data.version=3
     }
     if(validCareer(data)) {
       suspended=data
@@ -2618,6 +2701,103 @@ function navigateMenu(event) {
   const step=event.key==='ArrowDown'?1:-1
   items[current<0?0:(current+step+items.length)%items.length].focus()
 }
+// Look at the actual carton mesh in the cab or pick it directly outside.
+// Only the optional inspection panel uses these projections.
+const inspection=document.querySelector('#inspection')
+const inspectButton=document.querySelector('#inspect')
+const info=document.querySelector('#parcel-info')
+const ticket=document.querySelector('#ticket')
+const pin=document.querySelector('#pin')
+const nextTicket=document.querySelector('#next-ticket')
+const scanner=new THREE.Raycaster()
+const euros=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0})
+let selected=null,pinnedBill=null
+function setInspection(open,chosen=null) {
+  info.hidden=!open
+  inspectButton.setAttribute('aria-expanded',String(open))
+  pinnedBill=chosen?.bill
+  selected=null
+  pin.hidden=true
+  inspection.classList.remove('left')
+  dirty=true
+}
+function visibleGoods() {
+  const view=wide===driverView?driver:camera
+  return pallets.filter(p=>{
+    if(!p.bill || p.lost || p.shipped || p.loose?.broken || !p.model.visible || !p.box.visible) return false
+    const point=p.box.getWorldPosition(new THREE.Vector3()).project(view)
+    return p===cargo || (Math.abs(point.x)<=1 && Math.abs(point.y)<=1 && Math.abs(point.z)<=1)
+  })
+}
+function hitCarton(goods,u,v) {
+  scanner.setFromCamera({x:u,y:v},wide===driverView?driver:camera)
+  const hit=scanner.intersectObjects(goods.map(p=>p.box.children[0]),false)[0]
+  return hit && goods.find(p=>p.box===hit.object.parent)
+}
+function closestCarton(goods) {
+  if(wide===driverView) {
+    const aimed=hitCarton(goods,0,0)
+    if(aimed) return aimed
+  }
+  if(goods.includes(cargo)) return cargo
+  const score=p=>Math.hypot(p.x-x-2*Math.cos(heading),p.z-z-2*Math.sin(heading),
+    tiers[p.tier]-lift)
+  return goods.reduce((a,b)=>score(a)<score(b)?a:b)
+}
+function cycleTicket() {
+  const goods=visibleGoods()
+  if(goods.length) setInspection(true,goods[(goods.indexOf(selected)+1)%goods.length])
+}
+function updateInspection() {
+  if(info.hidden) return
+  const goods=visibleGoods()
+  document.querySelector('#empty-ticket').hidden=goods.length>0
+  ticket.hidden=!goods.length
+  pin.hidden=true
+  if(!goods.length) {
+    selected=pinnedBill=null
+    return
+  }
+  const pinned=goods.find(p=>p.bill===pinnedBill)
+  if(!pinned) pinnedBill=null
+  const p=pinned || closestCarton(goods)
+  const b=p.bill
+  if(selected!==p || pin.textContent!==b.ref) {
+    selected=p
+    const color=b.dock==='E01'?'#ffbf47':'#79dcf5'
+    inspection.style.setProperty('--route',color)
+    pin.style.setProperty('--route',color)
+    pin.textContent=b.ref
+    const fields={reference:b.ref,dock:'Quai '+b.dock,client:b.client,goods:b.goods,
+      mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
+      deadline:b.day?'J'+b.day+' · '+b.due:'Mode libre'}
+    for(const [id,value] of Object.entries(fields)) document.getElementById(id).textContent=value
+  }
+  const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
+  const location=p===cargo?'Sur les fourches':p.outbound?'Départ '+p.outbound.id:
+    p.bay?p.bay.id+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':'Au sol'
+  const position=document.querySelector('#location')
+  if(position.textContent!==location) position.textContent=location
+  nextTicket.disabled=goods.length<2
+  const point=p.box.getWorldPosition(new THREE.Vector3())
+  point.y+=.74
+  point.project(wide===driverView?driver:camera)
+  inspection.classList.toggle('left',point.x>.38)
+  if(p===cargo || Math.abs(point.z)>1 || Math.abs(point.x)>1) return
+  pin.hidden=false
+  pin.style.left=clamp(50+50*point.x,7,93)+'%'
+  pin.style.top='max(27px,'+clamp(50-50*point.y,0,97)+'%)'
+}
+inspectButton.onclick=()=>setInspection(info.hidden)
+nextTicket.onclick=cycleTicket
+canvas.addEventListener('click',event=>{
+  if(!front.hidden || menu.open || wide===driverView) return
+  const r=canvas.getBoundingClientRect()
+  const p=hitCarton(visibleGoods(),2*(event.clientX-r.left)/r.width-1,1-2*(event.clientY-r.top)/r.height)
+  if(p) setInspection(true,p)
+  else if(!info.hidden) setInspection(false)
+})
+
 const viewport=document.querySelector('#view')
 const driving=()=>front.hidden && wide===driverView && !menu.open
 async function lockDriverPointer() {
@@ -2694,6 +2874,14 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(k==='i' || k==='n') {
+    e.preventDefault()
+    if(!e.repeat) {
+      if(k==='i' || info.hidden) setInspection(info.hidden)
+      else cycleTicket()
+    }
+    return
+  }
   if(!['z','q','s','d',' ','v','f','shift','arrowup','arrowdown'].includes(k)) return
   e.preventDefault()
   if(e.repeat) return

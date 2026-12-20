@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 03 — Journées et horloge**
+**En essai · 04 — Colis identifiables**
 
-**Après validation · 04 — Colis identifiables**
+**Après validation · 05 — Tablette des commandes**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
@@ -28,15 +28,17 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
   **Essai** — Ranger une palette de travers, en prendre une autre, fermer puis rouvrir le jeu. **Continuer** restitue le stock et la charge portée. Une expédition interrompue ne crée ni doublon ni perte.
 
-- [ ] **03 — Journées et horloge.** Ouvrir à 8 h et clôturer à 18 h, soit environ 10 à 15 minutes de jeu. Planifier les arrivages, suspendre le temps en pause et conserver l’heure après reprise. En carrière, le sixième départ ne termine plus la partie.
+- [x] **03 — Journées et horloge.** Ouvrir à 8 h et clôturer à 18 h, soit environ 10 à 15 minutes de jeu. Planifier les arrivages, suspendre le temps en pause et conserver l’heure après reprise. En carrière, le sixième départ ne termine plus la partie.
 
-  **Version en essai** — Une journée dure 12 minutes hors pause. Trois colis sont programmés à 9 h puis trois autres à 13 h. Le bouton **Avancer à** permet de rejoindre le prochain horaire lorsque le chariot est immobile, à vide et sans opération en cours. À 18 h, la sauvegarde conserve le stock, les colis en attente et les mouvements en cours pour la reprise du lendemain.
+  **Réalisé** — Depuis `15d60d1`, une journée dure 12 minutes hors pause. Trois colis sont programmés à 9 h puis trois autres à 13 h. Le bouton **Avancer à** permet de rejoindre le prochain horaire lorsque le chariot est immobile, à vide et sans opération en cours. À 18 h, la sauvegarde conserve le stock, les colis en attente et les mouvements en cours pour la reprise du lendemain.
 
   **Essai** — Mettre en pause à 17 h 59, reprendre et franchir 18 h une seule fois. Une palette encore en rayon reste à sa place à 8 h le lendemain.
 
 ### 04 et 05 · Savoir quoi livrer, où et quand
 
 - [ ] **04 — Colis identifiables.** Donner à chaque colis une référence unique, un client, un type de marchandise, une masse, une valeur, une fragilité, une destination et une échéance. Rendre la référence lisible sur une étiquette physique et dans la fiche du colis.
+
+  **Version en essai** — La référence, la masse et le quai figurent sur les quatre côtés du carton et sur le dessus. **I** affiche la fiche, **N** passe au suivant. En vue extérieure, cliquer sur un carton. En cabine, utiliser le réticule. La sauvegarde conserve les références d’un jour à l’autre.
 
   **Essai** — Poser deux cartons semblables côte à côte dans la même travée. Les distinguer en cabine et en vue extérieure, puis retrouver leurs références après sauvegarde.
 
