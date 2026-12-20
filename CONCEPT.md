@@ -2,9 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b9d2deb`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b9d2deb679796b6d4bf71389adb95c6c603f33e6). Cette version inclut les quais d’expédition E01 et E02, le chargement des camions par tapis rétractable et les livraisons directes depuis la réception.
-
-**En cours d’essai** — La quatrième vue place le joueur au poste de conduite avec deux rétroviseurs, un tableau de bord, des commandes de levée à la souris et un réticule fixe.
+**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `85edd56`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/85edd569869f5519e7cb3102f042202fce5fb1fb). Cette version inclut la conduite en cabine avec deux rétroviseurs, un tableau de bord, les commandes des fourches à la souris et un réticule fixe au centre de la vue.
 
 ## Reprendre dans un nouveau chat
 
@@ -306,7 +304,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `218d12a` | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
 | `fe9af5b` | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
 | `b9d2deb` | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
-| `3a87f8d` (en essai) | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
-| En cours d’essai | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
+| `3a87f8d` | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
+| `85edd56` | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
