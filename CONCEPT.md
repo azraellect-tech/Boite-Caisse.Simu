@@ -4,7 +4,7 @@
 
 **Référence jouable** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b7170d5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b7170d5367d0cd0f8be033ec881ff84ea039cfa5). Cette version inclut les travées doubles. Les valeurs ci-dessous décrivent cette version et peuvent évoluer.
 
-**En cours d’essai** — La reprise en marche arrière, les commandes indépendantes du mode et du niveau, les afficheurs et la vue de dépose automatique sont décrits en sections 2 à 4. Ces évolutions sont postérieures à la référence jouable ci-dessus.
+**En cours d’essai** — La reprise en marche arrière, les commandes indépendantes du mode et du niveau, les afficheurs et la vue arrière automatique à la dépose et à la reprise sont décrits en sections 2 à 4. Ces évolutions sont postérieures à la référence jouable ci-dessus.
 
 ## Reprendre dans un nouveau chat
 
@@ -30,7 +30,7 @@ L’objectif actuel est de **livrer six colis après les avoir stockés au moins
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
 3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée.
 4. **Ranger.** Sélectionner la hauteur dans l’allée, avancer dans la travée, appuyer sur **Espace**, puis reculer. Observer ce qui reste en appui lorsque les fourches se dégagent.
-5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
+5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. La vue arrière revient dès que les fourches reprennent le poids de la palette. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
 6. **Expédier.** Poser au sol dans le quai vert **DÉPART**, à droite. Une charge ayant déjà été stockée est comptée comme livrée. Reculer pour libérer le quai. Un trajet direct depuis D01 ou D02 sans stockage préalable ne valide aucune livraison.
 7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
 
@@ -56,7 +56,7 @@ L’objectif actuel est de **livrer six colis après les avoir stockés au moins
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
 | **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
-| **V** | Alterner entre suivi trois-quarts, vue générale et vue rapprochée |
+| **V** | Alterner entre suivi trois-quarts, vue générale et vue rapprochée. En vue arrière automatique, afficher la vue générale pour la manœuvre en cours |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
 | **Échap** | Mettre en pause ou reprendre |
 
@@ -95,13 +95,15 @@ Les petits traits clairs indiquent les centres conseillés. Le placement reste c
 
 La vue principale est une **3D orthographique de trois-quarts**, avec un chariot modélisé sous tous les angles. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
 
-### Vue de dépose automatique
+### Vue arrière automatique à la dépose et à la reprise
 
-Quand le chariot porte un colis et fait face à une étagère, la caméra se rapproche en 0,48 s dès que le bord avant de la palette arrive à moins de 2 m de la façade. Elle regarde dans l’axe des fourches, légèrement en plongée, à la hauteur de la charge. Une prise décentrée reste donc visible. La vue générale choisie avec **V** garde la priorité.
+Quand le chariot porte un colis face à une étagère, la caméra se place derrière lui en 0,48 s dès que le bord avant de la palette arrive à moins de 2 m de la façade. **Reprendre une palette sur une étagère avec Espace réactive cette vue**, même si le joueur recule déjà. Elle accompagne les petites corrections dans les deux sens et se déclenche à chaque nouvelle approche, aux trois niveaux.
 
-Le mât et la cabine s’effacent. Le carton porté apparaît à 28 % d’opacité avec un contour fin. Les lames, les pieds de la palette, les repères et les colis voisins restent opaques. Le joueur peut ajuster sa position avec **Maj** et poser avec **Espace** aux trois niveaux. Cette aide visuelle conserve les collisions, l’équilibre et la liberté de dépose.
+La caméra suit l’axe des fourches en légère plongée. Elle élargit le cadre à mesure que la charge monte pour garder les roues et le carton dans l’image. Le carton porté apparaît à 28 % d’opacité avec un contour fin. Le chariot reste visible en transparence, plus discrètement au sol où la cabine se superpose à la palette. Les lames, les pieds de la palette, les repères et les colis voisins restent opaques. La jauge des sangles se décale vers le haut. Cette aide visuelle conserve les collisions, l’équilibre et la liberté de placement.
 
-Après la dépose, la perte du carton ou un changement de direction qui éloigne les fourches de la travée, la vue précédente revient progressivement. En marche arrière, le retour se déclenche au-delà de 2,55 m, ce qui évite les changements répétés pendant les petites corrections. Reprendre une palette sur l’étagère et reculer ne déclenche pas ce rapprochement.
+La vue précédente revient progressivement après la dépose, la perte du carton ou un changement de direction qui éloigne les fourches de la travée. En reculant avec le colis, elle revient quand le bord de la palette s’éloigne de plus de 2,55 m de la façade. Ce seuil distinct évite les changements répétés pendant les ajustements.
+
+**V** pendant la manœuvre permet de voir l’entrepôt entier. Appuyer à nouveau pour revenir à la vue arrière. Ce choix manuel cesse aussi à la dépose ou en quittant la zone. La prochaine approche chargée déclenche la vue arrière même depuis la vue générale.
 
 ### Vue auxiliaire de prise
 
@@ -149,6 +151,7 @@ Une palette immobile conserve son orientation quand le chariot tourne à proximi
 | Prise excentrée, puis dépose | Le décalage et l’angle restent visibles |
 | Gauche-droite rapide au 2e étage | Le chariot s’incline progressivement, sans saut latéral |
 | Espace en hauteur dans une allée | Le mode change, le niveau reste le même et la charge reste soutenue |
+| Reprise sur étagère puis marche arrière | La caméra suit le retrait, avec le chariot et le carton translucides, puis revient à la vue précédente dans l’allée |
 | Reprise puis ↓ avant de sortir | La palette reste sur les fourches et la marche arrière reste disponible |
 | Coin de palette qui frôle un montant en reculant | La charge et le chariot peuvent glisser ensemble le long de la face de contact sans modifier la prise |
 | Palette bloquée de face contre un montant | Le chariot s’arrête et le message invite à corriger l’angle |
@@ -173,7 +176,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
 | `strain`, `rupture`, `fall`, `recycle` | Sangles, chute en transport et remise en circulation |
-| `trackPlacement`, `placeCamera`, `resetPlacementView` | Détection de l’approche, fondu du carton et transition de la caméra de dépose |
+| `trackPlacement`, `placeCamera`, `resetPlacementView` | Vue arrière en approche et au retrait, transparence du chariot et du carton, retour à la vue précédente |
 | `frame`, `simulate`, `update`, `draw`, `drawGuide` | Temps, logique, interface, caméra et vue des fourches |
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
@@ -210,7 +213,7 @@ python3 tests/fourches.py
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie les deux convoyeurs, leur réapprovisionnement, la visibilité et la circulation dans les allées.
-- **Caméra** vérifie la transition aux trois niveaux, la transparence ciblée, les corrections de trajectoire, la dépose, la reprise, la vue générale et la réinitialisation.
+- **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
@@ -236,7 +239,8 @@ guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur
 Stocker puis livrer six colis au quai DÉPART. Z/S pour avancer ou reculer,
 Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
 ↑/↓ pour changer de niveau sans changer le mode, V pour la caméra, F pour la vue des fourches.
-En approche chargée, la vue passe derrière le carton qui devient translucide.
+En approche chargée et à la reprise, la vue passe derrière le chariot.
+Le chariot et le carton deviennent translucides pendant la manœuvre.
 Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
 """
 with ZipFile("Quai-07-PC.zip", "w", ZIP_DEFLATED) as archive:
@@ -262,6 +266,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
 | `abf4c37` (en essai) | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
 | `f86d082` (en essai) | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
-| En cours d’essai | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
+| `218d12a` (en essai) | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
+| En cours d’essai | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

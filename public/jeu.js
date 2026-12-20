@@ -994,10 +994,11 @@ function indicators() {
     p.tag.hidden=!angry && !(p.loose && p.damage>0) && (p!==cargo || p.lost)
     if(p.tag.hidden) continue
     const point=p.box.getWorldPosition(new THREE.Vector3())
-    point.y+=.95
+    const rear=p===placement.load ? placement.progress : 0
+    point.y+=.95+.40*rear
     point.project(camera)
     p.tag.style.left=clamp(50+50*point.x,8,92)+'%'
-    p.tag.style.top=clamp(50-50*point.y,16,96)+'%'
+    p.tag.style.top='max(42px,'+clamp(50-50*point.y,16-6*rear,96)+'%)'
     const n=Math.round(100*p.damage)
     const color=n>65?'#ff5743':n>0?'#ffc140':'#57eab0'
     const html=angry?
@@ -1136,6 +1137,19 @@ function fadeMaterials(group) {
   return [...copies.values()]
 }
 const cabSurfaces=fadeMaterials(truck)
+// Only blend the nearest truck surface at each pixel. Otherwise the
+// overlapping roof, seat, wheels and mast turn opaque over the pallet.
+const cabDepth=new THREE.MeshBasicMaterial({transparent:true,colorWrite:false,visible:false})
+const cabParts=[]
+truck.traverse(mesh=>{
+  if(mesh.isMesh && !mesh.userData.blade) cabParts.push(mesh)
+})
+for(const mesh of cabParts) {
+  const depth=new THREE.Mesh(mesh.geometry,cabDepth)
+  mesh.add(depth)
+  depth.renderOrder=2
+  mesh.renderOrder=3
+}
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
   new THREE.LineBasicMaterial({color:0xffe6af,transparent:true,depthWrite:false}))
 outline.renderOrder=1
@@ -1149,30 +1163,38 @@ function fade(surfaces,opacity) {
     material.depthWrite=opacity===1
   }
 }
-const placement={active:false,progress:0,load:null,focus:new THREE.Vector3(),eye:new THREE.Vector3()}
-function resetPlacementView() {
+const placement={active:false,manual:false,progress:0,load:null,focus:new THREE.Vector3(),eye:new THREE.Vector3()}
+function resetPlacementView(manual=false) {
   if(placement.load) fade(placement.load.surfaces,1)
   fade(cabSurfaces,1)
+  cabDepth.visible=false
   outline.removeFromParent()
   placement.active=false
+  placement.manual=manual
   placement.progress=0
   placement.load=null
 }
 function trackPlacement(dt) {
   const v=placement
-  if(wide===1 || (!cargo && !v.load)) return
+  if(!cargo && !v.load && !v.manual) return
   // Measure from the leading corner to the open face. Wider exit limits
   // prevent repeated transitions during small steering corrections.
   const forward=-Math.sin(heading)
   const reach=cargo && palletWidth/2*(Math.abs(Math.cos(cargo.a))+Math.abs(Math.sin(cargo.a)))
-  const facing=forward>(v.active ? .55 : .72)
-  v.active=!!cargo && !cargo.lost && !cargo.withdrawing && facing && (v.active || velocity>=0) &&
+  // A pickup in the rack and a reverse manoeuvre need the same view as
+  // a first approach. Only geometry and the presence of a load matter.
+  const close=v.active || v.manual
+  const facing=forward>(close ? .55 : .72)
+  const nearby=!!cargo && !cargo.lost && facing &&
     rows.some(row=>{
       const lip=row.z+halfDepth
       const gap=cargo.z-reach-lip
       const aim=cargo.x+Math.max(0,gap)*Math.cos(heading)/forward
-      return z>lip && gap<(v.active?2.55:2) && Math.abs(aim)<rowHalfWidth+reach
+      return z>lip && gap<(close?2.55:2) && Math.abs(aim)<rowHalfWidth+reach
     })
+  if(v.manual && nearby) return
+  v.manual=false
+  v.active=nearby
   if(v.active && v.load!==cargo) {
     if(v.load) fade(v.load.surfaces,1)
     cargo.box.children[0].add(outline)
@@ -1181,7 +1203,7 @@ function trackPlacement(dt) {
   if(cargo && v.load===cargo && forward>0) {
     // Follow the fork axis, leaving any lateral pickup error visible.
     const c=Math.cos(heading)
-    v.focus.set(x+2*c, lift+.62, z-2*forward)
+    v.focus.set(x+2*c, .47+lift/2, z-2*forward)
     v.eye.set(-c,.36,forward).normalize()
   }
   v.progress=approach(v.progress,v.active?1:0,dt/.48)
@@ -1191,13 +1213,19 @@ function placeCamera(focus,eye,aspect) {
   const v=placement
   const t=THREE.MathUtils.smoothstep(v.progress,0,1)
   if(v.load) {
-    fade(cabSurfaces,1-THREE.MathUtils.smoothstep(t,.12,.87))
+    // The cab sits directly over the pallet on screen at ground level.
+    const fadeAmount=.72-.28*THREE.MathUtils.smoothstep(lift,0,2)
+    const cabOpacity=1-fadeAmount*THREE.MathUtils.smoothstep(t,.12,.87)
+    fade(cabSurfaces,cabOpacity)
+    cabDepth.visible=cabOpacity<1
     fade(v.load.surfaces,1-.72*t)
     outline.material.opacity=.85*t
     focus.lerp(v.focus,t)
     eye.lerp(v.eye,t).normalize()
-    const closeZoom=camera.top/Math.max(1.95,2.7/aspect)
-    camera.zoom=THREE.MathUtils.lerp(camera.zoom,closeZoom,t)
+    // Frame both wheels and load. Project half the lift onto the view plane.
+    const closeHeight=Math.max(1.86+.47*lift,2.7/aspect)
+    const halfHeight=THREE.MathUtils.lerp(camera.top/camera.zoom,closeHeight,t)
+    camera.zoom=camera.top/halfHeight
   }
   camera.position.copy(focus).addScaledVector(eye,22)
   camera.lookAt(focus)
@@ -1313,8 +1341,10 @@ window.addEventListener('keydown',e=>{
   else if(k==='arrowdown') handle(-1)
   else if(k==='f') {guideEnabled=!guideEnabled;dirty=true}
   else if(k==='v') {
-    wide=(wide+1)%3
-    if(wide===1) resetPlacementView()
+    // Requesting the overview during a manoeuvre overrides just this approach.
+    wide=placement.active ? 1 : (wide+1)%3
+    if(wide===1) resetPlacementView(placement.active)
+    else placement.manual=false
     dirty=true
   }
   else {instruction='';keys.add(k)}

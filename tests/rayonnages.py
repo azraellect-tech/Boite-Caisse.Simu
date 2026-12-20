@@ -76,6 +76,7 @@ with sync_playwright() as playwright:
           approachRack()
           command()
           check(cargo===p,'retrieve '+bay.id+' '+index)
+          check(placement.active && placement.load===p,'rear view on pickup '+bay.id+' '+index)
           check(message.textContent.includes('Reculez avec S'),'withdrawal prompt')
           // Requesting a lower level too soon must never release the pallet.
           if(tier>0) {

@@ -43,9 +43,26 @@ with sync_playwright() as playwright:
         check(move(0,0,0,1/120),'position')
       }
       function normal() {
-        check(!placement.progress && !outline.parent,'view reset')
+        check(!placement.progress && !outline.parent && !cabDepth.visible,'view reset')
         check(cabSurfaces.every(m=>m.visible && m.opacity===1),'cab restored')
         check(p.surfaces.every(m=>m.opacity===1 && !m.transparent && m.depthWrite),'carton restored')
+      }
+      function rear() {
+        check(placement.active && placement.progress===1 && placement.load===p,'rear view')
+        check(outline.parent===p.box.children[0] && guide.hidden,'outline only on carried carton')
+        check(cabDepth.visible && cabSurfaces.every(m=>m.visible && m.transparent &&
+          m.opacity>.2 && m.opacity<.65),'truck translucent')
+        check(forks.children.filter(m=>m.userData.blade).every(m=>m.material.opacity===1),'solid blades')
+        check(p.surfaces.every(m=>m.opacity>0 && m.opacity<.5 && m.transparent),'see through carton')
+        check(neighbour.box.children.every(m=>m.material.opacity===1),'neighbour stays opaque')
+        check(p.model.children[0].material.opacity===1,'feet stay visible')
+        for(const obj of [truck,p.model]) {
+          const bounds=new THREE.Box3().setFromObject(obj)
+          for(const corner of [bounds.min,bounds.max]) {
+            corner.project(camera)
+            check(Math.abs(corner.x)<1 && Math.abs(corner.y)<1,'truck and load in frame')
+          }
+        }
       }
       for(const tier of [0,1,2]) {
         load(tier)
@@ -53,13 +70,9 @@ with sync_playwright() as playwright:
         run(25);draw()
         check(placement.progress>0 && placement.progress<1,'smooth entry')
         run(60);draw()
-        check(placement.progress===1 && camera.zoom>2,'close framing')
+        rear()
         const view=camera.getWorldDirection(new THREE.Vector3())
         check(Math.abs(view.x)<1e-6 && view.z<-.9,'behind load')
-        check(p.surfaces.every(m=>m.opacity>0 && m.opacity<.5 && m.transparent),'see through carton')
-        check(neighbour.box.children.every(m=>m.material.opacity===1),'neighbour stays opaque')
-        check(p.model.children[0].material.opacity===1,'feet stay visible')
-        check(cabSurfaces.every(m=>!m.visible) && guide.hidden,'clear field')
         position(3.9);run(70)
         check(placement.active,'no flicker at boundary')
         position(4.5);run(80);draw()
@@ -74,14 +87,36 @@ with sync_playwright() as playwright:
         run(70);draw()
         normal()
         check(p.bay===bay && p.tier===tier && before.every((v,i)=>v===[p.x,p.z,p.a][i]),'exact deposit')
-        handle();run(80);draw()
-        check(cargo===p && !placement.active,'no zoom when retrieving')
+        handle();run(20);draw()
+        check(cargo===p && cargo.withdrawing && placement.active,'view starts on pickup')
+        run(65);draw()
+        rear()
+        run(60,'s');draw()
+        check(velocity<0 && cargo===p && cargo.withdrawing,'reversing in rack')
+        rear()
+        run(220,'s');draw()
+        check(cargo===p && !cargo.withdrawing,'clear of rack')
+        normal()
+        run(150)
+        position(3.5);run(80);draw()
+        rear()
       }
       load(1);position(2.6,Math.PI/2);run(80);draw()
       normal()
       position(2.5);run(80);draw()
       check(placement.active,'ready to switch view')
       window.tickCamera=()=>{run(80);draw()}
+      window.testOverview=()=>{
+        position(4.5);run(80);draw()
+        check(!placement.manual,'leave manual override')
+        normal()
+        position(3);run(80);draw()
+        rear()
+        velocity=-.5
+        resetPlacementView()
+        run(1)
+        check(velocity<0 && placement.active,'automatic entry while reversing')
+      }
     }""")
     page.keyboard.press('v')
     page.evaluate('tickCamera()')
@@ -89,6 +124,9 @@ with sync_playwright() as playwright:
     page.keyboard.press('v')
     page.evaluate('tickCamera()')
     assert page.evaluate('wide===2 && placement.progress===1')
+    page.keyboard.press('v')
+    assert page.evaluate('wide===1 && placement.manual')
+    page.evaluate('tickCamera();testOverview()')
     page.evaluate('reset();draw()')
     assert page.evaluate('!placement.progress && !outline.parent && !cargo && cabSurfaces.every(m=>m.visible)')
     print('Camera, visibility, all three levels, extraction, manual view and reset OK')
