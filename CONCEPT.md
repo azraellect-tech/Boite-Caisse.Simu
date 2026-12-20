@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b4e10da`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b4e10da47c285469dec8fd84fbba16716fe9803a). La tablette des commandes et le journal des incidents sont publiés.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `eed890a`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/eed890acaa40acc3387f1c4b22c791166f7132d1). La trésorerie, la réputation, l’expérience et les primes sont publiées.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. L’argent, la réputation et les primes (étape 06) sont en essai. Attendre la validation du créateur avant de commencer le bilan de fin de journée (étape 07), puis procéder de même pour chaque étape suivante.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Le bilan de fin de journée (étape 07) est en essai. Attendre la validation du créateur avant de développer les achats et les effets des améliorations (étape 08).
 
 ## Reprendre dans un nouveau chat
 
@@ -41,7 +41,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 - **8 h.** Le dépôt ouvre. Le bandeau affiche le jour, l’heure et une barre de progression. Une minute de jeu dure 1,2 seconde réelle. Une journée complète dure donc 12 minutes hors pause. L’horloge avance même à l’arrêt et se fige en pause, au menu, lorsque la page est masquée et à la fermeture du jeu.
 - **9 h et 13 h.** À chaque horaire, trois colis rejoignent la file de réception. D01 et D02 déchargent chacun une palette si la place est libre. Dégager l’un des quais permet d’accueillir la suivante. **En attente** compte les colis programmés qui n’ont pas encore de tapis disponible. Les charges peuvent être livrées directement à E01 ou E02 ou rester en stock. Le sixième départ ne clôture pas la journée.
 - **Avancer à.** Dans le bandeau, ce bouton permet de rejoindre le prochain arrivage ou la fermeture. Il est disponible à l’arrêt, à vide, une fois les mouvements des fourches, des colis et des quais terminés. En cabine, utiliser **V** pour retrouver le curseur.
-- **18 h.** Le jeu fige la scène et enregistre la clôture. L’écran **Fin de journée** affiche les expéditions et les casses du jour ainsi que le nombre de palettes en rayon. Le bouton **Finances** ou **Tab** ouvre le relevé après déduction des frais. On peut enchaîner sur le jour suivant ou revenir au menu. La reprise d’une sauvegarde à 18 h affiche de nouveau cet écran.
+- **18 h.** Le jeu fige la scène et enregistre la clôture. L’écran **Bilan de la journée** affiche les commandes, les incidents, les reports et les résultats financiers. Le bouton **Détail financier** ou **Tab** ouvre le relevé après déduction des frais. On peut enchaîner sur le jour suivant ou revenir au menu. La reprise d’une sauvegarde à 18 h affiche de nouveau cet écran.
 - **Le lendemain à 8 h.** Les compteurs d’expéditions et de casses repartent à zéro. Le chariot, les fourches, les charges et les camions reprennent à la position exacte de la veille. Les colis en attente restent dans la file. Une expédition est attribuée au jour où le camion repart avec le colis, même si le chargement a commencé la veille.
 
 ### Étiquettes et fiche du colis
@@ -93,6 +93,15 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 - **Sans casse.** À 18 h, le joueur reçoit **150 €** s’il a livré au moins un colis au bon quai et n’a rien cassé ce jour-là. Une journée sans activité ne donne aucune prime.
 - **Charges.** À 18 h, même sans expédition, le jeu déduit 150 € de loyer, 60 € d’électricité et 50 € d’entretien. Le résultat du jour est la différence entre le solde de clôture et celui de l’ouverture.
 - **Exemple.** Six livraisons à l’heure le premier jour rapportent 690 € de recettes, 250 € de primes et 60 XP. Après les 260 € de charges, le bénéfice est de 680 €. Le lendemain commence avec **880 € et 3,30 étoiles**.
+
+### Bilan de la journée
+
+À 18 h, le jeu affiche le résultat net, la trésorerie et son montant à l’ouverture, la réputation et les XP avec leur variation du jour. Les recettes proviennent des livraisons après remise pour retard. Les primes, pénalités de casse ou de quai et frais fixes apparaissent séparément. **Détail financier** ouvre chaque opération dans la tablette. **Échap** revient au bilan.
+
+- **Commandes.** Le bilan liste les commandes prévues ce jour, celles des jours précédents encore à traiter et celles qui ont connu un départ ou une casse aujourd’hui. Les commandes antérieures entièrement en attente de réception sont regroupées. Trois colis expédiés au bon quai terminent une commande, même en cas de retard.
+- **Reports.** Les références encore à recevoir, sur les tapis, au sol, en stock, sur les fourches ou dans une remorque avant son départ sont reportées. Les colis cassés ou envoyés au mauvais quai restent signalés comme manquants et sont exclus du report. Seuls les incidents survenus aujourd’hui entrent dans les compteurs du jour.
+- **Consultation.** En cas de longue liste ou sur un petit écran, utiliser la molette ou **Page précédente / Page suivante**. Les actions du bas restent visibles. **Boutique** affiche les pneus, les freins et la pompe hydraulique avec leur prix et le montant éventuellement manquant. Cet aperçu ne débite rien. **Échap** ou **Retour au bilan** quitte l’aperçu.
+- **Reprise.** Choisir **Jour suivant** avec la date proposée ou appuyer sur **Entrée** à l’ouverture du bilan. Le changement de jour conserve la position des camions. Le départ d’une remorque chargée avant 18 h qui repart le lendemain est comptabilisé une fois ce lendemain. Recharger le bilan ne déclenche aucun nouveau mouvement d’argent.
 
 ### Sauvegarde automatique de la carrière
 
@@ -313,6 +322,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais de réception et cycle des convoyeurs |
 | `shippingDock`, `semiTrailer`, `startShipment`, `dispatch`, `resetExit` | Portails, camions et cycle indépendant de chaque expédition |
 | `orderInfo`, `recordOutcome`, `renderOrders`, `incidentsFor` | Commandes, départs et casses par référence, affichage de la tablette et journal |
+| `closingOrders`, `renderReport`, `showCatalog` | Décompte des reports et des commandes, présentation du bilan et aperçu de la boutique |
 | `statement`, `updateCash`, `renderFinance` | Reconstitution des comptes par jour, solde en conduite et relevé de la tablette |
 | `drive`, `move`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
 | `handle`, `advanceLift`, `support`, `lower` | Commandes de hauteur, appuis, prise et dépose |
@@ -335,11 +345,13 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 5). `shift` conserve le jour, le temps de jeu écoulé depuis 8 h en millisecondes et le nombre de colis en attente. La reprise d’une ancienne partie de version 1 la place au jour 1 à 9 h avec les deux colis de la mission initiale et le troisième en attente. Pour les versions 1 et 2, le jeu attribue des références distinctes aux colis déjà présents. Leur ordre historique exact ne figurait pas dans ces anciennes données. La version 4 ajoute `outcomes`, qui conserve pour chaque référence expédiée ou cassée le jour, l’heure et le quai réel (absent en cas de casse). À la conversion, `legacyThrough` retient le dernier numéro déjà attribué. Les références dont le sort ne peut pas être reconstitué affichent « Historique indisponible ». Les colis encore présents restent suivis. La version 5 ajoute `economyStart`, le premier jour comptabilisé. Pour une ancienne sauvegarde, le calcul commence au jour en cours avec ses événements connus, ou le lendemain si le dépôt est déjà fermé. Les journées antérieures restent consultables sans frais rétroactifs. La conversion est enregistrée à la reprise. Sauvegarder les données de simulation et les identifiants des objets. Reconstruire les références après `reset()`. Pour chaque nouvelle mécanique, étendre la capture, la validation et la restauration. Prévoir des valeurs par défaut ou une migration pour les anciennes parties et compléter le test de reprise.
 
+**Clôture.** Le bilan est reconstruit avec les données de sauvegarde existantes, sans changement de format. Les catégories des écritures permettent de totaliser les opérations sans analyser leurs libellés. Si une seule mise à jour de l’horloge traverse plusieurs arrivages, `advanceClock` met tous les lots en attente avant que `replenish` attribue les premières références. Les colis en cours de déchargement ont déjà une référence, même avant d’être actifs au sol.
+
 **Comptabilité.** `statement(day)` calcule le solde et les deux indicateurs à partir de l’historique ordonné des événements et des journées clôturées. Aucun versement à répéter lors d’une reprise. Les montants sont en euros entiers et la réputation en centièmes d’étoile. Avant de modifier les tarifs, prévoir un barème versionné ou figer les anciens montants pour éviter de modifier les résultats passés.
 
 **Identité des colis.** `p.id` est le numéro du modèle 3D réutilisable. `p.bill.ref` est la référence unique du colis pendant une carrière. `issuedCount` compte les arrivages planifiés depuis le jour 1 et en déduit les colis encore en attente. L’ordre de sortie de cette file donne la référence et l’échéance initiale, même en cas de déchargement le lendemain. `p.bill.dock` est la destination prévue. `p.destination` et `p.outbound` restent liés à la manœuvre réelle. Les données de la fiche sont sauvegardées et vérifiées avant de reconstruire les étiquettes.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 128 palettes simultanées, dont 108 places en rayon. Au-delà, les arrivages restent dans la file. La boutique, le personnel et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 128 palettes simultanées, dont 108 places en rayon. Au-delà, les arrivages restent dans la file. Les achats en boutique, le personnel et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
 
 ## 7. Lancer, vérifier et partager
 
@@ -353,7 +365,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les quinze scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les seize scripts.
 
 ```sh
 python3 tests/menu.py
@@ -362,6 +374,7 @@ python3 tests/journees.py
 python3 tests/colis.py
 python3 tests/commandes.py
 python3 tests/economie.py
+python3 tests/bilan.py
 python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
@@ -379,6 +392,7 @@ python3 tests/fourches.py
 - **Colis** vérifie les cinq étiquettes, la sélection de deux cartons de la même travée au clic et en cabine, la fiche sur huit tailles d’écran, la persistance des références, le réemploi des modèles, le report des arrivages et la migration du format 2.
 - **Commandes** vérifie la tablette sur huit formats, la pause, la souris en cabine, les départs directs ou après stockage, la reprise pendant le chargement, l’échéance, les incidents et l’historique des jours précédents.
 - **Économie** contrôle le solde de 880 € du scénario de référence, les primes uniques, les pénalités, la réputation, les XP, la consultation à 18 h sur huit formats, le report des soldes, la migration du format 4 et le découvert.
+- **Bilan** vérifie le report des convoyeurs et des départs à cheval sur deux jours, les paiements et frais uniques, la reprise à 18 h, sept journées de file d’attente, une erreur de quai et l’affichage du bilan et du catalogue sur huit formats.
 - **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
 - **Roues** contrôle le roulement, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
@@ -414,7 +428,9 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
 La carrière se joue de 8 h à 18 h en 12 minutes. Trois colis arrivent à 9 h et trois à 13 h.
 À vide et à l’arrêt, hors manœuvre, Avancer à rejoint le prochain horaire.
-À 18 h, choisir le jour suivant pour retrouver le stock et le chariot à 8 h.
+À 18 h, consulter les reports et le résultat dans le bilan. Détail financier ou Tab
+ouvre le relevé. Boutique permet de consulter les prix. Choisir le jour suivant
+pour retrouver le stock et le chariot à 8 h.
 Le mode libre conserve son service de six livraisons sans horloge.
 En carrière, Tab affiche les commandes et suspend la partie. Tab ou Échap pour reprendre.
 Le camion doit repartir au quai indiqué pour valider la référence. Consulter les incidents
@@ -483,6 +499,8 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 
 **`b4e10da`** — Étape 05 de la carrière. Tablette avec Tab, commandes quotidiennes, suivi des références, journal des erreurs de quai, des retards et des casses. Les expéditions restent libres. La sauvegarde au format 4 conserve les événements par référence. Ajout de `tests/commandes.py`.
 
-**En essai après `b4e10da`** — Étape 06 de la carrière. Paiements par colis, réputation, expérience, primes et frais de fermeture. Relevé dans la tablette et accès à 18 h. Migration au format de sauvegarde 5 et ajout de `tests/economie.py`.
+**`eed890a`** — Étape 06 de la carrière. Paiements par colis, réputation, expérience, primes et frais de fermeture. Relevé dans la tablette et accès à 18 h. Migration au format de sauvegarde 5 et ajout de `tests/economie.py`.
+
+**En essai après `eed890a`** — Étape 07 de la carrière. Bilan de 18 h, détail des reports et des incidents, résultats financiers, progression et aperçu de la boutique. Correction de la numérotation des colis lors du franchissement de plusieurs arrivages et prise en compte des tapis de réception en cours. Ajout de `tests/bilan.py`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

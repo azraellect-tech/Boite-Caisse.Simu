@@ -2327,29 +2327,139 @@ function updateClock() {
 function advanceClock(ms) {
   const before=shift.elapsed
   shift.elapsed=Math.min(closing,before+ms)
-  for(const at of arrivals) {
-    if(before<at && at<=shift.elapsed) {
-      shift.pending+=batchSize
-      replenish()
-      unload(0)
-      update()
-    }
+  // issuedCount uses the final clock time. Queue all crossed arrivals
+  // before numbering any new load, including during a long frame.
+  const due=arrivals.filter(at=>before<at && at<=shift.elapsed).length
+  if(due) {
+    shift.pending+=due*batchSize
+    replenish()
+    unload(0)
+    update()
   }
   updateClock()
   if(shift.elapsed===closing) closeDay()
 }
+// Include previous orders still in the warehouse, in the arrival queue,
+// or settled today. Never count a destroyed or misrouted item as a carryover.
+function closingOrders() {
+  const firstToday=(shift.day-1)*arrivals.length
+  const indices=new Set(arrivals.map((_,i)=>firstToday+i))
+  const remaining=new Set()
+  for(const p of pallets) {
+    if(!p.bill || outcomes.has(p.bill.number) || p.shipped || p.lost || p.loose?.broken) continue
+    if(p.active || p.inbound) {
+      remaining.add(p.bill.number)
+      indices.add(orderIndex(p.bill.number))
+    }
+  }
+  for(const e of outcomes.values()) if(e.day===shift.day) indices.add(orderIndex(e.number))
+  const issued=issuedCount(shift)
+  // Group fully queued older batches instead of rendering unbounded lists.
+  const waiting=Math.floor(issued/batchSize)
+  if(waiting<firstToday && issued%batchSize) indices.add(waiting)
+  const queued=Math.max(0,firstToday-Math.ceil(issued/batchSize))
+  const rows=[...indices].sort((a,b)=>a-b).map(index=>{
+    const order=orderInfo(index)
+    let valid=0,late=0
+    const pending=[],failed=[],unknown=[]
+    for(let n=order.first;n<order.first+batchSize;n++) {
+      const line=orderLine(order,n)
+      const event=outcomes.get(n)
+      if(line.valid) {
+        valid++
+        if(line.issue) late++
+      } else if(event) failed.push(line.ref+(event.dock?' mauvais quai':' cassé'))
+      else if(n>issued || remaining.has(n)) pending.push(line.ref)
+      else unknown.push(line.ref)
+    }
+    return {order,valid,late,pending,failed,unknown}
+  })
+  return {rows,queued}
+}
+function renderReport() {
+  const {rows,queued}=closingOrders()
+  const done=rows.filter(row=>row.valid===batchSize).length
+  const carry=rows.reduce((n,row)=>n+row.pending.length,queued*batchSize)
+  const issues=incidentsFor(shift.day)
+  const late=issues.filter(e=>e.dock===orderInfo(orderIndex(e.number)).dock).length
+  const wrong=issues.filter(e=>e.dock && e.dock!==orderInfo(orderIndex(e.number)).dock).length
+  const {cash,net,rating,xp,entries}=statement(shift.day)
+  const incidents=wrong+late+broken
+  const sums={delivery:0,bonus:0,penalty:0,expense:0}
+  let earned=0,change=0
+  for(const entry of entries) {
+    sums[entry.category]+=entry.amount
+    earned+=entry.xp
+    change+=entry.change
+  }
+  const tone=n=>n<0?'cost':n>0?'gain':''
+  const money=(title,n)=>`<div class="report-row">${title}<b class="${tone(n)}">${signedMoney(n)}</b></div>`
+  const orders=rows.map(({order,valid,late,pending,failed,unknown})=>{
+    const details=[]
+    if(pending.length) details.push('Report · '+pending.join(', '))
+    if(failed.length) details.push(failed.join(' · '))
+    if(unknown.length) details.push('Historique indisponible · '+unknown.join(', '))
+    if(late) details.push(late+' en retard')
+    return `<div class="result-order" data-dock="${order.dock}">
+      <div><b>${order.client}</b><em class="${valid===batchSize?'gain':failed.length?'cost':''}">${valid} / ${batchSize} colis</em></div>
+      <span>N° ${order.code} · ${order.dock} · ${details.join(' · ') || 'À l’heure'}</span>
+    </div>`
+  }).join('')
+  document.querySelector('#report').innerHTML=`
+    <div class="report-kpis">
+      <div class="${net<0?'loss':''}"><span class="kpi-name">Résultat net</span><b id="net" class="${tone(net)}">${signedMoney(net)}</b><small>Après frais et primes</small></div>
+      <div><span class="kpi-name">Trésorerie</span><b id="end-cash">${euros.format(cash)}</b><small>Ouverture · ${euros.format(cash-net)}</small></div>
+      <div><span class="kpi-name">Réputation</span><b>${stars(rating)} <i>★</i></b><small class="${tone(change)}">${change>0?'+':''}${stars(change)} aujourd’hui</small></div>
+      <div><span class="kpi-name">Expérience</span><b>${xp} XP</b><small class="${tone(earned)}">+${earned} XP aujourd’hui</small></div>
+    </div>
+    <div class="report-columns">
+      <div class="report-box">
+        <div class="report-label">Commandes <span>${done} / ${rows.length+queued} terminées</span></div>
+        ${queued?`<small>Commandes antérieures en attente de réception · ${queued}</small>`:''}
+        ${orders}
+        <div class="report-stats">
+          <small>Expédiés<b id="sent">${delivered}</b></small>
+          <small>En stock<b id="stored">${resting().filter(p=>p.bay).length}</b></small>
+          <small>Reportés<b id="carry">${carry}</b></small>
+          <small>Incidents<b id="issues" class="${incidents?'cost':''}">${incidents}</b></small>
+        </div>
+        <div class="report-row"><small>Retards · ${late}</small><small>Erreurs de quai · ${wrong}</small><small>Casses · ${broken}</small></div>
+      </div>
+      <div class="report-box">
+        <div class="report-label">Finances <span>Jour ${shift.day}</span></div>
+        ${shift.day<economyStart?'<small>Comptabilité à partir du prochain jour.</small>':
+          money('Livraisons',sums.delivery)+money('Primes',sums.bonus)+money('Pénalités',sums.penalty)+
+          money('Frais fixes',sums.expense)+money('Résultat net',net)}
+      </div>
+    </div>`
+  document.querySelector('#overnight').textContent=storageIssue?
+    'Reprise dans cet onglet seulement. Gardez-le ouvert.':
+    'Partie sauvegardée · Le stock et les chargements reprendront demain à 8 h.'
+  document.querySelector('#catalog').innerHTML=`
+    <p>Trésorerie disponible · <b>${euros.format(cash)}</b></p>
+    ${[['Pneus renforcés','Améliorer l’adhérence.',500],['Freins améliorés','Réduire la distance de freinage.',800],
+       ['Pompe hydraulique','Accélérer la levée des fourches.',1200]].map(([name,description,price])=>
+        `<div class="catalog-item"><div><b>${name}</b><span>${description}</span></div>
+          <div><b>${euros.format(price)}</b><span class="${cash>=price?'gain':'cost'}">${cash>=price?'Budget suffisant':'Il manque '+euros.format(price-cash)}</span></div></div>`).join('')}
+    <small>Aperçu de la boutique · Les achats seront disponibles à l’étape 08.</small>`
+  showCatalog(false)
+}
+const shopPreview=document.querySelector('#shop-preview')
+const catalog=document.querySelector('#catalog')
+function showCatalog(show) {
+  catalog.hidden=!show
+  document.querySelector('#report').hidden=show
+  document.querySelector('#result-title').textContent=show?'Boutique · Aperçu':'Bilan de la journée'
+  shopPreview.textContent=show?'Retour au bilan':'Boutique'
+  document.querySelector('#report-body').scrollTop=0
+}
+shopPreview.onclick=()=>showCatalog(catalog.hidden)
 function closeDay() {
   saveCareer()
   lastChoice='continue'
   document.querySelector('#closed-day').textContent='Jour '+shift.day+'   /   18:00'
-  document.querySelector('#sent').textContent=delivered
-  document.querySelector('#stored').textContent=resting().filter(p=>p.bay).length
-  document.querySelector('#damaged').textContent=broken
-  document.querySelector('#next-day').textContent='Commencer le jour '+(shift.day+1)+' à 8 h'
-  document.querySelector('#overnight').textContent=storageIssue?
-    'Reprise dans cet onglet seulement. Gardez-le ouvert.':
-    'Le stock et les manœuvres en cours seront conservés demain matin.'
-  document.querySelector('#end-cash').textContent=euros.format(updateCash())
+  document.querySelector('#next-day').textContent='Jour '+(shift.day+1)+' à 8 h'
+  renderReport()
   showScreen('complete','next-day')
 }
 skip.onclick=()=>{
@@ -2435,14 +2545,14 @@ function statement(day) {
   }
   if(!groups.has(day)) groups.set(day,[])
   for(const [date,events] of groups) {
-    function post(time,label,amount,reputation=0,xp=0) {
+    function post(time,label,amount,reputation=0,xp=0,category='delivery') {
       const change=clamp(account.rating+reputation,0,500)-account.rating
       account.cash+=amount
       account.rating+=change
       account.xp+=xp
       if(date===day) {
         account.net+=amount
-        account.entries.push({time,label,amount,change,xp})
+        account.entries.push({time,label,amount,change,xp,category})
       }
     }
     let intact=true,deliveredHere=false,onTime=0
@@ -2452,9 +2562,9 @@ function statement(day) {
       const ref='Q'+String(event.number).padStart(3,'0')+' · '
       if(!event.dock) {
         intact=false
-        post(time,ref+'Casse',-100,-30)
+        post(time,ref+'Casse',-100,-30,0,'penalty')
       } else if(event.dock!==order.dock) {
-        post(time,ref+'Erreur de quai '+event.dock,-50,-20)
+        post(time,ref+'Erreur de quai '+event.dock,-50,-20,0,'penalty')
       } else {
         deliveredHere=true
         if(isLate(order,date,event.elapsed)) {
@@ -2462,13 +2572,13 @@ function statement(day) {
         } else {
           post(time,ref+order.client,order.rate,5,10)
           if(order.dock==='E02' && ++onTime===batchSize)
-            post(time,'Prime de ponctualité · Technova',punctuality)
+            post(time,'Prime de ponctualité · Technova',punctuality,0,0,'bonus')
         }
       }
     }
     if(date===day && !closed) continue
-    if(intact && deliveredHere) post('18:00','Prime sans casse',safetyBonus)
-    if(date===day) for(const [name,cost] of expenses) post('18:00',name,-cost)
+    if(intact && deliveredHere) post('18:00','Prime sans casse',safetyBonus,0,0,'bonus')
+    if(date===day) for(const [name,cost] of expenses) post('18:00',name,-cost,0,0,'expense')
   }
   return account
 }
@@ -2986,8 +3096,19 @@ for(const button of front.querySelectorAll('nav button')) {
   button.onpointerenter=()=>{if(!button.disabled) button.focus()}
 }
 function navigateMenu(event) {
+  if(screenId==='complete' && ['PageUp','PageDown'].includes(event.key)) {
+    event.preventDefault()
+    const body=document.querySelector('#report-body')
+    body.scrollTop+=(event.key==='PageUp'?-1:1)*body.clientHeight*.9
+    return
+  }
   if(event.key==='Escape') {
     event.preventDefault()
+    if(screenId==='complete' && !catalog.hidden) {
+      showCatalog(false)
+      shopPreview.focus()
+      return
+    }
     if(!event.repeat && screenId!=='choices') showScreen('choices',lastChoice)
     return
   }

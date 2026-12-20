@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 06 — Argent, réputation et primes**
+**En essai · 07 — Bilan de fin de journée**
 
-**Après validation · 07 — Bilan de fin de journée**
+**Après validation · 08 — Première boutique d’améliorations**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
@@ -50,13 +50,15 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 ### 06 à 08 · Gagner, comprendre et investir
 
-- [ ] **06 — Argent, réputation et primes.** Créditer les livraisons conformes. Récompenser la ponctualité et les journées sans casse. Faire évoluer la réputation sur cinq étoiles et attribuer de l’expérience. Afficher le coût des erreurs, du loyer, de l’électricité et de l’entretien.
+- [x] **06 — Argent, réputation et primes.** Créditer les livraisons conformes. Récompenser la ponctualité et les journées sans casse. Faire évoluer la réputation sur cinq étoiles et attribuer de l’expérience. Afficher le coût des erreurs, du loyer, de l’électricité et de l’entretien.
 
-  **Version en essai** — La carrière démarre avec 200 €, 3 étoiles et 0 XP. **Tab → Finances** explique les variations par référence. Le dernier départ ponctuel de la commande Technova rapporte 100 € de prime. À 18 h, une journée sans casse avec au moins une livraison au bon quai rapporte 150 € et les charges s’élèvent à 260 €. Le [barème d’essai](CONCEPT.md#finances-de-la-carrière) prévoit des pénalités pour les retards, les erreurs de quai et les casses. Un découvert laisse la carrière jouable.
+  **Réalisé** — Depuis `eed890a`, la carrière démarre avec 200 €, 3 étoiles et 0 XP. **Tab → Finances** explique les variations par référence. Le dernier départ ponctuel de la commande Technova rapporte 100 € de prime. À 18 h, une journée sans casse avec au moins une livraison au bon quai rapporte 150 € et les charges s’élèvent à 260 €. Le [barème d’essai](CONCEPT.md#finances-de-la-carrière) prévoit des pénalités pour les retards, les erreurs de quai et les casses. Un découvert laisse la carrière jouable.
 
   **Essai** — Comparer une livraison à l’heure, une livraison tardive et une casse. Pouvoir expliquer chaque variation de solde et de réputation. Recharger la partie ne verse aucune prime supplémentaire.
 
 - [ ] **07 — Bilan de fin de journée.** Récapituler commandes réussies, retards, incidents, recettes, primes, frais, bénéfice net, trésorerie, réputation et expérience. Indiquer les commandes reportées. Donner accès à la boutique puis au jour suivant.
+
+  **Version en essai** — Le bilan de 18 h regroupe les résultats financiers, la progression, les commandes traitées et les références reportées. **Détail financier** ouvre la tablette sur les opérations du jour. **Boutique** présente les trois améliorations et compare leur prix au budget disponible. Les achats et les effets sur le chariot seront développés à l’étape 08.
 
   **Essai** — À 18 h, retrouver chaque opération dans le bilan. Vérifier qu’un camion en cours de chargement ne donne lieu qu’à un paiement et qu’une reprise du bilan ne prélève pas deux fois les frais.
 

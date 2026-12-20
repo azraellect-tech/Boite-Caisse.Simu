@@ -210,9 +210,6 @@ main[inert]{visibility:hidden}
 #clock{font:bold 20px ui-monospace,monospace;color:#ffbe47}
 #skip{font-size:12px;padding:7px 10px;color:#ffd483;background:#31291c;border-color:#785c2f}
 #skip:disabled{color:#92a1aa;background:#1a262c;border-color:#33444b;cursor:default;filter:none}
-#totals{display:flex;gap:10px;color:#c6d3db;font-size:13px}
-#totals span{flex:1;background:#192a37;text-align:center;padding:10px 0;border-radius:4px}
-#totals b{display:block;color:white;font-size:23px;font-variant-numeric:tabular-nums}
 @media(max-width:1380px){header:has(#shift:not([hidden])) #driver-help span{display:none}}
 @media(max-width:1060px){
  header:has(#shift:not([hidden])){flex-wrap:wrap;gap:6px}
@@ -224,9 +221,6 @@ main[inert]{visibility:hidden}
  #day{font-size:10px} #skip{font-size:11px;padding:6px}
 }
 @media(max-width:420px){header:has(#shift:not([hidden])) #driver-help{display:none}}
-@media(max-height:500px){
- #totals span{padding:4px 0} #totals b{font-size:17px}
-}
 #inspection,#pin{position:absolute;z-index:2;--route:#ffbf47}
 #inspection{right:1.5%;top:2%;max-height:96%;font-size:clamp(12px,1vw,15px);
  background:#101e29f5;color:#f5f8fa;border:1px solid #718491;border-radius:9px;
@@ -365,10 +359,6 @@ main[inert]{visibility:hidden}
 }
 #cash{color:#92e6c6;font-variant-numeric:tabular-nums;padding-left:.7em;border-left:1px solid #405462}
 #cash.debt{color:#ffa488}
-#review-day{display:flex;justify-content:space-between;align-items:center;color:#c5d6e0;gap:8px}
-#review-day b{color:#fff}
-#review-day::after{content:'›';font-size:1.2em}
-#review-day span{margin-right:auto}
 #finance{display:grid;gap:1em}
 .accounts,.terms{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:1em}
 .accounts>div,.ledger{border:1px solid var(--line);border-radius:11px;background:#1a2936;padding:1em 1.25em}
@@ -401,9 +391,76 @@ main[inert]{visibility:hidden}
  .terms{grid-template-columns:1fr;gap:.7em}
  .ledger-title{letter-spacing:0}
 }
+/* Closing screen. Keep the four actions reachable even with a long backlog. */
+#front:has(#complete:not([hidden])){place-items:center;padding:2dvh 2vw}
+#front:has(#complete:not([hidden]))::before{content:"";position:absolute;inset:0;z-index:-1;background:#04101aa1;backdrop-filter:blur(5px)}
+#front:has(#complete:not([hidden])) :is(.wordmark,#shortcuts){display:none}
+.front-body:has(#complete:not([hidden])){width:min(980px,96vw);min-width:0}
+#complete{--edge:clamp(14px,2.4vw,32px);--line:#354857;--sub:#afc2cf;
+ display:flex;flex-direction:column;gap:0;max-height:94dvh;padding:0;overflow:hidden;
+ background:#0e1b26fa;box-shadow:0 20px 70px #0009;border:1px solid #455663;border-radius:16px;
+ font-size:clamp(13px,1.08vw,16px);font-variant-numeric:tabular-nums}
+.report-heading,.report-actions,.report-row,.report-label,.result-order>div,.catalog-item{display:flex;align-items:center;justify-content:space-between;gap:.65em}
+.report-heading,.report-actions{background:#172734;padding:1.15em var(--edge)}
+.report-heading{border-top:4px solid var(--gold)}
+#closed-day{font-size:.77em}
+#result-title{font-size:1.85em;letter-spacing:-.03em;margin-top:.14em}
+.report-mark{font-size:1.1em;font-weight:850;letter-spacing:.1em;white-space:nowrap}
+.report-mark::before{content:"";display:inline-block;background:repeating-linear-gradient(115deg,#ffbc41 0 4px,transparent 4px 8px);width:2.6em;height:.8em;margin-right:.65em}
+#report-body{min-height:0;overflow:auto;scrollbar-width:thin;padding:1.3em var(--edge)}
+#report-body:focus-visible{outline-offset:-3px}
+.report-kpis,.report-columns,.report-stats{display:grid;gap:1em}
+.report-kpis{grid-template-columns:repeat(4,1fr);margin-bottom:1.15em}
+.report-kpis>div,.report-box,.catalog-item{border-radius:11px;padding:1.1em 1.25em;background:#1a2a37;border:1px solid var(--line);min-width:0}
+.report-kpis>div:first-child{background:linear-gradient(112deg,#18383a,#192e36);border-color:#315755}
+.report-kpis>div:first-child.loss{background:#39282a;border-color:#694640}
+.report-kpis b,.report-stats b{display:block;color:white;font-size:1.6em;margin:.2em 0;letter-spacing:-.02em}
+.report-kpis i{color:#ffbc41;font-style:normal;font-size:.8em}
+#complete small,.result-order span,.catalog-item span{color:var(--sub);font-size:.86em}
+.report-label,.report-kpis .kpi-name{font-size:.78em;letter-spacing:.1em;font-weight:750;color:var(--sub);text-transform:uppercase}
+.report-label span{letter-spacing:normal;color:#e4edf3;font-size:1.12em;text-transform:none}
+.report-columns{grid-template-columns:1.25fr 1fr;align-items:start}
+.result-order{margin-top:1em;padding-left:.8em;border-left:3px solid #ffbd46}
+.result-order[data-dock="E02"]{border-color:#79dcf5}
+.result-order b,.catalog-item b{color:#fff;font-size:1em}
+.result-order span{display:block;margin-top:.3em;line-height:1.45;overflow-wrap:anywhere}
+.result-order em{font-size:.86em;font-weight:650;font-style:normal;white-space:nowrap}
+.report-stats{border-top:1px solid var(--line);grid-template-columns:repeat(4,1fr);margin-top:1.1em;padding-top:.85em;gap:.3em;text-align:center}
+.report-stats b{font-size:1.28em}
+.report-row{font-size:.94em;padding:.62em 0;border-bottom:1px solid var(--line)}
+.report-row b{color:white;white-space:nowrap}
+.report-row:last-child{border:0;font-size:1.08em;font-weight:700;padding-bottom:0}
+#complete .gain{color:#8fe3c7}
+#complete .cost{color:#ffa488}
+#overnight{padding:0 var(--edge) 1.1em;color:var(--sub);font-size:.9em}
+.report-actions{gap:.7em}
+#complete button{font-size:.94em;flex:1;padding:.8em .4em;border-radius:7px;white-space:nowrap}
+#complete .primary{flex:1.6}
+#complete .primary::after{content:" →"}
+#catalog{display:grid;gap:1em}
+#catalog p{font-size:1em}
+.catalog-item span{display:block;margin-top:.35em}
+.catalog-item div:last-child{text-align:right}
+@media(max-width:750px),(max-height:610px){
+ #complete{font-size:12px;--edge:12px}
+ .report-heading,.report-actions{padding-block:.65em}
+ .report-kpis,.report-columns{gap:.6em}
+ .report-kpis>div,.report-box,.catalog-item{padding:.8em}
+ #report-body{padding-block:.9em}
+}
+@media(max-width:650px){
+ .report-mark{display:none}
+ .report-kpis,.report-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+ .report-columns{grid-template-columns:1fr}
+ #complete button{white-space:normal;padding:.6em .2em}
+ #complete .primary::after{content:none}
+ .report-kpis b{font-size:1.35em}
+}
 @media(max-height:415px){
- #complete{gap:4px;padding-block:6px}
- #complete button{padding-block:4px}
+ #complete{--edge:9px}
+ #result-title{font-size:1.25em;margin:0}
+ .report-heading>div:first-child{display:flex;align-items:center;gap:1em}
+ #overnight{padding-bottom:.55em}
 }
 </style>
 <main inert>
@@ -582,17 +639,21 @@ main[inert]{visibility:hidden}
       <button data-back class="primary">Retour</button>
     </section>
     <section id="complete" class="sheet" hidden aria-labelledby="result-title">
-      <strong id="closed-day"></strong>
-      <h2 id="result-title">Fin de journée</h2>
-      <div id="totals">
-        <span><b id="sent"></b>Expédiés</span>
-        <span><b id="stored"></b>En stock</span>
-        <span><b id="damaged"></b>Cassés</span>
+      <div class="report-heading">
+        <div><strong id="closed-day"></strong><h2 id="result-title"></h2></div>
+        <div class="report-mark" aria-hidden="true">QUAI <b>07</b></div>
       </div>
-      <button id="review-day"><span>Finances</span><b id="end-cash"></b></button>
-      <p id="overnight"></p>
-      <button class="primary" id="next-day"></button>
-      <button data-back>Menu principal</button>
+      <div id="report-body" tabindex="0">
+        <div id="report"></div>
+        <div id="catalog" hidden></div>
+      </div>
+      <div id="overnight"></div>
+      <div class="report-actions">
+        <button data-back>Menu principal</button>
+        <button id="review-day">Détail financier</button>
+        <button id="shop-preview">Boutique</button>
+        <button class="primary" id="next-day"></button>
+      </div>
     </section>
     <section id="farewell" class="sheet" hidden aria-labelledby="farewell-title">
       <h2 id="farewell-title">Fin de service</h2>
