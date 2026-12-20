@@ -1,0 +1,119 @@
+# Quai 07 — De cariste à patron
+
+**Prochaine étape · 01 — Menu principal**
+**Premier jalon jouable · Terminer une journée et reprendre le lendemain**
+
+Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
+
+Le [guide du jeu actuel](CONCEPT.md) décrit le service de six livraisons déjà jouable. Cette feuille de route couvre les développements à venir. Les montants, les durées et les seuils sont des valeurs de départ à ajuster en jouant.
+
+## 1. Construire la première version de la carrière
+
+Les huit étapes suivent l’ordre de développement retenu. Chaque étape se termine par un essai en jeu. Cocher la case après validation et reporter le changement dans `CONCEPT.md`.
+
+### 01 à 03 · Démarrer, reprendre et gérer son temps
+
+- [ ] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause.
+
+  **Essai** — Lancer une partie libre, revenir au menu puis démarrer une carrière. Les deux parties restent indépendantes. Sans sauvegarde, **Continuer** est grisé.
+
+- [ ] **02 — Sauvegarde automatique.** Enregistrer localement la progression, le chariot, ses fourches et la position exacte des marchandises. Conserver l’angle, le niveau et l’identité de chaque palette. Ajouter les données de chaque étape suivante à la sauvegarde. Protéger la carrière existante avant tout remplacement.
+
+  **Essai** — Ranger une palette de travers, en prendre une autre, fermer puis rouvrir le jeu. **Continuer** restitue le stock et la charge portée. Une expédition interrompue ne crée ni doublon ni perte.
+
+- [ ] **03 — Journées et horloge.** Ouvrir à 8 h et clôturer à 18 h, soit environ 10 à 15 minutes de jeu. Planifier les arrivages, suspendre le temps en pause et conserver l’heure après reprise. En carrière, le sixième départ ne termine plus la partie.
+
+  **Essai** — Mettre en pause à 17 h 59, reprendre et franchir 18 h une seule fois. Une palette encore en rayon reste à sa place à 8 h le lendemain.
+
+### 04 et 05 · Savoir quoi livrer, où et quand
+
+- [ ] **04 — Colis identifiables.** Donner à chaque colis une référence unique, un client, un type de marchandise, une masse, une valeur, une fragilité, une destination et une échéance. Rendre la référence lisible sur une étiquette physique et dans la fiche du colis.
+
+  **Essai** — Poser deux cartons semblables côte à côte dans la même travée. Les distinguer en cabine et en vue extérieure, puis retrouver leurs références après sauvegarde.
+
+- [ ] **05 — Tablette des commandes avec Tab.** Présenter les commandes du jour, les références attendues, les quantités, le quai E01 ou E02, l’heure limite et la rémunération. Afficher l’avancement et les incidents. Rendre la souris à la tablette en cabine puis rétablir les commandes du chariot à la fermeture.
+
+  **Essai** — Expédier un premier colis directement depuis D01 et le suivant depuis une étagère. Chacun compte une fois, au départ du camion. Un mauvais colis ou un mauvais quai reste physiquement possible et crée un incident explicite. La commande indique ce qui manque encore.
+
+### 06 à 08 · Gagner, comprendre et investir
+
+- [ ] **06 — Argent, réputation et primes.** Créditer les livraisons conformes. Récompenser la ponctualité et les journées sans casse. Faire évoluer la réputation sur cinq étoiles et attribuer de l’expérience. Afficher le coût des erreurs, du loyer, de l’électricité et de l’entretien.
+
+  **Essai** — Comparer une livraison à l’heure, une livraison tardive et une casse. Pouvoir expliquer chaque variation de solde et de réputation. Recharger la partie ne verse aucune prime supplémentaire.
+
+- [ ] **07 — Bilan de fin de journée.** Récapituler commandes réussies, retards, incidents, recettes, primes, frais, bénéfice net, trésorerie, réputation et expérience. Indiquer les commandes reportées. Donner accès à la boutique puis au jour suivant.
+
+  **Essai** — À 18 h, retrouver chaque opération dans le bilan. Vérifier qu’un camion en cours de chargement ne donne lieu qu’à un paiement et qu’une reprise du bilan ne prélève pas deux fois les frais.
+
+- [ ] **08 — Première boutique d’améliorations.** Commencer par les pneus renforcés, les freins et la pompe hydraulique. Montrer le prix, le gain attendu et la pièce installée sur le chariot. Autoriser le joueur à économiser pour plus tard.
+
+  **Essai** — Acheter les freins, reprendre le lendemain et comparer la distance d’arrêt à charge et vitesse identiques. Vérifier le débit unique, la persistance de la pièce et le refus d’un achat sans fonds suffisants.
+
+## 2. Valider la première carrière sur deux jours
+
+**Scénario de référence proposé** — Le premier jour doit donner une raison de ranger une palette, même si les expéditions directes restent possibles.
+
+| Moment | Situation | Décision ou résultat attendu |
+|---|---|---|
+| Jour 1 · 8 h | La tablette annonce deux commandes et un arrivage pour demain. | Choisir l’ordre de préparation et réserver une place en rayon. |
+| 9 h | D01 et D02 apportent les premiers colis. | Expédier directement les colis disponibles ou les stocker. |
+| 11 h | Trois cartons classiques sont attendus à E01. | Les trois départs conformes rapportent 150 €. |
+| 13 h | Arrivée du matériel informatique et d’une palette destinée au jour 2. | Placer la palette du lendemain à un endroit facile à retrouver. |
+| 14 h 30 | Échéance de la commande Technova n° 0042, trois palettes informatiques à E02. | Gagner 540 € et 100 € de ponctualité si le dernier camion part à temps. |
+| 18 h | Le bilan s’ouvre. | Vérifier les gains et choisir une amélioration ou conserver la trésorerie. |
+| Jour 2 · 8 h | La première commande réclame la palette conservée la veille. | Reprendre la sauvegarde, retrouver la palette et tester l’amélioration. |
+
+**Exemple de bilan réussi** — Avec 200 € de départ, 690 € de livraisons, 100 € de ponctualité, 150 € sans casse et 260 € de frais, le bénéfice est de **680 €**. Le joueur dispose de **880 €**. Il peut acheter les freins à 800 € et commencer le lendemain avec **80 €**.
+
+Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doit comprendre ce qu’il a perdu et pouvoir poursuivre sa carrière. Prévoir un remplacement ou un report lorsqu’un colis indispensable disparaît.
+
+## 3. Enrichir le jeu après les huit priorités
+
+| Ordre | Développement | Ce que le joueur pourra faire |
+|---|---|---|
+| 09 | Marchandises et contrats | Arbitrer entre volume, poids, fragilité, délai et valeur. Débloquer des clients réguliers grâce à la réputation. |
+| 10 | Chariot et entrepôt | Installer un contrepoids, changer de chariot, ajouter des rayonnages, agrandir le bâtiment et améliorer quais, convoyeurs et éclairage. Chaque achat doit être visible. |
+| 11 | Organisation du travail | Acheter un outil de suivi des stocks, gérer l’autonomie et les batteries, puis recruter du personnel pour les tâches répétitives. Garder la conduite manuelle accessible. |
+| 12 | Imprévus | Introduire progressivement urgences, retards de camion, annulations, pannes, coupures, palettes déjà abîmées et contrôles de sécurité. Signaler la cause et laisser le temps de réagir. |
+| 13 | Campagne et récompenses | Relier les cinq chapitres, débloquer les succès, mettre en scène le rachat et permettre de continuer après le générique. |
+
+### Repères pour équilibrer les contrats et les achats
+
+| Marchandise | Risque principal | Recette par palette |
+|---|---|---:|
+| Cartons classiques | Volume | 50 € |
+| Électroménager | Masse | 120 € |
+| Informatique | Fragilité | 180 € |
+| Verrerie | Chocs et inclinaison | 250 € |
+| Matériel industriel | Masse et stabilité en hauteur | 300 € |
+| Marchandises de luxe | Coût de la casse | 500 € |
+
+| Amélioration | Prix indicatif | Effet à vérifier |
+|---|---:|---|
+| Pneus renforcés | 500 € | Meilleure adhérence |
+| Freins améliorés | 800 € | Distance d’arrêt réduite |
+| Pompe hydraulique | 1 200 € | Montée plus rapide sous charge |
+| Contrepoids | 1 500 € | Meilleure stabilité en hauteur |
+| Batterie haute capacité | 2 000 € | Autonomie accrue après introduction de la consommation |
+| Nouveau chariot | 8 000 € | Capacité et performances supérieures |
+
+## 4. Donner un début et une fin à la campagne
+
+Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décrivent l’ordre de développement.
+
+| Chapitre | Objectif de passage | Récompense proposée |
+|---|---|---|
+| 1 · Les débuts | Réussir ses premières commandes dans un petit dépôt. | Accéder à la boutique et aux premières améliorations. |
+| 2 · L’indépendance | Atteindre 10 000 € de trésorerie dans l’entrepôt loué. | Débloquer l’agrandissement du bâtiment. |
+| 3 · L’expansion | Signer cinq contrats permanents. | Débloquer de nouveaux quais et le recrutement. |
+| 4 · La croissance | Atteindre cinq étoiles de réputation. | Accéder aux contrats les plus rémunérateurs et à l’offre de rachat. |
+| 5 · L’empire | Réunir 250 000 € et choisir de racheter l’entreprise. | Devenir propriétaire, voir le bilan de carrière et poursuivre librement dans le centre acquis. |
+
+**Succès à intégrer** — *Premier salaire* pour la première journée, *Au millimètre* pour dix rangements sans choc, *Mains de velours* pour vingt livraisons fragiles intactes, *Tetris industriel* pour 90 % d’occupation, *Maître cariste* pour 500 livraisons, *Patron* pour le premier million gagné et *Oups…* pour la première casse.
+
+## 5. Préserver la conduite à chaque étape
+
+- Garder le jeu hors ligne, l’interface en français et les vues extérieure, rapprochée, générale et cabine.
+- Conserver le placement libre, la prise réelle des fourches, les conséquences physiques des erreurs et le choix d’expédier directement.
+- Vérifier que le mode libre ne modifie ni la carrière ni sa sauvegarde. Rejouer les [tests existants](CONCEPT.md#7-lancer-vérifier-et-partager) et ajouter un essai pour chaque nouvelle mécanique.
+- Avant d’équilibrer la campagne complète, mesurer le temps nécessaire pour finir les premières commandes, acheter une amélioration et atteindre chaque chapitre.

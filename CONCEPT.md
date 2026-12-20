@@ -4,11 +4,13 @@
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `06b2ab9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/06b2ab98472c205a2a1cb52990f88f18ecf61303). En marche arrière, le chariot pivote désormais dans le sens correspondant au braquage des roues arrière.
 
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) fixe les huit premières priorités et les cinq chapitres. Le menu principal est la prochaine étape.
+
 ## Reprendre dans un nouveau chat
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
 
-> On reprend **Quai 07**. Lis `CONCEPT.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
+> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
 Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
 
@@ -236,7 +238,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Le stockage est facultatif. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions ne sont pas des décisions prises pour la suite.
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions sont prévues dans la [feuille de route](ROADMAP.md). Le service actuel restera accessible en mode libre.
 
 ## 7. Lancer, vérifier et partager
 
@@ -336,5 +338,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `cca4891` | Textures générées hors ligne, éclairage, ombres mobiles et modèles détaillés. Roulement lié au déplacement réel et braquage arrière progressif. Ajout de `tests/roues.py` |
 | `2b90cef` | Gyrophare orange, faisceau tournant et halo extérieur. Allumage à la prise et extinction à la dépose ou à la perte du carton. Ajout de `tests/gyrophare.py` |
 | `06b2ab9` | Correction du sens de rotation du chariot en marche arrière. Le braquage des roues et du volant reste inchangé. |
+
+**Décision de conception après `06b2ab9`** — Carrière « De cariste à patron » retenue. La feuille de route décrit les huit priorités, la première journée et la progression jusqu’au rachat. Le jeu reste inchangé à cette étape.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
