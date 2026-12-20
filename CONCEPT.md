@@ -2,7 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `2b90cef`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2b90cef10fdd75d96be6e1659f7d14c93e8163a4). Cette version inclut les nouvelles textures et ombres, le roulement des quatre roues, le braquage arrière synchronisé avec le volant et le gyrophare orange qui signale un colis sur les fourches.
+**Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `06b2ab9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/06b2ab98472c205a2a1cb52990f88f18ecf61303). En marche arrière, le chariot pivote désormais dans le sens correspondant au braquage des roues arrière.
 
 ## Reprendre dans un nouveau chat
 
@@ -335,7 +335,6 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `85edd56` | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
 | `cca4891` | Textures générées hors ligne, éclairage, ombres mobiles et modèles détaillés. Roulement lié au déplacement réel et braquage arrière progressif. Ajout de `tests/roues.py` |
 | `2b90cef` | Gyrophare orange, faisceau tournant et halo extérieur. Allumage à la prise et extinction à la dépose ou à la perte du carton. Ajout de `tests/gyrophare.py` |
-
-**En essai après `2b90cef`** — Correction du sens de rotation du chariot en marche arrière. Le braquage des roues et du volant reste inchangé.
+| `06b2ab9` | Correction du sens de rotation du chariot en marche arrière. Le braquage des roues et du volant reste inchangé. |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
