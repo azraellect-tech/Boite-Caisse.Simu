@@ -57,6 +57,26 @@ with sync_playwright() as playwright:
         run(36)
         check(centered(),'self-centering in external view')
       }
+      for(const key of ['q','d']) {
+        const sign=key==='d'?1:-1
+        for(const gear of ['z','s']) {
+          reset()
+          unload(5)
+          x=z=heading=0
+          run(40,gear,key)
+          const direction=gear==='s'?-1:1
+          check(heading*sign*direction>0 && velocity*direction>0,'turn with '+gear+' + '+key)
+          check(rear.every(t=>sign*steer(t)>0) && sign*wheel.rotation.z<0,'same steering in both gears')
+          const angle=heading
+          run(5,key)
+          check((heading-angle)*sign*direction>0,'follow rolling direction while braking')
+        }
+        run(80,'z',key)
+        check(velocity>0 && omega*sign>0,'return to forward steering')
+      }
+      reset()
+      unload(5)
+      x=z=heading=0
       run(26,'z','d')
       check(spin(front[0])<spin(front[1]),'longer outside arc')
       reset()

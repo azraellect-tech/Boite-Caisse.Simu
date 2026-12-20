@@ -1145,8 +1145,10 @@ function drive(dt) {
   const ratio=truckMass/(truckMass+loadMass())
   const limit=slow ? .75 : 5.025*ratio
   const steering=slow?.42:1.75*ratio
-  omega=approach(omega,turn*steering,(turn?4.8:9)*dt)
   velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*dt)
+  // Reversing changes yaw, while the steering wheel and rear tyres keep their angle.
+  const yawInput=velocity<0?-turn:turn
+  omega=approach(omega,yawInput*steering,(turn?4.8:9)*dt)
   if(omega&&!move(0,0,omega*dt,dt)) omega=0
   if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
   if(cargo?.withdrawing && !inserted(shapes(rect(x,z,heading)))) cargo.withdrawing=false

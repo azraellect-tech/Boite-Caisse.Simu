@@ -62,7 +62,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | Commande | Effet |
 |---|---|
 | **Z / S** | Avancer / reculer |
-| **Q / D** | Pivoter à gauche / à droite |
+| **Q / D** | Braquer à gauche / à droite |
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
 | **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
@@ -153,7 +153,7 @@ Lorsque le chariot masque la prise, une petite vue en plan orientée dans le sen
 
 **Roues et direction.** Appuyer deux fois sur **V** au démarrage pour observer le chariot de près. Les rainures des pneus, les écrous des jantes et les deux traits de peinture sur chaque flanc permettent de suivre le roulement, y compris au ralenti. Les quatre roues tournent selon la distance réellement parcourue, inversent leur rotation en marche arrière et s’immobilisent en butée. En virage, les côtés gauche et droit parcourent des distances différentes. Pendant un pivot sur place, les deux côtés roulent en sens opposés.
 
-**Q** et **D** commandent le même volant en cabine et en vue extérieure. Seul l’essieu arrière est directeur. En avançant, pour tourner à droite, les roues arrière s’orientent vers la gauche. La roue intérieure braque davantage. Le volant et les roues reviennent progressivement au centre au relâchement. Cette animation conserve le pivot libre et la réponse des commandes, y compris en marche arrière. Elle ne modifie ni les collisions du châssis ni le calcul des efforts sur la charge.
+**Q** et **D** commandent le même volant en cabine et en vue extérieure. Seul l’essieu arrière est directeur. En avançant, pour tourner à droite, les roues arrière s’orientent vers la gauche. La roue intérieure braque davantage. Le volant et les roues reviennent progressivement au centre au relâchement. En reculant, **Q** fait pivoter l’avant du chariot vers la droite et **D** vers la gauche. Le volant et les roues gardent le même braquage qu’en marche avant. Le sens de rotation suit la vitesse réelle, y compris pendant le freinage. À l’arrêt, le pivot libre conserve son sens habituel.
 
 Le chariot accélère et freine progressivement. La charge réduit sa vitesse et sa capacité à tourner. Le mode précision facilite l’insertion. Le joueur doit pouvoir aller assez vite pour qu’un virage ou un freinage brusque mette une charge en danger.
 
@@ -265,7 +265,7 @@ python3 tests/fourches.py
 ```
 
 - **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
-- **Roues** contrôle le roulement avant et arrière, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
+- **Roues** contrôle le roulement, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
@@ -335,5 +335,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `85edd56` | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
 | `cca4891` | Textures générées hors ligne, éclairage, ombres mobiles et modèles détaillés. Roulement lié au déplacement réel et braquage arrière progressif. Ajout de `tests/roues.py` |
 | `2b90cef` | Gyrophare orange, faisceau tournant et halo extérieur. Allumage à la prise et extinction à la dépose ou à la perte du carton. Ajout de `tests/gyrophare.py` |
+
+**En essai après `2b90cef`** — Correction du sens de rotation du chariot en marche arrière. Le braquage des roues et du volant reste inchangé.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
