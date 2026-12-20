@@ -26,15 +26,15 @@ with sync_playwright() as playwright:
       function command(step) {
         handle(step)
         run(460)
-        check(lift===target,'lift stopped short')
+        check(lift===fork.target,'lift stopped short')
       }
       function approachRack() {
         run(250,'z')
         run(40)
         check(inserted(shapes(rect(x,z,heading))),'insertion')
-        const before=target
+        const before=fork.target
         command(1)
-        check(target===before,'shelf interlock')
+        check(fork.target===before,'shelf interlock')
       }
       function withdraw() {
         run(135,'s')
@@ -64,7 +64,7 @@ with sync_playwright() as playwright:
           check(p.model.position.y===ground+tiers[tier],'deck height')
           check(location.every((n,i)=>n===[p.x,p.z,p.a][i]),'no snapping')
           withdraw()
-          while(target>0) command(-1)
+          while(fork.target>0) command(-1)
         }
         check(document.querySelector('output').textContent.includes('En stock 6'),'count')
         for(const index of [3,4,0,2,5,1]) {
@@ -85,7 +85,7 @@ with sync_playwright() as playwright:
           }
           withdraw()
           check(cargo===p && !cargo.withdrawing,'reverse with load')
-          while(target>levels[1]) command(-1)
+          while(fork.target>levels[1]) command(-1)
           check(cargo===p,'retained during descent')
           check(before.every((v,i)=>v===[neighbour.x,neighbour.z,neighbour.a][i]),'neighbour moved')
           x=dock.x-2;z=dock.z;heading=0
@@ -144,7 +144,7 @@ with sync_playwright() as playwright:
         post.z>row.z && post.z<row.z+halfDepth)
       x=front.x+.55;z=front.z+2.17;heading=-Math.PI/2
       Object.assign(p,{x,z:front.z-.78,a:0,tier:1,bay:row,stored:true})
-      lift=target=tiers[1]
+      lift=fork.base=tiers[1]
       handle();run(40)
       check(cargo===p && !overlaps(footprint(p),front),'behind upright')
       run(35,'s')
@@ -214,7 +214,9 @@ with sync_playwright() as playwright:
       const upper=pallets[0]
       x=inlets[0].x+2;handle();handle(1);run(270)
       z=inlets[1].z;move(0,0,0,1/120)
-      handle();run(270)
+      handle(-1);run(270)
+      check(cargo===upper && fork.carry && fork.base===palletHeight,'held above stack')
+      handle();run(70)
       check(!cargo && Math.abs(upper.model.position.y-ground-palletHeight)<.005,'stacked')
       handle();run(240)
       check(cargo===upper,'stack retrieval')

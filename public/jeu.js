@@ -212,16 +212,25 @@ box(forks,-.055,.23,0,.10,.13,1.04,steel)
 const keys=new Set()
 const pallets=Array.from({length:6},(_,i)=>({id:i+1,model:parcel()}))
 const message=document.querySelector('p')
-let x,z,heading,cargo,delivered,wide,dirty,lift,target,velocity,omega,broken
+let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
 const slack=ground+.24-.19
 const clearance=slack+.10
 // At each tier the empty tines enter below the deck, then lift by the
 // same small clearance. The arrows preserve this offset between tiers.
+const fork={
+  base:0,
+  carry:false,
+  get target(){return this.base+(this.carry?clearance:0)}
+}
 const levels=[0,...tiers.map(y=>y+clearance)]
 const raised=levels[3]
 const tierFor=h=>clamp(Math.round(h/pitchHeight),0,2)
 const tierName=['Sol','1er étage','2e étage']
 let instruction=''
+const modeMeter=document.querySelector('#mode-meter')
+const modeLabel=document.querySelector('#mode')
+const levelMeter=document.querySelector('#level-meter')
+const travelLabel=document.querySelector('#travel')
 const heightLabel=document.querySelector('#height')
 const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
@@ -231,7 +240,9 @@ function reset() {
   x=inlets[0].x+4
   z=0
   heading=Math.PI
-  yawTransfer=liftSpeed=bend=target=velocity=omega=broken=delivered=wide=lift=0
+  fork.base=0
+  fork.carry=false
+  yawTransfer=liftSpeed=bend=velocity=omega=broken=delivered=wide=lift=0
   instruction=''
   cargo=null
   for(const axis of axes) axis.q=axis.v=0
@@ -701,28 +712,22 @@ function support(tier,base=tiers[tier]) {
   }
 }
 function handle(step=0) {
-  const parts=shapes(rect(x,z,heading))
-  const inside=inserted(parts)
-  const tier=tierFor(target)
-  const lifted=levels.includes(target) && target!==0
   instruction=''
-  if(step) {
-    if(step>0 && !lifted && support(tier)) {
-      instruction='Appuyez sur Espace pour soulever la palette avant de monter.'
-      update()
-      return
-    }
-    // A level change must not put a retrieved load back on the shelf.
-    if(step<0 && lifted && tier>0 && inside && (cargo || support(tier))) {
+  if(!step) {
+    // Space only changes the short stroke, even in the middle of a lift.
+    fork.carry=!fork.carry
+  } else {
+    const tier=tierFor(fork.base)
+    const next=fork.base===palletHeight ? (step>0?1:0) : clamp(tier+step,0,2)
+    if(step>0 && !fork.carry && support(tier,fork.base)) {
+      instruction='Espace pour passer en mode Porter avant de monter.'
+    } else if(step<0 && fork.carry && tier>0 && inserted(shapes(rect(x,z,heading))) &&
+              (cargo || support(tier,fork.base))) {
       instruction='Reculez avec S avant de descendre la palette avec ↓.'
-      update()
-      return
+    } else {
+      fork.base=tiers[next]
     }
-    const next=clamp(tier+step,0,2)
-    target=lifted?levels[next+1]:tiers[next]
-  } else if(lifted) {
-    target=inside?tiers[tier]:0
-  } else target=levels[tier+1]
+  }
   update()
 }
 function lower(tier,base=tiers[tier]) {
@@ -898,6 +903,7 @@ function fall(p,dt) {
   }
 }
 function advanceLift(dt) {
+  const target=fork.target
   const old=lift
   const gap=target-lift
   // Hydraulic force reserve and pump flow limit the loaded ascent.
@@ -920,10 +926,10 @@ function advanceLift(dt) {
   // before checking whether the forks themselves would cross the deck.
   if(cargo && old>=contactHeight && lift<=contactHeight && (tier===0 || inRack(moving.load))) {
     // Also cover entering the rack during a descent started in the aisle.
-    if(tier>0 && target>0 && levels.includes(target)) {
+    if(tier>0 && fork.carry) {
       lift=old
       liftSpeed=0
-      target=levels[tier+1]
+      fork.base=tiers[tier]
       return
     }
     lower(tier)
@@ -933,19 +939,25 @@ function advanceLift(dt) {
     const current=clamp(Math.floor((old+.07)/pitchHeight),0,2)
     lift=old
     liftSpeed=0
-    target=cargo?levels[current+1]:tiers[current]
+    fork.base=tiers[current]
     return
   }
   // A carton in the aisle can also carry weight. Let the top pallet
   // settle on it and leave the blades in its slots for a possible retry.
   const stackedHeight=palletHeight+slack
-  if(lift<old && old>=palletHeight && lift<=stackedHeight) {
+  const stackStop=palletHeight+(fork.carry?clearance:0)
+  if(lift<old && old>=palletHeight && lift<=Math.max(stackStop,stackedHeight)) {
     const below=resting().filter(p=>p.tier===0).map(footprint)
-    if(cargo && old>=stackedHeight && below.some(b=>overlaps(moving.load,b))) {
+    const overBox=cargo && below.some(b=>overlaps(moving.load,b))
+    // Preserve the selected mode at the physical stop. Space can then
+    // set down or retrieve the upper pallet without changing levels.
+    if(overBox && !fork.carry && old>=stackedHeight && lift<=stackedHeight) {
       lower(1,palletHeight)
+      fork.base=palletHeight
     }
-    if(lift<=palletHeight && moving.blades.some(f=>below.some(b=>overlaps(f,b)))) {
-      lift=target=palletHeight
+    if(lift<=stackStop && (overBox || moving.blades.some(f=>below.some(b=>overlaps(f,b))))) {
+      fork.base=palletHeight
+      lift=stackStop
       liftSpeed=0
     }
   }
@@ -994,6 +1006,19 @@ function indicators() {
     if(p.label!==html) {p.tag.innerHTML=html;p.label=html}
   }
 }
+function updateForkMeters(tier,target) {
+  const mode=fork.carry?'Porter':'Déposer'
+  const height=fork.base===palletHeight?'Sur colis':tierName[tier]
+  const travel=target===lift?'':target>lift?'↑':'↓'
+  if(modeLabel.textContent!==mode) {
+    modeLabel.textContent=mode
+    modeMeter.toggleAttribute('data-carry',fork.carry)
+  }
+  if(heightLabel.textContent!==height) heightLabel.textContent=height
+  if(travelLabel.textContent!==travel) travelLabel.textContent=travel
+  const current=String(tierFor(lift))
+  if(levelMeter.dataset.level!==current) levelMeter.dataset.level=current
+}
 function update() {
   dirty=true
   alignForks()
@@ -1008,17 +1033,21 @@ function update() {
   const status=kmh+' km/h    ·    Livrés '+delivered+'/6    ·    En stock '+count+'    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
-  const height=(target===lift?'':target>lift?'↑ ':'↓ ')+(target===palletHeight?'Sur colis':target===levels[1]?'Transport':tierName[tierFor(target)])
-  if(heightLabel.textContent!==height) heightLabel.textContent=height
+  const target=fork.target
+  const tier=tierFor(fork.base)
+  updateForkMeters(tier,target)
   const working=inserted(parts)
   const hint=instruction || (delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
-    working && lift!==target?'Manœuvre en cours…':
+    lift!==target?'Fourches en mouvement…':
+    cargo && !fork.carry?'Palette sur les fourches. ↓ pour descendre ou Espace pour repasser en mode Porter.':
     working && cargo && (cargo.withdrawing || velocity<0 || keys.has('s'))?
       'Palette soulevée. Reculez avec S pour la sortir.':
     working && cargo?'Espace pour poser la palette ou S pour reculer avec elle.':
     working?'Reculez pour changer d’étage.':
+    !cargo && fork.carry?'Pour prendre une palette, engagez les fourches en mode Déposer.':
+    cargo && cargo.stored && tier>0?'Abaissez la palette avec ↓ avant de la livrer au quai vert.':
     cargo ? (cargo.stored?'Rejoignez le quai vert et déposez avec Espace.':'↑ ↓ Choisissez un étage, puis entrez dans la case et posez avec Espace.') :
     resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
     inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
@@ -1298,7 +1327,7 @@ let last=performance.now(),remainder=0
 function frame(now) {
   const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==target || cargo || placement.progress>0 || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
+  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==fork.target || cargo || placement.progress>0 || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
     remainder+=dt
     while(remainder>=physicsStep) {
       simulate(physicsStep)

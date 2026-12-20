@@ -4,7 +4,7 @@
 
 **Référence jouable** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b7170d5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b7170d5367d0cd0f8be033ec881ff84ea039cfa5). Cette version inclut les travées doubles. Les valeurs ci-dessous décrivent cette version et peuvent évoluer.
 
-**En cours d’essai** — La reprise en marche arrière et la vue de dépose automatique sont décrites en sections 2 et 4. Ces évolutions sont postérieures à la référence jouable ci-dessus.
+**En cours d’essai** — La reprise en marche arrière, les commandes indépendantes du mode et du niveau, les afficheurs et la vue de dépose automatique sont décrits en sections 2 à 4. Ces évolutions sont postérieures à la référence jouable ci-dessus.
 
 ## Reprendre dans un nouveau chat
 
@@ -34,7 +34,7 @@ L’objectif actuel est de **livrer six colis après les avoir stockés au moins
 6. **Expédier.** Poser au sol dans le quai vert **DÉPART**, à droite. Une charge ayant déjà été stockée est comptée comme livrée. Reculer pour libérer le quai. Un trajet direct depuis D01 ou D02 sans stockage préalable ne valide aucune livraison.
 7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
 
-**Après une dépose**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet toujours de la reposer volontairement.
+**Après une dépose**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet de la reposer volontairement sur la tablette.
 
 ### Exemple de manœuvre au 2e étage
 
@@ -54,17 +54,31 @@ L’objectif actuel est de **livrer six colis après les avoir stockés au moins
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Pivoter à gauche / à droite |
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
-| **Espace** | Lever ou abaisser les fourches, même à vide |
-| **↑ / ↓** | Changer d’un niveau par pression, à vide ou en charge |
+| **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
+| **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
 | **V** | Alterner entre suivi trois-quarts, vue générale et vue rapprochée |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
 | **Échap** | Mettre en pause ou reprendre |
 
 Les touches **W** et **A** sont aussi acceptées pour avancer et tourner à gauche. **←** et **→** permettent de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
 
-**Espace change de rôle selon le contexte.** Dans un rayonnage, il permet de poser au niveau sélectionné. Dans l’allée, depuis une position levée, il commande la descente vers le sol. Une charge située dessous peut servir d’appui. Les flèches conservent le décalage entre position d’insertion et position de transport. Dégager les fourches avant de traverser la hauteur d’une tablette.
+### Deux commandes indépendantes
 
-Le bandeau supérieur indique la vitesse, les livraisons, le stock actuel, les casses et la masse portée. Le bas de l’écran affiche la hauteur, une consigne contextuelle et **Recommencer**. Toute l’interface doit tenir dans la fenêtre. La pause fige la simulation et présente **Continuer**, **Quitter** et les commandes. **Quitter** réinitialise la partie et affiche **Nouvelle partie**. Fermer ou recharger la page perd la progression.
+La partie commence en **Déposer** au **Sol**. **Espace** bascule le mode à vide ou en charge, y compris pendant une montée ou une descente. Les flèches changent uniquement le niveau. Par exemple, depuis **Porter** au 2e étage, Espace passe en **Déposer** au 2e étage. Puis ↓ sélectionne **Déposer** au 1er étage.
+
+| Niveau choisi | Déposer | Porter |
+|---|---|---|
+| Sol | Glisser les lames dans la palette ou la poser au sol | Décoller les pieds du sol d’environ 10 cm |
+| 1er étage | Insérer les lames ou poser à 1,90 m | Transporter juste au-dessus de la première tablette |
+| 2e étage | Insérer les lames ou poser à 3,80 m | Transporter juste au-dessus de la deuxième tablette |
+
+En mode **Déposer**, les lames descendent de 19,5 cm par rapport à la position **Porter** du même niveau. La palette se libère lorsqu’elle trouve un appui. En hauteur dans une allée vide, elle reste sur les lames. Pour rejoindre le sol, utiliser ↓ une ou deux fois. Pour l’engager à nouveau au-dessus de la tablette, repasser en **Porter**. Il faut dégager les fourches avant de changer d’étage dans un rayonnage.
+
+### Tableau de bord
+
+Deux petits écrans restent visibles en bas à gauche. **Mode** affiche en ambre la position choisie avec Espace. **Niveau** indique en bleu le niveau visé avec ↑ et ↓. Une flèche signale le mouvement jusqu’à l’arrêt. Sur les écrans assez larges, un pictogramme montre la position des lames et trois barres suivent le niveau le plus proche de la hauteur réelle. Lors d’un empilement, la mention **Sur colis** signale un appui intermédiaire.
+
+Le bandeau supérieur indique la vitesse, les livraisons, le stock actuel, les casses et la masse réellement portée. Le choix du mode reste indépendant de la présence d’une charge. La consigne contextuelle et le bouton **Recommencer** restent en bas. Toute l’interface doit tenir dans la fenêtre. La pause fige la simulation et présente **Continuer**, **Quitter** et les commandes. **Quitter** réinitialise la partie et affiche **Nouvelle partie**. Fermer ou recharger la page perd la progression.
 
 ## 4. Entrepôt, caméra et repères
 
@@ -122,7 +136,7 @@ Une palette immobile conserve son orientation quand le chariot tourne à proximi
 - **Sur les fourches.** Le jeu mesure quelles portions des lames soutiennent le plateau. Une prise trop courte ou sur une seule lame peut faire pivoter la palette autour de son appui. La masse, le centre de gravité, la direction, le freinage et la hauteur influencent la réaction. La flexion des fourches est limitée et l’inclinaison du chariot est amortie pour éviter les oscillations brusques.
 - **Sur une tablette.** La dépose reste possible même si un coin dépasse. Une palette entièrement posée est enregistrée directement. Une dépose partielle en hauteur passe en simulation de corps rigide. Les pieds, le plateau, le carton, les montants, les autres charges et les lames peuvent entrer en contact. Les fourches peuvent encore retenir l’ensemble jusqu’au retrait du chariot.
 - **Au bord.** Un faible porte-à-faux peut rester stable. Deux charges au même endroit peuvent se comporter différemment selon leur centre de gravité. Une palette presque droite et accessible peut être reprise. Si elle reste droite et calme au niveau de la tablette pendant plus de 0,45 s sans appui des fourches, le jeu la compte en stock, à sa position réelle.
-- **Sur une autre charge.** Dans l’allée, on peut poser une deuxième palette sur un carton au sol et la reprendre à cette hauteur. Cet empilement n’est pas à lui seul un passage en stock. L’empilement arbitraire sur plusieurs hauteurs reste hors du périmètre testé.
+- **Sur une autre charge.** Dans l’allée, descendre avec ↓ au-dessus du carton au sol. En mode Porter, les fourches s’arrêtent juste au-dessus de lui. Espace permet de poser la deuxième palette puis de la reprendre à cette hauteur. Cet empilement n’est pas à lui seul un passage en stock. L’empilement arbitraire sur plusieurs hauteurs reste hors du périmètre testé.
 - **Sangles.** La jauge indique le pourcentage restant. Au-delà d’environ 17° d’inclinaison, l’usure augmente avec la masse, l’angle et la durée. Redresser la charge à temps permet de récupérer de la marge. À zéro, le carton se détache. Un pied coincé sur le rebord peut ainsi laisser le carton suspendu jusqu’à la rupture.
 - **Casse.** Une charge libre tombée d’un niveau supérieur peut aussi casser au contact du sol. Le compteur augmente une fois. Une bulle de BD avec un visage furieux 😡 apparaît et le colis cassé disparaît après environ 3,5 s. Si la palette vide reste sur les fourches après une rupture, **Espace** la libère.
 
@@ -134,6 +148,7 @@ Une palette immobile conserve son orientation quand le chariot tourne à proximi
 | Fourche qui touche un pied | Le chariot ralentit et la palette peut céder légèrement |
 | Prise excentrée, puis dépose | Le décalage et l’angle restent visibles |
 | Gauche-droite rapide au 2e étage | Le chariot s’incline progressivement, sans saut latéral |
+| Espace en hauteur dans une allée | Le mode change, le niveau reste le même et la charge reste soutenue |
 | Reprise puis ↓ avant de sortir | La palette reste sur les fourches et la marche arrière reste disponible |
 | Coin de palette qui frôle un montant en reculant | La charge et le chariot peuvent glisser ensemble le long de la face de contact sans modifier la prise |
 | Palette bloquée de face contre un montant | Le chariot s’arrête et le message invite à corriger l’angle |
@@ -163,6 +178,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
 
+**Commandes des fourches.** `fork.base` indique la hauteur du niveau choisi, `fork.carry` le mode, `fork.target` leur combinaison et `lift` la position physique en cours. `updateForkMeters` actualise les deux afficheurs.
+
 **États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Une livraison dépend de cet historique. `p.shipped` évite une nouvelle livraison de la même charge. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
 **Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions ne sont pas des décisions prises pour la suite.
@@ -179,7 +196,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les cinq scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les six scripts.
 
 ```sh
 python3 tests/physique.py
@@ -187,12 +204,14 @@ python3 tests/rayonnages.py
 python3 tests/quais.py
 python3 tests/pause.py
 python3 tests/camera.py
+python3 tests/fourches.py
 ```
 
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie les deux convoyeurs, leur réapprovisionnement, la visibilité et la circulation dans les allées.
 - **Caméra** vérifie la transition aux trois niveaux, la transparence ciblée, les corrections de trajectoire, la dépose, la reprise, la vue générale et la réinitialisation.
+- **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
 Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
@@ -215,8 +234,8 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
 Stocker puis livrer six colis au quai DÉPART. Z/S pour avancer ou reculer,
-Q/D pour tourner, Maj pour ralentir, Espace pour prendre ou poser,
-↑/↓ pour changer de niveau, V pour la caméra, F pour la vue des fourches.
+Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
+↑/↓ pour changer de niveau sans changer le mode, V pour la caméra, F pour la vue des fourches.
 En approche chargée, la vue passe derrière le carton qui devient translucide.
 Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
 """
@@ -242,6 +261,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `afa8b63` | Dépose en porte-à-faux, basculement, chutes et empilement |
 | `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
 | `abf4c37` (en essai) | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
-| En cours d’essai | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
+| `f86d082` (en essai) | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
+| En cours d’essai | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

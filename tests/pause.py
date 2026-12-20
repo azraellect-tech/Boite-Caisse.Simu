@@ -19,7 +19,7 @@ with sync_playwright() as playwright:
     page.wait_for_function('cargo && lift>0.15 && lift<raised')
     press('Escape')
     assert page.locator('dialog').is_visible()
-    state = 'JSON.stringify([x,z,heading,velocity,wide,guideEnabled,lift,target,cargo?.damage,broken])'
+    state = 'JSON.stringify([x,z,heading,velocity,wide,guideEnabled,lift,fork.base,fork.carry,cargo?.damage,broken])'
     frozen = page.evaluate(state)
     for k in ('z', 'd', 'f', 'v'):
         press(k)

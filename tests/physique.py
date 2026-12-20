@@ -59,13 +59,18 @@ with sync_playwright() as playwright:
         handle(1)
         handle(1)
       }
+      function lowerToGround() {
+        handle(-1)
+        handle(-1)
+        handle()
+      }
       // Full travel to the second shelf at 120 simulation steps per second.
       raiseToTop()
       run(259)
       check(lift<raised,'empty lift ramp')
       run(1)
       check(lift===raised,'empty ascent')
-      handle()
+      lowerToGround()
       run(298)
       check(lift>0,'descent ramp')
       run(1)
@@ -190,7 +195,7 @@ with sync_playwright() as playwright:
       run(40,'q')
       run(200)
       check(!roll.q&&!pitch.q,'settled')
-      handle()
+      lowerToGround()
       run(320)
       check(!cargo,'set down')
       pallets[0].mass=740
@@ -203,7 +208,7 @@ with sync_playwright() as playwright:
       raiseToTop()
       run(185)
       check(pitch.q>.3 && cargo.damage>0,'overhang')
-      handle()
+      lowerToGround()
       run(400)
       check(!cargo&&!broken,'recovery')
       reset();unload(5)

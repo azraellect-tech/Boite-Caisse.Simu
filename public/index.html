@@ -16,8 +16,27 @@ output{font-variant-numeric:tabular-nums;white-space:pre-wrap;text-align:center;
 #view{position:relative;overflow:hidden;border-radius:10px;background:#283840;container-type:size}
 canvas{display:block;width:100%;height:100%}
 p{color:#a7e6d5;font-size:clamp(13px,1.4vw,16px)}
-#forks{white-space:nowrap;font-size:14px;color:#bfccd0}
-#height{display:inline-block;min-width:100px}
+#forks{display:flex;gap:7px;flex:none}
+.meter{
+  --ink:#ffbf52;color:var(--ink);width:170px;padding:6px 10px 8px;
+  background:linear-gradient(165deg,#17242a,#080f14 80%);border:1px solid #40515b;border-radius:7px;
+  box-shadow:inset 0 2px 5px #0009,0 1px 0 #ffffff12;white-space:nowrap
+}
+#level-meter{--ink:#86e2ec}
+.meter small{display:flex;align-items:center;justify-content:space-between;color:#b5c7ce;font:700 10px system-ui;letter-spacing:1.3px}
+.meter kbd{font:600 10px system-ui;line-height:13px;letter-spacing:.3px;min-width:0;padding:0 5px;border:1px solid #485b64;background:#1a2931;color:#dae5eb;border-radius:4px}
+.readout{display:flex;gap:9px;align-items:center;margin-top:4px;font:bold 18px/1.15 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.6px;text-shadow:0 0 10px color-mix(in srgb,var(--ink) 24%,transparent)}
+.readout svg{width:24px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mode-meter[data-carry] .blade{transform:translateY(-7px)}
+.blade{transition:transform .18s ease-out}
+.ticks{display:grid;flex:none;gap:3px;width:16px}
+.ticks i{height:4px;background:currentColor;opacity:.22;border-radius:1px}
+[data-level="0"] i:last-child,[data-level="1"] i:nth-child(2),[data-level="2"] i:first-child{opacity:1;box-shadow:0 0 5px #86e2ec66}
+#level-meter .readout{gap:6px}
+#travel:empty{display:none}
+#travel{margin-left:auto;font-size:15px}
+#pause::before{content:"";display:inline-block;width:3px;height:.8em;border-inline:3px solid;margin-right:8px;vertical-align:-.02em}
+footer p{flex:1;text-align:center;line-height:1.3}
 button{color:white;background:#27373e;border:1px solid #53646b;border-radius:7px;padding:8px 14px;cursor:pointer;font:600 14px system-ui;white-space:nowrap}
 button:hover{filter:brightness(1.2)}
 button:focus-visible{outline:2px solid white;outline-offset:3px}
@@ -34,12 +53,31 @@ h3{margin:3vh 0 1.6vh;padding-top:2.3vh;border-top:1px solid #344752}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:14px;color:#dae4e7}
 .controls span{display:flex;align-items:center;gap:9px}
 kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;background:#223640;color:#fff;padding:3px 6px;border-radius:5px;min-width:42px;text-align:center;white-space:nowrap}
+@media(max-width:900px),(max-height:560px){
+ .meter{width:142px;padding:4px 7px 5px}
+ .readout{font-size:15px;gap:6px;margin-top:2px}
+ .readout svg{height:18px;width:20px}
+ .ticks{width:12px;gap:2px}
+ footer{gap:8px;padding:5px 12px}
+}
 @media(max-width:720px){
  header{flex-wrap:wrap;gap:5px}
  output{width:100%;order:1;white-space:normal}
  footer{gap:6px;flex-wrap:wrap}
- footer p{order:1;width:100%}
+ footer p{order:1;flex-basis:100%}
  button{font-size:12px;padding:6px 8px}
+}
+@media(max-width:425px){
+ footer{padding-inline:6px;gap:5px}
+ #forks{flex:1;gap:4px}
+ .meter{flex:1;width:auto;min-width:0;padding:4px 5px}
+ .meter small{letter-spacing:.3px;font-size:9px}
+ .meter kbd{font-size:9px;padding:0 2px}
+ .readout{font-size:13px;letter-spacing:0;gap:4px}
+ .readout svg,.ticks{display:none}
+ #level-meter .readout{gap:2px}
+ #travel{font-size:12px}
+ #restart{padding-inline:6px;max-width:92px;font-size:11px}
 }
 @media(max-width:470px){
  .controls{grid-template-columns:1fr;gap:7px;font-size:13px}
@@ -65,13 +103,35 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 <header>
 <h1>QUAI <b>07</b></h1>
 <output></output>
-<button id="pause">Ⅱ　Pause · Échap</button>
+<button id="pause">Pause · Échap</button>
 </header>
 <div id="view">
 <canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
 <canvas id="guide" width="520" height="460" hidden aria-label="Vue des fourches et des pieds de la palette"></canvas>
 </div>
-<footer><span id="forks">↑ ↓　Fourches · <b id="height">Sol</b></span><p role="status"></p><button id="restart">Recommencer</button></footer>
+<footer>
+<div id="forks" role="group" aria-label="Tableau de bord des fourches">
+  <div class="meter" id="mode-meter">
+    <small>MODE <kbd>Espace</kbd></small>
+    <div class="readout">
+      <svg viewBox="0 0 26 24" aria-hidden="true">
+        <path d="M3 2v20"/>
+        <g class="blade"><path d="M6 17v4h17"/><path d="M10 10h10v8H10zM15 10v3"/></g>
+      </svg>
+      <span id="mode" aria-live="polite">Déposer</span>
+    </div>
+  </div>
+  <div class="meter" id="level-meter" data-level="0">
+    <small>NIVEAU <kbd>↑ ↓</kbd></small>
+    <div class="readout">
+      <span class="ticks" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="height" aria-live="polite">Sol</span><span id="travel" aria-hidden="true"></span>
+    </div>
+  </div>
+</div>
+<p role="status"></p>
+<button id="restart">Recommencer</button>
+</footer>
 </main>
 <dialog aria-labelledby="menu-title">
 <div class="brand">QUAI <b>07</b></div>
@@ -85,9 +145,9 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 <div class="controls">
 <span><kbd>Z</kbd>Avancer</span><span><kbd>S</kbd>Reculer</span>
 <span><kbd>Q ←</kbd>Tourner à gauche</span><span><kbd>D →</kbd>Tourner à droite</span>
-<span><kbd>Espace</kbd>Prendre / poser</span><span><kbd>Maj</kbd>Mode précision</span>
+<span><kbd>Espace</kbd>Porter / Déposer</span><span><kbd>Maj</kbd>Mode précision</span>
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
-<span><kbd>↑ ↓</kbd>Choisir l’étage</span>
+<span><kbd>↑ ↓</kbd>Changer de niveau</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 </div>
 </dialog>
