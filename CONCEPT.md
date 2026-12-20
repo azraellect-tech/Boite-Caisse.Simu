@@ -4,7 +4,7 @@
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `85edd56`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/85edd569869f5519e7cb3102f042202fce5fb1fb). Cette version inclut la conduite en cabine avec deux rétroviseurs, un tableau de bord, les commandes des fourches à la souris et un réticule fixe au centre de la vue.
 
-**Version locale en essai** — Refonte des matériaux, des ombres et du chariot. Les quatre roues tournent en marche. Seules les roues arrière braquent. La référence validée reste celle indiquée ci-dessus jusqu’au prochain accord du créateur.
+**Version locale en essai** — Refonte des matériaux, des ombres et du chariot. Les quatre roues tournent en marche. Seules les roues arrière braquent. Le gyrophare orange signale une charge sur les fourches. La référence validée reste celle indiquée ci-dessus jusqu’au prochain accord du créateur.
 
 ## Reprendre dans un nouveau chat
 
@@ -117,6 +117,12 @@ L’entrepôt conserve ses repères de circulation et ses couleurs fonctionnelle
 
 La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
 
+### Gyrophare orange
+
+Dès que les fourches prennent le poids d’un colis, le gyrophare du toit s’allume et effectue un tour en 1,2 seconde. Son faisceau éclaire successivement les surfaces proches. En vue extérieure, le halo s’intensifie lorsque le réflecteur passe face à la caméra. En cabine, la lumière réfléchie est atténuée et le halo est masqué pour préserver la visibilité.
+
+La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant la pause. Sélectionner **Porter** à vide laisse la lampe éteinte. Sélectionner **Déposer** en hauteur dans une allée la laisse allumée tant que les fourches soutiennent le colis. Elle s’éteint au transfert du poids sur un appui ou quand le carton se détache, même si la palette vide reste sur les fourches.
+
 ### Poste de conduite à la première personne
 
 Appuyer trois fois sur **V** au démarrage pour entrer en cabine. Le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
@@ -209,6 +215,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
 | `buildFinishes`, `material`, `panelBox`, `contactPatch` | Textures locales, matériaux, arêtes arrondies et ombres de contact |
+| `animateBeacon`, `lightBeacon`, `drawHalo` | Rotation solidaire du toit au pas de simulation, éclairage selon la charge et la caméra, halo extérieur |
 | `roadWheel`, `animateWheels` | Roulement des quatre pneus, braquage arrière et volant partagé entre les vues |
 | `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais de réception et cycle des convoyeurs |
 | `shippingDock`, `semiTrailer`, `startShipment`, `dispatch`, `resetExit` | Portails, camions et cycle indépendant de chaque expédition |
@@ -245,9 +252,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les huit scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les neuf scripts.
 
 ```sh
+python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
 python3 tests/rayonnages.py
@@ -258,6 +266,7 @@ python3 tests/cabine.py
 python3 tests/fourches.py
 ```
 
+- **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
 - **Roues** contrôle le roulement avant et arrière, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
@@ -327,6 +336,8 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `3a87f8d` | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
 | `85edd56` | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
 
-**En essai après `85edd56`** — Textures générées hors ligne, éclairage et ombres mobiles, détails du chariot, des rayonnages, des colis et des quais. Roulement lié au déplacement réel et direction arrière progressive synchronisée avec le volant. Ajout du test `tests/roues.py`.
+**En essai · `cca4891`** — Textures générées hors ligne, éclairage et ombres mobiles, détails du chariot, des rayonnages, des colis et des quais. Roulement lié au déplacement réel et direction arrière progressive synchronisée avec le volant. Ajout du test `tests/roues.py`.
+
+**En essai après `cca4891`** — Ajout du gyrophare orange animé, du faisceau tournant et du halo extérieur. La prise, la dépose et la perte du carton pilotent automatiquement son état. Ajout du test `tests/gyrophare.py`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

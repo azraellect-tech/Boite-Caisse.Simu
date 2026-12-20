@@ -219,6 +219,34 @@ function buildFinishes() {
     ctx.fillRect(0,60,w,8)
     edge(ctx,w,h,.45)
   })
+  // The lens wraps once around the lamp. Its brightest strip faces local +Z.
+  const reflector=surface(256,64,(ctx,w,h)=>{
+    const g=ctx.createLinearGradient(0,0,w,0)
+    for(const [t,color] of [[0,'#742000'],[.32,'#c83b00'],[.44,'#ff8905'],[.5,'#fff9bc'],
+                            [.56,'#ff8905'],[.68,'#c83b00'],[1,'#742000']])
+      g.addColorStop(t,color)
+    ctx.fillStyle=g
+    ctx.fillRect(0,0,w,h)
+    for(let i=0;i<h;i+=8) {
+      ctx.fillStyle='#45110055'
+      ctx.fillRect(0,i,w,2)
+      ctx.fillStyle='#ffda8629'
+      ctx.fillRect(0,i+2,w,1)
+    }
+  })
+  const bloom=surface(256,256,(ctx,w,h)=>{
+    const glow=ctx.createRadialGradient(128,128,0,128,128,128)
+    for(const [t,color] of [[0,'#fffbdfff'],[.065,'#ffd257ef'],[.16,'#ff8b0ea3'],
+                            [.36,'#ff660044'],[.7,'#ff52000d'],[1,'#ff520000']])
+      glow.addColorStop(t,color)
+    ctx.fillStyle=glow
+    ctx.fillRect(0,0,w,h)
+    // A soft horizontal glint at the centre of the hotspot.
+    ctx.translate(128,128)
+    ctx.scale(1,.045)
+    ctx.globalAlpha=.38
+    ctx.drawImage(ctx.canvas,0,0,w,h,-128,-128,w,h)
+  })
   const contact=surface(128,128,ctx=>{
     const g=ctx.createRadialGradient(64,64,0,64,64,64)
     g.addColorStop(0,'#080e15eb')
@@ -252,7 +280,7 @@ function buildFinishes() {
     ctx.font='italic 900 84px sans-serif'
     ctx.fillText('07',111,79)
   })
-  return {slab,steelGrain,timber,paper,carton,lid,upright,siding,shutter,tread,contact,footShade,hazard,badge}
+  return {slab,steelGrain,timber,paper,carton,lid,upright,siding,shutter,tread,contact,footShade,hazard,badge,reflector,bloom}
 }
 
 const finish=buildFinishes()
@@ -660,8 +688,49 @@ for(const s of [-1,1]) {
 outerCab.push(shell(0,2,0,1.54,.14,1.24,.065,yellow))
 for(let i=-2;i<=2;i++) outerCab.push(shell(0,2.075,i*.19,.98,.025,.094,.012,steel))
 part(truck,-.59,2.105,.44,rubber,new THREE.CylinderGeometry(.107,.114,.071,20))
-part(truck,-.59,2.205,.44,new THREE.MeshPhongMaterial({color:orange,emissive:0x963500}),
-  new THREE.CylinderGeometry(.074,.091,.156,24))
+const beacon=new THREE.Group()
+beacon.position.set(-.59,2.226,.44)
+truck.add(beacon)
+const beaconLens=part(beacon,0,0,0,new THREE.MeshPhongMaterial({
+  color:0xca5906,emissive:0xffffff,emissiveMap:finish.reflector,emissiveIntensity:0,shininess:85
+}),new THREE.CylinderGeometry(.087,.098,.175,40,1,false,-Math.PI))
+part(beacon,0,-.076,0,rubber,new THREE.CylinderGeometry(.102,.102,.016,32))
+const beam=new THREE.SpotLight(0xff9508,0,7.6,.47,.86,.35)
+beam.target.position.set(0,-.56,1)
+beacon.add(beam,beam.target)
+// Keep the glow out of the truck's depth prepass and the driver's mirrors.
+const halo=new THREE.Sprite(new THREE.SpriteMaterial({
+  map:finish.bloom,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true
+}))
+halo.renderOrder=4
+halo.visible=false
+scene.add(halo)
+const beaconAxis=new THREE.Vector3(),towardEye=new THREE.Vector3()
+function animateBeacon(dt) {
+  const turn=2*Math.PI
+  beacon.rotation.y=cargo && !cargo.lost ? (beacon.rotation.y+dt*turn/1.2)%turn : 0
+}
+function lightBeacon(seated) {
+  const loaded=!!cargo && !cargo.lost
+  // Zero intensity keeps the light count constant when picking up a pallet.
+  beam.intensity=loaded?(seated?3.5:10):0
+  halo.visible=loaded && !seated
+  beaconLens.material.emissiveIntensity=loaded?1.8:0
+}
+function drawHalo() {
+  if(!halo.visible) return
+  // In an orthographic view all sight lines are parallel. Let the glow peak
+  // as the reflector faces the eye, independently of zoom and truck heading.
+  camera.getWorldDirection(towardEye).negate()
+  beacon.getWorldDirection(beaconAxis)
+  const alignment=beaconAxis.dot(towardEye)/Math.hypot(towardEye.x,towardEye.z)
+  const flash=THREE.MathUtils.smoothstep(alignment,.53,1)
+  beacon.getWorldPosition(halo.position)
+  halo.position.addScaledVector(towardEye,.15).addScaledVector(beaconAxis,.047)
+  const size=1.04+flash*.72
+  halo.scale.set(size,size,1)
+  halo.material.opacity=(.54+flash*.55)*beaconLens.material.opacity
+}
 for(const h of [.4,1.15,2.2]) outerCab.push(body(.99,h,0,.14,.12,1.02,steel))
 const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
 function instrument(x,y,z,angle,parent=interior) {
@@ -734,6 +803,8 @@ function reset() {
   instruction=''
   viewLabel()
   cargo=null
+  animateBeacon(0)
+  lightBeacon(false)
   for(const axis of axes) axis.q=axis.v=0
   keys.clear()
   for(const d of exits) resetExit(d)
@@ -1569,6 +1640,7 @@ function simulate(dt) {
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
   for(const p of pallets) if(p.fall) fall(p,dt)
+  animateBeacon(dt)
   if(wide===driverView) moveHead(dt,(velocity-before)/dt)
   else trackPlacement(dt)
 }
@@ -2074,6 +2146,7 @@ function draw() {
   for(const blade of tines) blade.material=seated?darkSteel:bladeFinish
   for(const stripe of stripes) stripe.visible=seated
   interior.visible=hall.visible=seated
+  lightBeacon(seated)
   if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()
@@ -2103,6 +2176,7 @@ function renderExterior(aspect,halfHeight,cx,cz) {
     camera.zoom=THREE.MathUtils.lerp(camera.zoom,halfHeight/Math.max(6.6,6.6/aspect),weight)
   }
   placeCamera(focus,eye,aspect)
+  drawHalo()
   renderer.render(scene,camera)
 }
 const menu=document.querySelector('dialog')
