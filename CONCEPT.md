@@ -1,0 +1,224 @@
+# Quai 07 — Concept du jeu et guide de reprise
+
+**Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit où les ranger et les ressort pour les expédier. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
+
+**Référence jouable** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b7170d5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b7170d5367d0cd0f8be033ec881ff84ea039cfa5). Cette version inclut les travées doubles. Les valeurs ci-dessous décrivent cette version et peuvent évoluer.
+
+## Reprendre dans un nouveau chat
+
+Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
+
+> On reprend **Quai 07**. Lis `CONCEPT.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
+
+Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
+
+## 1. Expérience recherchée
+
+- **Conduire en continu.** Le chariot peut s’arrêter à n’importe quel endroit et tourner librement, y compris sur place. Aucun déplacement par cases ou par quarts de tour.
+- **Apprendre à manipuler une charge.** L’angle d’approche, la profondeur des fourches, le poids, la hauteur, la vitesse et le freinage doivent tous compter.
+- **Laisser le joueur se tromper.** Une prise sur une seule fourche, une palette de travers ou un dépôt en équilibre sont des situations de jeu. Aucun recentrage automatique, aucune rotation corrective et aucun refus fondé uniquement sur le numéro ou l’occupation de la travée.
+- **Conserver les obstacles matériels.** Les pieds, montants, tablettes, autres charges et limites de l’entrepôt résistent aux mouvements. Le joueur peut corriger sa manœuvre, parfois jusqu’au dernier moment.
+- **Garder une lecture claire.** Le joueur juge lui-même l’alignement et la stabilité. Les réactions du chariot restent progressives, surtout lors des inversions gauche-droite en hauteur.
+
+## 2. Déroulement d’un service
+
+L’objectif actuel est de **livrer six colis après les avoir stockés au moins une fois**. La capacité de l’entrepôt atteint 108 palettes. Le prototype utilise six charges pour un service.
+
+1. **Réceptionner.** Les quais D01 et D02, l’un sous l’autre à gauche, fonctionnent indépendamment. La porte se lève, un convoyeur avance, apporte une palette, se rétracte et la porte se referme. Le cycle dure environ 4,9 secondes. Le quai attend que sa zone soit libre et qu’une charge soit disponible pour recommencer.
+2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
+3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée.
+4. **Ranger.** Sélectionner la hauteur dans l’allée, avancer dans la travée, appuyer sur **Espace**, puis reculer. Observer ce qui reste en appui lorsque les fourches se dégagent.
+5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager, soulever avec **Espace**, reculer et redescendre en position de transport.
+6. **Expédier.** Poser au sol dans le quai vert **DÉPART**, à droite. Une charge ayant déjà été stockée est comptée comme livrée. Reculer pour libérer le quai. Un trajet direct depuis D01 ou D02 sans stockage préalable ne valide aucune livraison.
+7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
+
+### Exemple de manœuvre au 2e étage
+
+| Étape | Action | Résultat attendu |
+|---|---|---|
+| Prise au sol | Engager les fourches, puis Espace | La palette décolle légèrement à son angle de prise |
+| Montée | ↑ puis ↑ dans l’allée | La palette passe juste au-dessus de la tablette haute |
+| Dépose | Avancer, puis Espace | Les pieds prennent appui et les fourches redescendent dans les ouvertures |
+| Sortie | S doucement | La palette reste en place si elle tient en équilibre |
+| Reprise | Avancer au même niveau, Espace, puis S | Le chariot ressort avec la palette |
+| Descente | ↓ puis ↓ une fois dégagé | Retour à la hauteur de transport |
+
+## 3. Commandes et interface
+
+| Commande | Effet |
+|---|---|
+| **Z / S** | Avancer / reculer |
+| **Q / D** | Pivoter à gauche / à droite |
+| **Maj maintenue** | Mode précision, vitesse et rotation réduites |
+| **Espace** | Lever ou abaisser les fourches, même à vide |
+| **↑ / ↓** | Changer d’un niveau par pression, à vide ou en charge |
+| **V** | Alterner entre suivi trois-quarts, vue générale et vue rapprochée |
+| **F** | Activer ou masquer la vue auxiliaire des fourches |
+| **Échap** | Mettre en pause ou reprendre |
+
+Les touches **W** et **A** sont aussi acceptées pour avancer et tourner à gauche. **←** et **→** permettent de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
+
+**Espace change de rôle selon le contexte.** Dans un rayonnage, il permet de poser au niveau sélectionné. Dans l’allée, depuis une position levée, il commande la descente vers le sol. Une charge située dessous peut servir d’appui. Les flèches conservent le décalage entre position d’insertion et position de transport. Dégager les fourches avant de traverser la hauteur d’une tablette.
+
+Le bandeau supérieur indique la vitesse, les livraisons, le stock actuel, les casses et la masse portée. Le bas de l’écran affiche la hauteur, une consigne contextuelle et **Recommencer**. Toute l’interface doit tenir dans la fenêtre. La pause fige la simulation et présente **Continuer**, **Quitter** et les commandes. **Quitter** réinitialise la partie et affiche **Nouvelle partie**. Fermer ou recharger la page perd la progression.
+
+## 4. Entrepôt, caméra et repères
+
+| Élément | Configuration |
+|---|---|
+| Rayonnages | Trois rangées en profondeur, A, B et C |
+| Travées | Six par rangée, de A01 à A06, B01 à B06 et C01 à C06 |
+| Niveaux | Sol, 1er étage à 1,90 m, 2e étage à 3,80 m |
+| Dimensions | 3,85 m d’axe à axe, 3,70 m utiles entre protections, 2,10 m de profondeur |
+| Capacité | 3 rangées × 6 travées × 3 niveaux × 2 palettes = **108 places** |
+| Marges | Deux palettes de 1,40 m laissent 30 cm entre elles et 30 cm de chaque côté si elles sont bien réparties |
+
+Les petits traits clairs indiquent les centres conseillés. Le placement reste continu sur toute la largeur. Les allées latérales permettent d’atteindre le fond. Garder libre le couloir devant la première rangée, où se trouvaient les anciennes zones bleues **S01, S02 et S03**.
+
+La vue principale est une **3D orthographique de trois-quarts**, avec un chariot modélisé sous tous les angles. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
+
+Lorsque le chariot masque la prise, une petite vue en plan orientée dans le sens de conduite montre la palette, ses pieds, les deux fourches et leur prolongement en pointillés. Elle apparaît à proximité d’une palette accessible et disparaît pendant le transport. **Ne pas ajouter de voyant rouge ou vert, d’alerte de contact avec un pied, de marqueur du centre de gravité ou de confirmation d’alignement.** La jauge de sangles au-dessus du carton a une fonction distincte.
+
+## 5. Conduite et physique des charges
+
+### Chariot et palettes
+
+Le chariot accélère et freine progressivement. La charge réduit sa vitesse et sa capacité à tourner. Le mode précision facilite l’insertion. Le joueur doit pouvoir aller assez vite pour qu’un virage ou un freinage brusque mette une charge en danger.
+
+| Paramètre | Valeur de référence |
+|---|---|
+| Masse du chariot | 2 800 kg |
+| Vitesse maximale à vide | 5,025 m/s, soit environ 18,1 km/h |
+| Mode précision | 0,75 m/s, soit 2,7 km/h |
+| Vitesse angulaire maximale à vide | 1,75 rad/s, réduite à 0,42 rad/s en précision |
+| Gravité | 9,81 m/s² |
+| Masses des six charges | 740, 940, 650, 850, 1 020 et 780 kg |
+| Hauteur du centre de gravité | De 0,69 à 0,92 m au-dessus de la base, avec des décalages horizontaux propres à chaque charge |
+| Palette chargée | Empreinte de 1,40 × 1,40 m, hauteur totale de 1,38 m |
+| Fourches | Deux lames de 1,36 m, espacées de 61 cm d’axe à axe |
+| Levée | Force hydraulique de référence de 14 500 N, montée ralentie par la masse |
+| Simulation | Pas fixe de 1/120 s, deux mises à jour de la levée par pas pour doubler sa cadence dans les deux sens |
+
+La palette repose sur **neuf pieds disposés en carré de 3 × 3**. Chaque face présente deux grandes ouvertures entre trois pieds. L’approche est possible des quatre côtés. Un choc avec un pied ou le châssis transmet une impulsion, ralentit le chariot et peut déplacer un peu la palette. Le frottement freine ensuite le glissement. Une poussée prolongée reste lente. Pour déplacer efficacement une charge, il faut la porter.
+
+Une palette immobile conserve son orientation quand le chariot tourne à proximité. Seul un contact physique ou son transport peut l’entraîner. Au levage, le jeu conserve la profondeur d’insertion, le décalage latéral et l’angle de la palette par rapport au chariot. À la dépose, elle reste là où le joueur l’a amenée.
+
+### Équilibre, chute et casse
+
+- **Sur les fourches.** Le jeu mesure quelles portions des lames soutiennent le plateau. Une prise trop courte ou sur une seule lame peut faire pivoter la palette autour de son appui. La masse, le centre de gravité, la direction, le freinage et la hauteur influencent la réaction. La flexion des fourches est limitée et l’inclinaison du chariot est amortie pour éviter les oscillations brusques.
+- **Sur une tablette.** La dépose reste possible même si un coin dépasse. Une palette entièrement posée est enregistrée directement. Une dépose partielle en hauteur passe en simulation de corps rigide. Les pieds, le plateau, le carton, les montants, les autres charges et les lames peuvent entrer en contact. Les fourches peuvent encore retenir l’ensemble jusqu’au retrait du chariot.
+- **Au bord.** Un faible porte-à-faux peut rester stable. Deux charges au même endroit peuvent se comporter différemment selon leur centre de gravité. Une palette presque droite et accessible peut être reprise. Si elle reste droite et calme au niveau de la tablette pendant plus de 0,45 s sans appui des fourches, le jeu la compte en stock, à sa position réelle.
+- **Sur une autre charge.** Dans l’allée, on peut poser une deuxième palette sur un carton au sol et la reprendre à cette hauteur. Cet empilement n’est pas à lui seul un passage en stock. L’empilement arbitraire sur plusieurs hauteurs reste hors du périmètre testé.
+- **Sangles.** La jauge indique le pourcentage restant. Au-delà d’environ 17° d’inclinaison, l’usure augmente avec la masse, l’angle et la durée. Redresser la charge à temps permet de récupérer de la marge. À zéro, le carton se détache. Un pied coincé sur le rebord peut ainsi laisser le carton suspendu jusqu’à la rupture.
+- **Casse.** Une charge libre tombée d’un niveau supérieur peut aussi casser au contact du sol. Le compteur augmente une fois. Une bulle de BD avec un visage furieux 😡 apparaît et le colis cassé disparaît après environ 3,5 s. Si la palette vide reste sur les fourches après une rupture, **Espace** la libère.
+
+### Points à préserver lors des essais
+
+| Situation | Comportement attendu |
+|---|---|
+| Rotation sans contact près d’une palette au sol | La palette ne suit pas le chariot |
+| Fourche qui touche un pied | Le chariot ralentit et la palette peut céder légèrement |
+| Prise excentrée, puis dépose | Le décalage et l’angle restent visibles |
+| Gauche-droite rapide au 2e étage | Le chariot s’incline progressivement, sans saut latéral |
+| Deux palettes dans une travée | On peut reprendre l’une sans déplacer sa voisine |
+| Dépose trop avancée | La palette peut tenir sur les lames, puis tomber au retrait |
+| Dépose dans un emplacement déjà utilisé | Les volumes réels déterminent la place restante |
+| Pause pendant une levée | La simulation reste figée jusqu’à la reprise |
+
+## 6. Organisation du code et limites
+
+Le projet est une application web statique. **Aucune compilation ni dépendance réseau n’est nécessaire pour jouer.** Les modèles sont construits en JavaScript à partir de formes 3D. Le dépôt fournit les deux bibliothèques et leurs licences.
+
+| Fichier ou fonction | Rôle |
+|---|---|
+| `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
+| `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
+| `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL et caméra orthographique |
+| `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
+| `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais et cycle des convoyeurs |
+| `drive`, `move`, `hits`, `slide` | Conduite, collisions, impulsions et frottement |
+| `handle`, `advanceLift`, `support`, `lower` | Commandes de hauteur, appuis, prise et dépose |
+| `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
+| `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
+| `strain`, `rupture`, `fall`, `recycle` | Sangles, chute en transport et remise en circulation |
+| `frame`, `simulate`, `update`, `draw`, `drawGuide` | Temps, logique, interface, caméra et vue des fourches |
+
+**Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
+
+**États à distinguer.** `cargo` désigne la palette portée. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Une livraison dépend de cet historique. `p.shipped` évite une nouvelle livraison de la même charge. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
+
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions ne sont pas des décisions prises pour la suite.
+
+## 7. Lancer, vérifier et partager
+
+### Jouer depuis le dépôt
+
+Ouvrir `public/index.html` dans un navigateur récent compatible WebGL, en gardant les fichiers du dossier ensemble. Pour un serveur local de développement, exécuter depuis la racine du dépôt puis ouvrir [la page locale](http://127.0.0.1:8000/).
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory public
+```
+
+### Vérifier une modification
+
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les quatre scripts.
+
+```sh
+python3 tests/physique.py
+python3 tests/rayonnages.py
+python3 tests/quais.py
+python3 tests/pause.py
+```
+
+- **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
+- **Rayonnages** couvre les 108 cycles de rangement et de reprise, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
+- **Quais** vérifie les deux convoyeurs, leur réapprovisionnement, la visibilité et la circulation dans les allées.
+- **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
+
+Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
+
+### Recréer la version partageable
+
+La distribution s’appelle `Quai-07-PC.zip`. Le destinataire extrait le dossier puis ouvre **JOUER.html**. Le ZIP partagé avec le créateur du jeu est un fichier de distribution séparé du dépôt. Le script ci-dessous permet de refaire une archive autonome depuis les sources, avec un guide abrégé et les licences. L’enregistrer dans un fichier Python et l’exécuter depuis la racine du dépôt.
+
+```python
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+source = Path("public")
+html = (source / "index.html").read_text(encoding="utf-8")
+for script in ("three.min.js", "cannon.min.js", "jeu.js"):
+    tag = f'<script src="{script}"></script>'
+    code = (source / script).read_text(encoding="utf-8")
+    assert html.count(tag) == 1 and "</script" not in code.lower()
+    html = html.replace(tag, f"<script>\n{code}\n</script>")
+
+guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
+Stocker puis livrer six colis au quai DÉPART. Z/S pour avancer ou reculer,
+Q/D pour tourner, Maj pour ralentir, Espace pour prendre ou poser,
+↑/↓ pour changer de niveau, V pour la caméra, F pour la vue des fourches.
+Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
+"""
+with ZipFile("Quai-07-PC.zip", "w", ZIP_DEFLATED) as archive:
+    for name in ("three.LICENSE", "cannon.LICENSE"):
+        archive.write(source / name, f"Quai-07/Licences/{name}.txt")
+    archive.writestr("Quai-07/JOUER.html", html)
+    archive.writestr("Quai-07/LISEZ-MOI.txt", guide.encode("utf-8-sig"))
+```
+
+Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux fichiers externes apparaissent dans le jeu, adapter aussi la génération du ZIP.
+
+## 8. Historique des décisions
+
+| Repères Git | Évolution |
+|---|---|
+| `d011651` → `88cc0f8` | Prototype, puis passage à la conduite continue ZQSD et à la vue 3D de trois-quarts |
+| `c523932` → `c88ded5` | Pieds de palette, position de prise réelle, sangles, indépendance des rotations, gravité et résistance des fourches |
+| `dd4a178` → `8fe5b11` | Ajout de la vue auxiliaire puis retrait des indicateurs de réussite et de collision |
+| `515eed0` → `6bcaebc` | Levée et descente deux fois plus rapides, vitesse maximale augmentée de 50 %, interface et pause |
+| `f74feb7` → `50c2fc4` | Transport bas, hauteurs des trois niveaux, rayonnages et amortissement des changements de direction |
+| `c7d1672` | Entrepôt agrandi, trois rangées, deux quais à convoyeur et couloir dégagé |
+| `afa8b63` | Dépose en porte-à-faux, basculement, chutes et empilement |
+| `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
+
+Pour garder ce document utile entre deux conversations, mettre à jour les règles concernées et la référence jouable lorsque le créateur valide une évolution du jeu.
