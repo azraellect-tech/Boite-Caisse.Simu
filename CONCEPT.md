@@ -4,7 +4,7 @@
 
 **Référence jouable** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b7170d5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b7170d5367d0cd0f8be033ec881ff84ea039cfa5). Cette version inclut les travées doubles. Les valeurs ci-dessous décrivent cette version et peuvent évoluer.
 
-**En cours d’essai** — La vue de dépose automatique est décrite en section 4. Elle est postérieure à la référence jouable ci-dessus.
+**En cours d’essai** — La reprise en marche arrière et la vue de dépose automatique sont décrites en sections 2 et 4. Ces évolutions sont postérieures à la référence jouable ci-dessus.
 
 ## Reprendre dans un nouveau chat
 
@@ -30,9 +30,11 @@ L’objectif actuel est de **livrer six colis après les avoir stockés au moins
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
 3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée.
 4. **Ranger.** Sélectionner la hauteur dans l’allée, avancer dans la travée, appuyer sur **Espace**, puis reculer. Observer ce qui reste en appui lorsque les fourches se dégagent.
-5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager, soulever avec **Espace**, reculer et redescendre en position de transport.
+5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
 6. **Expédier.** Poser au sol dans le quai vert **DÉPART**, à droite. Une charge ayant déjà été stockée est comptée comme livrée. Reculer pour libérer le quai. Un trajet direct depuis D01 ou D02 sans stockage préalable ne valide aucune livraison.
 7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
+
+**Après une dépose**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet toujours de la reposer volontairement.
 
 ### Exemple de manœuvre au 2e étage
 
@@ -132,6 +134,9 @@ Une palette immobile conserve son orientation quand le chariot tourne à proximi
 | Fourche qui touche un pied | Le chariot ralentit et la palette peut céder légèrement |
 | Prise excentrée, puis dépose | Le décalage et l’angle restent visibles |
 | Gauche-droite rapide au 2e étage | Le chariot s’incline progressivement, sans saut latéral |
+| Reprise puis ↓ avant de sortir | La palette reste sur les fourches et la marche arrière reste disponible |
+| Coin de palette qui frôle un montant en reculant | La charge et le chariot peuvent glisser ensemble le long de la face de contact sans modifier la prise |
+| Palette bloquée de face contre un montant | Le chariot s’arrête et le message invite à corriger l’angle |
 | Deux palettes dans une travée | On peut reprendre l’une sans déplacer sa voisine |
 | Dépose trop avancée | La palette peut tenir sur les lames, puis tomber au retrait |
 | Dépose dans un emplacement déjà utilisé | Les volumes réels déterminent la place restante |
@@ -148,7 +153,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL et caméra orthographique |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
 | `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais et cycle des convoyeurs |
-| `drive`, `move`, `hits`, `slide` | Conduite, collisions, impulsions et frottement |
+| `drive`, `move`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
 | `handle`, `advanceLift`, `support`, `lower` | Commandes de hauteur, appuis, prise et dépose |
 | `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
@@ -158,7 +163,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
 
-**États à distinguer.** `cargo` désigne la palette portée. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Une livraison dépend de cet historique. `p.shipped` évite une nouvelle livraison de la même charge. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
+**États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Une livraison dépend de cet historique. `p.shipped` évite une nouvelle livraison de la même charge. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
 **Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions ne sont pas des décisions prises pour la suite.
 
@@ -185,7 +190,7 @@ python3 tests/camera.py
 ```
 
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
-- **Rayonnages** couvre les 108 cycles de rangement et de reprise, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
+- **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie les deux convoyeurs, leur réapprovisionnement, la visibilité et la circulation dans les allées.
 - **Caméra** vérifie la transition aux trois niveaux, la transparence ciblée, les corrections de trajectoire, la dépose, la reprise, la vue générale et la réinitialisation.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
@@ -236,6 +241,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `c7d1672` | Entrepôt agrandi, trois rangées, deux quais à convoyeur et couloir dégagé |
 | `afa8b63` | Dépose en porte-à-faux, basculement, chutes et empilement |
 | `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
-| En cours d’essai | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
+| `abf4c37` (en essai) | Vue automatique derrière la charge, carton translucide et retour progressif après dépose |
+| En cours d’essai | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

@@ -76,7 +76,15 @@ with sync_playwright() as playwright:
           approachRack()
           command()
           check(cargo===p,'retrieve '+bay.id+' '+index)
+          check(message.textContent.includes('Reculez avec S'),'withdrawal prompt')
+          // Requesting a lower level too soon must never release the pallet.
+          if(tier>0) {
+            handle(-1)
+            run(60)
+            check(cargo===p && lift===levels[tier+1],'premature descent')
+          }
           withdraw()
+          check(cargo===p && !cargo.withdrawing,'reverse with load')
           while(target>levels[1]) command(-1)
           check(cargo===p,'retained during descent')
           check(before.every((v,i)=>v===[neighbour.x,neighbour.z,neighbour.a][i]),'neighbour moved')
@@ -106,6 +114,43 @@ with sync_playwright() as playwright:
       command()
       check(!cargo && !overlaps(footprint(load),footprint(other)),'set down beside occupied bay')
       console.log('108 storage and retrieval cycles OK')
+
+      // A skewed pallet can snag on the side of a post during extraction.
+      // Test both sides without moving the pallet relative to the forks.
+      for(const side of [-1,1]) {
+        reset();unload(5)
+        const bay=bays[8],p=pallets[0]
+        x=bay.x+side*1.12;z=bay.z+5.4;heading=-Math.PI/2
+        Object.assign(p,{x,z:z-2,a:side*.1})
+        handle();handle(1);run(270)
+        z=bay.z+2.3
+        check(move(0,0,0,1/120),'position skewed load')
+        handle();run(120)
+        check(!cargo && p.bay===bay,'skewed deposit')
+        handle();run(80)
+        check(cargo===p,'skewed pickup')
+        const before=[p.u,p.v,p.angle]
+        for(let i=0;i<160;i++) {
+          run(1,'s')
+          check(!posts.some(post=>overlaps(footprint(p),post)),'no clipping through post')
+        }
+        check(cargo===p && !inserted(shapes(rect(x,z,heading))),'slide past upright')
+        check(before.every((v,i)=>v===[p.u,p.v,p.angle][i]),'no correction of pickup')
+      }
+      // A post squarely in the path must still stop reversal.
+      reset();unload(5)
+      const row=bays[8],p=pallets[0]
+      const front=posts.find(post=>Math.abs(post.x-row.x+spacing/2)<.01 &&
+        post.z>row.z && post.z<row.z+halfDepth)
+      x=front.x+.55;z=front.z+2.17;heading=-Math.PI/2
+      Object.assign(p,{x,z:front.z-.78,a:0,tier:1,bay:row,stored:true})
+      lift=target=tiers[1]
+      handle();run(40)
+      check(cargo===p && !overlaps(footprint(p),front),'behind upright')
+      run(35,'s')
+      check(cargo===p && !velocity && !overlaps(footprint(p),front),'direct collision')
+      check(message.textContent.includes('montants'),'explain obstruction')
+      console.log('Skewed extraction and direct collision OK')
 
       // The reference point is the lip, not the centre of the bay.
       function edge(tier,distance,angle=0) {

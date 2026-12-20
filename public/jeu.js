@@ -376,12 +376,36 @@ let liftSpeed, bend, yawTransfer
 function approach(value,target,step) {
   return value+clamp(target-value,-step,step)
 }
+// On a grazing contact, let the truck and load move together along the
+// touching face. Never change their relative pose or bypass a solid post.
+function slideAlongPost(load,dx,dz) {
+  const travel=Math.hypot(dx,dz)
+  for(const [u,v] of [[load.c,load.s],[-load.s,load.c],[0,1],[1,0]]) {
+    const tangent=dx*u+dz*v
+    if(Math.abs(tangent)<.95*travel) continue
+    const sx=tangent*u,sz=tangent*v
+    const t=rect(x+sx,z+sz,heading)
+    const parts=shapes(t)
+    if(!rackBlocks(parts)) return {t,parts,dx:sx,dz:sz}
+  }
+}
 function move(dx,dz,da,dt) {
   if(dx||dz||da) instruction=''
   const others=resting()
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
-  if(rackBlocks(parts)) return false
+  if(rackBlocks(parts)) {
+    if(!cargo || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
+    const glide=slideAlongPost(parts.load,dx,dz)
+    if(!glide) {
+      instruction='Sortie bloquée. Vérifiez les montants et corrigez votre angle.'
+      return false
+    }
+    t=glide.t
+    parts=glide.parts
+    dx=glide.dx
+    dz=glide.dz
+  }
   const contacts=others.filter(p=>hits(parts,footprint(p),p.tier))
   if(contacts.length) {
     if(contacts.some(p=>p.shipped)) return false
@@ -466,6 +490,7 @@ function drive(dt) {
   velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*dt)
   if(omega&&!move(0,0,omega*dt,dt)) omega=0
   if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
+  if(cargo?.withdrawing && !inserted(shapes(rect(x,z,heading)))) cargo.withdrawing=false
   slide(dt)
   replenish()
 }
@@ -687,6 +712,12 @@ function handle(step=0) {
       update()
       return
     }
+    // A level change must not put a retrieved load back on the shelf.
+    if(step<0 && lifted && tier>0 && inside && (cargo || support(tier))) {
+      instruction='Reculez avec S avant de descendre la palette avec ↓.'
+      update()
+      return
+    }
     const next=clamp(tier+step,0,2)
     target=lifted?levels[next+1]:tiers[next]
   } else if(lifted) {
@@ -888,6 +919,13 @@ function advanceLift(dt) {
   // The feet touch the shelf before the blades do. Transfer the load
   // before checking whether the forks themselves would cross the deck.
   if(cargo && old>=contactHeight && lift<=contactHeight && (tier===0 || inRack(moving.load))) {
+    // Also cover entering the rack during a descent started in the aisle.
+    if(tier>0 && target>0 && levels.includes(target)) {
+      lift=old
+      liftSpeed=0
+      target=levels[tier+1]
+      return
+    }
     lower(tier)
     moving.load=null
   }
@@ -918,7 +956,7 @@ function advanceLift(dt) {
       const {p,...contact}=g
       removeBody(p)
       cargo=p
-      placement.retrieving=inRack(footprint(p))
+      cargo.withdrawing=inRack(footprint(p))
       Object.assign(cargo,{...contact,bay:null,moved:true,vx:0,vz:0,pushed:false})
     }
   }
@@ -977,7 +1015,9 @@ function update() {
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
     working && lift!==target?'Manœuvre en cours…':
-    working && cargo?'Espace pour poser la palette à sa position actuelle.':
+    working && cargo && (cargo.withdrawing || velocity<0 || keys.has('s'))?
+      'Palette soulevée. Reculez avec S pour la sortir.':
+    working && cargo?'Espace pour poser la palette ou S pour reculer avec elle.':
     working?'Reculez pour changer d’étage.':
     cargo ? (cargo.stored?'Rejoignez le quai vert et déposez avec Espace.':'↑ ↓ Choisissez un étage, puis entrez dans la case et posez avec Espace.') :
     resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
@@ -1086,21 +1126,18 @@ function resetPlacementView() {
   fade(cabSurfaces,1)
   outline.removeFromParent()
   placement.active=false
-  placement.retrieving=false
   placement.progress=0
   placement.load=null
 }
 function trackPlacement(dt) {
   const v=placement
   if(wide===1 || (!cargo && !v.load)) return
-  // Picking up from a shelf to reverse out should not initiate a zoom.
-  if(velocity>0 || !cargo) v.retrieving=false
   // Measure from the leading corner to the open face. Wider exit limits
   // prevent repeated transitions during small steering corrections.
   const forward=-Math.sin(heading)
   const reach=cargo && palletWidth/2*(Math.abs(Math.cos(cargo.a))+Math.abs(Math.sin(cargo.a)))
   const facing=forward>(v.active ? .55 : .72)
-  v.active=!!cargo && !cargo.lost && !v.retrieving && facing && (v.active || velocity>=0) &&
+  v.active=!!cargo && !cargo.lost && !cargo.withdrawing && facing && (v.active || velocity>=0) &&
     rows.some(row=>{
       const lip=row.z+halfDepth
       const gap=cargo.z-reach-lip
