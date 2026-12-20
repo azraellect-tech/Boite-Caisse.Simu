@@ -274,14 +274,14 @@ body(-.86,.81,0,.67,.67,1.22,yellow)
 body(-1.2,.69,0,.08,.32,1.13,steel)
 body(-.36,.8,0,.54,.24,.68,rubber)
 body(-.58,1.12,0,.15,.65,.66,rubber)
-body(.42,1.03,0,.12,.72,.12,steel).rotation.z=-.23
-body(.32,1.38,0,.32,.06,.36,rubber)
+const outerCab=[body(.42,1.03,0,.12,.72,.12,steel),body(.32,1.38,0,.32,.06,.36,rubber)]
+outerCab[0].rotation.z=-.23
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
   body(.98,1.16,s*.44,.13,2.26,.12,steel)
   box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0).userData.blade=true
   body(-1.21,.95,s*.43,.06,.14,.23,0xff3924)
-  body(.65,1.87,s*.44,.12,.15,.18,0xffffdc)
+  outerCab.push(body(.65,1.87,s*.44,.12,.15,.18,0xffffdc))
   for(const x of [-.76,.66]) {
     for(const [r,w,color] of [[.33,.25,rubber],[.19,.265,0x94a2a9],[.094,.28,steel]]) {
       const wheel=part(truck,x,.345,s*.57,color,new THREE.CylinderGeometry(r,r,w,24))
@@ -289,16 +289,16 @@ for(const s of [-1,1]) {
     }
   }
 }
-body(0,2,0,1.54,.14,1.24,yellow)
-for(let i=-2;i<=2;i++) body(0,2.075,i*.19,.98,.02,.09,steel)
+outerCab.push(body(0,2,0,1.54,.14,1.24,yellow))
+for(let i=-2;i<=2;i++) outerCab.push(body(0,2.075,i*.19,.98,.02,.09,steel))
 body(-.59,2.18,.44,.17,.22,.17,orange)
-for(const h of [.4,1.15,2.2]) body(.99,h,0,.14,.12,1.02,steel)
+for(const h of [.4,1.15,2.2]) outerCab.push(body(.99,h,0,.14,.12,1.02,steel))
 // Sliding inner mast and fork carriage.
 const mast=new THREE.Group(), middleMast=new THREE.Group()
 truck.add(middleMast,mast)
 for(const side of [-1,1]) {
-  box(middleMast,.96,1.14,side*.33,.105,2.24,.105,0x556b7c)
-  box(mast,.96,1.14,side*.23,.095,2.24,.095,0x899aa4)
+  outerCab.push(box(middleMast,.96,1.14,side*.33,.105,2.24,.105,0x556b7c))
+  outerCab.push(box(mast,.96,1.14,side*.23,.095,2.24,.095,0x899aa4))
   box(forks,-.025,.22,side*.305,.09,.58,.115,steel)
 }
 box(mast,.97,2.22,0,.12,.10,.78,steel)
@@ -338,6 +338,7 @@ function reset() {
   fork.carry=false
   yawTransfer=liftSpeed=bend=velocity=omega=broken=delivered=wide=lift=0
   instruction=''
+  viewLabel()
   cargo=null
   for(const axis of axes) axis.q=axis.v=0
   keys.clear()
@@ -1170,7 +1171,8 @@ function simulate(dt) {
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
   for(const p of pallets) if(p.fall) fall(p,dt)
-  trackPlacement(dt)
+  if(wide===driverView) moveHead(dt,(velocity-before)/dt)
+  else trackPlacement(dt)
 }
 function indicators() {
   for(const p of pallets) {
@@ -1180,7 +1182,12 @@ function indicators() {
     const point=p.box.getWorldPosition(new THREE.Vector3())
     const rear=p===placement.load ? placement.progress : 0
     point.y+=.95+.40*rear
-    point.project(camera)
+    point.project(wide===driverView?driver:camera)
+    if(wide===driverView && p===cargo) point.y+=.14
+    if(wide===driverView && (Math.abs(point.x)>1 || Math.abs(point.z)>1)) {
+      p.tag.hidden=true
+      continue
+    }
     p.tag.style.left=clamp(50+50*point.x,8,92)+'%'
     p.tag.style.top='max(42px,'+clamp(50-50*point.y,16-6*rear,96)+'%)'
     const n=Math.round(100*p.damage)
@@ -1417,6 +1424,205 @@ function placeCamera(focus,eye,aspect) {
   camera.lookAt(focus)
   camera.updateProjectionMatrix()
 }
+// The driver's view shares the truck transform and the actual moving fork
+// geometry. The interior replaces the small solid shapes used from outside.
+const driverView=3
+const driver=new THREE.PerspectiveCamera(72,1,.035,100)
+const interior=new THREE.Group(), hall=new THREE.Group()
+truck.add(driver,interior)
+scene.add(hall)
+// Tine paint contrasts with the concrete floor from the seat.
+const tines=forks.children.filter(m=>m.userData.blade)
+const bladeFinish=tines[0].material
+const darkSteel=bladeFinish.clone()
+darkSteel.color.setHex(0x405063)
+const stripes=tines.map(blade=>box(forks,1.255,.002,blade.position.z,.048,.004,.115,yellow))
+const head={yaw:0,pitch:0,turn:0,tilt:0,side:0,surge:0,sway:0,steer:0}
+function centreLook() {
+  head.yaw=head.pitch=0
+  dirty=true
+}
+function resetDriver() {
+  for(const name in head) head[name]=0
+  head.tilt=lookHeight()
+}
+function lookHeight() {
+  return -.365+1.16*THREE.MathUtils.smoothstep(lift,.2,raised)
+}
+function moveHead(dt,acceleration) {
+  const smooth=(value,target,speed)=>THREE.MathUtils.lerp(value,target,1-Math.exp(-dt*speed))
+  head.turn=smooth(head.turn,head.yaw,17)
+  head.tilt=smooth(head.tilt,clamp(lookHeight()+head.pitch,-1.23,1.34),8)
+  head.side=smooth(head.side,(Number(keys.has('leanRight'))-Number(keys.has('leanLeft')))*.35,10)
+  head.surge=smooth(head.surge,clamp(-acceleration*.005,-.025,.035),7)
+  head.sway=smooth(head.sway,clamp(-omega*velocity*.009,-.045,.045),6)
+  head.steer=smooth(head.steer,omega*1.45,10)
+}
+function needsHeadUpdate() {
+  return Math.abs(head.turn-head.yaw)+Math.abs(head.tilt-clamp(lookHeight()+head.pitch,-1.23,1.34))+
+    Math.abs(head.side)+Math.abs(head.surge)+Math.abs(head.sway)+Math.abs(head.steer)>.0005
+}
+// Enclose the warehouse only at eye level. Exterior cameras keep their cutaway.
+function buildHall() {
+  const wall=0x9caeb6, beam=0x395469
+  box(hall,0,8.1,centreZ,2*sideWall+.2,.22,depth,0x71899a)
+  for(const side of [-1,1]) {
+    const sx=side*(sideWall+.10)
+    box(hall,sx,4,centreZ,.2,8,depth,wall)
+    for(const [h,size,color] of [[.55,1.1,beam],[1.25,.12,yellow],[5.27,.42,beam]])
+      box(hall,sx-side*.11,h,centreZ,.04,size,depth,color)
+    for(let i=0;i<10;i++)
+      box(hall,sx-side*.14,4,north+2+4*i,.09,8,.12,beam)
+  }
+  box(hall,0,4,south+.09,2*sideWall,8,.18,wall)
+  box(hall,0,5.75,north,2*sideWall,4.5,.18,wall)
+  box(hall,0,3.25,north,2*(aisleX-1.77),.5,.18,steel)
+  for(const s of [-1,1]) box(hall,s*(sideWall-.63),3.25,north,1.26,.5,.18,steel)
+  box(hall,0,.58,south-.01,2*sideWall,1.16,.06,beam)
+  box(hall,0,1.21,south-.02,2*sideWall,.1,.06,yellow)
+  for(let i=0;i<9;i++) {
+    const z=north+i*5
+    box(hall,0,7.7,z,2*sideWall,.38,.2,beam)
+    for(const lx of [-14,-7,0,7,14]) box(hall,lx,7.47,z,3.7,.1,.32,0xffffef)
+  }
+  for(const s of [-1,1]) {
+    const label=sign(s<0?'RÉCEPTION':'QUAI  07',s*(sideWall-.05),4.21,2.1,6.6,'#16394d')
+    label.rotation.y=-s*Math.PI/2
+    hall.add(label)
+  }
+}
+buildHall()
+const cockpit=(...args)=>box(interior,...args)
+const slidingRails=[]
+const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
+for(const s of [-1,1]) {
+  cockpit(0,1.998,s*.56,1.5,.12,.1,yellowTrim)
+  cockpit(.49,1.32,s*.49,.038,1.20,.02,yellowTrim)
+  cockpit(.912,1.13,s*.451,.032,2.25,.026,silver)
+  cockpit(.81,1.15,s*.45,.022,2.24,.02,yellowTrim)
+  cockpit(.22,2,s*.316,1.04,.046,.026,steel)
+  cockpit(.66,1.91,s*.51,.11,.08,.102,steel)
+  for(const [stage,z] of [[middleMast,.364],[mast,.331]]) {
+    const rail=box(interior,.96,1.14,s*z,.064,2.24,.032,stage===mast?silver:panel)
+    slidingRails.push({rail,stage})
+  }
+  for(let i=0;i<4;i++) cockpit(.476,1.29+i*.038,s*.485,.016,.018,.036,rubber)
+}
+for(const u of [-.68,-.46,-.24]) cockpit(u,2,0,.047,.062,1.1,steel)
+cockpit(.39,.796,0,.36,.25,1.06,yellowTrim)
+cockpit(.38,.93,0,.355,.034,1.05,panel)
+cockpit(.37,.84,0,.36,.034,1.09,rubber)
+for(const side of [-1,1]) {
+  cockpit(.42,.94,side*.457,.38,.085,.134,yellowTrim)
+  cockpit(.48,.99,side*.45,.27,.02,.1,panel)
+}
+function instrument(x,y,z,angle) {
+  const group=new THREE.Group()
+  group.position.set(x,y,z)
+  group.rotation.set(angle,-Math.PI/2,0,'YXZ')
+  interior.add(group)
+  return group
+}
+const column=instrument(.222,1.046,-.205,-.73)
+box(column,0,0,-.17,.102,.107,.32,steel)
+const wheel=new THREE.Group()
+column.add(wheel)
+part(wheel,0,0,0,0x101b23,new THREE.TorusGeometry(.164,.019,10,48))
+for(let i=0;i<3;i++) {
+  const a=i*2*Math.PI/3
+  box(wheel,.082*Math.sin(a),-.082*Math.cos(a),0,.037,.155,.018,steel).rotation.z=a
+}
+for(const [r,h,c] of [[.056,.012,rubber],[.039,.028,yellowTrim],[.03,.036,steel]])
+  part(wheel,0,0,h,c,new THREE.CylinderGeometry(r,r,.021,24)).rotation.x=Math.PI/2
+box(wheel,0,.164,0,.024,.042,.042,yellowTrim)
+part(wheel,-.132,.097,.03,rubber,new THREE.SphereGeometry(.029,16,12))
+const cluster=instrument(.278,1.083,.223,-.68)
+box(cluster,0,0,0,.347,.184,.044,rubber)
+box(cluster,0,0,.023,.321,.162,.008,steel)
+const dial=document.createElement('canvas')
+dial.width=640
+dial.height=300
+const screen=new THREE.CanvasTexture(dial)
+screen.colorSpace=THREE.SRGBColorSpace
+const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.305,.143),new THREE.MeshBasicMaterial({map:screen}))
+lcd.position.z=.029
+cluster.add(lcd)
+for(let i=0;i<2;i++) {
+  const z=.454+i*.065
+  cockpit(.225,1.025,z,.085,.17,.055,steel)
+  cockpit(.225,1.165,z,.018,.17,.018,silver)
+  cockpit(.225,1.244,z,.064,.064,.054,i?rubber:yellowTrim)
+}
+let dialState=''
+function updateDial() {
+  const speed=Math.abs(velocity)*3.6
+  const label=speed.toFixed(1).replace('.',',')
+  const gear=velocity<-.01?'R':velocity>.01?'D':'N'
+  const state=[gear,label,fork.carry,heightLabel.textContent,travelLabel.textContent].join()
+  if(dialState===state) return
+  dialState=state
+  const ctx=dial.getContext('2d')
+  ctx.fillStyle='#0c1920'
+  ctx.fillRect(0,0,640,300)
+  function write(txt,x,y,size,color) {
+    ctx.fillStyle=color
+    ctx.font='bold '+size+'px sans-serif'
+    ctx.fillText(txt,x,y)
+  }
+  const amber='#ffbc46',cyan='#79ecf7'
+  write('QUAI  07',26,48,35,amber)
+  write(gear,255,48,36,cyan)
+  write(label,17,172,105,'#f1ffff')
+  write('km/h',184,230,31,'#afc8cf')
+  for(let i=0;i<16;i++) {
+    ctx.fillStyle=i<Math.round(speed/18.1*16)?cyan:'#29414c'
+    ctx.fillRect(24+17*i,252,13,22)
+  }
+  ctx.fillStyle='#37505c'
+  ctx.fillRect(309,26,4,248)
+  write('MODE',339,55,30,'#afc8cf')
+  write(fork.carry?'PORTER':'DÉPOSER',337,125,54,amber)
+  write('NIVEAU '+travelLabel.textContent,339,194,30,'#afc8cf')
+  write(heightLabel.textContent.toUpperCase(),337,262,46,cyan)
+  screen.needsUpdate=true
+}
+// Separate rear-facing cameras, horizontally reversed like optical mirrors.
+const mirrors=[-1,1].map(side=>{
+  const lens=new THREE.PerspectiveCamera(57,1.53,.1,65)
+  lens.position.set(.13,1.68,side*.73)
+  lens.rotation.set(-.26,Math.PI/2+side*.24,0,'YXZ')
+  truck.add(lens)
+  const target=new THREE.WebGLRenderTarget(240,156)
+  const mount=instrument(.495,1.722,side*.705,0)
+  mount.rotation.y-=side*.69
+  box(mount,0,0,0,.346,.239,.045,rubber)
+  box(mount,0,0,.023,.322,.215,.008,silver)
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.305,.199),
+    new THREE.MeshBasicMaterial({map:target.texture}))
+  face.scale.x=-1
+  face.position.z=.03
+  mount.add(face)
+  cockpit(.583,1.71,side*.586,.05,.034,.18,steel)
+  return {lens,target}
+})
+function renderDriver(aspect) {
+  driver.aspect=aspect
+  driver.fov=Math.max(72,THREE.MathUtils.radToDeg(2*Math.atan(1.18/Math.max(.63,aspect))))
+  driver.updateProjectionMatrix()
+  driver.position.set(-.31+head.surge,1.67,head.side+head.sway)
+  driver.rotation.set(head.tilt,-Math.PI/2-head.turn,head.sway*.3,'YXZ')
+  for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
+  wheel.rotation.z=-head.steer
+  updateDial()
+  interior.visible=false
+  for(const {lens,target} of mirrors) {
+    renderer.setRenderTarget(target)
+    renderer.render(scene,lens)
+  }
+  renderer.setRenderTarget(null)
+  interior.visible=true
+  renderer.render(scene,driver)
+}
 // Match the projection and drawing buffer to the actual play area.
 new ResizeObserver(([entry])=>{
   const {width,height}=entry.contentRect
@@ -1437,7 +1643,7 @@ function draw() {
   // visible so the driver can still see the physical limits of the aisle.
   for(const row of rows) {
     const distance=row.z-z
-    const alpha=1-THREE.MathUtils.smoothstep(distance,-1.1,.6)
+    const alpha=wide===driverView?1:1-THREE.MathUtils.smoothstep(distance,-1.1,.6)
     row.frame.visible=alpha>0
     if(row.alpha===alpha) continue
     row.alpha=alpha
@@ -1448,6 +1654,18 @@ function draw() {
     }
   }
   for(const p of resting()) if(p.bay) p.model.visible=p.bay.row.alpha>.5
+  const seated=wide===driverView
+  for(const mesh of outerCab) mesh.visible=!seated
+  for(const blade of tines) blade.material=seated?darkSteel:bladeFinish
+  for(const stripe of stripes) stripe.visible=seated
+  interior.visible=hall.visible=seated
+  if(seated) renderDriver(aspect)
+  else renderExterior(aspect,halfHeight,cx,cz)
+  indicators()
+  drawGuide()
+  dirty=false
+}
+function renderExterior(aspect,halfHeight,cx,cz) {
   const rise=Math.min(1,lift/tiers[2])
   const atRack=(1-THREE.MathUtils.smoothstep(Math.abs(x),rowHalfWidth,rowHalfWidth+2.1))*
     Math.max(...rows.map(row=>1-THREE.MathUtils.smoothstep(Math.abs(row.z-z),2.6,5.1)))
@@ -1471,9 +1689,6 @@ function draw() {
   }
   placeCamera(focus,eye,aspect)
   renderer.render(scene,camera)
-  indicators()
-  drawGuide()
-  dirty=false
 }
 const menu=document.querySelector('dialog')
 const resume=document.querySelector('#resume')
@@ -1512,6 +1727,27 @@ menu.addEventListener('cancel',e=>{
   e.preventDefault()
   if(start.hidden) playGame()
 })
+const viewport=document.querySelector('#view')
+function viewLabel() {
+  const names=['Vue trois-quarts','Vue générale','Vue rapprochée','Vue conducteur']
+  canvas.setAttribute('aria-label',names[wide])
+  viewport.classList.toggle('driving',wide===driverView)
+  document.querySelector('#driver-help').hidden=wide!==driverView
+}
+for(const area of [document.querySelector('main'),menu])
+  area.addEventListener('contextmenu',event=>event.preventDefault())
+viewport.addEventListener('mousedown',event=>{
+  if(wide!==driverView || menu.open || event.button>2) return
+  event.preventDefault()
+  if(event.button===1) centreLook()
+  else handle(event.button===0?1:-1)
+})
+viewport.addEventListener('mousemove',event=>{
+  if(wide!==driverView || menu.open) return
+  head.yaw=clamp(head.yaw+event.movementX*.005,-3.04,3.04)
+  head.pitch=clamp(head.pitch-event.movementY*.005,-1.23-lookHeight(),1.34-lookHeight())
+  dirty=true
+})
 const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
@@ -1531,6 +1767,14 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(wide===driverView) {
+    if(e.key.toLowerCase()==='c') {centreLook();return}
+    if(e.key==='ArrowLeft' || e.key==='ArrowRight') {
+      e.preventDefault()
+      keys.add(e.key==='ArrowLeft'?'leanLeft':'leanRight')
+      return
+    }
+  }
   const k=key(e)
   if(!['z','q','s','d',' ','v','f','shift','arrowup','arrowdown'].includes(k)) return
   e.preventDefault()
@@ -1540,15 +1784,27 @@ window.addEventListener('keydown',e=>{
   else if(k==='arrowdown') handle(-1)
   else if(k==='f') {guideEnabled=!guideEnabled;dirty=true}
   else if(k==='v') {
-    // Requesting the overview during a manoeuvre overrides just this approach.
-    wide=placement.active ? 1 : (wide+1)%3
+    // Keep all four views accessible even during an automatic approach.
+    wide=(wide+1)%4
     if(wide===1) resetPlacementView(placement.active)
-    else placement.manual=false
+    else if(wide===driverView) {
+      resetPlacementView()
+      resetDriver()
+    } else placement.manual=false
+    keys.delete('leanLeft')
+    keys.delete('leanRight')
+    keys.delete('q')
+    keys.delete('d')
+    viewLabel()
     dirty=true
   }
   else {instruction='';keys.add(k)}
 })
-window.addEventListener('keyup',e=>keys.delete(key(e)))
+window.addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft' && keys.delete('leanLeft')) return
+  if(e.key==='ArrowRight' && keys.delete('leanRight')) return
+  keys.delete(key(e))
+})
 window.addEventListener('blur',()=>keys.clear())
 // Keep the contact solver on a fixed time step at every display refresh rate.
 const physicsStep=1/120
@@ -1556,7 +1812,11 @@ let last=performance.now(),remainder=0
 function frame(now) {
   const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && (inlets.some(i=>i.moving) || exits.some(d=>d.load) || keys.size || lift!==fork.target || cargo || placement.progress>0 || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
+  if(dt>0 && ((wide===driverView && needsHeadUpdate()) || keys.size || lift!==fork.target ||
+    cargo || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
+    inlets.some(i=>i.moving) || exits.some(d=>d.load) ||
+    pallets.some(p=>p.loose||p.fall||p.vx||p.vz) ||
+    axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001))) {
     remainder+=dt
     while(remainder>=physicsStep) {
       simulate(physicsStep)

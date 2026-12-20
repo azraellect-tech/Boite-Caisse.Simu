@@ -4,6 +4,8 @@
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `b9d2deb`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b9d2deb679796b6d4bf71389adb95c6c603f33e6). Cette version inclut les quais d’expédition E01 et E02, le chargement des camions par tapis rétractable et les livraisons directes depuis la réception.
 
+**En cours d’essai** — La quatrième vue place le joueur au poste de conduite avec deux rétroviseurs, un tableau de bord et des commandes de levée à la souris.
+
 ## Reprendre dans un nouveau chat
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
@@ -28,7 +30,7 @@ L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D0
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
 3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée ou un quai de départ.
 4. **Ranger.** Sélectionner la hauteur dans l’allée, avancer dans la travée, appuyer sur **Espace**, puis reculer. Observer ce qui reste en appui lorsque les fourches se dégagent.
-5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. La vue arrière revient dès que les fourches reprennent le poids de la palette. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
+5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. Dans les vues extérieures, la vue arrière revient dès que les fourches reprennent le poids de la palette. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
 6. **Expédier.** Suivre une des deux allées latérales jusqu’au fond du hangar. Centrer la palette sur le marquage vert **DÉPART E01** ou **DÉPART E02**, en position **Sol**, puis appuyer sur **Espace**. Reculer avec **S** pour laisser passer le tapis. La livraison compte une seule fois quand le camion repart avec la palette.
 7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
 
@@ -66,11 +68,15 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
 | **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
-| **V** | Alterner entre suivi trois-quarts, vue générale et vue rapprochée. En vue arrière automatique, afficher la vue générale pour la manœuvre en cours |
+| **V** | Passer du suivi trois-quarts à la vue générale, puis à la vue rapprochée, à la cabine et de nouveau au suivi |
+| **Clic gauche / droit** | En cabine, monter / descendre d’un niveau en conservant le mode |
+| **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas |
+| **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
+| **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
 | **Échap** | Mettre en pause ou reprendre |
 
-Les touches **W** et **A** sont aussi acceptées pour avancer et tourner à gauche. **←** et **→** permettent de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
+Les touches **W** et **A** sont aussi acceptées pour avancer et tourner à gauche. Dans les vues extérieures, **←** et **→** permettent aussi de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
 
 ### Deux commandes indépendantes
 
@@ -105,15 +111,25 @@ Les petits traits clairs indiquent les centres conseillés. Le placement reste c
 
 La vue principale est une **3D orthographique de trois-quarts**, avec un chariot modélisé sous tous les angles. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
 
+### Poste de conduite à la première personne
+
+Appuyer trois fois sur **V** au démarrage pour entrer en cabine. Le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
+
+Le regard suit progressivement la levée, l’accélération et les virages. Déplacer la souris dans la zone de jeu pour ajuster le regard. Le pointeur reste libre de quitter cette zone. Le recentrage se fait avec **C** ou le bouton central de la souris. Maintenir **←** ou **→** pour voir sur le côté du mât. **Q** et **D** restent les commandes de direction.
+
+Le clic gauche reprend la commande **↑**, le clic droit reprend **↓**. Pour prendre une palette, engager les fourches et appuyer sur **Espace** avant de monter. Les clics de levée fonctionnent uniquement dans la scène en cabine, hors pause. Le jeu annule le menu contextuel du navigateur dans son interface. Les boutons de pause et de redémarrage restent utilisables.
+
+Les étagères et la cabine restent visibles à la première personne, y compris au moment d’une dépose ou d’une expédition. Le joueur peut garder l’aide de visée **F**. Appuyer sur **V** pour revenir au suivi extérieur et retrouver les transitions automatiques.
+
 ### Vue arrière automatique à la dépose et à la reprise
 
-Quand le chariot porte un colis face à une étagère, la caméra se place derrière lui en 0,48 s dès que le bord avant de la palette arrive à moins de 2 m de la façade. **Reprendre une palette sur une étagère avec Espace réactive cette vue**, même si le joueur recule déjà. Elle accompagne les petites corrections dans les deux sens et se déclenche à chaque nouvelle approche, aux trois niveaux.
+Dans les vues extérieures, quand le chariot porte un colis face à une étagère, la caméra se place derrière lui en 0,48 s dès que le bord avant de la palette arrive à moins de 2 m de la façade. **Reprendre une palette sur une étagère avec Espace réactive cette vue**, même si le joueur recule déjà. Elle accompagne les petites corrections dans les deux sens et se déclenche à chaque nouvelle approche, aux trois niveaux.
 
 La caméra suit l’axe des fourches en légère plongée. Elle élargit le cadre à mesure que la charge monte pour garder les roues et le carton dans l’image. Le carton porté apparaît à 28 % d’opacité avec un contour fin. Le chariot reste visible en transparence, plus discrètement au sol où la cabine se superpose à la palette. Les lames, les pieds de la palette, les repères et les colis voisins restent opaques. La jauge des sangles se décale vers le haut. Cette aide visuelle conserve les collisions, l’équilibre et la liberté de placement.
 
 La vue précédente revient progressivement après la dépose, la perte du carton ou un changement de direction qui éloigne les fourches de la travée. En reculant avec le colis, elle revient quand le bord de la palette s’éloigne de plus de 2,55 m de la façade. Ce seuil distinct évite les changements répétés pendant les ajustements.
 
-**V** pendant la manœuvre permet de voir l’entrepôt entier. Appuyer à nouveau pour revenir à la vue arrière. Ce choix manuel cesse aussi à la dépose ou en quittant la zone. La prochaine approche chargée déclenche la vue arrière même depuis la vue générale.
+Depuis la vue de suivi, **V** pendant la manœuvre permet de voir l’entrepôt entier. Appuyer à nouveau pour revenir à la vue arrière, puis encore une fois pour entrer en cabine. Si on reste en vue générale, la prochaine approche chargée réactive la vue arrière. En cabine, le joueur conserve la première personne tant qu’il ne change pas de vue.
 
 ### Vue auxiliaire de prise
 
@@ -178,7 +194,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 |---|---|
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
-| `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL et caméra orthographique |
+| `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
 | `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais de réception et cycle des convoyeurs |
 | `shippingDock`, `semiTrailer`, `startShipment`, `dispatch`, `resetExit` | Portails, camions et cycle indépendant de chaque expédition |
@@ -188,6 +204,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
 | `strain`, `rupture`, `fall`, `recycle` | Sangles, chute en transport et remise en circulation |
 | `trackPlacement`, `placeCamera`, `resetPlacementView` | Vue arrière en approche et au retrait, transparence du chariot et du carton, retour à la vue précédente |
+| `renderDriver`, `moveHead`, `updateDial`, `buildHall` | Caméra au siège, mouvements du regard, volant, instruments, rétroviseurs et intérieur du hangar |
 | `frame`, `simulate`, `update`, `draw`, `drawGuide` | Temps, logique, interface, caméra et vue des fourches |
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
@@ -210,7 +227,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les six scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les sept scripts.
 
 ```sh
 python3 tests/physique.py
@@ -218,6 +235,7 @@ python3 tests/rayonnages.py
 python3 tests/quais.py
 python3 tests/pause.py
 python3 tests/camera.py
+python3 tests/cabine.py
 python3 tests/fourches.py
 ```
 
@@ -225,6 +243,7 @@ python3 tests/fourches.py
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
+- **Cabine** vérifie les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, la pause, la sortie et la remise à zéro.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
@@ -251,7 +270,10 @@ Livrer six colis directement ou après stockage. Au fond des allées, déposer a
 sur E01 ou E02 avec Espace et reculer avec S pour libérer le tapis. Z/S pour avancer ou reculer,
 Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
 ↑/↓ pour changer de niveau sans changer le mode, V pour la caméra, F pour la vue des fourches.
-En approche chargée et à la reprise, la vue passe derrière le chariot.
+Trois pressions sur V depuis le départ donnent la vue cabine. En cabine, clic gauche
+pour monter et droit pour descendre, souris pour regarder, C ou clic molette
+pour recentrer, ← / → pour se pencher. Espace garde sa fonction.
+En vue extérieure, à l’approche et à la reprise, la vue passe derrière le chariot.
 Le chariot et le carton deviennent translucides pendant la manœuvre.
 Échap ouvre la pause et le rappel des commandes. Fermer la page efface la partie.
 """
@@ -281,5 +303,6 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `218d12a` | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
 | `fe9af5b` | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
 | `b9d2deb` | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
+| En cours d’essai | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
