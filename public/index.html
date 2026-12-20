@@ -437,10 +437,30 @@ main[inert]{visibility:hidden}
 #complete button{font-size:.94em;flex:1;padding:.8em .4em;border-radius:7px;white-space:nowrap}
 #complete .primary{flex:1.6}
 #complete .primary::after{content:" →"}
-#catalog{display:grid;gap:1em}
-#catalog p{font-size:1em}
-.catalog-item span{display:block;margin-top:.35em}
-.catalog-item div:last-child{text-align:right}
+#catalog{display:grid;gap:.85em}
+.shop-head,.purchase-actions{display:flex;gap:1em;align-items:center;justify-content:space-between}
+.shop-head{font-size:.94em;color:#c1d2dd;margin-bottom:.3em}
+.shop-head b{font-size:1.35em;margin-left:.4em;color:#8fe3c7}
+.catalog-item{display:grid;grid-template-columns:8em minmax(0,1fr) auto;gap:1.4em;padding:1em 1.25em}
+.catalog-item.installed{border-color:#407269;background:linear-gradient(95deg,#173332,#192d36)}
+.product-art{background:radial-gradient(ellipse at 38% 30%,#3b505f,#0e1a25 90%);border:1px solid #425766;border-radius:8px}
+.product-art svg{display:block;width:100%;height:5.7em;filter:drop-shadow(2px 5px 4px #0006)}
+.catalog-item span{display:block;margin-top:.35em;line-height:1.4}
+.product-info b{font-size:1.18em}
+.product-info .benefit{color:#8cdff2;font-size:.95em;font-weight:650}
+.offer{text-align:right;min-width:9em}
+.offer b{font-size:1.16em}
+#complete .offer button{display:block;margin:.45em 0 0 auto;padding:.54em 2em;background:#ffc04a;color:#191d1f;border-color:#ffc04a}
+#complete .offer button:focus-visible,#complete .purchase-actions button:focus-visible{outline:2px solid white;outline-offset:3px}
+.receipt{padding:.3em 1.1em;background:#172734;border-radius:9px}
+@media(max-width:650px){
+ .catalog-item{grid-template-columns:5.5em minmax(0,1fr);gap:.6em}
+ .product-art svg{height:4.7em}
+ .product-info b{font-size:1.05em}
+ .offer{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:.6em}
+ #complete .offer button,.shop-head b{margin:0}
+ .shop-head b{display:block}
+}
 @media(max-width:750px),(max-height:610px){
  #complete{font-size:12px;--edge:12px}
  .report-heading,.report-actions{padding-block:.65em}
@@ -463,6 +483,60 @@ main[inert]{visibility:hidden}
  #overnight{padding-bottom:.55em}
 }
 </style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <linearGradient id="alloy" x2=".28" y2="1">
+      <stop stop-color="#f8ffff"/><stop offset=".36" stop-color="#758999"/>
+      <stop offset=".6" stop-color="#c5d6e0"/><stop offset="1" stop-color="#516675"/>
+    </linearGradient>
+    <linearGradient id="tube" x2="0" y2="1">
+      <stop stop-color="#183a53"/><stop offset=".28" stop-color="#59cbff"/>
+      <stop offset=".46" stop-color="#168ddd"/><stop offset="1" stop-color="#123256"/>
+    </linearGradient>
+    <g id="lug-pattern" stroke="#1b2630" stroke-width="4" stroke-linecap="round">
+      <path d="M0 -12v1M10 -6v1M10 6v1M0 12v1M-10 6v1M-10 -6v1"/>
+    </g>
+    <symbol id="part-tires" viewBox="0 0 120 90">
+      <g transform="translate(69 45) rotate(16) scale(.8 1)">
+        <rect x="-28" y="-38" width="32" height="76" rx="6" fill="#141d23"/>
+        <circle cx="-25" r="37" fill="#0b1318" stroke="#384550" stroke-width="3"/>
+        <path d="M-39 -35h34M-49 -30h33M-55 -23h28M-60 -14h30M-62 -4h26M-61 7h25M-58 17h27M-52 26h29M-43 33h28" stroke="#42515c" stroke-width="4"/>
+        <circle r="38" stroke="#121e28" stroke-width="3" fill="#25313d"/>
+        <circle r="33" stroke="#5fe0ce" stroke-width="2" fill="#111c24"/>
+        <circle r="28" fill="none" stroke="#39454e" stroke-width="6" stroke-dasharray="2 2"/>
+        <circle r="22" fill="url(#alloy)"/><circle r="17" fill="#72808c" stroke="#1e303a" stroke-width="2"/>
+        <use href="#lug-pattern"/><circle r="7" fill="#ffc354"/>
+      </g>
+    </symbol>
+    <symbol id="part-brakes" viewBox="0 0 120 90">
+      <g transform="translate(56 45)">
+        <circle r="37" fill="#405564" stroke="#0a1119" stroke-width="2"/>
+        <circle r="34" fill="url(#alloy)" stroke="#d3dade"/>
+        <circle r="30" fill="none" stroke="#334557" stroke-width="3" stroke-dasharray="2 6"/>
+        <circle r="25" fill="none" stroke="#334557" stroke-width="2" stroke-dasharray="2 5"/>
+        <circle r="18" fill="#8095a0" stroke="#31424d" stroke-width="3"/><use href="#lug-pattern"/>
+        <circle r="7" fill="#172734" stroke="#c1cbd2" stroke-width="2"/>
+        <g transform="rotate(-24)">
+          <path d="M27 -23h9l6 9v28l-6 9h-9l-8 -7v-32z" fill="#b32413" stroke="#601a15" stroke-width="2"/>
+          <rect x="21" y="-17" width="16" height="34" rx="6" fill="#fa542f"/>
+          <path d="M29 -10v20" stroke="#ffdaa3" stroke-width="3"/>
+        </g>
+      </g>
+    </symbol>
+    <symbol id="part-pump" viewBox="0 0 120 90">
+      <g transform="translate(59 46) rotate(-32)">
+        <rect x="-12" y="-7" width="61" height="14" fill="url(#alloy)"/>
+        <circle cx="48" r="8" fill="#162834" stroke="url(#alloy)" stroke-width="6"/>
+        <path d="M-38 -19v-7h29v9" fill="none" stroke="#90a5b1" stroke-width="4"/>
+        <rect x="-49" y="-17" width="65" height="34" rx="5" fill="url(#tube)"/>
+        <path d="M-36 -16h6v32h-6zM-22 -16h3v32h-3z" fill="#193953" opacity=".8"/>
+        <rect x="-50" y="-20" width="11" height="40" rx="3" fill="url(#alloy)"/>
+        <rect x="7" y="-20" width="11" height="40" rx="3" fill="url(#alloy)"/>
+        <path d="M-32 19h8v8h-8zM-4 19h8v8h-8z" fill="#ffb940"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
 <main inert>
 <header>
 <h1>QUAI <b>07</b><span id="game-mode"></span></h1>
@@ -651,7 +725,7 @@ main[inert]{visibility:hidden}
       <div class="report-actions">
         <button data-back>Menu principal</button>
         <button id="review-day">Détail financier</button>
-        <button id="shop-preview">Boutique</button>
+        <button id="shop">Boutique</button>
         <button class="primary" id="next-day"></button>
       </div>
     </section>

@@ -67,12 +67,12 @@ with sync_playwright() as pw:
     choose('review-day')
     assert page.locator('.posting').count()==5
     press('Escape')
-    choose('shop-preview')
+    choose('shop')
     assert page.locator('.catalog-item').count()==3 and '360 €' in value('#catalog')
     layout()
     press('Escape')
     assert evaluate("catalog.hidden && screenId==='complete'")
-    choose('shop-preview')
+    choose('shop')
     choose('next-day')
     evaluate('dispatch(6.4);unload(5);send(3,0,12.4);advanceClock(closing)')
     assert value('#sent')=='2' and value('#issues')=='2'
@@ -107,4 +107,4 @@ with sync_playwright() as pw:
     assert value('#net')=='-310 €'
     assert not errors, errors
     browser.close()
-    print('Huit formats, aperçu sans achat, file sur sept jours et erreur de quai OK')
+    print('Huit formats, boutique sans achat, file sur sept jours et erreur de quai OK')

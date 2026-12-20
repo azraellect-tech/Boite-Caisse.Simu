@@ -110,7 +110,7 @@ with sync_playwright() as pw:
     }""")
     page.reload()
     choose('continue')
-    assert evaluate("""captureCareer().version===5 && pallets.filter(p=>p.active).every(p=>p.bill) &&
+    assert evaluate("""captureCareer().version===6 && pallets.filter(p=>p.active).every(p=>p.bill) &&
       new Set(pallets.filter(p=>p.active).map(p=>p.bill.ref)).size===4""")
     page.keyboard.press('Escape')
     choose('quit')

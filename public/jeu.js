@@ -659,6 +659,31 @@ function contactPatch(w,d,opacity,map=finish.contact) {
   return patch
 }
 const truckShadow=contactPatch(3.55,2.38,.95)
+// One purchase per slot. Geometry stays attached to the relevant moving part.
+const equipment=[
+  {id:'tires',name:'Pneus renforcés',price:500,boost:1.2,
+    stat:'Motricité',description:'Démarrage plus vif et rotation mieux freinée en sortie de virage.'},
+  {id:'brakes',name:'Freins améliorés',price:800,boost:1.35,
+    stat:'Décélération',description:'Arrêt plus court au relâchement ou en inversant la marche.'},
+  {id:'pump',name:'Pompe hydraulique',price:1200,boost:1.3,
+    stat:'Débit en montée',description:'Montée des fourches plus rapide, à vide comme en charge.'}
+]
+const purchases=new Map()
+const fittings={tires:[],brakes:[],pump:[]}
+function fitting(slot,parent) {
+  const group=new THREE.Group()
+  group.visible=false
+  fittings[slot].push(group)
+  parent.add(group)
+  return group
+}
+function syncEquipment() {
+  for(const item of equipment)
+    for(const group of fittings[item.id]) group.visible=purchases.has(item.id)
+}
+function multiplier(slot) {
+  return purchases.has(slot)?purchases.get(slot).boost:1
+}
 const tyres=[],tyreRadius=.33,halfTrack=.57,rearAxle=-.76,frontAxle=.66
 const wheelbase=frontAxle-rearAxle
 let steeringInput=0
@@ -686,6 +711,20 @@ function roadWheel(x,side) {
     const a=i*Math.PI/3
     part(rim,.121*Math.cos(a),.121*Math.sin(a),.15*side,0xe3e6e1,bolt).rotation.x=Math.PI/2
   }
+  // Reinforced sidewall, painted wear ring, ventilated disc and fixed caliper.
+  const casing=fitting('tires',rim)
+  part(casing,0,0,.127*side,0x141b21,new THREE.TorusGeometry(.292,.022,8,48))
+  part(casing,0,0,.142*side,0x51ddcf,new THREE.TorusGeometry(.284,.008,6,48))
+  const rotor=fitting('brakes',rim)
+  part(rotor,0,0,.155*side,0xc3cdd5,new THREE.RingGeometry(.103,.171,48)).rotation.y=side<0?Math.PI:0
+  for(let i=0;i<12;i++) {
+    const a=i*Math.PI/6
+    part(rotor,.145*Math.cos(a),.145*Math.sin(a),.157*side,steel,
+      new THREE.CircleGeometry(.011,8)).rotation.y=side<0?Math.PI:0
+  }
+  const caliper=fitting('brakes',knuckle)
+  panelBox(caliper,-.138,.025,side*.174,.092,.183,.043,.018,0xf13921).rotation.z=-.18
+  box(caliper,-.14,.026,side*.197,.018,.095,.006,0xffdbac).rotation.z=-.18
   // Alignment paint on the sidewall makes slow rolling easy to read.
   box(rim,0,.247,.126*side,.036,.088,.006,0xffcf59)
   box(rim,.04,.241,.126*side,.013,.077,.006,0xffedd4).rotation.z=-.16
@@ -810,6 +849,11 @@ part(wheel,-.132,.097,.03,rubber,new THREE.SphereGeometry(.029,16,12))
 const mast=new THREE.Group(), middleMast=new THREE.Group()
 truck.add(middleMast,mast)
 for(const side of [-1,1]) {
+  const hydraulic=fitting('pump',truck)
+  part(hydraulic,.84,.57,side*.42,0x157abd,new THREE.CylinderGeometry(.062,.062,1.02,20))
+  for(const h of [.12,.94,1.07])
+    part(hydraulic,.84,h,side*.42,0xb8deee,new THREE.CylinderGeometry(.069,.069,.055,20))
+  part(hydraulic,.84,1.65,side*.42,0xc1cfdd,new THREE.CylinderGeometry(.027,.027,1.12,16))
   outerCab.push(box(middleMast,.96,1.14,side*.33,.105,2.24,.105,0x556b7c))
   outerCab.push(box(mast,.96,1.14,side*.23,.095,2.24,.095,0x899aa4))
   box(forks,-.025,.22,side*.305,.09,.58,.115,steel)
@@ -848,6 +892,8 @@ const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
 const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDepth/2
 function reset() {
   freeSerial=0
+  purchases.clear()
+  syncEquipment()
   outcomes.clear()
   economyStart=1
   legacyThrough=0
@@ -1221,10 +1267,12 @@ function drive(dt) {
   const ratio=truckMass/(truckMass+loadMass())
   const limit=slow ? .75 : 5.025*ratio
   const steering=slow?.42:1.75*ratio
-  velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*dt)
+  const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
+  const gain=multiplier(braking?'brakes':'tires')
+  velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*gain*dt)
   // Reversing changes yaw, while the steering wheel and rear tyres keep their angle.
   const yawInput=velocity<0?-turn:turn
-  omega=approach(omega,yawInput*steering,(turn?4.8:9)*dt)
+  omega=approach(omega,yawInput*steering,(turn?4.8:9*multiplier('tires'))*dt)
   if(omega&&!move(0,0,omega*dt,dt)) omega=0
   if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
   if(cargo?.withdrawing && !inserted(shapes(rect(x,z,heading)))) cargo.withdrawing=false
@@ -1651,7 +1699,7 @@ function advanceLift(dt) {
   // Hydraulic force reserve and pump flow limit the loaded ascent.
   const mass=loadMass()
   const capacity=14500
-  const speed=gap>0 ? .98*(1-mass*gravity/(2*capacity)) : .84
+  const speed=gap>0 ? .98*multiplier('pump')*(1-mass*gravity/(2*capacity)) : .84
   const acceleration=gap>0 ? Math.min(3.2,capacity/(mass+100)-gravity) : 3.2
   const desired=Math.sign(gap)*Math.min(speed,Math.sqrt(2*3.2*Math.abs(gap)))
   liftSpeed=approach(liftSpeed,desired,acceleration*dt)
@@ -2081,6 +2129,9 @@ for(const s of [-1,1]) {
   part(interior,.835,1.125,s*.4,silver,new THREE.CylinderGeometry(.017,.017,2.216,16))
   part(interior,.835,.439,s*.4,rubber,new THREE.CylinderGeometry(.031,.031,.878,16))
   part(interior,.835,1.125,s*.435,rubber,new THREE.CylinderGeometry(.009,.009,2.216,12))
+  const sleeve=fitting('pump',interior)
+  part(sleeve,.835,.556,s*.4,0x238ccc,new THREE.CylinderGeometry(.036,.036,1.04,16))
+  part(sleeve,.835,1.075,s*.4,silver,new THREE.CylinderGeometry(.039,.039,.055,16))
   cockpit(.81,1.15,s*.45,.022,2.24,.02,yellowTrim)
   cockpit(.22,2,s*.316,1.04,.046,.026,steel)
   cockpit(.66,1.91,s*.51,.11,.08,.102,steel)
@@ -2383,11 +2434,12 @@ function renderReport() {
   const issues=incidentsFor(shift.day)
   const late=issues.filter(e=>e.dock===orderInfo(orderIndex(e.number)).dock).length
   const wrong=issues.filter(e=>e.dock && e.dock!==orderInfo(orderIndex(e.number)).dock).length
-  const {cash,net,rating,xp,entries}=statement(shift.day)
+  const {cash,net,rating,xp,entries,spent}=statement(shift.day)
   const incidents=wrong+late+broken
   const sums={delivery:0,bonus:0,penalty:0,expense:0}
   let earned=0,change=0
   for(const entry of entries) {
+    if(entry.category==='equipment') continue
     sums[entry.category]+=entry.amount
     earned+=entry.xp
     change+=entry.change
@@ -2408,7 +2460,7 @@ function renderReport() {
   document.querySelector('#report').innerHTML=`
     <div class="report-kpis">
       <div class="${net<0?'loss':''}"><span class="kpi-name">Résultat net</span><b id="net" class="${tone(net)}">${signedMoney(net)}</b><small>Après frais et primes</small></div>
-      <div><span class="kpi-name">Trésorerie</span><b id="end-cash">${euros.format(cash)}</b><small>Ouverture · ${euros.format(cash-net)}</small></div>
+      <div><span class="kpi-name">Trésorerie</span><b id="end-cash">${euros.format(cash)}</b><small>Ouverture · ${euros.format(cash-net+spent)}</small></div>
       <div><span class="kpi-name">Réputation</span><b>${stars(rating)} <i>★</i></b><small class="${tone(change)}">${change>0?'+':''}${stars(change)} aujourd’hui</small></div>
       <div><span class="kpi-name">Expérience</span><b>${xp} XP</b><small class="${tone(earned)}">+${earned} XP aujourd’hui</small></div>
     </div>
@@ -2429,31 +2481,95 @@ function renderReport() {
         <div class="report-label">Finances <span>Jour ${shift.day}</span></div>
         ${shift.day<economyStart?'<small>Comptabilité à partir du prochain jour.</small>':
           money('Livraisons',sums.delivery)+money('Primes',sums.bonus)+money('Pénalités',sums.penalty)+
-          money('Frais fixes',sums.expense)+money('Résultat net',net)}
+          money('Frais fixes',sums.expense)+money('Résultat net',net)+
+          (spent?money('Équipement',-spent)+money('Variation de trésorerie',net-spent):'')}
       </div>
     </div>`
   document.querySelector('#overnight').textContent=storageIssue?
     'Reprise dans cet onglet seulement. Gardez-le ouvert.':
     'Partie sauvegardée · Le stock et les chargements reprendront demain à 8 h.'
-  document.querySelector('#catalog').innerHTML=`
-    <p>Trésorerie disponible · <b>${euros.format(cash)}</b></p>
-    ${[['Pneus renforcés','Améliorer l’adhérence.',500],['Freins améliorés','Réduire la distance de freinage.',800],
-       ['Pompe hydraulique','Accélérer la levée des fourches.',1200]].map(([name,description,price])=>
-        `<div class="catalog-item"><div><b>${name}</b><span>${description}</span></div>
-          <div><b>${euros.format(price)}</b><span class="${cash>=price?'gain':'cost'}">${cash>=price?'Budget suffisant':'Il manque '+euros.format(price-cash)}</span></div></div>`).join('')}
-    <small>Aperçu de la boutique · Les achats seront disponibles à l’étape 08.</small>`
   showCatalog(false)
 }
-const shopPreview=document.querySelector('#shop-preview')
+const shopButton=document.querySelector('#shop')
 const catalog=document.querySelector('#catalog')
-function showCatalog(show) {
+let selection=null
+function canBuy(item) {
+  return careerMode && !front.hidden && screenId==='complete' && !tablet.open && !catalog.hidden &&
+    shift.elapsed===closing && shift.day>=economyStart && !purchases.has(item.id) &&
+    statement(shift.day).cash>=item.price
+}
+function product(item) {
+  const percent=Math.round((item.boost-1)*100)
+  return `<div class="product-art"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#part-${item.id}"/></svg></div>
+    <div class="product-info"><b>${item.name}</b>
+      <span class="benefit">${item.stat} +${percent} %</span>
+      <span>${item.description}</span></div>`
+}
+function showCatalog(show,installed=null) {
+  selection=null
   catalog.hidden=!show
   document.querySelector('#report').hidden=show
-  document.querySelector('#result-title').textContent=show?'Boutique · Aperçu':'Bilan de la journée'
-  shopPreview.textContent=show?'Retour au bilan':'Boutique'
+  document.querySelector('#result-title').textContent=show?'Boutique du chariot':'Bilan de la journée'
+  shopButton.textContent=show?'Retour au bilan':'Boutique'
   document.querySelector('#report-body').scrollTop=0
+  catalog.replaceChildren()
+  if(!show) return
+  const {cash}=statement(shift.day)
+  catalog.innerHTML=`
+    <div class="shop-head"><span>Budget disponible <b>${euros.format(cash)}</b></span>
+      <span>${purchases.size} / ${equipment.length} améliorations</span></div>
+    ${installed?`<div class="gain" role="status">Installation terminée · ${installed.name}</div>`:''}
+    ${equipment.map(item=>{
+      const owned=purchases.get(item.id)
+      const short=item.price-cash
+      const action=owned?`<span class="gain">✓ Installé · J${owned.day}</span>`:
+        shift.day<economyStart?'<span>Disponible demain</span>':
+        short>0?`<span class="cost">Il manque ${euros.format(short)}</span>`:
+        `<button id="buy-${item.id}" aria-label="Acheter · ${item.name}">Acheter</button>`
+      return `<div class="catalog-item${owned?' installed':''}">${product(item)}
+        <div class="offer"><b>${euros.format(owned?.price??item.price)}</b>${action}</div></div>`
+    }).join('')}
+    <small>Chaque pièce reste installée pour la suite de cette carrière.</small>`
+  for(const item of equipment) {
+    const buy=document.querySelector('#buy-'+item.id)
+    if(buy) buy.onclick=()=>reviewPurchase(item)
+  }
+  const target=installed?shopButton:catalog.querySelector('button') || shopButton
+  target.focus({preventScroll:true})
 }
-shopPreview.onclick=()=>showCatalog(catalog.hidden)
+function reviewPurchase(item) {
+  if(!canBuy(item)) return
+  selection=item
+  const {cash}=statement(shift.day)
+  catalog.innerHTML=`
+    <div class="catalog-item">${product(item)}</div>
+    <div class="receipt">
+      <div class="report-row">Trésorerie<b>${euros.format(cash)}</b></div>
+      <div class="report-row">Achat et installation<b class="cost">${signedMoney(-item.price)}</b></div>
+      <div class="report-row">Solde après achat<b class="gain">${euros.format(cash-item.price)}</b></div>
+    </div>
+    <div class="purchase-actions">
+      <button id="cancel-purchase">Annuler</button>
+      <button class="primary" id="confirm-purchase">Confirmer l’achat</button>
+    </div>`
+  document.querySelector('#cancel-purchase').onclick=cancelPurchase
+  document.querySelector('#confirm-purchase').onclick=()=>{
+    if(selection!==item || !canBuy(item)) return
+    purchases.set(item.id,{...item,day:shift.day})
+    syncEquipment()
+    // The warehouse is frozen at 18:00. Save immediately, before the next shift.
+    writeCareer(captureCareer())
+    renderReport()
+    showCatalog(true,item)
+  }
+  document.querySelector('#cancel-purchase').focus()
+}
+function cancelPurchase() {
+  const id=selection.id
+  showCatalog(true)
+  document.querySelector('#buy-'+id)?.focus()
+}
+shopButton.onclick=()=>showCatalog(catalog.hidden)
 function closeDay() {
   saveCareer()
   lastChoice='continue'
@@ -2531,7 +2647,7 @@ const punctuality=100,safetyBonus=150
 const stars=n=>(n/100).toFixed(2).replace('.',',')
 const signedMoney=n=>(n>0?'+':'')+euros.format(n)
 function statement(day) {
-  const account={cash:200,rating:300,xp:0,net:0,entries:[]}
+  const account={cash:200,rating:300,xp:0,net:0,spent:0,entries:[]}
   if(day<economyStart) return account
   const closed=day<shift.day || shift.elapsed===closing
   // Empty past days cost the same as worked days. Only days with events
@@ -2580,6 +2696,16 @@ function statement(day) {
     if(intact && deliveredHere) post('18:00','Prime sans casse',safetyBonus,0,0,'bonus')
     if(date===day) for(const [name,cost] of expenses) post('18:00',name,-cost,0,0,'expense')
   }
+  // Equipment is an investment. Keep it separate from the operating result.
+  for(const item of purchases.values()) {
+    if(item.day>day) continue
+    account.cash-=item.price
+    if(item.day===day) {
+      account.spent+=item.price
+      account.entries.push({time:'18:00',label:'Achat · '+item.name,amount:-item.price,
+        change:0,xp:0,category:'equipment'})
+    }
+  }
   return account
 }
 function updateCash() {
@@ -2595,7 +2721,7 @@ function renderFinance() {
     panel.textContent='Comptabilité disponible à partir du jour '+economyStart+'.'
     return
   }
-  const {cash,rating,xp,net,entries}=statement(orderDay)
+  const {cash,rating,xp,net,entries,spent}=statement(orderDay)
   const closed=orderDay<shift.day || shift.elapsed===closing
   const color=n=>n<0?'warning':'success'
   const items=entries.slice().reverse().map(e=>
@@ -2612,8 +2738,9 @@ function renderFinance() {
       <div><small>Expérience</small><b>${xp} <em>XP</em></b></div>
     </div>
     <div class="ledger">
-      <div class="ledger-title">Opérations du jour <span>Ouverture · ${euros.format(cash-net)}</span></div>
+      <div class="ledger-title">Opérations du jour <span>Ouverture · ${euros.format(cash-net+spent)}</span></div>
       ${items || '<p>Aucune opération. Le premier paiement arrive au départ du camion.</p>'}
+      ${spent?`<div class="ledger-total">Variation de trésorerie <b class="${color(net-spent)}">${signedMoney(net-spent)}</b></div>`:''}
       <div class="ledger-total">Résultat du jour <b class="${color(net)}">${signedMoney(net)}</b></div>
     </div>
     <div class="terms">
@@ -2773,7 +2900,8 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:5,shift:{...shift},economyStart,legacyThrough,outcomes:[...outcomes.values()],
+    version:6,purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
+    shift:{...shift},economyStart,legacyThrough,outcomes:[...outcomes.values()],
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -2793,7 +2921,7 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
-  if(s.version!==5 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
+  if(s.version!==6 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
     s.economyStart>s.shift.day+Number(s.shift.elapsed===closing) || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
@@ -2805,6 +2933,11 @@ function validCareer(s) {
     !list(s.axes,axes.length) || !s.axes.every(a=>vector(a,2)) ||
     !Array.isArray(s.pallets) || s.pallets.length<freeLoads || s.pallets.length>poolLimit ||
     !s.pallets.every((p,i)=>p.id===i+1) || !matches(s.inlets,inlets) || !matches(s.exits,exits)) return false
+  if(!Array.isArray(s.purchases) || s.purchases.length>equipment.length ||
+    new Set(s.purchases.map(p=>p.id)).size!==s.purchases.length ||
+    s.purchases.some(p=>!equipment.some(item=>item.id===p.id && item.price===p.price) ||
+      !Number.isSafeInteger(p.day) || p.day<s.economyStart || p.day>s.shift.day ||
+      (p.day===s.shift.day && s.shift.elapsed!==closing))) return false
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
     !byId(s.pallets,s.cargo.id)?.active)) return false
   const loads=[s.cargo?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
@@ -2883,6 +3016,11 @@ function restorePallet(p,s) {
 }
 function restoreCareer(s) {
   shift=pick(s.shift,['day','elapsed','pending'])
+  for(const p of s.purchases) {
+    const item=equipment.find(item=>item.id===p.id)
+    purchases.set(item.id,{...item,day:p.day})
+  }
+  syncEquipment()
   economyStart=s.economyStart
   legacyThrough=s.legacyThrough
   for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock']))
@@ -2961,6 +3099,10 @@ function readCareer() {
       // Start on the first playable day, never charge for earlier shifts.
       data.version=5
       data.economyStart=data.shift.day+Number(data.shift.elapsed===closing)
+    }
+    if(data?.version===5) {
+      data.version=6
+      data.purchases=[]
     }
     if(validCareer(data)) {
       suspended=data
@@ -3105,8 +3247,9 @@ function navigateMenu(event) {
   if(event.key==='Escape') {
     event.preventDefault()
     if(screenId==='complete' && !catalog.hidden) {
+      if(selection) return cancelPurchase()
       showCatalog(false)
-      shopPreview.focus()
+      shopButton.focus()
       return
     }
     if(!event.repeat && screenId!=='choices') showScreen('choices',lastChoice)

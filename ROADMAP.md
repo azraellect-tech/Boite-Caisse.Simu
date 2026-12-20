@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**En essai · 07 — Bilan de fin de journée**
+**En essai · 08 — Première boutique d’améliorations**
 
-**Après validation · 08 — Première boutique d’améliorations**
+**Après validation · Fin des huit premières étapes de carrière**
 
 **Premier jalon jouable · Terminer une journée et reprendre le lendemain**
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
-Le [guide du jeu actuel](CONCEPT.md) décrit le service de six livraisons déjà jouable. Cette feuille de route couvre les développements à venir. Les montants, les durées et les seuils sont des valeurs de départ à ajuster en jouant.
+Le [guide du jeu actuel](CONCEPT.md) décrit la carrière et le service libre de six livraisons. Cette feuille de route couvre les développements à venir. Les montants, les durées et les seuils sont des valeurs de départ à ajuster en jouant.
 
 ## 1. Construire la première version de la carrière
 
@@ -56,13 +56,15 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
   **Essai** — Comparer une livraison à l’heure, une livraison tardive et une casse. Pouvoir expliquer chaque variation de solde et de réputation. Recharger la partie ne verse aucune prime supplémentaire.
 
-- [ ] **07 — Bilan de fin de journée.** Récapituler commandes réussies, retards, incidents, recettes, primes, frais, bénéfice net, trésorerie, réputation et expérience. Indiquer les commandes reportées. Donner accès à la boutique puis au jour suivant.
+- [x] **07 — Bilan de fin de journée.** Récapituler commandes réussies, retards, incidents, recettes, primes, frais, bénéfice net, trésorerie, réputation et expérience. Indiquer les commandes reportées. Donner accès à la boutique puis au jour suivant.
 
-  **Version en essai** — Le bilan de 18 h regroupe les résultats financiers, la progression, les commandes traitées et les références reportées. **Détail financier** ouvre la tablette sur les opérations du jour. **Boutique** présente les trois améliorations et compare leur prix au budget disponible. Les achats et les effets sur le chariot seront développés à l’étape 08.
+  **Réalisé** — Depuis `3e9be9d`, le bilan de 18 h regroupe les résultats financiers, la progression, les commandes traitées et les références reportées. **Détail financier** ouvre la tablette sur les opérations du jour. **Boutique** présente les trois améliorations et compare leur prix au budget disponible.
 
   **Essai** — À 18 h, retrouver chaque opération dans le bilan. Vérifier qu’un camion en cours de chargement ne donne lieu qu’à un paiement et qu’une reprise du bilan ne prélève pas deux fois les frais.
 
 - [ ] **08 — Première boutique d’améliorations.** Commencer par les pneus renforcés, les freins et la pompe hydraulique. Montrer le prix, le gain attendu et la pièce installée sur le chariot. Autoriser le joueur à économiser pour plus tard.
+
+  **Version en essai** — À la fermeture du dépôt, le joueur peut confirmer l’achat et l’installation des pneus à 500 €, des freins à 800 € ou de la pompe à 1 200 €. L’écran montre le solde restant. Les pièces modifient le modèle 3D et les performances de la machine. Un achat est enregistré une seule fois dans la carrière.
 
   **Essai** — Acheter les freins, reprendre le lendemain et comparer la distance d’arrêt à charge et vitesse identiques. Vérifier le débit unique, la persistance de la pièce et le refus d’un achat sans fonds suffisants.
 
@@ -81,6 +83,8 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 | Jour 2 · 8 h | La première commande réclame la palette conservée la veille. | Reprendre la sauvegarde, retrouver la palette et tester l’amélioration. |
 
 **Exemple de bilan réussi** — Avec 200 € de départ, 690 € de livraisons, 100 € de ponctualité, 150 € sans casse et 260 € de frais, le bénéfice est de **680 €**. Le joueur dispose de **880 €**. Il peut acheter les freins à 800 € et commencer le lendemain avec **80 €**.
+
+**État du scénario** — La boutique permet de réaliser le parcours financier ci-dessus. La palette supplémentaire réservée au lendemain reste à développer. Le jeu actuel reconduit les commandes et les références encore à livrer.
 
 Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doit comprendre ce qu’il a perdu et pouvoir poursuivre sa carrière. Prévoir un remplacement ou un report lorsqu’un colis indispensable disparaît.
 
@@ -107,9 +111,9 @@ Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doi
 
 | Amélioration | Prix indicatif | Effet à vérifier |
 |---|---:|---|
-| Pneus renforcés | 500 € | Meilleure adhérence |
-| Freins améliorés | 800 € | Distance d’arrêt réduite |
-| Pompe hydraulique | 1 200 € | Montée plus rapide sous charge |
+| Pneus renforcés | 500 € | Accélération et freinage de la rotation augmentés de 20 % |
+| Freins améliorés | 800 € | Décélération augmentée de 35 % |
+| Pompe hydraulique | 1 200 € | Débit de montée augmenté de 30 % |
 | Contrepoids | 1 500 € | Meilleure stabilité en hauteur |
 | Batterie haute capacité | 2 000 € | Autonomie accrue après introduction de la consommation |
 | Nouveau chariot | 8 000 € | Capacité et performances supérieures |
