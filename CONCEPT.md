@@ -8,7 +8,7 @@
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
 
-> On reprend **Quai 07**. Lis `CONCEPT.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
+> On reprend **Quai 07**. Lis `CONCEPT.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
 Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
 
@@ -221,4 +221,4 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `afa8b63` | Dépose en porte-à-faux, basculement, chutes et empilement |
 | `b7170d5` | Deux palettes par niveau, repères discrets et maintien de la largeur des allées |
 
-Pour garder ce document utile entre deux conversations, mettre à jour les règles concernées et la référence jouable lorsque le créateur valide une évolution du jeu.
+**Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
