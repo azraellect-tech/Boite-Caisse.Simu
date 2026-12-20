@@ -221,20 +221,20 @@ with sync_playwright() as playwright:
         x=inlets[0].x+2;z=inlets[(i-1)%2].z;heading=Math.PI
         handle();run(250)
         check(cargo,'pickup')
-        function place(px,pz){
-          heading=0;x=px-cargo.u;z=pz-cargo.v
-          move(0,0,0,1/120)
-          handle();run(250)
-        }
         const bay=bays[i-1]
         heading=-Math.PI/2;x=bay.x;z=bay.z+.2+cargo.u
         move(0,0,0,1/120)
         handle();run(250)
         check(!cargo && resting().some(p=>p.bay===bay),'placed in rack')
         handle();run(250)
-        place(dock.x,dock.z)
+        const exit=exits[i%2]
+        x=exit.x;z=exit.z+cargo.u
+        check(move(0,0,0,1/120),'enter exit')
+        handle();run(80)
+        check(delivered===i-1 && exit.load,'await pickup')
+        run(105,'s');run(1400)
         check(delivered===i,'delivery')
-        x=5;update();replenish()
+        check(!exit.load && !exit.vehicle.visible,'dock reset')
       }
       console.log('OK')
     }""")

@@ -1,8 +1,10 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit où les ranger et les ressort pour les expédier. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
+**Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `fe9af5b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/fe9af5b302b8d747d286d80d3bc64e8ba9d235e8). Cette version inclut la reprise en marche arrière, les commandes indépendantes du mode et du niveau des fourches, les deux afficheurs et la vue arrière automatique avec chariot translucide.
+
+**En cours d’essai** — Deux départs E01 et E02 avec chargement par tapis roulant et livraisons directes depuis la réception.
 
 ## Reprendre dans un nouveau chat
 
@@ -22,17 +24,29 @@ Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, 
 
 ## 2. Déroulement d’un service
 
-L’objectif actuel est de **livrer six colis après les avoir stockés au moins une fois**. La capacité de l’entrepôt atteint 108 palettes. Le prototype utilise six charges pour un service.
+L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D02 compte autant qu’une livraison après stockage. Les étapes 4 et 5 sont facultatives. La capacité de l’entrepôt atteint 108 palettes. Le prototype utilise six charges pour un service.
 
 1. **Réceptionner.** Les quais D01 et D02, l’un sous l’autre à gauche, fonctionnent indépendamment. La porte se lève, un convoyeur avance, apporte une palette, se rétracte et la porte se referme. Le cycle dure environ 4,9 secondes. Le quai attend que sa zone soit libre et qu’une charge soit disponible pour recommencer.
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
-3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée.
+3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée ou un quai de départ.
 4. **Ranger.** Sélectionner la hauteur dans l’allée, avancer dans la travée, appuyer sur **Espace**, puis reculer. Observer ce qui reste en appui lorsque les fourches se dégagent.
 5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. La vue arrière revient dès que les fourches reprennent le poids de la palette. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
-6. **Expédier.** Poser au sol dans le quai vert **DÉPART**, à droite. Une charge ayant déjà été stockée est comptée comme livrée. Reculer pour libérer le quai. Un trajet direct depuis D01 ou D02 sans stockage préalable ne valide aucune livraison.
+6. **Expédier.** Suivre une des deux allées latérales jusqu’au fond du hangar. Centrer la palette sur le marquage vert **DÉPART E01** ou **DÉPART E02**, en position **Sol**, puis appuyer sur **Espace**. Reculer avec **S** pour laisser passer le tapis. La livraison compte une seule fois quand le camion repart avec la palette.
 7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
 
-**Après une dépose**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet de la reposer volontairement sur la tablette.
+**Après une dépose en rayon**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet de la reposer volontairement sur la tablette.
+
+### Chargement des camions
+
+Les deux portails du fond possèdent chacun une zone de 3,06 × 2,68 m. E01 se trouve à gauche, E02 à droite. L’ancien départ près de l’entrée est libre. Les deux quais fonctionnent indépendamment et peuvent charger en même temps. Le cycle normal dure environ 12,35 s, hors attente.
+
+1. La dépose au sol déclenche l’ouverture du portail si le centre de la palette est sur la zone verte. Le quai réserve la palette. Le chariot peut repartir.
+2. Le camion recule, remorque ouverte. Une fois à quai, il attend si le chariot, ses fourches ou une autre palette occupent le passage du tapis.
+3. Le tapis se déploie sous la palette. Les rouleaux l’entraînent vers la remorque. Le tapis recentre progressivement la charge pour franchir la porte sans changer son orientation. La zone de travail reste protégée pendant le mouvement.
+4. Le tapis se rétracte, puis le volet arrière de la remorque se ferme. Le camion repart. La porte du hangar se referme une fois le camion éloigné.
+5. Une nouvelle palette déposée après le retrait du tapis peut attendre le cycle suivant. La pause arrête les deux quais. Recommencer annule les expéditions en cours.
+
+En vue de suivi, la caméra s’oriente vers le portail depuis le côté extérieur de l’allée et élargit le cadre pendant le chargement. Le joueur conserve les commandes. La consigne en bas de l’écran indique l’étape en cours à proximité du quai.
 
 ### Exemple de manœuvre au 2e étage
 
@@ -168,7 +182,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL et caméra orthographique |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
-| `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais et cycle des convoyeurs |
+| `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais de réception et cycle des convoyeurs |
+| `shippingDock`, `semiTrailer`, `startShipment`, `dispatch`, `resetExit` | Portails, camions et cycle indépendant de chaque expédition |
 | `drive`, `move`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
 | `handle`, `advanceLift`, `support`, `lower` | Commandes de hauteur, appuis, prise et dépose |
 | `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
@@ -181,7 +196,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Commandes des fourches.** `fork.base` indique la hauteur du niveau choisi, `fork.carry` le mode, `fork.target` leur combinaison et `lift` la position physique en cours. `updateForkMeters` actualise les deux afficheurs.
 
-**États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Une livraison dépend de cet historique. `p.shipped` évite une nouvelle livraison de la même charge. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
+**États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. Le stockage est facultatif. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
 **Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu actuel propose un service de six livraisons, sans sauvegarde persistante, économie, personnel, commandes chronométrées ou campagne. Ces fonctions ne sont pas des décisions prises pour la suite.
 
@@ -210,7 +225,7 @@ python3 tests/fourches.py
 
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
-- **Quais** vérifie les deux convoyeurs, leur réapprovisionnement, la visibilité et la circulation dans les allées.
+- **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
@@ -234,7 +249,8 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
     html = html.replace(tag, f"<script>\n{code}\n</script>")
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
-Stocker puis livrer six colis au quai DÉPART. Z/S pour avancer ou reculer,
+Livrer six colis directement ou après stockage. Au fond des allées, déposer au sol
+sur E01 ou E02 avec Espace et reculer avec S pour libérer le tapis. Z/S pour avancer ou reculer,
 Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
 ↑/↓ pour changer de niveau sans changer le mode, V pour la caméra, F pour la vue des fourches.
 En approche chargée et à la reprise, la vue passe derrière le chariot.
@@ -266,5 +282,6 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `f86d082` | Reprise en marche arrière avec S, maintien de la charge en cas de descente prématurée et glissement sur contact rasant |
 | `218d12a` | Modes Porter et Déposer indépendants des trois niveaux, deux afficheurs et nouvelle commande d’empilement |
 | `fe9af5b` | Vue arrière à chaque approche et reprise, maintien pendant le recul, chariot translucide et cadrage adapté à la hauteur |
+| En cours d’essai | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

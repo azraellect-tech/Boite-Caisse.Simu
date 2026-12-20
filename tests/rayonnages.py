@@ -89,12 +89,14 @@ with sync_playwright() as playwright:
           while(fork.target>levels[1]) command(-1)
           check(cargo===p,'retained during descent')
           check(before.every((v,i)=>v===[neighbour.x,neighbour.z,neighbour.a][i]),'neighbour moved')
-          x=dock.x-2;z=dock.z;heading=0
+          const exit=exits[index%2]
+          x=exit.x;z=exit.z+2;heading=-Math.PI/2
           move(0,0,0,1/120)
           command()
-          check(!cargo && p.shipped,'delivery')
+          check(!cargo && exit.load===p,'delivery booked')
           x=bay.x;z=bay.z+5.4;heading=-Math.PI/2
-          update()
+          run(1200)
+          check(p.shipped && !p.active && !exit.load,'truck left')
         }
       }
       reset();run(600)

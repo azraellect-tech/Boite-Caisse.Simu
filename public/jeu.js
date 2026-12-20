@@ -57,14 +57,15 @@ box(scene,0,-.22,centreZ,2*sideWall,.44,depth,steel)
 floor(0,centreZ,2*sideWall,depth,0x84959e,0)
 for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) floor(i,centreZ,.022,depth,0x71838e)
 for(let i=north+2;i<south;i+=4) floor(0,i,2*sideWall,.022,0x71838e)
-box(scene,0,1.5,north,2*sideWall,3,.18,steel)
+box(scene,0,1.5,north,2*(aisleX-1.77),3,.18,steel)
 sign('QUAI  07',0,.04,7.3,5,'white',true)
 for(const s of [-1,1]) {
   floor(0,centreZ+s*(depth/2-.3),2*sideWall-.5,.1,yellow)
   floor(s*(sideWall-.3),centreZ,.1,depth-.6,yellow)
-  for(let i=north+1;i<-4;i+=1.5) floor(s*aisleX,i,.08,.72,0xf5ebca)
+  for(let i=north+4;i<-4;i+=1.5) floor(s*aisleX,i,.08,.72,0xf5ebca)
   for(let i=.6-rowHalfWidth;i<rowHalfWidth;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
-  box(scene,aisleX*s,1.25,north+.12,3.3,2.5,.13,0x718494)
+  const edge=sideWall-aisleX-1.77
+  box(scene,(sideWall-edge/2)*s,1.5,north,edge,3,.18,steel)
 }
 
 const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
@@ -118,13 +119,106 @@ function buildRow(letter,z) {
   return row
 }
 const rows=['A','B','C'].map((letter,i)=>buildRow(letter,-6.6-12*i))
-function bay(x,z,color,name) {
-  floor(x,z,2.6,2.2,color,.022)
-  floor(x,z,2.43,2.03,0x394e5a,.032)
-  sign(name,x,.05,z+.62,2.5,'white',true)
-  return {x,z}
+// Both shutters roll into their lintel, one panel at a time.
+function shutter(parent,width,height,z,color) {
+  const door=new THREE.Group()
+  parent.add(door)
+  const n=12, step=height/n
+  for(let i=0;i<n;i++)
+    box(door,0,(i+.5)*step,z,width,step-.012,.065,i===0?yellow:color)
+  return door
 }
-const dock=bay(dockX,0,0x39ffac,'DÉPART')
+function openShutter(door,height,progress) {
+  door.position.y=height*progress
+  for(const panel of door.children) panel.visible=panel.position.y+door.position.y<height
+}
+function semiTrailer(side) {
+  // The yard is lower than the warehouse. The trailer floor meets the sill.
+  const vehicle=new THREE.Group()
+  const paint=side<0 ? 0x00899d : 0xe95529
+  const ivory=0xe6ece7, glass=0x143348
+  const wheels=[]
+  box(vehicle,0,-.933,-3.6,2.52,.009,6.81,0x1d303b)
+  box(vehicle,0,-.25,-3.6,1.64,.34,6.98,steel)
+  box(vehicle,0,-.065,-2.36,2.72,.21,4.76,0x617484)
+  box(vehicle,0,1.38,-4.66,2.72,2.76,.12,0x51677a)
+  box(vehicle,0,2.76,-2.34,2.8,.12,4.78,ivory)
+  for(let i=0;i<5;i++) box(vehicle,0,2.83,-.47-i*.93,2.59,.025,.052,0xb7c7cf)
+  box(vehicle,0,1.16,-5.95,2.52,2.5,1.98,paint)
+  box(vehicle,0,2.39,-5.94,2.58,.2,2.02,paint)
+  box(vehicle,0,1.57,-6.96,2.33,.91,.06,glass)
+  box(vehicle,0,.4,-6.98,1.56,.54,.08,rubber)
+  box(vehicle,0,-.14,-7,2.56,.28,.13,steel)
+  const tyre=new THREE.CylinderGeometry(.43,.43,.32,20)
+  const hub=new THREE.CylinderGeometry(.24,.24,.34,16)
+  for(const s of [-1,1]) {
+    box(vehicle,s*1.30,1.37,-2.35,.12,2.74,4.69,ivory)
+    box(vehicle,s*1.23,1.37,-2.35,.025,2.72,4.6,0x455b70)
+    for(const y of [.42,1.93]) box(vehicle,s*1.205,y,-2.35,.036,.065,4.57,0x899cac)
+    box(vehicle,s*1.37,1.2,-2.35,.025,.75,4.65,paint)
+    box(vehicle,s*1.37,.64,-2.35,.025,.09,4.65,steel)
+    for(let i=0;i<3;i++)
+      box(vehicle,s*1.39,1.2,-3.67+.4*i,.025,.62,.18,ivory).rotation.x=.4
+    box(vehicle,s*1.3,1.39,0,.15,2.78,.11,steel)
+    box(vehicle,s*1.12,-.09,.04,.32,.13,.06,0xff402a)
+    box(vehicle,s*1.27,1.61,-6.13,.05,.85,1.25,glass)
+    box(vehicle,s*1.28,.75,-6.05,.05,.1,.4,ivory)
+    box(vehicle,s*1.39,1.52,-6.68,.22,.46,.17,steel)
+    box(vehicle,s*1.04,.34,-7,.35,.2,.08,ivory)
+    for(const z of [-.85,-1.89,-4.14,-6.18]) {
+      const axle=new THREE.Group()
+      axle.position.set(s*1.16,-.51,z)
+      vehicle.add(axle)
+      part(axle,0,0,0,rubber,tyre).rotation.z=Math.PI/2
+      part(axle,0,0,0,0x98aaba,hub).rotation.z=Math.PI/2
+      box(axle,s*.18,0,0,.03,.31,.06,steel)
+      wheels.push(axle)
+    }
+  }
+  const rear=shutter(vehicle,2.47,2.68,.02,0xc0ccd0)
+  return {vehicle,rear,wheels,surfaces:fadeMaterials(vehicle)}
+}
+const exitWidth=3.06, exitDepth=2.68
+function shippingDock(id,side) {
+  const x=side*aisleX,z=north+1.96
+  const portal=new THREE.Group()
+  portal.position.set(x,0,north)
+  scene.add(portal)
+  const green=0x39ffac
+  const door=shutter(portal,3.54,3.15,0,0x718494)
+  box(portal,0,3.32,0,4,.46,.43,0x193b48)
+  sign('DÉPART  '+id,x,3.32,north+.22,2.4,'#7cffc0')
+  floor(x,z,exitWidth,exitDepth,green,.018)
+  floor(x,z,2.85,2.47,0x23505a,.024)
+  sign('DÉPART',x,.030,z+.94,1.98,'white',true)
+  for(const s of [-1,1]) {
+    box(portal,1.86*s,1.58,0,.22,3.16,.44,steel)
+    for(let j=0;j<5;j++) box(portal,1.86*s,.14+j*.26,.24,.22,.13,.07,yellow)
+    for(let j=0;j<2;j++)
+      box(portal,.23*s,.030,1.18+j*.42,.57,.003,.12,green).rotation.y=-s*.51
+  }
+  // Fade the road into the backdrop beyond the reversing lane.
+  const lane=new THREE.PlaneGeometry(5.25,22)
+  const asphalt=new THREE.Color(0x435361)
+  const end=scene.background
+  lane.setAttribute('color',new THREE.Float32BufferAttribute(
+    [end,end,asphalt,asphalt].flatMap(c=>c.toArray()),3))
+  const road=new THREE.Mesh(lane,new THREE.MeshBasicMaterial({vertexColors:true}))
+  road.rotation.x=-Math.PI/2
+  road.position.set(0,-.94,-11)
+  portal.add(road)
+  for(const s of [-1,1]) for(let i=0;i<9;i++)
+    box(portal,1.76*s,-.93,-1.05-i*1.55,.09,.01,.84,0xa2b4bb)
+  const trailer=semiTrailer(side)
+  portal.add(trailer.vehicle)
+  const belt=new THREE.Group()
+  portal.add(belt)
+  box(belt,0,.032,.5,2.66,.006,1,rubber)
+  for(const s of [-1,1]) box(belt,1.34*s,.038,.5,.065,.01,1,yellow)
+  const slats=Array.from({length:24},()=>box(portal,0,.04,0,2.58,.008,.083,0x8cabb5))
+  return {id,x,z,door,belt,slats,...trailer}
+}
+const exits=[shippingDock('E01',-1),shippingDock('E02',1)]
 function receivingDock(id,z) {
   const x=-dockX
   const door=new THREE.Group(),belt=new THREE.Group()
@@ -233,7 +327,7 @@ const levelMeter=document.querySelector('#level-meter')
 const travelLabel=document.querySelector('#travel')
 const heightLabel=document.querySelector('#height')
 const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
-const near=(p,b)=>Math.abs(p.x-b.x)<1.02 && Math.abs(p.z-b.z)<.88
+const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDepth/2
 function reset() {
   remainder=0
   resetPlacementView()
@@ -247,6 +341,7 @@ function reset() {
   cargo=null
   for(const axis of axes) axis.q=axis.v=0
   keys.clear()
+  for(const d of exits) resetExit(d)
   for(const p of pallets) recycle(p)
   for(const inlet of inlets) {
     Object.assign(inlet,{time:0,load:null,moving:false})
@@ -279,6 +374,7 @@ function outside(b) {
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
   return Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 ||
     b.z-extent<north+.2 || b.z+extent>south-.2 || overlaps(housing,b) ||
+    exits.some(d=>d.area && overlaps(d.area,b)) ||
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
 const blocked=b=>outside(b)||inRack(b)
@@ -379,6 +475,91 @@ function unload(dt) {
     if(t>=4.9) inlet.moving=false
   }
 }
+// The hangar can open while the blades are still under the load. Stop the
+// clock at docking until the whole travel path of the belt is clear.
+const dockedAt=3.3, extendedAt=4.4, loadedAt=6.9, stowedAt=7.8
+const sealedAt=8.7, leavingAt=9, goneAt=11.35, closedAt=12.35
+function resetExit(d) {
+  Object.assign(d,{time:0,load:null,area:null})
+  openShutter(d.door,3.15,0)
+  openShutter(d.rear,2.68,1)
+  d.vehicle.visible=d.belt.visible=false
+  for(const slat of d.slats) slat.visible=false
+}
+function startShipment(d,p) {
+  d.load=p
+  d.startX=p.x
+  d.startZ=p.z
+  const reach=palletWidth/2*(Math.abs(Math.cos(p.a))+Math.abs(Math.sin(p.a)))
+  d.length=p.z-north+reach+.04
+  const left=Math.min(p.x-reach,d.x-1.42), right=Math.max(p.x+reach,d.x+1.42)
+  d.path=rect((left+right)/2,north+d.length/2,0,(right-left)/2,d.length/2)
+  p.destination=null
+  p.outbound=d
+}
+function dispatch(dt) {
+  for(const d of exits) {
+    const p=d.load
+    if(!p) continue
+    let t=d.time+dt
+    if(d.time<=dockedAt && t>dockedAt) {
+      const parts=shapes(rect(x,z,heading))
+      if(parts.all.some(b=>overlaps(d.path,b)) ||
+        pallets.some(q=>q!==p && q.active && overlaps(d.path,footprint(q)))) {
+        if(d.time===dockedAt) continue
+        t=dockedAt
+      } else d.area=d.path
+    }
+    const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
+    d.time=t
+    openShutter(d.door,3.15,phase(0,1)-phase(goneAt,closedAt))
+    const distance=12*(1-phase(1,dockedAt)+phase(leavingAt,goneAt))
+    d.vehicle.visible=distance<12
+    d.vehicle.position.z=-.08-distance
+    if(d.vehicle.visible) {
+      fade(d.surfaces,1-THREE.MathUtils.smoothstep(distance,9,12))
+      for(const wheel of d.wheels) wheel.rotation.x=-distance/.43
+    }
+    const length=d.length*(phase(dockedAt,extendedAt)-phase(loadedAt,stowedAt))
+    d.belt.visible=length>0
+    d.belt.scale.z=length
+    const travel=phase(extendedAt,loadedAt)
+    const advance=(d.startZ-north+1.6)*travel
+    d.slats.forEach((slat,i)=>{
+      const offset=(i+1)*.18-advance%.18
+      slat.position.z=offset
+      slat.visible=offset<length
+    })
+    // Guide an off-centre pallet into the trailer without snapping or
+    // changing its angle. It travels with the truck once loaded.
+    p.x=THREE.MathUtils.lerp(d.startX,d.x,phase(extendedAt,extendedAt+.76))
+    p.z=d.startZ-advance-(t>leavingAt?distance:0)
+    if(t>=stowedAt) d.area=null
+    openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
+    if(t>=leavingAt && !p.shipped) {
+      p.shipped=true
+      delivered++
+    }
+    if(p.shipped && distance>=9) p.active=false
+    if(t>=closedAt) {
+      p.outbound=null
+      resetExit(d)
+      // A new deposit made after retraction waits for the hangar to close.
+      const next=resting().find(q=>q.destination===d && q.tier===0 && onExit(q,d))
+      if(next) startShipment(d,next)
+    }
+  }
+}
+function departureHint(d) {
+  const t=d.time
+  if(t<=dockedAt && shapes(rect(x,z,heading)).all.some(b=>overlaps(d.path,b)))
+    return d.id+' · Reculez avec S pour dégager le tapis.'
+  const status=t<1?'Ouverture du hangar':t<dockedAt?'Mise à quai du camion':
+    t===dockedAt?'Dégagez le tapis':t<extendedAt?'Déploiement du tapis':
+    t<loadedAt?'Chargement de la remorque':t<stowedAt?'Retrait du tapis':
+    t<leavingAt?'Fermeture de la remorque':t<goneAt?'Départ du camion':'Fermeture du hangar'
+  return d.id+' · '+status
+}
 // SI units. The drive transmits only a fraction of the truck inertia through
 // the mast on impact. Tyre traction then competes with pallet floor friction.
 const gravity=9.81, truckMass=2800, friction=.48
@@ -419,7 +600,7 @@ function move(dx,dz,da,dt) {
   }
   const contacts=others.filter(p=>hits(parts,footprint(p),p.tier))
   if(contacts.length) {
-    if(contacts.some(p=>p.shipped)) return false
+    if(contacts.some(p=>p.outbound)) return false
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
     const radius=da?Math.max(...contacts.map(p=>Math.hypot(p.x-x,p.z-z))):1
     const speed=Math.abs(da?omega*radius:velocity)
@@ -678,7 +859,7 @@ function nearestBay(p,row) {
 }
 function recycle(p) {
   removeBody(p)
-  Object.assign(p,{inbound:false,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  Object.assign(p,{inbound:false,outbound:null,destination:null,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
@@ -689,7 +870,7 @@ function recycle(p) {
 function support(tier,base=tiers[tier]) {
   const t=rect(x,z,heading)
   for(const p of pallets) {
-    if(!p.active || p===cargo || p.shipped || p.tier!==tier) continue
+    if(!p.active || p===cargo || p.outbound || p.tier!==tier) continue
     if((p.loose?.base ?? tiers[tier])!==base) continue
     if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
       p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
@@ -745,9 +926,10 @@ function lower(tier,base=tiers[tier]) {
       cargo.loose.body.angularVelocity.y=-omega
     }
     if(cargo.bay) cargo.stored=true
-    if(tier===0 && cargo.stored && near(cargo,dock)) {
-      cargo.shipped=true
-      delivered++
+    if(tier===0) {
+      const d=exits.find(d=>onExit(cargo,d))
+      if(d && !d.load) startShipment(d,cargo)
+      else if(d) cargo.destination=d
     }
   }
   cargo=null
@@ -968,6 +1150,7 @@ function advanceLift(dt) {
       const {p,...contact}=g
       removeBody(p)
       cargo=p
+      cargo.destination=null
       cargo.withdrawing=inRack(footprint(p))
       Object.assign(cargo,{...contact,bay:null,moved:true,vx:0,vz:0,pushed:false})
     }
@@ -982,6 +1165,7 @@ function simulate(dt) {
   const before=velocity,yaw=omega
   drive(dt)
   unload(dt)
+  dispatch(dt)
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
@@ -1025,7 +1209,6 @@ function update() {
   alignForks()
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
-    if(p.active && p.shipped && !parts.all.some(b=>overlaps(b,footprint(p)))) p.active=false
     p.model.visible=p.active || p.inbound
     if(p.model.visible) pose(p)
   }
@@ -1038,8 +1221,10 @@ function update() {
   const tier=tierFor(fork.base)
   updateForkMeters(tier,target)
   const working=inserted(parts)
+  const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
   const hint=instruction || (delivered===6?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
+    nearbyExit && !cargo?departureHint(nearbyExit):
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
     lift!==target?'Fourches en mouvement…':
     cargo && !fork.carry?'Palette sur les fourches. ↓ pour descendre ou Espace pour repasser en mode Porter.':
@@ -1048,9 +1233,10 @@ function update() {
     working && cargo?'Espace pour poser la palette ou S pour reculer avec elle.':
     working?'Reculez pour changer d’étage.':
     !cargo && fork.carry?'Pour prendre une palette, engagez les fourches en mode Déposer.':
-    cargo && cargo.stored && tier>0?'Abaissez la palette avec ↓ avant de la livrer au quai vert.':
-    cargo ? (cargo.stored?'Rejoignez le quai vert et déposez avec Espace.':'↑ ↓ Choisissez un étage, puis entrez dans la case et posez avec Espace.') :
-    resting().some(p=>p.shipped)?'Reculez pour libérer le quai.':target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
+    cargo && tier>0?'Pour expédier, revenez au sol avec ↓. Pour stocker, avancez vers une étagère.':
+    cargo && exits.some(d=>onExit(cargo,d))?'Espace pour déposer le colis, puis S pour dégager le tapis.':
+    cargo?'Livrez au fond sur E01 ou E02, ou rangez la palette en rayon avec ↑ ↓.':
+    target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
     inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
     'Engagez les fourches sous une palette et appuyez sur Espace.')
   if(message.textContent!==hint) message.textContent=hint
@@ -1071,7 +1257,7 @@ function drawGuide() {
     if(!p.active || p===cargo || p.loose?.broken) return false
     if(p.loose && Math.abs(p.model.position.y-ground-lift)>.12) return false
     const {u,v}=local(p)
-    return !p.shipped && p.tier===tierFor(lift) && u>1 && u<4.2 && Math.abs(v)<1.55
+    return !p.outbound && p.tier===tierFor(lift) && u>1 && u<4.2 && Math.abs(v)<1.55
   })
   guide.hidden=!guideEnabled || placement.progress>0 || !!cargo || !nearby.length
   if(guide.hidden) return
@@ -1270,6 +1456,19 @@ function draw() {
   const follow=wide===2?offset(rect(x,z,heading),1.25,0):{x:cx,z:cz}
   const focus=new THREE.Vector3(follow.x,wide===2?1.34+rise*1.52:framing,follow.z)
   const eye=new THREE.Vector3(8,wide===2?4.66:16.35-(wide===1?0:8*atRack),16).normalize()
+  // Look from the outer edge of either aisle, keeping the driver and
+  // the reversing trailer visible together. Ease out as the driver leaves.
+  if(wide===0) for(const d of exits) {
+    const nearDoor=1-THREE.MathUtils.smoothstep(Math.hypot(x-d.x,z-d.z),4.8,9)
+    if(!nearDoor) continue
+    const loading=THREE.MathUtils.smoothstep(Math.min(d.time,closedAt-d.time),0,1.35)
+    const side=Math.sign(d.x)
+    const weight=nearDoor*loading
+    eye.lerp(new THREE.Vector3(side*.78,.84,1).normalize(),nearDoor).normalize()
+    focus.z-=nearDoor*1.1
+    focus.lerp(new THREE.Vector3(d.x,.85,north+.25),weight)
+    camera.zoom=THREE.MathUtils.lerp(camera.zoom,halfHeight/Math.max(6.6,6.6/aspect),weight)
+  }
   placeCamera(focus,eye,aspect)
   renderer.render(scene,camera)
   indicators()
@@ -1357,7 +1556,7 @@ let last=performance.now(),remainder=0
 function frame(now) {
   const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && (inlets.some(i=>i.moving) || keys.size || lift!==fork.target || cargo || placement.progress>0 || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
+  if(dt>0 && (inlets.some(i=>i.moving) || exits.some(d=>d.load) || keys.size || lift!==fork.target || cargo || placement.progress>0 || pallets.some(p=>p.loose||p.fall||p.vx||p.vz) || axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001) || Math.abs(velocity)+Math.abs(omega)>.001)) {
     remainder+=dt
     while(remainder>=physicsStep) {
       simulate(physicsStep)
