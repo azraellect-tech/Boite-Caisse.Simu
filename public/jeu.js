@@ -4,17 +4,276 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
 const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
-scene.add(new THREE.HemisphereLight(0xfffaff,0xb7cfe8,1.9))
-const sun = new THREE.DirectionalLight(0xffedd6,2.1)
-sun.position.set(-6,10,4)
-scene.add(sun)
+scene.add(new THREE.HemisphereLight(0xe4efff,0xc0b4a9,1.66))
+const sun = new THREE.DirectionalLight(0xfff0d8,2.36)
+sun.position.set(-13,31,-3)
+sun.target.position.set(0,0,-12)
+scene.add(sun,sun.target)
+const fill=new THREE.DirectionalLight(0xaccfff,.88)
+fill.position.set(4,4,-6)
+scene.add(fill)
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=THREE.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate=false
+sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-26,right:26,bottom:-26,top:26,near:1,far:65})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.mapSize.set(2048,2048)
+sun.shadow.normalBias=.026
+sun.shadow.bias=-.00015
 
+// One set of locally generated textures, shared by every instance and camera.
+// The fixed seed keeps marks in the same place after a restart.
+function buildFinishes() {
+  let seed=707
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  function surface(w,h,paint) {
+    const c=document.createElement('canvas')
+    c.width=w
+    c.height=h
+    paint(c.getContext('2d'),w,h)
+    const map=new THREE.CanvasTexture(c)
+    map.colorSpace=THREE.SRGBColorSpace
+    map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+    return map
+  }
+  function noise(ctx,w,h,base,amount) {
+    const img=ctx.createImageData(w,h)
+    for(let i=0;i<img.data.length;i+=4) {
+      const v=base+amount*(rand()-.5)
+      img.data[i]=img.data[i+1]=img.data[i+2]=v
+      img.data[i+3]=255
+    }
+    ctx.putImageData(img,0,0)
+  }
+  function edge(ctx,w,h,alpha) {
+    for(let i=0;i<2;i++) {
+      const g=ctx.createLinearGradient(0,0,i?0:w,i?h:0)
+      for(const [t,a] of [[0,alpha],[.018,.04],[.18,0],[.8,0],[1,alpha]])
+        g.addColorStop(t,'rgba(22,16,14,'+a+')')
+      ctx.fillStyle=g
+      ctx.fillRect(0,0,w,h)
+    }
+  }
+  function glow(ctx,x,y,r,color) {
+    const g=ctx.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,color)
+    g.addColorStop(1,'transparent')
+    ctx.fillStyle=g
+    ctx.fillRect(x-r,y-r,2*r,2*r)
+  }
+  const slab=surface(2048,2048,(ctx,w,h)=>{
+    noise(ctx,w,h,198,54)
+    // Mottled concrete, from pour-scale variations down to sand grains.
+    for(const n of [16,64,256,1024]) {
+      const layer=document.createElement('canvas')
+      layer.width=layer.height=n
+      noise(layer.getContext('2d'),n,n,187,172)
+      ctx.globalAlpha=.16
+      ctx.drawImage(layer,0,0,w,h)
+    }
+    ctx.globalAlpha=1
+    for(let i=0;i<12000;i++) {
+      ctx.fillStyle=rand()<.5?'#4a403239':'#ffffff41'
+      ctx.fillRect(rand()*w,rand()*h,rand()*3,rand()*2)
+    }
+    for(let i=0;i<42;i++) {
+      const x=rand()*w,y=rand()*h,r=110+rand()*200,a=rand()*6.28,angle=.25+rand()*1.5
+      for(const offset of [0,65]) for(let j=0;j<6;j++) {
+        ctx.beginPath()
+        ctx.arc(x,y,r+offset+rand()*11,a+rand()*.1,a+angle)
+        ctx.lineWidth=1+rand()*4
+        ctx.strokeStyle='rgba(35,30,27,.042)'
+        ctx.stroke()
+      }
+    }
+    for(let y=120;y<h;y+=360) for(let x=180;x<w;x+=416)
+      glow(ctx,x,y,305,'#fff7dd63')
+    edge(ctx,w,h,.44)
+  })
+  const steelGrain=surface(256,128,(ctx,w,h)=>{
+    noise(ctx,w,h,241,26)
+    for(let i=0;i<150;i++){
+      ctx.fillStyle=rand()<.5?'#2329280b':'#ffffff46'
+      ctx.fillRect(rand()*w,rand()*h,rand()*128,1)
+    }
+    edge(ctx,w,h,.23)
+  })
+  const timber=surface(128,512,(ctx,w,h)=>{
+    noise(ctx,w,h,230,50)
+    for(let i=0;i<430;i++){
+      const x=rand()*w,y=rand()*h
+      ctx.fillStyle=rand()<.5?'#7329002b':'#fff4c752'
+      ctx.fillRect(x,y,rand()*2,rand()*260-130)
+    }
+    for(const y of [26,256,486]) for(const x of [30,98]) {
+      ctx.fillStyle='#504438'
+      ctx.beginPath()
+      ctx.arc(x,y,4,0,Math.PI*2)
+      ctx.fill()
+    }
+    edge(ctx,w,h,.38)
+  })
+  function waybill(ctx,x,y) {
+    ctx.fillStyle='#fffcf2'
+    ctx.fillRect(x,y,158,111)
+    ctx.fillStyle='#28282b'
+    ctx.fillRect(x+8,y+7,36,32)
+    ctx.font='bold 22px sans-serif'
+    ctx.fillText('Q  /  07',x+53,y+30)
+    for(let i=0;i<3;i++) ctx.fillRect(x+9,y+47+i*6,110-25*i,3)
+    for(let i=9;i<148;i+=2+Math.floor(rand()*5)) ctx.fillRect(x+i,y+71,rand()*3+1,31)
+  }
+  const paper=surface(512,512,(ctx,w,h)=>{
+    noise(ctx,w,h,237,42)
+    ctx.fillStyle='#60350c0d'
+    for(let x=0;x<w;x+=4) ctx.fillRect(x,0,1,h)
+    for(let i=0;i<2300;i++) ctx.fillRect(rand()*w,rand()*h,rand()*7,1)
+    edge(ctx,w,h,.4)
+  })
+  const carton=surface(512,512,(ctx,w,h)=>{
+    ctx.drawImage(paper.image,0,0)
+    ctx.fillStyle='#c79046'
+    ctx.globalCompositeOperation='multiply'
+    ctx.fillRect(0,0,w,h)
+    ctx.globalCompositeOperation='source-over'
+    ctx.fillStyle='#ffe0a872'
+    ctx.fillRect(229,0,54,60)
+    ctx.fillRect(229,475,54,37)
+    waybill(ctx,173,104)
+    ctx.fillStyle='#553918'
+    ctx.font='bold 16px monospace'
+    ctx.fillText('FR  •  1400 × 1400',177,240)
+    for(const x of [368,404]) {
+      ctx.fillRect(x-5,400,10,40)
+      ctx.beginPath()
+      ctx.moveTo(x,375)
+      ctx.lineTo(x-15,403)
+      ctx.lineTo(x+15,403)
+      ctx.fill()
+    }
+    ctx.fillRect(351,445,70,6)
+    ctx.strokeStyle=ctx.fillStyle
+    ctx.lineWidth=4
+    ctx.strokeRect(343,367,86,94)
+    ctx.fillRect(0,5,w,3)
+    ctx.fillRect(0,h-8,w,3)
+  })
+  const lid=surface(512,512,(ctx,w,h)=>{
+    ctx.drawImage(paper.image,0,0)
+    ctx.fillStyle='#d19951'
+    ctx.globalCompositeOperation='multiply'
+    ctx.fillRect(0,0,w,h)
+    ctx.globalCompositeOperation='source-over'
+    ctx.fillStyle='#f9cf88b0'
+    ctx.fillRect(229,0,54,h)
+    ctx.fillStyle='#5e401c'
+    ctx.fillRect(255,0,2,h)
+    waybill(ctx,174,199)
+  })
+  const upright=surface(32,1024,(ctx,w,h)=>{
+    noise(ctx,w,h,245,18)
+    for(let y=4;y<h;y+=23) for(const x of [6,21]) {
+      ctx.fillStyle='#ffffff'
+      ctx.fillRect(x,y,6,14)
+      ctx.fillStyle='#22282d'
+      ctx.fillRect(x,y,6,11)
+    }
+    edge(ctx,w,h,.47)
+  })
+  const siding=surface(512,128,(ctx,w,h)=>{
+    noise(ctx,w,h,235,16)
+    for(let i=0;i<w;i+=16) {
+      ctx.fillStyle='#121f3345'
+      ctx.fillRect(i,0,3,h)
+      ctx.fillStyle='#ffffff'
+      ctx.fillRect(i+3,0,3,h)
+    }
+    edge(ctx,w,h,.25)
+  })
+  const shutter=surface(512,64,(ctx,w,h)=>{
+    noise(ctx,w,h,231,15)
+    for(let y=5;y<h;y+=18){
+      ctx.fillStyle='#26344845'
+      ctx.fillRect(0,y,w,3)
+      ctx.fillStyle='white'
+      ctx.fillRect(0,y+3,w,2)
+    }
+    edge(ctx,w,h,.28)
+  })
+  const tread=surface(1024,128,(ctx,w,h)=>{
+    noise(ctx,w,h,215,48)
+    for(let x=-32;x<=w;x+=32) {
+      ctx.beginPath()
+      ctx.moveTo(x,0)
+      ctx.lineTo(x+23,64)
+      ctx.lineTo(x,128)
+      ctx.strokeStyle='#ffffff'
+      ctx.lineWidth=15
+      ctx.stroke()
+      ctx.strokeStyle='#333333'
+      ctx.lineWidth=11
+      ctx.stroke()
+    }
+    ctx.fillStyle='#292929'
+    ctx.fillRect(0,60,w,8)
+    edge(ctx,w,h,.45)
+  })
+  const contact=surface(128,128,ctx=>{
+    const g=ctx.createRadialGradient(64,64,0,64,64,64)
+    g.addColorStop(0,'#080e15eb')
+    g.addColorStop(.64,'#090e1692')
+    g.addColorStop(1,'#090e1600')
+    ctx.fillStyle=g
+    ctx.fillRect(0,0,128,128)
+  })
+  const footShade=surface(128,128,ctx=>{
+    glow(ctx,64,64,65,'#09111bea')
+    for(const x of [20,64,108]) for(const y of [20,64,108]) glow(ctx,x,y,20,'#030915f5')
+  })
+  const hazard=surface(256,32,(ctx,w,h)=>{
+    ctx.fillStyle='#ffb914'
+    ctx.fillRect(0,0,w,h)
+    ctx.transform(1,0,-.58,1,0,0)
+    ctx.fillStyle='#20262e'
+    for(let i=0;i<=w;i+=32) ctx.fillRect(i,0,16,h)
+  })
+  const badge=surface(256,96,ctx=>{
+    ctx.fillStyle='#182027'
+    ctx.fillRect(0,0,256,96)
+    ctx.fillStyle='#f5b017'
+    for(let i=0;i<3;i++){
+      ctx.save()
+      ctx.transform(1,0,-.4,1,44+i*22,0)
+      ctx.fillRect(0,0,12,96)
+      ctx.restore()
+    }
+    ctx.fillStyle='white'
+    ctx.font='italic 900 84px sans-serif'
+    ctx.fillText('07',111,79)
+  })
+  return {slab,steelGrain,timber,paper,carton,lid,upright,siding,shutter,tread,contact,footShade,hazard,badge}
+}
+
+const finish=buildFinishes()
 const cube = new THREE.BoxGeometry()
 const materials = new Map()
-const steel=0x304052, rubber=0x18202b, yellow=0xffaa09, orange=0xf86c23
+const steel=0x304052, rubber=0x20232a, yellow=0xffb113, orange=0xf86c23
+function material(color) {
+  if(color.isMaterial) return color
+  if(!materials.has(color)) {
+    const wood=color===0x98592c || color===0xe4ac69
+    const map=wood?finish.timber:color===0x244864?finish.upright:
+      color===0x9caeb6?finish.siding:[0x7890a0,0x718494,0xc0ccd0].includes(color)?finish.shutter:finish.steelGrain
+    const matte=wood || color===rubber || color===0x101b23
+    const lamp=color===0xffffef || color===0xffffdc
+    materials.set(color,new THREE.MeshPhongMaterial({color,map,
+      shininess:matte?8:40,specular:matte?0x111111:0x505560,emissive:lamp?0xfffce5:0}))
+  }
+  return materials.get(color)
+}
 function part(parent,x,y,z,color,geometry=cube) {
-  if(!materials.has(color)) materials.set(color,new THREE.MeshLambertMaterial({color}))
-  const mesh = new THREE.Mesh(geometry,materials.get(color))
+  const mesh = new THREE.Mesh(geometry,material(color))
   mesh.position.set(x,y,z)
   parent.add(mesh)
   return mesh
@@ -54,7 +313,8 @@ const sideWall=rowHalfWidth+5.6, dockX=sideWall-4
 const north=-32, south=8, centreZ=(north+south)/2
 const depth=south-north
 box(scene,0,-.22,centreZ,2*sideWall,.44,depth,steel)
-floor(0,centreZ,2*sideWall,depth,0x84959e,0)
+const paving=new THREE.MeshPhongMaterial({color:0xb1b5b7,map:finish.slab,shininess:14,specular:0x31343a})
+floor(0,centreZ,2*sideWall,depth,paving,0)
 for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) floor(i,centreZ,.022,depth,0x71838e)
 for(let i=north+2;i<south;i+=4) floor(0,i,2*sideWall,.022,0x71838e)
 box(scene,0,1.5,north,2*(aisleX-1.77),3,.18,steel)
@@ -68,6 +328,7 @@ for(const s of [-1,1]) {
   box(scene,(sideWall-edge/2)*s,1.5,north,edge,3,.18,steel)
 }
 
+const safetyStrip=new THREE.MeshPhongMaterial({map:finish.hazard})
 const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
 const tiers=[0,pitchHeight,2*pitchHeight]
 const halfDepth=1.05
@@ -84,6 +345,8 @@ function buildRow(letter,z) {
       box(scene,x,.24,rail,postWidth,.48,postWidth,yellow)
       posts.push(rect(x,rail,0,postWidth/2,postWidth/2))
     }
+    for(let j=0;j<3;j++)
+      box(frame,x,.998+j*1.9,z,.054,.064,2.52,0x647987).rotation.x=j===1?.7:-.7
     for(const h of [.14,1.85,3.75,5.65]) box(frame,x,h,z,.085,.08,2,steel)
   }
   for(let i=0;i<6;i++) {
@@ -103,6 +366,11 @@ function buildRow(letter,z) {
       box(frame,x,ground+y-deck/2,z,spacing,deck,2*halfDepth,0x587184)
       box(frame,x,ground+y-deck/2,z+halfDepth,spacing,deck,.045,orange)
       box(frame,x,ground+y+.08,z-halfDepth+.04,spacing,.16,.08,steel)
+    }
+    for(const side of [-1,1]) for(const y of tiers.slice(1)) {
+      const pin=x+side*(spacing/2-.121)
+      box(frame,pin,ground+y-.069,z+halfDepth+.027,.124,.211,.015,orange)
+      box(frame,pin,ground+y-.069,z+halfDepth+.04,.047,.047,.015,0x9aaab0)
     }
     box(frame,x,5.65,z+halfDepth-.055,spacing,.24,.1,0x1b3649)
     frame.add(sign(id,x,5.65,z+halfDepth+.01,1.53,'white'))
@@ -144,19 +412,21 @@ function semiTrailer(side) {
   box(vehicle,0,1.38,-4.66,2.72,2.76,.12,0x51677a)
   box(vehicle,0,2.76,-2.34,2.8,.12,4.78,ivory)
   for(let i=0;i<5;i++) box(vehicle,0,2.83,-.47-i*.93,2.59,.025,.052,0xb7c7cf)
-  box(vehicle,0,1.16,-5.95,2.52,2.5,1.98,paint)
-  box(vehicle,0,2.39,-5.94,2.58,.2,2.02,paint)
+  panelBox(vehicle,0,1.16,-5.95,2.52,2.5,1.98,.14,paint)
+  panelBox(vehicle,0,2.39,-5.94,2.58,.2,2.02,.094,paint)
   box(vehicle,0,1.57,-6.96,2.33,.91,.06,glass)
   box(vehicle,0,.4,-6.98,1.56,.54,.08,rubber)
   box(vehicle,0,-.14,-7,2.56,.28,.13,steel)
   const tyre=new THREE.CylinderGeometry(.43,.43,.32,20)
   const hub=new THREE.CylinderGeometry(.24,.24,.34,16)
   for(const s of [-1,1]) {
-    box(vehicle,s*1.30,1.37,-2.35,.12,2.74,4.69,ivory)
+    box(vehicle,s*1.30,1.37,-2.35,.12,2.74,4.69,new THREE.MeshPhongMaterial({color:ivory,map:finish.siding}))
     box(vehicle,s*1.23,1.37,-2.35,.025,2.72,4.6,0x455b70)
     for(const y of [.42,1.93]) box(vehicle,s*1.205,y,-2.35,.036,.065,4.57,0x899cac)
     box(vehicle,s*1.37,1.2,-2.35,.025,.75,4.65,paint)
     box(vehicle,s*1.37,.64,-2.35,.025,.09,4.65,steel)
+    for(let i=0;i<6;i++) box(vehicle,s*1.37,.178,-.42-.75*i,.018,.072,.44,0xffc442)
+    box(vehicle,s*1.294,2.58,.067,.088,.26,.024,0xfc4737)
     for(let i=0;i<3;i++)
       box(vehicle,s*1.39,1.2,-3.67+.4*i,.025,.62,.18,ivory).rotation.x=.4
     box(vehicle,s*1.3,1.39,0,.15,2.78,.11,steel)
@@ -187,6 +457,8 @@ function shippingDock(id,side) {
   const green=0x39ffac
   const door=shutter(portal,3.54,3.15,0,0x718494)
   box(portal,0,3.32,0,4,.46,.43,0x193b48)
+  box(portal,0,3.074,.095,3.54,.114,.05,safetyStrip)
+  for(const s of [-1,1]) box(portal,1.584*s,3.32,.236,.502,.123,.082,0xffffef)
   sign('DÉPART  '+id,x,3.32,north+.22,2.4,'#7cffc0')
   floor(x,z,exitWidth,exitDepth,green,.018)
   floor(x,z,2.85,2.47,0x23505a,.024)
@@ -233,6 +505,11 @@ function receivingDock(id,z) {
     for(let i=0;i<3;i++) box(scene,x-1.84,.18+i*.36,z+s*1.41,.12,.19,.23,yellow)
   }
   box(scene,x-2.95,3.29,z,2.14,.2,3.35,0x41586b)
+  for(const s of [-1,1]) {
+    box(scene,x-2.95,3.409,z+s*1.41,2.12,.052,.09,0x657889)
+    box(scene,x-1.715,3,z+s*1.335,.06,.126,.408,0xffffef)
+  }
+  box(scene,x-1.765,2.699,z,.045,.112,2.66,safetyStrip)
   box(scene,x-1.87,2.99,z,.25,.58,3.3,0x203446)
   sign(id,x-1.73,3,z,3,'#ffcf68').rotation.y=Math.PI/2
   for(let i=0;i<12;i++) {
@@ -247,6 +524,10 @@ function receivingDock(id,z) {
   return {x,z,id,door,belt,slats,area:rect(x-0.49,z,0,1.51,1.16)}
 }
 const inlets=[receivingDock('D01',0),receivingDock('D02',4.4)]
+const kraftTones=[0xfffefa,0xf5ebd9,0xffe6ce,0xe8ecf1,0xffefd9,0xf5eee9]
+const cardboard=new THREE.MeshLambertMaterial({map:finish.carton})
+const cartonLid=new THREE.MeshLambertMaterial({map:finish.lid})
+const straps=new THREE.MeshPhongMaterial({color:0xffe6a8,map:finish.paper})
 function parcel() {
   const p=new THREE.Group()
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
@@ -256,9 +537,9 @@ function parcel() {
   p.add(carton)
   p.userData.carton=carton
   carton.position.y=.84
-  box(carton,0,0,0,1.27,1.04,1.27,0xd87721)
-  for(const s of [-1,1]) box(carton,s*.38,.005,0,.075,1.05,1.285,0xffda86)
-  box(carton,0,.53,0,.42,.02,.32,0xffffef)
+  box(carton,0,0,0,1.27,1.04,1.27,cardboard)
+  for(const s of [-1,1]) box(carton,s*.38,.005,0,.055,1.054,1.285,straps)
+  part(carton,0,.521,0,cartonLid,new THREE.PlaneGeometry(1.27,1.27)).rotation.x=-Math.PI/2
   scene.add(p)
   return p
 }
@@ -267,32 +548,142 @@ const truck=new THREE.Group()
 const forks=new THREE.Group()
 truck.add(forks)
 scene.add(truck)
+// Round painted edges without changing the collision envelope.
+function panelBox(parent,x,y,z,w,h,d,r,color) {
+  const shape=new THREE.BoxGeometry(w,h,d,5,5,5)
+  const {position,normal}=shape.attributes
+  const p=new THREE.Vector3(),core=new THREE.Vector3(),n=new THREE.Vector3()
+  const limit=new THREE.Vector3(w/2-r,h/2-r,d/2-r)
+  const min=limit.clone().negate()
+  for(let i=0;i<position.count;i++) {
+    p.fromBufferAttribute(position,i)
+    // Move intermediate vertices to the two curved strips at each edge.
+    for(const axis of ['x','y','z']) {
+      const t=p[axis]/(limit[axis]+r)
+      p[axis]=Math.sign(t)*(limit[axis]+r*Math.max(0,(Math.abs(t)-.2)/.8))
+    }
+    core.copy(p).clamp(min,limit)
+    n.subVectors(p,core).normalize()
+    p.copy(core).addScaledVector(n,r)
+    position.setXYZ(i,p.x,p.y,p.z)
+    normal.setXYZ(i,n.x,n.y,n.z)
+  }
+  return part(parent,x,y,z,color,shape)
+}
+function contactPatch(w,d,opacity,map=finish.contact) {
+  const patch=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
+    new THREE.MeshBasicMaterial({map,transparent:true,opacity,depthWrite:false}))
+  patch.rotation.x=-Math.PI/2
+  scene.add(patch)
+  return patch
+}
+const truckShadow=contactPatch(3.55,2.38,.95)
+const tyres=[],tyreRadius=.33,halfTrack=.57,rearAxle=-.76,frontAxle=.66
+const wheelbase=frontAxle-rearAxle
+let steeringInput=0
+const treadMaterial=new THREE.MeshPhongMaterial({color:0x36393b,map:finish.tread,specular:0x222222})
+const treadShape=new THREE.CylinderGeometry(tyreRadius,tyreRadius,.21,48,1,true)
+const shoulder=new THREE.TorusGeometry(.298,.032,8,48)
+const rimLip=new THREE.TorusGeometry(.182,.011,8,40)
+const bolt=new THREE.CylinderGeometry(.017,.017,.024,6)
+function roadWheel(x,side) {
+  const knuckle=new THREE.Group(),rim=new THREE.Group()
+  truck.add(knuckle)
+  knuckle.position.set(x,.343,side*halfTrack)
+  knuckle.add(rim)
+  tyres.push({knuckle,rim,side,rear:x<0})
+  const disc=(r,w,z,color)=>part(rim,0,0,z*side,color,new THREE.CylinderGeometry(r,r,w,40))
+  disc(.305,.247,0,rubber).rotation.x=Math.PI/2
+  part(rim,0,0,0,treadMaterial,treadShape).rotation.x=Math.PI/2
+  for(const s of [-1,1]) part(rim,0,0,s*.103,0x272a2c,shoulder)
+  disc(.19,.012,.129,0x89959e).rotation.x=Math.PI/2
+  part(rim,0,0,.138*side,0xdbe0de,rimLip)
+  disc(.155,.012,.138,0x4b5560).rotation.x=Math.PI/2
+  disc(.087,.045,.147,yellow).rotation.x=Math.PI/2
+  disc(.057,.014,.174,steel).rotation.x=Math.PI/2
+  for(let i=0;i<6;i++) {
+    const a=i*Math.PI/3
+    part(rim,.121*Math.cos(a),.121*Math.sin(a),.15*side,0xe3e6e1,bolt).rotation.x=Math.PI/2
+  }
+  // Alignment paint on the sidewall makes slow rolling easy to read.
+  box(rim,0,.247,.126*side,.036,.088,.006,0xffcf59)
+  box(rim,.04,.241,.126*side,.013,.077,.006,0xffedd4).rotation.z=-.16
+}
+function animateWheels(dt,turn,travel,yaw) {
+  // Integrate the accepted motion, including short slides along obstacles.
+  // The two sides follow different arcs, even when pivoting on the spot.
+  steeringInput=approach(steeringInput,turn,dt*4)
+  for(const {knuckle,rim,rear,side} of tyres) {
+    // The inside rear wheel steers more tightly than its outside neighbour.
+    if(rear) {
+      const tangent=steeringInput*.86
+      knuckle.rotation.y=Math.atan2(wheelbase*tangent,wheelbase-side*halfTrack*tangent)
+    }
+    rim.rotation.z-=(travel-side*halfTrack*yaw)/tyreRadius
+  }
+  wheel.rotation.z=-steeringInput*2.54
+}
 const body=(...args)=>box(truck,...args)
-body(0,.045,0,2.22,.012,1.28,0x45535e)
-body(-.12,.45,0,2.12,.46,1.14,yellow)
-body(-.86,.81,0,.67,.67,1.22,yellow)
-body(-1.2,.69,0,.08,.32,1.13,steel)
-body(-.36,.8,0,.54,.24,.68,rubber)
-body(-.58,1.12,0,.15,.65,.66,rubber)
-const outerCab=[body(.42,1.03,0,.12,.72,.12,steel),body(.32,1.38,0,.32,.06,.36,rubber)]
-outerCab[0].rotation.z=-.23
+const shell=(...args)=>panelBox(truck,...args)
+shell(-.12,.41,0,2.12,.42,.71,.075,steel)
+shell(-.09,.69,0,2.18,.102,1.22,.041,yellow)
+shell(-.86,.914,0,.71,.472,1.22,.115,yellow)
+shell(-1.192,.735,0,.126,.22,1.16,.06,rubber)
+shell(-.36,.812,0,.54,.205,.68,.076,rubber)
+shell(-.58,1.129,0,.15,.65,.66,.07,rubber).rotation.z=.085
+shell(-.611,1.444,0,.14,.17,.43,.045,rubber)
+for(let i=0;i<5;i++) body(-1.216,.882+i*.038,0,.015,.022,.508,rubber)
+const outerCab=[shell(.39,.84,0,.37,.295,1.068,.052,steel),
+  shell(.32,1.033,.224,.19,.205,.355,.028,rubber)]
+outerCab[1].rotation.z=-.35
+const decal=new THREE.MeshPhongMaterial({map:finish.badge})
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
   body(.98,1.16,s*.44,.13,2.26,.12,steel)
+  body(1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac)
   box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0).userData.blade=true
-  body(-1.21,.95,s*.43,.06,.14,.23,0xff3924)
-  outerCab.push(body(.65,1.87,s*.44,.12,.15,.18,0xffffdc))
-  for(const x of [-.76,.66]) {
-    for(const [r,w,color] of [[.33,.25,rubber],[.19,.265,0x94a2a9],[.094,.28,steel]]) {
-      const wheel=part(truck,x,.345,s*.57,color,new THREE.CylinderGeometry(r,r,w,24))
-      wheel.rotation.x=Math.PI/2
-    }
+  shell(-1.201,.983,s*.406,.062,.141,.196,.03,rubber)
+  shell(-1.237,.988,s*.406,.026,.097,.159,.012,0xf4321e)
+  const badge=part(truck,-.858,.928,s*.612,decal,new THREE.PlaneGeometry(.492,.185))
+  if(s<0) badge.rotation.y=Math.PI
+  shell(-.055,.459,s*.485,.511,.27,.25,.034,yellow)
+  shell(-.055,.438,s*.617,.399,.139,.028,.012,rubber)
+  for(let i=0;i<6;i++) body(-.205+.06*i,.439,s*.635,.028,.102,.008,steel)
+  shell(-.055,.301,s*.52,.51,.069,.271,.022,0x495760)
+  for(const x of [rearAxle,frontAxle]) {
+    roadWheel(x,s)
+    shell(x,.712,s*.51,.76,.092,.341,.036,rubber)
   }
+  outerCab.push(shell(.65,1.87,s*.44,.15,.17,.226,.045,rubber),
+    shell(.73,1.87,s*.44,.035,.117,.166,.017,0xffffdc))
 }
-outerCab.push(body(0,2,0,1.54,.14,1.24,yellow))
-for(let i=-2;i<=2;i++) outerCab.push(body(0,2.075,i*.19,.98,.02,.09,steel))
-body(-.59,2.18,.44,.17,.22,.17,orange)
+outerCab.push(shell(0,2,0,1.54,.14,1.24,.065,yellow))
+for(let i=-2;i<=2;i++) outerCab.push(shell(0,2.075,i*.19,.98,.025,.094,.012,steel))
+part(truck,-.59,2.105,.44,rubber,new THREE.CylinderGeometry(.107,.114,.071,20))
+part(truck,-.59,2.205,.44,new THREE.MeshPhongMaterial({color:orange,emissive:0x963500}),
+  new THREE.CylinderGeometry(.074,.091,.156,24))
 for(const h of [.4,1.15,2.2]) outerCab.push(body(.99,h,0,.14,.12,1.02,steel))
+const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
+function instrument(x,y,z,angle,parent=interior) {
+  const group=new THREE.Group()
+  group.position.set(x,y,z)
+  group.rotation.set(angle,-Math.PI/2,0,'YXZ')
+  parent.add(group)
+  return group
+}
+const column=instrument(.222,1.046,-.205,-.73,truck)
+box(column,0,0,-.17,.102,.107,.32,steel)
+const wheel=new THREE.Group()
+column.add(wheel)
+part(wheel,0,0,0,0x101b23,new THREE.TorusGeometry(.164,.019,10,48))
+for(let i=0;i<3;i++) {
+  const a=i*2*Math.PI/3
+  box(wheel,.082*Math.sin(a),-.082*Math.cos(a),0,.037,.155,.018,steel).rotation.z=a
+}
+for(const [r,h,c] of [[.056,.012,rubber],[.039,.028,yellowTrim],[.03,.036,steel]])
+  part(wheel,0,0,h,c,new THREE.CylinderGeometry(r,r,.021,24)).rotation.x=Math.PI/2
+box(wheel,0,.164,0,.024,.042,.042,yellowTrim)
+part(wheel,-.132,.097,.03,rubber,new THREE.SphereGeometry(.029,16,12))
 // Sliding inner mast and fork carriage.
 const mast=new THREE.Group(), middleMast=new THREE.Group()
 truck.add(middleMast,mast)
@@ -334,6 +725,9 @@ function reset() {
   x=inlets[0].x+4
   z=0
   heading=Math.PI
+  for(const {rim} of tyres) rim.rotation.z=0
+  steeringInput=0
+  animateWheels(0,0,0,0)
   fork.base=0
   fork.carry=false
   yawTransfer=liftSpeed=bend=velocity=omega=broken=delivered=wide=lift=0
@@ -673,6 +1067,7 @@ function slide(dt) {
   }
 }
 function drive(dt) {
+  const startX=x,startZ=z,startAngle=heading
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift')
@@ -685,6 +1080,8 @@ function drive(dt) {
   if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
   if(cargo?.withdrawing && !inserted(shapes(rect(x,z,heading)))) cargo.withdrawing=false
   slide(dt)
+  const forward=(x-startX)*Math.cos(heading)+(z-startZ)*Math.sin(heading)
+  animateWheels(dt,turn,forward,heading-startAngle)
   replenish()
 }
 const axes=Array.from({length:4},()=>({q:0,v:0}))
@@ -693,6 +1090,7 @@ function loadMass() {
   return cargo?(cargo.lost?30:cargo.mass):0
 }
 for(const p of pallets) {
+  p.shade=contactPatch(1.81,1.81,.94,finish.footShade)
   p.mass=[740,940,650,850,1020,780][p.id-1]
   // Local centre of mass in metres from the pallet base.
   const [x,z,height]=[[0,0,.76],[.04,-.03,.86],[-.03,.02,.69],
@@ -1329,6 +1727,13 @@ function fadeMaterials(group) {
   })
   return [...copies.values()]
 }
+// Cast from structural pieces, never from the cutaway depth pass or hall roof.
+// The three driver cameras share a single shadow map per rendered frame.
+scene.traverse(mesh=>{
+  if(!mesh.isMesh || mesh.material.isMeshBasicMaterial) return
+  mesh.receiveShadow=true
+  mesh.castShadow=mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0)
+})
 const cabSurfaces=fadeMaterials(truck)
 // Only blend the nearest truck surface at each pixel. Otherwise the
 // overlapping roof, seat, wheels and mast turn opaque over the pallet.
@@ -1346,7 +1751,10 @@ for(const mesh of cabParts) {
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
   new THREE.LineBasicMaterial({color:0xffe6af,transparent:true,depthWrite:false}))
 outline.renderOrder=1
-for(const p of pallets) p.surfaces=fadeMaterials(p.box)
+for(const p of pallets) {
+  p.surfaces=fadeMaterials(p.box)
+  for(const m of p.surfaces) if(m.map!==finish.paper) m.color.setHex(kraftTones[p.id-1])
+}
 function fade(surfaces,opacity) {
   for(const material of surfaces) {
     material.opacity=opacity
@@ -1437,7 +1845,7 @@ const bladeFinish=tines[0].material
 const darkSteel=bladeFinish.clone()
 darkSteel.color.setHex(0x405063)
 const stripes=tines.map(blade=>box(forks,1.255,.002,blade.position.z,.048,.004,.115,yellow))
-const head={yaw:0,pitch:0,turn:0,tilt:0,side:0,surge:0,sway:0,steer:0}
+const head={yaw:0,pitch:0,turn:0,tilt:0,side:0,surge:0,sway:0}
 function centreLook() {
   head.yaw=head.pitch=0
   dirty=true
@@ -1456,15 +1864,19 @@ function moveHead(dt,acceleration) {
   head.side=smooth(head.side,(Number(keys.has('leanRight'))-Number(keys.has('leanLeft')))*.35,10)
   head.surge=smooth(head.surge,clamp(-acceleration*.005,-.025,.035),7)
   head.sway=smooth(head.sway,clamp(-omega*velocity*.009,-.045,.045),6)
-  head.steer=smooth(head.steer,omega*1.45,10)
 }
 function needsHeadUpdate() {
   return Math.abs(head.turn-head.yaw)+Math.abs(head.tilt-clamp(lookHeight()+head.pitch,-1.23,1.34))+
-    Math.abs(head.side)+Math.abs(head.surge)+Math.abs(head.sway)+Math.abs(head.steer)>.0005
+    Math.abs(head.side)+Math.abs(head.surge)+Math.abs(head.sway)>.0005
 }
 // Enclose the warehouse only at eye level. Exterior cameras keep their cutaway.
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
+  for(const side of [-1,1]) {
+    const pipe=new THREE.CylinderGeometry(.071,.071,depth,12)
+    part(hall,side*12.7,7.23,centreZ,0xb84729,pipe).rotation.x=Math.PI/2
+    for(let i=0;i<8;i++) box(hall,side*12.7,7.397,north+2.5+i*5,.192,.433,.064,beam)
+  }
   box(hall,0,8.1,centreZ,2*sideWall+.2,.22,depth,0x71899a)
   for(const side of [-1,1]) {
     const sx=side*(sideWall+.10)
@@ -1494,11 +1906,14 @@ function buildHall() {
 buildHall()
 const cockpit=(...args)=>box(interior,...args)
 const slidingRails=[]
-const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
 for(const s of [-1,1]) {
   cockpit(0,1.998,s*.56,1.5,.12,.1,yellowTrim)
   cockpit(.49,1.32,s*.49,.038,1.20,.02,yellowTrim)
   cockpit(.912,1.13,s*.451,.032,2.25,.026,silver)
+  // Chrome lift rods and hydraulic lines run beside the mast, outside the sight line.
+  part(interior,.835,1.125,s*.4,silver,new THREE.CylinderGeometry(.017,.017,2.216,16))
+  part(interior,.835,.439,s*.4,rubber,new THREE.CylinderGeometry(.031,.031,.878,16))
+  part(interior,.835,1.125,s*.435,rubber,new THREE.CylinderGeometry(.009,.009,2.216,12))
   cockpit(.81,1.15,s*.45,.022,2.24,.02,yellowTrim)
   cockpit(.22,2,s*.316,1.04,.046,.026,steel)
   cockpit(.66,1.91,s*.51,.11,.08,.102,steel)
@@ -1509,36 +1924,25 @@ for(const s of [-1,1]) {
   for(let i=0;i<4;i++) cockpit(.476,1.29+i*.038,s*.485,.016,.018,.036,rubber)
 }
 for(const u of [-.68,-.46,-.24]) cockpit(u,2,0,.047,.062,1.1,steel)
-cockpit(.39,.796,0,.36,.25,1.06,yellowTrim)
-cockpit(.38,.93,0,.355,.034,1.05,panel)
+panelBox(interior,.39,.796,0,.36,.25,1.06,.051,yellowTrim)
+panelBox(interior,.38,.93,0,.355,.034,1.05,.016,panel)
 cockpit(.37,.84,0,.36,.034,1.09,rubber)
 for(const side of [-1,1]) {
   cockpit(.42,.94,side*.457,.38,.085,.134,yellowTrim)
   cockpit(.48,.99,side*.45,.27,.02,.1,panel)
 }
-function instrument(x,y,z,angle) {
-  const group=new THREE.Group()
-  group.position.set(x,y,z)
-  group.rotation.set(angle,-Math.PI/2,0,'YXZ')
-  interior.add(group)
-  return group
-}
-const column=instrument(.222,1.046,-.205,-.73)
-box(column,0,0,-.17,.102,.107,.32,steel)
-const wheel=new THREE.Group()
-column.add(wheel)
-part(wheel,0,0,0,0x101b23,new THREE.TorusGeometry(.164,.019,10,48))
-for(let i=0;i<3;i++) {
-  const a=i*2*Math.PI/3
-  box(wheel,.082*Math.sin(a),-.082*Math.cos(a),0,.037,.155,.018,steel).rotation.z=a
-}
-for(const [r,h,c] of [[.056,.012,rubber],[.039,.028,yellowTrim],[.03,.036,steel]])
-  part(wheel,0,0,h,c,new THREE.CylinderGeometry(r,r,.021,24)).rotation.x=Math.PI/2
-box(wheel,0,.164,0,.024,.042,.042,yellowTrim)
-part(wheel,-.132,.097,.03,rubber,new THREE.SphereGeometry(.029,16,12))
 const cluster=instrument(.278,1.083,.223,-.68)
-box(cluster,0,0,0,.347,.184,.044,rubber)
+panelBox(cluster,0,0,0,.347,.184,.044,.02,rubber)
 box(cluster,0,0,.023,.321,.162,.008,steel)
+for(const s of [-1,1]) {
+  const grip=part(interior,.213,.941,s*.395,steel,new THREE.CylinderGeometry(.012,.012,.124,12))
+  grip.rotation.x=Math.PI/2
+  for(const t of [-1,1]) {
+    const screw=part(cluster,.163*s,.08*t,.022,silver,bolt)
+    screw.rotation.x=Math.PI/2
+    screw.scale.setScalar(.32)
+  }
+}
 const dial=document.createElement('canvas')
 dial.width=640
 dial.height=300
@@ -1551,7 +1955,7 @@ for(let i=0;i<2;i++) {
   const z=.454+i*.065
   cockpit(.225,1.025,z,.085,.17,.055,steel)
   cockpit(.225,1.165,z,.018,.17,.018,silver)
-  cockpit(.225,1.244,z,.064,.064,.054,i?rubber:yellowTrim)
+  part(interior,.225,1.244,z,i?rubber:yellowTrim,new THREE.SphereGeometry(.034,16,12))
 }
 let dialState=''
 function updateDial() {
@@ -1595,7 +1999,7 @@ const mirrors=[-1,1].map(side=>{
   const target=new THREE.WebGLRenderTarget(240,156)
   const mount=instrument(.495,1.722,side*.705,0)
   mount.rotation.y-=side*.69
-  box(mount,0,0,0,.346,.239,.045,rubber)
+  panelBox(mount,0,0,0,.346,.239,.045,.021,rubber)
   box(mount,0,0,.023,.322,.215,.008,silver)
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.305,.199),
     new THREE.MeshBasicMaterial({map:target.texture}))
@@ -1612,7 +2016,6 @@ function renderDriver(aspect) {
   driver.position.set(-.31+head.surge,1.67,head.side+head.sway)
   driver.rotation.set(head.tilt,-Math.PI/2-head.turn,head.sway*.3,'YXZ')
   for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
-  wheel.rotation.z=-head.steer
   updateDial()
   interior.visible=false
   for(const {lens,target} of mirrors) {
@@ -1632,6 +2035,9 @@ new ResizeObserver(([entry])=>{
   dirty=true
 }).observe(document.querySelector('#view'))
 function draw() {
+  renderer.shadowMap.needsUpdate=true
+  truckShadow.position.set(x,.037,z)
+  truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
   const halfHeight=wide===1?Math.max(21,(sideWall+9)/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
@@ -1649,11 +2055,20 @@ function draw() {
     row.alpha=alpha
     for(const surface of row.surfaces) {
       surface.opacity=alpha
-      surface.transparent=!!surface.map || alpha<1
+      surface.transparent=surface.isMeshBasicMaterial===true || alpha<1
       surface.depthWrite=alpha===1
     }
   }
   for(const p of resting()) if(p.bay) p.model.visible=p.bay.row.alpha>.5
+  for(const p of pallets) {
+    const {position}=p.model
+    const base=ground+(p.bay?tiers[p.tier]:0)
+    p.shade.visible=p.model.visible && !p.outbound && !p.loose && position.y<base+.48
+    if(!p.shade.visible) continue
+    p.shade.position.set(position.x,base+.003,position.z)
+    p.shade.rotation.z=-p.a
+    p.shade.material.opacity=.94*(1-THREE.MathUtils.smoothstep(position.y-base,0,.48))
+  }
   const seated=wide===driverView
   for(const mesh of outerCab) mesh.visible=!seated
   for(const blade of tines) blade.material=seated?darkSteel:bladeFinish
@@ -1839,7 +2254,7 @@ let last=performance.now(),remainder=0
 function frame(now) {
   const dt=menu.open?0:clamp((now-last)/1000,0,.1)
   last=now
-  if(dt>0 && ((wide===driverView && needsHeadUpdate()) || keys.size || lift!==fork.target ||
+  if(dt>0 && ((wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
     cargo || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
     inlets.some(i=>i.moving) || exits.some(d=>d.load) ||
     pallets.some(p=>p.loose||p.fall||p.vx||p.vz) ||

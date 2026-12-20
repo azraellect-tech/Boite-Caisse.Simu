@@ -4,6 +4,8 @@
 
 **Référence jouable validée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `85edd56`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/85edd569869f5519e7cb3102f042202fce5fb1fb). Cette version inclut la conduite en cabine avec deux rétroviseurs, un tableau de bord, les commandes des fourches à la souris et un réticule fixe au centre de la vue.
 
+**Version locale en essai** — Refonte des matériaux, des ombres et du chariot. Les quatre roues tournent en marche. Seules les roues arrière braquent. La référence validée reste celle indiquée ci-dessus jusqu’au prochain accord du créateur.
+
 ## Reprendre dans un nouveau chat
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
@@ -109,6 +111,12 @@ Les petits traits clairs indiquent les centres conseillés. Le placement reste c
 
 La vue principale est une **3D orthographique de trois-quarts**, avec un chariot modélisé sous tous les angles. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
 
+### Aspect visuel
+
+L’entrepôt conserve ses repères de circulation et ses couleurs fonctionnelles. Le sol en béton porte des traces de roulement et des joints. Les rayonnages ont des montants perforés, des renforts et des fixations. Les portes, les convoyeurs et les camions reprennent les finitions métalliques des quais. Le bois des palettes, le carton kraft, le ruban, les codes-barres et le sens de manutention se distinguent au plus près.
+
+La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
+
 ### Poste de conduite à la première personne
 
 Appuyer trois fois sur **V** au démarrage pour entrer en cabine. Le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
@@ -138,6 +146,10 @@ Lorsque le chariot masque la prise, une petite vue en plan orientée dans le sen
 ## 5. Conduite et physique des charges
 
 ### Chariot et palettes
+
+**Roues et direction.** Appuyer deux fois sur **V** au démarrage pour observer le chariot de près. Les rainures des pneus, les écrous des jantes et les deux traits de peinture sur chaque flanc permettent de suivre le roulement, y compris au ralenti. Les quatre roues tournent selon la distance réellement parcourue, inversent leur rotation en marche arrière et s’immobilisent en butée. En virage, les côtés gauche et droit parcourent des distances différentes. Pendant un pivot sur place, les deux côtés roulent en sens opposés.
+
+**Q** et **D** commandent le même volant en cabine et en vue extérieure. Seul l’essieu arrière est directeur. En avançant, pour tourner à droite, les roues arrière s’orientent vers la gauche. La roue intérieure braque davantage. Le volant et les roues reviennent progressivement au centre au relâchement. Cette animation conserve le pivot libre et la réponse des commandes, y compris en marche arrière. Elle ne modifie ni les collisions du châssis ni le calcul des efforts sur la charge.
 
 Le chariot accélère et freine progressivement. La charge réduit sa vitesse et sa capacité à tourner. Le mode précision facilite l’insertion. Le joueur doit pouvoir aller assez vite pour qu’un virage ou un freinage brusque mette une charge en danger.
 
@@ -196,6 +208,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
+| `buildFinishes`, `material`, `panelBox`, `contactPatch` | Textures locales, matériaux, arêtes arrondies et ombres de contact |
+| `roadWheel`, `animateWheels` | Roulement des quatre pneus, braquage arrière et volant partagé entre les vues |
 | `buildRow`, `receivingDock`, `replenish`, `unload` | Géométrie des rangées, quais de réception et cycle des convoyeurs |
 | `shippingDock`, `semiTrailer`, `startShipment`, `dispatch`, `resetExit` | Portails, camions et cycle indépendant de chaque expédition |
 | `drive`, `move`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
@@ -204,10 +218,14 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
 | `strain`, `rupture`, `fall`, `recycle` | Sangles, chute en transport et remise en circulation |
 | `trackPlacement`, `placeCamera`, `resetPlacementView` | Vue arrière en approche et au retrait, transparence du chariot et du carton, retour à la vue précédente |
-| `renderDriver`, `moveHead`, `updateDial`, `buildHall` | Caméra au siège, mouvements du regard, volant, instruments, rétroviseurs et intérieur du hangar |
+| `renderDriver`, `moveHead`, `updateDial`, `buildHall` | Caméra au siège, mouvements du regard, instruments, rétroviseurs et intérieur du hangar |
 | `frame`, `simulate`, `update`, `draw`, `drawGuide` | Temps, logique, interface, caméra et vue des fourches |
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
+
+**Rendu.** Les textures sont dessinées une seule fois au démarrage sur des canevas en mémoire avec une graine fixe. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Prévoir un navigateur WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
+
+**Animation du train roulant.** À chaque pas de simulation, `drive` mesure la translation longitudinale et la variation du cap après résolution des contacts. `animateWheels` en déduit la rotation de chaque roue avec un rayon de 33 cm et une voie de 1,14 m. L’empattement de 1,42 m sert à différencier les angles de braquage. Cette représentation visuelle ne simule pas le glissement individuel de chaque pneu.
 
 **Commandes des fourches.** `fork.base` indique la hauteur du niveau choisi, `fork.carry` le mode, `fork.target` leur combinaison et `lift` la position physique en cours. `updateForkMeters` actualise les deux afficheurs.
 
@@ -227,9 +245,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les sept scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les huit scripts.
 
 ```sh
+python3 tests/roues.py
 python3 tests/physique.py
 python3 tests/rayonnages.py
 python3 tests/quais.py
@@ -239,6 +258,7 @@ python3 tests/cabine.py
 python3 tests/fourches.py
 ```
 
+- **Roues** contrôle le roulement avant et arrière, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
@@ -306,5 +326,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 | `b9d2deb` | Deux départs E01 et E02 au fond, livraisons directes, portails, chargement sur tapis et départ des camions |
 | `3a87f8d` | Poste de conduite en perspective, regard libre, rétroviseurs, tableau de bord, clics de levée et blocage du menu contextuel |
 | `85edd56` | Réticule fixe au centre de la vue cabine, souris verrouillée pendant la conduite et libérée en pause ou au changement de vue |
+
+**En essai après `85edd56`** — Textures générées hors ligne, éclairage et ombres mobiles, détails du chariot, des rayonnages, des colis et des quais. Roulement lié au déplacement réel et direction arrière progressive synchronisée avec le volant. Ajout du test `tests/roues.py`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
