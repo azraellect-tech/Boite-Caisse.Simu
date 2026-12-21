@@ -2489,6 +2489,106 @@ function prepareLoop(buffer,{period,overlap}) {
   return {buffer,start:length/buffer.sampleRate,end:(offset+length)/buffer.sampleRate}
 }
 
+// The standalone HTML already contains the MP3 bytes. Reading them directly
+// works even in offline viewers that forbid fetch() for data: URLs.
+async function musicBytes(url) {
+  let bytes
+  if(url.startsWith('data:audio/mpeg;base64,')) {
+    const binary=atob(url.slice(url.indexOf(',')+1))
+    bytes=new Uint8Array(binary.length)
+    for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i)
+  } else {
+    const response=await fetch(url)
+    if(!response.ok) throw Error('Piste indisponible')
+    bytes=new Uint8Array(await response.arrayBuffer())
+  }
+  // Skip the ID3 cover art for decoders expecting an MPEG frame first.
+  if(bytes[0]===73 && bytes[1]===68 && bytes[2]===51) {
+    const size=bytes.slice(6,10).reduce((n,b)=>128*n+b,0)
+    if(bytes[size+10]===255) return bytes.buffer.slice(size+10)
+  }
+  return bytes.buffer
+}
+
+// A native player also works for local MP3s when Web Audio cannot read them.
+// A second playback head overlaps the tail using the same musical beat marks.
+function nativeMusic(files,level,showAction) {
+  const tracks=new Map()
+  let target,current,timer
+  function player(name) {
+    const audio=new Audio(files[name])
+    audio.loop=true
+    audio.volume=0
+    return audio
+  }
+  function tick() {
+    const now=performance.now()
+    for(const [name,track] of tracks) {
+      if(track.pending) continue
+      const t=Math.min(1,(now-track.time)/track.duration)
+      const out=track.from*Math.cos(t*Math.PI/2)
+      track.gain=name===current?Math.hypot(out,Math.sin(t*Math.PI/2)):out
+      if(name!==current && t===1) {
+        track.audio.pause()
+        track.next?.pause()
+        tracks.delete(name)
+        continue
+      }
+      const {period,overlap}=musicLoops[name]
+      const position=track.audio.currentTime
+      if(position>=period-1 && !track.next) track.next=player(name)
+      if(position<period-1) track.starting=false
+      if(position>=period && track.next?.paused && !track.starting) {
+        track.starting=true
+        track.next.play().catch(()=>{}) // Native looping still covers a denied overlap.
+      }
+      const volume=level()*track.gain
+      if(track.next && !track.next.paused && track.next.currentTime>0) {
+        const blend=Math.min(1,track.next.currentTime/overlap)
+        track.next.volume=volume*Math.sin(blend*Math.PI/2)
+        track.audio.volume=volume*Math.cos(blend*Math.PI/2)
+        if(blend===1) {
+          track.audio.pause()
+          track.audio=track.next
+          track.next=null
+          track.starting=false
+        }
+      } else track.audio.volume=volume
+    }
+  }
+  async function play(name) {
+    target=name
+    if(!level() || tracks.get(name)?.pending) return
+    if(current===name && !tracks.get(name)?.audio.paused) return showAction('')
+    const track=tracks.get(name) || {audio:player(name),gain:0,from:0,time:0,duration:1}
+    track.pending=true
+    tracks.set(name,track)
+    try {
+      await track.audio.play()
+    } catch(error) {
+      tracks.delete(name)
+      if(target===name) showAction(error.name==='NotAllowedError'?'Activer la musique':'Réessayer la musique')
+      return
+    }
+    track.pending=false
+    if(target!==name) {
+      track.audio.pause()
+      tracks.delete(name)
+      return
+    }
+    const now=performance.now()
+    for(const voice of tracks.values()) {
+      voice.from=voice.gain
+      voice.time=now
+      voice.duration=current?2800:1200
+    }
+    current=name
+    showAction('')
+    timer??=setInterval(tick,25)
+  }
+  return play
+}
+
 function setupMusic() {
   const slider=document.querySelector('#music-volume')
   const muted=document.querySelector('#music-muted')
@@ -2500,13 +2600,19 @@ function setupMusic() {
     if(Number.isInteger(pref?.volume) && pref.volume>=0 && pref.volume<=100) slider.value=pref.volume
     muted.checked=pref?.muted===true
   } catch {}
-  let context,master,wanted,playing
+  const action=document.querySelector('#music-action')
+  let context,master,wanted,playing,fallback,retryTimer
+  function showAction(text) {
+    action.textContent=level()?text:'Réactiver la musique'
+    action.hidden=!action.textContent
+  }
   const loading=new Set(),voices=new Map()
   // Keep headroom for two overlapping mixes, even at full volume.
   const level=()=>muted.checked?0:.65*slider.valueAsNumber/100
   function adjust() {
     label.textContent=slider.value+' %'
     if(master) master.gain.setTargetAtTime(level(),context.currentTime,.018)
+    showAction(playing || fallback?'':'Activer la musique')
   }
   function saveVolume() {
     adjust()
@@ -2520,9 +2626,7 @@ function setupMusic() {
   adjust()
 
   async function load(name) {
-    const response=await fetch(files[name])
-    if(!response.ok) throw Error('Piste indisponible')
-    const audio=await context.decodeAudioData(await response.arrayBuffer())
+    const audio=await context.decodeAudioData(await musicBytes(files[name]))
     return prepareLoop(audio,musicLoops[name])
   }
   function start(name,loop) {
@@ -2554,7 +2658,7 @@ function setupMusic() {
       // Only cleanup uses a timer. Never cut a fade short if audio was suspended.
       if(id!==name) voice.release=setTimeout(function release() {
         const remaining=now+seconds-context.currentTime
-        if(remaining>0) {
+        if(remaining>0 && context.state!=='closed') {
           voice.release=setTimeout(release,remaining*1000+100)
           return
         }
@@ -2564,40 +2668,77 @@ function setupMusic() {
       },seconds*1000+100)
     }
   }
+  function useNative() {
+    if(!fallback) {
+      clearTimeout(retryTimer)
+      if(context) {
+        context.onstatechange=null
+        for(const voice of voices.values()) {
+          clearTimeout(voice.release)
+          voice.source.stop()
+        }
+        voices.clear()
+        context.close().catch(()=>{})
+        master=null
+      }
+      fallback=nativeMusic(files,level,showAction)
+    }
+    fallback(wanted)
+  }
   async function select(name) {
     wanted=name
-    if(context?.state!=='running' || playing===name || !level() || loading.has(name)) return
+    if(!level()) return
+    if(fallback || !context || (location.protocol==='file:' && !files[name].startsWith('data:'))) return useNative()
+    if(context.state!=='running') return showAction('Activer la musique')
+    clearTimeout(retryTimer)
+    retryTimer=null
+    if(playing===name) return showAction('')
+    if(loading.has(name)) return
     if(!voices.has(name)) {
       // Leave the current music playing while the next file decodes.
       loading.add(name)
       try {
         const loop=await load(name)
-        if(wanted!==name) return
+        if(wanted!==name || fallback) return
         start(name,loop)
       } catch(error) {
-        console.warn('Musique indisponible',name,error)
+        if(wanted===name && !fallback) useNative()
         return
       } finally {
         loading.delete(name)
       }
     }
     fadeTo(name)
+    showAction('')
   }
   function unlock() {
-    if(!context || !level()) return
-    if(context.state==='running') select(wanted)
-    else context.resume().catch(()=>{})
+    if(!level() || !wanted) return
+    if(fallback || !context || context.state==='running') return select(wanted)
+    // Some browsers leave resume() pending instead of rejecting it.
+    if(!retryTimer) retryTimer=setTimeout(()=>{
+      if(context.state!=='running') useNative()
+    },1800)
+    context.resume().then(()=>select(wanted),useNative)
+  }
+  action.onclick=()=>{
+    muted.checked=false
+    if(!slider.valueAsNumber) slider.value=45
+    saveVolume()
   }
   try {
-    context=new AudioContext()
+    const Engine=window.AudioContext || window.webkitAudioContext
+    context=new Engine()
     master=context.createGain()
     master.gain.value=level()
     master.connect(context.destination)
-    context.onstatechange=()=>{if(context.state==='running' && wanted) select(wanted)}
-    // Browsers may require a trusted gesture before the first sound.
-    for(const event of ['pointerdown','keydown','touchend'])
-      window.addEventListener(event,()=>{if(context.state!=='running') unlock()},{capture:true,passive:true})
-  } catch {}
+    context.onstatechange=()=>{if(wanted) select(wanted)}
+  } catch { context=null }
+  for(const event of ['pointerdown','keydown','touchend','click']) {
+    window.addEventListener(event,e=>{
+      if(e.target===action || !e.isTrusted) return
+      if(!action.hidden || (!fallback && context?.state!=='running')) unlock()
+    },{capture:true,passive:true})
+  }
   return select
 }
 const playMusic=setupMusic()

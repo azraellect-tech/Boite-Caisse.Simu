@@ -138,6 +138,13 @@ main[inert]{visibility:hidden}
   content:"";height:.8em;background:repeating-linear-gradient(110deg,var(--gold) 0 .4em,transparent .4em .65em);width:2.6em
 }
 .wordmark div::after{flex:1;background:#afc0c966;height:1px}
+#music-action{position:absolute;right:3vw;top:3dvh;background:#101e29f5;color:#ffca66;
+ border:1px solid #97743c;font-size:clamp(12px,1vw,16px)}
+#music-action::before{content:"♫";margin-right:.65em}
+#front:has(#choices[hidden]) #music-action{display:none}
+@media(max-width:500px){
+ #music-action{right:6vw;top:1.6dvh;padding:5px 9px}
+}
 #choices{display:grid;gap:clamp(4px,.95dvh,11px)}
 #choices button{
   position:relative;display:flex;align-items:center;text-align:left;gap:1em;padding:0 1.15em;height:var(--row);
@@ -874,6 +881,7 @@ main[inert]{visibility:hidden}
       <button class="primary" data-back>Menu principal</button>
     </section>
   </div>
+  <button id="music-action" hidden>Activer la musique</button>
   <div id="shortcuts"><span><kbd>↑</kbd> <kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span id="back-hint" hidden><kbd>Échap</kbd> Retour</span></div>
 </section>
 

@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `0fa6137`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0fa61376df67b98e0d58d842f48956e978389b91). La tablette permet d’acheter cinq produits pour les demandes prévues sur quatre jours glissants. La couleur identifie le contenu et le joueur choisit ses emplacements.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `3f321e3`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3f321e3eb491f09e57ae58280e4bf22845fd3242). Trois morceaux accompagnent l’accueil, le service et le bilan de 18 h.
 
-**En essai après la publication de la boutique** — Trois morceaux accompagnent l’accueil, le service et le bilan de 18 h. Le joueur peut régler ou couper la musique dans les options.
+**En essai** — Correction du démarrage de la musique dans le navigateur, notamment avec le fichier autonome du ZIP.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Le premier essai de l’étape 09 porte sur les entrées en réserve et les demandes partielles. Les autres marchandises et la sélection de contrats restent à développer.
 
@@ -40,11 +40,12 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 
 ### Musique
 
-- **Accueil.** Le morceau « Main Menu » accompagne aussi les options et le briefing. Si le navigateur bloque le démarrage automatique, cliquer ou appuyer sur une touche.
+- **Accueil.** Le morceau « Main Menu » accompagne aussi les options et le briefing. Si le navigateur bloque le démarrage automatique, cliquer sur **Activer la musique** ou appuyer sur une touche. Si le volume mémorisé est nul ou la musique coupée, **Réactiver la musique** restaure le dernier niveau non nul ou 45 % si le curseur était à zéro. Le navigateur et le système doivent autoriser le son de l’onglet.
 - **Service.** Le morceau « En jeu » accompagne la carrière et le mode libre. La tablette, la pause et la reprise conservent sa position.
 - **Bilan.** À 18 h, « Bilan de journée » prend le relais pendant le bilan, les achats de matériel et le relevé financier. Le nouveau service relance la piste de jeu.
 - **Options.** Le curseur va de 0 à 100 %, avec 45 % au départ. Cocher « Couper la musique » conserve le niveau choisi. Les deux valeurs sont conservées sous `quai07.music`, indépendamment de la sauvegarde de carrière. Si le stockage est bloqué, le réglage reste actif dans l’onglet.
 - **Raccords.** Le moteur Web Audio superpose la fin de chaque piste à son début sur une durée réglée selon le rythme du morceau. Lors d’un changement, le morceau actuel reste audible pendant le décodage du suivant. Le fondu enchaîné à puissance constante dure 2,8 secondes. En cas de retour immédiat, il repart des volumes courants.
+- **Lecture hors ligne.** Le HTML autonome décode directement les trois pistes intégrées sans requête réseau. Le décodeur reçoit les trames MP3 sans la pochette ID3. Si Web Audio est indisponible, reste bloqué après une interaction ou refuse le décodage, le lecteur audio du navigateur prend le relais. Il superpose deux lectures pour la reprise du morceau et adapte les volumes pendant les changements d’écran. Le navigateur peut ralentir ces fondus de secours dans un onglet en arrière-plan.
 
 ### Journées de carrière
 
@@ -430,7 +431,7 @@ La version 9 ajoute `shift.supply`. Le champ `base` conserve les références du
 
 ### Jouer depuis le dépôt
 
-Pour que le navigateur autorise le chargement des MP3, utiliser le fichier autonome **JOUER.html** ou servir le dossier `public` par HTTP. Depuis la racine du dépôt, exécuter la commande suivante puis ouvrir [la page locale](http://127.0.0.1:8000/).
+Utiliser de préférence le fichier autonome **JOUER.html** ou servir le dossier `public` par HTTP. Si on ouvre directement `public/index.html`, le lecteur audio du navigateur lit les MP3 du sous-dossier `musique`. Depuis la racine du dépôt, exécuter la commande suivante puis ouvrir [la page locale](http://127.0.0.1:8000/).
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory public
@@ -443,6 +444,7 @@ Les tests nécessitent Python 3, le module Python `playwright` et un exécutable
 ```sh
 python3 tests/menu.py
 python3 tests/musique.py
+python3 tests/son_hors_ligne.py
 python3 tests/sauvegarde.py
 python3 tests/journees.py
 python3 tests/flux.py
@@ -465,6 +467,7 @@ python3 tests/cabine.py
 python3 tests/fourches.py
 ```
 
+- **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
 - **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
@@ -516,7 +519,7 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
     html = html.replace(tag, f"<script>\n{code}\n</script>")
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
-Si la musique ne démarre pas, cliquez ou appuyez sur une touche.
+Si la musique ne démarre pas, cliquez sur « Activer la musique » à l’accueil.
 Options permet de régler le volume et de couper la musique.
 La carrière se joue de 8 h à 18 h en 12 minutes. Tab puis Boutique pour acheter les produits.
 FO Fournitures orange 20 €, PA Papeterie bleue 15 €, IN Informatique violette 60 €,
@@ -630,5 +633,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `11caa89`** — Étape 09.2. Cinq couleurs de produits, rangement libre et achat des marchandises sur la tablette. Les lots payés alimentent les deux tapis. Les commandes réservent les produits disponibles, le bilan déduit les achats et la sauvegarde v9 conserve les lots en route.
 
 **En essai après `0fa6137`** — Intégration des trois MP3 fournis, boucles calées sur le rythme, fondus entre accueil, entrepôt et bilan, réglages musicaux persistants et export autonome avec les trois pistes.
+
+**En essai après `3f321e3`** — Correction du démarrage audio. Lecture directe des MP3 intégrés, bouton d’activation ou de nouvelle tentative dans le menu, lecteur de secours et test du fichier autonome avec les requêtes bloquées.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
