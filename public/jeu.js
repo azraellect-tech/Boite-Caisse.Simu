@@ -345,7 +345,7 @@ for(const s of [-1,1]) {
 const safetyStrip=new THREE.MeshPhongMaterial({map:finish.hazard})
 const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
 const tiers=[0,pitchHeight,2*pitchHeight]
-const halfDepth=1.05
+const halfDepth=1.05, bayHalfWidth=(spacing-postWidth)/2, floorStripe=.10
 const bays=[], posts=[]
 const rackColors={A:'#ffb33f',B:'#64daff',C:'#ca92ff'}
 function buildRow(letter,z) {
@@ -368,8 +368,11 @@ function buildRow(letter,z) {
   for(let i=0;i<6;i++) {
     const x=(i-2.5)*spacing
     const id=letter+'0'+(i+1)
-    bays.push({x,z,id,row})
-    floor(x,z,spacing-postWidth,2*halfDepth,0x37637a,.031)
+    // Include exact edge and corner contact in stock without changing the
+    // strict collision checks used by the truck.
+    const zone=rect(x,z,0,bayHalfWidth+1e-10,halfDepth+1e-10)
+    bays.push({x,z,id,row,zone})
+    floor(x,z,2*bayHalfWidth,2*halfDepth,0x37637a,.031)
     for(const side of [-1,1]) floor(x+side*(spacing/2-.2),z+1.36,.06,.6,0xf6ca64)
     // Painted reference marks only. Placement stays continuous.
     for(const side of [-1,1]) {
@@ -390,7 +393,7 @@ function buildRow(letter,z) {
     }
     box(frame,x,5.65,z+halfDepth-.055,spacing,.24,.1,0x1b3649)
     frame.add(sign(id,x,5.65,z+halfDepth+.01,1.6,rackColors[letter]))
-    floor(x,z+halfDepth+.06,spacing-postWidth,.1,edge,.035)
+    floor(x,z+halfDepth-floorStripe/2,2*bayHalfWidth,floorStripe,edge,.035)
     sign(id,x,.055,z+1.41,2,'white',true)
   }
   for(const s of [-1,1]) sign(letter,s*(rowHalfWidth+1.18),.04,z+2,4.5,rackColors[letter],true)
@@ -990,7 +993,7 @@ function outside(b) {
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
 const blocked=b=>outside(b)||inRack(b)
-const bayHalfWidth=(spacing-postWidth)/2, storageThreshold=.8
+const shelfThreshold=.8
 function fullyInside(b,bay) {
   const width=Math.abs(b.c)*b.w+Math.abs(b.s)*b.d
   const depth=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
@@ -1027,12 +1030,26 @@ function coverage(b,bay) {
   }
   return Math.abs(twiceArea)/(8*b.w*b.d)
 }
-function bayFor(b) {
+function bayFor(b,tier) {
+  if(tier===0) {
+    // At ground level even a single corner counts. If two zones touch
+    // the pallet, prefer the larger overlap, then the lower bay number.
+    let best=null,largest=0
+    for(const bay of bays) {
+      if(!overlaps(b,bay.zone)) continue
+      const share=coverage(b,bay)
+      if(!best || share>largest+1e-10) {
+        best=bay
+        largest=share
+      }
+    }
+    return best
+  }
   // A bay covering more than half of a symmetric pallet contains its centre.
   const bay=bays.find(slot=>Math.abs(b.x-slot.x)<=bayHalfWidth && Math.abs(b.z-slot.z)<=halfDepth)
-  return bay && coverage(b,bay)+1e-10>=storageThreshold ? bay : null
+  return bay && coverage(b,bay)+1e-10>=shelfThreshold ? bay : null
 }
-function locateStock(p,bay=bayFor(footprint(p))) {
+function locateStock(p,bay=bayFor(footprint(p),p.tier)) {
   p.bay=bay
   if(bay) p.stored=true
 }
@@ -1322,7 +1339,7 @@ function palletBlocked(b,previous) {
 // Keep momentum on a moving overhang until the load settles.
 function supportedBay(p,moving) {
   const b=footprint(p)
-  const bay=bayFor(b)
+  const bay=bayFor(b,p.tier)
   return bay && p.tier>0 && moving && !fullyInside(b,bay) ? null : bay
 }
 function reassessSupport(p) {
@@ -3247,7 +3264,7 @@ function renderOrders() {
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
-    stock:'En stock dès '+storageThreshold*100+' % de la palette dans une même travée. Priorité aux lots les plus anciens. Départ sans commande · −50 €.',
+    stock:'Au sol, un coin de palette dans la zone suffit. En étage, '+shelfThreshold*100+' % minimum dans une travée. Départ sans commande · −50 €.',
     orders:orderDay>=shift.stockDay?'Stockez avant la demande. Les références apparaissent à son ouverture. Prime de 25 € par colis bien rangé et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est dans la rangée indiquée à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au départ du camion, au quai prévu.',
     incidents:'Les incidents sont classés par jour de survenue.',
@@ -3506,8 +3523,8 @@ function restoreCareer(s) {
     d.time=time
     if(time>dockedAt && time<stowedAt) d.area=d.path
   }
-  // Older saves used full containment on the floor and any stable
-  // overhang upstairs. Reclassify in place without revising past bonuses.
+  // Apply current placement rules to older saves without moving pallets
+  // or revising past bonuses.
   for(const p of resting()) if(!p.outbound && !p.destination) locateStock(p)
   unload(0)
   dispatch(0)

@@ -133,12 +133,12 @@ with sync_playwright() as pw:
     evaluate('receiveUntil(109)')
     assert evaluate("assigned.get(4)===0 && !assigned.has(1) && !outcomes.get(4)")
     resume()
-    # Load a pre-threshold save. Q001 overhangs the floor marking by 28 cm.
+    # In a previous save, a single corner of Q001 touched the floor marking.
     # Q002 was stable on an upper shelf but projects a millimetre too far.
     evaluate("""() => {
       launch(true);receiveUntil(94)
       const [a,b]=pallets
-      Object.assign(a,{z:a.bay.z+.63,bay:null,stored:false})
+      Object.assign(a,{z:a.bay.z+halfDepth+palletWidth*Math.SQRT1_2,a:Math.PI/4,bay:null,stored:false})
       Object.assign(b,{z:b.bay.z+.631,tier:1})
       saveCareer()
     }""")
@@ -155,7 +155,7 @@ with sync_playwright() as pw:
     evaluate('advanceClock(146*minuteMs-shift.elapsed)')
     assert evaluate('pallets[0].sorted && pallets[1].bill.code && !pallets[1].sorted')
     resume()
-    print('Reclassement à la reprise, tablette et prime au seuil de 80 % OK')
+    print('Reclassement à la reprise, tablette et prime au contact du sol OK')
     # With both inlets blocked, only physically received units can be reserved.
     evaluate('launch(true);advanceClock(closing)')
     assert evaluate('!assigned.size && shift.pending===14 && reservations.size===5')
