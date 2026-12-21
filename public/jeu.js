@@ -993,7 +993,6 @@ function outside(b) {
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
 const blocked=b=>outside(b)||inRack(b)
-const shelfThreshold=.8
 function fullyInside(b,bay) {
   const width=Math.abs(b.c)*b.w+Math.abs(b.s)*b.d
   const depth=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
@@ -1030,29 +1029,31 @@ function coverage(b,bay) {
   }
   return Math.abs(twiceArea)/(8*b.w*b.d)
 }
-function bayFor(b,tier) {
-  if(tier===0) {
-    // At ground level even a single corner counts. If two zones touch
-    // the pallet, prefer the larger overlap, then the lower bay number.
-    let best=null,largest=0
-    for(const bay of bays) {
-      if(!overlaps(b,bay.zone)) continue
-      const share=coverage(b,bay)
-      if(!best || share>largest+1e-10) {
-        best=bay
-        largest=share
-      }
-    }
-    return best
+// A corner is enough at every level. Compare actual clipped areas, not
+// rounded percentages. Allow only floating point noise in a symmetric tie.
+function baysFor(b) {
+  const ties=[],epsilon=64*Number.EPSILON
+  let largest=0
+  for(const bay of bays) {
+    if(!overlaps(b,bay.zone)) continue
+    const share=coverage(b,bay)
+    if(share<largest-epsilon) continue
+    if(share>largest+epsilon) ties.length=0
+    ties.push(bay)
+    largest=Math.max(largest,share)
   }
-  // A bay covering more than half of a symmetric pallet contains its centre.
-  const bay=bays.find(slot=>Math.abs(b.x-slot.x)<=bayHalfWidth && Math.abs(b.z-slot.z)<=halfDepth)
-  return bay && coverage(b,bay)+1e-10>=shelfThreshold ? bay : null
+  return ties
 }
-function locateStock(p,bay=bayFor(footprint(p),p.tier)) {
-  p.bay=bay
-  if(bay) p.stored=true
+function locateStock(p,matches=baysFor(footprint(p))) {
+  // At most two neighbouring bays fit under a pallet. Keep one primary
+  // reference for the camera and older saves. Both follow the actual pose.
+  p.bay=matches[0] || null
+  p.tiedBay=matches[1] || null
+  if(p.bay) p.stored=true
 }
+const bayLabel=p=>p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id
+const storedIn=(p,rack)=>!!rack && !!p.bay && (p.bay.id[0]===rack || p.tiedBay?.id[0]===rack)
+const stockCount=()=>pallets.filter(p=>p.active && p!==cargo && p.bay).length
 function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
 }
@@ -1336,16 +1337,12 @@ function move(dx,dz,da,dt) {
 function palletBlocked(b,previous) {
   return outside(b) || rackContact(b,previous)
 }
-// Keep momentum on a moving overhang until the load settles.
-function supportedBay(p,moving) {
+// Contact determines the inventory entry, never the physical support.
+// An overhanging load must still be able to slide, tip and fall.
+function reassessSupport(p,base=tiers[p.tier]) {
   const b=footprint(p)
-  const bay=bayFor(b,p.tier)
-  return bay && p.tier>0 && moving && !fullyInside(b,bay) ? null : bay
-}
-function reassessSupport(p) {
-  const bay=supportedBay(p,Math.hypot(p.vx,p.vz)>.04)
-  if(p.tier>0 && !bay) freePallet(p,tiers[p.tier])
-  else locateStock(p,bay)
+  locateStock(p,base===tiers[p.tier]?baysFor(b):[])
+  if(p.tier>0 && (!p.bay || !fullyInside(b,p.bay))) freePallet(p,base)
 }
 function slide(dt) {
   const others=resting()
@@ -1441,9 +1438,8 @@ function obstacle(w,h,d,x,y,z) {
 }
 const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
 for(const row of rows) {
-  for(const height of tiers.slice(1)) {
-    obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z)
-  }
+  row.decks=tiers.map(height=>height===0?concrete:
+    obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z))
   obstacle(2*rowHalfWidth,.24,.1,0,5.65,row.z+halfDepth-.055)
 }
 for(const b of rackSolids) obstacle(2*b.w,5.8,2*b.d,b.x,2.9,b.z)
@@ -1473,7 +1469,6 @@ function freePallet(p,base) {
   body.velocity.set(p.vx,0,p.vz)
   body.angularDamping=.16
   world.addBody(body)
-  p.bay=null
   p.loose={body,still:0,age:0,broken:false,base}
   p.vx=p.vz=0
 }
@@ -1509,6 +1504,19 @@ function bodyPose(p) {
   p.z=p.model.position.z
   const forward=new THREE.Vector3(1,0,0).applyQuaternion(p.model.quaternion)
   p.a=Math.atan2(forward.z,forward.x)
+}
+function trackLooseStock(p,upright,touching) {
+  const level=tiers[p.tier]
+  const flat=upright>.999 && Math.abs(p.model.position.y-ground-level)<.012
+  const matches=!p.loose.broken && p.loose.base===level ? baysFor(footprint(p)) : []
+  // A tilted pallet can still be touching the shelf. When resuming a save,
+  // keep its last contact until the solver refreshes its contact list.
+  if(!flat && matches.length) {
+    const onDeck=touching ? touching(matches[0].row.decks[p.tier]) : p.bay
+    if(!onDeck) matches.length=0
+  }
+  locateStock(p,matches)
+  return flat && !!p.bay
 }
 function stepLoose(dt) {
   if(!pallets.some(p=>p.loose)) return
@@ -1555,6 +1563,7 @@ function stepLoose(dt) {
         for(const band of p.box.children.slice(1,3)) band.visible=false
       }
     }
+    const supported=trackLooseStock(p,upright,touching)
     if(state.broken) {
       state.age+=dt
       if(state.age>3.5) recycle(p)
@@ -1563,20 +1572,14 @@ function stepLoose(dt) {
     // A small overhang can remain stable. Keep its exact location and
     // yaw when returning it to the regular pickup and collision system.
     const calm=body.velocity.length()<.04 && body.angularVelocity.length()<.06
-    const row=rows.find(r=>overlaps(r.bounds,footprint(p)))
-    const atLevel=Math.abs(p.model.position.y-ground-tiers[p.tier])<.012
-    const onTines=touching(carriage)
-    state.still=calm && upright>.999 && row && atLevel && !onTines ? state.still+dt : 0
-    if(state.still>.45) {
-      removeBody(p)
-      locateStock(p)
-    }
+    state.still=calm && supported && !touching(carriage) ? state.still+dt : 0
+    if(state.still>.45) removeBody(p)
   }
 }
 function recycle(p) {
   removeBody(p)
   p.bill=null
-  Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tiedBay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
@@ -1635,15 +1638,12 @@ function lower(tier,base=tiers[tier]) {
     if(!cargo.fall) recycle(cargo)
   } else {
     cargo.tier=tier
-    const moving=Math.abs(velocity)>.04 || Math.abs(omega)>.06
-    const bay=base===tiers[tier] ? supportedBay(cargo,moving) : null
-    if(tier>0 && !bay) {
-      // Retain the horizontal momentum of a moving or turning truck.
-      cargo.vx=velocity*Math.cos(heading)-omega*(cargo.z-z)
-      cargo.vz=velocity*Math.sin(heading)+omega*(cargo.x-x)
-      freePallet(cargo,base)
-      cargo.loose.body.angularVelocity.y=-omega
-    } else locateStock(cargo,bay)
+    // Transfer momentum only when the load is released onto partial support.
+    cargo.vx=velocity*Math.cos(heading)-omega*(cargo.z-z)
+    cargo.vz=velocity*Math.sin(heading)+omega*(cargo.x-x)
+    reassessSupport(cargo,base)
+    if(cargo.loose) cargo.loose.body.angularVelocity.y=-omega
+    else cargo.vx=cargo.vz=0
     if(tier===0) {
       const d=exits.find(d=>onExit(cargo,d))
       if(d && !d.load) startShipment(d,cargo)
@@ -1825,7 +1825,8 @@ function advanceLift(dt) {
   const contactHeight=tiers[tier]+slack
   // The feet touch the shelf before the blades do. Transfer the load
   // before checking whether the forks themselves would cross the deck.
-  if(cargo && old>=contactHeight && lift<=contactHeight && (tier===0 || inRack(moving.load))) {
+  if(cargo && old>=contactHeight && lift<=contactHeight &&
+     (tier===0 || inRack(moving.load) || baysFor(moving.load).length)) {
     // Also cover entering the rack during a descent started in the aisle.
     if(tier>0 && fork.carry) {
       lift=old
@@ -1871,7 +1872,7 @@ function advanceLift(dt) {
       cargo=p
       cargo.destination=null
       cargo.withdrawing=inRack(footprint(p))
-      Object.assign(cargo,{...contact,bay:null,moved:true,vx:0,vz:0,pushed:false})
+      Object.assign(cargo,{...contact,bay:null,tiedBay:null,moved:true,vx:0,vz:0,pushed:false})
     }
   }
 }
@@ -1938,7 +1939,7 @@ function update() {
     p.model.visible=p.active || p.inbound
     if(p.model.visible) pose(p)
   }
-  const count=resting().filter(p=>p.bay).length
+  const count=stockCount()
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
@@ -2599,7 +2600,7 @@ function reserveStock() {
       const n=p.bill.number
       refs.push(n)
       assigned.set(n,index)
-      p.sorted=p!==cargo && !p.loose && p.bay?.id[0]===order.rack
+      p.sorted=p!==cargo && storedIn(p,order.rack)
       Object.assign(p.bill,{day:order.day,dueDay:order.dueDay,due:order.due,dock:order.dock,code:order.code})
       assignShipment(p,p.bill)
       if(selected===p) selected=null
@@ -2656,8 +2657,8 @@ function advanceClock(ms) {
   }
   if(due || opened) {
     // A migrated hourly contract retains its original two-load bonus.
-    if(plan===hourlyPlan) for(const p of resting()) {
-      if(!p.bill?.sort || p.bill.day!==shift.day || p.bay?.id[0]!==p.bill.rack) continue
+    if(plan===hourlyPlan) for(const p of pallets) {
+      if(!p.active || p===cargo || !p.bill?.sort || p.bill.day!==shift.day || !storedIn(p,p.bill.rack)) continue
       const {ready}=orderFor(p.bill.number)
       if(before<ready && ready<=shift.elapsed) p.sorted=true
     }
@@ -2763,7 +2764,7 @@ function renderReport() {
         ${shift.day>=shift.stockDay?`<p>Réserve sans commande · ${stockItems().filter(p=>!p.bill.code).length} colis<br>En attente de réception · ${shift.pending}</p>`:''}
         <div class="report-stats">
           <small>Expédiés<b id="sent">${delivered}</b></small>
-          <small>En stock<b id="stored">${resting().filter(p=>p.bay).length}</b></small>
+          <small>En stock<b id="stored">${stockCount()}</b></small>
           <small>Reportés<b id="carry">${carry}</b></small>
           <small>Incidents<b id="issues" class="${incidents?'cost':''}">${incidents}</b></small>
         </div>
@@ -2892,15 +2893,15 @@ const ordersToggle=document.querySelector('#orders-toggle')
 const task=document.querySelector('#task')
 function sortHint(p) {
   const b=p.bill
-  if(b.received && !b.code) return p!==cargo && p.bay?.id[0]===b.rack?
-    'Réserve · '+p.bay.id:'À stocker en '+b.rack
+  if(b.received && !b.code) return p!==cargo && storedIn(p,b.rack)?
+    'Réserve · '+bayLabel(p):'À stocker en '+b.rack
   const ready=b.sort && b.day===shift.day ? orderFor(b.number).ready : 0
   if(shift.elapsed<ready) {
     const until=clockLabel(ready)
-    return p!==cargo && p.bay?.id[0]===b.rack?
-      'Laisser en '+p.bay.id+' jusqu’à '+until:'Ranger en '+b.rack+' pour '+until
+    return p!==cargo && storedIn(p,b.rack)?
+      'Laisser en '+bayLabel(p)+' jusqu’à '+until:'Ranger en '+b.rack+' pour '+until
   }
-  const from=p!==cargo && p.bay?p.bay.id+' → ':'Livrer à '
+  const from=p!==cargo && p.bay?bayLabel(p)+' → ':'Livrer à '
   return from+b.dock+' · '+(isLate(b,shift.day,shift.elapsed)?'En retard':dueLabel(b))
 }
 function dueLabel(o) {
@@ -2916,7 +2917,7 @@ function updateTask() {
     for(const item of pallets) {
       if(!item.bill?.rack || !(item.active || item.inbound) || item.loose?.broken ||
          item.lost || item.outbound || item.destination) continue
-      if(!item.bill.code && item.bay?.id[0]===item.bill.rack) continue
+      if(!item.bill.code && storedIn(item,item.bill.rack)) continue
       if(!p || priorityKey(item.bill)<priorityKey(p.bill) ||
          (priorityKey(item.bill)===priorityKey(p.bill) && item.bill.number<p.bill.number)) p=item
     }
@@ -3111,15 +3112,15 @@ function orderLine(order,n,locationOnly=false) {
   } else if(p?.outbound || p?.destination) {
     text='Chargement · '+(p.outbound || p.destination).id
   } else if(p && p===cargo) text='Sur les fourches'
-  else if(p?.bay) text='Stock · '+p.bay.id+' · '+tierName[p.tier]
+  else if(p?.bay) text='Stock · '+bayLabel(p)+' · '+tierName[p.tier]
   else if(p?.tier && !p.loose) text='Hors zone · '+tierName[p.tier]
   else if(p) {
     const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
     text=inlet?'Réception · '+inlet.id:p.loose?'En mouvement':'Au sol'
   } else text='Manquant'
-  if(!locationOnly && (p?.bill?.sort || p?.sorted) && !p.destination && !p.outbound && !p.loose && p.active) {
+  if(!locationOnly && (p?.bill?.sort || p?.sorted) && !p.destination && !p.outbound && (!p.loose || p.bay) && p.active) {
     if(p.bill.sort && p.bill.day===shift.day && shift.elapsed<order.ready) {
-      const target=p!==cargo && p.bay?.id[0]===order.rack?'Jusqu’à':'→ '+order.rack+' avant'
+      const target=p!==cargo && storedIn(p,order.rack)?'Jusqu’à':'→ '+order.rack+' avant'
       text+=' · '+target+' '+clockLabel(order.ready)
     }
     else if(p.sorted && !isLate(order,shift.day,shift.elapsed)) text+=' · +'+sortingBonus+' €'
@@ -3264,7 +3265,7 @@ function renderOrders() {
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
-    stock:'Au sol, un coin de palette dans la zone suffit. En étage, '+shelfThreshold*100+' % minimum dans une travée. Départ sans commande · −50 €.',
+    stock:'Un coin de palette suffit à tout niveau. À égalité, les deux travées sont indiquées. Départ sans commande · −50 €.',
     orders:orderDay>=shift.stockDay?'Stockez avant la demande. Les références apparaissent à son ouverture. Prime de 25 € par colis bien rangé et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est dans la rangée indiquée à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au départ du camion, au quai prévu.',
     incidents:'Les incidents sont classés par jour de survenue.',
@@ -3463,6 +3464,8 @@ function restorePallet(p,s) {
     }
     restoreBody(p.loose.body,l.body)
     Object.assign(p.loose,pick(l,['still','age','broken']))
+    bodyPose(p)
+    trackLooseStock(p,p.loose.body.quaternion.vmult(vec(0,1,0)).y)
   }
   if(f) {
     const dir=new THREE.Vector3().fromArray(f.dir)
@@ -3829,7 +3832,7 @@ function recoverPallet() {
     const spot=recoverySpot(p,row)
     if(spot) {
       removeBody(p)
-      Object.assign(p,{x:spot.x,z:spot.z,bay:null,tier:0,pushed:false,vx:0,vz:0})
+      Object.assign(p,{x:spot.x,z:spot.z,bay:null,tiedBay:null,tier:0,pushed:false,vx:0,vz:0})
       instruction=p.bill.ref+' · Palette dégagée au sol dans l’allée.'
       saveCareer()
     } else instruction='Allée encombrée. Libérez de la place puis réessayez.'
@@ -3910,7 +3913,7 @@ function updateInspection() {
   }
   const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
   const location=p===cargo?'Sur les fourches':p.outbound?'Départ '+p.outbound.id:
-    p.bay?p.bay.id+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':
+    p.bay?bayLabel(p)+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':
     p.tier?'Hors zone · '+tierName[p.tier]:'Au sol'
   const hint=document.querySelector('#sort-hint')
   hint.hidden=!b.rack || !!p.outbound || !!p.destination

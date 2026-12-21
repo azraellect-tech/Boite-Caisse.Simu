@@ -134,28 +134,40 @@ with sync_playwright() as pw:
     assert evaluate("assigned.get(4)===0 && !assigned.has(1) && !outcomes.get(4)")
     resume()
     # In a previous save, a single corner of Q001 touched the floor marking.
-    # Q002 was stable on an upper shelf but projects a millimetre too far.
+    # Q002 is staged across adjacent bays, with only one ID in the old save.
     evaluate("""() => {
       launch(true);receiveUntil(94)
       const [a,b]=pallets
       Object.assign(a,{z:a.bay.z+halfDepth+palletWidth*Math.SQRT1_2,a:Math.PI/4,bay:null,stored:false})
-      Object.assign(b,{z:b.bay.z+.631,tier:1})
+      Object.assign(b,{x:b.bay.x+spacing/2,z:b.bay.z,tier:1})
       saveCareer()
     }""")
     page.reload()
     choose('continue')
-    assert evaluate("""pallets[0].bay===bays[0] && pallets[0].stored && !pallets[1].bay &&
+    assert evaluate("""pallets[0].bay===bays[0] && pallets[0].stored && bayLabel(pallets[1])==="B01 / B02" &&
       pallets[1].tier===1 && !pallets[1].loose && pallets[1].stored &&
-      document.querySelector('output').textContent.includes('En stock 2')""")
+      document.querySelector('output').textContent.includes('En stock 3')""")
+    evaluate("""() => {
+      const p=pallets[1]
+      x=p.x;z=p.z+4.4;heading=-Math.PI/2;wide=2
+      update();setInspection(true,p);draw()
+    }""")
+    assert page.locator('#location').inner_text()=='B01 / B02 · 1er étage'
+    assert 'B01 / B02' in page.locator('#sort-hint').inner_text()
     page.keyboard.press('Tab')
     choose('show-stock')
     inventory = page.locator('#stock-list').inner_text()
-    assert 'Stock · A01 · Sol' in inventory and 'Hors zone · 1er étage' in inventory, inventory
+    assert 'Stock · A01 · Sol' in inventory and 'Stock · B01 / B02 · 1er étage' in inventory, inventory
     page.keyboard.press('Escape')
     evaluate('advanceClock(146*minuteMs-shift.elapsed)')
-    assert evaluate('pallets[0].sorted && pallets[1].bill.code && !pallets[1].sorted')
+    assert evaluate('pallets[0].sorted && pallets[1].bill.code && pallets[1].sorted')
+    page.keyboard.press('Tab')
+    choose('show-orders')
+    assert 'B01 / B02' in page.locator('#order-list').inner_text()
+    page.keyboard.press('Escape')
     resume()
-    print('Reclassement à la reprise, tablette et prime au contact du sol OK')
+    assert evaluate("bayLabel(pallets[1])==='B01 / B02' && stockCount()===3")
+    print('Reclassement, égalité dans la fiche et la tablette, prime et reprise OK')
     # With both inlets blocked, only physically received units can be reserved.
     evaluate('launch(true);advanceClock(closing)')
     assert evaluate('!assigned.size && shift.pending===14 && reservations.size===5')

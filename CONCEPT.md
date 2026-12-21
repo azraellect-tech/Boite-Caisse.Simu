@@ -4,7 +4,7 @@
 
 **Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `7ca0d82`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ca0d829799d2cfccb9697c0471fdb9ce2e6691f). La boutique permet d’acheter et d’installer les trois améliorations du chariot.
 
-**Version en essai après la boutique** — Contre-braquage adouci, stockage pour cinq clients et appels de marchandises sur quatre jours glissants. Au sol, un simple contact avec une zone de rangement suffit. Aux deux étages, le seuil reste fixé à 80 % de la surface de la palette dans une même travée. Les palettes au contact des rayonnages peuvent glisser le long des montants et leur fiche propose un dépannage en cas de blocage. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
+**Version en essai après la boutique** — Contre-braquage adouci, stockage pour cinq clients et appels de marchandises sur quatre jours glissants. Aux trois niveaux, un simple contact avec une zone de rangement suffit. À égalité de surface, les deux travées apparaissent pour un seul colis. Les palettes au contact des rayonnages peuvent glisser le long des montants et leur fiche propose un dépannage en cas de blocage. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Le premier essai de l’étape 09 porte sur les entrées en réserve et les demandes partielles. Les autres marchandises et la sélection de contrats restent à développer.
 
@@ -231,11 +231,11 @@ Le bandeau supérieur indique la vitesse, les expéditions en carrière ou les l
 | Capacité | 3 rangées × 6 travées × 3 niveaux × 2 palettes = **108 places** |
 | Marges | Deux palettes de 1,40 m laissent 30 cm entre elles et 30 cm de chaque côté si elles sont bien réparties |
 
-**Rangement au sol.** Dès qu’une palette déposée touche le rectangle de stockage de 3,70 × 2,10 m, elle compte en stock. Un seul coin sur la limite suffit, même si le reste dépasse dans l’allée. Le bord extérieur de la bande colorée marque cette limite. Si deux travées sont touchées, le jeu retient celle qui couvre la plus grande surface de la palette. En cas d’égalité, le plus petit numéro de travée l’emporte. Le colis ne compte qu’une fois.
+**Rangement aux trois niveaux.** Dès qu’une palette déposée touche le rectangle de stockage de 3,70 × 2,10 m à son niveau, elle compte en stock. Un seul coin sur la limite suffit, même si le reste dépasse dans l’allée. Au sol, le bord extérieur de la bande colorée marque cette limite. Aux étages, la palette peut encore glisser, basculer ou tomber.
 
-**Rangement aux deux étages.** Au moins **80 % de la surface** de la palette doivent se trouver dans une même travée. Le calcul tient compte de l’angle. Une palette droite de 1,40 m, entièrement entre les montants, peut donc dépasser de **28 cm** dans l’allée. Les surfaces de deux travées voisines ne s’additionnent pas.
+**Deux zones touchées.** Le jeu compare les surfaces réellement couvertes par la palette dans chaque travée, en tenant compte de son orientation. Il affiche la travée la plus couverte. En cas d’égalité, les deux références apparaissent ensemble, par exemple **A01 / A02 · 1er étage**. Le jeu compte une seule palette et accorde au maximum une prime de rangement. Les montants continuent de gêner une pose à cheval dans l’entrepôt actuel. Les essais reproduisent cette situation en plaçant une palette à la frontière entre deux travées.
 
-Le compteur, la fiche, la tablette et le contrôle de rangement pour la prime appliquent ces règles. Le joueur garde le choix de la position et de l’orientation. Une poussée peut faire entrer ou sortir la palette du stock. La reprise sur les fourches libère l’emplacement. Un carton reste disponible pour une commande même s’il est hors zone.
+Le compteur, la fiche, les consignes, la tablette et le contrôle de rangement pour la prime appliquent ces règles. Le joueur garde le choix de la position et de l’orientation. Une poussée peut changer la travée retenue. La palette quitte le stock si elle perd le contact, tombe ou est reprise sur les fourches. Un colis hors zone reste disponible pour une commande.
 
 Les petits traits clairs indiquent les centres conseillés. Le placement reste continu sur toute la largeur. Les allées latérales permettent d’atteindre le fond. Garder libre le couloir devant la première rangée, où se trouvaient les anciennes zones bleues **S01, S02 et S03**.
 
@@ -318,8 +318,8 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 ### Équilibre, chute et casse
 
 - **Sur les fourches.** Le jeu mesure quelles portions des lames soutiennent le plateau. Une prise trop courte ou sur une seule lame peut faire pivoter la palette autour de son appui. La masse, le centre de gravité, la direction, le freinage et la hauteur influencent la réaction. La flexion des fourches est limitée et l’inclinaison du chariot est amortie pour éviter les oscillations brusques.
-- **Sur une tablette.** La dépose reste possible même si un coin dépasse. À l’arrêt, une palette qui atteint le seuil de 80 % est enregistrée dès la dépose. Une palette moins engagée, ou qui dépasse et garde de l’élan, passe en simulation de corps rigide. Les pieds, le plateau, le carton, les montants, les autres charges et les lames peuvent entrer en contact. Les fourches peuvent encore retenir l’ensemble jusqu’au retrait du chariot.
-- **Au bord.** Un faible porte-à-faux peut rester stable. Deux charges au même endroit peuvent se comporter différemment selon leur centre de gravité. Une palette presque droite et accessible peut être reprise. Si elle reste droite et calme au niveau de la tablette pendant plus de 0,45 s sans appui des fourches, le jeu vérifie sa surface en rayon à sa position réelle. Sous les 80 %, elle peut tenir en équilibre, rester accessible et apparaître comme **Hors zone** avec son étage dans la fiche et la tablette.
+- **Sur une tablette.** La dépose reste possible même si un coin dépasse. Toute palette qui dépasse passe en simulation de corps rigide, même si elle est déjà comptée en stock. Les pieds, le plateau, le carton, les montants, les autres charges et les lames peuvent entrer en contact. Les fourches peuvent encore retenir l’ensemble jusqu’au retrait du chariot.
+- **Au bord.** Un faible porte-à-faux peut rester stable. Deux charges au même endroit peuvent se comporter différemment selon leur centre de gravité. Une palette presque droite et accessible peut être reprise. Le jeu suit la zone touchée pendant le mouvement. Une palette droite et calme au niveau de la tablette pendant plus de 0,45 s sans appui des fourches revient au régime de collision normal, à sa position réelle.
 - **Sur une autre charge.** Dans l’allée, descendre avec ↓ au-dessus du carton au sol. En mode Porter, les fourches s’arrêtent juste au-dessus de lui. Espace permet de poser la deuxième palette puis de la reprendre à cette hauteur. Cet empilement n’est pas à lui seul un passage en stock. L’empilement arbitraire sur plusieurs hauteurs reste hors du périmètre testé.
 - **Sangles.** La jauge indique le pourcentage restant. Au-delà d’environ 17° d’inclinaison, l’usure augmente avec la masse, l’angle et la durée. Redresser la charge à temps permet de récupérer de la marge. À zéro, le carton se détache. Un pied coincé sur le rebord peut ainsi laisser le carton suspendu jusqu’à la rupture.
 - **Casse.** Une charge libre tombée d’un niveau supérieur peut aussi casser au contact du sol. Le compteur augmente une fois. Une bulle de BD avec un visage furieux 😡 apparaît et le colis cassé disparaît après environ 3,5 s. Si la palette vide reste sur les fourches après une rupture, **Espace** la libère.
@@ -339,7 +339,8 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 | Palette bloquée de face contre un montant | Le chariot s’arrête et le message indique comment ouvrir la fiche pour demander un dégagement |
 | Deux palettes dans une travée | On peut reprendre l’une sans déplacer sa voisine |
 | Dépose au sol | Un coin qui touche la limite suffit. Une poussée qui laisse un écart retire le colis du stock |
-| Dépose à la limite d’une tablette | Une palette droite qui dépasse de 28 cm est en stock. À 28,1 cm, elle est hors stock même si elle tient |
+| Dépose à la limite d’une tablette | Une palette en équilibre sur le bord compte en stock tant qu’elle reste en contact |
+| Deux zones à égalité | Les deux numéros sont visibles dans la fiche et la tablette. Un léger décalage donne priorité à la zone la plus couverte |
 | Dépose trop avancée | La palette peut tenir sur les lames, puis tomber au retrait |
 | Dépose dans un emplacement déjà utilisé | Les volumes réels déterminent la place restante |
 | Pause pendant une levée | La simulation reste figée jusqu’à la reprise |
@@ -376,7 +377,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `statement`, `updateCash`, `renderFinance` | Reconstitution des comptes par jour, solde en conduite et relevé de la tablette |
 | `recoveryRow`, `recoverySpot`, `recoverPallet` | Dépannage sur confirmation, recherche d’une zone accessible dans l’allée |
 | `drive`, `move`, `obstructs`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
-| `coverage`, `bayFor`, `locateStock` | Contact au sol, surface en hauteur, choix d’une seule travée et historique de rangement |
+| `coverage`, `baysFor`, `locateStock`, `bayLabel` | Contact aux trois niveaux, comparaison des surfaces, double affichage en cas d’égalité et historique de rangement |
 | `handle`, `advanceLift`, `support`, `lower` | Commandes de hauteur, appuis, prise et dépose |
 | `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
@@ -393,7 +394,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Commandes des fourches.** `fork.base` indique la hauteur du niveau choisi, `fork.carry` le mode, `fork.target` leur combinaison et `lift` la position physique en cours. `updateForkMeters` actualise les deux afficheurs.
 
-**États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie une travée de stockage actuelle, `p.tier` le niveau et `p.stored` le fait d’avoir déjà été rangé. La pose en rayon reste facultative. Une demande client est requise pour le paiement en carrière. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
+**États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie la première travée retenue et `p.tiedBay` la seconde en cas d’égalité. À la reprise, le jeu recalcule les deux à partir de la pose sans changer le format de sauvegarde. `p.tier` désigne le niveau et `p.stored` le fait d’avoir déjà été rangé. La pose en rayon reste facultative. Une demande client est requise pour le paiement en carrière. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
 **Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 8). `shift` conserve le jour, le temps de jeu écoulé depuis 8 h en millisecondes et le nombre de colis en attente. La reprise d’une ancienne partie de version 1 la place au jour 1 à 9 h avec les deux colis de la mission initiale et le troisième en attente. Pour les versions 1 et 2, le jeu attribue des références distinctes aux colis déjà présents. Leur ordre historique exact ne figurait pas dans ces anciennes données. La version 4 ajoute `outcomes`, qui conserve pour chaque référence expédiée ou cassée le jour, l’heure et le quai réel (absent en cas de casse). À la conversion, `legacyThrough` retient le dernier numéro déjà attribué. Les références dont le sort ne peut pas être reconstitué affichent « Historique indisponible ». Les colis encore présents restent suivis. La version 5 ajoute `economyStart`, le premier jour comptabilisé. Pour une ancienne sauvegarde, le calcul commence au jour en cours avec ses événements connus, ou le lendemain si le dépôt est déjà fermé. Les journées antérieures restent consultables sans frais rétroactifs. La version 6 ajoute `purchases`, avec identifiant, prix et jour de chaque installation. Les anciennes sauvegardes démarrent sans équipement supplémentaire. La version 7 ajoute `shift.flowDay`, le premier jour du planning horaire. Les anciennes commandes, y compris les références en attente, gardent leurs tarifs et leur échéance. Le champ `sorted` mémorise le contrôle de rangement sur la palette, puis sur l’événement final.
 
@@ -458,7 +459,7 @@ python3 tests/fourches.py
 - **Roues** contrôle le roulement, la rotation résiduelle en contre-braquage à trois vitesses, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Dégagement** vérifie le retrait près des montants aux trois niveaux, la séparation des palettes, le retrait à vide, le choix du sol libre, l’annulation, la confirmation et la reprise de carrière.
-- **Rayonnages** couvre le contact au sol par un bord ou un coin, le seuil de 80 % aux deux étages, les angles à 45°, les poses à cheval, les poussées, les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
+- **Rayonnages** couvre le contact par un bord ou un coin aux trois niveaux, le départage des surfaces, les angles à 45°, les poses à cheval, les poussées, les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Cabine** vérifie les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro.
@@ -492,8 +493,8 @@ La carrière se joue de 8 h à 18 h en 12 minutes. Seize colis arrivent chaque j
 Stockez par rangée, A orange, B bleue, C violette. Attendez la demande du client.
 Tab affiche aujourd’hui et les trois jours suivants. Stock montre la position des colis.
 Les plus anciennes références disponibles sont réservées à l’ouverture de la commande.
-Au sol, la palette compte en stock dès qu’un coin touche la zone de rangement.
-Aux deux étages, au moins 80 % de sa surface doivent être dans une même travée.
+À chaque niveau, la palette compte en stock dès qu’un coin touche la zone de rangement.
+La zone la plus couverte est indiquée. À égalité, les deux numéros apparaissent.
 Un colis en stock dans la bonne rangée au moment de la demande rapporte 25 € de plus si le départ
 est ponctuel au bon quai. Une expédition sans demande coûte 50 €.
 À vide et à l’arrêt, hors manœuvre, Avancer à rejoint le prochain horaire.
@@ -589,5 +590,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `8fd12f0`** — Le seuil de rangement de 80 % s’applique à chaque travée aux trois niveaux, y compris pour les palettes de biais. Le jeu distingue l’équilibre physique du statut en stock et recalcule les emplacements à la reprise. Vérifications dans `tests/rayonnages.py` et `tests/stock.py`.
 
 **En essai après `06d0032`** — Au sol, le contact d’un bord ou d’un coin de la palette suffit pour entrer en stock. Le marquage correspond à la limite de la zone. La règle des 80 % reste en vigueur aux deux étages. Vérifications du choix de travée, des poussées, de la reprise des sauvegardes et de la prime.
+
+**En essai après `a03e53a`** — Le simple contact s’applique désormais aux trois niveaux. La surface commune départage les travées. À égalité, la fiche et la tablette indiquent les deux références pour une seule palette. Le suivi du stock reste actif pendant la simulation physique des porte-à-faux.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
           check(cargo===p,'ground pickup')
           for(let i=0;i<tier;i++) command(1)
           approachRack()
-          check(bayFor(footprint(cargo),tier)===bay,'alignment '+[bay.id,tier,z,cargo.z])
+          check(baysFor(footprint(cargo))[0]===bay,'alignment '+[bay.id,tier,z,cargo.z])
           const location=[p.x,p.z,p.a]
           command()
           check(!cargo && p.bay===bay && p.stored && p.tier===tier,'storage')
@@ -106,7 +106,7 @@ with sync_playwright() as playwright:
       Object.assign(load,{x,z:-2.771,a:0})
       command()
       approachRack()
-      check(bayFor(footprint(cargo),0)===bays[0],'fully seated '+cargo.z)
+      check(baysFor(footprint(cargo))[0]===bays[0],'fully seated '+cargo.z)
       command()
       withdraw()
       const other=pallets[1]
@@ -156,42 +156,41 @@ with sync_playwright() as playwright:
       check(message.textContent.includes('montants'),'explain obstruction')
       console.log('Skewed extraction and direct collision OK')
 
-      // Floor contact includes a single point, even when the centre is
-      // well outside the bay. A real gap must never count.
+      // Contact includes a single point even with the centre outside.
       for(const bay of bays) {
         for(const a of [0,.28,-.43,Math.PI/4]) {
           const reach=palletWidth/2*(Math.abs(Math.cos(a))+Math.abs(Math.sin(a)))
           const touch=footprint({x:bay.x,z:bay.z+halfDepth+reach,a})
-          check(bayFor(touch,0)===bay,'floor contact '+bay.id)
-          check(!bayFor({...touch,z:touch.z+.0001},0),'floor gap')
-          check(bayFor({...touch,z:touch.z-.0001},0)===bay,'slight overlap')
-          check(!bayFor(touch,1) && !bayFor(touch,2),'contact only on floor')
+          check(baysFor(touch)[0]===bay,'edge contact '+bay.id)
+          check(!baysFor({...touch,z:touch.z+.0001}).length,'gap')
+          check(baysFor({...touch,z:touch.z-.0001})[0]===bay,'slight overlap')
         }
         const corner=footprint({x:bay.x+bayHalfWidth+.7,z:bay.z+halfDepth+.7,a:0})
-        check(bayFor(corner,0)===bay,'corner or first of two touching zones')
+        check(baysFor(corner).includes(bay),'corner contact')
         const diagonal=footprint({x:bay.x-bayHalfWidth-.6,z:bay.z+halfDepth+.6,a:Math.PI/4})
-        if(bay.id.endsWith('01')) check(!bayFor(diagonal,0),'bounding box alone cannot store')
-      }
-      const shared=footprint({x:bays[0].x+spacing/2,z:bays[0].z,a:0})
-      check(bayFor(shared,0)===bays[0],'stable tie')
-      check(bayFor({...shared,x:shared.x+.01},0)===bays[1],'greater overlap wins')
-      // On a shelf a straight pallet may project 28 cm. At 45° the projecting tip
-      // is a triangle of area (halfDiagonal - inset)².
-      for(const bay of bays) {
-        const area=(dx,dz,a=0)=>footprint({x:bay.x+dx,z:bay.z+dz,a})
+        if(bay.id.endsWith('01')) check(!baysFor(diagonal).length,'bounding box alone cannot store')
         const at45=palletWidth*(Math.SQRT1_2-Math.sqrt(.2))
-        for(const sign of [-1,1]) {
-          for(const [angle,inset] of [[0,.42],[Math.PI/4,at45]]) {
-            const b=area(0,sign*(halfDepth-inset),angle)
-            check(Math.abs(coverage(b,bay)-.8)<1e-10 && bayFor(b,1)===bay,'80% '+bay.id)
-            check(!bayFor(area(0,sign*(halfDepth-inset+.0001),angle),1),'below 80%')
-            check(bayFor(area(0,sign*(halfDepth-inset-.0001),angle),2)===bay,'above 80%')
-          }
-          check(bayFor(area(sign*(bayHalfWidth-.42),0),2)===bay,'side edge')
-          check(!bayFor(area(sign*spacing/2,0),1),'do not pool adjacent bays')
-        }
-        check(!bayFor(area(bayHalfWidth-.49,halfDepth-.49),1),'85% on each axis is only 72.25%')
+        const b=footprint({x:bay.x,z:bay.z+halfDepth-at45,a:Math.PI/4})
+        check(Math.abs(coverage(b,bay)-.8)<1e-10,'clipped triangle area')
       }
+      // Stage a straddling load without removing uprights from the game.
+      for(const tier of [0,1,2]) for(const a of [0,.23,Math.PI/4]) {
+        const [left,right]=bays
+        const shared={x:(left.x+right.x)/2,z:left.z,a,tier}
+        locateStock(shared)
+        check(shared.bay===left && shared.tiedBay===right && bayLabel(shared)==='A01 / A02','exact tie')
+        shared.x+=.000001
+        locateStock(shared)
+        check(shared.bay===right && !shared.tiedBay,'tiny difference wins')
+        shared.x-=.000002
+        locateStock(shared)
+        check(shared.bay===left && !shared.tiedBay,'other side wins')
+        shared.z+=3
+        locateStock(shared)
+        check(!shared.bay && !shared.tiedBay && shared.stored,'clear both zones, retain history')
+      }
+      const border=footprint({x:bays[0].x+spacing/2,z:bays[0].z+halfDepth+.7,a:0})
+      check(baysFor(border).length===2,'two zero-area contacts')
       // The reference point is the lip, not the centre of the bay.
       function edge(tier,distance,angle=0) {
         reset();unload(5)
@@ -204,10 +203,9 @@ with sync_playwright() as playwright:
         run(470)
         z=bay.z+halfDepth+distance+2
         check(move(0,0,0,1/120),'enter partly')
-        const expected=bayFor(footprint(p),tier)
         handle()
         run(45)
-        check(!cargo && p.bay===expected && !!p.loose===(!expected && tier>0),'partial release')
+        check(!cargo,'partial release')
         return p
       }
       const atEdge=edge(0,palletWidth/2)
@@ -220,15 +218,16 @@ with sync_playwright() as playwright:
       const outside=edge(0,palletWidth/2+.001)
       check(!outside.bay && !outside.stored,'gap after deposit')
       for(const tier of [1,2]) {
-        const atLimit=edge(tier,-.42)
-        check(atLimit.bay===bays[2] && atLimit.stored && !atLimit.loose,'stored at 80%')
-        check(document.querySelector('output').textContent.includes('En stock 1'),'stock counter')
-        check(Math.abs(atLimit.z-bays[2].z-.63)<1e-9,'no snapping at 80%')
-        handle();run(90)
-        check(cargo===atLimit && !atLimit.bay,'retrieve at 80%')
-        const short=edge(tier,-.419)
+        const lip=edge(tier,palletWidth/2)
+        check(lip.stored && lip.loose,'first contact at shelf lip without locking the load')
+        const partial=edge(tier,-.25)
+        check(partial.bay===bays[2] && partial.stored,'immediate stock below former threshold')
+        check(document.querySelector('output').textContent.includes('En stock 1'),'shelf counter')
         run(130)
-        check(!short.bay && !short.stored && !short.loose,'stable but below 80%')
+        check(partial.bay===bays[2] && !partial.loose,'settled on shelf')
+        check(Math.abs(partial.z-bays[2].z-.8)<.003,'no snapping')
+        handle();run(90)
+        check(cargo===partial && !partial.bay && !partial.tiedBay,'retrieve overhang')
         check(document.querySelector('output').textContent.includes('En stock 0'),'excluded from counter')
       }
       const floorLoad=pallets[0]
@@ -245,12 +244,12 @@ with sync_playwright() as playwright:
       // A moving upper load can slide back out before it settles.
       Object.assign(floorLoad,{z:bays[2].z+.6,tier:2,vz:1.6})
       reassessSupport(floorLoad)
-      check(floorLoad.loose && !floorLoad.bay && floorLoad.loose.body.velocity.z===1.6,'momentum at 82%')
-      console.log('Floor contact, shelf threshold, rotated corners, ties and moving pallets OK')
+      check(floorLoad.loose && floorLoad.bay===bays[2] && floorLoad.loose.body.velocity.z===1.6,'momentum at 82%')
+      console.log('Contact on all three levels, rotated corners, ties and moving pallets OK')
       for(const tier of [1,2]) {
         const stable=edge(tier,-.4,.05)
         run(130)
-        check(!stable.bay && !stable.stored && !stable.loose,'balanced overhang below 80%')
+        check(stable.bay===bays[2] && stable.stored && !stable.loose,'balanced overhang in stock')
         check(Math.abs(stable.z-(bays[2].z+halfDepth-.4))<.003 &&
           Math.abs(stable.a-.05)<.003,'no recentring or straightening')
         handle();run(90)
@@ -261,6 +260,11 @@ with sync_playwright() as playwright:
         check(tipping.loose && tipping.model.position.y>tiers[tier]-.1,'forks catch load')
         run(144,'s')
         check(Math.abs(tipping.model.quaternion.x)>.1,'rotating after withdrawal')
+        // Tilting by itself is not a departure if a foot still touches the shelf.
+        const body=tipping.loose.body, shelf=bays[2].row.decks[tier]
+        const touches=world.contacts.some(c=>(c.bi===body && c.bj===shelf) ||
+          (c.bj===body && c.bi===shelf))
+        check(!!tipping.bay===(touches && baysFor(footprint(tipping)).length>0),'stock follows contact during tipping')
         run(220)
         check(tipping.loose?.broken && broken===1 && !tipping.bay,'floor impact')
         run(460)
@@ -271,7 +275,7 @@ with sync_playwright() as playwright:
       pallets[0].cg={...centre,z:-.05}
       const balanced=edge(2,0)
       run(120)
-      check(!balanced.loose && !balanced.bay && balanced.tier===2,'balanced at 50%, outside stock')
+      check(!balanced.loose && balanced.bay===bays[2] && balanced.tier===2,'balanced at 50%, in stock')
       pallets[0].cg={...centre,z:.05}
       const unstable=edge(2,0)
       run(51);run(144,'s');run(240)
