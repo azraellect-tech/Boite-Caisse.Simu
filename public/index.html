@@ -245,6 +245,9 @@ main[inert]{visibility:hidden}
  margin:.8em 0 0;padding:.8em 1em;font-variant-numeric:tabular-nums}
 #goods,#inspection dt{color:#b4c7d2}
 #inspection dd{margin:0;text-align:right;font-weight:650}
+#ticket-actions{display:flex}
+#ticket-actions:has(#recover:not([hidden])) button{width:auto;flex:1;gap:.3em;padding-inline:.5em}
+#inspection #recover{color:#ffcb6b;border-left:1px solid #405463}
 #inspection button:disabled{color:#a7bac5;cursor:default}
 #pin{transform:translate(-50%,-100%);background:var(--route);color:#101c27;padding:.18em .5em;
  font:800 clamp(11px,1vw,15px) monospace;border-radius:4px;box-shadow:0 2px 6px #0005}
@@ -639,7 +642,10 @@ main[inert]{visibility:hidden}
         <dt>Échéance</dt><dd id="deadline"></dd>
         <dt>Position</dt><dd id="location"></dd>
       </dl>
-      <button id="next-ticket">Colis suivant <kbd>N</kbd></button>
+      <div id="ticket-actions">
+        <button id="next-ticket">Suivant <kbd>N</kbd></button>
+        <button id="recover" hidden><span>Dégager</span> <kbd>R</kbd></button>
+      </div>
     </div>
   </div>
 </aside>

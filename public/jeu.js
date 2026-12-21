@@ -960,6 +960,25 @@ function overlaps(a,b) {
     Math.abs(x*b.c+z*b.s)<b.w+c*a.w+s*a.d &&
     Math.abs(z*b.c-x*b.s)<b.d+s*a.w+c*a.d
 }
+// Use the original separating axis throughout the step. A load settling
+// against a guard may already intersect it by a few millimetres. It must
+// be able to slide along that face or back away, never move deeper.
+function obstructs(next,solid,previous) {
+  if(!overlaps(next,solid)) return false
+  if(!previous || !overlaps(previous,solid)) return true
+  const radius=(b,u,v)=>b.w*Math.abs(u*b.c+v*b.s)+b.d*Math.abs(v*b.c-u*b.s)
+  let depth=Infinity,change=0
+  for(const {c,s} of [previous,solid]) for(const [u,v] of [[c,s],[-s,c]]) {
+    const gap=(previous.x-solid.x)*u+(previous.z-solid.z)*v
+    const extent=radius(previous,u,v)
+    const overlap=extent+radius(solid,u,v)-Math.abs(gap)
+    if(overlap>=depth) continue
+    depth=overlap
+    const travel=(next.x-previous.x)*u+(next.z-previous.z)*v
+    change=radius(next,u,v)-extent-Math.sign(gap)*travel
+  }
+  return change>1e-9
+}
 const footprint=p=>rect(p.x,p.z,p.a,palletWidth/2,palletWidth/2)
 const inRack=b=>rows.some(row=>overlaps(row.bounds,b))
 const housing=rect(-dockX-3,2.2,0,1.22,3.83)
@@ -989,14 +1008,20 @@ function intersectsDeck(parts,h) {
       (parts.load && inRack(parts.load) && h<y+slack-.001 && h-slack+palletHeight>y-deck)
   })
 }
-function rackBlocks(parts) {
-  if(blocked(parts.chassis) || parts.all.some(outside)) return true
-  if(!inserted(parts)) return false
-  if(parts.all.some(b=>posts.some(post=>overlaps(b,post)))) return true
-  if(intersectsDeck(parts,lift)) return true
-  return parts.all.some(b=>rows.some(row=>overlaps(row.bounds,b) &&
-    (b.z-Math.abs(b.s)*b.w-Math.abs(b.c)*b.d < row.z-halfDepth+.08 ||
-     Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d > rowHalfWidth-postWidth/2)))
+// The same physical limits apply to pallets on the floor, on the forks
+// and in the rigid-body simulation, including the two ends of each row.
+const rackStops=rows.flatMap(row=>[
+  rect(0,row.z-halfDepth+.04,0,rowHalfWidth,.04),
+  ...[-1,1].map(side=>rect(side*rowHalfWidth,row.z,0,postWidth/2,halfDepth))
+])
+const rackSolids=[...posts,...rackStops]
+function rackContact(b,previous) {
+  return rackSolids.some(s=>obstructs(b,s,previous))
+}
+function rackBlocks(parts,previous) {
+  if(inRack(parts.chassis) || parts.all.some(outside)) return true
+  if(parts.all.some((b,i)=>rackContact(b,previous?.all[i]))) return true
+  return intersectsDeck(parts,lift)
 }
 function shapes(t) {
   const chassis=offset(t,-.09,0,1.16,.71)
@@ -1004,16 +1029,17 @@ function shapes(t) {
   const load=cargo && footprint({...offset(t,cargo.u,cargo.v),a:t.a+cargo.angle})
   return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
 }
-function hits(parts,b,tier=0) {
-  if(overlaps(parts.chassis,b)) return true
+function hits(parts,b,tier=0,previous) {
+  if(obstructs(parts.chassis,b,previous?.chassis)) return true
   const difference=lift-tiers[tier]
-  if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && overlaps(parts.load,b)) return true
+  if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && obstructs(parts.load,b,previous?.load)) return true
   if(difference>1.32 || difference<-.14) return false
+  const touches=solid=>parts.blades.some((f,i)=>obstructs(f,solid,previous?.blades[i]))
+  if(difference>slack+.0001) return touches(b)
   if(!parts.blades.some(f=>overlaps(f,b))) return false
-  if(difference>slack+.0001) return true
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61]) {
     const foot=offset(b,u,v,.08,.08)
-    if(parts.blades.some(f=>overlaps(f,foot))) return true
+    if(touches(foot)) return true
   }
   return false
 }
@@ -1176,7 +1202,7 @@ function approach(value,target,step) {
 }
 // On a grazing contact, let the truck and load move together along the
 // touching face. Never change their relative pose or bypass a solid post.
-function slideAlongPost(load,dx,dz) {
+function slideAlongPost(load,dx,dz,previous) {
   const travel=Math.hypot(dx,dz)
   for(const [u,v] of [[load.c,load.s],[-load.s,load.c],[0,1],[1,0]]) {
     const tangent=dx*u+dz*v
@@ -1184,19 +1210,20 @@ function slideAlongPost(load,dx,dz) {
     const sx=tangent*u,sz=tangent*v
     const t=rect(x+sx,z+sz,heading)
     const parts=shapes(t)
-    if(!rackBlocks(parts)) return {t,parts,dx:sx,dz:sz}
+    if(!rackBlocks(parts,previous)) return {t,parts,dx:sx,dz:sz}
   }
 }
 function move(dx,dz,da,dt) {
   if(dx||dz||da) instruction=''
   const others=resting()
+  const previous=shapes(rect(x,z,heading))
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
-  if(rackBlocks(parts)) {
+  if(rackBlocks(parts,previous)) {
     if(!cargo || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
-    const glide=slideAlongPost(parts.load,dx,dz)
+    const glide=slideAlongPost(parts.load,dx,dz,previous)
     if(!glide) {
-      instruction='Sortie bloquée. Vérifiez les montants et corrigez votre angle.'
+      instruction='Vérifiez les montants. Si la palette reste coincée, déposez-la puis ouvrez sa fiche avec I.'
       return false
     }
     t=glide.t
@@ -1204,7 +1231,7 @@ function move(dx,dz,da,dt) {
     dx=glide.dx
     dz=glide.dz
   }
-  const contacts=others.filter(p=>hits(parts,footprint(p),p.tier))
+  const contacts=others.filter(p=>hits(parts,footprint(p),p.tier,previous))
   if(contacts.length) {
     if(contacts.some(p=>p.outbound)) return false
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
@@ -1228,12 +1255,15 @@ function move(dx,dz,da,dt) {
     da*=ratio
     t=rect(x+dx,z+dz,heading+da)
     parts=shapes(t)
+    if(rackBlocks(parts,previous)) return false
     const pushed=[]
     for(const p of contacts) {
       const px=p.x+dx+(Math.cos(da)-1)*(p.x-x)-Math.sin(da)*(p.z-z)
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
       const b=footprint({x:px,z:pz,a:p.a+da})
-      if(palletBlocked(b) || others.some(q=>q.tier===p.tier && !contacts.includes(q)&&overlaps(b,footprint(q)))) return false
+      const before=footprint(p)
+      if(palletBlocked(b,before) || others.some(q=>q.tier===p.tier &&
+        !contacts.includes(q) && obstructs(b,footprint(q),before))) return false
       pushed.push({p,px,pz})
     }
     for(const {p,px,pz} of pushed) {
@@ -1246,10 +1276,8 @@ function move(dx,dz,da,dt) {
   if(cargo) Object.assign(cargo,{x:parts.load.x,z:parts.load.z,a:parts.load.a})
   return true
 }
-function palletBlocked(b) {
-  if(outside(b) || posts.some(post=>overlaps(b,post))) return true
-  const back=b.z-palletWidth/2*(Math.abs(b.s)+Math.abs(b.c))
-  return rows.some(row=>overlaps(row.bounds,b) && back<row.z-halfDepth+.08)
+function palletBlocked(b,previous) {
+  return outside(b) || rackContact(b,previous)
 }
 function reassessSupport(p) {
   const b=footprint(p)
@@ -1268,7 +1296,9 @@ function slide(dt) {
     p.vx*=k
     p.vz*=k
     const b=footprint({x:p.x+p.vx*dt,z:p.z+p.vz*dt,a:p.a})
-    if(palletBlocked(b)||hits(parts,b,p.tier)||others.some(q=>q!==p&&q.tier===p.tier&&overlaps(b,footprint(q)))) {
+    const before=footprint(p)
+    if(palletBlocked(b,before)||hits(parts,b,p.tier)||
+      others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
       p.vx=p.vz=0
     } else {
       p.x=b.x
@@ -1325,7 +1355,7 @@ function addPallet() {
   p.ticket=attachTickets(p.box)
   p.surfaces=fadeMaterials(p.box)
   for(const m of p.surfaces) if(m.map===finish.carton || m.map===finish.lid) m.color.setHex(kraftTones[index])
-  neighbours.push(obstacle(1.34,palletHeight,1.34,0,-10,0))
+  neighbours.push(obstacle(palletWidth,palletHeight,palletWidth,0,-10,0))
   pallets.push(p)
   return p
 }
@@ -1354,7 +1384,7 @@ for(const row of rows) {
   }
   obstacle(2*rowHalfWidth,.24,.1,0,5.65,row.z+halfDepth-.055)
 }
-for(const post of posts) obstacle(.11,5.8,.11,post.x,2.9,post.z)
+for(const b of rackSolids) obstacle(2*b.w,5.8,2*b.d,b.x,2.9,b.z)
 const carriage=new CANNON.Body()
 for(const side of [-1,1]) carriage.addShape(solid(1.36,.08,.115),vec(.68,-.04,side*.305))
 world.addBody(carriage)
@@ -1864,7 +1894,8 @@ function update() {
   updateTask()
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
-  const hint=instruction || (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
+  const hint=recoveryBill ? recoveryBill.ref+' · Reposer au sol dans l’allée ? R pour confirmer, I pour annuler.' :
+    instruction || (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
     nearbyExit && !cargo?departureHint(nearbyExit):
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
@@ -3180,6 +3211,7 @@ function renderOrders() {
   document.querySelector('#order-content').scrollTop=0
 }
 function openOrders() {
+  cancelRecovery()
   if(!careerMode || (!front.hidden && screenId!=='complete') || menu.open || tablet.open) return
   keys.clear()
   saveCareer()
@@ -3567,6 +3599,7 @@ function launch(career,restore=null) {
   animationFrame=requestAnimationFrame(frame)
 }
 function pauseGame() {
+  cancelRecovery()
   saveCareer()
   keys.clear()
   menu.showModal()
@@ -3664,8 +3697,90 @@ const pin=document.querySelector('#pin')
 const nextTicket=document.querySelector('#next-ticket')
 const scanner=new THREE.Raycaster()
 const euros=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0})
-let selected=null,pinnedBill=null
+const recoverButton=document.querySelector('#recover')
+let selected=null,pinnedBill=null,recoveryBill=null
+
+// Last resort for a real wedge. Never run this during an ordinary deposit.
+function recoveryRow(p) {
+  if(!p?.active || !p.bill || p===cargo || p.lost || p.outbound || p.destination ||
+    p.loose?.broken || Math.hypot(p.vx,p.vz)>.01) return
+  if(p.loose) {
+    const {body}=p.loose
+    if(body.velocity.length()>.04 || body.angularVelocity.length()>.06 ||
+      body.quaternion.vmult(vec(0,1,0)).y<.975) return
+  }
+  const row=rows.find(r=>Math.abs(p.z-r.z)<=halfDepth+1.6 && Math.abs(p.x)<=rowHalfWidth+1.6)
+  if(!row) return
+  // Leave ordinary shelf retrieval to the driver. A straight, accessible
+  // pallet with room for both the truck and the load needs no assistance.
+  if(p.bay && bayFor(footprint(p)) && Math.abs(Math.sin(2*p.a))<.12 && p.z>=row.z-.18) {
+    const path=rect(p.x,p.z+2.25,0,.8,2.95)
+    if(!rackContact(path) && !pallets.some(q=>q!==p && q.active &&
+      (q.tier===p.tier || !q.bay) && overlaps(path,footprint(q)))) return
+  }
+  return row
+}
+function recoverySpot(p,row) {
+  const occupied=[
+    ...shapes(rect(x,z,heading)).all,
+    ...pallets.filter(q=>q!==p && q.active).map(footprint),
+    ...inlets.map(d=>d.area),
+    ...exits.map(d=>rect(d.x,d.z,0,exitWidth/2,exitDepth/2))
+  ]
+  const clear=b=>!blocked(b) && !occupied.some(o=>overlaps(o,b))
+  // Search from the original position outward. Reserve enough space for
+  // a complete straight approach aligned with at least one pair of slots.
+  const side=p.z<row.z-halfDepth && row.z-2.5>north ? -1 : 1
+  const candidates=[]
+  for(let dz=2.5;dz<=9.5;dz+=.5) {
+    const az=row.z+side*dz
+    for(let dx=-Math.floor(sideWall+p.x);dx<sideWall-p.x;dx+=.5) {
+      candidates.push({x:p.x+dx,z:az,distance:Math.hypot(dx,az-p.z)})
+    }
+  }
+  candidates.sort((a,b)=>a.distance-b.distance)
+  for(const spot of candidates) {
+    if(spot.distance<.75) continue
+    const pad=rect(spot.x,spot.z,p.a,.94,.94)
+    if(!clear(pad)) continue
+    if([-1,1].some(s=>clear(offset(pad,s*2.7,0,1.9,.9)) ||
+      clear(offset(pad,0,s*2.7,.9,1.9)))) return spot
+  }
+}
+function readyToRecover() {
+  return !cargo && Math.abs(velocity)<=.01 && Math.abs(omega)<=.01 && !liftSpeed
+}
+function recoverPallet() {
+  const p=selected
+  const row=recoveryRow(p)
+  if(info.hidden || !row || !visibleGoods().includes(p)) return
+  if(!readyToRecover()) {
+    instruction='Pour dégager la palette, arrêtez le chariot à vide.'
+  } else if(recoveryBill!==p.bill) {
+    recoveryBill=pinnedBill=p.bill
+    instruction=''
+  } else {
+    recoveryBill=null
+    const spot=recoverySpot(p,row)
+    if(spot) {
+      removeBody(p)
+      Object.assign(p,{x:spot.x,z:spot.z,bay:null,tier:0,pushed:false,vx:0,vz:0})
+      instruction=p.bill.ref+' · Palette dégagée au sol dans l’allée.'
+      saveCareer()
+    } else instruction='Allée encombrée. Libérez de la place puis réessayez.'
+  }
+  update()
+  updateInspection()
+}
+function cancelRecovery() {
+  if(!recoveryBill) return
+  recoveryBill=null
+  // At rest the simulation can sleep, so refresh the prompt immediately.
+  update()
+}
+recoverButton.onclick=recoverPallet
 function setInspection(open,chosen=null) {
+  cancelRecovery()
   info.hidden=!open
   inspectButton.setAttribute('aria-expanded',String(open))
   pinnedBill=chosen?.bill
@@ -3708,6 +3823,7 @@ function updateInspection() {
   ticket.hidden=!goods.length
   pin.hidden=true
   if(!goods.length) {
+    cancelRecovery()
     selected=pinnedBill=null
     return
   }
@@ -3738,6 +3854,10 @@ function updateInspection() {
   }
   const position=document.querySelector('#location')
   if(position.textContent!==location) position.textContent=location
+  recoverButton.hidden=!recoveryRow(p)
+  if(recoveryBill && (recoverButton.hidden || recoveryBill!==b || !readyToRecover())) cancelRecovery()
+  const label=recoveryBill?'Confirmer':'Dégager'
+  if(recoverButton.firstChild.textContent!==label) recoverButton.firstChild.textContent=label
   nextTicket.disabled=goods.length<2
   const point=p.box.getWorldPosition(new THREE.Vector3())
   point.y+=.74
@@ -3832,6 +3952,7 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.key.toLowerCase()!=='r') cancelRecovery()
   if(e.key==='Tab' && careerMode && !menu.open) {
     e.preventDefault()
     if(!e.repeat) openOrders()
@@ -3861,6 +3982,11 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(k==='r' && !info.hidden) {
+    e.preventDefault()
+    if(!e.repeat) recoverPallet()
+    return
+  }
   if(k==='i' || k==='n') {
     e.preventDefault()
     if(!e.repeat) {

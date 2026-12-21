@@ -4,7 +4,7 @@
 
 **Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `7ca0d82`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ca0d829799d2cfccb9697c0471fdb9ce2e6691f). La boutique permet d’acheter et d’installer les trois améliorations du chariot.
 
-**Version en essai après la boutique** — Contre-braquage adouci, stockage pour cinq clients et appels de marchandises sur quatre jours glissants. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
+**Version en essai après la boutique** — Contre-braquage adouci, stockage pour cinq clients et appels de marchandises sur quatre jours glissants. Les palettes au contact des rayonnages peuvent glisser le long des montants et leur fiche propose un dépannage en cas de blocage. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Le premier essai de l’étape 09 porte sur les entrées en réserve et les demandes partielles. Les autres marchandises et la sélection de contrats restent à développer.
 
@@ -194,6 +194,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
 | **Tab** | En carrière, ouvrir ou fermer la tablette des commandes |
 | **I** | Afficher ou masquer la fiche du colis |
+| **R** dans la fiche | Demander le dégagement d’une palette coincée près d’une étagère. **R** confirme et **I** annule |
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
 | **Clic gauche sur un carton** | En vue extérieure, consulter directement sa fiche |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
@@ -300,6 +301,14 @@ La palette repose sur **neuf pieds disposés en carré de 3 × 3**. Chaque face 
 
 Une palette immobile conserve son orientation quand le chariot tourne à proximité. Seul un contact physique ou son transport peut l’entraîner. Au levage, le jeu conserve la profondeur d’insertion, le décalage latéral et l’angle de la palette par rapport au chariot. À la dépose, elle reste là où le joueur l’a amenée.
 
+### Dégager une palette près d’une étagère
+
+Les montants, les butées de fond, les extrémités des rangées et les palettes voisines occupent les mêmes volumes de sécurité pendant la simulation libre et la reprise. En cas de chevauchement déjà présent, notamment dans une ancienne sauvegarde, le chariot peut glisser le long de la face de contact ou s’en écarter. Une collision de face reste bloquante.
+
+Si la reprise est impossible, poser la charge, immobiliser le chariot à vide et sélectionner le carton par un clic ou avec **I** puis **N**. Choisir **Dégager** ou appuyer sur **R**. Vérifier la référence puis confirmer avec **R** ou annuler avec **I**. La commande est proposée pour les palettes stables proches des rayons. Une palette correctement rangée avec une approche droite libre se reprend normalement aux fourches.
+
+Après confirmation, le jeu replace la palette au sol dans l’allée voisine en conservant son orientation, sa référence, sa commande, son état et son historique. Il cherche une place libre avec assez de recul pour enfiler les fourches par au moins une face. Si l’allée est encombrée, la palette reste en place et un message invite à libérer de l’espace. Le dépannage ne déclenche aucune livraison ni prime. Les chutes, les colis cassés et les convoyeurs restent hors de cette commande.
+
 ### Équilibre, chute et casse
 
 - **Sur les fourches.** Le jeu mesure quelles portions des lames soutiennent le plateau. Une prise trop courte ou sur une seule lame peut faire pivoter la palette autour de son appui. La masse, le centre de gravité, la direction, le freinage et la hauteur influencent la réaction. La flexion des fourches est limitée et l’inclinaison du chariot est amortie pour éviter les oscillations brusques.
@@ -321,7 +330,7 @@ Une palette immobile conserve son orientation quand le chariot tourne à proximi
 | Reprise sur étagère puis marche arrière | La caméra suit le retrait, avec le chariot et le carton translucides, puis revient à la vue précédente dans l’allée |
 | Reprise puis ↓ avant de sortir | La palette reste sur les fourches et la marche arrière reste disponible |
 | Coin de palette qui frôle un montant en reculant | La charge et le chariot peuvent glisser ensemble le long de la face de contact sans modifier la prise |
-| Palette bloquée de face contre un montant | Le chariot s’arrête et le message invite à corriger l’angle |
+| Palette bloquée de face contre un montant | Le chariot s’arrête et le message indique comment ouvrir la fiche pour demander un dégagement |
 | Deux palettes dans une travée | On peut reprendre l’une sans déplacer sa voisine |
 | Dépose trop avancée | La palette peut tenir sur les lames, puis tomber au retrait |
 | Dépose dans un emplacement déjà utilisé | Les volumes réels déterminent la place restante |
@@ -357,7 +366,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 | `equipment`, `showCatalog`, `reviewPurchase`, `canBuy` | Catalogue, prix, vérification du budget et confirmation |
 | `purchases`, `syncEquipment`, `multiplier` | Pièces achetées, affichage des éléments 3D et réglages de conduite |
 | `statement`, `updateCash`, `renderFinance` | Reconstitution des comptes par jour, solde en conduite et relevé de la tablette |
-| `drive`, `move`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
+| `recoveryRow`, `recoverySpot`, `recoverPallet` | Dépannage sur confirmation, recherche d’une zone accessible dans l’allée |
+| `drive`, `move`, `obstructs`, `hits`, `slide`, `slideAlongPost` | Conduite, collisions, impulsions et frottement |
 | `handle`, `advanceLift`, `support`, `lower` | Commandes de hauteur, appuis, prise et dépose |
 | `balance`, `tip`, `settle`, `pose` | Équilibre sur les fourches et mouvements amortis |
 | `freePallet`, `stepLoose`, `splitLoad` | Simulation des charges en équilibre précaire et séparation du carton |
@@ -400,7 +410,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les dix-neuf scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les vingt scripts.
 
 ```sh
 python3 tests/menu.py
@@ -417,6 +427,7 @@ python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
 python3 tests/rayonnages.py
+python3 tests/degagement.py
 python3 tests/quais.py
 python3 tests/pause.py
 python3 tests/camera.py
@@ -437,6 +448,7 @@ python3 tests/fourches.py
 - **Gyrophare** vérifie la prise réelle, le quart de tour et la durée du balayage, la pause, la cabine, la charge suspendue, la dépose, la reprise, la rupture et la remise à zéro.
 - **Roues** contrôle le roulement, la rotation résiduelle en contre-braquage à trois vitesses, les virages dans les deux sens de marche, le freinage, l’arrêt, le braquage progressif des seules roues arrière, le volant, les différences de trajectoire, le pivot, la butée contre le mur et la remise à zéro.
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
+- **Dégagement** vérifie le retrait près des montants aux trois niveaux, la séparation des palettes, le retrait à vide, le choix du sol libre, l’annulation, la confirmation et la reprise de carrière.
 - **Rayonnages** couvre les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
@@ -488,6 +500,8 @@ Finances détaille la trésorerie, la réputation et les XP. La carrière démar
 une livraison au bon quai. Les frais quotidiens sont de 260 € à 18 h.
 I ouvre ou ferme la fiche du colis. N passe au suivant. En vue extérieure, cliquer
 sur un carton pour le sélectionner. En cabine, viser avec le réticule et appuyer sur I.
+Pour une palette coincée près d’une étagère, arrêter le chariot à vide, sélectionner
+le carton puis appuyer sur R dans sa fiche. R confirme le dégagement, I annule.
 Échap enregistre la carrière et indique si la sauvegarde est disponible.
 Rouvrir le même fichier avec le même navigateur et choisir Continuer.
 Si le stockage est bloqué, la reprise reste possible dans cet onglet uniquement.
@@ -558,5 +572,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **`5c0a9bf` · essai local** — Contre-braquage amorti au passage en marche avant. Arrivage horaire, cinq commandes de deux colis, étiquettes et sangles assorties aux rangées, consigne en conduite et suivi dans la tablette. Prime de rangement facultative. Migration au format 7 avec conservation des commandes en cours, test `tests/flux.py` et adaptation des essais de carrière.
 
 **En essai après `5c0a9bf`** — L’étape 09.1 sépare les 16 entrées quotidiennes des demandes partielles et superposées. Réserve par client, calendrier glissant sur quatre jours, inventaire et échéances reportables. Affectation au moment de la demande, prime par référence et incident en cas de sortie prématurée. Sauvegarde 8, reprise des grandes quantités de palettes et ajout de `tests/stock.py`.
+
+**En essai après `2b29a4d`** — Correction du retrait des palettes au contact des rayonnages, harmonisation des volumes de collision et ajout du dégagement manuel avec confirmation dans la fiche. Nouvel essai automatisé `tests/degagement.py`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
