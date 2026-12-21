@@ -87,6 +87,7 @@ with sync_playwright() as pw:
 
     click('career')
     click('begin')
+    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;renderBasket();checkout.click();closeOrders()")
     click('skip')
     page.evaluate("""() => {
       unload(5)

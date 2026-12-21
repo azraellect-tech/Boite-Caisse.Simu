@@ -68,7 +68,12 @@ with sync_playwright() as pw:
     choose('career')
     check_layout()
     press('Enter')
-    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===16 && !shift.elapsed && !inlets.some(d=>d.load)')
+    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===5 && !shift.elapsed && !inlets.some(d=>d.load)')
+    evaluate('''window.buyTwo=()=>{
+      openOrders();document.querySelector('#show-shop').click()
+      quantities[0].value=2;renderBasket();checkout.click();closeOrders()
+    }''')
+    evaluate('buyTwo()')
     choose('skip')
     evaluate("""() => {
       advanceClock(dayPlan(shift.day).times[1]-shift.elapsed)
@@ -97,7 +102,7 @@ with sync_playwright() as pw:
     assert evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]') == saved
     # Return to the menu during loading and finish both deliveries.
     evaluate("""() => {
-      reset();advanceClock(dayPlan(shift.day).times[1])
+      reset();buyTwo();advanceClock(dayPlan(shift.day).times[1])
       run(600)
       for(let i=0;i<2;i++){
         const d=exits[i]

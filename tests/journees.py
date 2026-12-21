@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
+    evaluate('shift.stockDay=shift.flowDay=2;shift.supply.base=6;updateClock()')
     check_layout()
     assert evaluate("clockTime.textContent==='08:00' && closing===720000 && !shift.pending")
     evaluate("frame(last+71999)")
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     # Keep one load in the truck before departure and another just after.
     evaluate("""() => {
       for(let i=0;i<2;i++) {
-        const d=exits[i],p=pallets[4+i]
+        const d=exits[1-i],p=pallets[4+i]
         p.x=d.x;p.z=d.z
         startShipment(d,p)
         dispatch(4.7)
@@ -94,12 +94,14 @@ with sync_playwright() as pw:
     assert evaluate('captureCareer().pallets') == end['pallets']
     evaluate("run(1100)")
     assert evaluate("delivered===1 && exits.every(d=>!d.load)")
-    # Stock from the first day must not prevent day two from receiving six more from the stock calendar.
+    # Day two can receive another six despite the first day's stock.
+    evaluate("openOrders();document.querySelector('#show-shop').click();quantities[1].value=3;renderBasket();checkout.click();closeOrders()")
     evaluate("advanceClock(dayPlan(2).times[2]);run(620);storeLoad(pallets[4],4);run(620)")
     assert evaluate("pallets.length===7 && resting().length===7")
     page.reload()
     choose('continue')
     assert evaluate("pallets.length===7 && resting().length===7 && pallets[0].a===.065")
+    evaluate("openOrders();document.querySelector('#show-shop').click();quantities[1].value=3;renderBasket();checkout.click();closeOrders()")
     evaluate('advanceClock(dayPlan(2).times[5]-shift.elapsed);storeLoad(pallets[5],5);storeLoad(pallets[6],6);run(620);storeLoad(pallets[7],7);run(620)')
     assert evaluate('resting().length===10 && !shift.pending')
     evaluate("""() => {
@@ -130,7 +132,7 @@ with sync_playwright() as pw:
     page.reload()
     choose('continue')
     assert evaluate("shift.day===1 && shift.pending===1 && resting().length===2 && clockTime.textContent==='09:00'")
-    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===8")
+    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===9")
     assert not errors, errors
     browser.close()
     print('Horloge, 8 formats, arrivages, pause à 17 h 59, clôture, reports et migration OK')

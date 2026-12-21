@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     page.keyboard.press('Tab')
     assert page.locator('.flow-order').count() == 5
     assert page.locator('.order-row strong').all_text_contents() == [f'Q{i:03}' for i in range(1,11)]
-    assert page.locator('.flow-order .rack').all_text_contents() == list('ABCBA')
+    assert page.locator('.flow-order .rack').all_text_contents() == ['FO','PA','IN','IM','TE']
     assert evaluate('ordersOn(1).every(o=>o.size===2 && o.ready-o.arrival===72000)')
     for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
         page.set_viewport_size({'width':w,'height':h})
@@ -79,17 +79,17 @@ with sync_playwright() as pw:
     assert evaluate("outcomes.get(1).sorted && !outcomes.get(2).sorted && statement(1).cash===325")
     resume()
     assert evaluate('statement(1).cash===325')
-    # Right time, wrong row. Direct dispatch remains valid for both loads.
+    # The row is free even for historical contracts.
     evaluate("""() => {
       advanceClock(72000);unload(5)
       const p=resting()[0],bay=bays[0]
       Object.assign(p,{bay,x:bay.x,z:bay.z,tier:1,stored:true})
       advanceClock(72000);unload(5)
     }""")
-    assert evaluate("""resting().every(p=>!p.sorted && p.bill.rack==='B' &&
-      p.box.children[1].material.color.getHexString()===rackColors.B.slice(1))""")
+    assert evaluate("""resting().filter(p=>p.sorted).length===1 && resting().every(p=>
+      p.box.children[1].material.color.getHexString()===products[1].color.slice(1))""")
     evaluate('ship(3,1);ship(4,1)')
-    assert evaluate('statement(1).cash===425 && !incidentsFor(1).length')
+    assert evaluate('statement(1).cash===450 && !incidentsFor(1).length')
     # A late departure must not pay even after staging in the correct row.
     evaluate("""() => {
       advanceClock(72000);unload(5)
@@ -97,7 +97,7 @@ with sync_playwright() as pw:
       Object.assign(p,{bay,x:bay.x,z:bay.z,tier:1,stored:true})
       advanceClock(391*minuteMs-shift.elapsed);unload(5);ship(5,1)
     }""")
-    assert evaluate('outcomes.get(5).sorted && statement(1).cash===569 && incidentsFor(1).length===1')
+    assert evaluate('outcomes.get(5).sorted && statement(1).cash===594 && incidentsFor(1).length===1')
     evaluate('advanceClock(closing-shift.elapsed)')
     assert evaluate('shift.pending===3 && issuedCount(shift)===7')
     choose('next-day')

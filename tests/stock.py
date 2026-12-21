@@ -12,9 +12,23 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
     page.add_init_script("""window.requestAnimationFrame=()=>0
+      // Stress the ledger with the same volumes and product mix as the v8 calendar.
+      window.seedLots=(skip=0)=>{
+        const {owners}=stockPlan(shift.day-1)
+        owners.slice(skip).forEach((product,i)=>shift.supply.lots.push({
+          first:(shift.day-1)*owners.length+skip+i+1,product,qty:1,price:products[product].price,
+          day:shift.day,elapsed:shift.elapsed
+        }))
+        schedules.delete(shift.supply)
+      }
+      window.buyFirst=(n=1)=>{
+        openOrders();document.querySelector('#show-shop').click()
+        quantities.slice(0,n).forEach(i=>i.value=1);renderBasket();checkout.click();closeOrders()
+      }
       window.place=p=>{
         const used=stockItems().filter(q=>q.bay)
-        for(const bay of bays.filter(b=>b.id[0]===p.bill.rack))
+        const row='ABCBA'[products.indexOf(productFor(p.bill))]
+        for(const bay of bays.filter(b=>b.id[0]===row))
           for(const tier of [0,1,2]) for(const side of [-.85,.85]) {
             if(used.some(q=>q.bay===bay && q.tier===tier && q.x===bay.x+side)) continue
             Object.assign(p,{bay,x:bay.x+side,z:bay.z,a:0,tier,stored:true})
@@ -25,8 +39,11 @@ with sync_playwright() as pw:
       window.receiveUntil=minute=>{
         while(nextEvent()<=minute*minuteMs && nextEvent()<closing) {
           advanceClock(nextEvent()-shift.elapsed)
-          unload(5)
-          for(const p of stockItems()) if(!p.bay) place(p)
+          do {
+            unload(5)
+            for(const p of stockItems()) if(!p.bay) place(p)
+            replenish()
+          } while(inlets.some(d=>d.load))
         }
         advanceClock(minute*minuteMs-shift.elapsed);update()
       }
@@ -71,7 +88,7 @@ with sync_playwright() as pw:
     choose('show-finance')
     assert evaluate('orderDay===1 && statement(1).cash===200')
     page.keyboard.press('Escape')
-    evaluate('receiveUntil(94)')
+    evaluate('buyFirst(3);receiveUntil(94)')
     assert evaluate("""stockItems().length===3 && !assigned.size && stockItems().every(p=>
       p.bill.received===1 && !p.bill.dock && !p.bill.code && !p.bill.due)""")
     evaluate('receiveUntil(95)')
@@ -81,7 +98,7 @@ with sync_playwright() as pw:
       return !validCareer(bad)
     }""")
     assert evaluate("assigned.size===1 && pallets[0].sorted && pallets[0].bill.code==='0041'")
-    evaluate('receiveUntil(148)')
+    evaluate('buyFirst();receiveUntil(148)')
     assert evaluate("task.textContent.includes('Q002') && priorityKey(pallets[1].bill)<priorityKey(pallets[0].bill)")
     resume()
     page.keyboard.press('Tab')
@@ -104,21 +121,26 @@ with sync_playwright() as pw:
     assert page.locator('.stock-line').count()==4 and 'A01' in page.locator('#stock-list').inner_text()
     page.keyboard.press('Escape')
     # One departure, the rest of the physical stock and an open call cross midnight.
-    evaluate('ship(pallets[1]);receiveUntil(599);advanceClock(minuteMs)')
-    assert evaluate("""statement(1).cash===165 && stockItems().length===15 &&
+    evaluate("""() => {
+      ship(pallets[1])
+      seedLots(4)
+      receiveUntil(599);advanceClock(minuteMs)
+    }""")
+    assert evaluate("""statement(1).cash===165-shift.supply.lots.reduce((s,l)=>s+l.price,0) && stockItems().length===15 &&
       !stockItems().find(p=>p.bill.number===8).bill.code && !document.querySelector('#report').textContent.includes('NaN')""")
     assert page.locator('#carry').inner_text()=='15'
     resume()
     choose('next-day')
     assert evaluate('dispatchList(2).some(o=>o.day===1 && o.dueDay===2 && !isLate(o,2,0))')
-    evaluate('finishShift()')
+    evaluate('seedLots();finishShift()')
     assert evaluate('stockItems().length===16 && outcomes.size===16 && reservations.size===11')
     for day in range(3,9):
         choose('next-day')
+        evaluate('seedLots()')
         if day==4:
             evaluate('receiveUntil(35)')
             assert evaluate("""orderRefs(ordersOn(4)[0]).join(',')==='8,12,15' &&
-              stockItems().filter(p=>p.bill.client==='Maison Lenoir' && !p.bill.code).length===6""")
+              stockItems().filter(p=>p.bill.goods==='Textiles' && !p.bill.code).length===9""")
             resume()
         evaluate('finishShift()')
         assert evaluate("""stockItems().length===19 && outcomes.size===16*shift.day-19 &&
@@ -126,17 +148,39 @@ with sync_playwright() as pw:
           [...reservations].every(([id,refs])=>refs.length===orderInfo(id).size) &&
           validCareer(captureCareer())"""), day
     print('Huit jours, prévisions, priorités, quantités partielles, stocks de J1 à J4 et reprise OK')
+    # Buy only the daily shortages with the actual starting budget.
+    evaluate('launch(true)')
+    for day,volume in enumerate([5,11,13,16],start=1):
+        if day>1:
+            choose('next-day')
+        page.keyboard.press('Tab')
+        choose('show-shop')
+        evaluate("""productRows.forEach((row,i)=>{
+          quantities[i].value=row.querySelector('.shortage').textContent
+        });renderBasket()""")
+        assert evaluate('basketTotals().count')==volume
+        assert evaluate('!checkout.disabled')
+        choose('buy-products')
+        page.keyboard.press('Escape')
+        evaluate('finishShift()')
+        assert evaluate("""!stockItems().length && !shift.pending && !incidentsFor(shift.day).length &&
+          [...reservations].every(([id,refs])=>refs.length===orderInfo(id).size) &&
+          validCareer(captureCareer())"""), day
+        if day==1:
+            assert evaluate('statement(1).net===545 && statement(1).cash===745')
+    assert evaluate('outcomes.size===45')
+    print('Quatre jours de boutique, budget initial de 200 €, 45 achats et livraisons OK')
     # No order, no payment. A later call can wait for a replacement receipt.
-    evaluate('launch(true);receiveUntil(4);ship(pallets[0]);receiveUntil(95)')
-    assert evaluate("""statement(1).cash===150 && !assigned.size && reservations.get(0).length===0 &&
+    evaluate('launch(true);buyFirst();receiveUntil(10);ship(pallets[0]);receiveUntil(95)')
+    assert evaluate("""statement(1).cash===130 && !assigned.size && reservations.get(0).length===0 &&
       incidentText(outcomes.get(1)).includes('sans commande')""")
-    evaluate('receiveUntil(109)')
-    assert evaluate("assigned.get(4)===0 && !assigned.has(1) && !outcomes.get(4)")
+    evaluate('buyFirst();receiveUntil(109)')
+    assert evaluate("assigned.get(2)===0 && !assigned.has(1) && !outcomes.get(2)")
     resume()
     # In a previous save, a single corner of Q001 touched the floor marking.
     # Q002 is staged across adjacent bays, with only one ID in the old save.
     evaluate("""() => {
-      launch(true);receiveUntil(94)
+      launch(true);buyFirst(3);receiveUntil(94)
       const [a,b]=pallets
       Object.assign(a,{z:a.bay.z+halfDepth+palletWidth*Math.SQRT1_2,a:Math.PI/4,bay:null,stored:false})
       Object.assign(b,{x:b.bay.x+spacing/2,z:b.bay.z,tier:1})
@@ -169,7 +213,7 @@ with sync_playwright() as pw:
     assert evaluate("bayLabel(pallets[1])==='B01 / B02' && stockCount()===3")
     print('Reclassement, égalité dans la fiche et la tablette, prime et reprise OK')
     # With both inlets blocked, only physically received units can be reserved.
-    evaluate('launch(true);advanceClock(closing)')
+    evaluate('launch(true);seedLots();advanceClock(closing)')
     assert evaluate('!assigned.size && shift.pending===14 && reservations.size===5')
     assert page.locator('#carry').inner_text()=='16'
     choose('next-day')
@@ -193,20 +237,20 @@ with sync_playwright() as pw:
     choose('next-day')
     evaluate('ship(pallets[0]);replenish();unload(5)')
     assert evaluate("""pallets[0].bill.ref==='Q003' && pallets[0].bill.day===1 &&
-      pallets[0].bill.dock==='E02' && receiptFor(11).day===2 && orderFor(11).dock===null &&
+      pallets[0].bill.dock==='E02' && receiptFor(11)===null &&
       ordersOn(2)[0].code==='0046' && dispatchList(2).some(o=>o.code==='0042')""")
     resume()
     # The tablet stays live from a moving lift through the end of the day.
-    evaluate('launch(true);handle(1);advanceClock(4*minuteMs-50)')
+    evaluate('launch(true);buyFirst();handle(1);advanceClock(10*minuteMs-50)')
     page.keyboard.press('Tab')
     choose('show-stock')
     evaluate('nextSave=last+20;frame(last+100)')
-    assert evaluate("""tablet.open && !menu.open && tabletTime.textContent==='08:04' && lift>0 &&
+    assert evaluate("""tablet.open && !menu.open && tabletTime.textContent==='08:10' && lift>0 &&
       inlets.some(d=>d.moving) && JSON.parse(localStorage.getItem(saveKey)).shift.elapsed===shift.elapsed""")
     assert page.locator('.stock-line').count()==0
     evaluate('for(let i=0;i<370;i++) simulate(physicsStep);frame(last+100)')
     assert page.locator('.stock-line').count()==1
-    assert evaluate("tablet.open && tabletTime.textContent==='08:04' && lift===tiers[1]")
+    assert evaluate("tablet.open && tabletTime.textContent==='08:10' && lift===tiers[1]")
     choose('show-orders')
     evaluate('frame(last+95*minuteMs-shift.elapsed)')
     assert 'Q001' in page.locator('#order-list').inner_text()

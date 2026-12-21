@@ -2,7 +2,7 @@
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
-**En essai · 09.1** — Stock client et demandes partielles sur quatre jours glissants. Les réglages de conduite et de couleur de la version locale `5c0a9bf` sont conservés. Les huit étapes ci-dessous décrivent leurs versions publiées.
+**En essai · 09.2** — Cinq produits identifiables par couleur. Le joueur prépare ses achats depuis la tablette en fonction des commandes sur quatre jours. Les huit premières étapes décrivent leurs versions publiées.
 
 **Prochaine étape proposée · 09 — Marchandises et contrats** · [Consulter la suite de la roadmap](#suite)
 
@@ -70,18 +70,18 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 ## 2. Valider la gestion du stock sur quatre jours
 
-**Scénario en essai** — Les clients déposent 16 palettes par jour. Ils en réclament une partie à des horaires différents. Les prévisions avancent d’un jour à chaque ouverture et le stock reste en place.
+**Scénario en essai** — Les achats du joueur alimentent la réception. Les prévisions avancent d’un jour à chaque ouverture et le stock reste en place.
 
 | Moment | Situation | Décision ou résultat attendu |
 |---|---|---|
-| Jour 1 · 8 h | Cinq demandes prévues et seize entrées | Choisir les places pour les références à garder plusieurs jours. |
+| Jour 1 · 8 h | Cinq demandes prévues et 200 € disponibles | Acheter 1 FO, 1 PA, 2 IN et 1 IM pour 180 €. |
 | Jour 1 · 10 h 25 | Dumas demande un colis pour 12 h 45. Marceau attend déjà le sien pour 15 h 10. | Faire passer la demande la plus urgente en premier. |
 | Jour 1 · 16 h 10 | Technova réclame une palette pour le lendemain à 10 h 15. | Livrer dès ce soir ou reporter cette sortie. |
 | Jour 2 | Onze colis demandés, dont des références reçues la veille. | Préparer plusieurs commandes en même temps et vérifier les quantités. |
-| Jour 3 | Treize colis demandés. Les textiles s’accumulent en A. | Garder les références les plus anciennes accessibles. |
-| Jour 4 · 8 h 35 | Maison Lenoir commande trois textiles sur neuf. | Reprendre les trois plus anciens, conserver les six autres. |
+| Jour 3 | Treize colis demandés. Anticiper la demande de textiles. | Garder les références les plus anciennes accessibles. |
+| Jour 4 · 8 h 35 | Maison Lenoir commande trois textiles sur quatre. | Reprendre les trois plus anciens, conserver le quatrième. |
 
-**Exemple de bilan réussi** — Avec les cinq livraisons à temps dès le premier jour et toutes les primes, le bénéfice atteint 725 €. Après achat des freins à 800 €, le joueur garde 125 € et onze colis en réserve.
+**Exemple de bilan réussi** — Avec les cinq livraisons à temps dès le premier jour et toutes les primes, le bénéfice atteint 545 € après les achats de marchandises et les frais. Le joueur dispose de 745 € pour préparer la suite.
 
 Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doit comprendre ce qu’il a perdu et pouvoir poursuivre sa carrière. Prévoir un remplacement ou un report lorsqu’un colis indispensable disparaît.
 
@@ -101,15 +101,19 @@ La priorité proposée est de donner une raison de stocker une palette et de cho
 
 ### 09 · Marchandises et contrats
 
-**09.1 — Réserve et demandes clients · en essai.** La tablette sépare les commandes prévues des références effectivement réservées et propose un inventaire par client. Les horaires sont déterministes. Après les trois jours de constitution de la réserve, le calendrier répète quatre journées types.
+**09.1 — Réserve et demandes clients · en essai.** La tablette sépare les commandes prévues des références effectivement réservées et propose un inventaire par produit. Les horaires sont déterministes. Après les trois jours de constitution de la réserve, le calendrier répète quatre journées types.
 
 **Essai** — Ranger les lots dans des travées distinctes, avancer jusqu’au quatrième jour, reprendre la sauvegarde et retrouver les références de Maison Lenoir. Vérifier la priorité des échéances et la présence de nouvelles entrées pendant les livraisons.
 
-**09.2 — Adapter la conduite à la marchandise.** Introduire la verrerie sensible aux chocs et l’électroménager lourd. Annoncer la masse, les précautions et le tarif avant acceptation. La manutention reste libre.
+**09.2 — Approvisionnement · en essai.** La couleur du colis indique son contenu. Le joueur choisit ses quantités dans la boutique de la tablette et libère les quais à mesure que les marchandises arrivent. Toutes les travées sont accessibles à tous les produits.
+
+**Essai** — Comparer les besoins du jour au coût du panier, acheter une partie des produits et vérifier que les besoins baissent. Commander à 17 h 55, reprendre la partie et réceptionner le lot à 8 h 05 sans second débit. Vérifier l’équilibre financier si le joueur manque une commande.
+
+**09.3 — Adapter la conduite à la marchandise.** Introduire la verrerie sensible aux chocs et l’électroménager lourd. Annoncer la masse, les précautions et le tarif avant acceptation. La manutention reste libre.
 
 **Essai** — Refaire le même trajet avec deux charges, comparer le freinage et les conséquences d’un virage brusque, puis vérifier que le joueur peut expliquer les dégâts éventuels.
 
-**09.3 — Choisir ses clients.** Proposer plusieurs contrats dans la tablette. Afficher le volume, les échéances, le nombre de places à réserver et la rémunération. Faire dépendre les offres récurrentes de la réputation.
+**09.4 — Choisir ses clients.** Proposer plusieurs contrats dans la tablette. Afficher le volume, les échéances, le nombre de places à réserver et la rémunération. Faire dépendre les offres récurrentes de la réputation.
 
 **Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Seule l’offre acceptée doit générer les arrivages, les obligations et les paiements correspondants.
 

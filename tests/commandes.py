@@ -154,7 +154,7 @@ with sync_playwright() as pw:
     choose('next-day')
     reload_game()
     press('Tab')
-    assert 'Prévision' in page.locator('#order-list').inner_text() and evaluate('receiptFor(7).day===2')
+    assert 'Prévision' in page.locator('#order-list').inner_text() and evaluate('receiptFor(7)===null')
     assert evaluate('!incidentsFor(2).length')
     choose('previous-day')
     assert 'Q001' in page.locator('#order-list').inner_text()
