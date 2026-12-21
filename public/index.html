@@ -192,6 +192,7 @@ main[inert]{visibility:hidden}
  #shortcuts{bottom:2.6dvh;font-size:11px}
 }
 @media(max-height:415px){
+ #settings{gap:5px;padding-block:9px}
  .wordmark{width:60%}
  .wordmark div,#shortcuts{display:none}
  .front-body{width:290px}
@@ -845,6 +846,9 @@ main[inert]{visibility:hidden}
       <label>Ombres dynamiques <input id="shadow-option" type="checkbox" checked></label>
       <label for="sensitivity">Sensibilité en cabine <b id="percent">100 %</b></label>
       <input id="sensitivity" type="range" min="25" max="200" value="100" step="5">
+      <label for="music-volume">Volume de la musique <b id="music-percent">45 %</b></label>
+      <input id="music-volume" type="range" min="0" max="100" value="45">
+      <label>Couper la musique <input id="music-muted" type="checkbox"></label>
       <button data-back class="primary">Retour</button>
     </section>
     <section id="complete" class="sheet" hidden aria-labelledby="result-title">
@@ -873,6 +877,7 @@ main[inert]{visibility:hidden}
   <div id="shortcuts"><span><kbd>↑</kbd> <kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span id="back-hint" hidden><kbd>Échap</kbd> Retour</span></div>
 </section>
 
+<div id="soundtrack" hidden data-menu="musique/menu.mp3" data-jeu="musique/jeu.mp3" data-bilan="musique/bilan.mp3"></div>
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>
 <script src="jeu.js"></script>

@@ -2467,6 +2467,141 @@ let suspended=null
 let screenId='choices'
 let lastChoice='career'
 
+// Measured beat offsets and overlap lengths, in seconds, for the supplied mixes.
+// Blend the opening into the tail once. The native audio loop then jumps to
+// the very next opening sample, independently of the rendering frame rate.
+const musicLoops={
+  menu:{period:143.68,overlap:1.85},
+  jeu:{period:192.27,overlap:1.60},
+  bilan:{period:147.42,overlap:2.16}
+}
+function prepareLoop(buffer,{period,overlap}) {
+  const offset=Math.round(period*buffer.sampleRate)
+  const length=Math.round(overlap*buffer.sampleRate)
+  if(offset+length>buffer.length) throw Error('Piste musicale incomplète')
+  for(let channel=0;channel<buffer.numberOfChannels;channel++) {
+    const samples=buffer.getChannelData(channel)
+    for(let i=0;i<length;i++) {
+      const angle=Math.PI*.5*i/(length-1)
+      samples[offset+i]=samples[offset+i]*Math.cos(angle)+samples[i]*Math.sin(angle)
+    }
+  }
+  return {buffer,start:length/buffer.sampleRate,end:(offset+length)/buffer.sampleRate}
+}
+
+function setupMusic() {
+  const slider=document.querySelector('#music-volume')
+  const muted=document.querySelector('#music-muted')
+  const label=document.querySelector('#music-percent')
+  const files=document.querySelector('#soundtrack').dataset
+  const key='quai07.music'
+  try {
+    const pref=JSON.parse(localStorage.getItem(key))
+    if(Number.isInteger(pref?.volume) && pref.volume>=0 && pref.volume<=100) slider.value=pref.volume
+    muted.checked=pref?.muted===true
+  } catch {}
+  let context,master,wanted,playing
+  const loading=new Set(),voices=new Map()
+  // Keep headroom for two overlapping mixes, even at full volume.
+  const level=()=>muted.checked?0:.65*slider.valueAsNumber/100
+  function adjust() {
+    label.textContent=slider.value+' %'
+    if(master) master.gain.setTargetAtTime(level(),context.currentTime,.018)
+  }
+  function saveVolume() {
+    adjust()
+    try {
+      localStorage.setItem(key,JSON.stringify({volume:slider.valueAsNumber,muted:muted.checked}))
+    } catch {}
+    if(level()) unlock()
+  }
+  slider.oninput=saveVolume
+  muted.onchange=saveVolume
+  adjust()
+
+  async function load(name) {
+    const response=await fetch(files[name])
+    if(!response.ok) throw Error('Piste indisponible')
+    const audio=await context.decodeAudioData(await response.arrayBuffer())
+    return prepareLoop(audio,musicLoops[name])
+  }
+  function start(name,loop) {
+    const source=context.createBufferSource(),mix=context.createGain()
+    source.buffer=loop.buffer
+    source.loopStart=loop.start
+    source.loopEnd=loop.end
+    source.loop=true
+    mix.gain.value=0
+    source.connect(mix).connect(master)
+    source.start()
+    voices.set(name,{source,mix})
+  }
+  function fadeTo(name) {
+    const now=context.currentTime,seconds=playing?2.8:1.2
+    playing=name
+    for(const [id,voice] of voices) {
+      // Retarget a fade already in progress without jumping back to full volume.
+      clearTimeout(voice.release)
+      const gain=voice.mix.gain,from=gain.value
+      gain.cancelScheduledValues(now)
+      gain.setValueAtTime(from,now)
+      for(let i=1;i<=64;i++) {
+        const t=i/64,angle=t*Math.PI/2
+        const out=from*Math.cos(angle)
+        const value=id===name?Math.hypot(out,Math.sin(angle)):out
+        gain.linearRampToValueAtTime(i===64?Number(id===name):value,now+seconds*t)
+      }
+      // Only cleanup uses a timer. Never cut a fade short if audio was suspended.
+      if(id!==name) voice.release=setTimeout(function release() {
+        const remaining=now+seconds-context.currentTime
+        if(remaining>0) {
+          voice.release=setTimeout(release,remaining*1000+100)
+          return
+        }
+        voice.source.stop()
+        voice.mix.disconnect()
+        voices.delete(id)
+      },seconds*1000+100)
+    }
+  }
+  async function select(name) {
+    wanted=name
+    if(context?.state!=='running' || playing===name || !level() || loading.has(name)) return
+    if(!voices.has(name)) {
+      // Leave the current music playing while the next file decodes.
+      loading.add(name)
+      try {
+        const loop=await load(name)
+        if(wanted!==name) return
+        start(name,loop)
+      } catch(error) {
+        console.warn('Musique indisponible',name,error)
+        return
+      } finally {
+        loading.delete(name)
+      }
+    }
+    fadeTo(name)
+  }
+  function unlock() {
+    if(!context || !level()) return
+    if(context.state==='running') select(wanted)
+    else context.resume().catch(()=>{})
+  }
+  try {
+    context=new AudioContext()
+    master=context.createGain()
+    master.gain.value=level()
+    master.connect(context.destination)
+    context.onstatechange=()=>{if(context.state==='running' && wanted) select(wanted)}
+    // Browsers may require a trusted gesture before the first sound.
+    for(const event of ['pointerdown','keydown','touchend'])
+      window.addEventListener(event,()=>{if(context.state!=='running') unlock()},{capture:true,passive:true})
+  } catch {}
+  return select
+}
+const playMusic=setupMusic()
+
 // One game minute lasts 1.2 real seconds. Only the active career owns a clock.
 // A change of timetable starts at a day boundary. Orders already issued
 // keep their original code, references, deadlines and rates, even in the queue.
@@ -3851,6 +3986,7 @@ document.addEventListener('visibilitychange',()=>{
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
   screenId=id
+  playMusic(id==='complete'?'bilan':'menu')
   keys.clear()
   game.inert=true
   front.hidden=false
@@ -3887,6 +4023,7 @@ function launch(career,restore=null) {
   game.inert=false
   updateClock()
   if(career && shift.elapsed===closing) return closeDay()
+  playMusic('jeu')
   saveCareer()
   last=performance.now()
   viewLabel()

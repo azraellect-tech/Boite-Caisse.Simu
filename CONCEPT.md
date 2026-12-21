@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `7ca0d82`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ca0d829799d2cfccb9697c0471fdb9ce2e6691f). La boutique permet d’acheter et d’installer les trois améliorations du chariot.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `0fa6137`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0fa61376df67b98e0d58d842f48956e978389b91). La tablette permet d’acheter cinq produits pour les demandes prévues sur quatre jours glissants. La couleur identifie le contenu et le joueur choisit ses emplacements.
 
-**Version en essai · 09.2** — La tablette permet d’acheter cinq produits pour les demandes prévues sur quatre jours glissants. La couleur identifie le contenu et le joueur choisit ses emplacements. Le contre-braquage est adouci. Aux trois niveaux, un simple contact avec une zone de rangement suffit. À égalité de surface, les deux travées apparaissent pour un seul colis. Les palettes au contact des rayonnages peuvent glisser le long des montants et leur fiche propose un dépannage en cas de blocage. La tablette de commandes reste à jour pendant que le service continue. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
+**En essai après la publication de la boutique** — Trois morceaux accompagnent l’accueil, le service et le bilan de 18 h. Le joueur peut régler ou couper la musique dans les options.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Le premier essai de l’étape 09 porte sur les entrées en réserve et les demandes partielles. Les autres marchandises et la sélection de contrats restent à développer.
 
@@ -35,8 +35,16 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
-| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. |
+| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. Le volume musical et la sourdine sont mémorisés dans le navigateur. |
 | Quitter | Affiche l’écran de sortie. Fermer l’onglet pour quitter le jeu ou choisir **Menu principal** pour revenir. |
+
+### Musique
+
+- **Accueil.** Le morceau « Main Menu » accompagne aussi les options et le briefing. Si le navigateur bloque le démarrage automatique, cliquer ou appuyer sur une touche.
+- **Service.** Le morceau « En jeu » accompagne la carrière et le mode libre. La tablette, la pause et la reprise conservent sa position.
+- **Bilan.** À 18 h, « Bilan de journée » prend le relais pendant le bilan, les achats de matériel et le relevé financier. Le nouveau service relance la piste de jeu.
+- **Options.** Le curseur va de 0 à 100 %, avec 45 % au départ. Cocher « Couper la musique » conserve le niveau choisi. Les deux valeurs sont conservées sous `quai07.music`, indépendamment de la sauvegarde de carrière. Si le stockage est bloqué, le réglage reste actif dans l’onglet.
+- **Raccords.** Le moteur Web Audio superpose la fin de chaque piste à son début sur une durée réglée selon le rythme du morceau. Lors d’un changement, le morceau actuel reste audible pendant le décodage du suivant. Le fondu enchaîné à puissance constante dure 2,8 secondes. En cas de retour immédiat, il repart des volumes courants.
 
 ### Journées de carrière
 
@@ -356,6 +364,8 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 | Fichier ou fonction | Rôle |
 |---|---|
+| `public/musique/` | MP3 originaux fournis par le créateur du jeu, renommés `menu.mp3`, `jeu.mp3` et `bilan.mp3` |
+| `musicLoops`, `prepareLoop`, `setupMusic` | Points de boucle en secondes à recalibrer si les pistes changent, raccord stéréo, fondus et préférences |
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `public/accueil.webp` | Illustration du menu, intégrée au HTML pour la distribution hors ligne |
 | `showScreen`, `navigateMenu`, `launch` | Navigation au clavier et à la souris, démarrage et reprise |
@@ -420,7 +430,7 @@ La version 9 ajoute `shift.supply`. Le champ `base` conserve les références du
 
 ### Jouer depuis le dépôt
 
-Ouvrir `public/index.html` dans un navigateur récent compatible WebGL, en gardant les fichiers du dossier ensemble. Pour un serveur local de développement, exécuter depuis la racine du dépôt puis ouvrir [la page locale](http://127.0.0.1:8000/).
+Pour que le navigateur autorise le chargement des MP3, utiliser le fichier autonome **JOUER.html** ou servir le dossier `public` par HTTP. Depuis la racine du dépôt, exécuter la commande suivante puis ouvrir [la page locale](http://127.0.0.1:8000/).
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory public
@@ -428,10 +438,11 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les vingt scripts.
+Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les scripts suivants.
 
 ```sh
 python3 tests/menu.py
+python3 tests/musique.py
 python3 tests/sauvegarde.py
 python3 tests/journees.py
 python3 tests/flux.py
@@ -454,6 +465,7 @@ python3 tests/cabine.py
 python3 tests/fourches.py
 ```
 
+- **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
 - **Produits** vérifie le panier sur huit formats, les prix, les quantités, le budget, les quais bloqués, les réservations, le passage de nuit et la migration de la version 8.
@@ -492,6 +504,11 @@ html = (source / "index.html").read_text(encoding="utf-8")
 cover = b64encode((source / "accueil.webp").read_bytes()).decode("ascii")
 assert html.count("url(accueil.webp)") == 1
 html = html.replace("url(accueil.webp)", f"url(data:image/webp;base64,{cover})")
+for name in ("menu", "jeu", "bilan"):
+    path = f"musique/{name}.mp3"
+    assert html.count(path) == 1
+    data = b64encode((source / path).read_bytes()).decode("ascii")
+    html = html.replace(path, f"data:audio/mpeg;base64,{data}")
 for script in ("three.min.js", "cannon.min.js", "jeu.js"):
     tag = f'<script src="{script}"></script>'
     code = (source / script).read_text(encoding="utf-8")
@@ -499,6 +516,8 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
     html = html.replace(tag, f"<script>\n{code}\n</script>")
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
+Si la musique ne démarre pas, cliquez ou appuyez sur une touche.
+Options permet de régler le volume et de couper la musique.
 La carrière se joue de 8 h à 18 h en 12 minutes. Tab puis Boutique pour acheter les produits.
 FO Fournitures orange 20 €, PA Papeterie bleue 15 €, IN Informatique violette 60 €,
 IM Imprimés roses 25 €, TE Textiles verts 30 €. Jour 1, prévoir 1 FO, 1 PA, 2 IN et 1 IM.
@@ -609,5 +628,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `8ad44f4`** — La tablette laisse tourner la simulation et la sauvegarde automatique. Mise à jour des commandes, du stock, des incidents et des comptes pendant la consultation. Fermeture automatique pour le bilan à 18 h. Essais de conduite en cabine et de suivi en direct dans `tests/commandes.py` et `tests/stock.py`.
 
 **En essai après `11caa89`** — Étape 09.2. Cinq couleurs de produits, rangement libre et achat des marchandises sur la tablette. Les lots payés alimentent les deux tapis. Les commandes réservent les produits disponibles, le bilan déduit les achats et la sauvegarde v9 conserve les lots en route.
+
+**En essai après `0fa6137`** — Intégration des trois MP3 fournis, boucles calées sur le rythme, fondus entre accueil, entrepôt et bilan, réglages musicaux persistants et export autonome avec les trois pistes.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
