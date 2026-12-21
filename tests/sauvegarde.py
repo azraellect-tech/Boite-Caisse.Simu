@@ -38,7 +38,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     choose('career')
     choose('begin')
     choose('skip')
-    page.evaluate('advanceClock(hourlyPlan.times[1]-shift.elapsed)')
+    page.evaluate('advanceClock(dayPlan(shift.day).times[1]-shift.elapsed)')
     page.evaluate('run(200);frame(nextSave+1)')
     assert page.evaluate('JSON.parse(localStorage.getItem(saveKey)).inlets.every(i=>i.load && i.time>1)')
     reload_game()
@@ -96,7 +96,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.once('dialog', lambda d: d.accept())
     choose('restart')
     choose('skip')
-    page.evaluate('advanceClock(hourlyPlan.times[1]-shift.elapsed)')
+    page.evaluate('advanceClock(dayPlan(shift.day).times[1]-shift.elapsed)')
     page.evaluate("""() => {
       run(600)
       for(let i=0;i<2;i++){
@@ -141,7 +141,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     choose('career')
     choose('begin')
     choose('skip')
-    page.evaluate('advanceClock(hourlyPlan.times[1]-shift.elapsed)')
+    page.evaluate('advanceClock(dayPlan(shift.day).times[1]-shift.elapsed)')
     page.evaluate('run(123)')
     page.keyboard.press('Escape')
     choose('quit')

@@ -22,8 +22,11 @@ with sync_playwright() as pw:
     evaluate = page.evaluate
     press = page.keyboard.press
 
+    # Exercise the historical hourly contracts and their original payouts.
     def choose(button):
         page.locator('#'+button).dispatch_event('click')
+        if button in ('begin','next-day'):
+            evaluate('shift.stockDay=shift.day+1;updateClock()')
         assert not errors, errors
 
     def value(selector):

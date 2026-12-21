@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.flowDay=2;updateClock()')
+    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
     press('Tab')
     assert evaluate('tablet.open && !menu.open')
     assert page.locator('.order').count() == 2
@@ -149,7 +149,7 @@ with sync_playwright() as pw:
     choose('next-day')
     reload_game()
     press('Tab')
-    assert 'Q007' in page.locator('#order-list').inner_text()
+    assert 'Prévision' in page.locator('#order-list').inner_text() and evaluate('receiptFor(7).day===2')
     assert evaluate('!incidentsFor(2).length')
     choose('previous-day')
     assert 'Q001' in page.locator('#order-list').inner_text()

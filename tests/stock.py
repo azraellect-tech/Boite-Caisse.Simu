@@ -1,0 +1,166 @@
+"""Entrées indépendantes, demandes partielles, réserve multi-jours et inventaire."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'public'
+url = 'http://quai.test/'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'))
+    page = browser.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
+    page.add_init_script("""window.requestAnimationFrame=()=>0
+      window.place=p=>{
+        const used=stockItems().filter(q=>q.bay)
+        for(const bay of bays.filter(b=>b.id[0]===p.bill.rack))
+          for(const tier of [0,1,2]) for(const side of [-.85,.85]) {
+            if(used.some(q=>q.bay===bay && q.tier===tier && q.x===bay.x+side)) continue
+            Object.assign(p,{bay,x:bay.x+side,z:bay.z,a:0,tier,stored:true})
+            return
+          }
+        throw Error('Travée indisponible')
+      }
+      window.receiveUntil=minute=>{
+        while(nextEvent()<=minute*minuteMs && nextEvent()<closing) {
+          advanceClock(nextEvent()-shift.elapsed)
+          unload(5)
+          for(const p of stockItems()) if(!p.bay) place(p)
+        }
+        advanceClock(minute*minuteMs-shift.elapsed);update()
+      }
+      window.ship=p=>{
+        const d=exits.find(d=>d.id===p.bill.dock) || exits[0]
+        Object.assign(p,{x:d.x,z:d.z,bay:null,tier:0})
+        startShipment(d,p);dispatch(12.4);update()
+      }
+      window.finishShift=()=>{
+        do {
+          for(const p of stockItems()) if(p.bill.code) ship(p)
+          if(nextEvent()===closing) break
+          receiveUntil(nextEvent()/minuteMs)
+        } while(true)
+        advanceClock(closing-shift.elapsed)
+      }""")
+    page.goto(url)
+    evaluate = page.evaluate
+
+    def choose(button):
+        page.locator('#'+button).dispatch_event('click')
+        assert not errors, errors
+
+    def resume():
+        evaluate('saveCareer()')
+        before = evaluate('captureCareer()')
+        assert evaluate('validCareer(captureCareer())')
+        page.reload()
+        choose('continue')
+        assert evaluate('captureCareer()') == before
+
+    choose('career')
+    choose('begin')
+    page.keyboard.press('Tab')
+    assert page.locator('#calendar button').count()==4
+    assert page.locator('.forecast').count()==5
+    assert 'Q001' not in page.locator('#order-list').inner_text()
+    for _ in range(4):
+        page.keyboard.press('ArrowRight')
+    assert evaluate('orderDay===4 && !assigned.size && !shift.elapsed')
+    assert 'Maison Lenoir' in page.locator('#order-list').inner_text()
+    choose('show-finance')
+    assert evaluate('orderDay===1 && statement(1).cash===200')
+    page.keyboard.press('Escape')
+    evaluate('receiveUntil(94)')
+    assert evaluate("""stockItems().length===3 && !assigned.size && stockItems().every(p=>
+      p.bill.received===1 && !p.bill.dock && !p.bill.code && !p.bill.due)""")
+    evaluate('receiveUntil(95)')
+    assert evaluate("""() => {
+      const bad=captureCareer()
+      bad.reservations[0][1]=[2]
+      return !validCareer(bad)
+    }""")
+    assert evaluate("assigned.size===1 && pallets[0].sorted && pallets[0].bill.code==='0041'")
+    evaluate('receiveUntil(148)')
+    assert evaluate("task.textContent.includes('Q002') && priorityKey(pallets[1].bill)<priorityKey(pallets[0].bill)")
+    resume()
+    page.keyboard.press('Tab')
+    assert not errors and evaluate('tablet.open'), (errors, evaluate('[screenId,storageIssue,orderTab]'))
+    assert page.locator('.flow-order').first.locator('.refs strong').inner_text()=='Q002'
+    for panel in ['stock','orders']:
+        choose('show-'+panel)
+        for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
+            page.set_viewport_size({'width':w,'height':h})
+            assert evaluate("""() => {
+              const fits=el=>el.scrollWidth<=el.clientWidth+1
+              return fits(tablet) && fits(document.querySelector('#order-content')) &&
+                [...tablet.querySelectorAll('button,#order-content')].every(el=>{
+                  const r=el.getBoundingClientRect()
+                  return r.top>=0 && r.bottom<=innerHeight+1 && fits(el)
+                })
+            }"""), (panel,w,h)
+        page.set_viewport_size({'width':1280,'height':720})
+    choose('show-stock')
+    assert page.locator('.stock-line').count()==4 and 'A01' in page.locator('#stock-list').inner_text()
+    page.keyboard.press('Escape')
+    # One departure, the rest of the physical stock and an open call cross midnight.
+    evaluate('ship(pallets[1]);receiveUntil(599);advanceClock(minuteMs)')
+    assert evaluate("""statement(1).cash===165 && stockItems().length===15 &&
+      !stockItems().find(p=>p.bill.number===8).bill.code && !document.querySelector('#report').textContent.includes('NaN')""")
+    assert page.locator('#carry').inner_text()=='15'
+    resume()
+    choose('next-day')
+    assert evaluate('dispatchList(2).some(o=>o.day===1 && o.dueDay===2 && !isLate(o,2,0))')
+    evaluate('finishShift()')
+    assert evaluate('stockItems().length===16 && outcomes.size===16 && reservations.size===11')
+    for day in range(3,9):
+        choose('next-day')
+        if day==4:
+            evaluate('receiveUntil(35)')
+            assert evaluate("""orderRefs(ordersOn(4)[0]).join(',')==='8,12,15' &&
+              stockItems().filter(p=>p.bill.client==='Maison Lenoir' && !p.bill.code).length===6""")
+            resume()
+        evaluate('finishShift()')
+        assert evaluate("""stockItems().length===19 && outcomes.size===16*shift.day-19 &&
+          assigned.size===outcomes.size && !shift.pending && !incidentsFor(shift.day).length &&
+          [...reservations].every(([id,refs])=>refs.length===orderInfo(id).size) &&
+          validCareer(captureCareer())"""), day
+    print('Huit jours, prévisions, priorités, quantités partielles, stocks de J1 à J4 et reprise OK')
+    # No order, no payment. A later call can wait for a replacement receipt.
+    evaluate('launch(true);receiveUntil(4);ship(pallets[0]);receiveUntil(95)')
+    assert evaluate("""statement(1).cash===150 && !assigned.size && reservations.get(0).length===0 &&
+      incidentText(outcomes.get(1)).includes('sans commande')""")
+    evaluate('receiveUntil(109)')
+    assert evaluate("assigned.get(4)===0 && !assigned.has(1) && !outcomes.get(4)")
+    resume()
+    # With both inlets blocked, only physically received units can be reserved.
+    evaluate('launch(true);advanceClock(closing)')
+    assert evaluate('!assigned.size && shift.pending===14 && reservations.size===5')
+    assert page.locator('#carry').inner_text()=='16'
+    choose('next-day')
+    evaluate('unload(5)')
+    assert evaluate('assigned.size===2 && shift.pending===14')
+    resume()
+    # Take over a saved hourly shift and drain its queue on the original terms.
+    evaluate('''() => {
+      launch(true);shift.stockDay=2
+      advanceClock(hourlyPlan.times[2]);unload(5)
+      const data=captureCareer()
+      data.version=7
+      delete data.reservations
+      delete data.shift.stockDay
+      localStorage.setItem(saveKey,JSON.stringify(data))
+    }''')
+    page.reload()
+    choose('continue')
+    assert evaluate('shift.stockDay===2 && shift.pending===1 && dayPlan(1)===hourlyPlan')
+    evaluate('advanceClock(closing-shift.elapsed)')
+    choose('next-day')
+    evaluate('ship(pallets[0]);replenish();unload(5)')
+    assert evaluate("""pallets[0].bill.ref==='Q003' && pallets[0].bill.day===1 &&
+      pallets[0].bill.dock==='E02' && receiptFor(11).day===2 && orderFor(11).dock===null &&
+      ordersOn(2)[0].code==='0046' && dispatchList(2).some(o=>o.code==='0042')""")
+    resume()
+    assert not errors, errors
+    browser.close()
+    print('Réserve expédiée par erreur, remplacement, file bloquée et huit formats de tablette OK')

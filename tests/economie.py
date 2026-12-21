@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.flowDay=2;updateClock()')
+    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
     check(200,300,0,0)
     evaluate('atMinute(60);atMinute(82);sendLoad(1,0,6)')
     check(200,300,0,0)
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
     press('Tab')
     press('Tab')
     choose('next-day')
-    evaluate('shift.flowDay=shift.day+1')
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
     check(880,330,60,0)
     print('Jour parfait, échéance incluse, sauvegardes, clôture unique et huit formats OK')
 
@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     check(510,270,65,-370)
     reload_game()
     choose('next-day')
-    evaluate('shift.flowDay=shift.day+1')
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
     check(510,270,65,0)
     press('Tab')
     choose('show-finance')
@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     evaluate('advanceClock(closing)')
     check(250,270,65,-260)
     choose('next-day')
-    evaluate('shift.flowDay=shift.day+1')
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
     check(250,270,65,0)
     # Older games start accounting today, with no backdated charges.
     evaluate("""() => {
@@ -131,12 +131,12 @@ with sync_playwright() as pw:
     choose('continue')
     check(200,300,0,0)
     assert evaluate('economyStart===4 && outcomes.size===9')
-    evaluate('shift.flowDay=5')  # Keep day four on the v4 timetable for the next fixture.
+    evaluate('shift.stockDay=shift.flowDay=5')  # Keep day four on the v4 timetable for the next fixture.
     evaluate('advanceClock(closing)')
     check(-60,300,0,-260)
     reload_game()
     choose('next-day')
-    evaluate('shift.flowDay=shift.day+1')
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
     check(-60,300,0,0)
     press('Escape')
     choose('quit')
@@ -158,14 +158,14 @@ with sync_playwright() as pw:
     choose('continue')
     assert evaluate('economyStart===6')
     choose('next-day')
-    evaluate('shift.flowDay=shift.day+1')
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
     check(200,300,0,0)
     # A late final load or a shipment carried over from yesterday cannot
     # trigger the Technova bonus. Clamp the actual star change in the log.
     evaluate("""() => {
       outcomes.clear()
       economyStart=1
-      shift.day=1;shift.flowDay=2
+      shift.day=1;shift.stockDay=shift.flowDay=2
       for(const number of [4,5,6])
         outcomes.set(number,{number,day:1,dock:'E02',elapsed:(number===6?391:390)*minuteMs})
     }""")
@@ -177,7 +177,7 @@ with sync_playwright() as pw:
     check(594,300,25,144)
     evaluate("""() => {
       outcomes.clear()
-      shift.day=10
+      shift.day=10;shift.stockDay=11
       for(let number=1;number<=96;number++) {
         const {day,dock}=orderInfo(orderIndex(number))
         outcomes.set(number,{number,day,dock,elapsed:30000})

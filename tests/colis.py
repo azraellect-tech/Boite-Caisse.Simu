@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.flowDay=2;updateClock()')
+    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
     press('i')
     assert evaluate('!info.hidden && ticket.hidden')
     choose('skip')
@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     }""")
     page.reload()
     choose('continue')
-    assert evaluate("""captureCareer().version===7 && pallets.filter(p=>p.active).every(p=>p.bill) &&
+    assert evaluate("""captureCareer().version===8 && pallets.filter(p=>p.active).every(p=>p.bill) &&
       new Set(pallets.filter(p=>p.active).map(p=>p.bill.ref)).size===4""")
     page.keyboard.press('Escape')
     choose('quit')

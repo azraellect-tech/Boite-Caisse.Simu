@@ -2,7 +2,7 @@
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
-**Réglages en essai avant l’étape 09** — Reprise en marche avant après un contre-braquage, dix arrivages par jour et cinq commandes de deux colis. Le joueur peut regrouper les références par rangée et obtenir une prime de rangement. Les huit étapes ci-dessous décrivent leurs versions publiées.
+**En essai · 09.1** — Stock client et demandes partielles sur quatre jours glissants. Les réglages de conduite et de couleur de la version locale `5c0a9bf` sont conservés. Les huit étapes ci-dessous décrivent leurs versions publiées.
 
 **Prochaine étape proposée · 09 — Marchandises et contrats** · [Consulter la suite de la roadmap](#suite)
 
@@ -68,23 +68,20 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
   **Essai** — Acheter les freins, reprendre le lendemain et comparer la distance d’arrêt à charge et vitesse identiques. Vérifier le débit unique, la persistance de la pièce et le refus d’un achat sans fonds suffisants.
 
-## 2. Valider la première carrière sur deux jours
+## 2. Valider la gestion du stock sur quatre jours
 
-**Scénario de référence en essai** — Le premier jour donne une raison de ranger une palette tout en permettant les expéditions directes.
+**Scénario en essai** — Les clients déposent 16 palettes par jour. Ils en réclament une partie à des horaires différents. Les prévisions avancent d’un jour à chaque ouverture et le stock reste en place.
 
 | Moment | Situation | Décision ou résultat attendu |
 |---|---|---|
-| Jour 1 · 8 h | La tablette annonce cinq commandes. | Repérer les échéances et les rangées. |
-| 8 h 05 | Q001 arrive pour les Ateliers Marceau. | Livrer directement ou ranger en A, la rangée orange. |
-| 9 h 05 | Q002 arrive. | Si Q001 repose en A, son départ ponctuel à E01 rapporte 25 € de plus. |
-| 10 h 05 à 17 h 05 | Les quatre commandes suivantes arrivent à raison d’un colis par heure. | Regrouper les références par lettre ou livrer au fil de l’eau. |
-| 14 h 30 | Échéance de la commande Technova n° 0043 à E02. | Gagner 360 € et 100 € de ponctualité pour les deux départs à temps. |
-| 18 h | Le bilan s’ouvre. | Vérifier les gains et choisir une amélioration ou conserver la trésorerie. |
-| Jour 2 · 8 h | Le stock et la file de la veille sont conservés. | Retrouver la bonne référence et tester l’amélioration. |
+| Jour 1 · 8 h | Cinq demandes prévues et seize entrées | Choisir les places pour les références à garder plusieurs jours. |
+| Jour 1 · 10 h 25 | Dumas demande un colis pour 12 h 45. Marceau attend déjà le sien pour 15 h 10. | Faire passer la demande la plus urgente en premier. |
+| Jour 1 · 16 h 10 | Technova réclame une palette pour le lendemain à 10 h 15. | Livrer dès ce soir ou reporter cette sortie. |
+| Jour 2 | Onze colis demandés, dont des références reçues la veille. | Préparer plusieurs commandes en même temps et vérifier les quantités. |
+| Jour 3 | Treize colis demandés. Les textiles s’accumulent en A. | Garder les références les plus anciennes accessibles. |
+| Jour 4 · 8 h 35 | Maison Lenoir commande trois textiles sur neuf. | Reprendre les trois plus anciens, conserver les six autres. |
 
-**Exemple de bilan réussi** — Avec 200 € de départ, 760 € de livraisons, 100 € de ponctualité, 150 € sans casse et 260 € de frais, le bénéfice est de **750 €**. Le joueur dispose de **950 €** avant les éventuelles primes de rangement (jusqu’à 125 €). Il peut acheter les freins à 800 € et commencer le lendemain avec au moins **150 €**.
-
-**À développer en 09.1** — La palette supplémentaire réservée au lendemain reste à introduire. L’essai actuel concerne uniquement les commandes du jour et le report des références en attente.
+**Exemple de bilan réussi** — Avec les cinq livraisons à temps dès le premier jour et toutes les primes, le bénéfice atteint 725 €. Après achat des freins à 800 €, le joueur garde 125 € et onze colis en réserve.
 
 Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doit comprendre ce qu’il a perdu et pouvoir poursuivre sa carrière. Prévoir un remplacement ou un report lorsqu’un colis indispensable disparaît.
 
@@ -104,9 +101,9 @@ La priorité proposée est de donner une raison de stocker une palette et de cho
 
 ### 09 · Marchandises et contrats
 
-**09.1 — Préparer demain.** À 13 h, une palette supplémentaire arrive pour une commande du lendemain. La tablette affiche dès la réception le client, le jour prévu, le quai et la référence. Le joueur choisit entre une travée facile d’accès et un emplacement qui libère les allées. Il garde la possibilité de la laisser au sol ou de l’expédier trop tôt. Dans ce dernier cas, la conséquence doit être lisible dans le journal.
+**09.1 — Réserve et demandes clients · en essai.** La tablette sépare les commandes prévues des références effectivement réservées et propose un inventaire par client. Les horaires sont déterministes. Après les trois jours de constitution de la réserve, le calendrier répète quatre journées types.
 
-**Essai** — Ranger la palette à côté d’un colis semblable, fermer le jeu puis reprendre au jour 2. Retrouver la bonne référence dans la tablette et au même emplacement. Vérifier que la commande du lendemain est réglée une seule fois. Rejouer avec un départ anticipé puis une casse et vérifier que la carrière peut continuer.
+**Essai** — Ranger les lots dans des travées distinctes, avancer jusqu’au quatrième jour, reprendre la sauvegarde et retrouver les références de Maison Lenoir. Vérifier la priorité des échéances et la présence de nouvelles entrées pendant les livraisons.
 
 **09.2 — Adapter la conduite à la marchandise.** Introduire la verrerie sensible aux chocs et l’électroménager lourd. Annoncer la masse, les précautions et le tarif avant acceptation. La manutention reste libre.
 
