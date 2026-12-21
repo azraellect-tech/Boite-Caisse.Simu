@@ -74,6 +74,21 @@ with sync_playwright() as playwright:
         }
         run(80,'z',key)
         check(velocity>0 && omega*sign>0,'return to forward steering')
+        for(const speed of [2,3.5,5]) {
+          reset();unload(5)
+          x=z=heading=0
+          velocity=-speed;omega=sign*1.75;steeringInput=-sign
+          keys.add(key);keys.add('z')
+          let crossing,minimum=Infinity
+          for(let i=0;i<320;i++) {
+            drive(physicsStep)
+            if(velocity<0) continue
+            crossing??=sign*heading
+            minimum=Math.min(minimum,sign*heading)
+          }
+          const drift=(crossing-minimum)*180/Math.PI
+          check(drift>.1 && drift<3 && omega*sign>0,'controlled residual yaw '+key+' '+speed)
+        }
       }
       reset()
       unload(5)

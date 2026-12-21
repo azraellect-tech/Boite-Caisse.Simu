@@ -45,6 +45,8 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    # Resume the original two-wave schedule before switching at midnight.
+    evaluate('shift.flowDay=2;updateClock()')
     press('Tab')
     assert evaluate('tablet.open && !menu.open')
     assert page.locator('.order').count() == 2
@@ -130,7 +132,7 @@ with sync_playwright() as pw:
     print('Direct, retrait du stock, départ unique, heure limite et erreur de quai OK')
 
     evaluate("""() => {
-      advanceClock(arrivals[1]-shift.elapsed);run(650)
+      advanceClock(legacyPlan.times[1]-shift.elapsed);run(650)
       advanceClock(391*minuteMs-shift.elapsed)
       ship(pallets.find(p=>p.bill?.number===4),exits[1]);run(1600)
       const p=pallets.find(p=>p.bill?.number===5)

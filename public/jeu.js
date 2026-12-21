@@ -347,7 +347,9 @@ const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
 const tiers=[0,pitchHeight,2*pitchHeight]
 const halfDepth=1.05
 const bays=[], posts=[]
+const rackColors={A:'#ffb33f',B:'#64daff',C:'#ca92ff'}
 function buildRow(letter,z) {
+  const edge=parseInt(rackColors[letter].slice(1),16)
   const frame=new THREE.Group()
   scene.add(frame)
   const row={frame,z,bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
@@ -378,7 +380,7 @@ function buildRow(letter,z) {
     }
     for(const y of tiers.slice(1)) {
       box(frame,x,ground+y-deck/2,z,spacing,deck,2*halfDepth,0x587184)
-      box(frame,x,ground+y-deck/2,z+halfDepth,spacing,deck,.045,orange)
+      box(frame,x,ground+y-deck/2,z+halfDepth,spacing,deck,.045,edge)
       box(frame,x,ground+y+.08,z-halfDepth+.04,spacing,.16,.08,steel)
     }
     for(const side of [-1,1]) for(const y of tiers.slice(1)) {
@@ -387,10 +389,11 @@ function buildRow(letter,z) {
       box(frame,pin,ground+y-.069,z+halfDepth+.04,.047,.047,.015,0x9aaab0)
     }
     box(frame,x,5.65,z+halfDepth-.055,spacing,.24,.1,0x1b3649)
-    frame.add(sign(id,x,5.65,z+halfDepth+.01,1.53,'white'))
+    frame.add(sign(id,x,5.65,z+halfDepth+.01,1.6,rackColors[letter]))
+    floor(x,z+halfDepth+.06,spacing-postWidth,.1,edge,.035)
     sign(id,x,.055,z+1.41,2,'white',true)
   }
-  for(const s of [-1,1]) sign(letter,s*(rowHalfWidth+1.18),.04,z+2,2.4,'#ffecb0',true)
+  for(const s of [-1,1]) sign(letter,s*(rowHalfWidth+1.18),.04,z+2,4.5,rackColors[letter],true)
   // Keep opacity independent of shared forklift and warehouse materials.
   const surfaces=new Map()
   for(const mesh of frame.children) {
@@ -549,14 +552,13 @@ const destinations=[
   {client:'Ateliers Marceau',goods:'Fournitures',value:1250,fragility:'Standard',dock:'E01',due:'11:00'},
   {client:'Technova',goods:'Informatique',value:4800,fragility:'Élevée',dock:'E02',due:'14:30'}
 ]
-const issuedCount=s=>(s.day-1)*batchSize*arrivals.length+
-  arrivals.filter(at=>s.elapsed>=at).length*batchSize-s.pending
-function shipment(number,mass,career) {
-  const offset=number-1
-  const wave=Math.floor(offset/batchSize)%destinations.length
-  const day=career?1+Math.floor(offset/(batchSize*arrivals.length)):null
+function shipment(number,mass,career,s=shift) {
+  const order=career?orderFor(number,s):destinations[Math.floor((number-1)/3)%destinations.length]
+  const {client,goods,value,fragility,dock}=order
   const ref=(career?'Q':'L')+String(number).padStart(3,'0')
-  return {...destinations[wave],ref,number,mass,day,due:career?destinations[wave].due:null}
+  const bill={client,goods,value,fragility,dock,ref,number,mass,day:career?order.day:null,due:career?order.due:null}
+  if(order.rack) Object.assign(bill,{rack:order.rack,code:order.code,sort:number===order.first})
+  return bill
 }
 const ticketShape=new THREE.PlaneGeometry(1,1)
 function attachTickets(carton) {
@@ -585,15 +587,19 @@ function assignShipment(p,bill) {
   p.bill=bill
   if(!bill) return
   p.mass=bill.mass
+  for(const band of p.box.children.slice(1,3)) {
+    band.material.color.set(rackColors[bill.rack] || 0xffe6a8)
+    band.scale.x=bill.rack ? .095 : .055
+  }
   const ctx=p.ticket.image.getContext('2d')
   const dark='#101c27'
   ctx.fillStyle='#fffcf0'
   ctx.fillRect(0,0,384,256)
-  ctx.fillStyle=bill.dock==='E01'?'#ffb320':'#77d8f6'
+  ctx.fillStyle=rackColors[bill.rack] || (bill.dock==='E01'?'#ffb320':'#77d8f6')
   ctx.fillRect(0,0,384,68)
   ctx.fillStyle=dark
   ctx.font='900 62px sans-serif'
-  ctx.fillText(bill.dock,12,56)
+  ctx.fillText(bill.rack?bill.rack+' · '+bill.dock:bill.dock,12,56,228)
   ctx.font='bold 30px sans-serif'
   ctx.textAlign='right'
   ctx.fillText(bill.mass+' kg',370,45)
@@ -602,7 +608,13 @@ function assignShipment(p,bill) {
   ctx.fillText(bill.ref,192,189,365)
   ctx.textAlign='left'
   // Decorative routing bars below the human-readable identifier.
-  for(let i=0;i<48;i++) {
+  if(bill.code) {
+    ctx.font='bold 41px sans-serif'
+    ctx.textAlign='right'
+    ctx.fillText('N° '+bill.code,370,240,185)
+    ctx.textAlign='left'
+  }
+  for(let i=0;i<(bill.code?22:48);i++) {
     const w=2+(bill.ref.charCodeAt(i%bill.ref.length)+i)%5
     ctx.fillRect(16+i*7.4,206,w,36)
   }
@@ -867,7 +879,7 @@ const freeLoads=6
 const poolLimit=128
 const message=document.querySelector('footer p')
 let careerMode=false,freeSerial=0
-const deliveryGoal=()=>careerMode?batchSize*arrivals.length:freeLoads
+const deliveryGoal=()=>careerMode?dailyLoads(dayPlan(shift.day)):freeLoads
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
 const slack=ground+.24-.19
 const clearance=slack+.10
@@ -1006,7 +1018,8 @@ function hits(parts,b,tier=0) {
 function replenish() {
   if(careerMode && !shift.pending) return
   const parts=shapes(rect(x,z,heading))
-  for(const inlet of inlets) {
+  const alternate=careerMode && dayPlan(shift.day)===hourlyPlan && issuedCount(shift)%2
+  for(const inlet of alternate?[inlets[1],inlets[0]]:inlets) {
     if(inlet.moving || parts.all.some(b=>overlaps(inlet.area,b)) ||
       resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
     if(careerMode && !shift.pending) break
@@ -1271,7 +1284,11 @@ function drive(dt) {
   const gain=multiplier(braking?'brakes':'tires')
   velocity=approach(velocity,speed*limit,(speed?3.6:6)*ratio*gain*dt)
   // Reversing changes yaw, while the steering wheel and rear tyres keep their angle.
-  const yawInput=velocity<0?-turn:turn
+  // Ease the reverse steering lock as forward torque arrests the rollback.
+  // Leave some angular momentum across zero, and retain the pivot at rest.
+  const rollback=speed>0 && velocity<0
+  const reverseGain=rollback ? .32+.20*Math.min(1,-velocity/limit) : 1
+  const yawInput=velocity<0?-turn*reverseGain:turn
   omega=approach(omega,yawInput*steering,(turn?4.8:9*multiplier('tires'))*dt)
   if(omega&&!move(0,0,omega*dt,dt)) omega=0
   if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
@@ -1472,6 +1489,7 @@ function recycle(p) {
   p.box.rotation.set(0,0,0)
   p.box.visible=true
   p.tag.hidden=true
+  p.sorted=false
   for(const band of p.box.children.slice(1,3)) band.visible=true
 }
 function support(tier,base=tiers[tier]) {
@@ -1838,6 +1856,7 @@ function update() {
   const target=fork.target
   const tier=tierFor(fork.base)
   updateForkMeters(tier,target)
+  updateTask()
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
   const hint=instruction || (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
@@ -1853,13 +1872,14 @@ function update() {
     !cargo && fork.carry?'Pour prendre une palette, engagez les fourches en mode Déposer.':
     cargo && tier>0?'Pour expédier, revenez au sol avec ↓. Pour stocker, avancez vers une étagère.':
     cargo && exits.some(d=>onExit(cargo,d))?'Espace pour déposer le colis, puis S pour dégager le tapis.':
+    cargo?.bill?.rack?cargo.bill.ref+' · Rangée '+cargo.bill.rack+' ou livraison directe au quai '+cargo.bill.dock+'.':
     cargo && careerMode && cargo.bill?cargo.bill.ref+' · Quai '+cargo.bill.dock+' au fond, ou stockage en rayon avec ↑ ↓.':
     cargo?'Livrez au fond sur E01 ou E02, ou rangez la palette en rayon avec ↑ ↓.':
     target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
     inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
     careerMode && !resting().length && !inlets.some(d=>d.moving) && !exits.some(d=>d.load)?
       (nextEvent()===closing?'Plus d’arrivage prévu. Fermeture à 18 h.':
-        'Prochain arrivage à '+clockLabel(nextEvent())+' sur D01 et D02.'):
+        'Prochain arrivage à '+clockLabel(nextEvent())+' à la réception.'):
     'Engagez les fourches sous une palette et appuyez sur Espace.')
   if(message.textContent!==hint) message.textContent=hint
 }
@@ -2340,16 +2360,69 @@ let screenId='choices'
 let lastChoice='career'
 
 // One game minute lasts 1.2 real seconds. Only the active career owns a clock.
+// A change of timetable starts at a day boundary. Orders already issued
+// keep their original code, references, deadlines and rates, even in the queue.
 const minuteMs=1200
 const closing=600*minuteMs
-const arrivals=[60*minuteMs,300*minuteMs]
-const batchSize=3
-const newShift=(day=1,pending=0)=>({day,elapsed:0,pending})
+const legacyPlan={
+  size:3,perArrival:3,times:[60*minuteMs,300*minuteMs],
+  orders:[{...destinations[0],rate:50},{...destinations[1],rate:180,priority:true}]
+}
+const hourlyPlan={
+  size:2,perArrival:1,times:Array.from({length:10},(_,i)=>(5+i*60)*minuteMs),
+  orders:[
+    {...destinations[0],due:'10:30',rack:'A',rate:50},
+    {...destinations[0],client:'Papeterie Dumas',goods:'Papeterie',dock:'E02',due:'12:30',rack:'B',rate:50},
+    {...destinations[1],due:'14:30',rack:'C',rate:180,priority:true},
+    {...destinations[0],client:'Studio Rivage',goods:'Imprimés',due:'16:30',rack:'B',rate:50},
+    {...destinations[0],client:'Maison Lenoir',goods:'Textiles',dock:'E02',due:'18:00',rack:'A',rate:50}
+  ]
+}
+const dayPlan=(day,s=shift)=>day>=s.flowDay?hourlyPlan:legacyPlan
+const dailyLoads=plan=>plan.size*plan.orders.length
+const newShift=(day=1,pending=0,flowDay=1)=>({day,elapsed:0,pending,flowDay})
 let shift=newShift()
+function beforeDay(day,s=shift) {
+  const oldDays=Math.min(day-1,(s.flowDay??day)-1)
+  const days=day-1-oldDays
+  return {
+    loads:oldDays*dailyLoads(legacyPlan)+days*dailyLoads(hourlyPlan),
+    orders:oldDays*legacyPlan.orders.length+days*hourlyPlan.orders.length
+  }
+}
+function issuedCount(s) {
+  const plan=dayPlan(s.day,s)
+  return beforeDay(s.day,s).loads+plan.times.filter(at=>at<=s.elapsed).length*plan.perArrival-s.pending
+}
+function orderIndex(n,s=shift) {
+  const start=beforeDay(s.flowDay??s.day+1,s)
+  if(n<=start.loads) return Math.floor((n-1)/legacyPlan.size)
+  return start.orders+Math.floor((n-1-start.loads)/hourlyPlan.size)
+}
+function orderInfo(index,s=shift) {
+  const start=beforeDay(s.flowDay??s.day+1,s)
+  const old=index<start.orders
+  const plan=old?legacyPlan:hourlyPlan
+  const offset=old?index:index-start.orders
+  const slot=offset%plan.orders.length
+  const day=(old?1:s.flowDay)+Math.floor(offset/plan.orders.length)
+  const first=(old?0:start.loads)+offset*plan.size+1
+  const at=slot*plan.size/plan.perArrival
+  return {...plan.orders[slot],code:String(41+index).padStart(4,'0'),day,first,size:plan.size,
+    arrival:plan.times[at],ready:plan.times[at+plan.size/plan.perArrival-1]}
+}
+function orderFor(n,s=shift) {
+  return orderInfo(orderIndex(n,s),s)
+}
+function ordersOn(day) {
+  const first=beforeDay(day).orders
+  return dayPlan(day).orders.map((_,i)=>orderInfo(first+i))
+}
+const sortingBonus=25
 const clockPanel=document.querySelector('#shift')
 const clockTime=document.querySelector('#clock')
 const skip=document.querySelector('#skip')
-const nextEvent=()=>arrivals.find(at=>at>shift.elapsed) ?? closing
+const nextEvent=()=>dayPlan(shift.day).times.find(at=>at>shift.elapsed) ?? closing
 function clockLabel(ms) {
   const minutes=8*60+Math.floor(ms/minuteMs)
   const pad=n=>String(n).padStart(2,'0')
@@ -2380,9 +2453,16 @@ function advanceClock(ms) {
   shift.elapsed=Math.min(closing,before+ms)
   // issuedCount uses the final clock time. Queue all crossed arrivals
   // before numbering any new load, including during a long frame.
-  const due=arrivals.filter(at=>before<at && at<=shift.elapsed).length
+  const plan=dayPlan(shift.day)
+  const due=plan.times.filter(at=>before<at && at<=shift.elapsed).length
   if(due) {
-    shift.pending+=due*batchSize
+    // Take one snapshot of each requested rack when its companion is due.
+    for(const p of resting()) {
+      if(!p.bill?.sort || p.bill.day!==shift.day || p.bay?.id[0]!==p.bill.rack) continue
+      const {ready}=orderFor(p.bill.number)
+      if(before<ready && ready<=shift.elapsed) p.sorted=true
+    }
+    shift.pending+=due*plan.perArrival
     replenish()
     unload(0)
     update()
@@ -2393,8 +2473,9 @@ function advanceClock(ms) {
 // Include previous orders still in the warehouse, in the arrival queue,
 // or settled today. Never count a destroyed or misrouted item as a carryover.
 function closingOrders() {
-  const firstToday=(shift.day-1)*arrivals.length
-  const indices=new Set(arrivals.map((_,i)=>firstToday+i))
+  const start=beforeDay(shift.day)
+  const firstToday=start.orders
+  const indices=new Set(dayPlan(shift.day).orders.map((_,i)=>firstToday+i))
   const remaining=new Set()
   for(const p of pallets) {
     if(!p.bill || outcomes.has(p.bill.number) || p.shipped || p.lost || p.loose?.broken) continue
@@ -2406,14 +2487,17 @@ function closingOrders() {
   for(const e of outcomes.values()) if(e.day===shift.day) indices.add(orderIndex(e.number))
   const issued=issuedCount(shift)
   // Group fully queued older batches instead of rendering unbounded lists.
-  const waiting=Math.floor(issued/batchSize)
-  if(waiting<firstToday && issued%batchSize) indices.add(waiting)
-  const queued=Math.max(0,firstToday-Math.ceil(issued/batchSize))
+  const waiting=orderIndex(issued+1)
+  const partial=waiting<firstToday && orderInfo(waiting).first<=issued
+  if(partial) indices.add(waiting)
+  const firstQueued=waiting+Number(partial)
+  const queued=Math.max(0,firstToday-firstQueued)
+  const queuedLoads=queued?start.loads-orderInfo(firstQueued).first+1:0
   const rows=[...indices].sort((a,b)=>a-b).map(index=>{
     const order=orderInfo(index)
     let valid=0,late=0
     const pending=[],failed=[],unknown=[]
-    for(let n=order.first;n<order.first+batchSize;n++) {
+    for(let n=order.first;n<order.first+order.size;n++) {
       const line=orderLine(order,n)
       const event=outcomes.get(n)
       if(line.valid) {
@@ -2425,15 +2509,15 @@ function closingOrders() {
     }
     return {order,valid,late,pending,failed,unknown}
   })
-  return {rows,queued}
+  return {rows,queued,queuedLoads}
 }
 function renderReport() {
-  const {rows,queued}=closingOrders()
-  const done=rows.filter(row=>row.valid===batchSize).length
-  const carry=rows.reduce((n,row)=>n+row.pending.length,queued*batchSize)
+  const {rows,queued,queuedLoads}=closingOrders()
+  const done=rows.filter(row=>row.valid===row.order.size).length
+  const carry=rows.reduce((n,row)=>n+row.pending.length,queuedLoads)
   const issues=incidentsFor(shift.day)
-  const late=issues.filter(e=>e.dock===orderInfo(orderIndex(e.number)).dock).length
-  const wrong=issues.filter(e=>e.dock && e.dock!==orderInfo(orderIndex(e.number)).dock).length
+  const late=issues.filter(e=>e.dock===orderFor(e.number).dock).length
+  const wrong=issues.filter(e=>e.dock && e.dock!==orderFor(e.number).dock).length
   const {cash,net,rating,xp,entries,spent}=statement(shift.day)
   const incidents=wrong+late+broken
   const sums={delivery:0,bonus:0,penalty:0,expense:0}
@@ -2453,7 +2537,7 @@ function renderReport() {
     if(unknown.length) details.push('Historique indisponible · '+unknown.join(', '))
     if(late) details.push(late+' en retard')
     return `<div class="result-order" data-dock="${order.dock}">
-      <div><b>${order.client}</b><em class="${valid===batchSize?'gain':failed.length?'cost':''}">${valid} / ${batchSize} colis</em></div>
+      <div><b>${order.client}</b><em class="${valid===order.size?'gain':failed.length?'cost':''}">${valid} / ${order.size} colis</em></div>
       <span>N° ${order.code} · ${order.dock} · ${details.join(' · ') || 'À l’heure'}</span>
     </div>`
   }).join('')
@@ -2591,30 +2675,56 @@ document.querySelector('#next-day').onclick=()=>{
   if(screenId!=='complete' || !suspended) return
   // Resume the frozen scene. A departing truck keeps its shipped flag so it
   // cannot count again when the next shift begins.
-  launch(true,{...suspended,shift:newShift(shift.day+1,shift.pending),delivered:0,broken:0})
+  launch(true,{...suspended,shift:newShift(shift.day+1,shift.pending,shift.flowDay),delivered:0,broken:0})
 }
 
 // Plan orders from the arrival sequence, independently of the reusable 3D
 // models. Only final outcomes need to be persisted.
 const tablet=document.querySelector('#tablet')
 const ordersToggle=document.querySelector('#orders-toggle')
+const task=document.querySelector('#task')
+function sortHint(p) {
+  const b=p.bill
+  const ready=b.sort && b.day===shift.day ? orderFor(b.number).ready : 0
+  if(shift.elapsed<ready) {
+    const until=clockLabel(ready)
+    return p!==cargo && p.bay?.id[0]===b.rack?
+      'Laisser en '+p.bay.id+' jusqu’à '+until:'Ranger en '+b.rack+' pour '+until
+  }
+  const from=p!==cargo && p.bay?p.bay.id+' → ':'Livrer à '
+  return from+b.dock+' · '+(isLate(b,shift.day,shift.elapsed)?'En retard':b.due)
+}
+function updateTask() {
+  let p=cargo
+  if(careerMode && !cargo) {
+    for(const item of pallets) {
+      if(!item.bill?.rack || !(item.active || item.inbound) || item.loose?.broken ||
+         item.lost || item.outbound || item.destination) continue
+      if(!p || item.bill.number<p.bill.number) p=item
+    }
+  }
+  const hidden=!careerMode || !p?.bill?.rack || !!p.lost
+  if(task.hidden!==hidden) task.hidden=hidden
+  if(task.hidden) return
+  const b=p.bill
+  const label=b.ref+' · N° '+b.code
+  if(task.querySelector('strong').textContent!==label) {
+    task.style.setProperty('--route',rackColors[b.rack])
+    task.querySelector('b').textContent=b.rack
+    task.querySelector('strong').textContent=label
+  }
+  const action=sortHint(p)
+  if(task.querySelector('span').textContent!==action) task.querySelector('span').textContent=action
+}
 const outcomes=new Map()
-const rates=[50,180]
 let legacyThrough=0,orderDay=1,orderTab='orders'
 const orderTabs=['orders','incidents','finance']
-const orderIndex=n=>Math.floor((n-1)/batchSize)
-const orderCode=index=>String(41+index).padStart(4,'0')
-function orderInfo(index) {
-  const wave=index%arrivals.length
-  return {...destinations[wave],code:orderCode(index),day:1+Math.floor(index/arrivals.length),
-    arrival:arrivals[wave],rate:rates[wave],first:index*batchSize+1}
-}
 function isLate(order,day,elapsed) {
   // The entire minute shown on the clock is included in the deadline.
   return day>order.day || (day===order.day && clockLabel(elapsed)>order.due)
 }
 function incidentText(event) {
-  const order=orderInfo(orderIndex(event.number))
+  const order=orderFor(event.number)
   if(!event.dock) return 'Colis cassé avant expédition'
   if(event.dock!==order.dock) return 'Mauvais quai · '+event.dock+' au lieu de '+order.dock
   if(isLate(order,event.day,event.elapsed)) return 'Livraison tardive · échéance J'+order.day+' à '+order.due
@@ -2629,7 +2739,7 @@ function updateOrderAlert() {
 }
 function recordOutcome(p,dock) {
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
-  const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock}
+  const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted}
   outcomes.set(event.number,event)
   updateCash()
   const issue=incidentText(event)
@@ -2673,7 +2783,7 @@ function statement(day) {
     }
     let intact=true,deliveredHere=false,onTime=0
     for(const event of events) {
-      const order=orderInfo(orderIndex(event.number))
+      const order=orderFor(event.number)
       const time=clockLabel(event.elapsed)
       const ref='Q'+String(event.number).padStart(3,'0')+' · '
       if(!event.dock) {
@@ -2687,7 +2797,9 @@ function statement(day) {
           post(time,ref+'Retard (−20 %)',order.rate*.8,-10,5)
         } else {
           post(time,ref+order.client,order.rate,5,10)
-          if(order.dock==='E02' && ++onTime===batchSize)
+          if(event.sorted && order.rack && event.number===order.first)
+            post(time,ref+'Rangement · rangée '+order.rack,sortingBonus,0,0,'bonus')
+          if(order.priority && ++onTime===order.size)
             post(time,'Prime de ponctualité · Technova',punctuality,0,0,'bonus')
         }
       }
@@ -2744,7 +2856,8 @@ function renderFinance() {
       <div class="ledger-total">Résultat du jour <b class="${color(net)}">${signedMoney(net)}</b></div>
     </div>
     <div class="terms">
-      <div><b>Primes</b> +${euros.format(punctuality)} pour les trois colis Technova à temps.
+      <div><b>Primes</b> +${euros.format(punctuality)} pour la commande Technova à temps.
+        ${dayPlan(orderDay)===hourlyPlan?'+'+euros.format(sortingBonus)+' par rangement demandé suivi d’une livraison à temps.':''}
         +${euros.format(safetyBonus)} à 18 h sans casse avec au moins une livraison au bon quai.</div>
       <div><b>Frais à 18 h · ${euros.format(dailyCost)}</b> ${expenses.map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}</div>
     </div>`
@@ -2758,15 +2871,17 @@ function orderLine(order,n) {
     const valid=event.dock===order.dock
     const status=!event.dock?'Cassé':!valid?'Mauvais quai '+event.dock:
       incidentText(event)?'Livré en retard':'Livré'
-    return {ref,valid,issue:!!incidentText(event),text:status+' · '+time}
+    const bonus=event.sorted && !incidentText(event)?' · +'+sortingBonus+' €':''
+    return {ref,valid,issue:!!incidentText(event),text:status+' · '+time+bonus}
   }
   const p=pallets.find(item=>item.bill?.number===n)
   let text
   if(n<=legacyThrough && (!p || p.shipped || p.lost || p.loose?.broken)) {
     text='Historique indisponible'
   } else if(n>issuedCount(shift)) {
-    text=order.day===shift.day && shift.elapsed<order.arrival?
-      'Arrivée à '+clockLabel(order.arrival):'En attente du quai'
+    const arrival=n===order.first?order.arrival:order.ready
+    text=order.day===shift.day && shift.elapsed<arrival?
+      'Arrivée à '+clockLabel(arrival):'En attente du quai'
   } else if(p?.outbound || p?.destination) {
     text='Chargement · '+(p.outbound || p.destination).id
   } else if(p && p===cargo) text='Sur les fourches'
@@ -2775,14 +2890,29 @@ function orderLine(order,n) {
     const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
     text=inlet?'Réception · '+inlet.id:p.loose?'En mouvement':'Au sol'
   } else text='Manquant'
+  if(p?.bill?.sort && !p.destination && !p.outbound && !p.loose && p.active) {
+    if(p.bill.day===shift.day && shift.elapsed<order.ready) {
+      const target=p!==cargo && p.bay?.id[0]===order.rack?'Jusqu’à':'→ '+order.rack+' avant'
+      text+=' · '+target+' '+clockLabel(order.ready)
+    }
+    else if(p.sorted && !isLate(order,shift.day,shift.elapsed)) text+=' · +'+sortingBonus+' €'
+  }
   return {ref,text,valid:false,issue:false}
 }
 function orderCard(order) {
-  const lines=Array.from({length:batchSize},(_,i)=>orderLine(order,order.first+i))
+  const lines=Array.from({length:order.size},(_,i)=>orderLine(order,order.first+i))
   const count=lines.filter(line=>line.valid).length
-  const late=count<batchSize && isLate(order,shift.day,shift.elapsed)
-  const status=count===batchSize?'Terminée':late?'Échéance dépassée':
+  const late=count<order.size && isLate(order,shift.day,shift.elapsed)
+  const status=count===order.size?'Terminée':late?'Échéance dépassée':
     lines.some(line=>line.issue)?'Incomplète':shift.elapsed<order.arrival?'À venir':'En cours'
+  if(order.rack) return {count,html:`<article class="flow-order" style="--route:${rackColors[order.rack]}">
+    <b class="rack" aria-label="Rangée ${order.rack}">${order.rack}</b>
+    <div><small>N° ${order.code} · ${order.goods}</small><strong>${order.client}</strong></div>
+    <div class="refs">${lines.map(line=>`<div class="order-row"><strong>${line.ref}</strong>
+      <span class="${line.issue?'warning':line.valid?'success':''}">${line.text}</span></div>`).join('')}</div>
+    <div class="route-time"><small>${euros.format(order.rate*order.size)}</small><strong>${order.dock} · ${order.due}</strong></div>
+    <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
+  </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}">
     <div class="order-top">
       <div><small>Commande n° ${order.code}</small><h3>${order.client}</h3></div>
@@ -2791,11 +2921,11 @@ function orderCard(order) {
     <div class="order-terms">
       <div><small>Marchandise</small><span>${order.goods}</span></div>
       <div><small>Échéance</small><span>${order.due}</span></div>
-      <div><small>Rémunération</small><span>${euros.format(order.rate*batchSize)}</span></div>
+      <div><small>Rémunération</small><span>${euros.format(order.rate*order.size)}</span></div>
     </div>
     <div class="order-progress">
       <span class="${late?'warning':''}">${status}</span>
-      <span>${count} / ${batchSize} colis</span>
+      <span>${count} / ${order.size} colis</span>
     </div>
     <div class="segments" aria-hidden="true">${lines.map((_,i)=>'<i class="'+(i<count?'filled':'')+'"></i>').join('')}</div>
     ${lines.map(line=>`<div class="order-row"><strong>${line.ref}</strong>
@@ -2804,13 +2934,13 @@ function orderCard(order) {
 }
 function renderOrders() {
   const issues=incidentsFor(orderDay)
-  const cards=arrivals.map((_,i)=>orderCard(orderInfo((orderDay-1)*arrivals.length+i)))
+  const cards=ordersOn(orderDay).map(orderCard)
   const total=cards.reduce((sum,c)=>sum+c.count,0)
   document.querySelector('#order-day').textContent='Jour '+orderDay
   document.querySelector('#previous-day').disabled=orderDay===1
   document.querySelector('#following-day').disabled=orderDay===shift.day
   document.querySelector('#tablet-time').textContent=clockLabel(shift.elapsed)
-  document.querySelector('#order-summary').textContent=total+' / '+deliveryGoal()+' colis conformes'
+  document.querySelector('#order-summary').textContent=total+' / '+dailyLoads(dayPlan(orderDay))+' colis conformes'
   for(const name of orderTabs)
     document.querySelector('#show-'+name).setAttribute('aria-pressed',String(orderTab===name))
   const badge=document.querySelector('#incident-count')
@@ -2818,18 +2948,21 @@ function renderOrders() {
   badge.classList.toggle('alert',!!issues.length)
   const list=document.querySelector('#order-list')
   const log=document.querySelector('#incident-list')
+  const hourly=dayPlan(orderDay)===hourlyPlan
+  list.classList.toggle('hourly',hourly)
   list.hidden=orderTab!=='orders'
   log.hidden=orderTab!=='incidents'
   document.querySelector('#finance').hidden=orderTab!=='finance'
   list.innerHTML=cards.map(card=>card.html).join('')
   log.innerHTML=issues.map(e=>{
-    const order=orderInfo(orderIndex(e.number))
+    const order=orderFor(e.number)
     return `<div class="incident"><small>${clockLabel(e.elapsed)} · N° ${order.code} · ${order.client}</small>
       <strong>Q${String(e.number).padStart(3,'0')}</strong> · ${incidentText(e)}</div>`
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
-    orders:'Validation au départ du camion, au quai prévu.',
+    orders:hourly?'+'+sortingBonus+' € si le premier colis est dans la rangée indiquée à l’heure du second, puis expédié à temps au bon quai.':
+      'Validation au départ du camion, au quai prévu.',
     incidents:'Les incidents sont classés par jour de survenue.',
     finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €'
   }[orderTab]
@@ -2877,7 +3010,7 @@ tablet.addEventListener('cancel',e=>{e.preventDefault();closeOrders()})
 const saveKey='quai07.career'
 const saveStatus=document.querySelector('#save-status')
 const palletNumbers=['x','z','a','vx','vz','tier','damage']
-const palletFlags=['inbound','active','pushed','stored','shipped','lost']
+const palletFlags=['sorted','inbound','active','pushed','stored','shipped','lost']
 const contacts=['u','v','angle','back','front','left','right']
 const pick=(obj,names)=>Object.fromEntries(names.map(k=>[k,obj[k]]))
 const idOf=obj=>obj?.id ?? null
@@ -2900,7 +3033,7 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:6,purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
+    version:7,purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:{...shift},economyStart,legacyThrough,outcomes:[...outcomes.values()],
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
@@ -2921,7 +3054,8 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
-  if(s.version!==6 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
+  if(s.version!==7 || !Number.isSafeInteger(s.shift.flowDay) || s.shift.flowDay<1 ||
+    s.shift.flowDay>s.shift.day+1 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
     s.economyStart>s.shift.day+Number(s.shift.elapsed===closing) || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
@@ -2955,8 +3089,8 @@ function validCareer(s) {
     s.legacyThrough<0 || s.legacyThrough>issued || !Array.isArray(s.outcomes)) return false
   const recorded=new Set()
   for(const e of s.outcomes) {
-    if(!Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
-       !Number.isSafeInteger(e.day) || e.day<orderInfo(orderIndex(e.number)).day || e.day>s.shift.day ||
+    if(typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
+       !Number.isSafeInteger(e.day) || e.day<orderFor(e.number,s.shift).day || e.day>s.shift.day ||
        !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || !ref(exits,e.dock)) return false
     recorded.add(e.number)
   }
@@ -2968,7 +3102,7 @@ function validCareer(s) {
     } else {
       const n=bill.number
       if(!Number.isSafeInteger(n) || n<1 || n>issued || seen.has(n)) return false
-      const expected=shipment(n,masses[(p.id-1)%masses.length],true)
+      const expected=shipment(n,masses[(p.id-1)%masses.length],true,s.shift)
       if(!Object.keys(expected).every(key=>bill[key]===expected[key])) return false
       seen.add(n)
     }
@@ -3015,7 +3149,7 @@ function restorePallet(p,s) {
   for(const band of p.box.children.slice(1,3)) band.visible=!p.lost && !l?.broken
 }
 function restoreCareer(s) {
-  shift=pick(s.shift,['day','elapsed','pending'])
+  shift=pick(s.shift,['day','elapsed','pending','flowDay'])
   for(const p of s.purchases) {
     const item=equipment.find(item=>item.id===p.id)
     purchases.set(item.id,{...item,day:p.day})
@@ -3023,7 +3157,7 @@ function restoreCareer(s) {
   syncEquipment()
   economyStart=s.economyStart
   legacyThrough=s.legacyThrough
-  for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock']))
+  for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock','sorted']))
   updateOrderAlert()
   while(pallets.length<s.pallets.length) {
     addPallet()
@@ -3077,7 +3211,7 @@ function readCareer() {
     if(data?.version===1 && data.pallets?.length===freeLoads &&
        data.delivered===data.pallets.filter(p=>p.shipped).length) {
       data.version=2
-      data.shift={day:1,elapsed:arrivals[0],pending:batchSize-2}
+      data.shift={day:1,elapsed:legacyPlan.times[0],pending:legacyPlan.size-2}
     }
     if(data?.version===2) {
       // Old saves only knew the model slots. Assign distinct numbers from
@@ -3085,7 +3219,7 @@ function readCareer() {
       let n=issuedCount(data.shift)
       for(const p of [...data.pallets].reverse()) {
         p.bill=p.active || p.inbound || p.shipped || p.fall?
-          shipment(n--,masses[(p.id-1)%masses.length],true):null
+          shipment(n--,masses[(p.id-1)%masses.length],true,data.shift):null
       }
       data.version=3
     }
@@ -3103,6 +3237,12 @@ function readCareer() {
     if(data?.version===5) {
       data.version=6
       data.purchases=[]
+    }
+    if(data?.version===6) {
+      data.version=7
+      data.shift.flowDay=data.shift.day+Number(data.shift.elapsed>0)
+      for(const p of data.pallets) p.sorted=false
+      for(const e of data.outcomes) e.sorted=false
     }
     if(validCareer(data)) {
       suspended=data
@@ -3334,11 +3474,12 @@ function updateInspection() {
   const b=p.bill
   if(selected!==p || pin.textContent!==b.ref) {
     selected=p
-    const color=b.dock==='E01'?'#ffbf47':'#79dcf5'
+    const color=rackColors[b.rack] || (b.dock==='E01'?'#ffbf47':'#79dcf5')
     inspection.style.setProperty('--route',color)
     pin.style.setProperty('--route',color)
     pin.textContent=b.ref
-    const fields={reference:b.ref,dock:'Quai '+b.dock,client:b.client,goods:b.goods,
+    const fields={reference:b.ref,dock:(b.rack?b.rack+' · ':'')+'Quai '+b.dock,client:b.client,
+      goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
       deadline:b.day?'J'+b.day+' · '+b.due:'Mode libre'}
     for(const [id,value] of Object.entries(fields)) document.getElementById(id).textContent=value
@@ -3346,6 +3487,12 @@ function updateInspection() {
   const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
   const location=p===cargo?'Sur les fourches':p.outbound?'Départ '+p.outbound.id:
     p.bay?p.bay.id+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':'Au sol'
+  const hint=document.querySelector('#sort-hint')
+  hint.hidden=!b.rack || !!p.outbound || !!p.destination
+  if(!hint.hidden) {
+    const action=sortHint(p)
+    if(hint.textContent!==action) hint.textContent=action
+  }
   const position=document.querySelector('#location')
   if(position.textContent!==location) position.textContent=location
   nextTicket.disabled=goods.length<2
@@ -3421,6 +3568,12 @@ window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
   if(!front.hidden && !tablet.open && !(screenId==='complete' && e.key==='Tab')) return navigateMenu(e)
   if(tablet.open) {
+    if(e.key==='PageUp' || e.key==='PageDown') {
+      e.preventDefault()
+      const content=document.querySelector('#order-content')
+      content.scrollTop+=(e.key==='PageUp'?-1:1)*content.clientHeight*.85
+      return
+    }
     // Space belongs to the forks. Do not let it activate the focused button.
     if(e.key===' ') e.preventDefault()
     if(['Tab','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {

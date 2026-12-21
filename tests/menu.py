@@ -68,9 +68,10 @@ with sync_playwright() as pw:
     choose('career')
     check_layout()
     press('Enter')
-    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===6 && !shift.elapsed && !inlets.some(d=>d.load)')
+    assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===10 && !shift.elapsed && !inlets.some(d=>d.load)')
     choose('skip')
     evaluate("""() => {
+      advanceClock(hourlyPlan.times[1]-shift.elapsed)
       window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
       run(620)
       x=inlets[0].x+2
@@ -96,7 +97,7 @@ with sync_playwright() as pw:
     assert evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]') == saved
     # Return to the menu during loading and finish both deliveries.
     evaluate("""() => {
-      reset();advanceClock(arrivals[0])
+      reset();advanceClock(hourlyPlan.times[1])
       run(600)
       for(let i=0;i<2;i++){
         const d=exits[i]
@@ -117,8 +118,9 @@ with sync_playwright() as pw:
     assert times == evaluate('exits.map(d=>d.time)')
     evaluate('run(1000); frame(last+50)')
     assert evaluate("delivered===2 && front.hidden && exits.every(d=>!d.load)")
-    choose('skip')
-    evaluate("run(640)")
+    for _ in range(8):
+        choose('skip')
+        evaluate("run(640)")
     choose('skip')
     assert evaluate("screenId==='complete' && !front.hidden && shift.elapsed===closing")
     check_layout()

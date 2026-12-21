@@ -2,6 +2,8 @@
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
+**Réglages en essai avant l’étape 09** — Reprise en marche avant après un contre-braquage, dix arrivages par jour et cinq commandes de deux colis. Le joueur peut regrouper les références par rangée et obtenir une prime de rangement. Les huit étapes ci-dessous décrivent leurs versions publiées.
+
 **Prochaine étape proposée · 09 — Marchandises et contrats** · [Consulter la suite de la roadmap](#suite)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
@@ -68,21 +70,21 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 ## 2. Valider la première carrière sur deux jours
 
-**Scénario de référence proposé** — Le premier jour doit donner une raison de ranger une palette, même si les expéditions directes restent possibles.
+**Scénario de référence en essai** — Le premier jour donne une raison de ranger une palette tout en permettant les expéditions directes.
 
 | Moment | Situation | Décision ou résultat attendu |
 |---|---|---|
-| Jour 1 · 8 h | La tablette annonce deux commandes et un arrivage pour demain. | Choisir l’ordre de préparation et réserver une place en rayon. |
-| 9 h | D01 et D02 apportent les premiers colis. | Expédier directement les colis disponibles ou les stocker. |
-| 11 h | Trois cartons classiques sont attendus à E01. | Les trois départs conformes rapportent 150 €. |
-| 13 h | Arrivée du matériel informatique et d’une palette destinée au jour 2. | Placer la palette du lendemain à un endroit facile à retrouver. |
-| 14 h 30 | Échéance de la commande Technova n° 0042, trois palettes informatiques à E02. | Gagner 540 € et 100 € de ponctualité si le dernier camion part à temps. |
+| Jour 1 · 8 h | La tablette annonce cinq commandes. | Repérer les échéances et les rangées. |
+| 8 h 05 | Q001 arrive pour les Ateliers Marceau. | Livrer directement ou ranger en A, la rangée orange. |
+| 9 h 05 | Q002 arrive. | Si Q001 repose en A, son départ ponctuel à E01 rapporte 25 € de plus. |
+| 10 h 05 à 17 h 05 | Les quatre commandes suivantes arrivent à raison d’un colis par heure. | Regrouper les références par lettre ou livrer au fil de l’eau. |
+| 14 h 30 | Échéance de la commande Technova n° 0043 à E02. | Gagner 360 € et 100 € de ponctualité pour les deux départs à temps. |
 | 18 h | Le bilan s’ouvre. | Vérifier les gains et choisir une amélioration ou conserver la trésorerie. |
-| Jour 2 · 8 h | La première commande réclame la palette conservée la veille. | Reprendre la sauvegarde, retrouver la palette et tester l’amélioration. |
+| Jour 2 · 8 h | Le stock et la file de la veille sont conservés. | Retrouver la bonne référence et tester l’amélioration. |
 
-**Exemple de bilan réussi** — Avec 200 € de départ, 690 € de livraisons, 100 € de ponctualité, 150 € sans casse et 260 € de frais, le bénéfice est de **680 €**. Le joueur dispose de **880 €**. Il peut acheter les freins à 800 € et commencer le lendemain avec **80 €**.
+**Exemple de bilan réussi** — Avec 200 € de départ, 760 € de livraisons, 100 € de ponctualité, 150 € sans casse et 260 € de frais, le bénéfice est de **750 €**. Le joueur dispose de **950 €** avant les éventuelles primes de rangement (jusqu’à 125 €). Il peut acheter les freins à 800 € et commencer le lendemain avec au moins **150 €**.
 
-**État du scénario** — La boutique permet de réaliser le parcours financier ci-dessus. La palette supplémentaire réservée au lendemain reste à développer. Le jeu actuel reconduit les commandes et les références encore à livrer.
+**À développer en 09.1** — La palette supplémentaire réservée au lendemain reste à introduire. L’essai actuel concerne uniquement les commandes du jour et le report des références en attente.
 
 Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doit comprendre ce qu’il a perdu et pouvoir poursuivre sa carrière. Prévoir un remplacement ou un report lorsqu’un colis indispensable disparaît.
 

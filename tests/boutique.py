@@ -13,13 +13,11 @@ with sync_playwright() as pw:
     page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
     page.add_init_script("""window.requestAnimationFrame=()=>0
       window.perfectDay=()=>{
-        for(const [i,at] of arrivals.entries()) {
+        for(const at of hourlyPlan.times) {
           advanceClock(at-shift.elapsed);unload(5)
-          for(let j=0;j<3;j++) {
-            const d=exits[i],p=resting().find(p=>p.bill.dock===d.id)
-            Object.assign(p,{x:d.x,z:d.z})
-            startShipment(d,p);dispatch(12.4);replenish();unload(5)
-          }
+          const p=resting()[0],d=exits.find(d=>d.id===p.bill.dock)
+          Object.assign(p,{x:d.x,z:d.z})
+          startShipment(d,p);dispatch(12.4)
         }
         advanceClock(closing-shift.elapsed)
       }
@@ -81,30 +79,30 @@ with sync_playwright() as pw:
     evaluate('perfectDay()')
     choose('shop')
     layout()
-    account(880)
+    account(950)
     assert page.locator('#buy-pump').count()==0
     assert evaluate('!canBuy(equipment[2])')
     choose('buy-brakes')
     layout()
     press('Escape')
     assert evaluate('!selection && !purchases.size && !catalog.hidden')
-    account(880)
+    account(950)
     choose('buy-brakes')
     assert evaluate("document.activeElement.id==='cancel-purchase'")
     press('ArrowDown')
     press('Enter')
-    account(80,800)
-    assert evaluate("purchases.size===1 && !canBuy(equipment[1]) && statement(1).net===680")
+    account(150,800)
+    assert evaluate("purchases.size===1 && !canBuy(equipment[1]) && statement(1).net===750")
     assert page.locator('#buy-brakes').count()==0
     page.reload()
     choose('continue')
-    account(80,800)
+    account(150,800)
     assert evaluate("screenId==='complete' && purchases.has('brakes')")
     choose('review-day')
     assert page.locator('.posting').filter(has_text='Achat').count()==1
     press('Escape')
     choose('next-day')
-    account(80)
+    account(150)
     brakes = evaluate('measure()')
     print('Origine',stock,'Freins',brakes)
     assert stock['mass']==brakes['mass'] and .70<brakes['distance']/stock['distance']<.78
@@ -113,26 +111,26 @@ with sync_playwright() as pw:
     choose('shop')
     choose('buy-tires')
     choose('confirm-purchase')
-    account(260,500)
+    account(400,500)
     choose('next-day')
     tires = evaluate('measure()')
     assert abs(tires['speed']/stock['speed']-1.2)<.001
     evaluate('perfectDay()')
     choose('shop')
-    account(940)
+    account(1150)
     assert evaluate('!canBuy(equipment[2])')
     choose('next-day')
     evaluate('perfectDay()')
     choose('shop')
     choose('buy-pump')
     choose('confirm-purchase')
-    account(420,1200)
+    account(700,1200)
     assert page.locator('.installed').count()==3
-    assert evaluate('statement(1).cash===80 && statement(2).cash===260 && statement(3).cash===940')
+    assert evaluate('statement(1).cash===150 && statement(2).cash===400 && statement(3).cash===1150')
     page.reload()
     choose('continue')
     choose('next-day')
-    account(420)
+    account(700)
     full = evaluate('measure()')
     print('Pneus et freins',tires,'Équipement complet',full)
     assert full['seconds']<stock['seconds']*.9 and full['mass']==stock['mass']
@@ -145,7 +143,7 @@ with sync_playwright() as pw:
     choose('quit')
     choose('continue')
     assert evaluate('purchases.size===3')
-    account(420)
+    account(700)
     press('Escape')
     choose('quit')
     choose('career')

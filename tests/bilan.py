@@ -55,12 +55,12 @@ with sync_playwright() as pw:
     # One paid departure, one shipment inside the trailer at closing, and
     # a third load still on the inbound conveyor when the clock stops.
     evaluate("""() => {
-      advanceClock(arrivals[0]);unload(5)
-      send(1,0,12.4);replenish();unload(1)
+      advanceClock(hourlyPlan.times[1]);unload(5)
+      send(1,0,12.4);advanceClock(hourlyPlan.times[2]-shift.elapsed);unload(1)
       send(2,0,6);advanceClock(closing-shift.elapsed)
     }""")
-    assert value('#sent')=='1' and value('#carry')=='5'
-    assert 'Q002, Q003' in value('#report') and 'Historique' not in value('#report')
+    assert value('#sent')=='1' and value('#carry')=='9'
+    assert all(q in value('#report') for q in ('Q002','Q003')) and 'Historique' not in value('#report')
     assert value('#net')=='-60 €' and value('#end-cash')=='140 €'
     layout()
     verify_resume()
@@ -74,9 +74,9 @@ with sync_playwright() as pw:
     assert evaluate("catalog.hidden && screenId==='complete'")
     choose('shop')
     choose('next-day')
-    evaluate('dispatch(6.4);unload(5);send(3,0,12.4);advanceClock(closing)')
+    evaluate('dispatch(6.4);unload(5);send(3,1,12.4);advanceClock(closing)')
     assert value('#sent')=='2' and value('#issues')=='2'
-    assert value('#carry')=='9' and '1 / 4 terminées' in value('#report'), (value('#report'), evaluate('closingOrders()'))
+    assert value('#carry')=='17' and '1 / 10 terminées' in value('#report'), (value('#report'), evaluate('closingOrders()'))
     assert value('#net')=='-30 €' and value('#end-cash')=='110 €'
     assert evaluate('outcomes.size===3 && outcomes.get(2).day===2')
     verify_resume()
@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     for day in range(3,8):
         choose('next-day')
         evaluate('advanceClock(closing)')
-        assert int(value('#carry'))==day*6-3
+        assert int(value('#carry'))==day*10-3
     layout()
     page.set_viewport_size({'width':568,'height':320})
     press('PageDown')
@@ -99,10 +99,10 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     evaluate("""() => {
-      advanceClock(arrivals[0]);unload(5);send(1,1,12.4)
+      advanceClock(hourlyPlan.times[0]);unload(5);send(1,1,12.4)
       replenish();unload(5);advanceClock(closing-shift.elapsed)
     }""")
-    assert value('#issues')=='1' and value('#carry')=='5'
+    assert value('#issues')=='1' and value('#carry')=='9'
     assert 'Q001 mauvais quai' in value('#report') and 'Erreurs de quai · 1' in value('#report')
     assert value('#net')=='-310 €'
     assert not errors, errors

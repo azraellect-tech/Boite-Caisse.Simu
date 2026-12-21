@@ -26,6 +26,8 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    # Resume the original two-wave schedule before switching at midnight.
+    evaluate('shift.flowDay=2;updateClock()')
     press('i')
     assert evaluate('!info.hidden && ticket.hidden')
     choose('skip')
@@ -83,7 +85,7 @@ with sync_playwright() as pw:
     assert evaluate("pallets.slice(0,2).map(p=>p.bill)") == records
     assert evaluate("pallets[0].bay===pallets[1].bay && pallets[0].bay===bays[2]")
     # Both remaining waves, including a queued item that crosses midnight.
-    evaluate('replenish();unload(5);advanceClock(arrivals[1]-shift.elapsed);unload(5);update()')
+    evaluate('replenish();unload(5);advanceClock(legacyPlan.times[1]-shift.elapsed);unload(5);update()')
     assert evaluate("""pallets[3].bill.ref==='Q004' && pallets[3].bill.dock==='E02' &&
       pallets[3].bill.client==='Technova' && pallets[3].bill.fragility==='Élevée' &&
       pallets[3].bill.due==='14:30' && pallets[3].bill.value>0""")
@@ -110,7 +112,7 @@ with sync_playwright() as pw:
     }""")
     page.reload()
     choose('continue')
-    assert evaluate("""captureCareer().version===6 && pallets.filter(p=>p.active).every(p=>p.bill) &&
+    assert evaluate("""captureCareer().version===7 && pallets.filter(p=>p.active).every(p=>p.bill) &&
       new Set(pallets.filter(p=>p.active).map(p=>p.bill.ref)).size===4""")
     page.keyboard.press('Escape')
     choose('quit')
