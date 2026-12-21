@@ -990,11 +990,51 @@ function outside(b) {
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
 const blocked=b=>outside(b)||inRack(b)
-function bayFor(b) {
+const bayHalfWidth=(spacing-postWidth)/2, storageThreshold=.8
+function fullyInside(b,bay) {
   const width=Math.abs(b.c)*b.w+Math.abs(b.s)*b.d
   const depth=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
-  return bays.find(slot=>Math.abs(b.x-slot.x)+width<=(spacing-postWidth)/2 &&
-    Math.abs(b.z-slot.z)+depth<=halfDepth+.0001)
+  return Math.abs(b.x-bay.x)+width<=bayHalfWidth && Math.abs(b.z-bay.z)+depth<=halfDepth
+}
+// Clip the rotated pallet to the four edges of one bay, then measure the
+// resulting polygon. Working in bay coordinates keeps edge tests precise.
+function coverage(b,bay) {
+  if(fullyInside(b,bay)) return 1
+  const x=b.x-bay.x,z=b.z-bay.z
+  let points=[[-b.w,-b.d],[b.w,-b.d],[b.w,b.d],[-b.w,b.d]].map(([u,v])=>
+    [x+u*b.c-v*b.s,z+u*b.s+v*b.c])
+  for(const [axis,limit] of [[0,bayHalfWidth],[1,halfDepth]]) for(const sign of [-1,1]) {
+    const clipped=[]
+    let prev=points[points.length-1]
+    let from=limit-sign*prev[axis]
+    for(const next of points) {
+      const to=limit-sign*next[axis]
+      if((from<0)!==(to<0)) {
+        const t=from/(from-to)
+        clipped.push([prev[0]+t*(next[0]-prev[0]),prev[1]+t*(next[1]-prev[1])])
+      }
+      if(to>=0) clipped.push(next)
+      prev=next
+      from=to
+    }
+    if(clipped.length<3) return 0
+    points=clipped
+  }
+  let twiceArea=0
+  for(let i=0;i<points.length;i++) {
+    const [x1,z1]=points[i], [x2,z2]=points[(i+1)%points.length]
+    twiceArea+=x1*z2-z1*x2
+  }
+  return Math.abs(twiceArea)/(8*b.w*b.d)
+}
+function bayFor(b) {
+  // A bay covering more than half of a symmetric pallet contains its centre.
+  const bay=bays.find(slot=>Math.abs(b.x-slot.x)<=bayHalfWidth && Math.abs(b.z-slot.z)<=halfDepth)
+  return bay && coverage(b,bay)+1e-10>=storageThreshold ? bay : null
+}
+function locateStock(p,bay=bayFor(footprint(p))) {
+  p.bay=bay
+  if(bay) p.stored=true
 }
 function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
@@ -1279,11 +1319,16 @@ function move(dx,dz,da,dt) {
 function palletBlocked(b,previous) {
   return outside(b) || rackContact(b,previous)
 }
-function reassessSupport(p) {
+// Keep momentum on a moving overhang until the load settles.
+function supportedBay(p,moving) {
   const b=footprint(p)
-  p.bay=bayFor(b)
-  if(p.bay) p.stored=true
-  else if(p.tier>0) freePallet(p,tiers[p.tier])
+  const bay=bayFor(b)
+  return bay && p.tier>0 && moving && !fullyInside(b,bay) ? null : bay
+}
+function reassessSupport(p) {
+  const bay=supportedBay(p,Math.hypot(p.vx,p.vz)>.04)
+  if(p.tier>0 && !bay) freePallet(p,tiers[p.tier])
+  else locateStock(p,bay)
 }
 function slide(dt) {
   const others=resting()
@@ -1506,14 +1551,10 @@ function stepLoose(dt) {
     const onTines=touching(carriage)
     state.still=calm && upright>.999 && row && atLevel && !onTines ? state.still+dt : 0
     if(state.still>.45) {
-      p.bay=nearestBay(p,row)
-      p.stored=true
       removeBody(p)
+      locateStock(p)
     }
   }
-}
-function nearestBay(p,row) {
-  return bays.filter(b=>b.row===row).reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b)
 }
 function recycle(p) {
   removeBody(p)
@@ -1576,16 +1617,16 @@ function lower(tier,base=tiers[tier]) {
     cargo.active=false
     if(!cargo.fall) recycle(cargo)
   } else {
-    cargo.bay=base===tiers[tier] ? bayFor(footprint(cargo)) : null
     cargo.tier=tier
-    if(!cargo.bay && tier>0) {
+    const moving=Math.abs(velocity)>.04 || Math.abs(omega)>.06
+    const bay=base===tiers[tier] ? supportedBay(cargo,moving) : null
+    if(tier>0 && !bay) {
       // Retain the horizontal momentum of a moving or turning truck.
       cargo.vx=velocity*Math.cos(heading)-omega*(cargo.z-z)
       cargo.vz=velocity*Math.sin(heading)+omega*(cargo.x-x)
       freePallet(cargo,base)
       cargo.loose.body.angularVelocity.y=-omega
-    }
-    if(cargo.bay) cargo.stored=true
+    } else locateStock(cargo,bay)
     if(tier===0) {
       const d=exits.find(d=>onExit(cargo,d))
       if(d && !d.load) startShipment(d,cargo)
@@ -2337,10 +2378,13 @@ function draw() {
       surface.depthWrite=alpha===1
     }
   }
-  for(const p of resting()) if(p.bay) p.model.visible=p.bay.row.alpha>.5
+  for(const p of resting()) {
+    const row=p.bay?.row || (p.tier && rows.find(r=>overlaps(r.bounds,footprint(p))))
+    if(row) p.model.visible=row.alpha>.5
+  }
   for(const p of pallets) {
     const {position}=p.model
-    const base=ground+(p.bay?tiers[p.tier]:0)
+    const base=ground+(p!==cargo?tiers[p.tier]:0)
     p.shade.visible=p.model.visible && !p.outbound && !p.loose && position.y<base+.48
     if(!p.shade.visible) continue
     p.shade.position.set(position.x,base+.003,position.z)
@@ -3051,6 +3095,7 @@ function orderLine(order,n,locationOnly=false) {
     text='Chargement · '+(p.outbound || p.destination).id
   } else if(p && p===cargo) text='Sur les fourches'
   else if(p?.bay) text='Stock · '+p.bay.id+' · '+tierName[p.tier]
+  else if(p?.tier && !p.loose) text='Hors zone · '+tierName[p.tier]
   else if(p) {
     const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
     text=inlet?'Réception · '+inlet.id:p.loose?'En mouvement':'Au sol'
@@ -3202,7 +3247,7 @@ function renderOrders() {
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
-    stock:'Les plus anciennes références du client sont réservées en premier. Départ sans commande · −50 €.',
+    stock:'En stock dès '+storageThreshold*100+' % de la palette dans une même travée. Priorité aux lots les plus anciens. Départ sans commande · −50 €.',
     orders:orderDay>=shift.stockDay?'Stockez avant la demande. Les références apparaissent à son ouverture. Prime de 25 € par colis bien rangé et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est dans la rangée indiquée à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au départ du camion, au quai prévu.',
     incidents:'Les incidents sont classés par jour de survenue.',
@@ -3461,6 +3506,9 @@ function restoreCareer(s) {
     d.time=time
     if(time>dockedAt && time<stowedAt) d.area=d.path
   }
+  // Older saves used full containment on the floor and any stable
+  // overhang upstairs. Reclassify in place without revising past bonuses.
+  for(const p of resting()) if(!p.outbound && !p.destination) locateStock(p)
   unload(0)
   dispatch(0)
   if(wide!==driverView) trackPlacement(0)
@@ -3713,7 +3761,7 @@ function recoveryRow(p) {
   if(!row) return
   // Leave ordinary shelf retrieval to the driver. A straight, accessible
   // pallet with room for both the truck and the load needs no assistance.
-  if(p.bay && bayFor(footprint(p)) && Math.abs(Math.sin(2*p.a))<.12 && p.z>=row.z-.18) {
+  if(p.bay && fullyInside(footprint(p),p.bay) && Math.abs(Math.sin(2*p.a))<.12 && p.z>=row.z-.18) {
     const path=rect(p.x,p.z+2.25,0,.8,2.95)
     if(!rackContact(path) && !pallets.some(q=>q!==p && q.active &&
       (q.tier===p.tier || !q.bay) && overlaps(path,footprint(q)))) return
@@ -3845,7 +3893,8 @@ function updateInspection() {
   }
   const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
   const location=p===cargo?'Sur les fourches':p.outbound?'Départ '+p.outbound.id:
-    p.bay?p.bay.id+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':'Au sol'
+    p.bay?p.bay.id+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':
+    p.tier?'Hors zone · '+tierName[p.tier]:'Au sol'
   const hint=document.querySelector('#sort-hint')
   hint.hidden=!b.rack || !!p.outbound || !!p.destination
   if(!hint.hidden) {

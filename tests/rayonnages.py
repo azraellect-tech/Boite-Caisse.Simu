@@ -156,6 +156,23 @@ with sync_playwright() as playwright:
       check(message.textContent.includes('montants'),'explain obstruction')
       console.log('Skewed extraction and direct collision OK')
 
+      // A straight pallet may project 28 cm. At 45° the projecting tip
+      // is a triangle of area (halfDiagonal - inset)².
+      for(const bay of bays) {
+        const area=(dx,dz,a=0)=>footprint({x:bay.x+dx,z:bay.z+dz,a})
+        const at45=palletWidth*(Math.SQRT1_2-Math.sqrt(.2))
+        for(const sign of [-1,1]) {
+          for(const [angle,inset] of [[0,.42],[Math.PI/4,at45]]) {
+            const b=area(0,sign*(halfDepth-inset),angle)
+            check(Math.abs(coverage(b,bay)-.8)<1e-10 && bayFor(b)===bay,'80% '+bay.id)
+            check(!bayFor(area(0,sign*(halfDepth-inset+.0001),angle)),'below 80%')
+            check(bayFor(area(0,sign*(halfDepth-inset-.0001),angle))===bay,'above 80%')
+          }
+          check(bayFor(area(sign*(bayHalfWidth-.42),0))===bay,'side edge')
+          check(!bayFor(area(sign*spacing/2,0)),'do not pool adjacent bays')
+        }
+        check(!bayFor(area(bayHalfWidth-.49,halfDepth-.49)),'85% on each axis is only 72.25%')
+      }
       // The reference point is the lip, not the centre of the bay.
       function edge(tier,distance,angle=0) {
         reset();unload(5)
@@ -168,16 +185,44 @@ with sync_playwright() as playwright:
         run(470)
         z=bay.z+halfDepth+distance+2
         check(move(0,0,0,1/120),'enter partly')
-        check(!bayFor(footprint(p)),'outside full footprint')
+        const expected=bayFor(footprint(p))
         handle()
         run(45)
-        check(!cargo && p.loose && !p.bay,'partial release')
+        check(!cargo && p.bay===expected && !!p.loose===(!expected && tier>0),'partial release')
         return p
       }
+      for(const tier of [0,1,2]) {
+        const atLimit=edge(tier,-.42)
+        check(atLimit.bay===bays[2] && atLimit.stored && !atLimit.loose,'stored at 80%')
+        check(document.querySelector('output').textContent.includes('En stock 1'),'stock counter')
+        check(Math.abs(atLimit.z-bays[2].z-.63)<1e-9,'no snapping at 80%')
+        handle();run(90)
+        check(cargo===atLimit && !atLimit.bay,'retrieve at 80%')
+        const short=edge(tier,-.419)
+        run(130)
+        check(!short.bay && !short.stored && !short.loose,'stable but below 80%')
+        check(document.querySelector('output').textContent.includes('En stock 0'),'excluded from counter')
+      }
+      const floorLoad=pallets[0]
+      reset();unload(5)
+      Object.assign(floorLoad,{x:bays[2].x,z:bays[2].z+.631,a:0})
+      reassessSupport(floorLoad)
+      check(!floorLoad.bay,'short of zone')
+      floorLoad.z-=.001
+      reassessSupport(floorLoad)
+      check(floorLoad.bay===bays[2],'pushed into stock')
+      floorLoad.z+=.001
+      reassessSupport(floorLoad)
+      check(!floorLoad.bay && floorLoad.stored,'pushed out, history kept')
+      // A moving upper load can slide back out before it settles.
+      Object.assign(floorLoad,{z:bays[2].z+.6,tier:2,vz:1.6})
+      reassessSupport(floorLoad)
+      check(floorLoad.loose && !floorLoad.bay && floorLoad.loose.body.velocity.z===1.6,'momentum at 82%')
+      console.log('80% area, rotated corners, three levels and moving pallets OK')
       for(const tier of [1,2]) {
         const stable=edge(tier,-.4,.05)
         run(130)
-        check(stable.bay===bays[2] && stable.stored,'balanced overhang')
+        check(!stable.bay && !stable.stored && !stable.loose,'balanced overhang below 80%')
         check(Math.abs(stable.z-(bays[2].z+halfDepth-.4))<.003 &&
           Math.abs(stable.a-.05)<.003,'no recentring or straightening')
         handle();run(90)
@@ -198,7 +243,7 @@ with sync_playwright() as playwright:
       pallets[0].cg={...centre,z:-.05}
       const balanced=edge(2,0)
       run(120)
-      check(balanced.bay===bays[2],'centre of gravity inside')
+      check(!balanced.loose && !balanced.bay && balanced.tier===2,'balanced at 50%, outside stock')
       pallets[0].cg={...centre,z:.05}
       const unstable=edge(2,0)
       run(51);run(144,'s');run(240)
