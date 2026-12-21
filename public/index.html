@@ -293,7 +293,9 @@ main[inert]{visibility:hidden}
 #order-date button,#close-tablet{background:#233542;border-color:#435563;font:500 1.4em/1 system-ui;width:1.6em;height:1.6em;padding:0}
 #order-date button:disabled{opacity:.34;cursor:default}
 #tablet-time{color:#ffbf47;font-weight:750;border-left:1px solid #425561;padding-left:1em}
-#tablet-time::before{content:"";display:inline-block;width:3px;height:.8em;border-inline:3px solid;margin-right:.45em}
+#tablet-time::before{content:"";display:inline-block;width:.9em;height:.9em;border:1.5px solid;border-radius:50%;
+ background:linear-gradient(currentColor,currentColor) center 22%/1.5px 36% no-repeat,
+ linear-gradient(currentColor,currentColor) 72% center/32% 1.5px no-repeat;vertical-align:-.05em;margin-right:.4em}
 .tablet-nav{gap:1.6em;margin-inline:var(--pad);border-bottom:1px solid var(--line)}
 .tablet-nav h2{margin:0;font:inherit}
 .tablet-nav button{background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:1.3em 0 1em}
@@ -729,7 +731,7 @@ main[inert]{visibility:hidden}
   </div>
   <div class="tablet-foot">
     <span id="tablet-hint"></span>
-    <button id="leave-tablet"><kbd>Tab</kbd> <span id="tablet-action">Reprendre</span></button>
+    <button id="leave-tablet"><kbd>Tab</kbd> <span id="tablet-action">Fermer</span></button>
   </div>
 </dialog>
 <section id="front" aria-label="Menu principal">

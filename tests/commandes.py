@@ -76,8 +76,10 @@ with sync_playwright() as pw:
     before = evaluate('captureCareer()')
     for key in ['Space','z','q','s','d','ArrowUp','f','v','i']:
         press(key)
-    evaluate('frame(last+720000)')
-    assert evaluate('captureCareer()') == before, {k:(before[k],v) for k,v in evaluate('captureCareer()').items() if v!=before[k]}
+    assert evaluate('captureCareer()') == before
+    evaluate('frame(last+minuteMs)')
+    assert evaluate('shift.elapsed') == before['shift']['elapsed'] + 1200
+    assert evaluate("tabletTime.textContent==='09:01' && !keys.size && !fork.base && !fork.carry")
     assert evaluate("tablet.open && orderTab==='finance' && !menu.open")
     choose('show-orders')
     press('Tab')
@@ -88,14 +90,17 @@ with sync_playwright() as pw:
     assert evaluate('!fork.base')
     press('v')
     check_pointer(False)
-    print('Tablette, deux commandes, huit formats, pause et souris en cabine OK')
+    print('Tablette, deux commandes, huit formats, temps actif et souris en cabine OK')
 
     # A direct delivery is unconfirmed while the belt is still moving.
     evaluate('ship(pallets[0],exits[0]);run(650)')
     assert evaluate('exits[0].load && !outcomes.size && !delivered')
     reload_game()
-    evaluate('run(470)')
-    assert evaluate("delivered===1 && outcomes.size===1 && outcomes.get(1).dock==='E01'")
+    press('Tab')
+    evaluate('run(420);frame(last+100)')
+    assert evaluate("tablet.open && delivered===1 && outcomes.size===1 && outcomes.get(1).dock==='E01'")
+    assert '1 / 3 colis' in page.locator('.order').first.inner_text()
+    press('Tab')
     reload_game()
     evaluate('run(520)')
     assert evaluate('delivered===1 && outcomes.size===1')

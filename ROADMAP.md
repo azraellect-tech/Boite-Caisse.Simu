@@ -44,7 +44,7 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 - [x] **05 — Tablette des commandes avec Tab.** Présenter les commandes du jour, les références attendues, les quantités, le quai E01 ou E02, l’heure limite et la rémunération. Afficher l’avancement et les incidents. Rendre la souris à la tablette en cabine puis rétablir les commandes du chariot à la fermeture.
 
-  **Réalisé** — Depuis `b4e10da`, la tablette met la partie en pause et situe les six références du jour. Les départs au bon quai font progresser la commande du client. L’onglet **Incidents** conserve les erreurs de quai, retards et casses. Les flèches gauche et droite permettent de consulter les jours précédents.
+  **Réalisé** — La tablette introduite par `b4e10da` situe les références du jour. Dans la version en essai, le service continue pendant la consultation et les données se mettent à jour en direct. Les départs au bon quai font progresser la commande du client. L’onglet **Incidents** conserve les erreurs de quai, retards et casses. Les flèches gauche et droite permettent de consulter les jours précédents.
 
   **Essai** — Expédier un premier colis directement depuis D01 et le suivant depuis une étagère. Chacun compte une fois, au départ du camion. Un mauvais colis ou un mauvais quai reste physiquement possible et crée un incident explicite. La commande indique ce qui manque encore.
 

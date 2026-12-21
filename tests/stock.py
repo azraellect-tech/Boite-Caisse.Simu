@@ -196,6 +196,49 @@ with sync_playwright() as pw:
       pallets[0].bill.dock==='E02' && receiptFor(11).day===2 && orderFor(11).dock===null &&
       ordersOn(2)[0].code==='0046' && dispatchList(2).some(o=>o.code==='0042')""")
     resume()
+    # The tablet stays live from a moving lift through the end of the day.
+    evaluate('launch(true);handle(1);advanceClock(4*minuteMs-50)')
+    page.keyboard.press('Tab')
+    choose('show-stock')
+    evaluate('nextSave=last+20;frame(last+100)')
+    assert evaluate("""tablet.open && !menu.open && tabletTime.textContent==='08:04' && lift>0 &&
+      inlets.some(d=>d.moving) && JSON.parse(localStorage.getItem(saveKey)).shift.elapsed===shift.elapsed""")
+    assert page.locator('.stock-line').count()==0
+    evaluate('for(let i=0;i<370;i++) simulate(physicsStep);frame(last+100)')
+    assert page.locator('.stock-line').count()==1
+    assert evaluate("tablet.open && tabletTime.textContent==='08:04' && lift===tiers[1]")
+    choose('show-orders')
+    evaluate('frame(last+95*minuteMs-shift.elapsed)')
+    assert 'Q001' in page.locator('#order-list').inner_text()
+    assert evaluate("tabletTime.textContent==='09:35' && orderTab==='orders'")
+    page.set_viewport_size({'width':800,'height':450})
+    page.keyboard.press('ArrowRight')
+    page.keyboard.press('PageDown')
+    scroll = evaluate("document.querySelector('#order-content').scrollTop")
+    assert scroll>0
+    evaluate('frame(last+minuteMs)')
+    assert evaluate("tablet.open && orderDay===2 && tabletTime.textContent==='09:36'")
+    assert evaluate("document.querySelector('#order-content').scrollTop")==scroll
+    page.keyboard.press('ArrowLeft')
+    evaluate('frame(last+431*minuteMs-shift.elapsed)')
+    assert 'Échéance dépassée' in page.locator('#order-list').inner_text()
+    assert evaluate("tablet.open && tabletTime.textContent==='15:11'")
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    evaluate('frame(last+minuteMs)')
+    assert evaluate('menu.open && !tablet.open && shift.elapsed===431*minuteMs')
+    page.keyboard.press('Escape')
+    choose('orders-toggle')
+    evaluate('frame(last+closing-shift.elapsed)')
+    assert evaluate("""!tablet.open && !menu.open && screenId==='complete' && !front.hidden &&
+      shift.elapsed===closing && document.activeElement.id==='next-day'""")
+    page.keyboard.press('Tab')
+    evaluate('frame(last+minuteMs)')
+    assert evaluate("tablet.open && orderTab==='finance' && tabletTime.textContent==='18:00' && shift.elapsed===closing")
+    page.keyboard.press('Escape')
+    choose('next-day')
+    assert evaluate('front.hidden && shift.day===2 && !shift.elapsed && !tablet.open')
+    print('Tablette en direct, déchargement, commandes, défilement, sauvegarde, pause et clôture OK')
     assert not errors, errors
     browser.close()
     print('Réserve expédiée par erreur, remplacement, file bloquée et huit formats de tablette OK')

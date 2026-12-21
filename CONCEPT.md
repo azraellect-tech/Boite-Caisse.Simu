@@ -4,7 +4,7 @@
 
 **Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `7ca0d82`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ca0d829799d2cfccb9697c0471fdb9ce2e6691f). La boutique permet d’acheter et d’installer les trois améliorations du chariot.
 
-**Version en essai après la boutique** — Contre-braquage adouci, stockage pour cinq clients et appels de marchandises sur quatre jours glissants. Aux trois niveaux, un simple contact avec une zone de rangement suffit. À égalité de surface, les deux travées apparaissent pour un seul colis. Les palettes au contact des rayonnages peuvent glisser le long des montants et leur fiche propose un dépannage en cas de blocage. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
+**Version en essai après la boutique** — Contre-braquage adouci, stockage pour cinq clients et appels de marchandises sur quatre jours glissants. Aux trois niveaux, un simple contact avec une zone de rangement suffit. À égalité de surface, les deux travées apparaissent pour un seul colis. Les palettes au contact des rayonnages peuvent glisser le long des montants et leur fiche propose un dépannage en cas de blocage. La tablette de commandes reste à jour pendant que le service continue. Les sections ci-dessous décrivent cette version. La version publiée conserve ses deux vagues quotidiennes.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Le premier essai de l’étape 09 porte sur les entrées en réserve et les demandes partielles. Les autres marchandises et la sélection de contrats restent à développer.
 
@@ -68,7 +68,9 @@ La valeur déclarée représente la marchandise. La masse correspond à celle ut
 
 ### Tablette des commandes
 
-**Tab** ou le bouton **Commandes** ouvre la tablette, sauvegarde la partie, suspend la simulation et libère la souris en cabine. **Tab**, **Échap** ou **Reprendre** rend la main au conducteur. La fiche du colis reste consultable en roulant avec **I**.
+**Tab** ou le bouton **Commandes** ouvre la tablette, sauvegarde la partie et libère la souris en cabine. **Le service continue pendant la consultation.** L’horloge, les arrivages, les départs, les échéances et la sauvegarde automatique restent actifs. Les onglets se mettent à jour sur place, en conservant le jour affiché et la position de défilement. À 18 h, la tablette se ferme pour afficher le bilan. Consulter le relevé depuis le bilan laisse la journée clôturée.
+
+Pendant la consultation, le clavier et la souris commandent la tablette. Le chariot ralentit sur son élan, les fourches terminent la manœuvre engagée et une charge peut toujours basculer. **Tab**, **Échap** ou **Fermer** rend la main au conducteur. Pour mettre le jeu en pause, fermer la tablette puis appuyer sur **Échap**. La fiche du colis reste consultable en roulant avec **I**.
 
 - **Commandes.** Le calendrier indique les entrées et les quantités demandées aujourd’hui et les trois jours suivants. Cliquer sur un jour ou utiliser **← / →**. Les prévisions indiquent client, quantité, heure de demande, rémunération, quai et échéance. Les références précises sont attribuées à l’ouverture. Les demandes en cours apparaissent en tête, par échéance, avec les commandes antérieures encore à servir. Les prévisions viennent ensuite, puis les commandes terminées.
 - **Stock.** L’inventaire regroupe les colis présents par client et indique le jour du lot, la référence, la position, la travée et le niveau éventuels, ainsi que l’affectation ou la mention « En réserve ». Un colis n’est disponible qu’après son déchargement. Les tapis bloqués conservent leur file.
@@ -192,7 +194,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas en gardant le réticule au centre |
 | **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
 | **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
-| **Tab** | En carrière, ouvrir ou fermer la tablette des commandes |
+| **Tab** | En carrière, ouvrir ou fermer la tablette des commandes sans interrompre le service |
 | **I** | Afficher ou masquer la fiche du colis |
 | **R** dans la fiche | Demander le dégagement d’une palette coincée près d’une étagère. **R** confirme et **I** annule |
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
@@ -343,6 +345,7 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 | Deux zones à égalité | Les deux numéros sont visibles dans la fiche et la tablette. Un léger décalage donne priorité à la zone la plus couverte |
 | Dépose trop avancée | La palette peut tenir sur les lames, puis tomber au retrait |
 | Dépose dans un emplacement déjà utilisé | Les volumes réels déterminent la place restante |
+| Tablette ouverte en cours de service | La levée se poursuit, les quais fonctionnent et les échéances passent. Le bilan apparaît à 18 h |
 | Pause pendant une levée | La simulation reste figée jusqu’à la reprise |
 
 ## 6. Organisation du code et limites
@@ -447,11 +450,11 @@ python3 tests/fourches.py
 
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
-- **Stock** vérifie huit jours de mouvements, les demandes croisées, la quantité réservée par client, les prévisions, les sorties prématurées, les ruptures de stock, la migration depuis la version 7 et huit formats de tablette.
+- **Stock** vérifie la tablette en direct jusqu’à la clôture, la conservation du défilement, la sauvegarde automatique, huit jours de mouvements, les demandes croisées, la quantité réservée par client, les prévisions, les sorties prématurées, les ruptures de stock, la migration depuis la version 7 et huit formats de tablette.
 - **Flux** vérifie rétroactivement les dix horaires, les cinq commandes, la tablette sur huit formats, le rangement avec les fourches, les départs directs, le retard, la prime unique et le report de la file.
 - **Journées** vérifie l’horloge sur huit formats, les deux anciens arrivages, le passage au calendrier de stock, la pause à 17 h 59, les sauvegardes avant et après 18 h, le stock conservé, les livraisons à cheval sur deux jours, la poursuite après six départs, le mode libre et la migration du format précédent.
 - **Colis** vérifie les cinq étiquettes, la sélection de deux cartons de la même travée au clic et en cabine, la fiche sur huit tailles d’écran, la persistance des références, le réemploi des modèles, le report des arrivages et la migration du format 2.
-- **Commandes** vérifie la tablette sur huit formats, la pause, la souris en cabine, les départs directs ou après stockage, la reprise pendant le chargement, l’échéance, les incidents et l’historique des jours précédents.
+- **Commandes** vérifie la tablette sur huit formats, l’horloge et la validation d’un départ pendant la consultation, la souris en cabine, les départs directs ou après stockage, la reprise pendant le chargement, l’échéance, les incidents et l’historique des jours précédents.
 - **Économie** contrôle le solde de 880 € de l’ancien scénario, les primes uniques, les pénalités, la réputation, les XP, la consultation à 18 h sur huit formats, le report des soldes, la migration du format 4 et le découvert.
 - **Bilan** vérifie le report des convoyeurs et des départs à cheval sur deux jours, les paiements et frais uniques, la reprise à 18 h, sept journées de file d’attente, une erreur de quai et l’affichage du bilan et du catalogue sur huit formats.
 - **Boutique** contrôle l’achat ou l’annulation, les fonds insuffisants, les trois installations, le débit unique, la reprise à 18 h puis le lendemain, les comptes précédents, les performances avec la même charge, le mode libre, le remplacement de carrière et huit formats de fenêtre.
@@ -504,7 +507,8 @@ Vérifier le solde puis confirmer pour installer la pièce. Échap annule l’ac
 La pièce reste en place pour la suite de la carrière. Choisir le jour suivant
 pour retrouver le stock et le chariot à 8 h.
 Le mode libre conserve son service de six livraisons sans horloge.
-En carrière, Tab affiche les commandes et suspend la partie. Tab ou Échap pour reprendre.
+En carrière, Tab affiche les commandes. Le temps et les livraisons continuent.
+Tab ou Échap ferme la tablette. Une fois la tablette fermée, Échap met en pause.
 Le camion doit repartir au quai indiqué pour valider la référence. Consulter les incidents
 avec ↑ ou ↓ et les jours précédents avec ← ou → dans la tablette.
 Finances détaille la trésorerie, la réputation et les XP. La carrière démarre avec
@@ -592,5 +596,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `06d0032`** — Au sol, le contact d’un bord ou d’un coin de la palette suffit pour entrer en stock. Le marquage correspond à la limite de la zone. La règle des 80 % reste en vigueur aux deux étages. Vérifications du choix de travée, des poussées, de la reprise des sauvegardes et de la prime.
 
 **En essai après `a03e53a`** — Le simple contact s’applique désormais aux trois niveaux. La surface commune départage les travées. À égalité, la fiche et la tablette indiquent les deux références pour une seule palette. Le suivi du stock reste actif pendant la simulation physique des porte-à-faux.
+
+**En essai après `8ad44f4`** — La tablette laisse tourner la simulation et la sauvegarde automatique. Mise à jour des commandes, du stock, des incidents et des comptes pendant la consultation. Fermeture automatique pour le bilan à 18 h. Essais de conduite en cabine et de suivi en direct dans `tests/commandes.py` et `tests/stock.py`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

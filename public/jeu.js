@@ -1047,8 +1047,10 @@ function baysFor(b) {
 function locateStock(p,matches=baysFor(footprint(p))) {
   // At most two neighbouring bays fit under a pallet. Keep one primary
   // reference for the camera and older saves. Both follow the actual pose.
-  p.bay=matches[0] || null
-  p.tiedBay=matches[1] || null
+  const [bay=null,tiedBay=null]=matches
+  if(p.bay!==bay || p.tiedBay!==tiedBay) tabletDirty=true
+  p.bay=bay
+  p.tiedBay=tiedBay
   if(p.bay) p.stored=true
 }
 const bayLabel=p=>p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id
@@ -1122,6 +1124,7 @@ function replenish() {
     const serial=careerMode?issuedCount(shift):++freeSerial
     assignShipment(next,shipment(serial,next.mass,careerMode))
     next.inbound=true
+    tabletDirty=true
     inlet.load=next
     inlet.moving=true
     inlet.time=0
@@ -1158,6 +1161,7 @@ function unload(dt) {
         p.inbound=false
         p.active=true
         inlet.load=null
+        tabletDirty=true
         if(p.bill?.received) reserveStock()
       }
     }
@@ -1633,6 +1637,7 @@ function handle(step=0) {
   update()
 }
 function lower(tier,base=tiers[tier]) {
+  tabletDirty=true
   if(cargo.lost) {
     cargo.active=false
     if(!cargo.fall) recycle(cargo)
@@ -1870,6 +1875,7 @@ function advanceLift(dt) {
       const {p,...contact}=g
       removeBody(p)
       cargo=p
+      tabletDirty=true
       cargo.destination=null
       cargo.withdrawing=inRack(footprint(p))
       Object.assign(cargo,{...contact,bay:null,tiedBay:null,moved:true,vx:0,vz:0,pushed:false})
@@ -2669,6 +2675,7 @@ function advanceClock(ms) {
   }
   updateClock()
   if(shift.elapsed===closing) closeDay()
+  else if(tablet.open && (tabletDirty || tabletTime.textContent!==clockTime.textContent)) renderOrders(true)
 }
 // Include previous orders still in the warehouse, in the arrival queue,
 // or settled today. Never count a destroyed or misrouted item as a carryover.
@@ -2889,6 +2896,8 @@ document.querySelector('#next-day').onclick=()=>{
 
 // Highlight actionable calls by deadline, then unassigned receipts.
 const tablet=document.querySelector('#tablet')
+const tabletTime=document.querySelector('#tablet-time')
+let tabletDirty=false
 const ordersToggle=document.querySelector('#orders-toggle')
 const task=document.querySelector('#task')
 function sortHint(p) {
@@ -2962,6 +2971,7 @@ function recordOutcome(p,dock) {
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
   const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted}
   outcomes.set(event.number,event)
+  tabletDirty=true
   updateCash()
   const issue=incidentText(event)
   if(issue) {
@@ -3228,10 +3238,14 @@ function renderStock(panel) {
 function lastOrderDay() {
   return orderTab==='orders' && shift.day>=shift.stockDay?shift.day+3:shift.day
 }
-function renderOrders() {
+// Keep the current reading position and calendar buttons during live updates.
+function renderOrders(live=false) {
+  tabletDirty=false
+  const content=document.querySelector('#order-content')
+  const scroll=live?content.scrollTop:0
   if(orderTab==='stock') orderDay=shift.day
   orderDay=Math.min(orderDay,lastOrderDay())
-  renderCalendar()
+  if(!live) renderCalendar()
   const issues=incidentsFor(orderDay)
   const orders=dispatchList(orderDay)
   const cards=orders.map(orderCard)
@@ -3239,7 +3253,7 @@ function renderOrders() {
   document.querySelector('#order-day').textContent='Jour '+orderDay
   document.querySelector('#previous-day').disabled=orderDay===1 || orderTab==='stock'
   document.querySelector('#following-day').disabled=orderDay===lastOrderDay()
-  document.querySelector('#tablet-time').textContent=clockLabel(shift.elapsed)
+  tabletTime.textContent=clockLabel(shift.elapsed)
   document.querySelector('#order-summary').textContent=orderDay>shift.day?
     orders.length+' demandes prévues':total+' / '+requested(orders)+' colis conformes'
   for(const name of orderTabs)
@@ -3271,7 +3285,7 @@ function renderOrders() {
     incidents:'Les incidents sont classés par jour de survenue.',
     finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €'
   }[orderTab]
-  document.querySelector('#order-content').scrollTop=0
+  content.scrollTop=scroll
 }
 function openOrders() {
   cancelRecovery()
@@ -3280,7 +3294,7 @@ function openOrders() {
   saveCareer()
   orderDay=shift.day
   orderTab=front.hidden?'orders':'finance'
-  document.querySelector('#tablet-action').textContent=front.hidden?'Reprendre':'Retour'
+  document.querySelector('#tablet-action').textContent=front.hidden?'Fermer':'Retour'
   renderOrders()
   tablet.showModal()
   syncDriverPointer()
@@ -3293,7 +3307,6 @@ function closeOrders() {
     document.querySelector('#review-day').focus()
     return
   }
-  last=performance.now()
   syncDriverPointer()
   document.activeElement.blur()
 }
@@ -3630,6 +3643,7 @@ function showScreen(id,focusId) {
   game.inert=true
   front.hidden=false
   if(menu.open) menu.close()
+  if(tablet.open) tablet.close()
   syncDriverPointer()
   for(const panel of front.querySelectorAll('nav,.sheet')) panel.hidden=panel.id!==id
   document.querySelector('#back-hint').hidden=id==='choices'
@@ -4103,7 +4117,7 @@ const physicsStep=1/120
 let last=performance.now(),remainder=0
 function frame(now) {
   if(!front.hidden) return
-  const elapsed=menu.open || tablet.open || document.hidden?0:Math.max(0,now-last)
+  const elapsed=menu.open || document.hidden?0:Math.max(0,now-last)
   const activeMs=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   const dt=Math.min(activeMs/1000,.1)
   last=now
@@ -4123,7 +4137,7 @@ function frame(now) {
     advanceClock(activeMs)
     if(!front.hidden) return
   }
-  if(careerMode && !menu.open && !tablet.open && now>=nextSave) saveCareer()
+  if(careerMode && !menu.open && now>=nextSave) saveCareer()
   if(dirty) draw()
   animationFrame=requestAnimationFrame(frame)
 }
