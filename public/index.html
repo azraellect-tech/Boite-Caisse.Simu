@@ -174,11 +174,15 @@ main[inert]{visibility:hidden}
 .sheet p,.sheet label{font-size:clamp(14px,1.15vw,22px);line-height:1.45;color:#e3eaf0}
 #career-note{font-size:clamp(13px,1vw,18px);color:#bfccd6}
 .sheet button{font-size:clamp(14px,1.14vw,21px);border-radius:4px;padding:.7em}
-.sheet label{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.sheet input{margin:0;accent-color:var(--gold);cursor:pointer}
-.sheet input[type=checkbox]{width:1.25rem;height:1.25rem}
-.sheet input[type=range]{width:100%}
-.sheet input:focus-visible{outline:2px solid white;outline-offset:3px}
+#settings-controls{display:grid;gap:inherit;min-width:0}
+#pause-settings{display:grid;gap:clamp(6px,1.3dvh,12px)}
+#pause-settings label{font-size:clamp(13px,1.9dvh,16px);line-height:1.35;color:#e3eaf0}
+#pause-main .actions{gap:clamp(4px,1.3vw,12px)}
+#settings-controls label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#settings-controls input{margin:0;accent-color:var(--gold,#ffb521);cursor:pointer}
+#settings-controls input[type=checkbox]{width:1.25rem;height:1.25rem}
+#settings-controls input[type=range]{width:100%}
+#settings-controls input:focus-visible{outline:2px solid white;outline-offset:3px}
 #front:has(.sheet:not([hidden])) .wordmark{width:65%;margin-bottom:3.5dvh}
 #front:has(.sheet:not([hidden])) .wordmark div{display:none}
 @media(max-aspect-ratio:1/1){
@@ -742,12 +746,14 @@ main[inert]{visibility:hidden}
 <button id="restart">Recommencer</button>
 </footer>
 </main>
-<dialog aria-labelledby="menu-title">
+<dialog id="pause-menu" aria-labelledby="menu-title">
 <div class="brand">QUAI <b>07</b><span id="save-status" hidden></span></div>
 <h2 id="menu-title">Pause</h2>
+<div id="pause-main">
 <div class="actions">
 <button class="primary" id="resume" autofocus>Continuer</button>
 <button id="quit">Menu principal</button>
+<button id="pause-options">Options</button>
 </div>
 <h3>COMMANDES</h3>
 <div class="controls">
@@ -763,6 +769,10 @@ main[inert]{visibility:hidden}
 <span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
 <span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>
 </div>
+</div>
+<section id="pause-settings" hidden>
+<button class="primary" id="pause-options-back">Retour à la pause</button>
+</section>
 </dialog>
 <dialog id="tablet" aria-labelledby="tablet-title">
   <div class="tablet-head">
@@ -859,15 +869,17 @@ main[inert]{visibility:hidden}
     </section>
     <section id="settings" class="sheet" hidden aria-labelledby="settings-title">
       <h2 id="settings-title">Options</h2>
-      <label>Vue des fourches <input id="fork-option" type="checkbox" checked></label>
-      <label>Ombres dynamiques <input id="shadow-option" type="checkbox" checked></label>
-      <label for="sensitivity">Sensibilité en cabine <b id="percent">100 %</b></label>
-      <input id="sensitivity" type="range" min="25" max="200" value="100" step="5">
-      <label for="music-volume">Volume de la musique <b id="music-percent">45 %</b></label>
-      <input id="music-volume" type="range" min="0" max="100" value="45">
-      <label>Couper la musique <input id="music-muted" type="checkbox"></label>
-      <label for="effects-volume">Volume des bruitages <b id="effects-percent">65 %</b></label>
-      <input id="effects-volume" type="range" min="0" max="100" value="65">
+      <div id="settings-controls">
+        <label>Vue des fourches <input id="fork-option" type="checkbox" checked></label>
+        <label>Ombres dynamiques <input id="shadow-option" type="checkbox" checked></label>
+        <label for="sensitivity">Sensibilité en cabine <b id="percent">100 %</b></label>
+        <input id="sensitivity" type="range" min="25" max="200" value="100" step="5">
+        <label for="music-volume">Volume de la musique <b id="music-percent">45 %</b></label>
+        <input id="music-volume" type="range" min="0" max="100" value="45">
+        <label>Couper la musique <input id="music-muted" type="checkbox"></label>
+        <label for="effects-volume">Volume des bruitages <b id="effects-percent">65 %</b></label>
+        <input id="effects-volume" type="range" min="0" max="100" value="65">
+      </div>
       <button data-back class="primary">Retour</button>
     </section>
     <section id="complete" class="sheet" hidden aria-labelledby="result-title">

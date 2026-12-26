@@ -4,7 +4,7 @@
 
 **Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `8571786`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/857178625f1f0fa3a6617a225a3c4baf7a62c91e). Les bruitages de l’entrepôt et de la tablette sont disponibles, avec un réglage de volume indépendant.
 
-**En essai** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette. Le raccourci **T** rejoint le prochain horaire en carrière, y compris depuis la cabine.
+**En essai** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette. Le raccourci **T** rejoint le prochain horaire en carrière, y compris depuis la cabine. Les options sont accessibles pendant la pause.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont publiées. La sélection des contrats reste à développer.
 
@@ -37,6 +37,8 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
 | Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. Le volume musical, la sourdine et le volume des bruitages sont mémorisés dans le navigateur. |
 | Quitter | Affiche l’écran de sortie. Fermer l’onglet pour quitter le jeu ou choisir **Menu principal** pour revenir. |
+
+En partie, **Échap → Options** ouvre les mêmes réglages dans le menu Pause. Les volumes, la sourdine, la sensibilité en cabine, les ombres et la vue des fourches prennent effet dès leur modification. **Retour à la pause** ou **Échap** revient aux commandes de la pause. **Continuer** reprend la partie et rend le contrôle de la caméra en cabine.
 
 ### Musique
 
@@ -224,7 +226,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
 | **Clic gauche sur un carton** | En vue extérieure, consulter directement sa fiche |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
-| **Échap** | Mettre en pause ou reprendre |
+| **Échap** | Mettre en pause, revenir des options à la pause ou reprendre |
 
 Les touches **W** et **A** sont aussi acceptées pour avancer et tourner à gauche. Dans les vues extérieures, **←** et **→** permettent aussi de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
 
@@ -504,7 +506,7 @@ python3 tests/fourches.py
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Cabine** vérifie les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
-- **Pause** vérifie le gel du jeu, le clavier, la reprise, la sortie et neuf dimensions d’écran.
+- **Pause** vérifie le gel du jeu pendant les réglages, les volumes partagés et sauvegardés, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
 Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
 
@@ -548,6 +550,7 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
 Si la musique ne démarre pas, cliquez sur « Activer la musique » à l’accueil.
 Options permet de régler séparément la musique et les bruitages ou de les couper.
+Accédez aux mêmes réglages avec Échap puis Options pendant la partie.
 La carrière se joue de 8 h à 18 h en 12 minutes. Tab puis Boutique pour acheter les produits.
 FO Fournitures orange 20 €, PA Papeterie bleue 15 €, IN Informatique violette 60 €,
 IM Imprimés roses 25 €, TE Textiles verts 30 €, EL Électroménager jaune 45 €,
@@ -676,5 +679,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `8571786`** — Traitement des alertes depuis les lignes de commande et le journal des incidents. Les compteurs ignorent les incidents traités. Leur statut est sauvegardé et leur résultat reste dans l’historique.
 
 **En essai après `fda0833`** — **T** déclenche la même avance d’horloge que **Avancer à**. La souris reste capturée en cabine pendant la conduite. Le raccourci figure sur le bouton et dans les commandes de la pause.
+
+**En essai après `e27b4ba`** — Les options de la pause utilisent les mêmes réglages que le menu principal. La musique peut être réglée pendant la pause, les bruitages et les réglages de conduite prennent effet immédiatement, et Échap revient d’abord à la pause.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

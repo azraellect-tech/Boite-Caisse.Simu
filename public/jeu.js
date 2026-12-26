@@ -2497,7 +2497,12 @@ function renderExterior(aspect,halfHeight,cx,cz) {
 }
 const front=document.querySelector('#front')
 const game=document.querySelector('main')
-const menu=document.querySelector('dialog')
+const menu=document.querySelector('#pause-menu')
+const pauseMain=document.querySelector('#pause-main')
+const pauseSettings=document.querySelector('#pause-settings')
+const pauseOptions=document.querySelector('#pause-options')
+const mainSettings=document.querySelector('#settings')
+const settingsControls=document.querySelector('#settings-controls')
 const resume=document.querySelector('#resume')
 const quit=document.querySelector('#quit')
 const continueCareer=document.querySelector('#continue')
@@ -4505,7 +4510,10 @@ function showScreen(id,focusId) {
   game.inert=true
   front.hidden=false
   effects.mix()
-  if(menu.open) menu.close()
+  if(menu.open) {
+    if(!pauseSettings.hidden) showPauseOptions(false)
+    menu.close()
+  }
   if(tablet.open) tablet.close()
   syncDriverPointer()
   for(const panel of front.querySelectorAll('nav,.sheet')) panel.hidden=panel.id!==id
@@ -4546,6 +4554,23 @@ function launch(career,restore=null) {
   update()
   animationFrame=requestAnimationFrame(frame)
 }
+function showPauseOptions(open) {
+  pauseMain.hidden=open
+  pauseSettings.hidden=!open
+  document.querySelector('#menu-title').textContent=open?'Options':'Pause'
+  // Move the existing inputs so both menus share the same listeners and preferences.
+  if(open) {
+    pauseSettings.prepend(settingsControls)
+    document.querySelector('#music-volume').focus()
+  } else {
+    mainSettings.insertBefore(settingsControls,mainSettings.querySelector('[data-back]'))
+    pauseOptions.focus()
+  }
+}
+function dismissPause() {
+  if(!pauseSettings.hidden) showPauseOptions(false)
+  else playGame()
+}
 function pauseGame() {
   cancelRecovery()
   saveCareer()
@@ -4557,6 +4582,7 @@ function pauseGame() {
 }
 function playGame() {
   keys.clear()
+  if(!pauseSettings.hidden) showPauseOptions(false)
   menu.close()
   syncDriverPointer()
   last=performance.now()
@@ -4571,13 +4597,15 @@ document.querySelector('#restart').onclick=()=>{
   saveCareer()
 }
 resume.onclick=playGame
+pauseOptions.onclick=()=>showPauseOptions(true)
+document.querySelector('#pause-options-back').onclick=()=>showPauseOptions(false)
 quit.onclick=()=>{
   saveCareer()
   showScreen('choices',suspended?'continue':'start')
 }
 menu.addEventListener('cancel',e=>{
   e.preventDefault()
-  playGame()
+  dismissPause()
 })
 document.querySelector('#career').onclick=()=>{
   const replace=suspended || savedText!==null
@@ -4593,8 +4621,13 @@ continueCareer.onclick=()=>launch(true,suspended)
 document.querySelector('#start').onclick=()=>launch(false)
 document.querySelector('#options').onclick=()=>showScreen('settings')
 document.querySelector('#exit').onclick=()=>showScreen('farewell')
+forkOption.onchange=()=>{
+  guideEnabled=forkOption.checked
+  dirty=true
+}
 document.querySelector('#shadow-option').onchange=event=>{
   renderer.shadowMap.enabled=event.target.checked
+  dirty=true
 }
 sensitivity.oninput=()=>document.querySelector('#percent').textContent=sensitivity.value+' %'
 for(const button of front.querySelectorAll('[data-back]')) button.onclick=()=>showScreen('choices',lastChoice)
@@ -4910,15 +4943,17 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape') {
     e.preventDefault()
     if(e.repeat) return
-    if(menu.open) playGame()
+    if(menu.open) dismissPause()
     else pauseGame()
     return
   }
   if(menu.open) {
-    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    if(pauseSettings.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
-      const next=document.activeElement===resume?quit:resume
-      next.focus()
+      const buttons=[resume,quit,pauseOptions]
+      const current=buttons.indexOf(document.activeElement)
+      const direction=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
+      buttons[current<0?0:(current+direction+buttons.length)%buttons.length].focus()
     }
     return
   }

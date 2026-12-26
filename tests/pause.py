@@ -12,7 +12,10 @@ for script in ('three.min.js', 'cannon.min.js', 'jeu.js'):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width': 1366, 'height': 768})
-    page.set_content(html)
+    url = 'http://quai.test/'
+    page.route(url, lambda route: route.fulfill(body=html, content_type='text/html; charset=utf-8'))
+    page.route(url+'musique/**', lambda route: route.fulfill(path=root / route.request.url[len(url):]))
+    page.goto(url)
     page.evaluate("document.querySelector('#start').click()")
     page.wait_for_function('canvas.width===canvas.clientWidth')
     press = page.keyboard.press
@@ -26,6 +29,32 @@ with sync_playwright() as playwright:
         press(k)
     page.wait_for_timeout(500)
     assert frozen == page.evaluate(state)
+    # The same audio inputs are moved into the modal while the load is frozen.
+    page.click('#pause-options')
+    assert page.get_by_role('dialog', name='Options').is_visible()
+    assert page.locator('#music-volume').count() == 1
+    assert page.locator('#pause-settings #music-volume').count() == 1
+    press('ArrowRight')
+    assert page.locator('#music-percent').text_content() == '46 %'
+    page.locator('#music-muted').check()
+    page.locator('#effects-volume').focus()
+    press('Home')
+    assert page.locator('#effects-percent').text_content() == '0 %'
+    for w,h in [(1920,1080),(568,320),(320,568)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert page.evaluate("""() => {
+          const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
+          const back=document.querySelector('#pause-options-back').getBoundingClientRect()
+          return fits(menu) && back.bottom<innerHeight && back.right<innerWidth
+        }"""), (w,h)
+    assert frozen == page.evaluate(state)
+    press('Escape')
+    assert page.get_by_role('dialog', name='Pause').is_visible()
+    assert frozen == page.evaluate(state)
+    assert page.evaluate("document.activeElement.id==='pause-options'")
+    page.click('#pause-options')
+    page.click('#pause-options-back')
+    assert page.get_by_role('dialog', name='Pause').is_visible()
     press('Escape')
     page.wait_for_function('lift===raised && cargo.damage>0')
     page.click('#pause')
@@ -48,9 +77,17 @@ with sync_playwright() as playwright:
     press('ArrowRight')
     press('Enter')
     assert page.locator('#start').is_visible()
+    page.click('#options')
+    assert page.locator('#settings #music-volume').input_value() == '46'
+    assert page.locator('#settings #music-muted').is_checked()
+    assert page.locator('#settings #effects-volume').input_value() == '0'
+    page.reload()
+    page.click('#options')
+    assert page.locator('#settings #music-volume').input_value() == '46'
+    assert page.locator('#settings #music-muted').is_checked()
+    assert page.locator('#settings #effects-volume').input_value() == '0'
     press('Escape')
-    assert page.locator('#start').is_visible()
     page.click('#start')
     assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && x===inlets[0].x+4')
     browser.close()
-    print('Pause, controls, quit, new game and 9 viewport sizes OK')
+    print('Pause, audio options, shared settings, reload, quit and 9 viewport sizes OK')

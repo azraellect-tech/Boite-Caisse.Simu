@@ -8,7 +8,7 @@
 
 **Publiés** — Bruitages du chariot, des quais et de la tablette, avec réglage de volume indépendant.
 
-**En essai** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine.
+**En essai** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine. Les options de la pause partagent les réglages du menu principal.
 
 **Distribution** — Téléchargement direct du ZIP vérifié dans le Cloud. L’accès depuis le navigateur attend l’adresse d’aperçu HTTP.
 
@@ -26,7 +26,7 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 ### 01 à 03 · Démarrer, reprendre et gérer son temps
 
-- [x] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause.
+- [x] **01 — Menu principal.** Proposer **Nouvelle carrière**, **Continuer**, **Mode libre**, **Options** et **Quitter**. Conserver l’entrepôt actuel et son service de six livraisons en mode libre. Prévoir un retour au menu depuis la pause. L’accès aux options pendant la pause est en essai.
 
   **Réalisé** — Le menu et la mission « Les débuts » sont disponibles depuis `ce5ea00`. La mission initiale demandait deux livraisons. Le mode libre reste indépendant.
 
