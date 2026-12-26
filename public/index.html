@@ -218,6 +218,7 @@ main[inert]{visibility:hidden}
 #clock{font:bold 20px ui-monospace,monospace;color:#ffbe47}
 #skip{font-size:12px;padding:7px 10px;color:#ffd483;background:#31291c;border-color:#785c2f}
 #skip:disabled{color:#92a1aa;background:#1a262c;border-color:#33444b;cursor:default;filter:none}
+#skip kbd{min-width:0;margin-left:.45em;padding:0 .32em;font-size:inherit;border-bottom-width:2px;color:inherit;background:#182630}
 @media(max-width:1380px){header:has(#shift:not([hidden])) #driver-help span{display:none}}
 @media(max-width:1060px){
  header:has(#shift:not([hidden])){flex-wrap:wrap;gap:6px}
@@ -672,7 +673,7 @@ main[inert]{visibility:hidden}
 <h1>QUAI <b>07</b><span id="game-mode"></span></h1>
 <div id="shift" hidden>
   <div id="timepiece"><span id="day"></span><time id="clock"></time></div>
-  <button id="skip" title="Avancer le temps à l’arrêt, à vide et sans manœuvre en cours"></button>
+  <button id="skip" aria-keyshortcuts="T" title="T · Avancer le temps à l’arrêt, à vide et sans manœuvre en cours"><span id="skip-label"></span><kbd aria-hidden="true">T</kbd></button>
 </div>
 <output></output>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer</span></div>
@@ -757,6 +758,7 @@ main[inert]{visibility:hidden}
 <span><kbd>↑ ↓</kbd>Changer de niveau</span>
 <span><kbd>I</kbd>Fiche colis</span><span><kbd>N</kbd>Colis suivant</span>
 <span id="orders-hint" hidden><kbd>Tab</kbd>Commandes</span>
+<span id="skip-hint" hidden><kbd>T</kbd>Avancer le temps</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 <span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
 <span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>

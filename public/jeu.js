@@ -3004,6 +3004,7 @@ const sortingBonus=25
 const clockPanel=document.querySelector('#shift')
 const clockTime=document.querySelector('#clock')
 const skip=document.querySelector('#skip')
+const skipLabel=document.querySelector('#skip-label')
 function nextEvent() {
   const plan=dayPlan(shift.day)
   return (plan.events || plan.times).find(at=>at>shift.elapsed) ?? closing
@@ -3028,7 +3029,7 @@ function updateClock() {
     document.querySelector('#day').textContent=day
     clockTime.textContent=label
     clockPanel.style.setProperty('--progress',shift.elapsed/closing*100+'%')
-    skip.textContent='Avancer à '+clockLabel(nextEvent())
+    skipLabel.textContent='Avancer à '+clockLabel(nextEvent())
   }
   const disabled=!canSkip()
   if(skip.disabled!==disabled) skip.disabled=disabled
@@ -3272,7 +3273,7 @@ function closeDay() {
   renderReport()
   showScreen('complete','next-day')
 }
-skip.onclick=()=>{
+function advanceToNextEvent() {
   if(!careerMode || !front.hidden || menu.open || tablet.open || !canSkip()) return
   skip.blur()
   advanceClock(nextEvent()-shift.elapsed)
@@ -3281,6 +3282,7 @@ skip.onclick=()=>{
     saveCareer()
   }
 }
+skip.onclick=advanceToNextEvent
 document.querySelector('#next-day').onclick=()=>{
   if(screenId!=='complete' || !suspended) return
   // Resume the frozen scene. A departing truck keeps its shipped flag so it
@@ -4528,6 +4530,7 @@ function launch(career,restore=null) {
   if(career) updateCash()
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
+  document.querySelector('#skip-hint').hidden=!career
   document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
   guideEnabled=forkOption.checked
@@ -4928,6 +4931,11 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(k==='t' && careerMode) {
+    e.preventDefault()
+    if(!e.repeat) advanceToNextEvent()
+    return
+  }
   if(k==='r' && !info.hidden) {
     e.preventDefault()
     if(!e.repeat) recoverPallet()

@@ -4,7 +4,7 @@
 
 **Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `8571786`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/857178625f1f0fa3a6617a225a3c4baf7a62c91e). Les bruitages de l’entrepôt et de la tablette sont disponibles, avec un réglage de volume indépendant.
 
-**En essai** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette.
+**En essai** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette. Le raccourci **T** rejoint le prochain horaire en carrière, y compris depuis la cabine.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont publiées. La sélection des contrats reste à développer.
 
@@ -60,7 +60,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 - **8 h.** Le dépôt ouvre. Le bandeau affiche le jour, l’heure et une barre de progression. Une minute de jeu dure 1,2 seconde réelle. Une journée complète dure donc 12 minutes hors pause. L’horloge avance même à l’arrêt et se fige en pause, au menu, lorsque la page est masquée et à la fermeture du jeu.
 - **Réception.** Le joueur commande ses marchandises dans **Tab → Boutique**. Chaque colis acheté occupe une palette. Les lots arrivent dix minutes de jeu après validation, soit douze secondes réelles hors pause. Une commande à 17 h 55 arrive donc le lendemain à 8 h 05. Les quais D01 et D02 alternent quand ils sont disponibles. Si les deux sont occupés, **En attente** compte les palettes en file. Libérer les tapis pour recevoir la suite du panier. En carrière, il faut acheter les produits pour les faire venir.
 - **Sorties.** Les demandes clients restent indépendantes des achats. Elles portent sur une à trois palettes, se chevauchent et peuvent avoir une échéance le lendemain. Les quatre premiers jours comptent respectivement 5, 11, 13 et 16 colis demandés. À partir du quatrième jour, quatre journées types se répètent avec 16 colis demandés par jour. Le joueur choisit le volume de sa réserve.
-- **Avancer à.** Dans le bandeau, ce bouton permet de rejoindre le prochain arrivage, la prochaine demande ou la fermeture. Il est disponible à l’arrêt, à vide, une fois les mouvements des fourches, des colis et des quais terminés. En cabine, utiliser **V** pour retrouver le curseur.
+- **Avancer à.** Dans le bandeau, ce bouton permet de rejoindre le prochain arrivage, la prochaine demande ou la fermeture. Il est disponible à l’arrêt, à vide, une fois les mouvements des fourches, des colis et des quais terminés. Appuyer sur **T** dans n’importe quelle vue, y compris en cabine avec la souris capturée.
 - **18 h.** Le jeu fige la scène et enregistre la clôture. L’écran **Bilan de la journée** affiche les commandes, les incidents, les reports et les résultats financiers. Le bouton **Détail financier** ou **Tab** ouvre le relevé après déduction des frais. On peut enchaîner sur le jour suivant ou revenir au menu. La reprise d’une sauvegarde à 18 h affiche de nouveau cet écran.
 - **Le lendemain à 8 h.** Les compteurs d’expéditions et de casses repartent à zéro. Le chariot, les fourches, les charges et les camions reprennent à la position exacte de la veille. Les colis en attente restent dans la file. Une expédition est attribuée au jour où le camion repart avec le colis, même si le chargement a commencé la veille.
 
@@ -218,6 +218,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
 | **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
 | **Tab** | En carrière, ouvrir ou fermer la tablette des commandes sans interrompre le service |
+| **T** | En carrière, avancer au prochain horaire lorsque le bouton **Avancer à** est disponible |
 | **I** | Afficher ou masquer la fiche du colis |
 | **R** dans la fiche | Demander le dégagement d’une palette coincée près d’une étagère. **R** confirme et **I** annule |
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
@@ -559,7 +560,7 @@ Les plus anciennes références disponibles sont réservées à l’ouverture de
 La zone la plus couverte est indiquée. À égalité, les deux numéros apparaissent.
 Un colis en rayon au moment de la demande rapporte 25 € de plus si le départ
 est ponctuel au bon quai. Une expédition sans demande coûte 50 €.
-À vide et à l’arrêt, hors manœuvre, Avancer à rejoint le prochain horaire.
+À vide et à l’arrêt, hors manœuvre, appuyez sur T ou cliquez sur « Avancer à ».
 À 18 h, consulter les reports et le résultat dans le bilan. Détail financier ou Tab
 ouvre le relevé. Boutique permet d’acheter les pneus, les freins ou la pompe.
 Vérifier le solde puis confirmer pour installer la pièce. Échap annule l’achat.
@@ -673,5 +674,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **Après `5a5d84c`** — Le suivi de chaque mise à jour inclut désormais le concept et la feuille de route dans le même commit.
 
 **En essai après `8571786`** — Traitement des alertes depuis les lignes de commande et le journal des incidents. Les compteurs ignorent les incidents traités. Leur statut est sauvegardé et leur résultat reste dans l’historique.
+
+**En essai après `fda0833`** — **T** déclenche la même avance d’horloge que **Avancer à**. La souris reste capturée en cabine pendant la conduite. Le raccourci figure sur le bouton et dans les commandes de la pause.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

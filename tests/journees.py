@@ -51,8 +51,27 @@ with sync_playwright() as pw:
     assert evaluate("document.querySelector('output').textContent.includes('En attente 1')")
     evaluate("run(620);storeLoad(pallets[0],0);run(620)")
     assert evaluate("!shift.pending && resting().length===3 && !skip.disabled")
-    choose('skip')
-    assert evaluate("clockTime.textContent==='13:00' && shift.pending===3")
+    # Skip from the driver's seat while Chromium owns the pointer.
+    for _ in range(3):
+        page.keyboard.press('v')
+    page.wait_for_function('document.pointerLockElement===viewport', polling=20)
+    check_layout()
+    evaluate('velocity=.1;updateClock()')
+    page.keyboard.press('t')
+    assert evaluate("clockTime.textContent==='09:00' && skip.disabled")
+    evaluate('velocity=0;updateClock()')
+    page.keyboard.press('Tab')
+    page.keyboard.press('t')
+    assert evaluate("tablet.open && clockTime.textContent==='09:00'")
+    page.keyboard.press('Tab')
+    page.wait_for_function('document.pointerLockElement===viewport', polling=20)
+    evaluate("dispatchEvent(new KeyboardEvent('keydown',{key:'t',repeat:true}))")
+    assert evaluate("clockTime.textContent==='09:00'")
+    page.keyboard.press('t')
+    assert evaluate("""clockTime.textContent==='13:00' && shift.pending===3 &&
+      document.pointerLockElement===viewport && wide===driverView &&
+      JSON.parse(localStorage.getItem(saveKey)).shift.elapsed===shift.elapsed""")
+    page.keyboard.press('v')
     evaluate("storeLoad(pallets[1],1);storeLoad(pallets[2],2);run(620);storeLoad(pallets[3],3);run(620)")
     assert evaluate("!shift.pending && resting().length===6")
     # Keep one load in the truck before departure and another just after.

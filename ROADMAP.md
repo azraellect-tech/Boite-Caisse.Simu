@@ -8,7 +8,7 @@
 
 **Publiés** — Bruitages du chariot, des quais et de la tablette, avec réglage de volume indépendant.
 
-**En essai** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal.
+**En essai** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine.
 
 **Distribution** — Téléchargement direct du ZIP vérifié dans le Cloud. L’accès depuis le navigateur attend l’adresse d’aperçu HTTP.
 
@@ -40,7 +40,7 @@ Les huit étapes suivent l’ordre de développement retenu. Chaque étape se te
 
 - [x] **03 — Journées et horloge.** Ouvrir à 8 h et clôturer à 18 h, soit environ 10 à 15 minutes de jeu. Planifier les arrivages, suspendre le temps en pause et conserver l’heure après reprise. En carrière, le sixième départ ne termine plus la partie.
 
-  **Réalisé** — Depuis `15d60d1`, une journée dure 12 minutes hors pause. Trois colis sont programmés à 9 h puis trois autres à 13 h. Le bouton **Avancer à** permet de rejoindre le prochain horaire lorsque le chariot est immobile, à vide et sans opération en cours. À 18 h, la sauvegarde conserve le stock, les colis en attente et les mouvements en cours pour la reprise du lendemain.
+  **Réalisé** — Depuis `15d60d1`, une journée dure 12 minutes hors pause. Trois colis sont programmés à 9 h puis trois autres à 13 h. Le bouton **Avancer à** permet de rejoindre le prochain horaire lorsque le chariot est immobile, à vide et sans opération en cours. Le raccourci **T**, en essai, lance la même action dans toutes les vues. À 18 h, la sauvegarde conserve le stock, les colis en attente et les mouvements en cours pour la reprise du lendemain.
 
   **Essai** — Mettre en pause à 17 h 59, reprendre et franchir 18 h une seule fois. Une palette encore en rayon reste à sa place à 8 h le lendemain.
 
