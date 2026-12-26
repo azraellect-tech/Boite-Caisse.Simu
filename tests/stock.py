@@ -27,8 +27,9 @@ with sync_playwright() as pw:
       }
       window.place=p=>{
         const used=stockItems().filter(q=>q.bay)
-        const row='ABCBAAB'[products.indexOf(productFor(p.bill))]
-        for(const bay of bays.filter(b=>b.id[0]===row))
+        const row='ABABAAB'[products.indexOf(productFor(p.bill))]
+        const ordered=[...bays.filter(b=>b.id[0]===row),...bays.filter(b=>b.id[0]!==row)]
+        for(const bay of ordered)
           for(const tier of [0,1,2]) for(const side of [-.85,.85]) {
             if(used.some(q=>q.bay===bay && q.tier===tier && q.x===bay.x+side)) continue
             Object.assign(p,{bay,x:bay.x+side,z:bay.z,a:0,tier,stored:true})

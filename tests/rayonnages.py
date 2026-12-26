@@ -42,8 +42,10 @@ with sync_playwright() as playwright:
         run(120)
         check(!inserted(shapes(rect(x,z,heading))),'withdraw')
       }
-      for(const bay of bays) {
-        reset();run(600)
+      for(const [index,row] of storageRows.slice(0,3).entries()) for(const bay of row.bays) {
+        reset()
+        if(index===2) syncWarehouse(3)
+        run(600)
         // Stage six pallets away from the docks, then fill the whole bay.
         // Vary the approach by 10 cm either side of the painted marks.
         const positions=pallets.map((p,i)=>{

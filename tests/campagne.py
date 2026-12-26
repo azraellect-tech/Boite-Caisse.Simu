@@ -59,6 +59,7 @@ with sync_playwright() as pw:
 
     choose('#career')
     choose('#begin')
+    assert evaluate('bays.length===12 && north===-20 && warehouseSouth()===8 && exits[0].frame.z===north')
     assert page.locator('.delivery-row').count() == 3
     assert evaluate("""Array.from(deliveryRows.children,el=>el.dataset.order).join()===
       ordersOn(1).sort((a,b)=>priorityKey(a)-priorityKey(b)).slice(0,3).map(o=>o.code).join()""")
@@ -98,6 +99,8 @@ with sync_playwright() as pw:
 
     # A previous v9 save can be opened and adopts completed early milestones.
     evaluate("""const old=captureCareer()
+      old.version=9
+      delete old.legacyRowC
       delete old.campaign
       old.pallets.forEach(p=>delete p.hit)
       writeCareer(old)
@@ -105,7 +108,8 @@ with sync_playwright() as pw:
     """)
     page.reload()
     choose('#continue')
-    assert evaluate('campaign.chapter===2 && exits.length===2')
+    assert evaluate("""campaign.chapter===2 && exits.length===2 && legacyRowC &&
+      bays.length===18 && north===-32 && exits[0].frame.z===north && !purchases.has('rackc')""")
     evaluate('fund(10500,450);openOrders()')
     choose('#show-contracts')
     for slot in range(5):

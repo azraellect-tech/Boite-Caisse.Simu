@@ -91,16 +91,28 @@ with sync_playwright() as pw:
     choose('#buy-scanner')
     choose('#confirm-purchase')
     assert evaluate("purchases.has('scanner') && validCareer(captureCareer())")
-    # Use the normal install and restore path for the two higher-priced purchases.
-    evaluate("""for(const id of ['annex','battery']) {
-      const item=equipment.find(item=>item.id===id)
-      purchases.set(id,{...item,day:shift.day})
-    }
-    shift.energy=batteryCapacity()
-    syncEquipment()
-    writeCareer(captureCareer())""")
+    # Give the fixture enough funds for the real purchase and confirmation flow.
+    evaluate("""window.realStatement=statement
+      statement=day=>{ const account=realStatement(day);return {...account,cash:account.cash+10000} }
+      showCatalog(true)""")
+    assert page.locator('#buy-annex').count() == 0
+    assert 'Après le rayonnage C' in page.locator('#catalog').inner_text()
+    assert evaluate("""north===-20 && outside(rect(0,-25,0,.4,.4)) &&
+      !world.bodies.includes(northConcrete) && !world.bodies.includes(annexConcrete)""")
+    choose('#buy-rackc')
+    choose('#confirm-purchase')
+    assert evaluate("""bays.length===18 && north===-32 && warehouseSouth()===8 &&
+      baseExits.every(d=>d.frame.z===north) && !outside(rect(0,-25,0,.4,.4)) &&
+      world.bodies.includes(northConcrete) && !world.bodies.includes(annexConcrete) &&
+      validCareer(captureCareer())""")
+    choose('#buy-annex')
+    choose('#confirm-purchase')
+    choose('#buy-battery')
+    choose('#confirm-purchase')
+    evaluate('statement=realStatement')
     choose('#next-day')
-    assert evaluate("bays.length===24 && !outside(rect(0,16,0)) && batteryCapacity()===150")
+    assert evaluate("""bays.length===24 && !outside(rect(0,16,0,.4,.4)) && world.bodies.includes(annexConcrete) &&
+      purchases.has('rackc') && purchases.has('annex') && batteryCapacity()===150""")
     evaluate("""seedReceipt();clockAt(10);unload(5)
       const p=stockItems()[0],bay=bays.at(-1)
       Object.assign(p,{x:bay.x,z:bay.z,a:0,tier:0})

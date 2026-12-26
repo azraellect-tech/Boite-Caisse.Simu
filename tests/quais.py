@@ -47,11 +47,11 @@ with sync_playwright() as playwright:
       for(const side of [-1,1]) {
         x=side*aisleX;z=-3.25;heading=-Math.PI/2
         keys.add('z');run(580);keys.clear();run(130)
-        check(z<-24,'side aisle clear')
+        check(z<north+3,'side aisle clear to the rear wall')
       }
       x=0;z=-13;wide=0;update();draw()
       check(!rows[0].frame.visible && rows[1].frame.visible,'foreground cutaway')
-      z=-25;update();draw()
+      syncWarehouse(3);z=-25;update();draw()
       check(!rows[1].frame.visible && rows[2].frame.visible,'second cutaway')
       x=-8;z=-3.25;heading=0
       keys.add('z');run(400);keys.clear()
@@ -137,6 +137,13 @@ with sync_playwright() as playwright:
       reset();run(600)
       check(!delivered && exits.every(d=>!d.load && !d.vehicle.visible && !d.door.position.y &&
         !d.belt.visible && !d.area && !d.slats.some(s=>s.visible)),'restart cancels shipment')
+      drop(a,right);z+=2;run(600)
+      const before={z:a.z,time:right.time}
+      syncWarehouse(3)
+      check(right.load===a && right.time===before.time && a.z===before.z-12 &&
+        right.frame.z===north && right.area===right.path,'extension preserves active conveyor')
+      run(1200)
+      check(delivered===1 && !right.load,'relocated shipment counted once')
       console.log('Both exits, direct shipments, shutters, trucks, conveyors, pause and reset OK')
     }""")
     browser.close()

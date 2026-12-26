@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.stockDay=shift.flowDay=2;shift.supply.base=6;updateClock()')
+    evaluate('legacyRowC=true;syncEquipment();shift.stockDay=shift.flowDay=2;shift.supply.base=6;updateClock()')
     check_layout()
     assert evaluate("clockTime.textContent==='08:00' && closing===720000 && !shift.pending")
     evaluate("frame(last+71999)")
@@ -93,6 +93,7 @@ with sync_playwright() as pw:
     evaluate('''() => {
       const data=captureCareer()
       data.version=6
+      delete data.legacyRowC
       delete data.shift.flowDay;delete data.shift.stockDay;delete data.reservations
       for(const p of [...data.pallets,...data.outcomes]) delete p.sorted
       localStorage.setItem(saveKey,JSON.stringify(data))
@@ -151,7 +152,7 @@ with sync_playwright() as pw:
     page.reload()
     choose('continue')
     assert evaluate("shift.day===1 && shift.pending===1 && resting().length===2 && clockTime.textContent==='09:00'")
-    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===9")
+    assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===10")
     assert not errors, errors
     browser.close()
     print('Horloge, 8 formats, arrivages, pause à 17 h 59, clôture, reports et migration OK')

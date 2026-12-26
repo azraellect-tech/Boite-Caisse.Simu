@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     # A late departure must not pay even after staging in the correct row.
     evaluate("""() => {
       advanceClock(72000);unload(5)
-      const p=resting()[0],bay=bays[12]
+      const p=resting()[0],bay=bays[6]
       Object.assign(p,{bay,x:bay.x,z:bay.z,tier:1,stored:true})
       advanceClock(391*minuteMs-shift.elapsed);unload(5);ship(5,1)
     }""")

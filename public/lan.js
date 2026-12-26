@@ -191,7 +191,7 @@ function businessSnapshot() {
   const calendar={...shift}
   delete calendar.elapsed
   delete calendar.energy
-  return {calendar,economyStart,legacyThrough,campaign,
+  return {calendar,economyStart,legacyThrough,campaign,legacyRowC,
     reservations:[...reservations],outcomes:[...outcomes.values()],
     handled:[...handledIncidents],purchases:serializeParts(purchases),guestPurchases:serializeParts(guestPurchases),
     priorGuestPurchases:guestPastPurchases.map(({id,price,day})=>({id,price,day}))}
@@ -200,7 +200,7 @@ function applyLanBusiness(market,elapsed) {
   if(!market?.calendar || !Array.isArray(market.calendar.supply?.lots) ||
      !Array.isArray(market.reservations) || !Array.isArray(market.outcomes) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
-     !Array.isArray(market.priorGuestPurchases) || !market.campaign) return false
+     !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
   const fingerprint=JSON.stringify(market)
   if(fingerprint===marketView) return true
   marketView=fingerprint
@@ -208,6 +208,7 @@ function applyLanBusiness(market,elapsed) {
   economyStart=market.economyStart
   legacyThrough=market.legacyThrough
   campaign=market.campaign
+  legacyRowC=market.legacyRowC
   reservations.clear()
   assigned.clear()
   for(const [id,refs] of market.reservations) {
@@ -304,7 +305,8 @@ function renderLanEquipment(panel) {
       const inventory=partInventory(item.id,guest)
       const installed=inventory.get(item.id)
       const price=equipmentPrice(item)
-      const enabled=!installed && shift.elapsed===closing && cash>=price && shift.day>=economyStart
+      const locked=equipmentLocked(item)
+      const enabled=!installed && !locked && shift.elapsed===closing && cash>=price && shift.day>=economyStart
       const confirming=enabled && lanUpgrade===item.id
       return `<div class="catalog-item${installed?' installed':''}">${product(item)}
         <div class="offer"><small>${personalEquipment.has(item.id)?'Votre chariot':'Dépôt partagé'}</small>
@@ -313,7 +315,7 @@ function renderLanEquipment(panel) {
           `<button data-upgrade="${item.id}" data-mode="confirm">Confirmer</button>
            <button data-upgrade="${item.id}" data-mode="cancel">Annuler</button>`:
           enabled?`<button data-upgrade="${item.id}" data-mode="review">Acheter</button>`:
-          cash<price?'<span>Budget insuffisant</span>':''}</div></div>`
+          locked?'<span>Après le rayonnage C</span>':cash<price?'<span>Budget insuffisant</span>':''}</div></div>`
     }).join('')}`
   if(lanEquipmentMarkup!==html) {
     panel.innerHTML=html

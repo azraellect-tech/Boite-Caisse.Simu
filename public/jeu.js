@@ -324,29 +324,44 @@ const palletWidth=1.4, margin=.30, postWidth=.15
 const spacing=2*palletWidth+3*margin+postWidth
 const rowHalfWidth=3*spacing, aisleX=rowHalfWidth+2.5
 const sideWall=rowHalfWidth+5.6, dockX=sideWall-4
-const north=-32, south=8, centreZ=(north+south)/2
-const depth=south-north
-box(scene,0,-.22,centreZ,2*sideWall,.44,depth,steel)
+const expansionDepth=12, compactNorth=-20, expandedNorth=compactNorth-expansionDepth, south=8
+const annexSouth=south+expansionDepth, centreZ=(compactNorth+south)/2
+const depth=south-compactNorth
+let north=compactNorth, legacyRowC=false
+const northExtension=new THREE.Group(), annex=new THREE.Group(), backWall=new THREE.Group()
+scene.add(northExtension,annex,backWall)
+northExtension.visible=annex.visible=false
+backWall.position.z=north
 const paving=new THREE.MeshPhongMaterial({color:0xb1b5b7,map:finish.slab,shininess:14,specular:0x31343a})
-floor(0,centreZ,2*sideWall,depth,paving,0)
-for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) floor(i,centreZ,.022,depth,0x71838e)
-for(let i=north+2;i<south;i+=4) floor(0,i,2*sideWall,.022,0x71838e)
-box(scene,0,1.5,north,2*(aisleX-1.77),3,.18,steel)
+function buildFloor(parent,start,end) {
+  const centre=(start+end)/2,length=end-start
+  box(parent,0,-.22,centre,2*sideWall,.44,length,steel)
+  parent.add(floor(0,centre,2*sideWall,length,paving,0))
+  for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) parent.add(floor(i,centre,.022,length,0x71838e))
+  for(let i=start+2;i<end;i+=4) parent.add(floor(0,i,2*sideWall,.022,0x71838e))
+  for(const s of [-1,1]) {
+    parent.add(floor(s*(sideWall-.3),centre,.1,length,yellow))
+    for(let i=-28;i<-4;i+=1.5)
+      if(i-.36>=start && i+.36<=end) parent.add(floor(s*aisleX,i,.08,.72,0xf5ebca))
+  }
+}
+buildFloor(scene,compactNorth,south)
+buildFloor(northExtension,expandedNorth,compactNorth)
+buildFloor(annex,south,annexSouth)
+backWall.add(floor(0,.3,2*sideWall-.5,.10,yellow))
+const southStripe=floor(0,south-.3,2*sideWall-.5,.10,yellow)
+box(backWall,0,1.5,0,2*(aisleX-1.77),3,.18,steel)
 sign('QUAI  07',0,.04,7.3,5,'white',true)
 for(const s of [-1,1]) {
-  floor(0,centreZ+s*(depth/2-.3),2*sideWall-.5,.1,yellow)
-  floor(s*(sideWall-.3),centreZ,.1,depth-.6,yellow)
-  for(let i=north+4;i<-4;i+=1.5) floor(s*aisleX,i,.08,.72,0xf5ebca)
   for(let i=.6-rowHalfWidth;i<rowHalfWidth;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
   const edge=sideWall-aisleX-1.77
-  box(scene,(sideWall-edge/2)*s,1.5,north,edge,3,.18,steel)
+  box(backWall,(sideWall-edge/2)*s,1.5,0,edge,3,.18,steel)
 }
 
 const safetyStrip=new THREE.MeshPhongMaterial({map:finish.hazard})
 const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
 const tiers=[0,pitchHeight,2*pitchHeight]
 const halfDepth=1.05, bayHalfWidth=(spacing-postWidth)/2, floorStripe=.10
-const bays=[], posts=[]
 const rackMark='#b6cbd6'
 function buildRow(letter,z,parent=scene) {
   const markFloor=(...args)=>parent.add(floor(...args))
@@ -354,14 +369,14 @@ function buildRow(letter,z,parent=scene) {
   const edge=parseInt(rackMark.slice(1),16)
   const frame=new THREE.Group()
   parent.add(frame)
-  const row={frame,z,bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
+  const row={frame,z,bays:[],posts:[],bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
   for(let i=0;i<=6;i++) {
     const x=(i-3)*spacing
     for(const side of [-1,1]) {
       const rail=z+side*(halfDepth-.055)
       box(frame,x,2.9,rail,.11,5.8,.11,0x244864)
       box(parent,x,.24,rail,postWidth,.48,postWidth,yellow)
-      posts.push(rect(x,rail,0,postWidth/2,postWidth/2))
+      row.posts.push(rect(x,rail,0,postWidth/2,postWidth/2))
     }
     for(let j=0;j<3;j++)
       box(frame,x,.998+j*1.9,z,.054,.064,2.52,0x647987).rotation.x=j===1?.7:-.7
@@ -373,7 +388,7 @@ function buildRow(letter,z,parent=scene) {
     // Include exact edge and corner contact in stock without changing the
     // strict collision checks used by the truck.
     const zone=rect(x,z,0,bayHalfWidth+1e-10,halfDepth+1e-10)
-    bays.push({x,z,id,row,zone})
+    row.bays.push({x,z,id,row,zone})
     markFloor(x,z,2*bayHalfWidth,2*halfDepth,0x37637a,.031)
     for(const side of [-1,1]) markFloor(x+side*(spacing/2-.2),z+1.36,.06,.6,0xf6ca64)
     // Painted reference marks only. Placement stays continuous.
@@ -408,18 +423,15 @@ function buildRow(letter,z,parent=scene) {
   row.surfaces=[...surfaces.values()]
   return row
 }
-const rows=['A','B','C'].map((letter,i)=>buildRow(letter,-6.6-12*i))
-const annexDepth=12,annexSouth=south+annexDepth
-const annex=new THREE.Group(),annexCentre=south+annexDepth/2
-scene.add(annex)
-const originalBays=bays.length,originalPosts=posts.length
-const annexRow=buildRow('D',south+6,annex)
-const annexBays=bays.splice(originalBays),annexPosts=posts.splice(originalPosts)
-box(annex,0,-.22,annexCentre,2*sideWall,.44,annexDepth,steel)
-annex.add(floor(0,annexCentre,2*sideWall,annexDepth,paving,0))
-for(const s of [-1,1]) annex.add(floor(s*(sideWall-.3),annexCentre,.1,annexDepth-.5,yellow))
-annex.add(floor(0,annexSouth-.3,2*sideWall-.5,.10,yellow))
-annex.visible=false
+const storageRows=[buildRow('A',-6.6),buildRow('B',-18.6),
+  buildRow('C',-30.6,northExtension),buildRow('D',south+expansionDepth/2,annex)]
+const rows=storageRows.slice(0,2)
+const bays=rows.flatMap(row=>row.bays)
+const posts=rows.flatMap(row=>row.posts)
+function storageRowCount(legacy,owned) {
+  if(!legacy && !owned('rackc')) return 2
+  return owned('annex')?4:3
+}
 function warehouseSouth() {
   return annex.visible?annexSouth:south
 }
@@ -730,8 +742,10 @@ const equipment=[
     description:'Accélère les trajets dans les allées. Les palettes lourdes continuent de ralentir le chariot.'},
   {id:'truck',name:'Chariot haute capacité',price:8000,boost:1.30,
     benefit:'Capacité hydraulique et accélération accrues',description:'Remplace le chariot par le modèle bleu H30 aux mêmes dimensions.'},
+  {id:'rackc',name:'Agrandissement nord · Rayonnage C',price:1600,
+    benefit:'+36 places · +12 m de profondeur',description:'Ajoute une rangée et recule les deux quais de départ.'},
   {id:'annex',name:'Extension sud et rayonnage D',price:3200,
-    benefit:'+36 places · +12 m de profondeur',description:'Ouvre une annexe avec une rangée complète de stockage.'},
+    benefit:'+36 places · +12 m de profondeur',description:'Ouvre l’annexe sud après l’installation du rayonnage C.'},
   {id:'conveyor',name:'Portes et tapis motorisés',price:1800,boost:1.25,
     benefit:'Cycles des quais accélérés de 25 %',description:'Accélère les portes et les transferts. Les sécurités de dégagement restent actives.'},
   {id:'lighting',name:'Éclairage LED du dépôt',price:950,
@@ -749,7 +763,7 @@ function partInventory(id,guest=drivingGuestTruck || lanRole==='guest') {
   return guest && personalEquipment.has(id)?guestPurchases:purchases
 }
 const fittings={tires:[],brakes:[],pump:[]}
-const upgradedPart={counterweight:[],traction:[],truck:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
+const upgradedPart={counterweight:[],traction:[],truck:[],rackc:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
 const counterweight=fitting('counterweight',truck)
 box(counterweight,-1.18,.59,0,.14,.46,1.26,0x354854)
 box(counterweight,-1.257,.59,0,.015,.08,.56,0xf4cb57)
@@ -800,8 +814,11 @@ function updateBattery(dt,previousLift) {
 const led=fitting('lighting',scene)
 const ledFill=new THREE.HemisphereLight(0xd2ecff,0xa99779,.65)
 led.add(ledFill)
-for(const row of rows) for(const side of [-1,1])
-  box(led,side*5,7.36,row.z+3,4,.09,.16,new THREE.MeshBasicMaterial({color:0xe5faff}))
+for(const [i,row] of storageRows.entries()) {
+  const lights=i<2?led:fitting('lighting',i===2?northExtension:annex)
+  for(const side of [-1,1])
+    box(lights,side*5,7.36,row.z+3,4,.09,.16,new THREE.MeshBasicMaterial({color:0xe5faff}))
+}
 function fitting(slot,parent) {
   const group=new THREE.Group()
   group.visible=false
@@ -813,7 +830,7 @@ function fitting(slot,parent) {
 function syncEquipment() {
   for(const item of equipment)
     for(const group of fittings[item.id] || upgradedPart[item.id]) group.visible=partInventory(item.id).has(item.id)
-  syncAnnex(purchases.has('annex'))
+  syncWarehouse(storageRowCount(legacyRowC,id=>purchases.has(id)))
   if(lanModel) syncLanTruckEquipment(lanRole==='host')
   dirty=true
 }
@@ -1045,6 +1062,9 @@ function reset() {
   guestPurchases.clear()
   guestPastPurchases=[]
   if(lanRole==='host') resetLanFleet()
+  for(const d of exits) resetExit(d)
+  for(const p of pallets) recycle(p)
+  legacyRowC=false
   syncEquipment()
   reservations.clear()
   assigned.clear()
@@ -1075,8 +1095,6 @@ function reset() {
   lightBeacon(false)
   for(const axis of axes) axis.q=axis.v=0
   keys.clear()
-  for(const d of exits) resetExit(d)
-  for(const p of pallets) recycle(p)
   for(const inlet of inlets) {
     Object.assign(inlet,{time:0,load:null,moving:false})
     conveyor(inlet,0,0)
@@ -1211,9 +1229,8 @@ const rowStops=row=>[
   rect(0,row.z-halfDepth+.04,0,rowHalfWidth,.04),
   ...[-1,1].map(side=>rect(side*rowHalfWidth,row.z,0,postWidth/2,halfDepth))
 ]
-const rackSolids=[...posts,...rows.flatMap(rowStops)]
-const originalSolids=rackSolids.length
-const annexSolids=[...annexPosts,...rowStops(annexRow)]
+for(const row of storageRows) row.solids=[...row.posts,...rowStops(row)]
+const rackSolids=rows.flatMap(row=>row.solids)
 function rackContact(b,previous) {
   return rackSolids.some(s=>obstructs(b,s,previous))
 }
@@ -1642,32 +1659,52 @@ function obstacle(w,h,d,x,y,z) {
   return body
 }
 const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
-for(const row of rows) {
-  row.decks=tiers.map(height=>height===0?concrete:
+const northConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,compactNorth-expansionDepth/2)
+const annexConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,south+expansionDepth/2)
+const warehouseFloors=[concrete,northConcrete,annexConcrete]
+for(const [i,row] of storageRows.entries()) {
+  row.decks=tiers.map(height=>height===0?warehouseFloors[Math.max(0,i-1)]:
     obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z))
-  obstacle(2*rowHalfWidth,.24,.1,0,5.65,row.z+halfDepth-.055)
+  row.bodies=[...row.decks.slice(i<2?1:0),
+    obstacle(2*rowHalfWidth,.24,.1,0,5.65,row.z+halfDepth-.055),
+    ...row.solids.map(b=>obstacle(2*b.w,5.8,2*b.d,b.x,2.9,b.z))]
+  if(i>=2) for(const body of row.bodies) world.removeBody(body)
 }
-for(const b of rackSolids) obstacle(2*b.w,5.8,2*b.d,b.x,2.9,b.z)
-const annexConcrete=obstacle(2*sideWall,.2,annexDepth,0,ground-.1,annexCentre)
-annexRow.decks=tiers.map(height=>height===0?annexConcrete:
-  obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,annexRow.z))
-const annexBodies=[...annexRow.decks,...annexSolids.map(b=>obstacle(2*b.w,5.8,2*b.d,b.x,2.9,b.z))]
-for(const body of annexBodies) world.removeBody(body)
-function syncAnnex(open) {
-  if(open===annex.visible) return
-  annex.visible=open
-  if(open) {
-    rows.push(annexRow)
-    bays.push(...annexBays)
-    posts.push(...annexPosts)
-    rackSolids.push(...annexSolids)
-    for(const body of annexBodies) world.addBody(body)
-  } else {
-    rows.pop()
-    bays.length=originalBays
-    posts.length=originalPosts
-    rackSolids.length=originalSolids
-    for(const body of annexBodies) world.removeBody(body)
+function syncWarehouse(count) {
+  if(count===rows.length) return
+  for(let i=2;i<storageRows.length;i++) {
+    if((i<count)===(i<rows.length)) continue
+    for(const body of storageRows[i].bodies) {
+      if(i<count) world.addBody(body)
+      else world.removeBody(body)
+    }
+  }
+  rows.splice(0,rows.length,...storageRows.slice(0,count))
+  bays.splice(0,bays.length,...rows.flatMap(row=>row.bays))
+  posts.splice(0,posts.length,...rows.flatMap(row=>row.posts))
+  rackSolids.splice(0,rackSolids.length,...rows.flatMap(row=>row.solids))
+  northExtension.visible=count>=3
+  annex.visible=count===4
+  const nextNorth=northExtension.visible?expandedNorth:compactNorth
+  moveBackDocks(nextNorth-north)
+  backWall.position.z=north=nextNorth
+  southStripe.position.z=warehouseSouth()-.3
+  tabletDirty=true
+}
+function moveBackDocks(distance) {
+  if(!distance) return
+  for(const d of baseExits) {
+    d.frame.z+=distance
+    d.z+=distance
+    d.portal.position.z+=distance
+    if(d.load) {
+      // The occupied dock and its conveyor keep their progress during construction.
+      d.load.z+=distance
+      d.startZ+=distance
+      d.path.z+=distance
+    }
+    // A pallet waiting on the old loading mark can be collected for the new dock.
+    for(const p of pallets) if(p.destination===d) p.destination=null
   }
 }
 function createTruckColliders() {
@@ -1692,7 +1729,7 @@ function listenToLoad(p,body) {
   body.addEventListener('collide',event=>{
     const target=event.body
     const speed=Math.abs(event.contact.getImpactVelocityAlongNormal())
-    const sound=(target===concrete || target===annexConcrete)?(speed>1.45?'drop':'floor'):
+    const sound=warehouseFloors.includes(target)?(speed>1.45?'drop':'floor'):
       (target.mass>0 || neighbours.includes(target)?'carton':'metal')
     markImpact(p,speed)
     effects.contact('palette '+p.id,sound,speed,body.mass,p)
@@ -1803,7 +1840,7 @@ function stepLoose(dt) {
     if(!state.broken) {
       const tilt=Math.acos(clamp(upright,-1,1))
       strain(p,tilt,dt)
-      const impact=(touching(concrete) || touching(annexConcrete)) && state.base>.5
+      const impact=warehouseFloors.some(touching) && state.base>.5
       if(impact || p.damage>=1) {
         if(!impact) {
           effects.play('strap',.53,p)
@@ -2465,8 +2502,10 @@ function placeCamera(focus,eye,aspect) {
 const driverView=3
 const driver=new THREE.PerspectiveCamera(72,1,.035,100)
 const interior=new THREE.Group(), hall=new THREE.Group()
-const southWall=new THREE.Group(),annexHall=new THREE.Group(),reliefWall=new THREE.Group()
-hall.add(southWall,annexHall,reliefWall)
+const southWall=new THREE.Group(),northHall=new THREE.Group(),annexHall=new THREE.Group()
+const backHall=new THREE.Group(),reliefWall=new THREE.Group()
+hall.add(southWall,northHall,annexHall,reliefWall)
+backWall.add(backHall)
 truck.add(driver,interior)
 scene.add(hall)
 // Tine paint contrasts with the concrete floor from the seat.
@@ -2502,45 +2541,47 @@ function needsHeadUpdate() {
 // Enclose the warehouse only at eye level. Exterior cameras keep their cutaway.
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
+  function sideSpan(parent,side,start,end) {
+    const sx=side*(sideWall+.10),centre=(start+end)/2,width=end-start
+    box(parent,sx,4,centre,.2,8,width,wall)
+    for(const [h,size,color] of [[.55,1.1,beam],[1.25,.12,yellow],[5.27,.42,beam]])
+      box(parent,sx-side*.11,h,centre,.04,size,width,color)
+  }
+  function crossbeam(parent,z) {
+    box(parent,0,7.7,z,2*sideWall,.38,.2,beam)
+    for(const lx of [-14,-7,0,7,14]) box(parent,lx,7.47,z,3.7,.1,.32,0xffffef)
+  }
   for(const side of [-1,1]) {
     const pipe=new THREE.CylinderGeometry(.071,.071,depth,12)
     part(hall,side*12.7,7.23,centreZ,0xb84729,pipe).rotation.x=Math.PI/2
-    for(let i=0;i<8;i++) box(hall,side*12.7,7.397,north+2.5+i*5,.192,.433,.064,beam)
+    for(let z=compactNorth+2.5;z<south;z+=5) box(hall,side*12.7,7.397,z,.192,.433,.064,beam)
   }
   box(hall,0,8.1,centreZ,2*sideWall+.2,.22,depth,0x71899a)
   for(const side of [-1,1]) {
     const sx=side*(sideWall+.10)
     const opening=1.77
-    const spans=side<0?[[north,south,hall]]:[
-      [north,sideDockZ-opening,hall],[sideDockZ+opening,south,hall],
+    const spans=side<0?[[compactNorth,south,hall]]:[
+      [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,south,hall],
       [sideDockZ-opening,sideDockZ+opening,reliefWall]]
-    for(const [start,end,parent] of spans) {
-      const centre=(start+end)/2,width=end-start
-      box(parent,sx,4,centre,.2,8,width,wall)
-      for(const [h,size,color] of [[.55,1.1,beam],[1.25,.12,yellow],[5.27,.42,beam]])
-        box(parent,sx-side*.11,h,centre,.04,size,width,color)
-    }
+    for(const [start,end,parent] of spans) sideSpan(parent,side,start,end)
     if(side>0) box(hall,sx,5.75,sideDockZ,.2,4.5,opening*2,wall)
-    for(let i=0;i<10;i++) {
-      const z=north+2+4*i
+    for(let z=compactNorth+2;z<south;z+=4) {
       const parent=side>0 && Math.abs(z-sideDockZ)<opening?reliefWall:hall
       box(parent,sx-side*.14,4,z,.09,8,.12,beam)
     }
   }
-  box(southWall,0,4,south+.09,2*sideWall,8,.18,wall)
-  box(annexHall,0,4,annexSouth+.09,2*sideWall,8,.18,wall)
-  box(annexHall,0,8.1,annexCentre,2*sideWall+.2,.22,annexDepth,0x71899a)
-  for(const side of [-1,1]) box(annexHall,side*(sideWall+.1),4,annexCentre,.20,8,annexDepth,wall)
-  box(hall,0,5.75,north,2*sideWall,4.5,.18,wall)
-  box(hall,0,3.25,north,2*(aisleX-1.77),.5,.18,steel)
-  for(const s of [-1,1]) box(hall,s*(sideWall-.63),3.25,north,1.26,.5,.18,steel)
-  box(southWall,0,.58,south-.01,2*sideWall,1.16,.06,beam)
-  box(southWall,0,1.21,south-.02,2*sideWall,.1,.06,yellow)
-  for(let i=0;i<9;i++) {
-    const z=north+i*5
-    box(hall,0,7.7,z,2*sideWall,.38,.2,beam)
-    for(const lx of [-14,-7,0,7,14]) box(hall,lx,7.47,z,3.7,.1,.32,0xffffef)
+  for(const [parent,start,end] of [[northHall,expandedNorth,compactNorth],[annexHall,south,annexSouth]]) {
+    box(parent,0,8.1,(start+end)/2,2*sideWall+.2,.22,end-start,0x71899a)
+    for(const s of [-1,1]) sideSpan(parent,s,start,end)
+    for(let z=start+2;z<end;z+=5) crossbeam(parent,z)
   }
+  box(southWall,0,4,.09,2*sideWall,8,.18,wall)
+  box(backHall,0,5.75,0,2*sideWall,4.5,.18,wall)
+  box(backHall,0,3.25,0,2*(aisleX-1.77),.5,.18,steel)
+  for(const s of [-1,1]) box(backHall,s*(sideWall-.63),3.25,0,1.26,.5,.18,steel)
+  box(southWall,0,.58,-.01,2*sideWall,1.16,.06,beam)
+  box(southWall,0,1.21,-.02,2*sideWall,.1,.06,yellow)
+  for(let z=compactNorth;z<south;z+=5) crossbeam(hall,z)
   for(const s of [-1,1]) {
     const label=sign(s<0?'RÉCEPTION':'QUAI  07',s*(sideWall-.05),4.21,2.1,6.6,'#16394d')
     label.rotation.y=-s*Math.PI/2
@@ -2691,7 +2732,7 @@ function draw() {
   truckShadow.position.set(x,.037,z)
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
-  const halfHeight=wide===1?Math.max(annex.visible?26:21,(sideWall+9)/aspect):Math.max(5.6,5.6/aspect)
+  const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,(sideWall+9)/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight
   camera.right=halfHeight*aspect
@@ -2729,7 +2770,9 @@ function draw() {
   for(const blade of tines) blade.material=seated?darkSteel:bladeFinish
   for(const stripe of stripes) stripe.visible=seated
   interior.visible=hall.visible=seated
-  southWall.visible=!annex.visible
+  southWall.position.z=warehouseSouth()
+  backHall.visible=seated
+  northHall.visible=northExtension.visible
   annexHall.visible=annex.visible
   lightBeacon(seated)
   if(seated) renderDriver(aspect)
@@ -3590,12 +3633,13 @@ let selection=null
 function canBuy(item) {
   return careerMode && !front.hidden && screenId==='complete' && !tablet.open && !catalog.hidden &&
     shift.elapsed===closing && shift.day>=economyStart && !purchases.has(item.id) &&
-    statement(shift.day).cash>=equipmentPrice(item)
+    availableEquipment().includes(item) && !equipmentLocked(item) && statement(shift.day).cash>=equipmentPrice(item)
 }
 function installEquipment(item,guest=false) {
   const inventory=partInventory(item.id,guest)
   if(!careerMode || shift.elapsed!==closing || shift.day<economyStart || inventory.has(item.id) ||
-    !availableEquipment().includes(item) || statement(shift.day).cash<equipmentPrice(item)) return false
+    !availableEquipment().includes(item) || equipmentLocked(item) ||
+    statement(shift.day).cash<equipmentPrice(item)) return false
   inventory.set(item.id,{...item,price:equipmentPrice(item),day:shift.day})
   if(item.id==='battery') {
     if(guest) chargeGuestBattery()
@@ -3605,8 +3649,12 @@ function installEquipment(item,guest=false) {
   return true
 }
 function availableEquipment() {
-  return shift.day>=Math.max(3,shift.stockDay)?equipment:
-    equipment.filter(item=>item.stat || partInventory(item.id).has(item.id))
+  const full=shift.day>=Math.max(3,shift.stockDay)
+  return equipment.filter(item=>(full || item.stat || partInventory(item.id).has(item.id)) &&
+    (item.id!=='rackc' || !legacyRowC))
+}
+function equipmentLocked(item) {
+  return item.id==='annex' && !legacyRowC && !purchases.has('rackc')
 }
 function product(item) {
   const percent=Math.round((item.boost-1)*100)
@@ -3636,6 +3684,7 @@ function showCatalog(show,installed=null) {
       const short=price-cash
       const action=owned?`<span class="gain">✓ Installé · J${owned.day}</span>`:
         shift.day<economyStart?'<span>Disponible demain</span>':
+        equipmentLocked(item)?'<span>Après le rayonnage C</span>':
         short>0?`<span class="cost">Il manque ${euros.format(short)}</span>`:
         `<button id="buy-${item.id}" aria-label="Acheter · ${item.name}">Acheter</button>`
       return `<div class="catalog-item${owned?' installed':''}">${product(item)}
@@ -4706,7 +4755,7 @@ function savePallet(p) {
 }
 function captureCareer() {
   return {
-    version:9,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
+    version:10,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:structuredClone(shift),economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
@@ -4750,7 +4799,7 @@ function validCareer(s) {
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
   const savedExits=dockHasOpened(s.shift)?baseExits.concat(reliefDock):baseExits
-  if(s.version!==9 || !Number.isSafeInteger(s.shift.stockDay) ||
+  if(s.version!==10 || typeof s.legacyRowC!=='boolean' || !Number.isSafeInteger(s.shift.stockDay) ||
     s.shift.stockDay<s.shift.flowDay || s.shift.stockDay>s.shift.day+1 || !Number.isSafeInteger(s.shift.flowDay) || s.shift.flowDay<1 ||
     s.shift.flowDay>s.shift.day+1 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
     s.economyStart>s.shift.day+Number(s.shift.elapsed===closing) || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
@@ -4787,9 +4836,10 @@ function validCareer(s) {
     s.purchases.some(p=>!equipment.some(item=>item.id===p.id && (item.price===p.price || equipmentPrice(item,s.campaign ?? null)===p.price)) ||
       !Number.isSafeInteger(p.day) || p.day<s.economyStart || p.day>s.shift.day ||
       (p.day===s.shift.day && s.shift.elapsed!==closing))) return false
-  // Validate against the saved layout before restoreCareer installs the annex.
-  const originalLayout=bays.slice(0,originalBays)
-  const savedBays=s.purchases.some(p=>p.id==='annex')?originalLayout.concat(annexBays):originalLayout
+  const bought=id=>s.purchases.find(p=>p.id===id)
+  const rowC=bought('rackc'),rowD=bought('annex')
+  if((s.legacyRowC && rowC) || (!s.legacyRowC && rowD && (!rowC || rowC.day>rowD.day))) return false
+  const savedBays=storageRows.slice(0,storageRowCount(s.legacyRowC,bought)).flatMap(row=>row.bays)
   if(s.shift.energy!==undefined && (!Number.isFinite(s.shift.energy) || s.shift.energy<0 ||
     s.shift.energy>(s.purchases.some(p=>p.id==='battery')?150:100))) return false
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
@@ -4936,6 +4986,7 @@ function restorePallet(p,s) {
 function restoreCareer(s) {
   shift=structuredClone(s.shift)
   campaign=structuredClone(s.campaign || newCampaign())
+  legacyRowC=s.legacyRowC
   syncCampaignDock()
   for(const [id,refs] of s.reservations) {
     reservations.set(id,[...refs])
@@ -5069,6 +5120,11 @@ function readCareer() {
       data.shift.freightDay=Math.max(data.shift.stockDay+4,data.shift.day+1)
     if(data?.version===9 && data.shift.operationsDay===undefined)
       data.shift.operationsDay=Math.max(data.shift.stockDay+6,data.shift.day+1)
+    if(data?.version===9) {
+      // Older careers already used the full north section and its docks.
+      data.legacyRowC=true
+      data.version=10
+    }
     if(validCareer(data)) {
       suspended=data
       return

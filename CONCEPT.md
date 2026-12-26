@@ -213,7 +213,8 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 |---|---:|---|
 | Contrepoids renforcé | 1 500 € | Contrepoids visible et réduction du tangage et du roulis. |
 | Chariot haute capacité H30 | 8 000 € | Carrosserie bleue, accélération et capacité hydraulique accrues. |
-| Extension sud | 3 200 € | Douze mètres de profondeur et 36 places sur le rayonnage D. |
+| Agrandissement nord · Rayonnage C | 1 600 € | Douze mètres au nord et 36 places. Les quais E01 et E02 suivent le mur du fond. |
+| Extension sud · Rayonnage D | 3 200 € | Après C, douze mètres au sud et 36 places supplémentaires. La remise de campagne s’applique à cet achat. |
 | Portes et tapis motorisés | 1 800 € | Cycles de quai accélérés de 25 %. |
 | Éclairage LED | 950 € | Rampes lumineuses dans l’entrepôt. |
 | Inventaire assisté | 450 € | Recherche et filtres dans l’onglet **Stock**. |
@@ -237,7 +238,7 @@ La carrière dispose d’un emplacement local. Le jeu enregistre la carrière au
 
 ### Mode libre
 
-L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D02 compte autant qu’une livraison après stockage. Les étapes 4 et 5 sont facultatives. La capacité de l’entrepôt atteint 108 palettes. Le prototype utilise six charges pour un service.
+L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D02 compte autant qu’une livraison après stockage. Les étapes 4 et 5 sont facultatives. Le service libre utilise le dépôt de départ à 72 places. Le prototype utilise six charges pour un service.
 
 1. **Réceptionner.** Les quais D01 et D02, l’un sous l’autre à gauche, fonctionnent indépendamment. La porte se lève, un convoyeur avance, apporte une palette, se rétracte et la porte se referme. Le cycle dure environ 4,9 secondes. Le quai attend que sa zone soit libre et qu’une charge soit disponible pour recommencer.
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
@@ -261,7 +262,7 @@ En service libre comme en carrière LAN, **Échap → Peinture** permet à chacu
 
 En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si les deux joueurs achètent au même moment.
 
-L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, moteur de traction, remplacement du chariot et batterie s’appliquent à un seul véhicule. L’annexe, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Chaque dépense est comptabilisée sur le solde de l’entreprise.
+L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, moteur de traction, remplacement du chariot et batterie s’appliquent à un seul véhicule. Les rayonnages C et D, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Les deux postes voient le même bâtiment et chaque dépense est comptabilisée sur le solde de l’entreprise.
 
 La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si l’invité perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. La carrière hébergée se sauvegarde automatiquement sur le PC de l’hôte et se reprend par **Héberger une carrière**. Elle conserve les progrès de l’entreprise et les améliorations de chaque joueur sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Le service libre LAN reste temporaire.
 
@@ -338,12 +339,14 @@ Le bandeau supérieur indique la vitesse, les expéditions en carrière ou les l
 
 | Élément | Configuration |
 |---|---|
-| Rayonnages | Trois rangées en profondeur, A, B et C |
-| Travées | Six par rangée, de A01 à A06, B01 à B06 et C01 à C06 |
+| Rayonnages | A et B au départ. C s’ajoute au fond, puis D dans l’annexe sud. |
+| Travées | Six par rangée, numérotées de 01 à 06 |
 | Niveaux | Sol, 1er étage à 1,90 m, 2e étage à 3,80 m |
 | Dimensions | 3,85 m d’axe à axe, 3,70 m utiles entre protections, 2,10 m de profondeur |
-| Capacité | 3 rangées × 6 travées × 3 niveaux × 2 palettes = **108 places** |
+| Capacité | 36 places par rangée, soit **72**, **108**, puis **144 places** |
 | Marges | Deux palettes de 1,40 m laissent 30 cm entre elles et 30 cm de chaque côté si elles sont bien réparties |
+
+**Plan de référence.** Le dépôt de départ mesure 28 m de profondeur et conserve la réception, la rangée A à −6,60 m et la rangée B à −18,60 m. Avec C à −30,60 m, il retrouve le plan d’origine de 40 m, sur le même sol de −32 à +8 m. Avec D à +14 m, l’annexe rétablit le plan de 52 m, de −32 à +20 m. Les zones de départ E01 et E02 accompagnent le mur du fond. Si un camion y charge déjà à 18 h, sa palette et son tapis gardent leur progression avec le quai. Les palettes en attente sur l’ancien marquage restent en place, prêtes à être reprises. La réception et le quai latéral E03 gardent leurs coordonnées.
 
 **Rangement aux trois niveaux.** Dès qu’une palette déposée touche le rectangle de stockage de 3,70 × 2,10 m à son niveau, elle compte en stock. Un seul coin sur la limite suffit, même si le reste dépasse dans l’allée. Au sol, le bord extérieur de la bande colorée marque cette limite. Aux étages, la palette peut encore glisser, basculer ou tomber.
 
@@ -519,7 +522,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 
 **États à distinguer.** `cargo` désigne la palette portée. Après une reprise, `cargo.withdrawing` conserve le guidage de sortie jusqu’au dégagement de la palette et des lames, indépendamment de la caméra. `p.bay` identifie la première travée retenue et `p.tiedBay` la seconde en cas d’égalité. À la reprise, le jeu recalcule les deux à partir de la pose sans changer le format de sauvegarde. `p.tier` désigne le niveau et `p.stored` le fait d’avoir déjà été rangé. La pose en rayon reste facultative. Une demande client est requise pour le paiement en carrière. `p.destination` désigne un départ en attente, `p.outbound` le quai qui a réservé la palette et `p.shipped` la livraison comptabilisée au départ du camion. `p.loose` désigne une charge confiée à la simulation physique libre et `p.fall` la chute du carton détaché pendant le transport.
 
-**Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 9). `shift` conserve le jour, le temps de jeu écoulé depuis 8 h en millisecondes et le nombre de colis en attente. La reprise d’une ancienne partie de version 1 la place au jour 1 à 9 h avec les deux colis de la mission initiale et le troisième en attente. Pour les versions 1 et 2, le jeu attribue des références distinctes aux colis déjà présents. Leur ordre historique exact ne figurait pas dans ces anciennes données. La version 4 ajoute `outcomes`, qui conserve pour chaque référence expédiée ou cassée le jour, l’heure et le quai réel (absent en cas de casse). À la conversion, `legacyThrough` retient le dernier numéro déjà attribué. Les références dont le sort ne peut pas être reconstitué affichent « Historique indisponible ». Les colis encore présents restent suivis. La version 5 ajoute `economyStart`, le premier jour comptabilisé. Pour une ancienne sauvegarde, le calcul commence au jour en cours avec ses événements connus, ou le lendemain si le dépôt est déjà fermé. Les journées antérieures restent consultables sans frais rétroactifs. La version 6 ajoute `purchases`, avec identifiant, prix et jour de chaque installation. Les anciennes sauvegardes démarrent sans équipement supplémentaire. La version 7 ajoute `shift.flowDay`, le premier jour du planning horaire. Les anciennes commandes, y compris les références en attente, gardent leurs tarifs et leur échéance. Le champ `sorted` mémorise le contrôle de rangement sur la palette, puis sur l’événement final.
+**Format de sauvegarde.** Une seule entrée JSON versionnée dans `localStorage`, sous la clé `quai07.career` (version 10). `shift` conserve le jour, le temps de jeu écoulé depuis 8 h en millisecondes et le nombre de colis en attente. La reprise d’une ancienne partie de version 1 la place au jour 1 à 9 h avec les deux colis de la mission initiale et le troisième en attente. Pour les versions 1 et 2, le jeu attribue des références distinctes aux colis déjà présents. Leur ordre historique exact ne figurait pas dans ces anciennes données. La version 4 ajoute `outcomes`, qui conserve pour chaque référence expédiée ou cassée le jour, l’heure et le quai réel (absent en cas de casse). À la conversion, `legacyThrough` retient le dernier numéro déjà attribué. Les références dont le sort ne peut pas être reconstitué affichent « Historique indisponible ». Les colis encore présents restent suivis. La version 5 ajoute `economyStart`, le premier jour comptabilisé. Pour une ancienne sauvegarde, le calcul commence au jour en cours avec ses événements connus, ou le lendemain si le dépôt est déjà fermé. Les journées antérieures restent consultables sans frais rétroactifs. La version 6 ajoute `purchases`, avec identifiant, prix et jour de chaque installation. Les anciennes sauvegardes démarrent sans équipement supplémentaire. La version 7 ajoute `shift.flowDay`, le premier jour du planning horaire. Les anciennes commandes, y compris les références en attente, gardent leurs tarifs et leur échéance. Le champ `sorted` mémorise le contrôle de rangement sur la palette, puis sur l’événement final.
 
 La version 8 ajoute `shift.stockDay`, premier jour avec réserve, et `reservations`, les références effectivement réservées pour chaque demande ouverte, y compris les demandes non satisfaites. Une ancienne journée entamée se termine selon ses horaires. Le nouveau calendrier commence à l’ouverture suivante ou immédiatement à 8 h. Les anciens lots de trois et les paires horaires restent identifiables, y compris dans la file. La conversion est enregistrée à la reprise. Sauvegarder les données de simulation et les identifiants des objets. Reconstruire les références après `reset()`. Pour chaque nouvelle mécanique, étendre la capture, la validation et la restauration. Prévoir des valeurs par défaut ou une migration pour les anciennes parties et compléter le test de reprise.
 
@@ -531,9 +534,9 @@ La version 9 ajoute `shift.supply`. Le champ `base` conserve les références du
 
 **Identité des colis.** `p.id` est le numéro du modèle 3D réutilisable. `p.bill.ref` est la référence unique du colis pendant une carrière. `issuedCount` compte les arrivages planifiés depuis le jour 1 et en déduit les colis encore en attente. Le numéro donne le produit et le jour du lot. En réserve, `p.bill.client`, `dock`, `code` et `due` sont nuls. La réservation ajoute la destination et l’échéance. Le jour du lot est `received`, celui de la demande `day` et celui de l’échéance `dueDay`. `p.destination` et `p.outbound` restent liés à la manœuvre réelle. Les données de la fiche sont sauvegardées et vérifiées avant de reconstruire les étiquettes.
 
-Les champs facultatifs `shift.contracts`, `shift.energy`, `shift.operationsDay` et `shift.damagedReceipt` conservent les décisions, la charge et la position dans le cycle des imprévus. La reprise installe l’annexe avant de restaurer les palettes dans ses travées.
+Les champs facultatifs `shift.contracts`, `shift.energy`, `shift.operationsDay` et `shift.damagedReceipt` conservent les décisions, la charge et la position dans le cycle des imprévus. La version 10 distingue la rangée C héritée des achats de C et D. Les anciennes carrières conservent C sans mouvement de trésorerie et retrouvent D si elle avait été achetée. La reprise rouvre les rangées et replace les quais avant de restaurer les palettes.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 176 palettes simultanées, dont 108 places en rayon avant extension et 144 après extension. Au-delà de la capacité physique, les arrivages restent dans la file. La campagne et le projet de coopération LAN figurent dans la [feuille de route](ROADMAP.md).
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 176 palettes simultanées, avec 72 places en rayon au départ et 144 après les deux agrandissements. Au-delà de la capacité physique, les arrivages restent dans la file. La campagne et le projet de coopération LAN figurent dans la [feuille de route](ROADMAP.md).
 
 ## 7. Lancer, vérifier et partager
 
@@ -712,5 +715,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `5e6abb6`** — Peinture individuelle en LAN. Trois zones sur le chariot, avec une couleur pour le cabochon et une pour le faisceau et le halo. Les réglages sont conservés par profil, et le coéquipier voit aussi la lumière tournante.
 
 **En essai après `27c3825`** — Moteur de traction rapide achetable au bilan pour 1 800 €. Vitesse de pointe en marche avant accrue de 25 %, grille arrière visible et installation individuelle en LAN.
+
+**En essai après `f90792a`** — Dépôt de départ à deux rangées sur 28 m. Les achats de C puis D rétablissent les plans de 40 puis 52 m et ajoutent 36 places chacun. Le bâtiment s’agrandit sur les deux postes en LAN. La migration conserve les rangées existantes.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

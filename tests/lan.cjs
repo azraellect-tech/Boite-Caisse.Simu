@@ -29,7 +29,9 @@ async function testLan() {
     page.on('pageerror', error => { errors.push(error.message); if (errors.length===1) console.error(error.stack) })
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(680,460))
     await page.locator('#lan-menu').click()
-    await page.evaluate(() => { renderer.shadowMap.enabled=false })
+    // The test observes the simulation and scene objects directly. Avoid
+    // saturating the software GPU while two windows exchange LAN updates.
+    await page.evaluate(() => { renderer.render=()=>{} })
     return page
   }
   async function shutdown(page) {
@@ -132,7 +134,7 @@ async function testLan() {
     await guest.keyboard.press('Space')
     await wait(host, id => lanPeer.cargo?.id === id && cargo === null, pallet)
     await wait(guest, id => cargo?.id === id, pallet)
-    await wait(host,()=>lanModel.beam.intensity>0 && lanModel.halo.visible)
+    await wait(host,()=>lanModel?.beam.intensity>0 && lanModel.halo.visible)
     const rotation=await host.evaluate(()=>lanModel.beacon.rotation.y)
     await wait(host,previous=>lanModel.beacon.rotation.y!==previous && lanModel.halo.visible,rotation)
     console.log('Manœuvre et palette partagée OK')
@@ -322,6 +324,24 @@ async function testLan() {
     await verifyPaint(host,hostPaint,guestPaint)
     assert.equal(await guest.evaluate(()=>statement(shift.day).cash),sharedCash)
     console.log('Identifiants stables après redémarrage, nouveaux invités distincts et achats retrouvés OK')
+
+    assert.ok(await guest.evaluate(()=>bays.length===12 && north===-20 && exits[0].frame.z===north))
+    for (const [id,count,rear,frontEdge] of [['rackc',18,-32,8],['annex',24,-32,20]]) {
+      await host.evaluate(id=>{
+        // The solo progression test exercises purchase and pricing. Start
+        // from the resulting host state to verify the shared building.
+        const item=equipment.find(item=>item.id===id)
+        purchases.set(id,{...item,day:1})
+        syncEquipment()
+        notifyLanBusiness()
+        sendLanState()
+      },id)
+      await wait(guest,({id,count,rear,frontEdge})=>purchases.has(id) && bays.length===count &&
+        north===rear && warehouseSouth()===frontEdge && exits[0].frame.z===rear &&
+        world.bodies.includes(northConcrete) && world.bodies.includes(annexConcrete)===(id==='annex'),
+      {id,count,rear,frontEdge})
+    }
+    console.log('Deux agrandissements partagés, limites et quais synchronisés OK')
 
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
