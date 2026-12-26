@@ -167,6 +167,8 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 
 **Équipement d’essai en mode libre solo** — Équiper ou retirer les pièces depuis la pause dès le début du service. Recommencer avec la même configuration pour comparer la conduite. Activer la simulation de batterie pour comparer la capacité et la récupération au freinage.
 
+**Traction électrique en essai** — Écouter la montée et la descente du moteur avec la vitesse réelle, puis comparer la pointe avec le moteur rapide équipé.
+
 ## 4. Donner un début et une fin à la campagne
 
 Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décrivent l’ordre de développement.

@@ -52,7 +52,7 @@ En partie, **Échap → Options** ouvre les mêmes réglages dans le menu Pause.
 
 ### Bruitages
 
-- **Chariot.** Le moteur tourne au ralenti, monte avec la vitesse et réagit à l’accélérateur. La pompe hydraulique se fait entendre pendant le mouvement des fourches, avec une tonalité plus basse à la descente. Un avertisseur retentit en recul.
+- **Chariot.** La traction électrique émet un léger bourdonnement à l’arrêt et un sifflement plus audible en roulant. La tonalité suit la vitesse réelle progressivement à l’accélération et au ralentissement, en marche avant comme en marche arrière. Le moteur de traction rapide étend la montée du son jusqu’à sa vitesse de pointe. La pompe hydraulique se fait entendre pendant le mouvement des fourches, avec une tonalité plus basse à la descente. Un avertisseur retentit en recul.
 - **Manutention.** Les contacts avec les cartons, le métal des rayonnages et les parois ont des timbres distincts. La vitesse relative et la masse modulent leur niveau. La rupture des sangles, les chutes et les dépôts au sol ou sur un rayonnage ont chacun leur bruitage.
 - **Quais.** Les portes et les tapis produisent un son pendant leur phase de mouvement. Un tapis arrêté en attente du retrait des fourches reste silencieux. Le volume et la position stéréo des effets dépendent de la distance et de la direction par rapport au chariot.
 - **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
@@ -738,5 +738,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `1fa9a0f`** — Quatre nouveaux équipements par chariot au bilan. Le tablier se décale sur 30 cm, le mât s’incline vers l’arrière, une caméra affiche les pointes des fourches en cabine et le freinage commandé récupère une partie de l’énergie.
 
 **En essai après `d0123bc`** — Menu d’équipement gratuit en mode libre solo. Les pièces peuvent être combinées ou retirées pendant la pause. La simulation de batterie permet de comparer l’autonomie et de mesurer la récupération au freinage.
+
+**En essai après `28aac95`** — Son de traction électrique synthétisé, discret à l’arrêt. La hauteur du son suit la vitesse réelle jusqu’à la pointe du chariot équipé.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

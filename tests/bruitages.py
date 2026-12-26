@@ -52,14 +52,33 @@ with sync_playwright() as pw:
       effects.contact=(...args)=>{events.push(args.slice(1));api.contact(...args)}
       window.run=(steps)=>{for(let i=0;i<steps;i++) simulate(physicsStep);mixWarehouse()}
       window.active=name=>channels.some(([,type,level])=>type===name && level>0)
+      window.motor=()=>channels.find(row=>row[0]==='engine').slice(2,4)
       mixWarehouse()
     }""")
     wait("peak()>.003")
     assert ev("active('engine') && active('door') && !active('belt')")
+    idle = ev('motor()')
     ev('run(120)')
     assert ev("active('belt') && !active('door')")
-    ev("run(500);heading=0;keys.add('z');run(100);keys.clear()")
-    assert ev("channels.find(row=>row[0]==='engine')[3]>1.6")
+    ev("run(500);x=0;z=4;heading=0;keys.add('z');run(100)")
+    powered = ev('motor()')
+    ev('keys.clear();mixWarehouse()')
+    coasting = ev('motor()')
+    assert idle[0] < coasting[0] < powered[0] and idle[1] < coasting[1] == powered[1]
+    ev('run(25)')
+    slowing = ev('motor()')
+    assert idle[0] < slowing[0] < coasting[0] and idle[1] < slowing[1] < coasting[1]
+    ev('run(85)')
+    assert ev('motor()') == idle
+    top = ev("""() => {
+      velocity=4.3;mixWarehouse()
+      const standard=motor()
+      velocity=7;mixWarehouse()
+      const upgraded=motor()
+      velocity=0
+      return [standard,upgraded]
+    }""")
+    assert top[0][0] < top[1][0] and top[0][1] < top[1][1]
     ev("keys.add('s');run(230);keys.clear()")
     assert ev("active('reverse')")
     ev('reset();run(600);handle(1);run(20)')
@@ -126,5 +145,5 @@ with sync_playwright() as pw:
     p.reload()
     assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
     assert not errors, errors
-    print('Moteur, recul, levage, quais, chocs, dépôts, chute, tablette, échéances et volume OK')
+    print('Traction électrique, accélération, ralentissement, recul, levage, quais, chocs et volume OK')
     browser.close()

@@ -5374,10 +5374,10 @@ document.addEventListener('visibilitychange',()=>{
 // Synthesize the warehouse sounds locally so the single-file game works offline.
 const warehouseSounds={
   engine:[2,true,(t,n,low)=>{
-    const cycle=t*26
-    const pulse=.23+.77*Math.pow(.5+.5*Math.cos(tau*cycle),4)
-    return pulse*(.46*Math.sin(tau*cycle)+.18*Math.sin(tau*cycle*2)+low*.44)
-      +.073*Math.sin(tau*104*t)
+    const shaft=tau*84*t
+    const inverter=Math.sin(tau*5*t)
+    return .29*Math.sin(shaft)+.10*Math.sin(2*shaft)+.14*Math.sin(4*shaft+.20*inverter)
+      +.065*Math.sin(7*shaft+.12*inverter)+.045*low
   }],
   lift:[2,true,(t,n,low)=>{
     const ripple=.78+.22*Math.sin(tau*22*t)
@@ -5549,8 +5549,7 @@ function setupEffects() {
       }
       const position=spatial(point)
       const level=amount*position.level
-      // Send automation only when the target changes. A stationary engine
-      // stays at idle without building an automation event every frame.
+      // Send automation only when the target changes to keep each loop smooth.
       if(current.level===undefined || Math.abs(current.level-level)>.002) {
         current.gain.gain.setTargetAtTime(level,now,.065)
         current.level=level
@@ -5578,10 +5577,11 @@ const effects=setupEffects()
 // Docks use the same phase durations as the animations and go quiet when blocked.
 function mixWarehouse() {
   if(!front.hidden || menu.open || document.hidden) return effects.mix()
-  const speed=Math.min(1,Math.abs(velocity)/4.3)
-  const work=keys.has('z') || keys.has('s') ? .10 : 0
+  const speed=Math.abs(velocity)
+  const running=Math.min(1,speed/7.2)
+  const work=keys.has('z') || keys.has('s') ? .08*running : 0
   const channels=[
-    ['engine','engine',.40+.25*speed+work,1+1.6*speed+work*2,null],
+    ['engine','engine',.055+.52*running+work,.65+.34*speed,null],
     ['lift','lift',Math.min(.55,Math.abs(liftSpeed)*.64),liftSpeed<0 ? .69 : 1+(cargo?.mass || 0)/4000,null],
     ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
   ]
