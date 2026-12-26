@@ -6,6 +6,10 @@
 
 **Publiée · 09.3** — Électroménager lourd et verrerie fragile à partir du cinquième jour. Les précautions et la rémunération figurent dans les prévisions.
 
+**En essai** — Bruitages du chariot, des quais et de la tablette, avec réglage de volume indépendant.
+
+**Distribution** — Téléchargement direct du ZIP vérifié dans le Cloud. L’accès depuis le navigateur attend l’adresse d’aperçu HTTP.
+
 **À suivre · 09.4** — Sélection des contrats clients. [Étapes suivantes](#suite)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
@@ -13,6 +17,8 @@ Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il appren
 Le [guide du jeu actuel](CONCEPT.md) décrit la carrière et le service libre de six livraisons. Cette feuille de route couvre les développements à venir. Les montants, les durées et les seuils sont des valeurs de départ à ajuster en jouant.
 
 ## 1. Construire la première version de la carrière
+
+À chaque mise à jour, consigner ici l’avancement ou le changement livré, et actualiser les sections concernées et l’historique de `CONCEPT.md` dans le même commit.
 
 Les huit étapes suivent l’ordre de développement retenu. Chaque étape se termine par un essai en jeu. Cocher la case après validation et reporter le changement dans `CONCEPT.md`.
 

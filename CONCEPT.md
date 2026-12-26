@@ -12,7 +12,7 @@
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
 
-> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
+> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
 Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
 
@@ -670,4 +670,6 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 
 **Après `e29744c`** — Ajout d’une procédure de téléchargement direct pour les ZIP. Le serveur vérifie l’archive et sert le fichier en pièce jointe sur le port d’aperçu.
 
-**Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
+**Après `5a5d84c`** — Le suivi de chaque mise à jour inclut désormais le concept et la feuille de route dans le même commit.
+
+**Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
