@@ -2,11 +2,11 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence publiée** — Version portable Windows avec contrats, équipements et imprévus. [Télécharger le commit `989f0f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-989f0f4/Quai-07-Windows-x64.exe)
+**Référence publiée** — Version Windows Campagne, avec cinq chapitres, sept succès, le quai E03, le rachat du dépôt et le rappel des livraisons repliable avec **L**. [Télécharger le commit `423bc28`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-423bc28/Quai-07-Windows-x64.exe)
 
-**En essai** — Étape 13 avec cinq chapitres, sept succès, un quai supplémentaire et le rachat du dépôt. Le rappel des prochaines livraisons se replie avec **L**.
+**En essai** — Service libre en coopération LAN. Deux joueurs conduisent chacun leur chariot dans un même dépôt.
 
-**Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et le futur multijoueur LAN.
+**Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et l’extension du LAN à la gestion de carrière.
 
 ## Reprendre dans un nouveau chat
 
@@ -32,6 +32,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 
 | Choix | Comportement |
 |---|---|
+| Multijoueur LAN | Héberger ou rejoindre un service libre partagé sur le réseau local. |
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
@@ -247,6 +248,16 @@ L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D0
 
 **Après une dépose en rayon**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet de la reposer volontairement sur la tablette.
 
+### Multijoueur LAN
+
+Sur deux PC du même réseau, ouvrir la même version Windows de **Quai 07**.
+
+1. Le premier joueur choisit **Multijoueur LAN → Héberger un dépôt**. L’adresse IPv4 à communiquer s’affiche en haut à gauche. Si Windows demande d’autoriser le port TCP **47007**, permettre les connexions sur le réseau privé.
+2. Le second joueur choisit **Multijoueur LAN**, saisit l’adresse affichée et clique sur **Rejoindre**.
+3. Chaque joueur conduit son chariot avec les commandes habituelles. Le chariot de l’autre joueur porte le libellé **Coéquipier**. Les deux joueurs déplacent les mêmes palettes et voient les mêmes quais. Un départ compte une seule fois dans le compteur des six livraisons.
+
+L’écran Pause rend la main localement. Le partenaire peut poursuivre ses manœuvres. Quand l’invité revient au menu ou perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. Quitter côté hôte ferme la session des deux joueurs. Le service LAN est temporaire et indépendant de la sauvegarde de carrière.
+
 ### Chargement des camions
 
 Les deux portails du fond possèdent chacun une zone de 3,06 × 2,68 m. E01 se trouve à gauche, E02 à droite. L’ancien départ près de l’entrée est libre. Les deux quais fonctionnent indépendamment et peuvent charger en même temps. Le cycle normal dure environ 12,35 s, hors attente.
@@ -450,6 +461,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `musicLoops`, `prepareLoop`, `setupMusic` | Points de boucle en secondes à recalibrer si les pistes changent, raccord stéréo, fondus et préférences |
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
+| `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
+| `public/lan.js` | Pilotage des deux chariots chez l’hôte, états partagés, affichage de l’invité et gestion des reconnexions |
 | `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
 | `.github/workflows/windows.yml` | Compilation, test et publication Windows après mise à jour de `main` |
 | `public/accueil.webp` | Illustration du menu embarquée |
@@ -527,6 +540,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-Windows-x64.exe`. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie les places disponibles, les commandes d’un second chariot, une prise et une expédition communes, le retour de l’invité et l’effet du départ de l’hôte.
 
 Le test `npm run test:desktop` vérifie la fenêtre Electron, le chargement des trois MP3, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
 
@@ -678,5 +693,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `989f0f4`** — Étape 13. Campagne en cinq chapitres, sept succès, suivi des contrats sur E03, rachat avec baisse des charges dès le lendemain et poursuite de la carrière. Le rappel des livraisons fonctionne avec **L** dans toutes les vues de conduite.
 
 **En essai après `87a01bb`** — L’exécutable de la campagne est versionné dans `windows/` via Git LFS. Le README donne accès au fichier d’essai et au téléchargement direct de la dernière publication.
+
+**En essai après `423bc28`** — Premier service libre coopératif en LAN pour deux joueurs Windows. Adresse IPv4 de l’hôte, deux chariots, simulation commune et reprise de la session sur reconnexion.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

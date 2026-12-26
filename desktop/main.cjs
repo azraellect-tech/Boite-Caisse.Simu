@@ -1,6 +1,7 @@
-const { app, BrowserWindow, Menu, net, protocol } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, net, protocol } = require('electron')
 const { resolve, sep } = require('node:path')
 const { pathToFileURL } = require('node:url')
+const { createLan } = require('./lan.cjs')
 
 const scheme = 'quai07'
 const gameUrl = `${scheme}://jeu/`
@@ -44,6 +45,27 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   let game
+  const lan = createLan(data => {
+    if (game && !game.isDestroyed()) game.webContents.send('lan:event', data)
+  })
+  const fromGame = event => event.sender === game?.webContents && event.senderFrame?.url === gameUrl
+  async function beginLan(event, connect) {
+    if (!fromGame(event)) return
+    const result = await connect()
+    if (!result.error && fromGame(event)) game.webContents.setBackgroundThrottling(false)
+    return result
+  }
+  ipcMain.handle('lan:host', event => beginLan(event, lan.host))
+  ipcMain.handle('lan:join', (event, address) => {
+    if (typeof address === 'string') return beginLan(event, () => lan.join(address))
+  })
+  ipcMain.handle('lan:leave', event => {
+    if (!fromGame(event)) return
+    lan.leave()
+    game.webContents.setBackgroundThrottling(true)
+  })
+  ipcMain.on('lan:input', (event, data) => { if (fromGame(event) && data) lan.sendInput(data) })
+  ipcMain.on('lan:state', (event, data) => { if (fromGame(event) && data) lan.sendState(data) })
   app.on('second-instance', () => {
     if (!game) return
     if (game.isMinimized()) game.restore()
@@ -61,9 +83,12 @@ if (!app.requestSingleInstanceLock()) {
       minHeight: 420,
       title: 'Quai 07',
       backgroundColor: '#14232e',
-      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+      webPreferences: {
+        sandbox: true, contextIsolation: true, nodeIntegration: false,
+        preload: resolve(__dirname, 'preload.cjs')
+      }
     })
-    game.on('closed', () => { game = null })
+    game.on('closed', () => { lan.leave(); game = null })
     game.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     game.webContents.on('will-navigate', event => event.preventDefault())
     await game.loadURL(gameUrl)

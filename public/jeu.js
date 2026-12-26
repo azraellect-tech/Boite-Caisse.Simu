@@ -982,6 +982,7 @@ for(const side of [-1,1]) {
 box(mast,.97,2.22,0,.12,.10,.78,steel)
 box(forks,-.055,.23,0,.10,.13,1.04,steel)
 const keys=new Set()
+let lanRole=null,lanPeer=null,lanOther=null,lanModel=null
 const pallets=[]
 const freeLoads=6
 // Grow the model pool when yesterday’s stock still occupies the original slots.
@@ -1009,7 +1010,7 @@ const modeLabel=document.querySelector('#mode')
 const levelMeter=document.querySelector('#level-meter')
 const travelLabel=document.querySelector('#travel')
 const heightLabel=document.querySelector('#height')
-const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
+const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo && p!==lanOther?.cargo)
 function onExit(p,d) {
   const {c,s}=d.frame,dx=p.x-d.x,dz=p.z-d.z
   return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
@@ -1191,13 +1192,19 @@ function rackContact(b,previous) {
 }
 function rackBlocks(parts,previous) {
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
+  const other=opposingTruck()
+  if(other?.all.some(solid=>parts.all.some((b,i)=>obstructs(b,solid,previous?.all[i])))) return true
   if(parts.all.some((b,i)=>rackContact(b,previous?.all[i]))) return true
   return intersectsDeck(parts,lift)
 }
-function shapes(t) {
+function opposingTruck() {
+  if(!lanOther) return null
+  return shapes(rect(lanOther.x,lanOther.z,lanOther.heading),lanOther.cargo)
+}
+function shapes(t,loadOnForks=cargo) {
   const chassis=offset(t,-.09,0,1.16,.71)
   const blades=[-.305,.305].map(v=>offset(t,1.72,v,.68,.0575))
-  const load=cargo && footprint({...offset(t,cargo.u,cargo.v),a:t.a+cargo.angle})
+  const load=loadOnForks && footprint({...offset(t,loadOnForks.u,loadOnForks.v),a:t.a+loadOnForks.angle})
   return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
 }
 function hits(parts,b,tier=0,previous) {
@@ -1222,7 +1229,7 @@ function replenish() {
   const alternate=careerMode && dayPlan(shift.day)!==legacyPlan && issuedCount(shift)%2
   for(const inlet of alternate?[inlets[1],inlets[0]]:inlets) {
     if(inlet.moving || parts.all.some(b=>overlaps(inlet.area,b)) ||
-      resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
+      opposingTruck()?.all.some(b=>overlaps(inlet.area,b)) || resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
     if(careerMode && !shift.pending) break
     let next=pallets.find(p=>!p.active && !p.outbound && !p.fall && !p.inbound &&
       (careerMode || (p.id<=freeLoads && !p.shipped)))
@@ -1254,16 +1261,20 @@ function conveyor(inlet,open,length) {
     slat.position.x=inlet.belt.position.x+offset
   })
 }
+function paintReceiving(inlet) {
+  const t=inlet.time
+  const open=THREE.MathUtils.smoothstep(Math.min(t,4.9-t),0,.85)
+  const extension=clamp(Math.min((t-.70)/2.0,(4.05-t)/.90),0,1)
+  conveyor(inlet,open,2.76*extension)
+}
 function unload(dt) {
   if(dt>0 && activeEvent('outage')) return
   for(const inlet of inlets) {
     if(!inlet.moving) continue
     inlet.time+=dt*multiplier('conveyor')
     const t=inlet.time
-    const open=THREE.MathUtils.smoothstep(Math.min(t,4.9-t),0,.85)
     const progress=clamp((t-.85)/2.3,0,1)
-    const extension=clamp(Math.min((t-.70)/2.0,(4.05-t)/.90),0,1)
-    conveyor(inlet,open,2.76*extension)
+    paintReceiving(inlet)
     const p=inlet.load
     if(p) {
       p.x=inlet.x-3.25*(1-progress)
@@ -1311,6 +1322,30 @@ function startShipment(d,p) {
   p.destination=null
   p.outbound=d
 }
+function paintDeparture(d) {
+  const t=d.time
+  const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
+  openShutter(d.door,3.15,phase(0,1)-phase(goneAt,closedAt))
+  const distance=12*(1-phase(1,dockedAt)+phase(leavingAt,goneAt))
+  d.vehicle.visible=distance<12
+  d.vehicle.position.z=-.08-distance
+  if(d.vehicle.visible) {
+    fade(d.surfaces,1-THREE.MathUtils.smoothstep(distance,9,12))
+    for(const wheel of d.wheels) wheel.rotation.x=-distance/.43
+  }
+  const length=d.length*(phase(dockedAt,extendedAt)-phase(loadedAt,stowedAt))
+  d.belt.visible=length>0
+  d.belt.scale.z=length
+  const travel=phase(extendedAt,loadedAt)
+  const advance=(d.startDepth+1.6)*travel
+  d.slats.forEach((slat,i)=>{
+    const offset=(i+1)*.18-advance%.18
+    slat.position.z=offset
+    slat.visible=offset<length
+  })
+  openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
+  return {advance,distance,centering:phase(extendedAt,extendedAt+.76)}
+}
 function dispatch(dt) {
   if(dt>0 && activeEvent('outage')) return
   for(const d of exits) {
@@ -1327,41 +1362,22 @@ function dispatch(dt) {
         t=dockedAt
       }
       const parts=shapes(rect(x,z,heading))
-      if(parts.all.some(b=>overlaps(d.path,b)) ||
+      if(parts.all.some(b=>overlaps(d.path,b)) || opposingTruck()?.all.some(b=>overlaps(d.path,b)) ||
         pallets.some(q=>q!==p && q.active && overlaps(d.path,footprint(q)))) {
         if(d.time===dockedAt) continue
         t=dockedAt
       } else if(t>dockedAt) d.area=d.path
     }
-    const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
     d.time=t
-    openShutter(d.door,3.15,phase(0,1)-phase(goneAt,closedAt))
-    const distance=12*(1-phase(1,dockedAt)+phase(leavingAt,goneAt))
-    d.vehicle.visible=distance<12
-    d.vehicle.position.z=-.08-distance
-    if(d.vehicle.visible) {
-      fade(d.surfaces,1-THREE.MathUtils.smoothstep(distance,9,12))
-      for(const wheel of d.wheels) wheel.rotation.x=-distance/.43
-    }
-    const length=d.length*(phase(dockedAt,extendedAt)-phase(loadedAt,stowedAt))
-    d.belt.visible=length>0
-    d.belt.scale.z=length
-    const travel=phase(extendedAt,loadedAt)
-    const advance=(d.startDepth+1.6)*travel
-    d.slats.forEach((slat,i)=>{
-      const offset=(i+1)*.18-advance%.18
-      slat.position.z=offset
-      slat.visible=offset<length
-    })
+    const {advance,distance,centering}=paintDeparture(d)
     // Guide an off-centre pallet into the trailer without snapping or
     // changing its angle. It travels with the truck once loaded.
-    const across=d.startAcross*(1-phase(extendedAt,extendedAt+.76))
+    const across=d.startAcross*(1-centering)
     const depth=d.startDepth-advance-(t>leavingAt?distance:0)
     const position=offset(d.frame,across,depth)
     p.x=position.x
     p.z=position.z
     if(t>=stowedAt) d.area=null
-    openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
     if(t>=leavingAt && !p.shipped) {
       p.shipped=true
       delivered++
@@ -1482,7 +1498,8 @@ function move(dx,dz,da,dt) {
   return true
 }
 function palletBlocked(b,previous) {
-  return outside(b) || rackContact(b,previous)
+  return outside(b) || rackContact(b,previous) ||
+    !!opposingTruck()?.all.some(solid=>obstructs(b,solid,previous))
 }
 // Contact determines the inventory entry, never the physical support.
 // An overhanging load must still be able to slide, tip and fall.
@@ -1517,7 +1534,7 @@ function slide(dt) {
     }
   }
 }
-function drive(dt) {
+function drive(dt,worldStep=true) {
   const startX=x,startZ=z,startAngle=heading
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
@@ -1538,10 +1555,10 @@ function drive(dt) {
   if(omega&&!move(0,0,omega*dt,dt)) omega=0
   if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
   if(cargo?.withdrawing && !inserted(shapes(rect(x,z,heading)))) cargo.withdrawing=false
-  slide(dt)
+  if(worldStep) slide(dt)
   const forward=(x-startX)*Math.cos(heading)+(z-startZ)*Math.sin(heading)
   animateWheels(dt,turn,forward,heading-startAngle)
-  replenish()
+  if(worldStep) replenish()
 }
 const axes=Array.from({length:4},()=>({q:0,v:0}))
 const [pitch,roll,nose,lean]=axes
@@ -1616,13 +1633,17 @@ function syncAnnex(open) {
     for(const body of annexBodies) world.removeBody(body)
   }
 }
-const carriage=new CANNON.Body()
-for(const side of [-1,1]) carriage.addShape(solid(1.36,.08,.115),vec(.68,-.04,side*.305))
-world.addBody(carriage)
-const cab=new CANNON.Body()
-cab.addShape(solid(2.1,2,1.22),vec(-.1,1,0))
-for(const side of [-1,1]) cab.addShape(solid(.125,4.9,.12),vec(.98,2.45,side*.36))
+function createTruckColliders() {
+  const carriage=new CANNON.Body()
+  for(const side of [-1,1]) carriage.addShape(solid(1.36,.08,.115),vec(.68,-.04,side*.305))
+  const cab=new CANNON.Body()
+  cab.addShape(solid(2.1,2,1.22),vec(-.1,1,0))
+  for(const side of [-1,1]) cab.addShape(solid(.125,4.9,.12),vec(.98,2.45,side*.36))
+  return {cab,carriage}
+}
+const {cab,carriage}=createTruckColliders()
 world.addBody(cab)
+world.addBody(carriage)
 const neighbours=[]
 
 function syncCollider(body,model) {
@@ -1703,21 +1724,28 @@ function trackLooseStock(p,upright,touching) {
   locateStock(p,matches)
   return flat && !!p.bay
 }
-function stepLoose(dt) {
-  if(!pallets.some(p=>p.loose)) return
-  alignForks()
-  syncCollider(cab,truck)
+function alignTruckColliders(cab,carriage,model,tines,mastHeight) {
+  syncCollider(cab,model)
   cab.shapes.slice(1).forEach((shape,i)=>{
-    const y=1.15+mast.position.y/2
+    const y=1.15+mastHeight/2
     if(shape.halfExtents.y===y) return
     shape.halfExtents.y=y
     cab.shapeOffsets[i+1].y=y
     shape.updateConvexPolyhedronRepresentation()
     shape.updateBoundingSphereRadius()
   })
-  carriage.position.copy(forks.getWorldPosition(new THREE.Vector3()))
-  carriage.quaternion.copy(forks.getWorldQuaternion(new THREE.Quaternion()))
+  carriage.position.copy(tines.getWorldPosition(new THREE.Vector3()))
+  carriage.quaternion.copy(tines.getWorldQuaternion(new THREE.Quaternion()))
   carriage.aabbNeedsUpdate=true
+}
+function stepLoose(dt) {
+  if(!pallets.some(p=>p.loose)) return
+  alignForks()
+  alignTruckColliders(cab,carriage,truck,forks,mast.position.y)
+  if(lanOther && lanModel?.colliders) {
+    const {cab,carriage}=lanModel.colliders
+    alignTruckColliders(cab,carriage,lanModel.truck,lanModel.forks,lanModel.mast.position.y)
+  }
   pallets.forEach((p,i)=>{
     const body=neighbours[i]
     body.collisionFilterMask=p.active&&!p.loose ? -1 : 0
@@ -1760,7 +1788,7 @@ function stepLoose(dt) {
     // A small overhang can remain stable. Keep its exact location and
     // yaw when returning it to the regular pickup and collision system.
     const calm=body.velocity.length()<.04 && body.angularVelocity.length()<.06
-    state.still=calm && supported && !touching(carriage) ? state.still+dt : 0
+    state.still=calm && supported && !touching(carriage) && !touching(lanModel?.colliders?.carriage) ? state.still+dt : 0
     if(state.still>.45) removeBody(p)
   }
 }
@@ -1779,7 +1807,7 @@ function recycle(p) {
 function support(tier,base=tiers[tier]) {
   const t=rect(x,z,heading)
   for(const p of pallets) {
-    if(!p.active || p===cargo || p.outbound || p.tier!==tier) continue
+    if(!p.active || p===cargo || p===lanOther?.cargo || p.outbound || p.tier!==tier) continue
     if((p.loose?.base ?? tiers[tier])!==base) continue
     if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
       p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
@@ -1801,7 +1829,8 @@ function support(tier,base=tiers[tier]) {
       left:Math.min(...sides)-.0575,right:Math.max(...sides)+.0575}
   }
 }
-function handle(step=0) {
+function handle(step=0,render=true) {
+  if(lanRole==='guest' && render) return queueLanFork(step)
   instruction=''
   if(!step) {
     // Space only changes the short stroke, even in the middle of a lift.
@@ -1818,7 +1847,7 @@ function handle(step=0) {
       fork.base=tiers[next]
     }
   }
-  update()
+  if(render) update()
 }
 function lower(tier,base=tiers[tier]) {
   tabletDirty=true
@@ -1948,24 +1977,29 @@ function alignForks() {
 }
 function pose(p) {
   if(p.loose) return bodyPose(p)
-  if(p!==cargo) {
+  const other=p===lanOther?.cargo && lanModel
+  if(p!==cargo && !other) {
     p.model.position.set(p.x,ground+tiers[p.tier],p.z)
     p.model.rotation.set(0,-p.a,0,'YXZ')
     return
   }
   // Match a point on the underside of the deck to the same point on the
   // forks. Even when tipping, the pallet pivots about this contact.
-  const u=pitch.q>0?p.front:pitch.q<0?p.back:p.u
-  const v=roll.q>0?p.right:roll.q<0?p.left:p.v
-  const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(roll.q,0,-pitch.q,'YXZ'))
-  const anchor=new THREE.Vector3(u-1.04,0,v).applyMatrix4(forks.matrixWorld)
-  forks.getWorldQuaternion(p.model.quaternion)
+  const pitchAngle=other?lanOther.axes[0][0]:pitch.q
+  const rollAngle=other?lanOther.axes[1][0]:roll.q
+  const tines=other?lanModel.forks:forks
+  const u=pitchAngle>0?p.front:pitchAngle<0?p.back:p.u
+  const v=rollAngle>0?p.right:rollAngle<0?p.left:p.v
+  const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(rollAngle,0,-pitchAngle,'YXZ'))
+  const anchor=new THREE.Vector3(u-1.04,0,v).applyMatrix4(tines.matrixWorld)
+  tines.getWorldQuaternion(p.model.quaternion)
   p.model.quaternion.multiply(tilt)
   const delta=new THREE.Vector3(p.u-u,-.24,p.v-v).applyQuaternion(p.model.quaternion)
   p.model.position.copy(anchor).add(delta)
   p.model.rotateY(-p.angle)
   const m=new THREE.Matrix4().makeRotationFromQuaternion(p.model.quaternion).elements
-  p.model.position.y=Math.max(p.model.position.y,ground+rackBase()+.7*(Math.abs(m[1])+Math.abs(m[9])))
+  const base=other?(inRack(footprint(p))?tiers[tierFor(lanOther.lift)]:0):rackBase()
+  p.model.position.y=Math.max(p.model.position.y,ground+base+.7*(Math.abs(m[1])+Math.abs(m[9])))
 }
 function rupture(p) {
   alignForks()
@@ -2090,6 +2124,7 @@ function advanceLift(dt) {
   }
 }
 function simulate(dt) {
+  if(lanRole==='host' && lanPeer) stepLanDriver(dt)
   // Run the full hydraulic profile twice as fast, including both ramps.
   // Keep the contact checks at their original resolution.
   const previous=liftSpeed,previousLift=lift
@@ -2110,7 +2145,7 @@ function simulate(dt) {
 }
 function indicators() {
   for(const p of pallets) {
-    const angry=p.fall?.landed || p.loose?.broken
+    const angry=p.fall?.landed || p.loose?.broken || (lanRole==='guest' && p.lanBroken)
     p.tag.hidden=!angry && !(p.loose && p.damage>0) && (p!==cargo || p.lost)
     if(p.active && !p.lost && p.damage>=.25) p.tag.hidden=false
     if(p.tag.hidden) continue
@@ -2152,7 +2187,7 @@ function update() {
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
     p.model.visible=p.active || p.inbound
-    if(p.model.visible) pose(p)
+    if(p.model.visible && lanRole!=='guest') pose(p)
   }
   const count=stockCount()
   if(careerMode) campaign.peakStock=Math.max(campaign.peakStock,clamp(Math.floor(count/(bays.length*6)*100),0,100))
@@ -2659,6 +2694,7 @@ function draw() {
   if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()
+  if(lanRole) drawLanTag(seated?driver:camera)
   drawGuide()
   updateInspection()
   dirty=false
@@ -5183,6 +5219,7 @@ function mixWarehouse() {
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
+  clearTimeout(lanFrameTimer)
   screenId=id
   playMusic(['complete','campaign-page','career-ending'].includes(id)?'bilan':'menu')
   keys.clear()
@@ -5238,7 +5275,7 @@ function launch(career,restore=null) {
   last=performance.now()
   viewLabel()
   update()
-  animationFrame=requestAnimationFrame(frame)
+  scheduleFrame()
 }
 function showPauseOptions(open) {
   pauseMain.hidden=open
@@ -5286,6 +5323,7 @@ resume.onclick=playGame
 pauseOptions.onclick=()=>showPauseOptions(true)
 document.querySelector('#pause-options-back').onclick=()=>showPauseOptions(false)
 quit.onclick=()=>{
+  if(lanRole) return closeLanGame()
   saveCareer()
   showScreen('choices',suspended?'continue':'start')
 }
@@ -5334,6 +5372,10 @@ function navigateMenu(event) {
   }
   if(event.key==='Escape') {
     event.preventDefault()
+    if(screenId==='lan' && !event.repeat && window.quaiLan) {
+      cancelLanJoin()
+      return showScreen('choices','lan-menu')
+    }
     if(!event.repeat && ['campaign-page','career-ending'].includes(screenId)) return closeDay()
     if(screenId==='complete' && !catalog.hidden) {
       if(selection) return cancelPurchase()
@@ -5355,7 +5397,7 @@ function navigateMenu(event) {
   }
   if(!['ArrowDown','ArrowUp'].includes(event.key)) return
   event.preventDefault()
-  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input')]
+  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input')].filter(el=>!el.hidden)
   const current=items.indexOf(document.activeElement)
   const step=event.key==='ArrowDown'?1:-1
   items[current<0?0:(current+step+items.length)%items.length].focus()
@@ -5374,6 +5416,7 @@ let selected=null,pinnedBill=null,recoveryBill=null
 
 // Last resort for a real wedge. Never run this during an ordinary deposit.
 function recoveryRow(p) {
+  if(lanRole==='guest' || p===lanOther?.cargo) return null
   if(!p?.active || !p.bill || p===cargo || p.lost || p.outbound || p.destination ||
     p.loose?.broken || Math.hypot(p.vx,p.vz)>.01) return
   if(p.loose) {
@@ -5718,13 +5761,25 @@ window.addEventListener('blur',()=>keys.clear())
 // Keep the contact solver on a fixed time step at every display refresh rate.
 const physicsStep=1/120
 let last=performance.now(),remainder=0
+let lanFrameTimer
+function scheduleFrame() {
+  // A hosted service keeps running even when its window is in the background.
+  if(lanRole) lanFrameTimer=setTimeout(()=>frame(performance.now()),16)
+  else animationFrame=requestAnimationFrame(frame)
+}
 function frame(now) {
   if(!front.hidden) return
-  const elapsed=menu.open || document.hidden?0:Math.max(0,now-last)
+  const elapsed=!lanRole && (menu.open || document.hidden)?0:Math.max(0,now-last)
   const activeMs=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   const dt=Math.min(activeMs/1000,.1)
   last=now
-  if(dt>0 && ((wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
+  if(lanRole==='guest') {
+    pumpLan(now)
+    if(wide===driverView && needsHeadUpdate()) {
+      moveHead(dt,0)
+      dirty=true
+    } else if(wide!==driverView) trackPlacement(dt)
+  } else if(dt>0 && ((lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
     cargo || (charging() && shift.energy<batteryCapacity()) || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
     inlets.some(i=>i.moving) || exits.some(d=>d.load) ||
     pallets.some(p=>p.loose||p.fall||p.vx||p.vz) ||
@@ -5741,9 +5796,10 @@ function frame(now) {
     if(!front.hidden) return
   }
   if(careerMode && !menu.open && now>=nextSave) saveCareer()
+  if(lanRole==='host') pumpLan(now)
   if(dirty) draw()
   mixWarehouse()
-  animationFrame=requestAnimationFrame(frame)
+  scheduleFrame()
 }
 readCareer()
 showScreen('choices',suspended?'continue':'career')

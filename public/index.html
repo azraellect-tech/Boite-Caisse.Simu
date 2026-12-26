@@ -692,6 +692,18 @@ main[inert]{visibility:hidden}
 }
 .order[data-dock=E03]{--route:#b7ef88}
 .result-order[data-dock="E03"]{border-color:#b7ef88}
+#choices:has(#lan-menu:not([hidden])){--row:clamp(34px,6.6dvh,68px)}
+#lan-form{display:grid;grid-template-columns:1fr auto;gap:.45em;min-width:0}
+#lan-form label{grid-column:1/-1}
+#lan-ip{min-width:0;width:100%;padding:.55em .65em;border:1px solid #526775;border-radius:4px;
+ background:#152633;color:#eef3ed;font:inherit}
+#lan-feedback{color:#ffc775;min-height:1.4em}
+#lan-feedback:empty{display:none}
+#lan-status,#lan-tag{position:absolute;background:#132c3be8;border:1px solid #538696;border-radius:5px;
+ padding:.35em .6em;color:#d9f9ff;font:bold clamp(11px,1vw,14px) system-ui;pointer-events:none;z-index:1}
+#lan-status{top:2%;left:1.5%;max-width:70%}
+#lan-tag{transform:translate(-50%,-100%);white-space:nowrap}
+#view:has(#inspection.left) #lan-status{left:auto;right:1.5%}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -771,6 +783,7 @@ main[inert]{visibility:hidden}
   </button>
   <div id="delivery-rows"></div>
 </aside>
+<div id="lan-status" hidden role="status"></div><div id="lan-tag" hidden>Coéquipier</div>
 <div id="task" hidden><b class="rack"></b><strong></strong><span></span></div>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
@@ -944,6 +957,10 @@ main[inert]{visibility:hidden}
         <svg viewBox="0 0 24 24"><path d="M12 12C9 8 8 7 6 7a5 5 0 0 0 0 10c4 0 8-10 12-10a5 5 0 0 1 0 10c-2 0-3-1-6-5Z"/></svg>
         Mode libre
       </button>
+      <button id="lan-menu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="8" height="6" rx="1"/><rect x="14" y="15" width="8" height="6" rx="1"/><path d="M6 9v9h8M10 6h8v9"/></svg>
+        Multijoueur LAN
+      </button>
       <button id="options">
         <svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
         Options
@@ -953,6 +970,18 @@ main[inert]{visibility:hidden}
         Quitter
       </button>
     </nav>
+    <section id="lan" class="sheet" hidden aria-labelledby="lan-title">
+      <h2 id="lan-title">Multijoueur LAN</h2>
+      <p>Un service libre pour deux joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu.</p>
+      <button class="primary" id="lan-host">Héberger un dépôt</button>
+      <form id="lan-form">
+        <label for="lan-ip">Adresse IPv4 de l’hôte</label>
+        <input id="lan-ip" type="text" inputmode="decimal" maxlength="15" autocomplete="off" placeholder="192.168.1.42" required>
+        <button id="lan-join" type="submit">Rejoindre</button>
+      </form>
+      <p id="lan-feedback" role="status"></p>
+      <button id="lan-back">Retour</button>
+    </section>
     <section id="briefing" class="sheet" hidden aria-labelledby="mission-title">
       <strong>Carrière &nbsp; / &nbsp; Chapitre 01</strong>
       <h2 id="mission-title">Les débuts</h2>
@@ -1022,4 +1051,5 @@ main[inert]{visibility:hidden}
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>
 <script src="jeu.js"></script>
+<script src="lan.js"></script>
 </html>

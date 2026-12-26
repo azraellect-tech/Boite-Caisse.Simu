@@ -12,7 +12,7 @@
 
 **Distribution Windows · publiée** — Exécutable portable x64, profil de sauvegarde local et compilation automatique à chaque push validé sur `main`. GitHub Releases fournit le téléchargement direct après le test Windows. Le [README](README.md) présente le lien de téléchargement et l’exécutable d’essai de la campagne versionné avec Git LFS.
 
-**Publiées · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **En essai · 13** — Les cinq chapitres, les succès, le rachat du dépôt et le rappel des livraisons avec **L**. [Campagne](#4-donner-un-début-et-une-fin-à-la-campagne)
+**Publiées · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **Publiée · 13** — Les cinq chapitres, les succès, le rachat du dépôt et le rappel des livraisons avec **L**. [Campagne](#4-donner-un-début-et-une-fin-à-la-campagne)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
@@ -99,7 +99,7 @@ Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doi
 
 ## 3. Avancement · Étapes 09 à 13
 
-Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la version Windows d’essai.
+Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la version Windows Campagne.
 
 | Ordre | Développement | Ce que le joueur pourra faire |
 |---|---|---|
@@ -134,7 +134,7 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 | 10 · Chariot et entrepôt · publiée | Acheter le contrepoids, le H30, les moteurs de quai, l’éclairage ou l’annexe sud. Vérifier les effets et l’accès aux 36 emplacements supplémentaires après reprise. |
 | 11 · Stock et autonomie · publiée | Filtrer les références dans **Stock**, épuiser la batterie, rentrer en marche lente et vérifier la recharge. Vérifier la capacité étendue après achat et reprise. |
 | 12 · Imprévus · publiée | À partir du jour 7, retrouver l’événement dans la tablette et le bilan. Tester le report d’un chargement, l’annulation annoncée, la baisse du débit de levage, l’arrêt des quais et de la recharge, l’arrivage fragile et l’inspection. |
-| 13 · Campagne · en essai | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
+| 13 · Campagne · publiée | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
 
 ### Repères pour équilibrer les contrats et les achats
 
@@ -181,6 +181,10 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 - Vérifier que le mode libre ne modifie ni la carrière ni sa sauvegarde. Rejouer les [tests existants](CONCEPT.md#7-lancer-vérifier-et-partager) et ajouter un essai pour chaque nouvelle mécanique.
 - Avant d’équilibrer la campagne complète, mesurer le temps nécessaire pour finir les premières commandes, acheter une amélioration et atteindre chaque chapitre.
 
-## 6. Préparer le multijoueur LAN
+## 6. Multijoueur LAN
 
-La coopération sur réseau local est un développement distinct. Le chantier à venir devra définir qui héberge la partie et comment synchroniser le chariot de chaque joueur, les palettes, les achats, les réservations et l’horloge. Les tâches de conduite et de gestion restent entre les mains des joueurs. Le recrutement de PNJ sort du périmètre de l’étape 11.
+**En essai** — Deux joueurs partagent un service libre de six livraisons. L’hôte ouvre le dépôt depuis le menu **Multijoueur LAN**. L’invité rejoint son adresse IPv4 et prend le volant du second chariot. Les commandes de conduite, les caméras et les menus restent individuels. L’hôte calcule les contacts, les prises de palettes, les arrivages, les départs et le compteur commun. Un invité déconnecté peut revenir dans le dépôt tant que l’hôte le laisse ouvert.
+
+**À valider** — Effectuer un service de bout en bout sur deux PC Windows du même réseau, puis vérifier une reconnexion pendant un chargement.
+
+**Suite** — Étendre cette coopération à la carrière avec une sauvegarde tenue par l’hôte et des règles communes pour la tablette, les achats, les réservations et les échéances.
