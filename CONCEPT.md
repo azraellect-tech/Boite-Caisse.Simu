@@ -214,6 +214,10 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 | Équipement | Prix | Effet |
 |---|---:|---|
 | Contrepoids renforcé | 1 500 € | Contrepoids visible et réduction du tangage et du roulis. |
+| Déport latéral des fourches | 950 € | **J** et **K** déplacent le tablier de 15 cm de chaque côté, avec sa charge. **H** le recentre. |
+| Mât inclinable | 1 350 € | **U** incline le mât vers l’arrière jusqu’à 5° en charge. **O** le remet à plat. |
+| Caméra de fourches | 750 € | **B** affiche ou masque la vue au ras des fourches en cabine. |
+| Freinage régénératif | 1 250 € | Le freinage commandé restitue une partie de l’énergie à la batterie. |
 | Chariot haute capacité H30 | 8 000 € | Carrosserie bleue, accélération et capacité hydraulique accrues. |
 | Agrandissement nord · Rayonnage C | 1 600 € | Douze mètres au nord et 36 places. Les quais E01 et E02 suivent le mur du fond. |
 | Extension sud · Rayonnage D | 3 200 € | Après C, douze mètres au sud et 36 places supplémentaires. La remise de campagne s’applique à cet achat. |
@@ -227,6 +231,8 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 L’inventaire assisté recherche les colis par référence, produit, client, travée ou niveau. Le filtre permet d’isoler les colis réservés ou disponibles. Un compteur indique le nombre de colis rangés et la capacité du dépôt. Les règles de réservation sont communes à toutes les commandes.
 
 En carrière, la conduite, la rotation et le levage consomment de la batterie. À vide de charge, le chariot peut rouler au pas et baisser ses fourches. Stationner sur la zone verte **RECHARGE**, près du mur droit, avec les commandes relâchées et les fourches à l’arrêt. La recharge est automatique. Le chariot commence chaque nouvelle journée chargé. En mode libre, l’autonomie est illimitée.
+
+Le déport et le mât se règlent en maintenant les touches. Leur mouvement tient compte des montants et des palettes voisines. Le mode **Déposer** remet le mât à plat avant de faire descendre les fourches. La caméra suit le tablier pendant le déport, le levage et l’inclinaison. Le freinage régénératif calcule l’énergie récupérée avec la décélération commandée, avant les collisions.
 
 ### Sauvegarde automatique de la carrière
 
@@ -264,7 +270,7 @@ En service libre comme en carrière LAN, **Échap → Peinture** permet à chacu
 
 En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si les deux joueurs achètent au même moment.
 
-L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, moteur de traction, remplacement du chariot et batterie s’appliquent à un seul véhicule. Les rayonnages C et D, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Les deux postes voient le même bâtiment et chaque dépense est comptabilisée sur le solde de l’entreprise.
+L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Les pièces de conduite, les accessoires des fourches et la batterie s’appliquent à un seul véhicule. Les rayonnages C et D, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Les deux postes voient le même bâtiment et chaque dépense est comptabilisée sur le solde de l’entreprise.
 
 La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si l’invité perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. La carrière hébergée se sauvegarde automatiquement sur le PC de l’hôte et se reprend par **Héberger une carrière**. Elle conserve les progrès de l’entreprise et les améliorations de chaque joueur sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Le service libre LAN reste temporaire.
 
@@ -530,6 +536,8 @@ La version 8 ajoute `shift.stockDay`, premier jour avec réserve, et `reservatio
 
 La version 9 ajoute `shift.supply`. Le champ `base` conserve les références dues avant conversion, y compris les palettes en file. Chaque entrée de `lots` associe première référence, produit, quantité, prix, jour et heure d’achat. Les anciens lots restent gratuits et les futures entrées automatiques de la version 8 sont annulées. Les contrats plus anciens gardent leur calendrier jusqu’au passage au stock. La reprise recalcule les arrivées et les soldes à partir du journal. Un panier non validé n’est pas enregistré. Le champ facultatif `handledIncidents` conserve les références d’incidents traités, y compris depuis le bilan. Les sauvegardes dépourvues de ce champ reprennent avec tous leurs incidents à traiter.
 
+Les champs facultatifs `sideShift` et `mastTilt` conservent le déport et l’inclinaison de chaque chariot, y compris pour un invité LAN. Leur valeur par défaut est zéro dans les sauvegardes antérieures.
+
 **Clôture.** Le bilan est reconstruit avec les données de sauvegarde existantes, sans changement de format. Les catégories des écritures permettent de totaliser les opérations sans analyser leurs libellés. Si une seule mise à jour de l’horloge traverse plusieurs arrivages, `advanceClock` met tous les lots en attente avant que `replenish` attribue les premières références. Les colis en cours de déchargement ont déjà une référence, même avant d’être actifs au sol.
 
 **Comptabilité.** `statement(day)` reconstitue le solde et les deux indicateurs à partir des événements, des journées clôturées et des achats effectués jusqu’au jour consulté. Le résultat du jour est dans `net`, le montant investi dans `spent` et la variation de trésorerie vaut `net - spent`. Aucun versement à répéter lors d’une reprise. Les montants sont en euros entiers et la réputation en centièmes d’étoile. Avant de modifier les tarifs, prévoir un barème versionné ou figer les anciens montants pour éviter de modifier les résultats passés.
@@ -577,6 +585,7 @@ python3 tests/boutique.py
 python3 tests/progression.py
 python3 tests/campagne.py
 python3 tests/gyrophare.py
+python3 tests/accessoires.py
 python3 tests/roues.py
 python3 tests/physique.py
 python3 tests/rayonnages.py
@@ -721,5 +730,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `f90792a`** — Dépôt de départ à deux rangées sur 28 m. Les achats de C puis D rétablissent les plans de 40 puis 52 m et ajoutent 36 places chacun. Le bâtiment s’agrandit sur les deux postes en LAN. La migration conserve les rangées existantes.
 
 **En essai après `4327cda`** — La tablette explique la préparation et la livraison d’une commande récurrente. Les fiches donnent l’objectif, les horaires, le quai, la recette et l’avancement. Elles ouvrent directement la bonne prévision ou commande.
+
+**En essai après `1fa9a0f`** — Quatre nouveaux équipements par chariot au bilan. Le tablier se décale sur 30 cm, le mât s’incline vers l’arrière, une caméra affiche les pointes des fourches en cabine et le freinage commandé récupère une partie de l’énergie.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

@@ -2,7 +2,7 @@ const lanBridge=window.quaiLan
 const lanFeedback=document.querySelector('#lan-feedback')
 const lanStatus=document.querySelector('#lan-status')
 const lanTag=document.querySelector('#lan-tag')
-const lanMoves=['z','q','s','d','shift']
+const lanMoves=['z','q','s','d','shift','j','k','h','u','o']
 const lanActions=[]
 let lanHeld=[],lanLastPacket=0,lanAddress='',lanAttempt=0,lanPending=null,lanWaitingState=null
 const hostTruckPaint=['#ffb113','#304052','#ffb113','#ca5906','#ff9508']
@@ -344,12 +344,12 @@ lanUpgradePanel.onclick=e=>{
 }
 
 function readLanTruck() {
-  return {x,z,heading,velocity,omega,lift,liftSpeed,bend,yawTransfer,steeringInput,
+  return {x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,
     base:fork.base,carry:fork.carry,cargo,axes:axes.map(a=>[a.q,a.v]),
     spins:tyres.map(({rim})=>rim.rotation.z),beaconAngle:beacon.rotation.y,energy:shift.energy,instruction}
 }
 function setLanTruck(state) {
-  ({x,z,heading,velocity,omega,lift,liftSpeed,bend,yawTransfer,steeringInput,cargo,instruction}=state)
+  ({x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,cargo,instruction}=state)
   if(state.energy!==undefined) shift.energy=state.energy
   fork.base=state.base
   fork.carry=state.carry
@@ -361,7 +361,7 @@ function setLanTruck(state) {
 function makeLanTruck() {
   const materials=new Map(),parts=new Map()
   function copy(source) {
-    if(source===interior || source===beam.target || source.isCamera || source.isLight) return null
+    if(source===interior || source===cabMast || source===beam.target || source.isCamera || source.isLight) return null
     const node=source.clone(false)
     parts.set(source,node)
     if(node.isMesh) {
@@ -384,7 +384,7 @@ function makeLanTruck() {
   if(colliders) for(const body of Object.values(colliders)) world.addBody(body)
   const rotor=parts.get(beacon)
   return {truck:model,colliders,materials,parts,
-    mast:parts.get(mast),middleMast:parts.get(middleMast),forks:parts.get(forks),
+    mastPivot:parts.get(mastPivot),mast:parts.get(mast),middleMast:parts.get(middleMast),forks:parts.get(forks),
     beacon:rotor,lens:parts.get(beaconLens),...makeBeaconEffects(rotor),
     paintSurfaces:truckPaintSurfaces.map(material=>materials.get(material)),
     wheels:tyres.map(({rim,knuckle,rear,side})=>({rim:parts.get(rim),knuckle:parts.get(knuckle),rear,side}))}
@@ -402,7 +402,7 @@ function removeLanTruck() {
 }
 function paintLanTruck(state,isGuest=lanRole==='host') {
   lanModel??=makeLanTruck()
-  const {truck:model,mast:top,middleMast:mid,forks:tines,wheels,beacon:light,lens,beam,halo,paintSurfaces}=lanModel
+  const {truck:model,mastPivot:pivot,mast:top,middleMast:mid,forks:tines,wheels,beacon:light,lens,beam,halo,paintSurfaces}=lanModel
   const paint=state.paint || (isGuest?guestTruckPaint:hostTruckPaint)
   if(!lanModel.paint || paint.some((color,i)=>color!==lanModel.paint[i])) {
     applyTruckPaint(paintSurfaces,lens,beam,halo,paint)
@@ -411,10 +411,7 @@ function paintLanTruck(state,isGuest=lanRole==='host') {
   const nose=state.axes[2][0],lean=state.axes[3][0]
   model.rotation.set(lean,-state.heading,-nose,'YXZ')
   model.position.set(state.x,Math.abs(lean)*.57+Math.abs(nose)*.7,state.z)
-  top.position.y=Math.max(0,state.lift-1.44)
-  mid.position.y=top.position.y/2
-  tines.position.set(1.04,state.lift+.19,0)
-  tines.rotation.z=-state.bend
+  alignMast(pivot,top,mid,tines,state.lift,state.sideShift,state.mastTilt,state.bend)
   light.rotation.y=state.beaconAngle
   const loaded=!!state.cargo && !state.cargo.lost
   lens.material.emissiveIntensity=loaded?1.8:0
@@ -475,6 +472,7 @@ function stepLanDriver(dt) {
   withLanPeer(()=>{
     for(const action of lanActions.splice(0)) handle(action,false)
     const previous=liftSpeed,previousLift=lift,before=velocity,yaw=omega
+    advanceForkAdjustments(dt)
     advanceLift(dt)
     advanceLift(dt)
     drive(dt,false)
@@ -501,11 +499,11 @@ function spawnLanPeer() {
   const here=shapes(rect(x,z,heading)).all
   const spots=[[dockX-3,3],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24]]
   const [sx,sz]=spots.find(([px,pz])=>{
-    const spawn=shapes(rect(px,pz,0),null)
+    const spawn=shapes(rect(px,pz,0),null,0,0,0)
     return !spawn.all.some(b=>outside(b) || inRack(b) || here.some(a=>overlaps(a,b)) ||
       pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
   }) || [0,4]
-  lanPeer={x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,yawTransfer:0,
+  lanPeer={x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
     beaconAngle:0,energy:energy ?? (partInventory('battery',true).has('battery')?150:100),instruction:''}
   lanOther=lanPeer
@@ -588,6 +586,7 @@ const vehicleNumbers=['x','z','heading','velocity','omega','lift','liftSpeed','b
 const lanId=(id,count)=>id===null || (Number.isInteger(id) && id>=1 && id<=count)
 function validLanTruck(state,count) {
   return state && vehicleNumbers.every(key=>Number.isFinite(state[key])) &&
+    validForkAdjustments(state) &&
     state.lift>=0 && state.lift<=raised+.01 && [...tiers,palletHeight].includes(state.base) &&
     typeof state.carry==='boolean' && finiteVector(state.spins,tyres.length) &&
     (state.paint===undefined || validTruckPaint(state.paint)) &&
@@ -599,7 +598,8 @@ function decodeLanTruck(state) {
   const load=state.load
   const p=byId(pallets,load?.id)
   if(p) Object.assign(p,pick(load,contacts),{withdrawing:!!load.withdrawing})
-  return {...pick(state,vehicleNumbers),axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
+  return {...pick(state,vehicleNumbers),sideShift:state.sideShift ?? 0,mastTilt:state.mastTilt ?? 0,
+    axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}
 }
 function validLanLoad(p) {

@@ -695,7 +695,13 @@ function parcel() {
 
 const truck=new THREE.Group()
 const forks=new THREE.Group()
-truck.add(forks)
+const mastPivot=new THREE.Group(),mastFrame=new THREE.Group()
+const pivotX=1.04,pivotY=.19
+mastPivot.position.set(pivotX,pivotY,0)
+mastFrame.position.set(-pivotX,-pivotY,0)
+truck.add(mastPivot)
+mastPivot.add(mastFrame)
+mastFrame.add(forks)
 scene.add(truck)
 // Round painted edges without changing the collision envelope.
 function panelBox(parent,x,y,z,w,h,d,r,color) {
@@ -740,6 +746,18 @@ const equipment=[
   {id:'traction',name:'Moteur de traction rapide',price:1800,boost:1.25,
     stat:'Vitesse de pointe en marche avant',
     description:'Accélère les trajets dans les allées. Les palettes lourdes continuent de ralentir le chariot.'},
+  {id:'sideshift',name:'Déport latéral des fourches',price:950,
+    benefit:'Course latérale de 15 cm de chaque côté',
+    description:'Maintenez J ou K pour décaler les fourches. Maintenez H pour les recentrer.'},
+  {id:'tilt',name:'Mât inclinable',price:1350,
+    benefit:'Inclinaison arrière jusqu’à 5° en charge',
+    description:'Maintenez U pour caler la palette contre le mât, O pour la remettre à plat.'},
+  {id:'forkcam',name:'Caméra de fourches',price:750,
+    benefit:'Vue au ras des fourches en cabine',
+    description:'Appuyez sur B en vue cabine pour afficher ou masquer l’image.'},
+  {id:'regen',name:'Freinage régénératif',price:1250,
+    benefit:'Récupération d’énergie au ralentissement',
+    description:'Rend une partie de l’énergie à la batterie lors du freinage.'},
   {id:'truck',name:'Chariot haute capacité',price:8000,boost:1.30,
     benefit:'Capacité hydraulique et accélération accrues',description:'Remplace le chariot par le modèle bleu H30 aux mêmes dimensions.'},
   {id:'rackc',name:'Agrandissement nord · Rayonnage C',price:1600,
@@ -757,13 +775,14 @@ const equipment=[
 ]
 const purchases=new Map(),guestPurchases=new Map()
 let guestPastPurchases=[]
-const personalEquipment=new Set(['tires','brakes','pump','counterweight','traction','truck','battery'])
+const personalEquipment=new Set(['tires','brakes','pump','counterweight','traction','sideshift','tilt','forkcam','regen','truck','battery'])
 let drivingGuestTruck=false
 function partInventory(id,guest=drivingGuestTruck || lanRole==='guest') {
   return guest && personalEquipment.has(id)?guestPurchases:purchases
 }
 const fittings={tires:[],brakes:[],pump:[]}
-const upgradedPart={counterweight:[],traction:[],truck:[],rackc:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
+const upgradedPart={counterweight:[],traction:[],sideshift:[],tilt:[],forkcam:[],regen:[],
+  truck:[],rackc:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
 const counterweight=fitting('counterweight',truck)
 box(counterweight,-1.18,.59,0,.14,.46,1.26,0x354854)
 box(counterweight,-1.257,.59,0,.015,.08,.56,0xf4cb57)
@@ -788,6 +807,9 @@ for(const dock of [...inlets,...exits]) {
 const extendedBattery=fitting('battery',truck)
 box(extendedBattery,-.8,.89,0,.52,.085,.38,0x297967)
 box(extendedBattery,-.8,.95,0,.36,.04,.16,0x72ebad)
+const recoveryUnit=fitting('regen',truck)
+panelBox(recoveryUnit,-.57,.96,.46,.24,.13,.23,.023,0x287067)
+for(const z of [.41,.46,.51]) box(recoveryUnit,-.57,1.035,z,.17,.028,.021,0x9fe0bb)
 const charger=new THREE.Group(),chargeX=sideWall-3,chargeZ=5.1
 scene.add(charger)
 charger.add(floor(chargeX,chargeZ,3.8,3.0,0x205d57,.025))
@@ -832,6 +854,8 @@ function syncEquipment() {
     for(const group of fittings[item.id] || upgradedPart[item.id]) group.visible=partInventory(item.id).has(item.id)
   syncWarehouse(storageRowCount(legacyRowC,id=>purchases.has(id)))
   if(lanModel) syncLanTruckEquipment(lanRole==='host')
+  for(const id of ['sideshift','tilt','forkcam'])
+    document.getElementById(id+'-hint').hidden=!partInventory(id).has(id)
   dirty=true
 }
 function multiplier(slot) {
@@ -914,8 +938,8 @@ outerCab[1].rotation.z=-.35
 const decal=new THREE.MeshPhongMaterial({map:finish.badge})
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
-  body(.98,1.16,s*.44,.13,2.26,.12,framePaint)
-  body(1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac)
+  box(mastFrame,.98,1.16,s*.44,.13,2.26,.12,framePaint)
+  box(mastFrame,1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac)
   box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0).userData.blade=true
   shell(-1.201,.983,s*.406,.062,.141,.196,.03,rubber)
   shell(-1.237,.988,s*.406,.026,.097,.159,.012,0xf4321e)
@@ -985,7 +1009,7 @@ function drawTruckHalos(view) {
   drawHalo(view,beacon,halo,beaconLens)
   if(lanModel) drawHalo(view,lanModel.beacon,lanModel.halo,lanModel.lens)
 }
-for(const h of [.4,1.15,2.2]) outerCab.push(body(.99,h,0,.14,.12,1.02,steel))
+for(const h of [.4,1.15,2.2]) outerCab.push(box(mastFrame,.99,h,0,.14,.12,1.02,steel))
 const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
 function instrument(x,y,z,angle,parent=interior) {
   const group=new THREE.Group()
@@ -1009,9 +1033,9 @@ box(wheel,0,.164,0,.024,.042,.042,yellowTrim)
 part(wheel,-.132,.097,.03,rubber,new THREE.SphereGeometry(.029,16,12))
 // Sliding inner mast and fork carriage.
 const mast=new THREE.Group(), middleMast=new THREE.Group()
-truck.add(middleMast,mast)
+mastFrame.add(middleMast,mast)
 for(const side of [-1,1]) {
-  const hydraulic=fitting('pump',truck)
+  const hydraulic=fitting('pump',mastFrame)
   part(hydraulic,.84,.57,side*.42,0x157abd,new THREE.CylinderGeometry(.062,.062,1.02,20))
   for(const h of [.12,.94,1.07])
     part(hydraulic,.84,h,side*.42,0xb8deee,new THREE.CylinderGeometry(.069,.069,.055,20))
@@ -1022,6 +1046,17 @@ for(const side of [-1,1]) {
 }
 box(mast,.97,2.22,0,.12,.10,.78,steel)
 box(forks,-.055,.23,0,.10,.13,1.04,steel)
+const sideCarriage=fitting('sideshift',forks)
+box(sideCarriage,-.105,.307,0,.072,.062,1.12,0x597789)
+box(sideCarriage,-.113,.352,0,.067,.041,.86,0xb7d3dd)
+const tiltHinges=fitting('tilt',mastFrame)
+for(const side of [-1,1]) {
+  const pin=part(tiltHinges,pivotX,pivotY,side*.5,0x598391,new THREE.CylinderGeometry(.094,.094,.085,18))
+  pin.rotation.x=Math.PI/2
+}
+const cameraBody=fitting('forkcam',forks)
+panelBox(cameraBody,.07,.235,0,.12,.098,.18,.021,0x1d343c)
+box(cameraBody,.134,.235,0,.02,.055,.07,0x58a4bd)
 const keys=new Set()
 let lanRole=null,lanPeer=null,lanOther=null,lanModel=null
 const pallets=[]
@@ -1032,6 +1067,8 @@ const message=document.querySelector('footer p')
 let careerMode=false,freeSerial=0
 const deliveryGoal=()=>careerMode?requested(ordersOn(shift.day)):freeLoads
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
+let sideShift=0,mastTilt=0,forkCameraEnabled=false
+const sideShiftLimit=.15,mastTiltLimit=THREE.MathUtils.degToRad(5)
 const slack=ground+.24-.19
 const clearance=slack+.10
 // At each tier the empty tines enter below the deck, then lift by the
@@ -1087,6 +1124,7 @@ function reset() {
   animateWheels(0,0,0,0)
   fork.base=0
   fork.carry=false
+  sideShift=mastTilt=0
   yawTransfer=liftSpeed=bend=velocity=omega=broken=delivered=wide=lift=0
   instruction=''
   viewLabel()
@@ -1216,11 +1254,12 @@ function inserted(parts) {
 }
 // Block solid intersections rather than requiring exact lift presets.
 function intersectsDeck(parts,h) {
-  const under=h+.11, top=h+.19
+  const under=h*Math.cos(mastTilt)+.11, top=under+.08+1.36*Math.sin(mastTilt)
   return tiers.slice(1).some(y=>{
     const surface=ground+y
     return (under<surface && top>surface-deck && parts.blades.some(inRack)) ||
-      (parts.load && inRack(parts.load) && h<y+slack-.001 && h-slack+palletHeight>y-deck)
+      (parts.load && inRack(parts.load) && h<y+slack-.001 &&
+        h-slack+palletHeight+1.36*Math.sin(mastTilt)>y-deck)
   })
 }
 // The same physical limits apply to pallets on the floor, on the forks
@@ -1243,12 +1282,19 @@ function rackBlocks(parts,previous) {
 }
 function opposingTruck() {
   if(!lanOther) return null
-  return shapes(rect(lanOther.x,lanOther.z,lanOther.heading),lanOther.cargo)
+  return shapes(rect(lanOther.x,lanOther.z,lanOther.heading),lanOther.cargo,
+    lanOther.sideShift,lanOther.mastTilt,lanOther.lift)
 }
-function shapes(t,loadOnForks=cargo) {
+function forkReach(u,height,tilt) {
+  return pivotX+(u-pivotX)*Math.cos(tilt)-height*Math.sin(tilt)
+}
+function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift) {
   const chassis=offset(t,-.09,0,1.16,.71)
-  const blades=[-.305,.305].map(v=>offset(t,1.72,v,.68,.0575))
-  const load=loadOnForks && footprint({...offset(t,loadOnForks.u,loadOnForks.v),a:t.a+loadOnForks.angle})
+  const reach=forkReach(pivotX+.68,height,tilt)
+  const blades=[-.305,.305].map(v=>offset(t,reach,v+side,.68*Math.cos(tilt),.0575))
+  const load=loadOnForks && footprint({
+    ...offset(t,forkReach(loadOnForks.u,height,tilt),loadOnForks.v+side),a:t.a+loadOnForks.angle
+  })
   return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
 }
 function hits(parts,b,tier=0,previous) {
@@ -1598,7 +1644,14 @@ function drive(dt,worldStep=true) {
   const steering=slow?.42:1.75*ratio
   const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
   const gain=multiplier(braking?'brakes':'tires')
+  const initialSpeed=velocity
   velocity=approach(velocity,speed*limit,(speed?3.6*multiplier('truck'):6)*ratio*gain*dt)
+  if(careerMode && braking && partInventory('regen').has('regen')) {
+    // Measure controlled deceleration before obstacle contact can alter speed.
+    const remaining=initialSpeed*velocity>0?velocity:0
+    const recovered=.0065*Math.max(0,initialSpeed**2-remaining**2)
+    shift.energy=Math.min(batteryCapacity(),shift.energy+recovered)
+  }
   // Reversing changes yaw, while the steering wheel and rear tyres keep their angle.
   // Ease the reverse steering lock as forward torque arrests the rollback.
   // Leave some angular momentum across zero, and retain the pivot at rest.
@@ -1798,16 +1851,22 @@ function trackLooseStock(p,upright,touching) {
   locateStock(p,matches)
   return flat && !!p.bay
 }
-function alignTruckColliders(cab,carriage,model,tines,mastHeight) {
+const mastAxis=vec(0,0,1)
+function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt) {
   syncCollider(cab,model)
   cab.shapes.slice(1).forEach((shape,i)=>{
     const y=1.15+mastHeight/2
-    if(shape.halfExtents.y===y) return
-    shape.halfExtents.y=y
-    cab.shapeOffsets[i+1].y=y
-    shape.updateConvexPolyhedronRepresentation()
-    shape.updateBoundingSphereRadius()
+    if(shape.halfExtents.y!==y) {
+      shape.halfExtents.y=y
+      shape.updateConvexPolyhedronRepresentation()
+      shape.updateBoundingSphereRadius()
+    }
+    const rail=cab.shapeOffsets[i+1]
+    rail.x=forkReach(.98,y-pivotY,tilt)
+    rail.y=pivotY+(y-pivotY)*Math.cos(tilt)+(.98-pivotX)*Math.sin(tilt)
+    cab.shapeOrientations[i+1].setFromAxisAngle(mastAxis,tilt)
   })
+  cab.updateBoundingRadius()
   carriage.position.copy(tines.getWorldPosition(new THREE.Vector3()))
   carriage.quaternion.copy(tines.getWorldQuaternion(new THREE.Quaternion()))
   carriage.aabbNeedsUpdate=true
@@ -1815,10 +1874,10 @@ function alignTruckColliders(cab,carriage,model,tines,mastHeight) {
 function stepLoose(dt) {
   if(!pallets.some(p=>p.loose)) return
   alignForks()
-  alignTruckColliders(cab,carriage,truck,forks,mast.position.y)
+  alignTruckColliders(cab,carriage,truck,forks,mast.position.y,mastTilt)
   if(lanOther && lanModel?.colliders) {
     const {cab,carriage}=lanModel.colliders
-    alignTruckColliders(cab,carriage,lanModel.truck,lanModel.forks,lanModel.mast.position.y)
+    alignTruckColliders(cab,carriage,lanModel.truck,lanModel.forks,lanModel.mast.position.y,lanOther.mastTilt)
   }
   pallets.forEach((p,i)=>{
     const body=neighbours[i]
@@ -1888,7 +1947,7 @@ function support(tier,base=tiers[tier]) {
     if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
       p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
     const u=(p.x-x)*t.c+(p.z-z)*t.s
-    const v=(p.z-z)*t.c-(p.x-x)*t.s
+    const v=(p.z-z)*t.c-(p.x-x)*t.s-sideShift
     const angle=p.a-heading
     const b=footprint(p)
     // Sample the portions of each tine actually under the deck.
@@ -1896,7 +1955,7 @@ function support(tier,base=tiers[tier]) {
     for(const side of [-.305,.305]) {
       for(let i=0;i<=34;i++) {
         const d=1.04+i*.04
-        if(overlaps(b,offset(t,d,side,.019,.055))) contacts.push([d,side])
+        if(overlaps(b,offset(t,d,side+sideShift,.019,.055))) contacts.push([d,side])
       }
     }
     if(!contacts.length) continue
@@ -2002,15 +2061,16 @@ function balance(dt,accel,angularAccel,verticalAccel) {
   // Short steering impulses transfer progressively through the mast.
   // Leave sustained cornering and braking forces intact.
   yawTransfer+=(angularAccel-yawTransfer)*(-Math.expm1(-dt/.085))
-  const ax=omega*omega*u+yawTransfer*v-accel
-  const az=omega*omega*v-yawTransfer*u-omega*velocity
+  const side=v+sideShift
+  const ax=omega*omega*u+yawTransfer*side-accel
+  const az=omega*omega*side-yawTransfer*u-omega*velocity
   const reach=clamp(u,p.back,p.front)-1.04
   // Equivalent cantilever slope from deflection F L³ / (3 EI).
   const stiffness=1.25e6*(p.right-p.left>.2?2:1)
   bend=clamp(weight*reach*reach/(3*stiffness),0,.009)
   const arm=h+cg.height
   const forwardMoment=weight*(u-.66)+mass*ax*arm*contact
-  const lateralMoment=weight*v+mass*az*arm*contact
+  const lateralMoment=weight*side+mass*az*arm*contact
   settle(nose,clamp(forwardMoment/(1.1e6*multiplier('counterweight')),-.012,.03),18,dt)
   settle(lean,clamp(lateralMoment/(1.6e6*multiplier('counterweight')),-.025,.025),14,dt)
   const inertia=mass*(1.4**2+1.36**2)/12
@@ -2019,12 +2079,12 @@ function balance(dt,accel,angularAccel,verticalAccel) {
   const travelAboveSupport=Math.max(0,h-rackBase())
   const frontDrop=.7+Math.abs(p.u-p.front)
   const sideDrop=.7+Math.max(0,p.v-p.right,p.left-p.v)
-  tip(pitch,u,height,p.back,p.front,inertia,mass,g,ax+g*(nose.q+bend),
+  tip(pitch,u,height,p.back,p.front,inertia,mass,g,ax+g*(nose.q+bend-mastTilt),
     Math.min(.78,Math.asin(Math.min(1,travelAboveSupport/frontDrop))),dt)
   tip(roll,v,height,p.left,p.right,inertia,mass,g,az+g*lean.q,
     Math.min(.74,Math.asin(Math.min(1,travelAboveSupport/sideDrop))),dt)
   if(p.lost) return
-  const tilt=Math.hypot(pitch.q+nose.q+bend,roll.q+lean.q)
+  const tilt=Math.hypot(pitch.q+nose.q+bend-mastTilt,roll.q+lean.q)
   strain(p,tilt,dt,contact*Math.hypot(ax,az))
   if(p.damage>=1) rupture(p)
 }
@@ -2045,11 +2105,15 @@ function strain(p,tilt,dt,acceleration=0) {
 function alignForks() {
   truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
   truck.position.set(x,Math.abs(lean.q)*.57+Math.abs(nose.q)*.7,z)
-  mast.position.y=Math.max(0,lift-1.44)
-  middleMast.position.y=mast.position.y/2
-  forks.position.set(1.04,lift+.19,0)
-  forks.rotation.z=-bend
+  alignMast(mastPivot,mast,middleMast,forks,lift,sideShift,mastTilt,bend)
   forks.updateWorldMatrix(true,false)
+}
+function alignMast(pivot,top,mid,tines,height,side,tilt,flex) {
+  pivot.rotation.z=tilt
+  top.position.y=Math.max(0,height-1.44)
+  mid.position.y=top.position.y/2
+  tines.position.set(pivotX,height+pivotY,side)
+  tines.rotation.z=-flex
 }
 function pose(p) {
   if(p.loose) return bodyPose(p)
@@ -2123,7 +2187,7 @@ function advanceLift(dt) {
   const target=fork.target
   const old=lift
   const gap=target-lift
-  if(gap>0 && batteryEmpty()) {
+  if((gap>0 && batteryEmpty()) || (!fork.carry && mastTilt>0)) {
     liftSpeed=0
     return
   }
@@ -2198,12 +2262,42 @@ function advanceLift(dt) {
       Object.assign(cargo,{...contact,bay:null,tiedBay:null,moved:true,vx:0,vz:0,pushed:false})
     }
   }
+  if(cargo && mastTilt) {
+    const {load}=shapes(rect(x,z,heading))
+    Object.assign(cargo,{x:load.x,z:load.z})
+  }
+}
+function advanceForkAdjustments(dt) {
+  const powered=!batteryEmpty()
+  const slide=Number(keys.has('k'))-Number(keys.has('j'))
+  const shiftTarget=keys.has('h')?0:clamp(sideShift+slide*.18*dt,-sideShiftLimit,sideShiftLimit)
+  const side=powered && partInventory('sideshift').has('sideshift')?
+    approach(sideShift,shiftTarget,.18*dt):sideShift
+  const tiltTarget=!fork.carry || !cargo || cargo.lost || keys.has('o')?0:
+    powered && keys.has('u') && partInventory('tilt').has('tilt')?mastTiltLimit:mastTilt
+  const tilt=approach(mastTilt,tiltTarget,.17*dt)
+  if(side===sideShift && tilt===mastTilt) return
+  const pose=rect(x,z,heading)
+  const previous=shapes(pose)
+  const oldSide=sideShift,oldTilt=mastTilt
+  sideShift=side
+  mastTilt=tilt
+  const moved=shapes(pose)
+  if(rackBlocks(moved,previous) || resting().some(p=>hits(moved,footprint(p),p.tier,previous))) {
+    sideShift=oldSide
+    mastTilt=oldTilt
+    instruction='Dégagez les fourches avant d’ajuster le tablier.'
+    return
+  }
+  instruction=''
+  if(cargo) Object.assign(cargo,{x:moved.load.x,z:moved.load.z})
 }
 function simulate(dt) {
   if(lanRole==='host' && lanPeer) stepLanDriver(dt)
   // Run the full hydraulic profile twice as fast, including both ramps.
   // Keep the contact checks at their original resolution.
   const previous=liftSpeed,previousLift=lift
+  advanceForkAdjustments(dt)
   advanceLift(dt)
   advanceLift(dt)
   const before=velocity,yaw=omega
@@ -2590,23 +2684,25 @@ function buildHall() {
 }
 buildHall()
 const cockpit=(...args)=>box(interior,...args)
+const cabMast=new THREE.Group()
+mastFrame.add(cabMast)
 const slidingRails=[]
 for(const s of [-1,1]) {
   cockpit(0,1.998,s*.56,1.5,.12,.1,yellowTrim)
   cockpit(.49,1.32,s*.49,.038,1.20,.02,yellowTrim)
-  cockpit(.912,1.13,s*.451,.032,2.25,.026,silver)
+  box(cabMast,.912,1.13,s*.451,.032,2.25,.026,silver)
   // Chrome lift rods and hydraulic lines run beside the mast, outside the sight line.
-  part(interior,.835,1.125,s*.4,silver,new THREE.CylinderGeometry(.017,.017,2.216,16))
-  part(interior,.835,.439,s*.4,rubber,new THREE.CylinderGeometry(.031,.031,.878,16))
-  part(interior,.835,1.125,s*.435,rubber,new THREE.CylinderGeometry(.009,.009,2.216,12))
-  const sleeve=fitting('pump',interior)
+  part(cabMast,.835,1.125,s*.4,silver,new THREE.CylinderGeometry(.017,.017,2.216,16))
+  part(cabMast,.835,.439,s*.4,rubber,new THREE.CylinderGeometry(.031,.031,.878,16))
+  part(cabMast,.835,1.125,s*.435,rubber,new THREE.CylinderGeometry(.009,.009,2.216,12))
+  const sleeve=fitting('pump',cabMast)
   part(sleeve,.835,.556,s*.4,0x238ccc,new THREE.CylinderGeometry(.036,.036,1.04,16))
   part(sleeve,.835,1.075,s*.4,silver,new THREE.CylinderGeometry(.039,.039,.055,16))
-  cockpit(.81,1.15,s*.45,.022,2.24,.02,yellowTrim)
+  box(cabMast,.81,1.15,s*.45,.022,2.24,.02,yellowTrim)
   cockpit(.22,2,s*.316,1.04,.046,.026,steel)
   cockpit(.66,1.91,s*.51,.11,.08,.102,steel)
   for(const [stage,z] of [[middleMast,.364],[mast,.331]]) {
-    const rail=box(interior,.96,1.14,s*z,.064,2.24,.032,stage===mast?silver:panel)
+    const rail=box(cabMast,.96,1.14,s*z,.064,2.24,.032,stage===mast?silver:panel)
     slidingRails.push({rail,stage})
   }
   for(let i=0;i<4;i++) cockpit(.476,1.29+i*.038,s*.485,.016,.018,.036,rubber)
@@ -2697,6 +2793,24 @@ const mirrors=[-1,1].map(side=>{
   cockpit(.583,1.71,side*.586,.05,.034,.18,steel)
   return {lens,target}
 })
+const forkCameraScreen=document.querySelector('#fork-camera-screen')
+const forkCamera=new THREE.PerspectiveCamera(76,1,.04,35)
+forkCamera.position.set(.16,.235,0)
+forkCamera.rotation.set(-.19,-Math.PI/2,0,'YXZ')
+forks.add(forkCamera)
+function renderForkCamera() {
+  const width=Math.round(canvas.width*.30),height=Math.round(canvas.height*.27)
+  const left=Math.round(canvas.width*.02),bottom=Math.round(canvas.height*.03)
+  forkCamera.aspect=width/height
+  forkCamera.updateProjectionMatrix()
+  renderer.setViewport(left,bottom,width,height)
+  renderer.setScissor(left,bottom,width,height)
+  renderer.setScissorTest(true)
+  drawTruckHalos(forkCamera)
+  renderer.render(scene,forkCamera)
+  renderer.setScissorTest(false)
+  renderer.setViewport(0,0,canvas.width,canvas.height)
+}
 function renderDriver(aspect) {
   driver.aspect=aspect
   driver.fov=Math.max(72,THREE.MathUtils.radToDeg(2*Math.atan(1.18/Math.max(.63,aspect))))
@@ -2705,16 +2819,17 @@ function renderDriver(aspect) {
   driver.rotation.set(head.tilt,-Math.PI/2-head.turn,head.sway*.3,'YXZ')
   for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
   updateDial()
-  interior.visible=false
+  interior.visible=cabMast.visible=false
   for(const {lens,target} of mirrors) {
     renderer.setRenderTarget(target)
     drawTruckHalos(lens)
     renderer.render(scene,lens)
   }
   renderer.setRenderTarget(null)
-  interior.visible=true
+  interior.visible=cabMast.visible=true
   drawTruckHalos(driver)
   renderer.render(scene,driver)
+  if(!forkCameraScreen.hidden) renderForkCamera()
 }
 // Match the projection and drawing buffer to the actual play area.
 new ResizeObserver(([entry])=>{
@@ -2769,7 +2884,8 @@ function draw() {
   for(const mesh of outerCab) mesh.visible=!seated
   for(const blade of tines) blade.material=seated?darkSteel:bladeFinish
   for(const stripe of stripes) stripe.visible=seated
-  interior.visible=hall.visible=seated
+  interior.visible=cabMast.visible=hall.visible=seated
+  forkCameraScreen.hidden=!seated || !forkCameraEnabled || !partInventory('forkcam').has('forkcam')
   southWall.position.z=warehouseSouth()
   backHall.visible=seated
   northHall.visible=northExtension.visible
@@ -4824,7 +4940,7 @@ function captureCareer() {
     shift:structuredClone(shift),economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
-    x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+    x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
     axes:axes.map(a=>[a.q,a.v]),head:{...head},spins:tyres.map(t=>t.rim.rotation.z),
@@ -4833,6 +4949,11 @@ function captureCareer() {
     exits:exits.map(d=>({id:d.id,time:d.time,load:idOf(d.load),
       startX:d.load?d.startX:0,startZ:d.load?d.startZ:0}))
   }
+}
+function validForkAdjustments(state) {
+  const {sideShift:side=0,mastTilt:tilt=0}=state
+  return Number.isFinite(side) && Math.abs(side)<=sideShiftLimit &&
+    Number.isFinite(tilt) && tilt>=0 && tilt<=mastTiltLimit
 }
 
 // Reject unknown formats and incomplete snapshots before touching the scene.
@@ -4869,7 +4990,7 @@ function validCareer(s) {
     s.economyStart>s.shift.day+Number(s.shift.elapsed===closing) || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
-    !Number.isSafeInteger(s.delivered) || s.delivered<0 || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
+    !Number.isSafeInteger(s.delivered) || s.delivered<0 || !validForkAdjustments(s) || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
     'liftSpeed','bend','yawTransfer','angle']) || ![0,1,2,3].includes(s.wide) ||
     ![...tiers,palletHeight].includes(s.base) || typeof s.carry!=='boolean' ||
     typeof s.instruction!=='string' || !Number.isInteger(s.broken) || s.broken<0 ||
@@ -5075,7 +5196,7 @@ function restoreCareer(s) {
     recycle(addPallet())
   }
   ({x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
-    yawTransfer,broken,delivered,instruction}=s)
+    sideShift=0,mastTilt=0,yawTransfer,broken,delivered,instruction}=s)
   fork.base=s.base
   fork.carry=s.carry
   axes.forEach((a,i)=>[a.q,a.v]=s.axes[i])
@@ -5909,6 +6030,7 @@ viewport.addEventListener('mousemove',event=>{
   dirty=true
 })
 const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
+const forkAdjustKeys={j:'sideshift',k:'sideshift',h:'sideshift',u:'tilt',o:'tilt'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey) return
@@ -5969,6 +6091,21 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(forkAdjustKeys[k]) {
+    if(partInventory(forkAdjustKeys[k]).has(forkAdjustKeys[k])) {
+      e.preventDefault()
+      if(!e.repeat) keys.add(k)
+    }
+    return
+  }
+  if(k==='b' && wide===driverView && partInventory('forkcam').has('forkcam')) {
+    e.preventDefault()
+    if(!e.repeat) {
+      forkCameraEnabled=!forkCameraEnabled
+      dirty=true
+    }
+    return
+  }
   if(k==='l' && careerMode) {
     e.preventDefault()
     if(!e.repeat) toggleDeliveryHud()

@@ -51,6 +51,10 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 #guide{position:absolute;bottom:2.5%;right:1.5%;width:clamp(168px,23%,270px);max-width:min(31%,65cqh);height:auto;border-radius:12px;background:#10202bf7;border:1px solid #79919d;box-shadow:0 6px 24px #0e1a2455;pointer-events:none}
 [hidden]{display:none!important}
 #guide.left{left:1.5%;right:auto}
+#fork-camera-screen{position:absolute;left:2%;bottom:3%;width:30%;height:27%;
+ border:1px solid #8197a4;border-radius:4px;box-shadow:0 2px 12px #041019b0;pointer-events:none}
+#fork-camera-screen span{position:absolute;bottom:0;left:0;padding:.28em .55em;background:#142633ed;
+ color:#e4edf2;font:650 clamp(10px,1vw,13px) system-ui}
 dialog{background:#14232c;color:inherit;width:min(520px,94vw);max-width:none;max-height:96dvh;padding:clamp(16px,4vh,32px);border:1px solid #53646b;border-radius:16px;box-shadow:0 15px 70px #0007}
 #save-status{float:right;letter-spacing:0;font-size:clamp(10px,2.4vw,13px);color:#ffc45a}
 dialog::backdrop{background:#071218a8;backdrop-filter:blur(4px)}
@@ -839,6 +843,7 @@ main[inert]{visibility:hidden}
   <path d="M.5 8.5h16M8.5 .5v16" stroke="white" stroke-width="1" stroke-linecap="round"/>
 </svg>
 <canvas id="guide" width="520" height="460" hidden aria-label="Vue des fourches et des pieds de la palette"></canvas>
+<div id="fork-camera-screen" hidden><span>Caméra des fourches · B</span></div>
 </div>
 <footer>
 <div id="forks" role="group" aria-label="Tableau de bord des fourches">
@@ -888,6 +893,9 @@ main[inert]{visibility:hidden}
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 <span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
 <span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>
+<span id="sideshift-hint" hidden><kbd>J / K · H</kbd>Déporter / centrer les fourches</span>
+<span id="tilt-hint" hidden><kbd>U / O</kbd>Incliner / redresser le mât</span>
+<span id="forkcam-hint" hidden><kbd>B</kbd>Caméra des fourches en cabine</span>
 </div>
 </div>
 <section id="pause-settings" hidden>

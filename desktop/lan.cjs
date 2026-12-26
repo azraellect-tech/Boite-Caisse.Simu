@@ -2,10 +2,10 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 6
+const revision = 7
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
-const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift'])
+const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
 const isPlayerId = value => typeof value === 'string' && value.length === 36 &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
 

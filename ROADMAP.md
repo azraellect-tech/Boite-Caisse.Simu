@@ -156,6 +156,10 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 | Pompe hydraulique | 1 200 € | Débit de montée augmenté de 30 % |
 | Contrepoids | 1 500 € | Meilleure stabilité en hauteur |
 | Moteur de traction rapide · en essai | 1 800 € | Vitesse de pointe en marche avant accrue de 25 %, soit environ 22,6 km/h à vide sur le chariot standard |
+| Déport latéral · en essai | 950 € | Ajustement de ±15 cm devant un rayonnage, avec ou sans charge |
+| Mât inclinable · en essai | 1 350 € | Inclinaison arrière de 5° en charge et retour à plat pour déposer |
+| Caméra de fourches · en essai | 750 € | Vision rapprochée du tablier en cabine |
+| Freinage régénératif · en essai | 1 250 € | Récupération d’énergie au ralentissement commandé |
 | Batterie haute capacité | 2 000 € | Autonomie accrue de 50 % |
 | Nouveau chariot | 8 000 € | Capacité et performances supérieures |
 
@@ -197,5 +201,7 @@ Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chari
 **Peinture en essai** — Chaque pilote règle trois zones du chariot, le cabochon du gyrophare et la couleur de son éclairage. Les couleurs restent associées au profil local. La peinture et l’éclairage sont visibles sur les deux postes pendant la partie.
 
 **Moteur de traction en essai** — Achat individuel au bilan, payé par l’entreprise. Comparer les temps de trajet en charge et le freinage depuis la nouvelle vitesse de pointe.
+
+**Accessoires du chariot en essai** — Vérifier le déport et l’inclinaison depuis les deux postes et à la reprise de la carrière. Comparer l’alignement en cabine avec la caméra et la batterie avant et après freinage.
 
 **À valider** — Jouer plusieurs journées sur deux PC Windows du même réseau, dont un achat simultané et une reprise après déconnexion pendant une manœuvre, puis comparer les deux chariots avec des peintures et des éclairages différents.

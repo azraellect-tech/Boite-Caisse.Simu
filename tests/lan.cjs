@@ -343,6 +343,26 @@ async function testLan() {
     }
     console.log('Deux agrandissements partagés, limites et quais synchronisés OK')
 
+    await host.evaluate(()=>{
+      const item=equipment.find(item=>item.id==='sideshift')
+      guestPurchases.set(item.id,{...item,day:1})
+      Object.assign(lanPeer,{x:4,z:4,heading:0,velocity:0,omega:0})
+      syncEquipment()
+      notifyLanBusiness()
+      sendLanState()
+    })
+    await wait(guest,()=>partInventory('sideshift').has('sideshift'))
+    await guest.keyboard.down('k')
+    await wait(host,()=>lanPeer?.sideShift===sideShiftLimit && lanModel.forks.position.z===sideShiftLimit)
+    await guest.keyboard.up('k')
+    await wait(guest,()=>sideShift===sideShiftLimit && forks.position.z===sideShiftLimit)
+    assert.ok(await host.evaluate(()=>sideShift===0 && !partInventory('sideshift').has('sideshift') &&
+      captureCareer().fleet.guest.sideShift===sideShiftLimit))
+    await guest.keyboard.down('h')
+    await wait(host,()=>lanPeer?.sideShift===0)
+    await guest.keyboard.up('h')
+    console.log('Déport de l’invité visible et sauvegardé par l’hôte OK')
+
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } finally {
