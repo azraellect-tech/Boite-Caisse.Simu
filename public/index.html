@@ -178,6 +178,13 @@ main[inert]{visibility:hidden}
 #pause-settings{display:grid;gap:clamp(6px,1.3dvh,12px)}
 #pause-settings label{font-size:clamp(13px,1.9dvh,16px);line-height:1.35;color:#e3eaf0}
 #pause-main .actions{gap:clamp(4px,1.3vw,12px)}
+#pause-main .actions button{padding-inline:clamp(4px,1vw,12px)}
+#truck-paint{display:grid;gap:clamp(7px,1.6dvh,15px)}
+#truck-paint fieldset{margin:0;padding:5px 12px 8px;border:1px solid #53646b;border-radius:8px;min-width:0}
+#truck-paint legend{padding:0 6px;font-weight:650;color:#b1c6cb}
+#truck-paint label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:clamp(13px,3vw,16px)}
+#truck-paint input{margin:3px 0;width:54px;height:29px;cursor:pointer;background:#223640;border:1px solid #50636d;border-radius:5px}
+#truck-paint input:focus-visible{outline:2px solid white;outline-offset:2px}
 #settings-controls label{display:flex;justify-content:space-between;align-items:center;gap:6px}
 #settings-controls input{margin:0;accent-color:var(--gold,#ffb521);cursor:pointer}
 #settings-controls input[type=checkbox]{width:1.25rem;height:1.25rem}
@@ -852,6 +859,7 @@ main[inert]{visibility:hidden}
 <button class="primary" id="resume" autofocus>Continuer</button>
 <button id="quit">Menu principal</button>
 <button id="pause-options">Options</button>
+<button id="pause-paint" hidden>Peinture</button>
 </div>
 <h3>COMMANDES</h3>
 <div class="controls">
@@ -871,6 +879,23 @@ main[inert]{visibility:hidden}
 </div>
 <section id="pause-settings" hidden>
 <button class="primary" id="pause-options-back">Retour à la pause</button>
+</section>
+<section id="truck-paint" hidden>
+  <fieldset>
+    <legend>Chariot</legend>
+    <label>Carrosserie <input type="color" value="#ffb113"></label>
+    <label>Châssis <input type="color" value="#304052"></label>
+    <label>Toit et garnitures <input type="color" value="#ffb113"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Gyrophare</legend>
+    <label>Cabochon <input type="color" value="#ca5906"></label>
+    <label>Faisceau et halo <input type="color" value="#ff9508"></label>
+  </fieldset>
+  <div class="actions">
+    <button id="truck-paint-reset">Réinitialiser</button>
+    <button class="primary" id="truck-paint-back">Retour à la pause</button>
+  </div>
 </section>
 </dialog>
 <dialog id="tablet" aria-labelledby="tablet-title">

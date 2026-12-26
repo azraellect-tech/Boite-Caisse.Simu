@@ -45,6 +45,30 @@ async function testLan() {
     await page.locator('#lan-join').click()
     await wait(page, () => lanRole === 'guest' && lanOther && front.hidden)
   }
+  const hostPaint=['#9d283c','#274331','#d8cc99','#7463e3','#63dfe3']
+  const guestPaint=['#186f55','#9232c4','#dca228','#2ca0d5','#d7488b']
+  async function openPaint(page) {
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-paint').click()
+  }
+  async function choosePaint(page,paint) {
+    await openPaint(page)
+    const inputs=page.locator('#truck-paint input')
+    for(let i=0;i<paint.length;i++) await inputs.nth(i).fill(paint[i])
+    await page.locator('#truck-paint-back').click()
+    await page.locator('#resume').click()
+  }
+  async function verifyPaint(page,own,other) {
+    await wait(page,palettes=>{
+      const read=(surfaces,lens,spot,sprite)=>[
+        ...surfaces.map(material=>material.color),lens.material.color,
+        spot.color,sprite.material.color,lens.material.emissive
+      ].map(color=>'#'+color.getHexString())
+      const matches=(colors,paint)=>[...paint,paint[4],paint[4]].every((color,i)=>color===colors[i])
+      return lanModel && matches(read(truckPaintSurfaces,beaconLens,beam,halo),palettes.own) &&
+        matches(read(lanModel.paintSurfaces,lanModel.lens,lanModel.beam,lanModel.halo),palettes.other)
+    },{own,other})
+  }
 
   try {
     let host = await open()
@@ -57,6 +81,18 @@ async function testLan() {
     await joinGame(guest)
     assert.ok(await host.evaluate(() => !!lanPeer && !!lanModel && front.hidden))
     console.log('Connexion des deux instances OK')
+    await choosePaint(host,hostPaint)
+    await choosePaint(guest,guestPaint)
+    await Promise.all([verifyPaint(host,hostPaint,guestPaint),verifyPaint(guest,guestPaint,hostPaint)])
+    await openPaint(guest)
+    await guest.locator('#truck-paint-reset').click()
+    const guestDefaults=await guest.evaluate(()=>guestTruckPaint)
+    assert.deepEqual(await guest.locator('#truck-paint input').evaluateAll(inputs=>inputs.map(input=>input.value)),guestDefaults)
+    await verifyPaint(host,hostPaint,guestDefaults)
+    await guest.keyboard.press('Escape')
+    await guest.keyboard.press('Escape')
+    await choosePaint(guest,guestPaint)
+    console.log('Couleurs propres à chaque chariot, synchronisation et réinitialisation OK')
     assert.equal(await host.evaluate(() => localStorage.getItem(saveKey)), null)
     assert.equal(await guest.evaluate(() => localStorage.getItem(saveKey)), null)
     await new Promise((accept, reject) => {
@@ -96,6 +132,9 @@ async function testLan() {
     await guest.keyboard.press('Space')
     await wait(host, id => lanPeer.cargo?.id === id && cargo === null, pallet)
     await wait(guest, id => cargo?.id === id, pallet)
+    await wait(host,()=>lanModel.beam.intensity>0 && lanModel.halo.visible)
+    const rotation=await host.evaluate(()=>lanModel.beacon.rotation.y)
+    await wait(host,previous=>lanModel.beacon.rotation.y!==previous && lanModel.halo.visible,rotation)
     console.log('Manœuvre et palette partagée OK')
 
     await host.evaluate(() => {
@@ -106,6 +145,7 @@ async function testLan() {
     })
     await guest.keyboard.press('Space')
     await wait(host, () => exits.some(d => d.load) && !lanPeer.cargo)
+    await wait(guest, () => exits.some(d => d.load) && !cargo)
     const dockZ=await guest.evaluate(()=>z)
     await guest.keyboard.down('s')
     await wait(guest, start=>z>start+2.6, dockZ)
@@ -121,6 +161,7 @@ async function testLan() {
     })
     assert.equal(trip.delivered, 1, JSON.stringify(trip))
     await wait(guest, () => delivered === 1)
+    assert.ok(await host.evaluate(()=>!lanModel.beam.intensity && !lanModel.halo.visible))
     console.log('Expédition et compteur partagé OK')
 
     await guest.keyboard.press('Escape')
@@ -250,6 +291,7 @@ async function testLan() {
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
     await joinGame(guest)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
+    await Promise.all([verifyPaint(host,hostPaint,guestPaint),verifyPaint(guest,guestPaint,hostPaint)])
     assert.equal(await localIdentity(hostProfile),hostId)
     assert.equal(await localIdentity(guestProfile),guestId)
     assert.equal(await host.evaluate(()=>localStorage.getItem(saveKey)),null)
@@ -264,6 +306,7 @@ async function testLan() {
     assert.notEqual(visitorId,guestId)
     assert.notEqual(visitorId,hostId)
     await wait(host,id=>lanGuestId===id,visitorId)
+    await verifyPaint(host,hostPaint,guestDefaults)
     assert.ok(await visitor.evaluate(()=>!guestPurchases.has('tires') && multiplier('tires')===1))
     assert.ok(await host.evaluate(({owner,cash})=>{
       const snapshot=captureCareer()
@@ -276,6 +319,7 @@ async function testLan() {
     await shutdown(visitor)
     await joinGame(guest)
     await wait(guest,()=>partInventory('tires').has('tires') && multiplier('tires')===1.2)
+    await verifyPaint(host,hostPaint,guestPaint)
     assert.equal(await guest.evaluate(()=>statement(shift.day).cash),sharedCash)
     console.log('Identifiants stables après redémarrage, nouveaux invités distincts et achats retrouvés OK')
 

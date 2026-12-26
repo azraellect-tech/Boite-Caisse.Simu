@@ -5,6 +5,48 @@ const lanTag=document.querySelector('#lan-tag')
 const lanMoves=['z','q','s','d','shift']
 const lanActions=[]
 let lanHeld=[],lanLastPacket=0,lanAddress='',lanAttempt=0,lanPending=null,lanWaitingState=null
+const hostTruckPaint=['#ffb113','#304052','#ffb113','#ca5906','#ff9508']
+const guestTruckPaint=['#35add2','#304052','#35add2','#ca5906','#ff9508']
+const truckPaintKey='quai07.truckPaint'
+const paintInputs=[...document.querySelectorAll('#truck-paint input')]
+const validTruckPaint=paint=>Array.isArray(paint) && paint.length===5 &&
+  paint.every(color=>typeof color==='string' && color.length===7 && /^#[0-9a-f]{6}$/.test(color))
+let preferredTruckPaint=null
+try {
+  const saved=JSON.parse(localStorage.getItem(truckPaintKey))
+  if(validTruckPaint(saved)) preferredTruckPaint=saved
+} catch {}
+const defaultTruckPaint=()=>lanRole==='guest'?guestTruckPaint:hostTruckPaint
+const currentTruckPaint=()=>preferredTruckPaint || defaultTruckPaint()
+function applyTruckPaint(surfaces,lens,beam,halo,paint) {
+  surfaces.forEach((material,i)=>material.color.set(paint[i]))
+  lens.material.color.set(paint[3])
+  lens.material.emissive.set(paint[4])
+  beam.color.set(paint[4])
+  halo.material.color.set(paint[4])
+  dirty=true
+}
+function paintLocalTruck(paint) {
+  applyTruckPaint(truckPaintSurfaces,beaconLens,beam,halo,paint)
+}
+function syncTruckPaintInputs() {
+  paintInputs.forEach((input,i)=>input.value=currentTruckPaint()[i])
+}
+function changeTruckPaint(paint) {
+  preferredTruckPaint=paint
+  try {
+    if(paint) localStorage.setItem(truckPaintKey,JSON.stringify(paint))
+    else localStorage.removeItem(truckPaintKey)
+  } catch {}
+  paintLocalTruck(currentTruckPaint())
+  if(lanRole==='host') sendLanState()
+  else if(lanOther) sendLanInput()
+}
+for(const input of paintInputs) input.oninput=()=>changeTruckPaint(paintInputs.map(field=>field.value))
+document.querySelector('#truck-paint-reset').onclick=()=>{
+  changeTruckPaint(null)
+  syncTruckPaintInputs()
+}
 
 let lanConnected=false,lanParked=null,lanHeartbeat=null,soloCareer=null
 let lanHostId=null,lanGuestId=null,lanConnectionId=null
@@ -317,14 +359,12 @@ function setLanTruck(state) {
 function makeLanTruck() {
   const materials=new Map(),parts=new Map()
   function copy(source) {
-    if(source===interior || source.isCamera || source.isLight) return null
+    if(source===interior || source===beam.target || source.isCamera || source.isLight) return null
     const node=source.clone(false)
     parts.set(source,node)
     if(node.isMesh) {
       if(!materials.has(source.material)) {
-        const material=source.material.clone()
-        if(material.color?.getHex()===yellow) material.color.setHex(0x35add2)
-        materials.set(source.material,material)
+        materials.set(source.material,source.material.clone())
       }
       node.material=materials.get(source.material)
       node.material.opacity=1
@@ -340,23 +380,32 @@ function makeLanTruck() {
   scene.add(model)
   const colliders=lanRole==='host'?createTruckColliders():null
   if(colliders) for(const body of Object.values(colliders)) world.addBody(body)
+  const rotor=parts.get(beacon)
   return {truck:model,colliders,materials,parts,
     mast:parts.get(mast),middleMast:parts.get(middleMast),forks:parts.get(forks),
-    beacon:parts.get(beacon),lens:parts.get(beaconLens),
+    beacon:rotor,lens:parts.get(beaconLens),...makeBeaconEffects(rotor),
+    paintSurfaces:truckPaintSurfaces.map(material=>materials.get(material)),
     wheels:tyres.map(({rim,knuckle,rear,side})=>({rim:parts.get(rim),knuckle:parts.get(knuckle),rear,side}))}
 }
 function removeLanTruck() {
   if(!lanModel) return
-  scene.remove(lanModel.truck)
+  scene.remove(lanModel.truck,lanModel.halo)
   if(lanModel.colliders) for(const body of Object.values(lanModel.colliders)) world.removeBody(body)
   for(const material of lanModel.materials.values()) material.dispose()
+  lanModel.halo.material.dispose()
+  lanModel.beam.dispose()
   lanModel=null
   lanTag.hidden=true
   dirty=true
 }
 function paintLanTruck(state,isGuest=lanRole==='host') {
   lanModel??=makeLanTruck()
-  const {truck:model,mast:top,middleMast:mid,forks:tines,wheels,beacon:light,lens}=lanModel
+  const {truck:model,mast:top,middleMast:mid,forks:tines,wheels,beacon:light,lens,beam,halo,paintSurfaces}=lanModel
+  const paint=state.paint || (isGuest?guestTruckPaint:hostTruckPaint)
+  if(!lanModel.paint || paint.some((color,i)=>color!==lanModel.paint[i])) {
+    applyTruckPaint(paintSurfaces,lens,beam,halo,paint)
+    lanModel.paint=paint
+  }
   const nose=state.axes[2][0],lean=state.axes[3][0]
   model.rotation.set(lean,-state.heading,-nose,'YXZ')
   model.position.set(state.x,Math.abs(lean)*.57+Math.abs(nose)*.7,state.z)
@@ -365,7 +414,10 @@ function paintLanTruck(state,isGuest=lanRole==='host') {
   tines.position.set(1.04,state.lift+.19,0)
   tines.rotation.z=-state.bend
   light.rotation.y=state.beaconAngle
-  lens.material.emissiveIntensity=state.cargo && !state.cargo.lost?1.8:0
+  const loaded=!!state.cargo && !state.cargo.lost
+  lens.material.emissiveIntensity=loaded?1.8:0
+  beam.intensity=loaded?10:0
+  halo.visible=loaded
   wheels.forEach(({rim,knuckle,rear,side},i)=>{
     rim.rotation.z=state.spins[i]
     if(rear) {
@@ -396,6 +448,7 @@ function drawLanTag(camera) {
 }
 function withLanPeer(action) {
   const host=readLanTruck(),hostKeys=[...keys]
+  const {paint}=lanPeer
   setLanTruck(lanPeer)
   drivingGuestTruck=true
   lanOther=host
@@ -404,7 +457,7 @@ function withLanPeer(action) {
   try {
     action()
   } finally {
-    lanPeer=readLanTruck()
+    lanPeer={...readLanTruck(),paint}
     lanOther=lanPeer
     drivingGuestTruck=false
     setLanTruck(host)
@@ -521,7 +574,7 @@ function sendLanState() {
       position:p.model.position.toArray(),quaternion:p.model.quaternion.toArray(),
       carton:detached?{position:p.box.position.toArray(),quaternion:p.box.quaternion.toArray()}:null}
   })
-  lanBridge.sendState({host:networkTruck(readLanTruck()),guest:networkTruck(lanPeer),
+  lanBridge.sendState({host:networkTruck({...readLanTruck(),paint:currentTruckPaint()}),guest:networkTruck(lanPeer),
     loads,delivered,broken,impacts:impactEvents.splice(0),
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?businessSnapshot():null,
     inlets:inlets.map(d=>({time:d.time,moving:d.moving,load:idOf(d.load)})),
@@ -535,6 +588,7 @@ function validLanTruck(state,count) {
   return state && vehicleNumbers.every(key=>Number.isFinite(state[key])) &&
     state.lift>=0 && state.lift<=raised+.01 && [...tiers,palletHeight].includes(state.base) &&
     typeof state.carry==='boolean' && finiteVector(state.spins,tyres.length) &&
+    (state.paint===undefined || validTruckPaint(state.paint)) &&
     Array.isArray(state.axes) && state.axes.length===axes.length && state.axes.every(a=>finiteVector(a,2)) &&
     (state.load===null || state.load && state.load.id!==null && lanId(state.load.id,count) &&
       contacts.every(key=>Number.isFinite(state.load[key])))
@@ -543,7 +597,7 @@ function decodeLanTruck(state) {
   const load=state.load
   const p=byId(pallets,load?.id)
   if(p) Object.assign(p,pick(load,contacts),{withdrawing:!!load.withdrawing})
-  return {...pick(state,vehicleNumbers),axes:state.axes,spins:state.spins,carry:state.carry,
+  return {...pick(state,vehicleNumbers),axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}
 }
 function validLanLoad(p) {
@@ -652,7 +706,7 @@ function queueLanFork(action) {
   if(lanOther) sendLanInput()
 }
 function sendLanInput() {
-  lanBridge.sendInput({keys:lanMoves.filter(key=>keys.has(key)),actions:lanActions.splice(0)})
+  lanBridge.sendInput({keys:lanMoves.filter(key=>keys.has(key)),actions:lanActions.splice(0),paint:currentTruckPaint()})
 }
 function pumpLan(now) {
   if(now-lanLastPacket<33) return
@@ -667,6 +721,7 @@ function updateLanStatus() {
 }
 function startLanGame(role,address,career=false) {
   lanRole=role
+  paintLocalTruck(currentTruckPaint())
   lanAddress=address
   lanLastPacket=0
   lanHeld=[]
@@ -705,6 +760,7 @@ function resetLanControls() {
   inactiveGuests.clear()
   refreshArchivedInvestments()
   lanRole=lanPeer=lanOther=lanParked=lanPending=lanWaitingState=null
+  paintLocalTruck(hostTruckPaint)
   lanPendingOrder=lanUpgrade=null
   impactEvents.length=0
   impactTimes.clear()
@@ -791,6 +847,10 @@ if(lanBridge) {
     } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
       lanHeld=message.keys
       lanActions.push(...message.actions.slice(0,6-lanActions.length))
+      if(validTruckPaint(message.paint) && !message.paint.every((color,i)=>color===lanPeer.paint?.[i])) {
+        lanPeer.paint=message.paint
+        paintLanTruck(lanPeer)
+      }
     } else if(message.kind==='command' && lanRole==='host' && lanPeer) {
       doLanCommand(message)
     } else if(message.kind==='receipt' && lanRole==='guest') {

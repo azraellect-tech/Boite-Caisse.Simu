@@ -256,6 +256,8 @@ Sur deux PC du même réseau, ouvrir la même version Windows de **Quai 07**.
 2. Le second joueur choisit **Multijoueur LAN**, saisit l’adresse affichée et clique sur **Rejoindre**.
 3. Chaque joueur conduit son chariot avec les commandes habituelles. Les véhicules se heurtent entre eux, déplacent les mêmes palettes et partagent les mêmes convoyeurs. Les chocs sont spatialisés et leur volume suit le réglage de chaque joueur.
 
+En service libre comme en carrière LAN, **Échap → Peinture** permet à chacun de choisir les couleurs de sa carrosserie, de son châssis, de son toit et ses garnitures, du cabochon du gyrophare et de son faisceau avec halo. Les deux postes voient les changements en direct. Les réglages sont gratuits et suivent le profil Windows d’une session à l’autre. **Réinitialiser** rétablit la peinture jaune de l’hôte ou bleue de l’invité et le gyrophare orange.
+
 En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si les deux joueurs achètent au même moment.
 
 L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, remplacement du chariot et batterie s’appliquent à un seul véhicule. L’annexe, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Chaque dépense est comptabilisée sur le solde de l’entreprise.
@@ -358,11 +360,11 @@ L’entrepôt conserve ses repères de circulation et ses couleurs fonctionnelle
 
 La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
 
-### Gyrophare orange
+### Gyrophare
 
-Dès que les fourches prennent le poids d’un colis, le gyrophare du toit s’allume et effectue un tour en 1,2 seconde. Son faisceau éclaire successivement les surfaces proches. En vue extérieure, le halo s’intensifie lorsque le réflecteur passe face à la caméra. En cabine, la lumière réfléchie est atténuée et le halo est masqué pour préserver la visibilité.
+Dès que les fourches prennent le poids d’un colis, le gyrophare du toit s’allume et effectue un tour en 1,2 seconde. Son faisceau éclaire successivement les surfaces proches. En vue extérieure, le halo s’intensifie lorsque le réflecteur passe face à la caméra. En cabine, la lumière réfléchie du propre chariot est atténuée et son halo est masqué pour préserver la visibilité. En LAN, le coéquipier voit le faisceau et le halo du chariot qui transporte le colis, dans les couleurs choisies par son conducteur.
 
-La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant la pause. Sélectionner **Porter** à vide laisse la lampe éteinte. Sélectionner **Déposer** en hauteur dans une allée la laisse allumée tant que les fourches soutiennent le colis. Elle s’éteint au transfert du poids sur un appui ou quand le carton se détache, même si la palette vide reste sur les fourches.
+La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant la pause en solo. Sélectionner **Porter** à vide laisse la lampe éteinte. Sélectionner **Déposer** en hauteur dans une allée la laisse allumée tant que les fourches soutiennent le colis. Elle s’éteint au transfert du poids sur un appui ou quand le carton se détache, même si la palette vide reste sur les fourches.
 
 ### Poste de conduite à la première personne
 
@@ -705,5 +707,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `45f9cd6`** — Carrière LAN avec tablette, contrats, commandes, stock et trésorerie communs. Les améliorations sont suivies par chariot et les équipements fixes par dépôt. Les sons d’impact sont diffusés aux deux joueurs.
 
 **En essai après `c0a4d8f`** — Identité LAN persistante par profil Windows. La sauvegarde de l’hôte distingue les chariots des différents invités et conserve leurs dépenses. Les anciens chariots invités restent récupérables à la première reconnexion.
+
+**En essai après `5e6abb6`** — Peinture individuelle en LAN. Trois zones sur le chariot, avec une couleur pour le cabochon et une pour le faisceau et le halo. Les réglages sont conservés par profil, et le coéquipier voit aussi la lumière tournante.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

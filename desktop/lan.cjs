@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 3
+const revision = 4
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift'])
@@ -49,7 +49,9 @@ function read(socket, consume, limit = maxFrame) {
 function validInput(data) {
   return Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
     data.keys.every(key => drivingKeys.has(key)) && Array.isArray(data.actions) &&
-    data.actions.length <= 6 && data.actions.every(action => [-1, 0, 1].includes(action))
+    data.actions.length <= 6 && data.actions.every(action => [-1, 0, 1].includes(action)) &&
+    Array.isArray(data.paint) && data.paint.length === 5 &&
+    data.paint.every(color => typeof color === 'string' && color.length === 7 && /^#[0-9a-f]{6}$/.test(color))
 }
 
 function validCommand(message) {
@@ -108,7 +110,7 @@ function createLan(notify) {
             write(socket, { kind: 'welcome' })
             notify({ kind: 'connected', playerId: message.playerId })
           } else if (message?.kind === 'input' && validInput(message)) {
-            notify({ kind: 'input', keys: message.keys, actions: message.actions })
+            notify({ kind: 'input', keys: message.keys, actions: message.actions, paint: message.paint })
           } else if (message?.kind === 'command' && validCommand(message)) {
             notify(message)
           }

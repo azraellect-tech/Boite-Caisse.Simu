@@ -208,22 +208,22 @@ function buildFinishes() {
   // The lens wraps once around the lamp. Its brightest strip faces local +Z.
   const reflector=surface(256,64,(ctx,w,h)=>{
     const g=ctx.createLinearGradient(0,0,w,0)
-    for(const [t,color] of [[0,'#742000'],[.32,'#c83b00'],[.44,'#ff8905'],[.5,'#fff9bc'],
-                            [.56,'#ff8905'],[.68,'#c83b00'],[1,'#742000']])
+    for(const [t,color] of [[0,'#292929'],[.32,'#666666'],[.44,'#bdbdbd'],[.5,'#ffffff'],
+                            [.56,'#bdbdbd'],[.68,'#666666'],[1,'#292929']])
       g.addColorStop(t,color)
     ctx.fillStyle=g
     ctx.fillRect(0,0,w,h)
     for(let i=0;i<h;i+=8) {
-      ctx.fillStyle='#45110055'
+      ctx.fillStyle='#24242455'
       ctx.fillRect(0,i,w,2)
-      ctx.fillStyle='#ffda8629'
+      ctx.fillStyle='#d9d9d929'
       ctx.fillRect(0,i+2,w,1)
     }
   })
   const bloom=surface(256,256,(ctx,w,h)=>{
     const glow=ctx.createRadialGradient(128,128,0,128,128,128)
-    for(const [t,color] of [[0,'#fffbdfff'],[.065,'#ffd257ef'],[.16,'#ff8b0ea3'],
-                            [.36,'#ff660044'],[.7,'#ff52000d'],[1,'#ff520000']])
+    for(const [t,color] of [[0,'#ffffffff'],[.065,'#ffffffef'],[.16,'#ffffffa3'],
+                            [.36,'#ffffff44'],[.7,'#ffffff0d'],[1,'#ffffff00']])
       glow.addColorStop(t,color)
     ctx.fillStyle=glow
     ctx.fillRect(0,0,w,h)
@@ -820,6 +820,8 @@ const treadShape=new THREE.CylinderGeometry(tyreRadius,tyreRadius,.21,48,1,true)
 const shoulder=new THREE.TorusGeometry(.298,.032,8,48)
 const rimLip=new THREE.TorusGeometry(.182,.011,8,40)
 const bolt=new THREE.CylinderGeometry(.017,.017,.024,6)
+const truckPaintFinishes=[yellow,steel,yellow].map(color=>material(color).clone())
+const [bodyPaint,framePaint,trimPaint]=truckPaintFinishes
 function roadWheel(x,side) {
   const knuckle=new THREE.Group(),rim=new THREE.Group()
   truck.add(knuckle)
@@ -833,7 +835,7 @@ function roadWheel(x,side) {
   disc(.19,.012,.129,0x89959e).rotation.x=Math.PI/2
   part(rim,0,0,.138*side,0xdbe0de,rimLip)
   disc(.155,.012,.138,0x4b5560).rotation.x=Math.PI/2
-  disc(.087,.045,.147,yellow).rotation.x=Math.PI/2
+  disc(.087,.045,.147,trimPaint).rotation.x=Math.PI/2
   disc(.057,.014,.174,steel).rotation.x=Math.PI/2
   for(let i=0;i<6;i++) {
     const a=i*Math.PI/3
@@ -873,28 +875,28 @@ function animateWheels(dt,turn,travel,yaw) {
 }
 const body=(...args)=>box(truck,...args)
 const shell=(...args)=>panelBox(truck,...args)
-shell(-.12,.41,0,2.12,.42,.71,.075,steel)
-shell(-.09,.69,0,2.18,.102,1.22,.041,yellow)
-shell(-.86,.914,0,.71,.472,1.22,.115,yellow)
+shell(-.12,.41,0,2.12,.42,.71,.075,framePaint)
+shell(-.09,.69,0,2.18,.102,1.22,.041,bodyPaint)
+shell(-.86,.914,0,.71,.472,1.22,.115,bodyPaint)
 shell(-1.192,.735,0,.126,.22,1.16,.06,rubber)
 shell(-.36,.812,0,.54,.205,.68,.076,rubber)
 shell(-.58,1.129,0,.15,.65,.66,.07,rubber).rotation.z=.085
 shell(-.611,1.444,0,.14,.17,.43,.045,rubber)
 for(let i=0;i<5;i++) body(-1.216,.882+i*.038,0,.015,.022,.508,rubber)
-const outerCab=[shell(.39,.84,0,.37,.295,1.068,.052,steel),
+const outerCab=[shell(.39,.84,0,.37,.295,1.068,.052,framePaint),
   shell(.32,1.033,.224,.19,.205,.355,.028,rubber)]
 outerCab[1].rotation.z=-.35
 const decal=new THREE.MeshPhongMaterial({map:finish.badge})
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
-  body(.98,1.16,s*.44,.13,2.26,.12,steel)
+  body(.98,1.16,s*.44,.13,2.26,.12,framePaint)
   body(1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac)
   box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0).userData.blade=true
   shell(-1.201,.983,s*.406,.062,.141,.196,.03,rubber)
   shell(-1.237,.988,s*.406,.026,.097,.159,.012,0xf4321e)
   const badge=part(truck,-.858,.928,s*.612,decal,new THREE.PlaneGeometry(.492,.185))
   if(s<0) badge.rotation.y=Math.PI
-  shell(-.055,.459,s*.485,.511,.27,.25,.034,yellow)
+  shell(-.055,.459,s*.485,.511,.27,.25,.034,bodyPaint)
   shell(-.055,.438,s*.617,.399,.139,.028,.012,rubber)
   for(let i=0;i<6;i++) body(-.205+.06*i,.439,s*.635,.028,.102,.008,steel)
   shell(-.055,.301,s*.52,.51,.069,.271,.022,0x495760)
@@ -905,26 +907,30 @@ for(const s of [-1,1]) {
   outerCab.push(shell(.65,1.87,s*.44,.15,.17,.226,.045,rubber),
     shell(.73,1.87,s*.44,.035,.117,.166,.017,0xffffdc))
 }
-outerCab.push(shell(0,2,0,1.54,.14,1.24,.065,yellow))
+outerCab.push(shell(0,2,0,1.54,.14,1.24,.065,trimPaint))
 for(let i=-2;i<=2;i++) outerCab.push(shell(0,2.075,i*.19,.98,.025,.094,.012,steel))
 part(truck,-.59,2.105,.44,rubber,new THREE.CylinderGeometry(.107,.114,.071,20))
 const beacon=new THREE.Group()
 beacon.position.set(-.59,2.226,.44)
 truck.add(beacon)
 const beaconLens=part(beacon,0,0,0,new THREE.MeshPhongMaterial({
-  color:0xca5906,emissive:0xffffff,emissiveMap:finish.reflector,emissiveIntensity:0,shininess:85
+  color:0xca5906,emissive:0xff9508,emissiveMap:finish.reflector,emissiveIntensity:0,shininess:85
 }),new THREE.CylinderGeometry(.087,.098,.175,40,1,false,-Math.PI))
 part(beacon,0,-.076,0,rubber,new THREE.CylinderGeometry(.102,.102,.016,32))
-const beam=new THREE.SpotLight(0xff9508,0,7.6,.47,.86,.35)
-beam.target.position.set(0,-.56,1)
-beacon.add(beam,beam.target)
-// Keep the glow out of the truck's depth prepass and the driver's mirrors.
-const halo=new THREE.Sprite(new THREE.SpriteMaterial({
-  map:finish.bloom,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true
-}))
-halo.renderOrder=4
-halo.visible=false
-scene.add(halo)
+function makeBeaconEffects(rotor) {
+  const beam=new THREE.SpotLight(0xff9508,0,7.6,.47,.86,.35)
+  beam.target.position.set(0,-.56,1)
+  rotor.add(beam,beam.target)
+  // Keep the halo out of the truck's depth prepass.
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({
+    color:0xff9508,map:finish.bloom,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true
+  }))
+  halo.renderOrder=4
+  halo.visible=false
+  scene.add(halo)
+  return {beam,halo}
+}
+const {beam,halo}=makeBeaconEffects(beacon)
 const beaconAxis=new THREE.Vector3(),towardEye=new THREE.Vector3()
 function animateBeacon(dt) {
   const turn=2*Math.PI
@@ -937,19 +943,22 @@ function lightBeacon(seated) {
   halo.visible=loaded && !seated
   beaconLens.material.emissiveIntensity=loaded?1.8:0
 }
-function drawHalo() {
-  if(!halo.visible) return
-  // In an orthographic view all sight lines are parallel. Let the glow peak
-  // as the reflector faces the eye, independently of zoom and truck heading.
-  camera.getWorldDirection(towardEye).negate()
-  beacon.getWorldDirection(beaconAxis)
-  const alignment=beaconAxis.dot(towardEye)/Math.hypot(towardEye.x,towardEye.z)
+function drawHalo(view,rotor,glow,lens) {
+  if(!glow.visible) return
+  rotor.getWorldPosition(glow.position)
+  if(view.isOrthographicCamera) view.getWorldDirection(towardEye).negate()
+  else view.getWorldPosition(towardEye).sub(glow.position).normalize()
+  rotor.getWorldDirection(beaconAxis)
+  const alignment=beaconAxis.dot(towardEye)/(Math.hypot(towardEye.x,towardEye.z) || 1)
   const flash=THREE.MathUtils.smoothstep(alignment,.53,1)
-  beacon.getWorldPosition(halo.position)
-  halo.position.addScaledVector(towardEye,.15).addScaledVector(beaconAxis,.047)
+  glow.position.addScaledVector(towardEye,.15).addScaledVector(beaconAxis,.047)
   const size=1.04+flash*.72
-  halo.scale.set(size,size,1)
-  halo.material.opacity=(.54+flash*.55)*beaconLens.material.opacity
+  glow.scale.set(size,size,1)
+  glow.material.opacity=(.54+flash*.55)*lens.material.opacity
+}
+function drawTruckHalos(view) {
+  drawHalo(view,beacon,halo,beaconLens)
+  if(lanModel) drawHalo(view,lanModel.beacon,lanModel.halo,lanModel.lens)
 }
 for(const h of [.4,1.15,2.2]) outerCab.push(body(.99,h,0,.14,.12,1.02,steel))
 const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
@@ -2330,8 +2339,7 @@ function drawGuide() {
 }
 // The cab and each carton share colours with other objects. Give just
 // the meshes that fade their own materials, once, outside the render loop.
-function fadeMaterials(group) {
-  const copies=new Map()
+function fadeMaterials(group,copies=new Map()) {
   group.traverse(mesh=>{
     if(!mesh.isMesh || mesh.userData.blade) return
     if(!copies.has(mesh.material)) copies.set(mesh.material,mesh.material.clone())
@@ -2347,7 +2355,8 @@ function configureShadows(mesh) {
   mesh.castShadow=mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0)
 }
 scene.traverse(configureShadows)
-const cabSurfaces=fadeMaterials(truck)
+const cabCopies=new Map(),cabSurfaces=fadeMaterials(truck,cabCopies)
+const truckPaintSurfaces=truckPaintFinishes.map(finish=>cabCopies.get(finish))
 // Only blend the nearest truck surface at each pixel. Otherwise the
 // overlapping roof, seat, wheels and mast turn opaque over the pallet.
 const cabDepth=new THREE.MeshBasicMaterial({transparent:true,colorWrite:false,visible:false})
@@ -2649,10 +2658,12 @@ function renderDriver(aspect) {
   interior.visible=false
   for(const {lens,target} of mirrors) {
     renderer.setRenderTarget(target)
+    drawTruckHalos(lens)
     renderer.render(scene,lens)
   }
   renderer.setRenderTarget(null)
   interior.visible=true
+  drawTruckHalos(driver)
   renderer.render(scene,driver)
 }
 // Match the projection and drawing buffer to the actual play area.
@@ -2743,7 +2754,7 @@ function renderExterior(aspect,halfHeight,cx,cz) {
     camera.zoom=THREE.MathUtils.lerp(camera.zoom,halfHeight/Math.max(6.6,6.6/aspect),weight)
   }
   placeCamera(focus,eye,aspect)
-  drawHalo()
+  drawTruckHalos(camera)
   renderer.render(scene,camera)
 }
 const front=document.querySelector('#front')
@@ -2752,6 +2763,8 @@ const menu=document.querySelector('#pause-menu')
 const pauseMain=document.querySelector('#pause-main')
 const pauseSettings=document.querySelector('#pause-settings')
 const pauseOptions=document.querySelector('#pause-options')
+const pausePaint=document.querySelector('#pause-paint')
+const truckPaintPanel=document.querySelector('#truck-paint')
 const mainSettings=document.querySelector('#settings')
 const settingsControls=document.querySelector('#settings-controls')
 const resume=document.querySelector('#resume')
@@ -5330,6 +5343,7 @@ function showScreen(id,focusId) {
   effects.mix()
   if(menu.open) {
     if(!pauseSettings.hidden) showPauseOptions(false)
+    if(!truckPaintPanel.hidden) showTruckPaint(false)
     menu.close()
   }
   if(tablet.open) tablet.close()
@@ -5398,12 +5412,23 @@ function showPauseOptions(open) {
 }
 function dismissPause() {
   if(!pauseSettings.hidden) showPauseOptions(false)
+  else if(!truckPaintPanel.hidden) showTruckPaint(false)
   else playGame()
+}
+function showTruckPaint(open) {
+  pauseMain.hidden=open
+  truckPaintPanel.hidden=!open
+  document.querySelector('#menu-title').textContent=open?'Peinture du chariot':'Pause'
+  if(open) {
+    syncTruckPaintInputs()
+    truckPaintPanel.querySelector('input').focus()
+  } else pausePaint.focus()
 }
 function pauseGame() {
   cancelRecovery()
   saveCareer()
   keys.clear()
+  pausePaint.hidden=!lanRole
   menu.showModal()
   effects.mix()
   syncDriverPointer()
@@ -5412,6 +5437,7 @@ function pauseGame() {
 function playGame() {
   keys.clear()
   if(!pauseSettings.hidden) showPauseOptions(false)
+  if(!truckPaintPanel.hidden) showTruckPaint(false)
   menu.close()
   syncDriverPointer()
   last=performance.now()
@@ -5428,6 +5454,8 @@ document.querySelector('#restart').onclick=()=>{
 resume.onclick=playGame
 pauseOptions.onclick=()=>showPauseOptions(true)
 document.querySelector('#pause-options-back').onclick=()=>showPauseOptions(false)
+pausePaint.onclick=()=>showTruckPaint(true)
+document.querySelector('#truck-paint-back').onclick=()=>showTruckPaint(false)
 quit.onclick=()=>{
   if(lanRole) return closeLanGame()
   saveCareer()
@@ -5794,9 +5822,9 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(menu.open) {
-    if(pauseSettings.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    if(!pauseMain.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
-      const buttons=[resume,quit,pauseOptions]
+      const buttons=[resume,quit,pauseOptions,pausePaint].filter(button=>!button.hidden)
       const current=buttons.indexOf(document.activeElement)
       const direction=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
       buttons[current<0?0:(current+direction+buttons.length)%buttons.length].focus()
