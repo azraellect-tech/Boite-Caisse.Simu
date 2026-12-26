@@ -199,12 +199,13 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 | Pneus renforcés | 500 € | Accélération longitudinale accrue de 20 % et arrêt de la rotation plus rapide au relâchement du braquage | Flancs renforcés et liserés turquoise |
 | Freins améliorés | 800 € | Décélération accrue de 35 % au relâchement, à l’inversion de marche ou au passage en vitesse réduite | Disques métalliques et étriers rouges |
 | Pompe hydraulique | 1 200 € | Débit maximal de montée accru de 30 %, à vide ou en charge. La descente garde sa vitesse | Vérins bleus et bagues métalliques sur le mât |
+| Moteur de traction rapide | 1 800 € | Vitesse maximale en marche avant accrue de 25 %. À vide, le chariot standard passe de 18,1 à 22,6 km/h. | Grille de refroidissement métallique à l’arrière |
 
 Une confirmation installe la pièce et sauvegarde immédiatement l’achat. Le coût réduit la trésorerie. Le résultat d’exploitation reste lisible séparément dans le bilan et le détail financier. Dans l’exemple du premier jour, il manque encore 55 € pour les freins à 800 €.
 
 Les équipements sont cumulables et chaque amélioration s’achète une seule fois par carrière. Reprendre le jeu ou passer au lendemain conserve les achats. Le mode libre utilise le chariot d’origine. Recommencer ou remplacer la carrière efface ses équipements.
 
-Les trois premiers équipements agissent sur les paramètres de conduite. Les pneus agissent sur les accélérations dans le modèle de conduite existant. La pompe conserve les phases d’accélération et de ralentissement. En essai avec 740 kg, à 4 m/s, la distance d’arrêt passe de 1,67 m à 1,23 m. La montée du niveau de transport au deuxième étage passe de 2,68 s à 2,12 s.
+Les pneus agissent sur les accélérations dans le modèle de conduite existant. La pompe conserve les phases d’accélération et de ralentissement. En essai avec 740 kg, à 4 m/s, la distance d’arrêt passe de 1,67 m à 1,23 m. La montée du niveau de transport au deuxième étage passe de 2,68 s à 2,12 s. Le moteur de traction conserve la réduction de vitesse due au poids des palettes et s’applique aussi au H30. Les limites de marche arrière, du mode précision et du roulage batterie vide restent celles du chariot équipé.
 
 À partir du bilan du jour 3, le catalogue propose aussi ces équipements.
 
@@ -260,7 +261,7 @@ En service libre comme en carrière LAN, **Échap → Peinture** permet à chacu
 
 En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si les deux joueurs achètent au même moment.
 
-L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, remplacement du chariot et batterie s’appliquent à un seul véhicule. L’annexe, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Chaque dépense est comptabilisée sur le solde de l’entreprise.
+L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, moteur de traction, remplacement du chariot et batterie s’appliquent à un seul véhicule. L’annexe, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Chaque dépense est comptabilisée sur le solde de l’entreprise.
 
 La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si l’invité perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. La carrière hébergée se sauvegarde automatiquement sur le PC de l’hôte et se reprend par **Héberger une carrière**. Elle conserve les progrès de l’entreprise et les améliorations de chaque joueur sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Le service libre LAN reste temporaire.
 
@@ -709,5 +710,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `c0a4d8f`** — Identité LAN persistante par profil Windows. La sauvegarde de l’hôte distingue les chariots des différents invités et conserve leurs dépenses. Les anciens chariots invités restent récupérables à la première reconnexion.
 
 **En essai après `5e6abb6`** — Peinture individuelle en LAN. Trois zones sur le chariot, avec une couleur pour le cabochon et une pour le faisceau et le halo. Les réglages sont conservés par profil, et le coéquipier voit aussi la lumière tournante.
+
+**En essai après `27c3825`** — Moteur de traction rapide achetable au bilan pour 1 800 €. Vitesse de pointe en marche avant accrue de 25 %, grille arrière visible et installation individuelle en LAN.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

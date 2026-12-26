@@ -725,6 +725,9 @@ const equipment=[
     stat:'Débit en montée',description:'Montée des fourches plus rapide, à vide comme en charge.'},
   {id:'counterweight',name:'Contrepoids renforcé',price:1500,boost:1.55,
     benefit:'Moins de tangage et de roulis',description:'Stabilise le chariot, notamment avec une charge haute.'},
+  {id:'traction',name:'Moteur de traction rapide',price:1800,boost:1.25,
+    stat:'Vitesse de pointe en marche avant',
+    description:'Accélère les trajets dans les allées. Les palettes lourdes continuent de ralentir le chariot.'},
   {id:'truck',name:'Chariot haute capacité',price:8000,boost:1.30,
     benefit:'Capacité hydraulique et accélération accrues',description:'Remplace le chariot par le modèle bleu H30 aux mêmes dimensions.'},
   {id:'annex',name:'Extension sud et rayonnage D',price:3200,
@@ -740,16 +743,21 @@ const equipment=[
 ]
 const purchases=new Map(),guestPurchases=new Map()
 let guestPastPurchases=[]
-const personalEquipment=new Set(['tires','brakes','pump','counterweight','truck','battery'])
+const personalEquipment=new Set(['tires','brakes','pump','counterweight','traction','truck','battery'])
 let drivingGuestTruck=false
 function partInventory(id,guest=drivingGuestTruck || lanRole==='guest') {
   return guest && personalEquipment.has(id)?guestPurchases:purchases
 }
 const fittings={tires:[],brakes:[],pump:[]}
-const upgradedPart={counterweight:[],truck:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
+const upgradedPart={counterweight:[],traction:[],truck:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
 const counterweight=fitting('counterweight',truck)
 box(counterweight,-1.18,.59,0,.14,.46,1.26,0x354854)
 box(counterweight,-1.257,.59,0,.015,.08,.56,0xf4cb57)
+const tractionMotor=fitting('traction',truck)
+panelBox(tractionMotor,-1.235,1.005,0,.096,.19,.53,.024,0x40525e)
+box(tractionMotor,-1.284,1.005,0,.016,.139,.46,rubber)
+for(let i=-3;i<=3;i++)
+  box(tractionMotor,-1.297,1.005,i*.057,.018,.118,.023,0xb7c5c6)
 const heavyTruck=fitting('truck',truck)
 for(const side of [-1,1]) {
   box(heavyTruck,-.58,.81,side*.655,1.14,.36,.055,0x17608a)
@@ -1568,7 +1576,8 @@ function drive(dt,worldStep=true) {
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift')
   const ratio=truckMass/(truckMass+loadMass())
-  const limit=batteryEmpty()?.65:slow ? .75 : 5.025*ratio*(partInventory('truck').has('truck')?1.12:1)
+  const topSpeed=5.025*ratio*(partInventory('truck').has('truck')?1.12:1)
+  const limit=batteryEmpty()?.65:slow ? .75 : topSpeed*(speed>0?multiplier('traction'):1)
   const steering=slow?.42:1.75*ratio
   const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
   const gain=multiplier(braking?'brakes':'tires')
@@ -3601,8 +3610,8 @@ function availableEquipment() {
 }
 function product(item) {
   const percent=Math.round((item.boost-1)*100)
-  const legacyArt=item.stat?`<div class="product-art"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#part-${item.id}"/></svg></div>`:''
-  return `${legacyArt}<div class="product-info${item.stat?'':' full'}"><b>${item.name}</b>
+  const art=fittings[item.id]?`<div class="product-art"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#part-${item.id}"/></svg></div>`:''
+  return `${art}<div class="product-info${art?'':' full'}"><b>${item.name}</b>
       <span class="benefit">${item.benefit || item.stat+' +'+percent+' %'}</span>
       <span>${item.description}</span></div>`
 }

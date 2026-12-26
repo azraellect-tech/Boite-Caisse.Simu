@@ -153,6 +153,7 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 | Freins améliorés | 800 € | Décélération augmentée de 35 % |
 | Pompe hydraulique | 1 200 € | Débit de montée augmenté de 30 % |
 | Contrepoids | 1 500 € | Meilleure stabilité en hauteur |
+| Moteur de traction rapide · en essai | 1 800 € | Vitesse de pointe en marche avant accrue de 25 %, soit environ 22,6 km/h à vide sur le chariot standard |
 | Batterie haute capacité | 2 000 € | Autonomie accrue de 50 % |
 | Nouveau chariot | 8 000 € | Capacité et performances supérieures |
 
@@ -190,5 +191,7 @@ Les deux joueurs ouvrent leur tablette avec **Tab**. Ils consultent le même sto
 Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chariot des équipements du dépôt. Les achats sont payés par la même entreprise. L’hôte ouvre la journée suivante et conserve la sauvegarde LAN, séparée de sa carrière solo. Un identifiant invisible par profil permet à l’invité de retrouver ses améliorations après un redémarrage ou le passage d’un autre invité.
 
 **Peinture en essai** — Chaque pilote règle trois zones du chariot, le cabochon du gyrophare et la couleur de son éclairage. Les couleurs restent associées au profil local. La peinture et l’éclairage sont visibles sur les deux postes pendant la partie.
+
+**Moteur de traction en essai** — Achat individuel au bilan, payé par l’entreprise. Comparer les temps de trajet en charge et le freinage depuis la nouvelle vitesse de pointe.
 
 **À valider** — Jouer plusieurs journées sur deux PC Windows du même réseau, dont un achat simultané et une reprise après déconnexion pendant une manœuvre, puis comparer les deux chariots avec des peintures et des éclairages différents.

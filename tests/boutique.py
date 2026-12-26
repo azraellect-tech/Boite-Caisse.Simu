@@ -45,6 +45,21 @@ with sync_playwright() as pw:
         const result={mass:p.mass,speed,distance,seconds:steps*physicsStep}
         launch(true,before)
         return result
+      }
+      window.measureTraction=()=>{
+        const before=captureCareer()
+        const speed=(key,precision=false,energy=100)=>{
+          x=0;z=4;heading=velocity=omega=0
+          shift.energy=energy
+          keys.clear()
+          keys.add(key)
+          if(precision) keys.add('shift')
+          for(let i=0;i<240;i++) drive(physicsStep,false)
+          return Math.abs(velocity)
+        }
+        const result=[speed('z'),speed('s'),speed('z',true),speed('z',false,0)]
+        launch(true,before)
+        return result
       }""")
     page.goto(url)
     evaluate = page.evaluate
@@ -147,6 +162,24 @@ with sync_playwright() as pw:
     choose('continue')
     assert evaluate('purchases.size===3')
     account(700)
+    original_speed = evaluate('measureTraction()')
+    evaluate('perfectDay()')
+    choose('next-day')
+    evaluate('perfectDay()')
+    choose('shop')
+    account(2200)
+    choose('buy-traction')
+    choose('confirm-purchase')
+    account(400,1800)
+    assert evaluate("purchases.has('traction') && upgradedPart.traction[0].visible")
+    page.reload()
+    choose('continue')
+    choose('next-day')
+    upgraded_speed = evaluate('measureTraction()')
+    assert abs(upgraded_speed[0]/original_speed[0]-1.25)<.001, upgraded_speed
+    assert upgraded_speed[1:]==original_speed[1:], (original_speed, upgraded_speed)
+    assert upgraded_speed[1:]==[5.025,.75,.65], upgraded_speed
+    print('Moteur de traction, achat et reprise OK', original_speed, upgraded_speed)
     press('Escape')
     choose('quit')
     choose('career')
