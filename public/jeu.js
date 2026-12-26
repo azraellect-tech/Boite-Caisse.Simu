@@ -738,7 +738,12 @@ const equipment=[
   {id:'battery',name:'Batterie haute capacité',price:2000,
     benefit:'Autonomie accrue de 50 %',description:'Étend la réserve de la même station de charge.'}
 ]
-const purchases=new Map()
+const purchases=new Map(),guestPurchases=new Map()
+const personalEquipment=new Set(['tires','brakes','pump','counterweight','truck','battery'])
+let drivingGuestTruck=false
+function partInventory(id,guest=drivingGuestTruck || lanRole==='guest') {
+  return guest && personalEquipment.has(id)?guestPurchases:purchases
+}
 const fittings={tires:[],brakes:[],pump:[]}
 const upgradedPart={counterweight:[],truck:[],annex:[],conveyor:[],lighting:[],scanner:[],battery:[]}
 const counterweight=fitting('counterweight',truck)
@@ -768,7 +773,7 @@ box(charger,sideWall-.47,.71,chargeZ,.44,1.42,.84,0x247468)
 box(charger,sideWall-.72,1.07,chargeZ,.06,.24,.50,0x93f1c8)
 charger.visible=false
 function batteryCapacity() {
-  return purchases.has('battery')?150:100
+  return partInventory('battery').has('battery')?150:100
 }
 function batteryEmpty() {
   return careerMode && shift.energy<=0
@@ -798,12 +803,13 @@ function fitting(slot,parent) {
 }
 function syncEquipment() {
   for(const item of equipment)
-    for(const group of fittings[item.id] || upgradedPart[item.id]) group.visible=purchases.has(item.id)
+    for(const group of fittings[item.id] || upgradedPart[item.id]) group.visible=partInventory(item.id).has(item.id)
   syncAnnex(purchases.has('annex'))
+  if(lanModel) syncLanTruckEquipment(lanRole==='host')
   dirty=true
 }
 function multiplier(slot) {
-  return purchases.has(slot)?purchases.get(slot).boost:1
+  return partInventory(slot).get(slot)?.boost ?? 1
 }
 const tyres=[],tyreRadius=.33,halfTrack=.57,rearAxle=-.76,frontAxle=.66
 const wheelbase=frontAxle-rearAxle
@@ -1018,6 +1024,8 @@ function onExit(p,d) {
 function reset() {
   freeSerial=0
   purchases.clear()
+  guestPurchases.clear()
+  if(lanRole==='host') resetLanFleet()
   syncEquipment()
   reservations.clear()
   assigned.clear()
@@ -1434,6 +1442,15 @@ function move(dx,dz,da,dt) {
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
   if(rackBlocks(parts,previous)) {
+    const other=opposingTruck()
+    const hitTruck=other?.all.some(solid=>parts.all.some((b,i)=>obstructs(b,solid,previous.all[i])))
+    if(hitTruck) {
+      const speed=Math.hypot(dx,dz,da*1.6)/dt+Math.abs(lanOther.velocity)*.35
+      markImpact(cargo,speed)
+      markImpact(lanOther.cargo,speed)
+      effects.contact('chariots entre eux','metal',speed,truckMass,{x:(x+lanOther.x)/2,z:(z+lanOther.z)/2})
+      return false
+    }
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
     const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
     markImpact(cargo,speed)
@@ -1540,7 +1557,7 @@ function drive(dt,worldStep=true) {
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift')
   const ratio=truckMass/(truckMass+loadMass())
-  const limit=batteryEmpty()?.65:slow ? .75 : 5.025*ratio*(purchases.has('truck')?1.12:1)
+  const limit=batteryEmpty()?.65:slow ? .75 : 5.025*ratio*(partInventory('truck').has('truck')?1.12:1)
   const steering=slow?.42:1.75*ratio
   const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
   const gain=multiplier(braking?'brakes':'tires')
@@ -1795,6 +1812,8 @@ function stepLoose(dt) {
 function recycle(p) {
   removeBody(p)
   p.bill=null
+  p.lanIdentity=null
+  p.lanLoose=p.lanBroken=false
   Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tiedBay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,hit:false,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
@@ -3297,7 +3316,7 @@ function orderRefs(order) {
     Array.from({length:order.size},(_,i)=>order.first+i)
 }
 function stockItems() {
-  return pallets.filter(p=>p.active && !p.lost && !p.loose?.broken && !p.shipped && p.bill?.received)
+  return pallets.filter(p=>p.active && !p.lost && !p.loose?.broken && !p.lanBroken && !p.shipped && p.bill?.received)
 }
 function reserveStock() {
   const available=stockItems().filter(p=>!p.bill.code && !p.outbound && !p.destination)
@@ -3344,7 +3363,7 @@ function clockLabel(ms) {
   return pad(Math.floor(minutes/60))+':'+pad(minutes%60)
 }
 function canSkip() {
-  return !cargo && !keys.size && !velocity && !omega && lift===fork.target &&
+  return !(lanRole==='host' && lanPeer && (lanDriverBusy() || lanPeer.carry)) && !cargo && !keys.size && !velocity && !omega && lift===fork.target &&
     (activeEvent('outage') || (!inlets.some(d=>d.moving) && !exits.some(d=>d.load))) &&
     !pallets.some(p=>p.loose || p.fall || p.vx || p.vz)
 }
@@ -3383,6 +3402,7 @@ function advanceClock(ms) {
   }
   const operating=operationsEvent(shift.day)
   const changed=operating && [operating.at,operating.until].some(t=>before<t*minuteMs && t*minuteMs<=shift.elapsed)
+  if(lanRole==='host' && (due || opened || changed)) notifyLanBusiness()
   if(changed) {
     tabletDirty=true
     dirty=true
@@ -3537,6 +3557,7 @@ function renderReport() {
   document.querySelector('#overnight').textContent=storageIssue?
     'Reprise dans cet onglet seulement. Gardez-le ouvert.':
     'Partie sauvegardée · Le stock et les chargements reprendront demain à 8 h.'
+  document.querySelector('#open-campaign').hidden=lanRole==='guest'
   showCatalog(false)
 }
 const shopButton=document.querySelector('#shop')
@@ -3546,6 +3567,22 @@ function canBuy(item) {
   return careerMode && !front.hidden && screenId==='complete' && !tablet.open && !catalog.hidden &&
     shift.elapsed===closing && shift.day>=economyStart && !purchases.has(item.id) &&
     statement(shift.day).cash>=equipmentPrice(item)
+}
+function installEquipment(item,guest=false) {
+  const inventory=partInventory(item.id,guest)
+  if(!careerMode || shift.elapsed!==closing || shift.day<economyStart || inventory.has(item.id) ||
+    !availableEquipment().includes(item) || statement(shift.day).cash<equipmentPrice(item)) return false
+  inventory.set(item.id,{...item,price:equipmentPrice(item),day:shift.day})
+  if(item.id==='battery') {
+    if(guest) chargeGuestBattery()
+    else shift.energy=batteryCapacity()
+  }
+  syncEquipment()
+  return true
+}
+function availableEquipment() {
+  return shift.day>=Math.max(3,shift.stockDay)?equipment:
+    equipment.filter(item=>item.stat || partInventory(item.id).has(item.id))
 }
 function product(item) {
   const percent=Math.round((item.boost-1)*100)
@@ -3564,7 +3601,7 @@ function showCatalog(show,installed=null) {
   catalog.replaceChildren()
   if(!show) return
   const {cash}=statement(shift.day)
-  const items=shift.day>=Math.max(3,shift.stockDay)?equipment:equipment.filter(item=>item.stat || purchases.has(item.id))
+  const items=availableEquipment()
   catalog.innerHTML=`
     <div class="shop-head"><span>Budget disponible <b>${euros.format(cash)}</b></span>
       <span>${purchases.size} / ${items.length} améliorations</span></div>
@@ -3607,9 +3644,8 @@ function reviewPurchase(item) {
   document.querySelector('#cancel-purchase').onclick=cancelPurchase
   document.querySelector('#confirm-purchase').onclick=()=>{
     if(selection!==item || !canBuy(item)) return
-    purchases.set(item.id,{...item,price,day:shift.day})
-    if(item.id==='battery') shift.energy=batteryCapacity()
-    syncEquipment()
+    if(!installEquipment(item)) return
+    if(lanRole==='host') notifyLanBusiness()
     // The warehouse is frozen at 18:00. Save immediately, before the next shift.
     writeCareer(captureCareer())
     renderReport()
@@ -3622,18 +3658,19 @@ function cancelPurchase() {
   showCatalog(true)
   document.querySelector('#buy-'+id)?.focus()
 }
-shopButton.onclick=()=>showCatalog(catalog.hidden)
+shopButton.onclick=()=>lanRole==='guest'?openLanEquipment():showCatalog(catalog.hidden)
 function closeDay() {
-  advanceCampaign()
+  if(lanRole!=='guest') advanceCampaign()
   saveCareer()
   lastChoice='continue'
   document.querySelector('#closed-day').textContent='Jour '+shift.day+'   /   18:00'
   document.querySelector('#next-day').textContent='Jour '+(shift.day+1)+' à 8 h'
   renderReport()
-  showScreen('complete','next-day')
+  showScreen('complete',lanRole==='guest'?'review-day':'next-day')
+  if(lanRole==='host') finishLanShift()
 }
 function advanceToNextEvent() {
-  if(!careerMode || !front.hidden || menu.open || tablet.open || !canSkip()) return
+  if(!careerMode || lanRole==='guest' || !front.hidden || menu.open || tablet.open || !canSkip()) return
   skip.blur()
   advanceClock(nextEvent()-shift.elapsed)
   if(front.hidden) {
@@ -3643,7 +3680,7 @@ function advanceToNextEvent() {
 }
 skip.onclick=advanceToNextEvent
 document.querySelector('#next-day').onclick=()=>{
-  if(screenId!=='complete' || !suspended) return
+  if(screenId!=='complete' || !suspended || lanRole==='guest') return
   // Resume the frozen scene. A departing truck keeps its shipped flag so it
   // cannot count again when the next shift begins.
   const {day,pending,flowDay,stockDay,freightDay}=shift
@@ -3704,7 +3741,8 @@ function updateTask() {
 const outcomes=new Map()
 const handledIncidents=new Set()
 let legacyThrough=0,orderDay=1,orderTab='orders'
-const orderTabs=['orders','contracts','stock','shop','incidents','finance','campaign']
+const orderTabs=['orders','contracts','stock','shop','incidents','finance','campaign','equipment']
+const accessibleTabs=()=>lanRole && careerMode?orderTabs:orderTabs.filter(tab=>tab!=='equipment')
 function isLate(order,day,elapsed) {
   // The entire minute shown on the clock is included in the deadline.
   const limit=order.dueDay || order.day
@@ -3736,6 +3774,7 @@ function recordOutcome(p,dock) {
     intact:!!dock && !p.hit && p.damage<.05}
   outcomes.set(event.number,event)
   tabletDirty=true
+  if(lanRole==='host') notifyLanBusiness()
   const account=statement(shift.day)
   updateCash(account)
   advanceCampaign(account)
@@ -3828,12 +3867,14 @@ function statement(day) {
   }
   account.entries.sort((a,b)=>a.time.localeCompare(b.time))
   // Equipment is an investment. Keep it separate from the operating result.
-  for(const item of purchases.values()) {
+  const investments=[...purchases.values(),...guestPurchases.values()]
+  for(const item of investments) {
     if(item.day>day) continue
     account.cash-=item.price
     if(item.day===day) {
       account.spent+=item.price
-      account.entries.push({time:'18:00',label:'Achat · '+item.name,amount:-item.price,
+      account.entries.push({time:'18:00',label:'Achat · '+item.name+(lanRole && personalEquipment.has(item.id)?
+        (guestPurchases.get(item.id)===item?' · Chariot 2':' · Chariot 1'):''),amount:-item.price,
         change:0,xp:0,category:'equipment'})
     }
   }
@@ -3980,8 +4021,9 @@ function orderLine(order,n,locationOnly=false) {
     return {ref,valid,issue,incidentNumber:issue?n:null,text:status+' · '+time+bonus}
   }
   const p=pallets.find(item=>item.bill?.number===n)
+  const loose=p?.loose || (lanRole==='guest' && p?.lanLoose)
   let text
-  if(n<=legacyThrough && (!p || p.shipped || p.lost || p.loose?.broken)) {
+  if(n<=legacyThrough && (!p || p.shipped || p.lost || (p.loose?.broken || p.lanBroken))) {
     text='Historique indisponible'
   } else if(n>issuedCount(shift)) {
     const arrival=n===order.first?order.arrival:order.ready
@@ -3989,14 +4031,17 @@ function orderLine(order,n,locationOnly=false) {
       'Arrivée à '+clockLabel(arrival):'En attente du quai'
   } else if(p?.outbound || p?.destination) {
     text='Chargement · '+(p.outbound || p.destination).id
-  } else if(p && p===cargo) text='Sur les fourches'
+  } else if(p && (p===cargo || p===lanOther?.cargo)) {
+    const guest=(p===cargo)===(lanRole==='guest')
+    text='Sur les fourches'+(lanRole?' · Chariot '+(guest?2:1):'')
+  }
   else if(p?.bay) text='Stock · '+bayLabel(p)+' · '+tierName[p.tier]
-  else if(p?.tier && !p.loose) text='Hors zone · '+tierName[p.tier]
+  else if(p?.tier && !loose) text='Hors zone · '+tierName[p.tier]
   else if(p) {
     const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
-    text=inlet?'Réception · '+inlet.id:p.loose?'En mouvement':'Au sol'
+    text=inlet?'Réception · '+inlet.id:loose?'En mouvement':'Au sol'
   } else text='Manquant'
-  if(!locationOnly && (p?.bill?.sort || p?.sorted) && !p.destination && !p.outbound && (!p.loose || p.bay) && p.active) {
+  if(!locationOnly && (p?.bill?.sort || p?.sorted) && !p.destination && !p.outbound && (!loose || p.bay) && p.active) {
     if(p.bill.sort && p.bill.day===shift.day && shift.elapsed<order.ready) {
       const target=p!==cargo && p.bay?'Jusqu’à':'Ranger avant'
       text+=' · '+target+' '+clockLabel(order.ready)
@@ -4211,7 +4256,7 @@ function prepareStockText(text) {
   return String(text).normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
 }
 function renderStock(panel) {
-  const items=pallets.filter(p=>p.bill && p.active && !p.lost && !p.loose?.broken && !p.shipped && !p.outbound)
+  const items=pallets.filter(p=>p.bill && p.active && !p.lost && !p.loose?.broken && !p.lanBroken && !p.shipped && !p.outbound)
     .sort((a,b)=>a.bill.number-b.bill.number)
   const tracking=purchases.has('scanner')
   stockTools.hidden=!tracking || orderTab!=='stock'
@@ -4340,10 +4385,13 @@ productList.onclick=e=>{
   note.textContent=''
   renderBasket()
 }
-checkout.onclick=()=>{
-  if(!careerMode || !tablet.open || orderTab!=='shop') return
-  const {qty,count,cost,error}=basketTotals()
-  if(error || !count) return
+function buySupplies(qty) {
+  if(!careerMode || shift.elapsed>=closing || shift.day<shift.stockDay ||
+    !Array.isArray(qty) || qty.length!==products.length ||
+    !qty.every(q=>Number.isInteger(q) && q>=0 && q<=99)) return null
+  const count=qty.reduce((sum,q)=>sum+q,0)
+  const cost=qty.reduce((sum,q,i)=>sum+q*products[i].price,0)
+  if(!count || cost>statement(shift.day).cash) return null
   const {base,lots}=shift.supply
   const last=lots.at(-1)
   let first=last?last.first+last.qty:base+1
@@ -4353,14 +4401,30 @@ checkout.onclick=()=>{
     first+=q
   })
   schedules.delete(shift.supply)
-  effects.play('confirm',.63)
-  clearBasket()
-  note.textContent=`Commande confirmée · ${count} colis · ${euros.format(cost)} · Arrivée à ${arrivalLabel()}`
   clockTime.textContent=''
   updateClock()
   updateCash()
-  update()
   saveCareer()
+  if(lanRole==='host') notifyLanBusiness()
+  return {count,cost}
+}
+function supplyReceipt({count,cost}) {
+  effects.play('confirm',.63)
+  clearBasket()
+  note.textContent=`Commande confirmée · ${count} colis · ${euros.format(cost)} · Arrivée à ${arrivalLabel()}`
+}
+checkout.onclick=()=>{
+  if(!careerMode || !tablet.open || orderTab!=='shop') return
+  const {qty,count,error}=basketTotals()
+  if(error || !count) return
+  if(lanRole==='guest') {
+    requestLanOrder({action:'supplies',qty})
+    return
+  }
+  const receipt=buySupplies(qty)
+  if(!receipt) return
+  supplyReceipt(receipt)
+  update()
   renderOrders(true)
 }
 function contractStatus(offer,cashRating) {
@@ -4381,6 +4445,7 @@ function contractStatus(offer,cashRating) {
     return {text:`Réputation requise · ${stars(offer.rating)} ★`,offered:false}
   return {text:`Première demande J${shift.day+1} à ${clockLabel(offer.at*minuteMs)}`,offered:true}
 }
+let contractsMarkup=''
 function renderContracts(panel) {
   const {rating}=statement(shift.day)
   const html=contractOffers.map(offer=>{
@@ -4398,19 +4463,33 @@ function renderContracts(panel) {
         <button class="primary" data-contract="${offer.slot}" data-decision="sign">Signer</button></div>`:''}</div>
     </article>`
   }).join('')
-  if(panel.innerHTML!==html) panel.innerHTML=html
+  if(contractsMarkup!==html) {
+    panel.innerHTML=html
+    contractsMarkup=html
+  }
 }
-document.querySelector('#contracts').onclick=e=>{
-  const button=e.target.closest('button[data-contract]')
-  if(!button || !tablet.open || !front.hidden || orderTab!=='contracts') return
-  const offer=contractOffers[Number(button.dataset.contract)]
-  if(!offer || !contractStatus(offer,statement(shift.day).rating).offered) return
+function decideContract(slot,accepted) {
+  const offer=contractOffers[slot]
+  if(!careerMode || !offer || typeof accepted!=='boolean' ||
+    !contractStatus(offer,statement(shift.day).rating).offered) return false
   shift.contracts??=[]
-  shift.contracts.push({slot:offer.slot,day:shift.day,accepted:button.dataset.decision==='sign'})
+  shift.contracts.push({slot,day:shift.day,accepted})
   schedules.delete(shift.supply)
   advanceCampaign()
   renderDeliveryHud()
   saveCareer()
+  if(lanRole==='host') notifyLanBusiness()
+  return true
+}
+document.querySelector('#contracts').onclick=e=>{
+  const button=e.target.closest('button[data-contract]')
+  if(!button || !tablet.open || !front.hidden || orderTab!=='contracts') return
+  const slot=Number(button.dataset.contract),accepted=button.dataset.decision==='sign'
+  if(lanRole==='guest') {
+    requestLanOrder({action:'contract',slot,accepted})
+    return
+  }
+  if(!decideContract(slot,accepted)) return
   renderOrders(true)
   document.querySelector('#show-contracts').focus({preventScroll:true})
 }
@@ -4423,7 +4502,7 @@ function renderOrders(live=false) {
   const content=document.querySelector('#order-content')
   const scroll=live?content.scrollTop:0
   const focusedIncident=live?document.activeElement?.dataset.handleIncident:null
-  const currentOnly=['stock','shop','contracts','campaign'].includes(orderTab)
+  const currentOnly=['stock','shop','contracts','campaign','equipment'].includes(orderTab)
   if(currentOnly) orderDay=shift.day
   orderDay=Math.min(orderDay,lastOrderDay())
   if(!live) renderCalendar()
@@ -4456,6 +4535,9 @@ function renderOrders(live=false) {
   const contracts=document.querySelector('#contracts')
   contracts.hidden=orderTab!=='contracts'
   if(!contracts.hidden) renderContracts(contracts)
+  const equipmentTab=document.querySelector('#equipment-tab')
+  equipmentTab.hidden=orderTab!=='equipment'
+  if(!equipmentTab.hidden) renderLanEquipment(equipmentTab)
   const campaignTab=document.querySelector('#campaign-tab')
   campaignTab.hidden=orderTab!=='campaign'
   if(!campaignTab.hidden) renderCampaign(campaignTab)
@@ -4481,7 +4563,8 @@ function renderOrders(live=false) {
       'Validation au départ du camion, au quai prévu.',
     incidents:'Traitez les alertes une par une. Les incidents traités restent dans le journal.',
     finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €',
-    campaign:'Les objectifs et les succès sont sauvegardés avec cette carrière.'
+    campaign:'Les objectifs et les succès sont sauvegardés avec cette carrière.',
+    equipment:'Le matériel du chariot est individuel. Les équipements du dépôt et le budget sont communs.'
   }[orderTab]
   if(focusedIncident && ['orders','incidents'].includes(orderTab)) {
     const panel=orderTab==='incidents'?log:list
@@ -4541,29 +4624,39 @@ document.querySelector('#following-day').onclick=()=>changeOrderDay(1)
 document.querySelector('#close-tablet').onclick=closeOrders
 document.querySelector('#leave-tablet').onclick=closeOrders
 tablet.addEventListener('cancel',e=>{e.preventDefault();closeOrders()})
-document.querySelector('#order-content').addEventListener('click',e=>{
-  const button=e.target.closest('[data-handle-incident]')
-  if(!button || !tablet.open) return
-  const number=Number(button.dataset.handleIncident)
+function handleIncident(number) {
   const event=outcomes.get(number)
-  if(!event || handledIncidents.has(number)) return
+  if(!event || handledIncidents.has(number)) return false
   const issue=incidentText(event)
-  if(!issue) return
+  if(!issue) return false
   handledIncidents.add(number)
   if(instruction===incidentInstruction(number,issue)) {
     instruction=''
     if(front.hidden) update()
   }
   updateOrderAlert()
-  effects.play('click',.50)
-  if(screenId==='complete' && !front.hidden) writeCareer(captureCareer())
+  if(shift.elapsed===closing) writeCareer(captureCareer())
   else saveCareer()
+  if(lanRole==='host') notifyLanBusiness()
+  return true
+}
+document.querySelector('#order-content').addEventListener('click',e=>{
+  const button=e.target.closest('[data-handle-incident]')
+  if(!button || !tablet.open) return
+  const number=Number(button.dataset.handleIncident)
+  if(lanRole==='guest') {
+    requestLanOrder({action:'incident',number})
+    return
+  }
+  if(!handleIncident(number)) return
+  effects.play('click',.50)
   renderOrders(true)
 })
 
 // The scene belongs to both game modes. Save only simulation data and IDs,
 // never meshes, materials or references into the physics world.
-const saveKey='quai07.career'
+const saveKey='quai07.career',lanSaveKey='quai07.lanCareer'
+const currentSaveKey=()=>lanRole==='host'?lanSaveKey:saveKey
 const saveStatus=document.querySelector('#save-status')
 const palletNumbers=['x','z','a','vx','vz','tier','damage']
 const palletFlags=['sorted','inbound','active','pushed','stored','shipped','lost']
@@ -4593,6 +4686,7 @@ function captureCareer() {
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:structuredClone(shift),economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
+    ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -4676,7 +4770,8 @@ function validCareer(s) {
     s.shift.energy>(s.purchases.some(p=>p.id==='battery')?150:100))) return false
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
     !byId(s.pallets,s.cargo.id)?.active)) return false
-  const loads=[s.cargo?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
+  if(s.fleet!==undefined && (typeof validLanFleet!=='function' || !validLanFleet(s.fleet,s.shift,s.pallets))) return false
+  const loads=[s.cargo?.id,s.fleet?.guest?.load?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
   if(new Set(loads).size!==loads.length) return false
   for(const d of s.inlets) {
     if(!Number.isFinite(d.time) || typeof d.moving!=='boolean' ||
@@ -4849,6 +4944,7 @@ function restoreCareer(s) {
   s.pallets.forEach((saved,i)=>restorePallet(pallets[i],saved))
   cargo=byId(pallets,s.cargo?.id)
   if(cargo) Object.assign(cargo,pick(s.cargo,contacts),{withdrawing:s.cargo.withdrawing})
+  if(lanRole==='host' && s.fleet) restoreLanFleet(s.fleet)
   tyres.forEach((t,i)=>t.rim.rotation.z=s.spins[i])
   animateWheels(0,0,0,0)
   beacon.rotation.y=s.angle
@@ -4880,7 +4976,7 @@ function restoreCareer(s) {
 let savedText=null,storageIssue='',nextSave=0
 function readCareer() {
   try {
-    savedText=localStorage.getItem(saveKey)
+    savedText=localStorage.getItem(currentSaveKey())
   } catch {
     storageIssue='Stockage bloqué'
     return
@@ -4957,16 +5053,18 @@ function readCareer() {
   storageIssue='Sauvegarde illisible'
 }
 function writeCareer(data) {
+  if(lanRole==='guest') return
+  const key=currentSaveKey()
   suspended=data
   try {
     // Don't overwrite progress made since opening this tab.
-    if(localStorage.getItem(saveKey)!==savedText) {
+    if(localStorage.getItem(key)!==savedText) {
       storageIssue='Autre onglet actif'
       return
     }
     const text=data && JSON.stringify(data)
-    if(text===null) localStorage.removeItem(saveKey)
-    else if(text!==savedText) localStorage.setItem(saveKey,text)
+    if(text===null) localStorage.removeItem(key)
+    else if(text!==savedText) localStorage.setItem(key,text)
     savedText=text
     storageIssue=''
   } catch {
@@ -4974,7 +5072,7 @@ function writeCareer(data) {
   }
 }
 function saveCareer() {
-  if(!careerMode || !front.hidden) return
+  if(!careerMode || !front.hidden || lanRole==='guest') return
   writeCareer(captureCareer())
   nextSave=performance.now()+2000
   saveStatus.textContent=storageIssue?'Reprise dans cet onglet seulement':'Carrière sauvegardée'
@@ -5107,7 +5205,8 @@ function setupEffects() {
   }
   function spatial(point) {
     if(!point) return {level:1,pan:0}
-    const dx=point.x-x,dz=point.z-z
+    const listener=drivingGuestTruck?lanOther:null
+    const dx=point.x-(listener?.x ?? x),dz=point.z-(listener?.z ?? z)
     const distance=Math.hypot(dx,dz)
     const m=camera.matrixWorld.elements
     return {level:1/(1+(distance/10)**1.55),pan:clamp((dx*m[0]+dz*m[2])/11,-.8,.8)}
@@ -5142,6 +5241,7 @@ function setupEffects() {
     source.start()
   }
   function contact(key,name,speed,mass,point) {
+    if(lanRole==='host') queueLanImpact(key,name,speed,mass,point)
     if(context?.state!=='running' || speed<.23 || !volume() || document.hidden) return
     const now=context.currentTime,last=impacts.get(key) ?? -Infinity
     if(now-last<.18) return
@@ -5252,6 +5352,7 @@ function launch(career,restore=null) {
   clearBasket()
   reset()
   if(restore) restoreCareer(restore)
+  if(lanRole==='host') resumeLanPeer()
   if(career) {
     const account=statement(shift.day)
     advanceCampaign(account)
@@ -5259,7 +5360,10 @@ function launch(career,restore=null) {
   }
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
-  document.querySelector('#skip-hint').hidden=!career
+  document.querySelector('#skip-hint').hidden=!career || lanRole==='guest'
+  document.querySelector('#next-day').hidden=lanRole==='guest'
+  document.querySelector('#show-equipment').hidden=!career || !lanRole
+  document.querySelector('#skip').hidden=lanRole==='guest'
   document.querySelector('#delivery-hint').hidden=!career
   document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
@@ -5358,7 +5462,10 @@ document.querySelector('#shadow-option').onchange=event=>{
   dirty=true
 }
 sensitivity.oninput=()=>document.querySelector('#percent').textContent=sensitivity.value+' %'
-for(const button of front.querySelectorAll('[data-back]')) button.onclick=()=>showScreen('choices',lastChoice)
+for(const button of front.querySelectorAll('[data-back]')) button.onclick=()=>{
+  if(lanRole && screenId==='complete') closeLanGame()
+  else showScreen('choices',lastChoice)
+}
 for(const button of front.querySelectorAll('nav button')) {
   button.onfocus=()=>{lastChoice=button.id}
   button.onpointerenter=()=>{if(!button.disabled) button.focus()}
@@ -5383,6 +5490,7 @@ function navigateMenu(event) {
       shopButton.focus()
       return
     }
+    if(!event.repeat && screenId==='complete' && lanRole) return closeLanGame()
     if(!event.repeat && screenId!=='choices') showScreen('choices',lastChoice)
     return
   }
@@ -5662,8 +5770,9 @@ window.addEventListener('keydown',e=>{
       if(e.repeat) return
       if(e.key==='ArrowLeft' || e.key==='ArrowRight') changeOrderDay(e.key==='ArrowLeft'?-1:1)
       else if(e.key==='ArrowUp' || e.key==='ArrowDown') {
-        const next=orderTabs.indexOf(orderTab)+(e.key==='ArrowDown'?1:-1)
-        selectOrderTab(orderTabs[(next+orderTabs.length)%orderTabs.length])
+        const tabs=accessibleTabs()
+        const next=tabs.indexOf(orderTab)+(e.key==='ArrowDown'?1:-1)
+        selectOrderTab(tabs[(next+tabs.length)%tabs.length])
       }
       else closeOrders()
     }
@@ -5774,7 +5883,6 @@ function frame(now) {
   const dt=Math.min(activeMs/1000,.1)
   last=now
   if(lanRole==='guest') {
-    pumpLan(now)
     if(wide===driverView && needsHeadUpdate()) {
       moveHead(dt,0)
       dirty=true
@@ -5791,12 +5899,11 @@ function frame(now) {
     }
     update()
   }
-  if(careerMode && activeMs>0) {
+  if(careerMode && lanRole!=='guest' && activeMs>0) {
     advanceClock(activeMs)
     if(!front.hidden) return
   }
-  if(careerMode && !menu.open && now>=nextSave) saveCareer()
-  if(lanRole==='host') pumpLan(now)
+  if(careerMode && lanRole!=='guest' && !menu.open && now>=nextSave) saveCareer()
   if(dirty) draw()
   mixWarehouse()
   scheduleFrame()

@@ -4,9 +4,9 @@
 
 **Référence publiée** — Version Windows Campagne, avec cinq chapitres, sept succès, le quai E03, le rachat du dépôt et le rappel des livraisons repliable avec **L**. [Télécharger le commit `423bc28`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-423bc28/Quai-07-Windows-x64.exe)
 
-**En essai** — Service libre en coopération LAN. Deux joueurs conduisent chacun leur chariot dans un même dépôt.
+**En essai** — Carrière et service libre à deux joueurs en LAN. La tablette, les colis et le budget de l’entreprise sont partagés. Chaque chariot conserve ses améliorations.
 
-**Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et l’extension du LAN à la gestion de carrière.
+**Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et du LAN.
 
 ## Reprendre dans un nouveau chat
 
@@ -32,7 +32,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 
 | Choix | Comportement |
 |---|---|
-| Multijoueur LAN | Héberger ou rejoindre un service libre partagé sur le réseau local. |
+| Multijoueur LAN | Héberger ou rejoindre une carrière commune ou un service libre sur le réseau local. |
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
@@ -252,11 +252,15 @@ L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D0
 
 Sur deux PC du même réseau, ouvrir la même version Windows de **Quai 07**.
 
-1. Le premier joueur choisit **Multijoueur LAN → Héberger un dépôt**. L’adresse IPv4 à communiquer s’affiche en haut à gauche. Si Windows demande d’autoriser le port TCP **47007**, permettre les connexions sur le réseau privé.
+1. Le premier joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. L’adresse IPv4 à communiquer s’affiche en haut à gauche. Si Windows demande d’autoriser le port TCP **47007**, permettre les connexions sur le réseau privé.
 2. Le second joueur choisit **Multijoueur LAN**, saisit l’adresse affichée et clique sur **Rejoindre**.
-3. Chaque joueur conduit son chariot avec les commandes habituelles. Le chariot de l’autre joueur porte le libellé **Coéquipier**. Les deux joueurs déplacent les mêmes palettes et voient les mêmes quais. Un départ compte une seule fois dans le compteur des six livraisons.
+3. Chaque joueur conduit son chariot avec les commandes habituelles. Les véhicules se heurtent entre eux, déplacent les mêmes palettes et partagent les mêmes convoyeurs. Les chocs sont spatialisés et leur volume suit le réglage de chaque joueur.
 
-L’écran Pause rend la main localement. Le partenaire peut poursuivre ses manœuvres. Quand l’invité revient au menu ou perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. Quitter côté hôte ferme la session des deux joueurs. Le service LAN est temporaire et indépendant de la sauvegarde de carrière.
+En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si les deux joueurs achètent au même moment.
+
+L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, remplacement du chariot et batterie s’appliquent à un seul véhicule. L’annexe, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Chaque dépense est comptabilisée sur le solde de l’entreprise.
+
+La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si l’invité perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. La carrière hébergée se reprend sur le PC hôte et conserve les progrès de l’entreprise et les deux chariots sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Le service libre LAN reste temporaire.
 
 ### Chargement des camions
 
@@ -541,7 +545,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie les places disponibles, les commandes d’un second chariot, une prise et une expédition communes, le retour de l’invité et l’effet du départ de l’hôte.
+`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel et la reprise de la carrière de l’hôte.
 
 Le test `npm run test:desktop` vérifie la fenêtre Electron, le chargement des trois MP3, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
 
@@ -695,5 +699,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `87a01bb`** — L’exécutable de la campagne est versionné dans `windows/` via Git LFS. Le README donne accès au fichier d’essai et au téléchargement direct de la dernière publication.
 
 **En essai après `423bc28`** — Premier service libre coopératif en LAN pour deux joueurs Windows. Adresse IPv4 de l’hôte, deux chariots, simulation commune et reprise de la session sur reconnexion.
+
+**En essai après `45f9cd6`** — Carrière LAN avec tablette, contrats, commandes, stock et trésorerie communs. Les améliorations sont suivies par chariot et les équipements fixes par dépôt. Les sons d’impact sont diffusés aux deux joueurs.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

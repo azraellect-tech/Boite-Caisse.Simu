@@ -183,8 +183,10 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 
 ## 6. Multijoueur LAN
 
-**En essai** — Deux joueurs partagent un service libre de six livraisons. L’hôte ouvre le dépôt depuis le menu **Multijoueur LAN**. L’invité rejoint son adresse IPv4 et prend le volant du second chariot. Les commandes de conduite, les caméras et les menus restent individuels. L’hôte calcule les contacts, les prises de palettes, les arrivages, les départs et le compteur commun. Un invité déconnecté peut revenir dans le dépôt tant que l’hôte le laisse ouvert.
+**En essai** — Deux joueurs conduisent leurs propres chariots dans un service libre ou une carrière partagée. Les deux véhicules et les palettes réagissent aux contacts calculés par l’hôte. Les chocs sont joués sur les deux postes.
 
-**À valider** — Effectuer un service de bout en bout sur deux PC Windows du même réseau, puis vérifier une reconnexion pendant un chargement.
+Les deux joueurs ouvrent leur tablette avec **Tab**. Ils consultent le même stock, les mêmes commandes et les mêmes contrats. Ils peuvent commander des marchandises, accepter ou refuser une offre et traiter les incidents. L’hôte contrôle chaque dépense sur la trésorerie commune.
 
-**Suite** — Étendre cette coopération à la carrière avec une sauvegarde tenue par l’hôte et des règles communes pour la tablette, les achats, les réservations et les échéances.
+Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chariot des équipements du dépôt. Les achats sont payés par la même entreprise. L’hôte ouvre la journée suivante et conserve la sauvegarde LAN, séparée de sa carrière solo.
+
+**À valider** — Jouer plusieurs journées sur deux PC Windows du même réseau, dont un achat simultané et une reprise après déconnexion pendant une manœuvre.

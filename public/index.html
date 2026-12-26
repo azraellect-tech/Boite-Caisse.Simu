@@ -704,6 +704,9 @@ main[inert]{visibility:hidden}
 #lan-status{top:2%;left:1.5%;max-width:70%}
 #lan-tag{transform:translate(-50%,-100%);white-space:nowrap}
 #view:has(#inspection.left) #lan-status{left:auto;right:1.5%}
+#lan-market-note{min-height:1.35em;color:#ffcf74;font-size:.88em}
+#lan-market-note:empty{display:none}
+#tablet:has(#show-equipment:not([hidden])) .tablet-nav{flex-wrap:wrap}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -892,13 +895,16 @@ main[inert]{visibility:hidden}
     <button id="show-incidents" aria-pressed="false">Incidents <span id="incident-count"></span></button>
     <button id="show-finance" aria-pressed="false">Finances</button>
     <button id="show-campaign" aria-pressed="false">Campagne</button>
+    <button id="show-equipment" aria-pressed="false" hidden>Améliorations</button>
     <span id="order-summary"></span>
   </div>
   <div id="order-content">
     <div id="operation-notice" hidden></div>
     <div id="calendar" aria-label="Prévisions sur quatre jours" hidden></div>
     <div id="contracts" hidden></div>
+    <div id="lan-market-note" role="status"></div>
     <div id="campaign-tab" hidden></div>
+    <div id="equipment-tab" hidden></div>
     <div id="stock-tools" hidden>
       <input id="stock-search" type="search" placeholder="Référence, produit ou travée" aria-label="Rechercher dans le stock">
       <select id="stock-state" aria-label="État du stock">
@@ -972,8 +978,9 @@ main[inert]{visibility:hidden}
     </nav>
     <section id="lan" class="sheet" hidden aria-labelledby="lan-title">
       <h2 id="lan-title">Multijoueur LAN</h2>
-      <p>Un service libre pour deux joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu.</p>
-      <button class="primary" id="lan-host">Héberger un dépôt</button>
+      <p>Deux joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu.</p>
+      <button class="primary" id="lan-host-career">Héberger une carrière</button>
+      <button id="lan-host">Héberger un service libre</button>
       <form id="lan-form">
         <label for="lan-ip">Adresse IPv4 de l’hôte</label>
         <input id="lan-ip" type="text" inputmode="decimal" maxlength="15" autocomplete="off" placeholder="192.168.1.42" required>

@@ -2,8 +2,9 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 1
-const maxFrame = 64 * 1024
+const revision = 2
+const maxFrame = 8 * 1024 * 1024
+const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift'])
 
 function localAddress(address) {
@@ -19,7 +20,7 @@ function write(socket, data) {
   if (Buffer.byteLength(line) <= maxFrame) socket.write(line + '\n')
 }
 
-function read(socket, consume) {
+function read(socket, consume, limit = maxFrame) {
   socket.setEncoding('utf8')
   socket.setNoDelay(true)
   socket.setTimeout(8000, () => socket.destroy())
@@ -29,7 +30,7 @@ function read(socket, consume) {
     pending += chunk
     let end
     while ((end = pending.indexOf('\n')) >= 0) {
-      if (end > maxFrame) return socket.destroy()
+      if (end > limit) return socket.destroy()
       const line = pending.slice(0, end)
       pending = pending.slice(end + 1)
       try {
@@ -39,7 +40,7 @@ function read(socket, consume) {
       }
       if (socket.destroyed) return
     }
-    if (pending.length > maxFrame) socket.destroy()
+    if (pending.length > limit) socket.destroy()
   })
 }
 
@@ -47,6 +48,25 @@ function validInput(data) {
   return Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
     data.keys.every(key => drivingKeys.has(key)) && Array.isArray(data.actions) &&
     data.actions.length <= 6 && data.actions.every(action => [-1, 0, 1].includes(action))
+}
+
+function validCommand(message) {
+  if (!message || !Number.isSafeInteger(message.id) || message.id < 1) return false
+  switch (message.action) {
+    case 'supplies':
+      return Array.isArray(message.qty) && message.qty.length === 7 &&
+        message.qty.every(qty => Number.isInteger(qty) && qty >= 0 && qty <= 99)
+    case 'contract':
+      return Number.isInteger(message.slot) && message.slot >= 0 && message.slot < 5 &&
+        typeof message.accepted === 'boolean'
+    case 'incident':
+      return Number.isSafeInteger(message.number) && message.number > 0
+    case 'upgrade':
+      return typeof message.item === 'string' && /^[a-z]{3,16}$/.test(message.item) &&
+        Number.isSafeInteger(message.day) && message.day > 0
+    default:
+      return false
+  }
 }
 
 function createLan(notify) {
@@ -83,8 +103,10 @@ function createLan(notify) {
             notify({ kind: 'connected' })
           } else if (message?.kind === 'input' && validInput(message)) {
             notify({ kind: 'input', keys: message.keys, actions: message.actions })
+          } else if (message?.kind === 'command' && validCommand(message)) {
+            notify(message)
           }
-        })
+        }, maxClientFrame)
         socket.on('close', () => {
           if (peer !== socket) return
           peer = null
@@ -125,6 +147,9 @@ function createLan(notify) {
           socket.destroy()
         } else if (active && message?.kind === 'state' && message.state && typeof message.state === 'object') {
           notify({ kind: 'state', state: message.state })
+        } else if (active && message?.kind === 'receipt' && Number.isSafeInteger(message.id) &&
+                   typeof message.ok === 'boolean') {
+          notify(message)
         }
       })
       socket.once('connect', () => write(socket, { kind: 'hello', revision }))
@@ -146,6 +171,12 @@ function createLan(notify) {
     },
     sendState(state) {
       if (active && peer) write(peer, { kind: 'state', state })
+    },
+    sendCommand(command) {
+      if (active && guest && validCommand(command)) write(guest, { ...command, kind: 'command' })
+    },
+    sendReceipt(receipt) {
+      if (active && peer) write(peer, { ...receipt, kind: 'receipt' })
     }
   }
 }

@@ -66,6 +66,8 @@ if (!app.requestSingleInstanceLock()) {
   })
   ipcMain.on('lan:input', (event, data) => { if (fromGame(event) && data) lan.sendInput(data) })
   ipcMain.on('lan:state', (event, data) => { if (fromGame(event) && data) lan.sendState(data) })
+  ipcMain.on('lan:command', (event, data) => { if (fromGame(event)) lan.sendCommand(data) })
+  ipcMain.on('lan:receipt', (event, data) => { if (fromGame(event) && data) lan.sendReceipt(data) })
   app.on('second-instance', () => {
     if (!game) return
     if (game.isMinimized()) game.restore()

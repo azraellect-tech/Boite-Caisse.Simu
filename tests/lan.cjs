@@ -121,6 +121,115 @@ async function testLan() {
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
+    await host.locator('#lan-host-career').click()
+    await wait(host,()=>careerMode && front.hidden && lanRole==='host')
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && shift.day===1)
+    await Promise.all([host,guest].map(page=>page.evaluate(()=>{
+      openOrders()
+      selectOrderTab('shop')
+    })))
+    await host.evaluate(()=>{
+      document.querySelector('#qty-FO').value=1
+      document.querySelector('#qty-IN').value=2
+      renderBasket()
+      checkout.click()
+    })
+    await wait(guest,()=>statement(shift.day).cash===60)
+    await guest.evaluate(()=>{
+      document.querySelector('#qty-PA').value=1
+      document.querySelector('#qty-IM').value=1
+      renderBasket()
+      checkout.click()
+    })
+    await wait(host,()=>shift.supply.lots.length===4 && statement(shift.day).cash===20)
+    await wait(guest,()=>statement(shift.day).cash===20 && lanMarketNote.textContent.includes('Commande confirmée'))
+    await guest.evaluate(()=>{
+      selectOrderTab('stock')
+      window.heardLanImpact=false
+      const play=effects.play
+      effects.play=(kind,...args)=>{
+        if(kind==='metal') window.heardLanImpact=true
+        return play(kind,...args)
+      }
+    })
+    const blocked=await host.evaluate(()=>{
+      closeOrders()
+      x=0
+      z=3
+      heading=0
+      Object.assign(lanPeer,{x:4,z:3,heading:0,velocity:0,omega:0})
+      return !move(.9,0,0,.2)
+    })
+    assert.ok(blocked)
+    await wait(guest,()=>window.heardLanImpact)
+    await host.evaluate(()=>{
+      advanceClock(nextEvent()-shift.elapsed)
+      unload(5)
+      notifyLanBusiness()
+      sendLanState()
+    })
+    await wait(guest,()=>stockItems().length===2 && document.querySelectorAll('#stock-list .stock-line').length===2)
+    console.log('Choc sonorisé, achats des deux joueurs, trésorerie et stock partagés OK')
+
+    const closeCash=await host.evaluate(()=>{
+      const store=()=>{
+        for(const p of stockItems().filter(p=>!p.bay)) {
+          const bay=bays.find(b=>!stockItems().some(q=>q.bay===b))
+          Object.assign(p,{x:bay.x,z:bay.z,bay,tier:0,a:0})
+        }
+      }
+      store()
+      while(nextEvent()<closing) {
+        advanceClock(nextEvent()-shift.elapsed)
+        do {
+          unload(5)
+          store()
+          replenish()
+        } while(inlets.some(d=>d.load))
+        for(const p of stockItems().filter(p=>p.bill.dock)) {
+          const dock=exits.find(d=>d.id===p.bill.dock)
+          Object.assign(p,{x:dock.x,z:dock.z,tier:0,bay:null})
+          startShipment(dock,p)
+          dispatch(12.4)
+        }
+      }
+      advanceClock(closing-shift.elapsed)
+      return statement(shift.day).cash
+    })
+    assert.equal(closeCash,745)
+    await wait(guest,()=>screenId==='complete' && !front.hidden && delivered===5)
+    assert.ok(await guest.locator('#next-day').isHidden())
+    await guest.evaluate(()=>openLanEquipment())
+    await guest.locator('[data-upgrade="tires"][data-mode="review"]').click()
+    await guest.locator('[data-upgrade="tires"][data-mode="confirm"]').click()
+    await wait(host,()=>guestPurchases.has('tires') && !purchases.has('tires') && statement(shift.day).cash===245)
+    await wait(guest,()=>partInventory('tires').has('tires') && multiplier('tires')===1.2 && statement(shift.day).cash===245)
+    assert.ok(await host.evaluate(()=>multiplier('tires')===1 && lanModel.parts.get(fittings.tires[0]).visible))
+    assert.ok(await host.evaluate(()=>!installEquipment(equipment[0],false) && statement(shift.day).cash===245))
+    assert.ok(await host.evaluate(()=>validCareer(captureCareer())))
+    await host.locator('#next-day').click()
+    await wait(guest,()=>shift.day===2 && front.hidden && lanOther && guestPurchases.has('tires'))
+    await Promise.all([host,guest].map(page=>page.evaluate(()=>{
+      openOrders()
+      selectOrderTab('contracts')
+    })))
+    await guest.locator('[data-contract="0"][data-decision="sign"]').click()
+    await wait(host,()=>shift.contracts.length===1 && shift.contracts[0].accepted)
+    await wait(guest,()=>shift.contracts.length===1 && document.querySelector('#contracts').textContent.includes('Signé'))
+    await host.evaluate(()=>{
+      closeOrders()
+      closeLanGame()
+    })
+    await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
+    await host.locator('#lan-host-career').click()
+    await wait(host,()=>shift.day===2 && careerMode && front.hidden)
+    await joinGame(guest)
+    await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
+    assert.equal(await host.evaluate(()=>localStorage.getItem(saveKey)),null)
+    assert.equal(await guest.evaluate(()=>localStorage.getItem(lanSaveKey)),null)
+    console.log('Bilan, achat propre au chariot, contrat et sauvegarde coopérative OK')
+
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } finally {
