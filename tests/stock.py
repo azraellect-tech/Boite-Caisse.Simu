@@ -77,7 +77,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
-    evaluate('shift.freightDay=9')  # Keep the original routes for this eight-day legacy stock fixture.
+    evaluate('shift.freightDay=9;shift.operationsDay=9')  # Keep the original routes for this eight-day legacy stock fixture.
     page.keyboard.press('Tab')
     assert page.locator('#calendar button').count()==4
     assert page.locator('.forecast').count()==5

@@ -4,9 +4,11 @@
 
 **Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `8571786`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/857178625f1f0fa3a6617a225a3c4baf7a62c91e). Les bruitages de l’entrepôt et de la tablette sont disponibles, avec un réglage de volume indépendant.
 
-**En essai** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette. Le raccourci **T** rejoint le prochain horaire en carrière, y compris depuis la cabine. Les options sont accessibles pendant la pause.
+**Publiés** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette. Le raccourci **T** rejoint le prochain horaire en carrière, y compris depuis la cabine. Les options sont accessibles pendant la pause.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont publiées. La sélection des contrats reste à développer.
+**En essai** — Les étapes 09.4 à 12 ajoutent les contrats récurrents, les équipements du dépôt, l’annexe sud, la batterie, les filtres d’inventaire et les imprévus.
+
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les cinq chapitres, l’étape 13 consacrée à la campagne et le futur multijoueur LAN.
 
 ## Reprendre dans un nouveau chat
 
@@ -114,6 +116,32 @@ Pendant la consultation, le clavier et la souris commandent la tablette. Le char
 
 **Nouvelles commandes.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Ces deux demandes remplacent la première commande ordinaire de leurs jours respectifs dans le cycle de quatre jours. La tablette affiche la masse, les précautions et la rémunération avant l’achat. Dans une partie reprise après la quatrième journée, les nouvelles demandes commencent au plus tôt le lendemain.
 
+### Contrats récurrents
+
+L’onglet **Contrats** de la tablette affiche les offres à partir du deuxième jour de la carrière. Le seuil dépend de la réputation. Une offre signée crée une première demande pour le lendemain, puis une tous les quatre jours. Il faut acheter et réceptionner les produits comme pour les autres commandes. Le jeu réserve les palettes disponibles lorsque la demande s’ouvre. Une offre refusée revient quatre jours plus tard.
+
+| Client | Réputation | Palettes par demande | Quai et échéance | Recette à l’heure |
+|---|---:|---|---|---:|
+| Relais Sillage | 3,00 ★ | 2 fournitures | E01 · 14 h 30 | 170 € |
+| Bureau Orme | 3,20 ★ | 1 papeterie | E02 · 13 h 35 | 80 € |
+| Atelier Ferrand | 3,40 ★ | 2 électroménager | E02 · 16 h 10 | 310 € |
+| Galerie Vermeil | 3,85 ★ | 1 verrerie | E01 · 16 h 50 | 305 € |
+| Maison Aubépine | 4,20 ★ | 3 textiles | E01 · 15 h 55 | 375 € |
+
+### Imprévus pendant le service
+
+À partir du jour 7, le planning et le bilan indiquent l’imprévu du jour. Dans les carrières antérieures, les imprévus démarrent au plus tôt le lendemain de la première reprise. Les sept événements reviennent ensuite dans le même ordre.
+
+| Jour du premier cycle | Événement | Effet |
+|---|---|---|
+| 7 | Commande urgente | Une palette de papeterie à expédier à E02 avant 12 h 35. |
+| 8 | Camion en retard | Dépôts acceptés à E02, chargement reporté de 9 h 40 à 11 h 10. |
+| 9 | Annulation | La dernière demande prévue de la journée est retirée du planning. Les achats restent dans le dépôt. |
+| 10 | Panne hydraulique | Levage ralenti entre 11 h 15 et 12 h 15. |
+| 11 | Coupure électrique | Portes, tapis et recharge suspendus de 12 h 30 à 13 h 15. |
+| 12 | Arrivage endommagé | Le premier colis réceptionné a des sangles fragilisées. Le planning affiche sa référence. |
+| 13 | Contrôle de sécurité | Chargement suspendu à E01 de 9 h 05 à 10 h 05. |
+
 ### Finances de la carrière
 
 La carrière commence avec **200 €**, une réputation de **3 étoiles sur 5** et **0 point d’expérience (XP)**. Le solde apparaît à côté du bouton **Commandes** quand la largeur de la vue le permet. Appuyer sur **Tab**, puis sélectionner **Finances** ou appuyer sur **↑**. Chaque opération précise son heure, son motif et ses effets sur la trésorerie, la réputation et l’expérience. Le mode libre reste indépendant.
@@ -140,10 +168,10 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 
 - **Commandes.** Le bilan liste les commandes prévues ce jour, celles des jours précédents encore à traiter et celles qui ont connu un départ ou une casse aujourd’hui. Les commandes antérieures entièrement en attente de réception sont regroupées. Toutes les références expédiées au bon quai terminent la commande, même en cas de retard.
 - **Reports.** Les références encore à recevoir, sur les tapis, au sol, en stock, sur les fourches ou dans une remorque avant son départ sont reportées. Les colis cassés ou envoyés au mauvais quai restent signalés comme manquants et sont exclus du report. Seuls les incidents survenus aujourd’hui entrent dans les compteurs du jour.
-- **Consultation.** En cas de longue liste ou sur un petit écran, utiliser la molette ou **Page précédente / Page suivante**. Les actions du bas restent visibles. **Boutique** affiche les pneus, les freins et la pompe hydraulique avec leur prix et le montant éventuellement manquant. Le joueur peut conserver sa trésorerie en quittant la boutique avec **Échap** ou **Retour au bilan**.
+- **Consultation.** En cas de longue liste ou sur un petit écran, utiliser la molette ou **Page précédente / Page suivante**. Les actions du bas restent visibles. **Boutique** affiche les équipements disponibles avec leur prix et le montant éventuellement manquant. Le joueur peut conserver sa trésorerie en quittant la boutique avec **Échap** ou **Retour au bilan**.
 - **Reprise.** Choisir **Jour suivant** avec la date proposée ou appuyer sur **Entrée** à l’ouverture du bilan. Le changement de jour conserve la position des camions. Le départ d’une remorque chargée avant 18 h qui repart le lendemain est comptabilisé une fois ce lendemain. Recharger le bilan ne déclenche aucun nouveau mouvement d’argent.
 
-### Boutique du chariot
+### Boutique des équipements
 
 À 18 h, ouvrir **Boutique**, puis **Acheter** sur l’équipement souhaité. Les flèches **↑ / ↓** et **Entrée** permettent aussi de choisir un bouton. L’écran de confirmation indique le solde avant et après achat. **Annuler**, sélectionné par défaut, ou **Échap** permet de revenir au catalogue sans dépense. Avec des fonds insuffisants, le jeu affiche le montant manquant.
 
@@ -155,9 +183,27 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 
 Une confirmation installe la pièce et sauvegarde immédiatement l’achat. Le coût réduit la trésorerie. Le résultat d’exploitation reste lisible séparément dans le bilan et le détail financier. Dans l’exemple du premier jour, il manque encore 55 € pour les freins à 800 €.
 
-Les trois pièces sont cumulables et chaque amélioration s’achète une seule fois par carrière. Reprendre le jeu ou passer au lendemain conserve les achats. Le mode libre utilise le chariot d’origine. Recommencer ou remplacer la carrière efface ses équipements.
+Les équipements sont cumulables et chaque amélioration s’achète une seule fois par carrière. Reprendre le jeu ou passer au lendemain conserve les achats. Le mode libre utilise le chariot d’origine. Recommencer ou remplacer la carrière efface ses équipements.
 
-Les gains s’appliquent aux paramètres de conduite. La vitesse maximale, la capacité de levage, les butées et le risque de basculement restent identiques. Les pneus agissent sur les accélérations dans le modèle de conduite existant. La pompe conserve les phases d’accélération et de ralentissement. En essai avec 740 kg, à 4 m/s, la distance d’arrêt passe de 1,67 m à 1,23 m. La montée du niveau de transport au deuxième étage passe de 2,68 s à 2,12 s.
+Les trois premiers équipements agissent sur les paramètres de conduite. Les pneus agissent sur les accélérations dans le modèle de conduite existant. La pompe conserve les phases d’accélération et de ralentissement. En essai avec 740 kg, à 4 m/s, la distance d’arrêt passe de 1,67 m à 1,23 m. La montée du niveau de transport au deuxième étage passe de 2,68 s à 2,12 s.
+
+À partir du bilan du jour 3, le catalogue propose aussi ces équipements.
+
+| Équipement | Prix | Effet |
+|---|---:|---|
+| Contrepoids renforcé | 1 500 € | Contrepoids visible et réduction du tangage et du roulis. |
+| Chariot haute capacité H30 | 8 000 € | Carrosserie bleue, accélération et capacité hydraulique accrues. |
+| Extension sud | 3 200 € | Douze mètres de profondeur et 36 places sur le rayonnage D. |
+| Portes et tapis motorisés | 1 800 € | Cycles de quai accélérés de 25 %. |
+| Éclairage LED | 950 € | Rampes lumineuses dans l’entrepôt. |
+| Inventaire assisté | 450 € | Recherche et filtres dans l’onglet **Stock**. |
+| Batterie haute capacité | 2 000 € | 50 % d’autonomie supplémentaire. |
+
+### Inventaire et autonomie
+
+L’inventaire assisté recherche les colis par référence, produit, client, travée ou niveau. Le filtre permet d’isoler les colis réservés ou disponibles. Un compteur indique le nombre de colis rangés et la capacité du dépôt. Les règles de réservation sont communes à toutes les commandes.
+
+En carrière, la conduite, la rotation et le levage consomment de la batterie. À vide de charge, le chariot peut rouler au pas et baisser ses fourches. Stationner sur la zone verte **RECHARGE**, près du mur droit, avec les commandes relâchées et les fourches à l’arrêt. La recharge est automatique. Le chariot commence chaque nouvelle journée chargé. En mode libre, l’autonomie est illimitée.
 
 ### Sauvegarde automatique de la carrière
 
@@ -440,7 +486,9 @@ La version 9 ajoute `shift.supply`. Le champ `base` conserve les références du
 
 **Identité des colis.** `p.id` est le numéro du modèle 3D réutilisable. `p.bill.ref` est la référence unique du colis pendant une carrière. `issuedCount` compte les arrivages planifiés depuis le jour 1 et en déduit les colis encore en attente. Le numéro donne le produit et le jour du lot. En réserve, `p.bill.client`, `dock`, `code` et `due` sont nuls. La réservation ajoute la destination et l’échéance. Le jour du lot est `received`, celui de la demande `day` et celui de l’échéance `dueDay`. `p.destination` et `p.outbound` restent liés à la manœuvre réelle. Les données de la fiche sont sauvegardées et vérifiées avant de reconstruire les étiquettes.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 128 palettes simultanées, dont 108 places en rayon. Au-delà, les arrivages restent dans la file. Le personnel et la suite de la campagne sont prévus dans la [feuille de route](ROADMAP.md).
+Les champs facultatifs `shift.contracts`, `shift.energy`, `shift.operationsDay` et `shift.damagedReceipt` conservent les décisions, la charge et la position dans le cycle des imprévus. La reprise installe l’annexe avant de restaurer les palettes dans ses travées.
+
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 176 palettes simultanées, dont 108 places en rayon avant extension et 144 après extension. Au-delà de la capacité physique, les arrivages restent dans la file. La campagne et le projet de coopération LAN figurent dans la [feuille de route](ROADMAP.md).
 
 ## 7. Lancer, vérifier et partager
 
@@ -471,6 +519,7 @@ python3 tests/commandes.py
 python3 tests/economie.py
 python3 tests/bilan.py
 python3 tests/boutique.py
+python3 tests/progression.py
 python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
@@ -681,5 +730,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `fda0833`** — **T** déclenche la même avance d’horloge que **Avancer à**. La souris reste capturée en cabine pendant la conduite. Le raccourci figure sur le bouton et dans les commandes de la pause.
 
 **En essai après `e27b4ba`** — Les options de la pause utilisent les mêmes réglages que le menu principal. La musique peut être réglée pendant la pause, les bruitages et les réglages de conduite prennent effet immédiatement, et Échap revient d’abord à la pause.
+
+**En essai après `d05e4a1`** — Étapes 09.4 à 12. Cinq contrats récurrents, matériel du chariot et du dépôt, extension physique de 36 places, inventaire assisté, batterie et sept imprévus. Les décisions de contrat, la charge de la batterie et les achats sont sauvegardés. La coopération LAN constitue un chantier à venir. L’étape 11 porte sur le stock et l’autonomie.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

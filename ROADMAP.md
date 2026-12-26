@@ -8,11 +8,11 @@
 
 **Publiés** — Bruitages du chariot, des quais et de la tablette, avec réglage de volume indépendant.
 
-**En essai** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine. Les options de la pause partagent les réglages du menu principal.
+**Publiés** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine. Les options de la pause partagent les réglages du menu principal.
 
 **Distribution** — Téléchargement direct du ZIP vérifié dans le Cloud. L’accès depuis le navigateur attend l’adresse d’aperçu HTTP.
 
-**À suivre · 09.4** — Sélection des contrats clients. [Étapes suivantes](#suite)
+**En essai · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **À suivre · 13** — Campagne et récompenses. [Étapes suivantes](#suite)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
@@ -97,15 +97,15 @@ Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doi
 
 <a id="suite"></a>
 
-## 3. Suite proposée · Étapes 09 à 13
+## 3. Avancement · Étapes 09 à 13
 
-La priorité proposée est de donner une raison de stocker une palette et de choisir son emplacement. Les cinq étapes ci-dessous restent à valider en jeu au fil du développement.
+Les étapes 09.1 à 09.3 sont publiées. Les étapes 09.4 à 12 sont jouables pour essai. La structure de la campagne et les récompenses restent à développer à l’étape 13.
 
 | Ordre | Développement | Ce que le joueur pourra faire |
 |---|---|---|
 | 09 | Marchandises et contrats | Arbitrer entre volume, poids, fragilité, délai et valeur. Débloquer des clients réguliers grâce à la réputation. |
 | 10 | Chariot et entrepôt | Installer un contrepoids, changer de chariot, ajouter des rayonnages, agrandir le bâtiment et améliorer quais, convoyeurs et éclairage. Chaque achat doit être visible. |
-| 11 | Organisation du travail | Acheter un outil de suivi des stocks, gérer l’autonomie et les batteries, puis recruter du personnel pour les tâches répétitives. Garder la conduite manuelle accessible. |
+| 11 | Stock et autonomie | Équiper la tablette d’un inventaire assisté, suivre la charge du chariot et acheter une batterie de plus grande capacité. |
 | 12 | Imprévus | Introduire progressivement urgences, retards de camion, annulations, pannes, coupures, palettes déjà abîmées et contrôles de sécurité. Signaler la cause et laisser le temps de réagir. |
 | 13 | Campagne et récompenses | Relier les cinq chapitres, débloquer les succès, mettre en scène le rachat et permettre de continuer après le générique. |
 
@@ -123,17 +123,17 @@ La priorité proposée est de donner une raison de stocker une palette et de cho
 
 **Essai** — Acheter les deux produits, comparer la distance d’arrêt et la vitesse de levage avec une palette standard. Comparer un trajet doux avec un virage brusque ou une inclinaison prolongée en verrerie. Recharger une partie en cours pour retrouver les masses et les commandes.
 
-**09.4 — Choisir ses clients.** Proposer plusieurs contrats dans la tablette. Afficher le volume, les échéances, le nombre de places à réserver et la rémunération. Faire dépendre les offres récurrentes de la réputation.
+**09.4 — Choisir ses clients · en essai.** Cinq offres récurrentes se débloquent entre 3 et 4,20 étoiles à partir du jour 2. La tablette détaille la quantité, les places à prévoir, l’échéance et la recette. Une signature ajoute une demande dès le lendemain puis tous les quatre jours. Une offre refusée revient quatre jours plus tard.
 
-**Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Seule l’offre acceptée doit générer les arrivages, les obligations et les paiements correspondants.
+**Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Vérifier que seule l’offre acceptée entre au calendrier. Commander les marchandises à la boutique, les réceptionner et vérifier que la livraison est rémunérée au tarif du contrat.
 
-### 10 à 13 · Essais proposés pour chaque étape
+### 10 à 13 · Fonctionnalités et essais
 
 | Étape | Essai en jeu |
 |---|---|
-| 10 · Chariot et entrepôt | Ajouter un rayonnage ou un quai. Recharger la partie et vérifier l’accès aux nouvelles places, la visibilité et la conservation des anciennes palettes. |
-| 11 · Organisation | Confier une tâche à un employé tout en conduisant. Vérifier qu’une même palette ne peut être réservée ou expédiée deux fois. |
-| 12 · Imprévus | Annoncer un camion retardé, laisser le joueur réorganiser ses priorités et expliquer les conséquences dans le bilan. |
+| 10 · Chariot et entrepôt · en essai | Acheter le contrepoids, le H30, les moteurs de quai, l’éclairage ou l’annexe sud. Vérifier les effets et l’accès aux 36 emplacements supplémentaires après reprise. |
+| 11 · Stock et autonomie · en essai | Filtrer les références dans **Stock**, épuiser la batterie, rentrer en marche lente et vérifier la recharge. Vérifier la capacité étendue après achat et reprise. |
+| 12 · Imprévus · en essai | À partir du jour 7, retrouver l’événement dans la tablette et le bilan. Tester le report d’un chargement, l’annulation annoncée, la baisse du débit de levage, l’arrêt des quais et de la recharge, l’arrivage fragile et l’inspection. |
 | 13 · Campagne | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
 
 ### Repères pour équilibrer les contrats et les achats
@@ -153,7 +153,7 @@ La priorité proposée est de donner une raison de stocker une palette et de cho
 | Freins améliorés | 800 € | Décélération augmentée de 35 % |
 | Pompe hydraulique | 1 200 € | Débit de montée augmenté de 30 % |
 | Contrepoids | 1 500 € | Meilleure stabilité en hauteur |
-| Batterie haute capacité | 2 000 € | Autonomie accrue après introduction de la consommation |
+| Batterie haute capacité | 2 000 € | Autonomie accrue de 50 % |
 | Nouveau chariot | 8 000 € | Capacité et performances supérieures |
 
 ## 4. Donner un début et une fin à la campagne
@@ -164,7 +164,7 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 |---|---|---|
 | 1 · Les débuts | Réussir ses premières commandes dans un petit dépôt. | Accéder à la boutique et aux premières améliorations. |
 | 2 · L’indépendance | Atteindre 10 000 € de trésorerie dans l’entrepôt loué. | Débloquer l’agrandissement du bâtiment. |
-| 3 · L’expansion | Signer cinq contrats permanents. | Débloquer de nouveaux quais et le recrutement. |
+| 3 · L’expansion | Signer cinq contrats permanents. | Débloquer de nouveaux quais. |
 | 4 · La croissance | Atteindre cinq étoiles de réputation. | Accéder aux contrats les plus rémunérateurs et à l’offre de rachat. |
 | 5 · L’empire | Réunir 250 000 € et choisir de racheter l’entreprise. | Devenir propriétaire, voir le bilan de carrière et poursuivre librement dans le centre acquis. |
 
@@ -176,3 +176,7 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 - Conserver le placement libre, la prise réelle des fourches, les conséquences physiques des erreurs et le choix d’expédier directement.
 - Vérifier que le mode libre ne modifie ni la carrière ni sa sauvegarde. Rejouer les [tests existants](CONCEPT.md#7-lancer-vérifier-et-partager) et ajouter un essai pour chaque nouvelle mécanique.
 - Avant d’équilibrer la campagne complète, mesurer le temps nécessaire pour finir les premières commandes, acheter une amélioration et atteindre chaque chapitre.
+
+## 6. Préparer le multijoueur LAN
+
+La coopération sur réseau local est un développement distinct. Le chantier à venir devra définir qui héberge la partie et comment synchroniser le chariot de chaque joueur, les palettes, les achats, les réservations et l’horloge. Les tâches de conduite et de gestion restent entre les mains des joueurs. Le recrutement de PNJ sort du périmètre de l’étape 11.

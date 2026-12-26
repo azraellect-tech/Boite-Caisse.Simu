@@ -1,0 +1,198 @@
+"""Contrats récurrents, équipements du dépôt, autonomie et cycle des imprévus."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'public'
+url = 'http://quai.test/'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'))
+    page = browser.new_page(viewport={'width': 1440, 'height': 900})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
+    page.add_init_script("""window.requestAnimationFrame=()=>0
+      window.buyDailyShortage=()=>{
+        openOrders()
+        document.querySelector('#show-shop').click()
+        productRows.forEach((row,i)=>quantities[i].value=row.querySelector('.shortage').textContent)
+        renderBasket()
+        if(checkout.disabled) throw Error('Budget insuffisant')
+        checkout.click()
+        closeOrders()
+      }
+      window.shipOrders=()=>{
+        while(nextEvent()<closing) {
+          advanceClock(nextEvent()-shift.elapsed)
+          do {
+            unload(5)
+            for(const p of stockItems().filter(p=>p.bill.dock)) {
+              const d=exits.find(d=>d.id===p.bill.dock)
+              Object.assign(p,{x:d.x,z:d.z,bay:null,tier:0})
+              startShipment(d,p)
+              dispatch(12.4)
+            }
+            replenish()
+          } while(inlets.some(d=>d.load))
+        }
+        advanceClock(closing-shift.elapsed)
+      }
+      window.seedReceipt=()=>{
+        shift.supply.lots.push({first:issuedCount(shift)+1,product:0,qty:1,
+          price:products[0].price,day:shift.day,elapsed:shift.elapsed})
+        schedules.delete(shift.supply)
+      }
+      window.closeShift=()=>advanceClock(closing-shift.elapsed)
+      window.clockAt=minute=>advanceClock(minute*minuteMs-shift.elapsed)
+    """)
+    page.goto(url)
+    evaluate = page.evaluate
+
+    def choose(selector):
+        page.locator(selector).dispatch_event('click')
+        assert not errors, errors
+
+    def resume():
+        assert evaluate('validCareer(captureCareer())')
+        evaluate('saveCareer()')
+        before = evaluate('captureCareer()')
+        page.reload()
+        choose('#continue')
+        after = evaluate('captureCareer()')
+        differences = {k: (before[k], after[k]) for k in before if before[k] != after[k]}
+        assert not differences, str(differences)[:2800]
+
+    choose('#career')
+    choose('#begin')
+    evaluate('openOrders()')
+    choose('#show-contracts')
+    assert page.locator('[data-contract]').count() == 0
+    evaluate('closeOrders();buyDailyShortage();shipOrders()')
+    choose('#next-day')
+
+    evaluate('openOrders()')
+    choose('#show-contracts')
+    choose('[data-contract="0"][data-decision="sign"]')
+    choose('[data-contract="3"][data-decision="refuse"]')
+    assert page.locator('#contracts').get_by_text('Signé · prochaine demande J3 à 10:45').count() == 1
+    assert page.locator('#contracts').get_by_text('Refusé · nouvelle offre J6').count() == 1
+    assert evaluate("""ordersOn(3).filter(o=>o.index<0).map(o=>o.code).join()==='C1-3' &&
+      ordersOn(7).some(o=>o.code==='C1-7')""")
+    evaluate('closeOrders()')
+    resume()
+    evaluate('buyDailyShortage();shipOrders()')
+    choose('#next-day')
+    evaluate('buyDailyShortage();shipOrders()')
+    assert evaluate("""outcomes.size===31 && [...outcomes.keys()].filter(n=>orderFor(n)?.code==='C1-3').length===2 &&
+      validCareer(captureCareer())""")
+    print('Offres, report du refus, réservation, deux livraisons du contrat et sauvegarde OK')
+
+    choose('#shop')
+    choose('#buy-scanner')
+    choose('#confirm-purchase')
+    assert evaluate("purchases.has('scanner') && validCareer(captureCareer())")
+    # Use the normal install and restore path for the two higher-priced purchases.
+    evaluate("""for(const id of ['annex','battery']) {
+      const item=equipment.find(item=>item.id===id)
+      purchases.set(id,{...item,day:shift.day})
+    }
+    shift.energy=batteryCapacity()
+    syncEquipment()
+    writeCareer(captureCareer())""")
+    choose('#next-day')
+    assert evaluate("bays.length===24 && !outside(rect(0,16,0)) && batteryCapacity()===150")
+    evaluate("""seedReceipt();clockAt(10);unload(5)
+      const p=stockItems()[0],bay=bays.at(-1)
+      Object.assign(p,{x:bay.x,z:bay.z,a:0,tier:0})
+      locateStock(p)
+      shift.energy=42
+    """)
+    assert evaluate("stockItems()[0].bay?.id==='D06'")
+    resume()
+    assert evaluate("stockItems()[0].bay?.id==='D06' && shift.energy===42")
+    evaluate('openOrders()')
+    choose('#show-stock')
+    page.locator('#stock-search').fill('d06')
+    assert page.locator('.stock-total').inner_text().startswith('1 sur 1')
+    page.locator('#stock-search').fill('d07')
+    assert page.locator('.stock-total').inner_text().startswith('0 sur 1')
+    evaluate('closeOrders()')
+    assert evaluate("""() => {
+      shift.energy=0;liftSpeed=0;fork.base=tiers[1];fork.carry=false
+      const start=lift
+      advanceLift(.2)
+      if(lift!==start) return false
+      x=chargeX;z=chargeZ;fork.base=0;fork.carry=false;lift=0;velocity=0;omega=0
+      updateBattery(10,lift)
+      return shift.energy===34
+    }""")
+    print('Inventaire acheté, annexe et palette restaurées, recherche et recharge OK')
+
+    # A separate career lets the clock run through every event without prior stock.
+    evaluate('launch(true)')
+    for day in range(1, 14):
+        assert evaluate('shift.day') == day
+        if day == 7:
+            evaluate('clockAt(190);openOrders()')
+            assert page.locator('#operation-notice').get_by_text('Commande urgente', exact=True).count() == 1
+            assert evaluate("reservations.has(ordersOn(7).find(o=>o.code==='U-7').index)")
+            evaluate('closeOrders()')
+            resume()
+        elif day == 8:
+            evaluate('clockAt(110);seedReceipt();clockAt(120);unload(5)')
+            assert evaluate("""() => {
+              const dock=exits[1],p=stockItems()[0]
+              Object.assign(p,{x:dock.x,z:dock.z,destination:dock})
+              dispatch(0)
+              if(!dockWaiting(dock) || dock.load || dockWaiting(exits[0])) return false
+              clockAt(190)
+              return dock.load===p && !dockWaiting(dock)
+            }""")
+            evaluate('dispatch(12.4)')
+        elif day == 9:
+            evaluate('clockAt(500)')
+            assert evaluate("""!ordersOn(9).some(o=>o.cancelled) &&
+              !reservations.has(beforeDay(9).orders+dayPlan(9).orders.length-1)""")
+            resume()
+        elif day == 10:
+            assert evaluate("""() => {
+              const rise=()=>{
+                lift=0;liftSpeed=0;fork.base=tiers[1];fork.carry=false
+                for(let i=0;i<60;i++) advanceLift(1/60)
+                return lift
+              }
+              clockAt(195)
+              const reduced=rise()
+              clockAt(255)
+              const full=rise()
+              fork.base=0;fork.carry=false;lift=0
+              return reduced>0 && reduced<full*.8
+            }""")
+        elif day == 11:
+            assert evaluate("""() => {
+              clockAt(270)
+              x=chargeX;z=chargeZ;velocity=0;omega=0;fork.base=0;fork.carry=false;lift=0
+              shift.energy=50
+              updateBattery(10,lift)
+              if(shift.energy!==50 || !exits.every(dockWaiting)) return false
+              clockAt(315)
+              updateBattery(10,lift)
+              return shift.energy===84 && !exits.some(dockWaiting)
+            }""")
+        elif day == 12:
+            evaluate('seedReceipt();clockAt(10);unload(5)')
+            assert evaluate('stockItems().some(p=>p.bill.number===shift.damagedReceipt && p.damage===.42)')
+            resume()
+        elif day == 13:
+            evaluate('clockAt(65)')
+            assert evaluate('dockWaiting(exits[0]) && !dockWaiting(exits[1])')
+            evaluate('clockAt(125)')
+            assert evaluate('!exits.some(dockWaiting)')
+        evaluate('closeShift()')
+        assert evaluate('validCareer(captureCareer())'), day
+        if day >= 7:
+            assert page.locator('#report .operations-note').count() == 1
+        choose('#next-day')
+    assert evaluate("shift.day===14 && operationsEvent(14).id==='urgent'")
+    assert not errors, errors
+    print('Sept imprévus, reprises, chronologie et bilan OK')
