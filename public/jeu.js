@@ -820,15 +820,18 @@ charger.visible=false
 function batteryCapacity() {
   return partInventory('battery').has('battery')?150:100
 }
+function batteryActive() {
+  return careerMode || trialBattery
+}
 function batteryEmpty() {
-  return careerMode && shift.energy<=0
+  return batteryActive() && shift.energy<=0
 }
 function charging() {
-  return careerMode && Math.abs(x-chargeX)<1.9 && Math.abs(z-chargeZ)<1.5 &&
+  return batteryActive() && Math.abs(x-chargeX)<1.9 && Math.abs(z-chargeZ)<1.5 &&
     !keys.size && !velocity && !omega && lift===fork.target
 }
 function updateBattery(dt,previousLift) {
-  if(!careerMode) return
+  if(!batteryActive()) return
   const charge=charging() && !activeEvent('outage')?3.4:0
   const consumption=(.082*Math.abs(velocity)+.033*Math.abs(omega))*dt+.27*Math.abs(lift-previousLift)
   shift.energy=clamp(shift.energy+charge*dt-consumption,0,batteryCapacity())
@@ -1065,6 +1068,7 @@ const freeLoads=6
 const poolLimit=176
 const message=document.querySelector('footer p')
 let careerMode=false,freeSerial=0
+let trialBattery=false,trialRecovered=0
 const deliveryGoal=()=>careerMode?requested(ordersOn(shift.day)):freeLoads
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
 let sideShift=0,mastTilt=0,forkCameraEnabled=false
@@ -1093,9 +1097,13 @@ function onExit(p,d) {
   const {c,s}=d.frame,dx=p.x-d.x,dz=p.z-d.z
   return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
 }
-function reset() {
+function reset(keepTrialEquipment=false) {
   freeSerial=0
-  purchases.clear()
+  if(!keepTrialEquipment) {
+    purchases.clear()
+    trialBattery=false
+  }
+  trialRecovered=0
   guestPurchases.clear()
   guestPastPurchases=[]
   if(lanRole==='host') resetLanFleet()
@@ -1112,6 +1120,8 @@ function reset() {
   updateOrderAlert()
   setInspection(false)
   shift=newShift()
+  charger.visible=batteryActive()
+  shift.energy=batteryCapacity()
   campaign=newCampaign()
   syncCampaignDock()
   remainder=0
@@ -1646,11 +1656,13 @@ function drive(dt,worldStep=true) {
   const gain=multiplier(braking?'brakes':'tires')
   const initialSpeed=velocity
   velocity=approach(velocity,speed*limit,(speed?3.6*multiplier('truck'):6)*ratio*gain*dt)
-  if(careerMode && braking && partInventory('regen').has('regen')) {
+  if(batteryActive() && braking && partInventory('regen').has('regen')) {
     // Measure controlled deceleration before obstacle contact can alter speed.
     const remaining=initialSpeed*velocity>0?velocity:0
     const recovered=.0065*Math.max(0,initialSpeed**2-remaining**2)
-    shift.energy=Math.min(batteryCapacity(),shift.energy+recovered)
+    const stored=Math.min(batteryCapacity()-shift.energy,recovered)
+    shift.energy+=stored
+    if(trialBattery) trialRecovered+=stored
   }
   // Reversing changes yaw, while the steering wheel and rear tyres keep their angle.
   // Ease the reverse steering lock as forward torque arrests the rollback.
@@ -2353,6 +2365,7 @@ function updateForkMeters(tier,target) {
 }
 function update() {
   dirty=true
+  if(trialBattery) updateBatteryMeter()
   alignForks()
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
@@ -2377,7 +2390,7 @@ function update() {
   const hint=recoveryBill ? recoveryBill.ref+' · Reposer au sol dans l’allée ? R pour confirmer, I pour annuler.' :
     instruction || (batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':
       charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
-      careerMode && charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':'') ||
+      charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':'') ||
     (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?cargoWarning(cargo):
     nearbyExit && !cargo?departureHint(nearbyExit):
@@ -2933,6 +2946,10 @@ const pauseSettings=document.querySelector('#pause-settings')
 const pauseOptions=document.querySelector('#pause-options')
 const pausePaint=document.querySelector('#pause-paint')
 const truckPaintPanel=document.querySelector('#truck-paint')
+const pauseTrial=document.querySelector('#pause-trial-equipment')
+const trialPanel=document.querySelector('#trial-equipment')
+const trialList=document.querySelector('#trial-list')
+const trialBatteryOption=document.querySelector('#trial-battery')
 const mainSettings=document.querySelector('#settings')
 const settingsControls=document.querySelector('#settings-controls')
 const resume=document.querySelector('#resume')
@@ -3528,13 +3545,14 @@ const skip=document.querySelector('#skip')
 const skipLabel=document.querySelector('#skip-label')
 const batteryMeter=document.querySelector('#battery-meter')
 function updateBatteryMeter() {
-  batteryMeter.hidden=!careerMode
-  if(!careerMode) return
-  const percent=Math.round(100*shift.energy/batteryCapacity())
-  const status=charging() && percent<100?(activeEvent('outage')?'Charge suspendue':'Charge'):'Batterie'
-  const label=status+' '+percent+' %'
+  batteryMeter.hidden=!batteryActive()
+  if(!batteryActive()) return
+  const digits=trialBattery?1:0
+  const rounded=(100*shift.energy/batteryCapacity()).toFixed(digits)
+  const status=charging() && Number(rounded)<100?(activeEvent('outage')?'Charge suspendue':'Charge'):'Batterie'
+  const label=status+' '+rounded.replace('.',',')+' %'
   if(batteryMeter.textContent!==label) batteryMeter.textContent=label
-  batteryMeter.classList.toggle('low',percent<20)
+  batteryMeter.classList.toggle('low',Number(rounded)<20)
 }
 function nextEvent() {
   const plan=dayPlan(shift.day)
@@ -3772,11 +3790,13 @@ function availableEquipment() {
 function equipmentLocked(item) {
   return item.id==='annex' && !legacyRowC && !purchases.has('rackc')
 }
+function equipmentBenefit(item) {
+  return item.benefit || item.stat+' +'+Math.round((item.boost-1)*100)+' %'
+}
 function product(item) {
-  const percent=Math.round((item.boost-1)*100)
   const art=fittings[item.id]?`<div class="product-art"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#part-${item.id}"/></svg></div>`:''
   return `${art}<div class="product-info${art?'':' full'}"><b>${item.name}</b>
-      <span class="benefit">${item.benefit || item.stat+' +'+percent+' %'}</span>
+      <span class="benefit">${equipmentBenefit(item)}</span>
       <span>${item.description}</span></div>`
 }
 function showCatalog(show,installed=null) {
@@ -5594,6 +5614,7 @@ function showScreen(id,focusId) {
   if(menu.open) {
     if(!pauseSettings.hidden) showPauseOptions(false)
     if(!truckPaintPanel.hidden) showTruckPaint(false)
+    if(!trialPanel.hidden) showTrialEquipment(false)
     menu.close()
   }
   if(tablet.open) tablet.close()
@@ -5614,7 +5635,6 @@ function showScreen(id,focusId) {
 }
 function launch(career,restore=null) {
   careerMode=career
-  charger.visible=career
   clearBasket()
   reset()
   if(restore) restoreCareer(restore)
@@ -5663,6 +5683,7 @@ function showPauseOptions(open) {
 function dismissPause() {
   if(!pauseSettings.hidden) showPauseOptions(false)
   else if(!truckPaintPanel.hidden) showTruckPaint(false)
+  else if(!trialPanel.hidden) showTrialEquipment(false)
   else playGame()
 }
 function showTruckPaint(open) {
@@ -5674,11 +5695,75 @@ function showTruckPaint(open) {
     truckPaintPanel.querySelector('input').focus()
   } else pausePaint.focus()
 }
+const trialPriority=['traction','sideshift','tilt','forkcam','regen']
+const trialParts=equipment.filter(item=>personalEquipment.has(item.id)).sort((a,b)=>
+  Number(trialPriority.includes(b.id))-Number(trialPriority.includes(a.id)))
+trialList.insertAdjacentHTML('afterbegin',trialParts.map(item=>`
+  <label class="trial-option">
+    <input type="checkbox" data-trial-part="${item.id}">
+    <span><strong>${item.name}</strong><small>${equipmentBenefit(item)}</small>
+      ${['sideshift','tilt','forkcam'].includes(item.id)?`<small>${item.description}</small>`:''}
+      <small data-trial-note hidden></small></span>
+  </label>`).join(''))
+const trialInputs=[...trialList.querySelectorAll('[data-trial-part]')]
+function trialRemovalHint(id) {
+  if(id==='sideshift' && sideShift!==0) return 'Recentrez les fourches avec H avant le retrait.'
+  if(id==='tilt' && mastTilt!==0) return 'Redressez le mât avec O avant le retrait.'
+  return ''
+}
+function refreshTrialEquipment() {
+  for(const input of trialInputs) {
+    const id=input.dataset.trialPart
+    const hint=purchases.has(id)?trialRemovalHint(id):''
+    input.checked=purchases.has(id)
+    input.disabled=!!hint
+    const note=input.parentElement.querySelector('[data-trial-note]')
+    note.textContent=hint
+    note.hidden=!hint
+  }
+  trialBatteryOption.checked=trialBattery
+  document.querySelector('#trial-battery-data').textContent=trialBattery?
+    `Réserve maximale ${batteryCapacity()} unités · Récupérées au freinage ${trialRecovered.toFixed(2).replace('.',',')}`:''
+}
+function showTrialEquipment(open) {
+  pauseMain.hidden=open
+  trialPanel.hidden=!open
+  document.querySelector('#menu-title').textContent=open?'Équipement d’essai':'Pause'
+  if(open) {
+    refreshTrialEquipment()
+    trialList.scrollTop=0
+    trialList.querySelector('input:enabled').focus({preventScroll:true})
+  } else pauseTrial.focus()
+}
+function setTrialBattery(enabled) {
+  trialBattery=charger.visible=enabled
+  shift.energy=batteryCapacity()
+  trialRecovered=0
+}
+trialList.onchange=event=>{
+  if(!menu.open || trialPanel.hidden || careerMode || lanRole) return
+  const input=event.target
+  if(input===trialBatteryOption) setTrialBattery(input.checked)
+  else {
+    const item=trialParts.find(part=>part.id===input.dataset.trialPart)
+    if(!item || (!input.checked && trialRemovalHint(item.id))) return
+    const fraction=shift.energy/batteryCapacity()
+    if(input.checked) purchases.set(item.id,item)
+    else purchases.delete(item.id)
+    shift.energy=fraction*batteryCapacity()
+    if(input.checked && !trialBattery && ['battery','regen'].includes(item.id)) setTrialBattery(true)
+  }
+  syncEquipment()
+  updateBatteryMeter()
+  refreshTrialEquipment()
+  update()
+}
 function pauseGame() {
   cancelRecovery()
   saveCareer()
   keys.clear()
   pausePaint.hidden=!lanRole
+  pauseTrial.hidden=careerMode || !!lanRole
   menu.showModal()
   effects.mix()
   syncDriverPointer()
@@ -5688,6 +5773,7 @@ function playGame() {
   keys.clear()
   if(!pauseSettings.hidden) showPauseOptions(false)
   if(!truckPaintPanel.hidden) showTruckPaint(false)
+  if(!trialPanel.hidden) showTrialEquipment(false)
   menu.close()
   syncDriverPointer()
   last=performance.now()
@@ -5696,7 +5782,7 @@ function playGame() {
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
   if(careerMode && !confirm('Revenir au jour 1 et remplacer toute votre carrière ?')) return
-  reset()
+  reset(!careerMode && !lanRole)
   if(careerMode) updateCash()
   updateClock()
   saveCareer()
@@ -5706,6 +5792,9 @@ pauseOptions.onclick=()=>showPauseOptions(true)
 document.querySelector('#pause-options-back').onclick=()=>showPauseOptions(false)
 pausePaint.onclick=()=>showTruckPaint(true)
 document.querySelector('#truck-paint-back').onclick=()=>showTruckPaint(false)
+pauseTrial.onclick=()=>showTrialEquipment(true)
+document.querySelector('#trial-equipment-back').onclick=()=>showTrialEquipment(false)
+document.querySelector('#trial-equipment-play').onclick=playGame
 quit.onclick=()=>{
   if(lanRole) return closeLanGame()
   saveCareer()
@@ -6075,7 +6164,7 @@ window.addEventListener('keydown',e=>{
   if(menu.open) {
     if(!pauseMain.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
-      const buttons=[resume,quit,pauseOptions,pausePaint].filter(button=>!button.hidden)
+      const buttons=[resume,quit,pauseOptions,pausePaint,pauseTrial].filter(button=>!button.hidden)
       const current=buttons.indexOf(document.activeElement)
       const direction=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
       buttons[current<0?0:(current+direction+buttons.length)%buttons.length].focus()

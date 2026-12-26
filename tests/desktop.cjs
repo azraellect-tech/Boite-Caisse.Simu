@@ -54,18 +54,65 @@ async function testDesktop() {
     await desktop.close()
     desktop = await _electron.launch(options)
     page = await desktop.firstWindow()
+    page.on('pageerror', error => errors.push(error.message))
     await page.locator('#continue').waitFor()
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.music')).muted), true)
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift), before)
     await page.locator('#continue').click()
     await page.locator('#shift:not([hidden])').waitFor()
     await page.keyboard.press('Escape')
+    assert.ok(await page.locator('#pause-trial-equipment').isHidden())
     await page.locator('#quit').click()
+    const savedCareer=await page.evaluate(()=>localStorage.getItem('quai07.career'))
+    await page.locator('#start').click()
+    assert.ok(await page.locator('#battery-meter').isHidden())
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-trial-equipment').click()
+    assert.equal(await page.locator('[data-trial-part]').count(),await page.evaluate(()=>personalEquipment.size))
+    for (const id of ['sideshift','tilt','forkcam','traction','regen','battery'])
+      await page.locator(`[data-trial-part="${id}"]`).check()
+    assert.ok(await page.locator('#trial-battery').isChecked())
+    assert.ok(await page.evaluate(()=>batteryCapacity()===150 && charger.visible && multiplier('traction')===1.25))
+    await page.locator('#trial-equipment-play').click()
+    assert.ok(await page.locator('#battery-meter').isVisible())
+    const result=await page.evaluate(()=>{
+      x=0;z=4;heading=0;shift.energy=80;velocity=0
+      keys.add('k')
+      for(let i=0;i<130;i++) simulate(physicsStep)
+      keys.clear()
+      velocity=3.5
+      for(let i=0;i<100;i++) simulate(physicsStep)
+      update()
+      return {offset:sideShift,recovered:trialRecovered,velocity}
+    })
+    assert.equal(result.offset,.15)
+    assert.ok(result.recovered>0 && result.velocity===0)
+    assert.ok(await page.evaluate(()=>{
+      x=chargeX
+      z=chargeZ
+      const previousEnergy=shift.energy
+      simulate(physicsStep)
+      return charging() && shift.energy>previousEnergy
+    }))
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-trial-equipment').click()
+    assert.ok(await page.locator('[data-trial-part="sideshift"]').isDisabled())
+    assert.match(await page.locator('#trial-battery-data').innerText(),/Récupérées au freinage 0,08/)
+    await page.locator('[data-trial-part="traction"]').uncheck()
+    assert.ok(await page.evaluate(()=>multiplier('traction')===1))
+    await page.keyboard.press('Escape')
+    await page.locator('#resume').click()
+    await page.locator('#restart').click()
+    assert.ok(await page.evaluate(()=>purchases.has('sideshift') && !sideShift && trialBattery && !trialRecovered))
+    await page.keyboard.press('Escape')
+    await page.locator('#quit').click()
+    assert.equal(await page.evaluate(()=>localStorage.getItem('quai07.career')),savedCareer)
+    assert.deepEqual(errors, [])
     const closed = desktop.waitForEvent('close')
     await page.locator('#exit').click()
     await closed
     desktop = null
-    console.log('Quai 07 · lancement, trois MP3, carrière, réglages et fermeture OK')
+    console.log('Quai 07 · lancement, trois MP3, carrière, équipement d’essai, réglages et fermeture OK')
   } finally {
     await desktop?.close()
     await rm(profile, { recursive: true, force: true, maxRetries: 5 })

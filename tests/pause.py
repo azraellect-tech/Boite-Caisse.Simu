@@ -52,6 +52,16 @@ with sync_playwright() as playwright:
     assert page.get_by_role('dialog', name='Pause').is_visible()
     assert frozen == page.evaluate(state)
     assert page.evaluate("document.activeElement.id==='pause-options'")
+    page.click('#pause-trial-equipment')
+    for w,h in [(1280,720),(568,320),(320,568)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert page.evaluate("""() => {
+          const list=document.querySelector('#trial-list')
+          const play=document.querySelector('#trial-equipment-play').getBoundingClientRect()
+          return list.scrollWidth<=list.clientWidth+1 && play.bottom<innerHeight && play.right<innerWidth
+        }"""), (w,h)
+    press('Escape')
+    assert page.evaluate("document.activeElement.id==='pause-trial-equipment'")
     page.click('#pause-options')
     page.click('#pause-options-back')
     assert page.get_by_role('dialog', name='Pause').is_visible()
@@ -90,4 +100,4 @@ with sync_playwright() as playwright:
     page.click('#start')
     assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && x===inlets[0].x+4')
     browser.close()
-    print('Pause, audio options, shared settings, reload, quit and 9 viewport sizes OK')
+    print('Pause, équipement d’essai, réglages audio, reprise et neuf formats OK')

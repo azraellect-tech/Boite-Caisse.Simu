@@ -183,6 +183,22 @@ main[inert]{visibility:hidden}
 #pause-settings label{font-size:clamp(13px,1.9dvh,16px);line-height:1.35;color:#e3eaf0}
 #pause-main .actions{gap:clamp(4px,1.3vw,12px)}
 #pause-main .actions button{padding-inline:clamp(4px,1vw,12px)}
+@media(max-width:370px){
+ #pause-main .actions:has(#pause-trial-equipment:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pause-main:has(#pause-trial-equipment:not([hidden])) .controls{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;font-size:12px}
+ #pause-main:has(#pause-trial-equipment:not([hidden])) kbd{min-width:30px}
+}
+#trial-equipment{display:grid;gap:.75em}
+#trial-list{display:grid;gap:.45em;max-height:min(53dvh,520px);overflow:auto;scrollbar-width:thin;padding:2px}
+.trial-option{display:grid;grid-template-columns:1.15em minmax(0,1fr);align-items:start;gap:.7em;
+ padding:.63em .7em;border:1px solid #435866;border-radius:7px;background:#1a303d;font-size:clamp(12px,1.8dvh,15px)}
+.trial-option:has(input:checked){border-color:#9c7d43;background:#332f24}
+.trial-option input{width:1.1em;height:1.1em;margin:.14em 0 0;accent-color:#ffc04a;cursor:pointer}
+.trial-option input:focus-visible{outline:2px solid white;outline-offset:3px}
+.trial-option small{display:block;color:#beced6;font-size:.88em;line-height:1.35;margin-top:.17em}
+#trial-battery-data:empty{display:none}
+@media(max-height:430px){#trial-list{max-height:46dvh}}
 #truck-paint{display:grid;gap:clamp(7px,1.6dvh,15px)}
 #truck-paint fieldset{margin:0;padding:5px 12px 8px;border:1px solid #53646b;border-radius:8px;min-width:0}
 #truck-paint legend{padding:0 6px;font-weight:650;color:#b1c6cb}
@@ -878,6 +894,7 @@ main[inert]{visibility:hidden}
 <button id="quit">Menu principal</button>
 <button id="pause-options">Options</button>
 <button id="pause-paint" hidden>Peinture</button>
+<button id="pause-trial-equipment" hidden>Équipement</button>
 </div>
 <h3>COMMANDES</h3>
 <div class="controls">
@@ -900,6 +917,19 @@ main[inert]{visibility:hidden}
 </div>
 <section id="pause-settings" hidden>
 <button class="primary" id="pause-options-back">Retour à la pause</button>
+</section>
+<section id="trial-equipment" hidden>
+  <div id="trial-list">
+    <label class="trial-option">
+      <input type="checkbox" id="trial-battery">
+      <span><strong>Simuler la batterie</strong><small>Active la consommation et la station de recharge.</small>
+        <small id="trial-battery-data"></small></span>
+    </label>
+  </div>
+  <div class="actions">
+    <button id="trial-equipment-back">Retour à la pause</button>
+    <button class="primary" id="trial-equipment-play">Reprendre l’essai</button>
+  </div>
 </section>
 <section id="truck-paint" hidden>
   <fieldset>

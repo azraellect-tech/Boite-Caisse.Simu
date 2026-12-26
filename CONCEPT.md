@@ -35,7 +35,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Multijoueur LAN | Héberger ou rejoindre une carrière commune ou un service libre sur le réseau local. |
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
-| Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
+| Mode libre | Lance le service de six livraisons. **Échap → Équipement** ouvre les essais de pièces. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
 | Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs pendant la session. Le volume musical, la sourdine et le volume des bruitages sont mémorisés dans le profil du jeu. |
 | Quitter | Ferme la fenêtre depuis le menu principal. **Quitter** dans la pause sauvegarde la carrière et revient d’abord au menu principal. |
 
@@ -205,7 +205,7 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 
 Une confirmation installe la pièce et sauvegarde immédiatement l’achat. Le coût réduit la trésorerie. Le résultat d’exploitation reste lisible séparément dans le bilan et le détail financier. Dans l’exemple du premier jour, il manque encore 55 € pour les freins à 800 €.
 
-Les équipements sont cumulables et chaque amélioration s’achète une seule fois par carrière. Reprendre le jeu ou passer au lendemain conserve les achats. Le mode libre utilise le chariot d’origine. Recommencer ou remplacer la carrière efface ses équipements.
+Les équipements sont cumulables et chaque amélioration s’achète une seule fois par carrière. Reprendre le jeu ou passer au lendemain conserve les achats. Recommencer ou remplacer la carrière efface ses équipements.
 
 Les pneus agissent sur les accélérations dans le modèle de conduite existant. La pompe conserve les phases d’accélération et de ralentissement. En essai avec 740 kg, à 4 m/s, la distance d’arrêt passe de 1,67 m à 1,23 m. La montée du niveau de transport au deuxième étage passe de 2,68 s à 2,12 s. Le moteur de traction conserve la réduction de vitesse due au poids des palettes et s’applique aussi au H30. Les limites de marche arrière, du mode précision et du roulage batterie vide restent celles du chariot équipé.
 
@@ -230,7 +230,7 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 
 L’inventaire assisté recherche les colis par référence, produit, client, travée ou niveau. Le filtre permet d’isoler les colis réservés ou disponibles. Un compteur indique le nombre de colis rangés et la capacité du dépôt. Les règles de réservation sont communes à toutes les commandes.
 
-En carrière, la conduite, la rotation et le levage consomment de la batterie. À vide de charge, le chariot peut rouler au pas et baisser ses fourches. Stationner sur la zone verte **RECHARGE**, près du mur droit, avec les commandes relâchées et les fourches à l’arrêt. La recharge est automatique. Le chariot commence chaque nouvelle journée chargé. En mode libre, l’autonomie est illimitée.
+En carrière, la conduite, la rotation et le levage consomment de la batterie. À vide de charge, le chariot peut rouler au pas et baisser ses fourches. Stationner sur la zone verte **RECHARGE**, près du mur droit, avec les commandes relâchées et les fourches à l’arrêt. La recharge est automatique. Le chariot commence chaque nouvelle journée chargé. En mode libre solo, l’autonomie est illimitée par défaut.
 
 Le déport et le mât se règlent en maintenant les touches. Leur mouvement tient compte des montants et des palettes voisines. Le mode **Déposer** remet le mât à plat avant de faire descendre les fourches. La caméra suit le tablier pendant le déport, le levage et l’inclinaison. Le freinage régénératif calcule l’énergie récupérée avec la décélération commandée, avant les collisions.
 
@@ -247,6 +247,10 @@ La carrière dispose d’un emplacement local. Le jeu enregistre la carrière au
 ### Mode libre
 
 L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D02 compte autant qu’une livraison après stockage. Les étapes 4 et 5 sont facultatives. Le service libre utilise le dépôt de départ à 72 places. Le prototype utilise six charges pour un service.
+
+En mode libre solo, **Échap → Équipement** permet d’installer ou de retirer gratuitement toutes les pièces du chariot dès le début. Reprendre l’essai permet de comparer la conduite sur le même service. Recentrer les fourches avec **H** avant de retirer le déport, ou redresser le mât avec **O** avant de le retirer. **Recommencer** relance le service avec les mêmes pièces. Revenir au menu termine l’essai. La carrière conserve ses propres achats.
+
+**Simuler la batterie** active la jauge et la station de recharge près du mur droit. Équiper la batterie haute capacité ou le freinage régénératif active automatiquement la simulation si elle est désactivée. Le menu indique la réserve maximale et l’énergie récupérée. Relancer le service remet la batterie à plein et remet le compteur de récupération à zéro.
 
 1. **Réceptionner.** Les quais D01 et D02, l’un sous l’autre à gauche, fonctionnent indépendamment. La porte se lève, un convoyeur avance, apporte une palette, se rétracte et la porte se referme. Le cycle dure environ 4,9 secondes. Le quai attend que sa zone soit libre et qu’une charge soit disponible pour recommencer.
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
@@ -732,5 +736,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `4327cda`** — La tablette explique la préparation et la livraison d’une commande récurrente. Les fiches donnent l’objectif, les horaires, le quai, la recette et l’avancement. Elles ouvrent directement la bonne prévision ou commande.
 
 **En essai après `1fa9a0f`** — Quatre nouveaux équipements par chariot au bilan. Le tablier se décale sur 30 cm, le mât s’incline vers l’arrière, une caméra affiche les pointes des fourches en cabine et le freinage commandé récupère une partie de l’énergie.
+
+**En essai après `d0123bc`** — Menu d’équipement gratuit en mode libre solo. Les pièces peuvent être combinées ou retirées pendant la pause. La simulation de batterie permet de comparer l’autonomie et de mesurer la récupération au freinage.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

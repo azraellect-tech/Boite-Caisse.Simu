@@ -165,6 +165,8 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 
 **Agrandissements en essai** — Deux rangées et 72 places au départ. Le rayonnage C à 1 600 € rétablit le plan d’origine de 40 m et 108 places. Le rayonnage D à 3 200 € ouvre ensuite l’annexe sud et porte le dépôt à 52 m et 144 places. Chaque achat active le sol, le rayonnage, les collisions et la capacité sur les deux postes en LAN. Les sauvegardes précédentes conservent leurs travées.
 
+**Équipement d’essai en mode libre solo** — Équiper ou retirer les pièces depuis la pause dès le début du service. Recommencer avec la même configuration pour comparer la conduite. Activer la simulation de batterie pour comparer la capacité et la récupération au freinage.
+
 ## 4. Donner un début et une fin à la campagne
 
 Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décrivent l’ordre de développement.
