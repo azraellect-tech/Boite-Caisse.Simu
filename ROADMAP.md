@@ -10,9 +10,9 @@
 
 **Publiés** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine. Les options de la pause partagent les réglages du menu principal.
 
-**Distribution Windows · en essai** — Exécutable portable x64, profil de sauvegarde local et compilation automatique à chaque push validé sur `main`. GitHub Releases fournit le téléchargement direct après le test Windows.
+**Distribution Windows · publiée** — Exécutable portable x64, profil de sauvegarde local et compilation automatique à chaque push validé sur `main`. GitHub Releases fournit le téléchargement direct après le test Windows.
 
-**Publiées · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **À suivre · 13** — Campagne et récompenses. [Étapes suivantes](#suite)
+**Publiées · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **En essai · 13** — Les cinq chapitres, les succès, le rachat du dépôt et le rappel des livraisons avec **L**. [Campagne](#4-donner-un-début-et-une-fin-à-la-campagne)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
@@ -99,7 +99,7 @@ Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doi
 
 ## 3. Avancement · Étapes 09 à 13
 
-Les étapes 09.1 à 12 sont publiées. La structure de la campagne et les récompenses restent à développer à l’étape 13.
+Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la version Windows d’essai.
 
 | Ordre | Développement | Ce que le joueur pourra faire |
 |---|---|---|
@@ -134,7 +134,7 @@ Les étapes 09.1 à 12 sont publiées. La structure de la campagne et les récom
 | 10 · Chariot et entrepôt · publiée | Acheter le contrepoids, le H30, les moteurs de quai, l’éclairage ou l’annexe sud. Vérifier les effets et l’accès aux 36 emplacements supplémentaires après reprise. |
 | 11 · Stock et autonomie · publiée | Filtrer les références dans **Stock**, épuiser la batterie, rentrer en marche lente et vérifier la recharge. Vérifier la capacité étendue après achat et reprise. |
 | 12 · Imprévus · publiée | À partir du jour 7, retrouver l’événement dans la tablette et le bilan. Tester le report d’un chargement, l’annulation annoncée, la baisse du débit de levage, l’arrêt des quais et de la recharge, l’arrivage fragile et l’inspection. |
-| 13 · Campagne | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
+| 13 · Campagne · en essai | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
 
 ### Repères pour équilibrer les contrats et les achats
 
@@ -160,15 +160,19 @@ Les étapes 09.1 à 12 sont publiées. La structure de la campagne et les récom
 
 Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décrivent l’ordre de développement.
 
-| Chapitre | Objectif de passage | Récompense proposée |
+| Chapitre | Objectif de passage | Récompense |
 |---|---|---|
-| 1 · Les débuts | Réussir ses premières commandes dans un petit dépôt. | Accéder à la boutique et aux premières améliorations. |
-| 2 · L’indépendance | Atteindre 10 000 € de trésorerie dans l’entrepôt loué. | Débloquer l’agrandissement du bâtiment. |
-| 3 · L’expansion | Signer cinq contrats permanents. | Débloquer de nouveaux quais. |
-| 4 · La croissance | Atteindre cinq étoiles de réputation. | Accéder aux contrats les plus rémunérateurs et à l’offre de rachat. |
-| 5 · L’empire | Réunir 250 000 € et choisir de racheter l’entreprise. | Devenir propriétaire, voir le bilan de carrière et poursuivre librement dans le centre acquis. |
+| 1 · Les débuts | Terminer une commande et clôturer une journée. | Accès aux premières améliorations au bilan. |
+| 2 · L’indépendance | Atteindre 10 000 € de trésorerie. | Remise de 1 000 € sur l’extension sud si elle reste à acheter. |
+| 3 · L’expansion | Signer les cinq contrats permanents. | Ouvrir le quai E03 sur le mur est. Les futures demandes de Galerie Vermeil et de Maison Aubépine y sont expédiées. |
+| 4 · La croissance | Atteindre cinq étoiles de réputation. | Débloquer l’offre de rachat. |
+| 5 · L’empire | Payer 250 000 € depuis le bilan de 18 h. | Devenir propriétaire, voir le bilan de carrière et le générique, puis continuer avec le stock et les contrats. Le loyer s’arrête le lendemain. |
 
-**Succès à intégrer** — *Premier salaire* pour la première journée, *Au millimètre* pour dix rangements sans choc, *Mains de velours* pour vingt livraisons fragiles intactes, *Tetris industriel* pour 90 % d’occupation, *Maître cariste* pour 500 livraisons, *Patron* pour le premier million gagné et *Oups…* pour la première casse.
+**Succès** — *Premier salaire* pour une journée clôturée avec une livraison conforme, *Au millimètre* pour dix palettes distinctes rangées sans choc, *Mains de velours* pour vingt palettes fragiles intactes expédiées au bon quai, *Tetris industriel* pour 90 % d’occupation, *Maître cariste* pour 500 livraisons, *Patron* pour un million d’euros de recettes de livraison et *Oups…* pour la première casse.
+
+**Suivi en jeu** — L’onglet **Campagne** et le bilan de 18 h présentent les objectifs et les succès. Le rappel dans le coin inférieur de la vue montre jusqu’à trois livraisons classées par échéance. **L** replie ou déplie la liste en vue extérieure et en cabine.
+
+**À valider** — Le rythme des passages de chapitre et le temps nécessaire au rachat de 250 000 € restent à mesurer en jouant une carrière complète.
 
 ## 5. Préserver la conduite à chaque étape
 

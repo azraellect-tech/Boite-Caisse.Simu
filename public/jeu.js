@@ -485,20 +485,23 @@ function semiTrailer(side) {
   return {vehicle,rear,wheels,surfaces:fadeMaterials(vehicle)}
 }
 const exitWidth=3.06, exitDepth=2.68
-function shippingDock(id,side) {
-  const x=side*aisleX,z=north+1.96
+const sideDockZ=-12.6
+function shippingDock(id,side,wallX=side*aisleX,wallZ=north,angle=0) {
+  const frame=rect(wallX,wallZ,angle)
+  const {x,z}=offset(frame,0,1.96)
   const portal=new THREE.Group()
-  portal.position.set(x,0,north)
+  portal.position.set(wallX,0,wallZ)
+  portal.rotation.y=-angle
   scene.add(portal)
   const green=0x39ffac
   const door=shutter(portal,3.54,3.15,0,0x718494)
   box(portal,0,3.32,0,4,.46,.43,0x193b48)
   box(portal,0,3.074,.095,3.54,.114,.05,safetyStrip)
   for(const s of [-1,1]) box(portal,1.584*s,3.32,.236,.502,.123,.082,0xffffef)
-  sign('DÉPART  '+id,x,3.32,north+.22,2.4,'#7cffc0')
-  floor(x,z,exitWidth,exitDepth,green,.018)
-  floor(x,z,2.85,2.47,0x23505a,.024)
-  sign('DÉPART',x,.030,z+.94,1.98,'white',true)
+  portal.add(sign('DÉPART  '+id,0,3.32,.22,2.4,'#7cffc0'))
+  portal.add(floor(0,1.96,exitWidth,exitDepth,green,.018))
+  portal.add(floor(0,1.96,2.85,2.47,0x23505a,.024))
+  portal.add(sign('DÉPART',0,.030,2.9,1.98,'white',true))
   for(const s of [-1,1]) {
     box(portal,1.86*s,1.58,0,.22,3.16,.44,steel)
     for(let j=0;j<5;j++) box(portal,1.86*s,.14+j*.26,.24,.22,.13,.07,yellow)
@@ -524,9 +527,28 @@ function shippingDock(id,side) {
   box(belt,0,.032,.5,2.66,.006,1,rubber)
   for(const s of [-1,1]) box(belt,1.34*s,.038,.5,.065,.01,1,yellow)
   const slats=Array.from({length:24},()=>box(portal,0,.04,0,2.58,.008,.083,0x8cabb5))
-  return {id,x,z,door,belt,slats,...trailer}
+  return {id,x,z,frame,portal,door,belt,slats,...trailer}
 }
-const exits=[shippingDock('E01',-1),shippingDock('E02',1)]
+const baseExits=[shippingDock('E01',-1),shippingDock('E02',1)]
+const reliefDock=shippingDock('E03',1,sideWall,sideDockZ,Math.PI/2)
+const exits=baseExits.slice()
+reliefDock.portal.visible=false
+function dockHasOpened(s) {
+  return s.campaignDockDay!==undefined
+}
+function syncCampaignDock() {
+  const open=careerMode && dockHasOpened(shift)
+  if(open===reliefDock.portal.visible) return
+  reliefDock.portal.visible=open
+  reliefWall.visible=!open
+  dirty=true
+  if(open) {
+    resetExit(reliefDock)
+    exits.push(reliefDock)
+  } else {
+    resetExit(exits.pop())
+  }
+}
 function receivingDock(id,z) {
   const x=-dockX
   const door=new THREE.Group(),belt=new THREE.Group()
@@ -988,7 +1010,10 @@ const levelMeter=document.querySelector('#level-meter')
 const travelLabel=document.querySelector('#travel')
 const heightLabel=document.querySelector('#height')
 const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo)
-const onExit=(p,d)=>Math.abs(p.x-d.x)<=exitWidth/2 && Math.abs(p.z-d.z)<=exitDepth/2
+function onExit(p,d) {
+  const {c,s}=d.frame,dx=p.x-d.x,dz=p.z-d.z
+  return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
+}
 function reset() {
   freeSerial=0
   purchases.clear()
@@ -1002,6 +1027,8 @@ function reset() {
   updateOrderAlert()
   setInspection(false)
   shift=newShift()
+  campaign=newCampaign()
+  syncCampaignDock()
   remainder=0
   resetPlacementView()
   x=inlets[0].x+4
@@ -1273,10 +1300,14 @@ function startShipment(d,p) {
   d.load=p
   d.startX=p.x
   d.startZ=p.z
-  const reach=palletWidth/2*(Math.abs(Math.cos(p.a))+Math.abs(Math.sin(p.a)))
-  d.length=p.z-north+reach+.04
-  const left=Math.min(p.x-reach,d.x-1.42), right=Math.max(p.x+reach,d.x+1.42)
-  d.path=rect((left+right)/2,north+d.length/2,0,(right-left)/2,d.length/2)
+  const {frame}=d,dx=p.x-frame.x,dz=p.z-frame.z
+  d.startAcross=dx*frame.c+dz*frame.s
+  d.startDepth=dz*frame.c-dx*frame.s
+  const angle=p.a-frame.a
+  const reach=palletWidth/2*(Math.abs(Math.cos(angle))+Math.abs(Math.sin(angle)))
+  d.length=d.startDepth+reach+.04
+  const left=Math.min(d.startAcross-reach,-1.42),right=Math.max(d.startAcross+reach,1.42)
+  d.path=offset(frame,(left+right)/2,d.length/2,(right-left)/2,d.length/2)
   p.destination=null
   p.outbound=d
 }
@@ -1316,7 +1347,7 @@ function dispatch(dt) {
     d.belt.visible=length>0
     d.belt.scale.z=length
     const travel=phase(extendedAt,loadedAt)
-    const advance=(d.startZ-north+1.6)*travel
+    const advance=(d.startDepth+1.6)*travel
     d.slats.forEach((slat,i)=>{
       const offset=(i+1)*.18-advance%.18
       slat.position.z=offset
@@ -1324,8 +1355,11 @@ function dispatch(dt) {
     })
     // Guide an off-centre pallet into the trailer without snapping or
     // changing its angle. It travels with the truck once loaded.
-    p.x=THREE.MathUtils.lerp(d.startX,d.x,phase(extendedAt,extendedAt+.76))
-    p.z=d.startZ-advance-(t>leavingAt?distance:0)
+    const across=d.startAcross*(1-phase(extendedAt,extendedAt+.76))
+    const depth=d.startDepth-advance-(t>leavingAt?distance:0)
+    const position=offset(d.frame,across,depth)
+    p.x=position.x
+    p.z=position.z
     if(t>=stowedAt) d.area=null
     openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
     if(t>=leavingAt && !p.shipped) {
@@ -1385,8 +1419,9 @@ function move(dx,dz,da,dt) {
   let parts=shapes(t)
   if(rackBlocks(parts,previous)) {
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
-    effects.contact('chariot contre obstacle',metal?'metal':'wall',
-      Math.hypot(dx,dz,da*(cargo?2:1.2))/dt,truckMass+loadMass(),cargo || {x,z})
+    const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
+    markImpact(cargo,speed)
+    effects.contact('chariot contre obstacle',metal?'metal':'wall',speed,truckMass+loadMass(),cargo || {x,z})
     if(!cargo || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
     const glide=slideAlongPost(parts.load,dx,dz,previous)
     if(!glide) {
@@ -1411,6 +1446,8 @@ function move(dx,dz,da,dt) {
     const carried=contacts.reduce((sum,p)=>sum+p.mass*Math.max(0,
       da?Math.sign(da)*((p.x-x)*p.vz-(p.z-z)*p.vx)/radius:
       Math.sign(velocity)*(p.vx*t.c+p.vz*t.s)),0)
+    for(const p of contacts) markImpact(p,speed-carried/mass)
+    markImpact(cargo,speed-carried/mass)
     effects.contact('chariot contre palette','carton',speed-carried/mass,mass,contacts[0])
     if(contacts.some(p=>p.outbound)) return false
     const shared=(inertia*speed+carried)/(inertia+mass)
@@ -1470,6 +1507,7 @@ function slide(dt) {
     const atLimit=outside(b)
     if(blockedByRack || atLimit || hits(parts,b,p.tier) ||
       others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
+      markImpact(p,speed)
       effects.contact('palette '+p.id,blockedByRack?'metal':atLimit?'wall':'carton',speed,p.mass,p)
       p.vx=p.vz=0
     } else {
@@ -1598,6 +1636,7 @@ function listenToLoad(p,body) {
     const speed=Math.abs(event.contact.getImpactVelocityAlongNormal())
     const sound=(target===concrete || target===annexConcrete)?(speed>1.45?'drop':'floor'):
       (target.mass>0 || neighbours.includes(target)?'carton':'metal')
+    markImpact(p,speed)
     effects.contact('palette '+p.id,sound,speed,body.mass,p)
   })
 }
@@ -1728,7 +1767,7 @@ function stepLoose(dt) {
 function recycle(p) {
   removeBody(p)
   p.bill=null
-  Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tiedBay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,lost:false})
+  Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tiedBay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,hit:false,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
@@ -1797,6 +1836,7 @@ function lower(tier,base=tiers[tier]) {
       const surface=base===0?'floor':base===palletHeight?'carton':'rack'
       effects.play(surface,clamp(.24+Math.abs(liftSpeed)*.30+cargo.mass/4300,.24,.85),cargo)
       cargo.vx=cargo.vz=0
+      noteCleanStorage(cargo)
     }
     if(tier===0) {
       const d=exits.find(d=>onExit(cargo,d))
@@ -2008,6 +2048,7 @@ function advanceLift(dt) {
     moving.load=null
   }
   if(inserted(moving) && intersectsDeck(moving,lift)) {
+    markImpact(cargo,Math.abs(liftSpeed))
     effects.contact('fourches contre rayon','metal',Math.abs(liftSpeed),430,cargo || {x,z})
     const current=clamp(Math.floor((old+.07)/pitchHeight),0,2)
     lift=old
@@ -2114,6 +2155,7 @@ function update() {
     if(p.model.visible) pose(p)
   }
   const count=stockCount()
+  if(careerMode) campaign.peakStock=Math.max(campaign.peakStock,clamp(Math.floor(count/(bays.length*6)*100),0,100))
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
@@ -2349,8 +2391,8 @@ function placeCamera(focus,eye,aspect) {
 const driverView=3
 const driver=new THREE.PerspectiveCamera(72,1,.035,100)
 const interior=new THREE.Group(), hall=new THREE.Group()
-const southWall=new THREE.Group(),annexHall=new THREE.Group()
-hall.add(southWall,annexHall)
+const southWall=new THREE.Group(),annexHall=new THREE.Group(),reliefWall=new THREE.Group()
+hall.add(southWall,annexHall,reliefWall)
 truck.add(driver,interior)
 scene.add(hall)
 // Tine paint contrasts with the concrete floor from the seat.
@@ -2394,11 +2436,22 @@ function buildHall() {
   box(hall,0,8.1,centreZ,2*sideWall+.2,.22,depth,0x71899a)
   for(const side of [-1,1]) {
     const sx=side*(sideWall+.10)
-    box(hall,sx,4,centreZ,.2,8,depth,wall)
-    for(const [h,size,color] of [[.55,1.1,beam],[1.25,.12,yellow],[5.27,.42,beam]])
-      box(hall,sx-side*.11,h,centreZ,.04,size,depth,color)
-    for(let i=0;i<10;i++)
-      box(hall,sx-side*.14,4,north+2+4*i,.09,8,.12,beam)
+    const opening=1.77
+    const spans=side<0?[[north,south,hall]]:[
+      [north,sideDockZ-opening,hall],[sideDockZ+opening,south,hall],
+      [sideDockZ-opening,sideDockZ+opening,reliefWall]]
+    for(const [start,end,parent] of spans) {
+      const centre=(start+end)/2,width=end-start
+      box(parent,sx,4,centre,.2,8,width,wall)
+      for(const [h,size,color] of [[.55,1.1,beam],[1.25,.12,yellow],[5.27,.42,beam]])
+        box(parent,sx-side*.11,h,centre,.04,size,width,color)
+    }
+    if(side>0) box(hall,sx,5.75,sideDockZ,.2,4.5,opening*2,wall)
+    for(let i=0;i<10;i++) {
+      const z=north+2+4*i
+      const parent=side>0 && Math.abs(z-sideDockZ)<opening?reliefWall:hall
+      box(parent,sx-side*.14,4,z,.09,8,.12,beam)
+    }
   }
   box(southWall,0,4,south+.09,2*sideWall,8,.18,wall)
   box(annexHall,0,4,annexSouth+.09,2*sideWall,8,.18,wall)
@@ -3055,6 +3108,9 @@ const contractOffers=[
   {slot:4,client:'Maison Aubépine',sku:'TE',rating:420,size:3,at:225,deadline:475,dock:'E01',rate:125}
 ]
 const specialOrderSlots=contractOffers.length+1
+function contractDock(offer,day,s=shift) {
+  return day>=(s.campaignDockDay ?? Infinity) && [2,4].includes(offer.slot)?'E03':offer.dock
+}
 function specialOrderInfo(index,s) {
   const offset=-index-1,slot=offset%specialOrderSlots
   const day=Math.floor(offset/specialOrderSlots)+1
@@ -3068,6 +3124,7 @@ function specialOrderInfo(index,s) {
   const agreement=s.contracts?.find(c=>c.slot===offer.slot && c.accepted)
   if(!agreement || day<=agreement.day || (day-agreement.day-1)%contractCycle!==0) return null
   return {...products.find(product=>product.sku===offer.sku),...offer,index,day,
+    dock:contractDock(offer,day,s),
     code:`C${offer.slot+1}-${day}`,arrival:offer.at*minuteMs,dueDay:day,due:clockLabel(offer.deadline*minuteMs)}
 }
 function specialOrders(day,s) {
@@ -3268,6 +3325,7 @@ function updateClock() {
     clockTime.textContent=label
     clockPanel.style.setProperty('--progress',shift.elapsed/closing*100+'%')
     skipLabel.textContent='Avancer à '+clockLabel(nextEvent())
+    renderDeliveryHud()
   }
   const disabled=!canSkip()
   if(skip.disabled!==disabled) skip.disabled=disabled
@@ -3426,10 +3484,20 @@ function renderReport() {
         ${shift.day<economyStart?'<small>Comptabilité à partir du prochain jour.</small>':
           money('Livraisons',sums.delivery)+money('Primes',sums.bonus)+money('Pénalités',sums.penalty)+
           money('Marchandises',sums.supplies)+money('Frais fixes',sums.expense)+money('Résultat net',net)+
-          (spent?money('Équipement',-spent)+money('Variation de trésorerie',net-spent):'')}
+          (spent?money('Investissements',-spent)+money('Variation de trésorerie',net-spent):'')}
       </div>
     </div>`
-  document.querySelector('#report').insertAdjacentHTML('afterbegin',eventDescription(shift.day))
+  const current=chapters[campaign.chapter-1]
+  document.querySelector('#report').insertAdjacentHTML('afterbegin',`
+    <div class="campaign-summary">
+      <div><b>${campaign.acquiredDay?'Dépôt acquis':'Chapitre '+campaign.chapter+' · '+current.name}</b>
+      <p>${campaign.acquiredDay?'Votre carrière se poursuit après le rachat.':current.goal}</p></div>
+      <button id="open-campaign">${campaign.acquiredDay===shift.day?'Bilan de carrière':'Campagne et succès'}</button>
+    </div>`+eventDescription(shift.day))
+  document.querySelector('#open-campaign').onclick=()=>{
+    if(campaign.acquiredDay===shift.day) showCareerEnding()
+    else showCampaignPage()
+  }
   document.querySelector('#overnight').textContent=storageIssue?
     'Reprise dans cet onglet seulement. Gardez-le ouvert.':
     'Partie sauvegardée · Le stock et les chargements reprendront demain à 8 h.'
@@ -3441,7 +3509,7 @@ let selection=null
 function canBuy(item) {
   return careerMode && !front.hidden && screenId==='complete' && !tablet.open && !catalog.hidden &&
     shift.elapsed===closing && shift.day>=economyStart && !purchases.has(item.id) &&
-    statement(shift.day).cash>=item.price
+    statement(shift.day).cash>=equipmentPrice(item)
 }
 function product(item) {
   const percent=Math.round((item.boost-1)*100)
@@ -3467,13 +3535,14 @@ function showCatalog(show,installed=null) {
     ${installed?`<div class="gain" role="status">Installation terminée · ${installed.name}</div>`:''}
     ${items.map(item=>{
       const owned=purchases.get(item.id)
-      const short=item.price-cash
+      const price=equipmentPrice(item)
+      const short=price-cash
       const action=owned?`<span class="gain">✓ Installé · J${owned.day}</span>`:
         shift.day<economyStart?'<span>Disponible demain</span>':
         short>0?`<span class="cost">Il manque ${euros.format(short)}</span>`:
         `<button id="buy-${item.id}" aria-label="Acheter · ${item.name}">Acheter</button>`
       return `<div class="catalog-item${owned?' installed':''}">${product(item)}
-        <div class="offer"><b>${euros.format(owned?.price??item.price)}</b>${action}</div></div>`
+        <div class="offer"><b>${euros.format(owned?.price??price)}</b>${action}</div></div>`
     }).join('')}
     <small>Chaque pièce reste installée pour la suite de cette carrière.</small>`
   for(const item of equipment) {
@@ -3487,13 +3556,13 @@ function reviewPurchase(item) {
   if(!canBuy(item)) return
   selection=item
   const {cash}=statement(shift.day)
-  const items=shift.day>=Math.max(3,shift.stockDay)?equipment:equipment.filter(item=>item.stat || purchases.has(item.id))
+  const price=equipmentPrice(item)
   catalog.innerHTML=`
     <div class="catalog-item">${product(item)}</div>
     <div class="receipt">
       <div class="report-row">Trésorerie<b>${euros.format(cash)}</b></div>
-      <div class="report-row">Achat et installation<b class="cost">${signedMoney(-item.price)}</b></div>
-      <div class="report-row">Solde après achat<b class="gain">${euros.format(cash-item.price)}</b></div>
+      <div class="report-row">Achat et installation<b class="cost">${signedMoney(-price)}</b></div>
+      <div class="report-row">Solde après achat<b class="gain">${euros.format(cash-price)}</b></div>
     </div>
     <div class="purchase-actions">
       <button id="cancel-purchase">Annuler</button>
@@ -3502,7 +3571,7 @@ function reviewPurchase(item) {
   document.querySelector('#cancel-purchase').onclick=cancelPurchase
   document.querySelector('#confirm-purchase').onclick=()=>{
     if(selection!==item || !canBuy(item)) return
-    purchases.set(item.id,{...item,day:shift.day})
+    purchases.set(item.id,{...item,price,day:shift.day})
     if(item.id==='battery') shift.energy=batteryCapacity()
     syncEquipment()
     // The warehouse is frozen at 18:00. Save immediately, before the next shift.
@@ -3519,6 +3588,7 @@ function cancelPurchase() {
 }
 shopButton.onclick=()=>showCatalog(catalog.hidden)
 function closeDay() {
+  advanceCampaign()
   saveCareer()
   lastChoice='continue'
   document.querySelector('#closed-day').textContent='Jour '+shift.day+'   /   18:00'
@@ -3542,7 +3612,7 @@ document.querySelector('#next-day').onclick=()=>{
   // cannot count again when the next shift begins.
   const {day,pending,flowDay,stockDay,freightDay}=shift
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:shift.supply
-  launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay},delivered:0,broken:0})
+  launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0})
 }
 
 // Highlight actionable calls by deadline, then unassigned receipts.
@@ -3598,7 +3668,7 @@ function updateTask() {
 const outcomes=new Map()
 const handledIncidents=new Set()
 let legacyThrough=0,orderDay=1,orderTab='orders'
-const orderTabs=['orders','contracts','stock','shop','incidents','finance']
+const orderTabs=['orders','contracts','stock','shop','incidents','finance','campaign']
 function isLate(order,day,elapsed) {
   // The entire minute shown on the clock is included in the deadline.
   const limit=order.dueDay || order.day
@@ -3626,10 +3696,14 @@ function incidentInstruction(number,issue) {
 }
 function recordOutcome(p,dock) {
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
-  const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted}
+  const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted,
+    intact:!!dock && !p.hit && p.damage<.05}
   outcomes.set(event.number,event)
   tabletDirty=true
-  updateCash()
+  const account=statement(shift.day)
+  updateCash(account)
+  advanceCampaign(account)
+  renderDeliveryHud()
   const issue=incidentText(event)
   if(issue) {
     instruction=incidentInstruction(event.number,issue)
@@ -3641,16 +3715,19 @@ function recordOutcome(p,dock) {
 let economyStart=1
 const expenses=[['Loyer',150],['Électricité',60],['Entretien du chariot',50]]
 const dailyCost=expenses.reduce((sum,[,amount])=>sum+amount,0)
+const ownsDepotBefore=day=>campaign.acquiredDay>0 && day>campaign.acquiredDay
+const currentExpenses=day=>ownsDepotBefore(day)?expenses.slice(1):expenses
 const punctuality=100,safetyBonus=150
 const stars=n=>(n/100).toFixed(2).replace('.',',')
 const signedMoney=n=>(n>0?'+':'')+euros.format(n)
 function statement(day) {
-  const account={cash:200,rating:300,xp:0,net:0,spent:0,entries:[]}
+  const account={cash:200,rating:300,xp:0,net:0,spent:0,sales:0,entries:[]}
   if(day<economyStart) return account
   const closed=day<shift.day || shift.elapsed===closing
   // Empty past days cost the same as worked days. Only days with events
   // need to be replayed to calculate bonuses and cap changes in reputation.
   account.cash-=(day-economyStart)*dailyCost
+  if(ownsDepotBefore(day)) account.cash+=(day-campaign.acquiredDay-1)*expenses[0][1]
   const groups=new Map()
   for(const event of outcomes.values()) {
     if(event.day<economyStart || event.day>day) continue
@@ -3665,6 +3742,7 @@ function statement(day) {
       account.cash+=amount
       account.rating+=change
       account.xp+=xp
+      if(category==='delivery') account.sales+=amount
       if(date===day) {
         account.net+=amount
         account.entries.push({time,label,amount,change,xp,category})
@@ -3700,7 +3778,7 @@ function statement(day) {
     }
     if(date===day && !closed) continue
     if(intact && deliveredHere) post('18:00','Prime sans casse',safetyBonus,0,0,'bonus')
-    if(date===day) for(const [name,cost] of expenses) post('18:00',name,-cost,0,0,'expense')
+    if(date===day) for(const [name,cost] of currentExpenses(day)) post('18:00',name,-cost,0,0,'expense')
   }
   for(const lot of shift.supply.lots) {
     if(lot.day>day) break
@@ -3723,10 +3801,95 @@ function statement(day) {
         change:0,xp:0,category:'equipment'})
     }
   }
+  if(campaign.acquiredDay && campaign.acquiredDay<=day) {
+    account.cash-=acquisitionPrice
+    if(campaign.acquiredDay===day) {
+      account.spent+=acquisitionPrice
+      account.entries.push({time:'18:00',label:'Rachat du dépôt',amount:-acquisitionPrice,
+        change:0,xp:0,category:'equipment'})
+    }
+  }
   return account
 }
-function updateCash() {
-  const cash=statement(shift.day).cash
+const acquisitionPrice=250000,annexDiscount=1000
+const chapters=[
+  {name:'Les débuts',goal:'Terminer une commande et clôturer une journée',
+    reward:'Accès à la boutique de fin de journée'},
+  {name:'L’indépendance',goal:'Atteindre 10 000 € de trésorerie',
+    reward:'1 000 € de remise sur l’annexe sud'},
+  {name:'L’expansion',goal:'Signer les cinq contrats permanents',
+    reward:'Ouverture du quai E03 sur le mur est'},
+  {name:'La croissance',goal:'Atteindre 5 étoiles de réputation',
+    reward:'Déblocage de l’offre de rachat'},
+  {name:'L’empire',goal:'Racheter le dépôt pour 250 000 € au bilan',
+    reward:'Dépôt à votre nom, fin du loyer et poursuite de la carrière'}
+]
+function newCampaign() {
+  return {chapter:1,acquiredDay:0,cleanStored:[],peakStock:0}
+}
+let campaign=newCampaign()
+function campaignMetrics(account=statement(shift.day)) {
+  let shipped=0,fragile=0,losses=0,worked=false,complete=0
+  const byOrder=new Map()
+  for(const event of outcomes.values()) {
+    if(!event.dock) losses++
+    const order=orderFor(event.number)
+    if(!event.dock || event.dock!==order.dock) continue
+    shipped++
+    if(event.intact && ['Élevée','Très élevée'].includes(order.fragility)) fragile++
+    if(event.day<shift.day || shift.elapsed===closing) worked=true
+    const count=(byOrder.get(order.index) || 0)+1
+    byOrder.set(order.index,count)
+    if(count===order.size) complete++
+  }
+  const contracts=shift.contracts?.filter(offer=>offer.accepted).length || 0
+  return {shipped,fragile,losses,worked,complete,contracts,...account}
+}
+function advanceCampaign(account=statement(shift.day)) {
+  if(!careerMode) return
+  const previous=campaign.chapter
+  if(campaign.chapter===1) {
+    const {worked,complete}=campaignMetrics(account)
+    if(worked && complete>0) campaign.chapter++
+  }
+  if(campaign.chapter===2 && account.cash>=10000) campaign.chapter++
+  if(campaign.chapter===3 && shift.contracts?.filter(offer=>offer.accepted).length===contractOffers.length) {
+    campaign.chapter++
+    shift.campaignDockDay=shift.day+1
+    syncCampaignDock()
+    tabletDirty=true
+  }
+  if(campaign.chapter===4 && account.rating>=500) campaign.chapter++
+  if(previous!==campaign.chapter) {
+    document.querySelector('#game-mode').textContent=chapters[campaign.chapter-1].name
+    if(front.hidden && shift.elapsed<closing) {
+      instruction='Chapitre '+campaign.chapter+' · '+chapters[campaign.chapter-1].name+' · Tab pour les objectifs.'
+      effects.play('confirm',.55)
+      saveCareer()
+    }
+  }
+}
+function equipmentPrice(item,state=campaign) {
+  return item.price-(item.id==='annex' && state?.chapter>=3?annexDiscount:0)
+}
+function noteCleanStorage(p) {
+  if(careerMode && p.bill && p.bay && !p.hit && p.damage<.05 &&
+    campaign.cleanStored.length<10 && !campaign.cleanStored.includes(p.bill.number))
+    campaign.cleanStored.push(p.bill.number)
+}
+function markImpact(p,speed) {
+  if(p && speed>=.6) p.hit=true
+}
+const achievements=[
+  {name:'Premier salaire',label:'Clôturer une journée avec une livraison conforme',target:1,value:m=>Number(m.worked)},
+  {name:'Au millimètre',label:'Ranger dix palettes différentes sans choc',target:10,value:()=>campaign.cleanStored.length},
+  {name:'Mains de velours',label:'Livrer vingt palettes fragiles intactes',target:20,value:m=>m.fragile},
+  {name:'Tetris industriel',label:'Remplir 90 % des places de stockage',target:90,value:()=>campaign.peakStock,unit:' %'},
+  {name:'Maître cariste',label:'Livrer 500 palettes au bon quai',target:500,value:m=>m.shipped},
+  {name:'Patron',label:'Encaisser 1 000 000 € de livraisons',target:1000000,value:m=>m.sales,unit:' €'},
+  {name:'Oups…',label:'Enregistrer la première casse',target:1,value:m=>m.losses}
+]
+function updateCash({cash}=statement(shift.day)) {
   const display=document.querySelector('#cash')
   display.textContent=euros.format(cash)
   display.classList.toggle('debt',cash<0)
@@ -3764,7 +3927,8 @@ function renderFinance() {
       <div><b>Primes</b> +${euros.format(punctuality)} pour la commande Technova à temps.
         ${orderDay>=shift.stockDay?'+'+euros.format(sortingBonus)+' par colis en rayon au moment de la demande, livré à temps.':dayPlan(orderDay)===hourlyPlan?'+'+euros.format(sortingBonus)+' par rangement demandé suivi d’une livraison à temps.':''}
         +${euros.format(safetyBonus)} à 18 h sans casse avec au moins une livraison au bon quai.</div>
-      <div><b>Frais à 18 h · ${euros.format(dailyCost)}</b> ${expenses.map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}</div>
+      <div><b>Frais à 18 h · ${euros.format(currentExpenses(orderDay).reduce((sum,[,cost])=>sum+cost,0))}</b>
+        ${currentExpenses(orderDay).map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}</div>
     </div>`
   document.querySelector('#order-summary').textContent=closed?'Journée clôturée':'Journée en cours'
 }
@@ -3874,6 +4038,120 @@ function dispatchList(day) {
   const rank=o=>o.dueDay && !reservations.has(o.index)?1:unfinished(o)?0:2
   return orders.sort((a,b)=>rank(a)-rank(b) ||
     (rank(a)===1?a.arrival-b.arrival:priorityKey(a)-priorityKey(b)))
+}
+const deliveryHud=document.querySelector('#delivery-hud')
+const deliveryRows=document.querySelector('#delivery-rows')
+const deliveryToggle=document.querySelector('#delivery-toggle')
+const deliveryHudKey='quai07.deliveryHud'
+let deliveryHudVisible=true
+try { deliveryHudVisible=localStorage.getItem(deliveryHudKey)!=='hidden' } catch {}
+function renderDeliveryHud() {
+  deliveryHud.hidden=!careerMode
+  deliveryRows.hidden=!deliveryHudVisible
+  deliveryToggle.setAttribute('aria-expanded',String(deliveryHudVisible))
+  deliveryToggle.title=deliveryHudVisible?'Masquer le rappel · L':'Afficher le rappel · L'
+  if(!careerMode || !deliveryHudVisible) return
+  const today=dispatchList(shift.day).filter(unfinished)
+  const orders=today.concat(ordersOn(shift.day+1)).sort((a,b)=>priorityKey(a)-priorityKey(b)).slice(0,3)
+  deliveryRows.innerHTML=orders.map(o=>{
+    const refs=orderRefs(o)
+    const remaining=o.size-refs.filter(n=>outcomes.get(n)?.dock===o.dock).length
+    const late=isLate(o,shift.day,shift.elapsed)
+    const planned=o.day>shift.day || (o.day===shift.day && shift.elapsed<o.arrival)
+    const status=late?'En retard':planned?'Prévue':'À livrer'
+    return `<div class="delivery-row" data-order="${o.code}">
+      <strong title="${o.client} · N° ${o.code}">${o.client}</strong><b>${o.dock}</b>
+      <small class="${late?'warning':''}">${dueLabel(o)} · ${status}</small>
+      <small>${remaining} à livrer</small></div>`
+  }).join('') || '<small>Aucune livraison prévue.</small>'
+}
+function toggleDeliveryHud() {
+  deliveryHudVisible=!deliveryHudVisible
+  try { localStorage.setItem(deliveryHudKey,deliveryHudVisible?'visible':'hidden') } catch {}
+  renderDeliveryHud()
+}
+deliveryToggle.onclick=toggleDeliveryHud
+function renderCampaign(panel) {
+  const metrics=campaignMetrics()
+  const progress=[
+    `${metrics.complete} commande(s) terminée(s)`,
+    euros.format(metrics.cash)+' / 10 000 €',
+    `${metrics.contracts} / ${contractOffers.length} contrats`,
+    stars(metrics.rating)+' / 5 ★',
+    euros.format(metrics.cash)+' / '+euros.format(acquisitionPrice)
+  ]
+  const html=`<div class="campaign-grid">
+    <section><h3>Chapitres</h3><ol class="campaign-list">${chapters.map((step,i)=>{
+      const current=i+1===campaign.chapter && !campaign.acquiredDay
+      const complete=i+1<campaign.chapter || !!campaign.acquiredDay
+      return `<li class="campaign-step"${current?' aria-current="step"':''}>
+        <b>${i+1} · ${step.name}</b>
+        <span>${step.goal}</span><small>${step.reward}</small>
+        ${complete?'<span class="campaign-away">Terminé</span>':current?`<span>${progress[i]}</span>`:''}</li>`
+    }).join('')}</ol></section>
+    <section><h3>Succès</h3><ul class="campaign-list">${achievements.map(award=>{
+      const value=award.value(metrics),won=value>=award.target
+      const format=n=>n.toLocaleString('fr-FR')+(award.unit || '')
+      return `<li class="campaign-award" data-unlocked="${won}"><b>${award.name}</b><small>${award.label}</small>
+        ${won?'<span class="campaign-away">Débloqué</span>':`<span>${format(value)} / ${format(award.target)}</span>`}</li>`
+    }).join('')}</ul></section></div>`
+  if(panel.innerHTML!==html) panel.innerHTML=html
+}
+const campaignPurchase=document.querySelector('#campaign-purchase')
+let reviewingAcquisition=false
+function canAcquireDepot() {
+  return careerMode && shift.elapsed===closing && campaign.chapter===chapters.length &&
+    !campaign.acquiredDay && statement(shift.day).cash>=acquisitionPrice
+}
+function showCampaignPage() {
+  reviewingAcquisition=false
+  renderCampaign(document.querySelector('#campaign-content'))
+  renderAcquisition()
+  showScreen('campaign-page','campaign-title')
+}
+function renderAcquisition() {
+  campaignPurchase.innerHTML=''
+  if(campaign.acquiredDay || campaign.chapter!==chapters.length) return
+  const shortage=acquisitionPrice-statement(shift.day).cash
+  if(shortage>0) {
+    campaignPurchase.textContent='Offre de rachat · Il manque '+euros.format(shortage)+'.'
+    return
+  }
+  campaignPurchase.innerHTML=reviewingAcquisition?
+    `<p>Confirmer le rachat pour ${euros.format(acquisitionPrice)} ? Le loyer s’arrêtera demain.</p>
+    <div class="campaign-actions"><button data-acquire="cancel">Annuler</button>
+    <button class="primary" data-acquire="confirm">Confirmer le rachat</button></div>`:
+    `<button class="primary" data-acquire="review">Racheter le dépôt · ${euros.format(acquisitionPrice)}</button>`
+}
+campaignPurchase.onclick=e=>{
+  const action=e.target.closest('button')?.dataset.acquire
+  if(!action || screenId!=='campaign-page' || !canAcquireDepot()) return
+  if(action==='confirm' && reviewingAcquisition) {
+    reviewingAcquisition=false
+    campaign.acquiredDay=shift.day
+    writeCareer(captureCareer())
+    showCareerEnding()
+    return
+  }
+  reviewingAcquisition=action==='review'
+  renderAcquisition()
+  campaignPurchase.querySelector('button').focus()
+}
+function showCareerEnding() {
+  const {shipped,cash,rating}=campaignMetrics()
+  document.querySelector('#career-totals').innerHTML=`
+    <div><small>Rachat</small><b>Jour ${campaign.acquiredDay}</b></div>
+    <div><small>Livraisons conformes</small><b>${shipped}</b></div>
+    <div><small>Trésorerie</small><b>${euros.format(cash)}</b></div>
+    <div><small>Réputation</small><b>${stars(rating)} ★</b></div>`
+  showScreen('career-ending','keep-driving')
+}
+document.querySelector('#back-campaign').onclick=closeDay
+document.querySelector('#ending-report').onclick=closeDay
+document.querySelector('#keep-driving').onclick=()=>{
+  if(screenId!=='career-ending' || !campaign.acquiredDay) return
+  closeDay()
+  document.querySelector('#next-day').click()
 }
 const calendar=document.querySelector('#calendar')
 calendar.onclick=e=>{
@@ -4056,7 +4334,7 @@ function contractStatus(offer,cashRating) {
     const first=active.day+1, elapsed=Math.max(0,shift.day-first)
     let next=first+Math.ceil(elapsed/contractCycle)*contractCycle
     if(next===shift.day && shift.elapsed>=offer.at*minuteMs) next+=contractCycle
-    return {text:`Signé · prochaine demande J${next} à ${clockLabel(offer.at*minuteMs)}`,offered:false}
+    return {text:`Signé · prochaine demande J${next} à ${clockLabel(offer.at*minuteMs)}`,offered:false,day:next}
   }
   const rejected=records.findLast(c=>c.slot===offer.slot)
   if(rejected && shift.day<rejected.day+contractCycle)
@@ -4071,12 +4349,13 @@ function renderContracts(panel) {
   const {rating}=statement(shift.day)
   const html=contractOffers.map(offer=>{
     const product=products.find(product=>product.sku===offer.sku)
-    const {offered,text}=contractStatus(offer,rating)
+    const {offered,text,day=shift.day+1}=contractStatus(offer,rating)
+    const dock=contractDock(offer,day)
     return `<article class="contract" style="--route:${product.color}">
       <div class="contract-head"><b class="rack">${product.sku}</b><div><strong>${offer.client}</strong>
       <small>${product.goods} · ${offer.size} palettes tous les 4 jours</small></div></div>
       <div class="contract-terms"><span>${offer.size} places à prévoir</span>
-      <span>${offer.dock} avant ${clockLabel(offer.deadline*minuteMs)}</span>
+      <span>${dock} avant ${clockLabel(offer.deadline*minuteMs)}</span>
       <b>${euros.format(offer.rate*offer.size)} par demande</b></div>
       <div class="contract-status"><span>${text}</span>${offered?`<div>
         <button data-contract="${offer.slot}" data-decision="refuse">Refuser</button>
@@ -4093,6 +4372,8 @@ document.querySelector('#contracts').onclick=e=>{
   shift.contracts??=[]
   shift.contracts.push({slot:offer.slot,day:shift.day,accepted:button.dataset.decision==='sign'})
   schedules.delete(shift.supply)
+  advanceCampaign()
+  renderDeliveryHud()
   saveCareer()
   renderOrders(true)
   document.querySelector('#show-contracts').focus({preventScroll:true})
@@ -4106,7 +4387,7 @@ function renderOrders(live=false) {
   const content=document.querySelector('#order-content')
   const scroll=live?content.scrollTop:0
   const focusedIncident=live?document.activeElement?.dataset.handleIncident:null
-  const currentOnly=['stock','shop','contracts'].includes(orderTab)
+  const currentOnly=['stock','shop','contracts','campaign'].includes(orderTab)
   if(currentOnly) orderDay=shift.day
   orderDay=Math.min(orderDay,lastOrderDay())
   if(!live) renderCalendar()
@@ -4139,6 +4420,9 @@ function renderOrders(live=false) {
   const contracts=document.querySelector('#contracts')
   contracts.hidden=orderTab!=='contracts'
   if(!contracts.hidden) renderContracts(contracts)
+  const campaignTab=document.querySelector('#campaign-tab')
+  campaignTab.hidden=orderTab!=='campaign'
+  if(!campaignTab.hidden) renderCampaign(campaignTab)
   list.classList.toggle('hourly',hourly || orderDay>=shift.stockDay)
   list.hidden=orderTab!=='orders'
   log.hidden=orderTab!=='incidents'
@@ -4160,7 +4444,8 @@ function renderOrders(live=false) {
     orders:orderDay>=shift.stockDay?'Achetez les produits dans la boutique. +25 € par colis en rayon à l’ouverture de la commande et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au départ du camion, au quai prévu.',
     incidents:'Traitez les alertes une par une. Les incidents traités restent dans le journal.',
-    finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €'
+    finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €',
+    campaign:'Les objectifs et les succès sont sauvegardés avec cette carrière.'
   }[orderTab]
   if(focusedIncident && ['orders','incidents'].includes(orderTab)) {
     const panel=orderTab==='incidents'?log:list
@@ -4258,7 +4543,7 @@ function savePallet(p) {
   const {fall:f,loose:l,box}=p
   return {
     id:p.id,bill:p.bill,...pick(p,palletNumbers),...pick(p,palletFlags),
-    bay:idOf(p.bay),destination:idOf(p.destination),
+    bay:idOf(p.bay),destination:idOf(p.destination),hit:!!p.hit,
     fall:f && {dir:f.dir.toArray(),vy:f.vy,speed:f.speed,age:f.age,landed:f.landed,
       start:f.start?.toArray(),end:f.end?.toArray(),y:f.y,
       position:box.position.toArray(),rotation:box.quaternion.toArray()},
@@ -4271,7 +4556,7 @@ function captureCareer() {
     version:9,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:structuredClone(shift),economyStart,legacyThrough,outcomes:[...outcomes.values()],
-    handledIncidents:[...handledIncidents],
+    handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -4310,6 +4595,7 @@ function validCareer(s) {
   const matches=(a,items)=>list(a,items.length) && a.every((v,i)=>v.id===items[i].id)
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
+  const savedExits=dockHasOpened(s.shift)?baseExits.concat(reliefDock):baseExits
   if(s.version!==9 || !Number.isSafeInteger(s.shift.stockDay) ||
     s.shift.stockDay<s.shift.flowDay || s.shift.stockDay>s.shift.day+1 || !Number.isSafeInteger(s.shift.flowDay) || s.shift.flowDay<1 ||
     s.shift.flowDay>s.shift.day+1 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
@@ -4323,14 +4609,28 @@ function validCareer(s) {
     !numbers(s.head,Object.keys(head)) || !vector(s.spins,tyres.length) ||
     !list(s.axes,axes.length) || !s.axes.every(a=>vector(a,2)) ||
     !Array.isArray(s.pallets) || s.pallets.length<freeLoads || s.pallets.length>poolLimit ||
-    !s.pallets.every((p,i)=>p.id===i+1) || !matches(s.inlets,inlets) || !matches(s.exits,exits)) return false
+    !s.pallets.every((p,i)=>p.id===i+1) || !matches(s.inlets,inlets) || !matches(s.exits,savedExits)) return false
+  if(dockHasOpened(s.shift) && (!Number.isSafeInteger(s.shift.campaignDockDay) ||
+    s.shift.campaignDockDay<2 || s.shift.campaignDockDay>s.shift.day+1 ||
+    !s.campaign || s.campaign.chapter<4 || !Array.isArray(s.shift.contracts) ||
+    s.shift.contracts.filter(c=>c?.accepted).length!==contractOffers.length)) return false
+  if(s.campaign!==undefined) {
+    if(!s.campaign) return false
+    const {chapter,acquiredDay,cleanStored,peakStock}=s.campaign
+    if(![1,2,3,4,5].includes(chapter) || (chapter>=4)!==dockHasOpened(s.shift) ||
+      !Number.isSafeInteger(acquiredDay) || acquiredDay<0 || acquiredDay>s.shift.day ||
+      (acquiredDay>0 && (chapter!==5 || (acquiredDay===s.shift.day && s.shift.elapsed!==closing))) ||
+      !Number.isInteger(peakStock) || peakStock<0 || peakStock>100 || !Array.isArray(cleanStored) ||
+      cleanStored.length>10 || new Set(cleanStored).size!==cleanStored.length ||
+      cleanStored.some(n=>!Number.isSafeInteger(n) || n<1 || n>issuedCount(s.shift))) return false
+  }
   if(s.shift.operationsDay!==undefined && (!Number.isSafeInteger(s.shift.operationsDay) || s.shift.operationsDay<1)) return false
   if(s.shift.damagedReceipt!=null && (!Number.isSafeInteger(s.shift.damagedReceipt) ||
     s.shift.damagedReceipt<1 || s.shift.damagedReceipt>issuedCount(s.shift))) return false
   if(!Number.isSafeInteger(s.shift.freightDay) || s.shift.freightDay<1 || !validSupply(s.shift)) return false
   if(!Array.isArray(s.purchases) || s.purchases.length>equipment.length ||
     new Set(s.purchases.map(p=>p.id)).size!==s.purchases.length ||
-    s.purchases.some(p=>!equipment.some(item=>item.id===p.id && item.price===p.price) ||
+    s.purchases.some(p=>!equipment.some(item=>item.id===p.id && (item.price===p.price || equipmentPrice(item,s.campaign ?? null)===p.price)) ||
       !Number.isSafeInteger(p.day) || p.day<s.economyStart || p.day>s.shift.day ||
       (p.day===s.shift.day && s.shift.elapsed!==closing))) return false
   // Validate against the saved layout before restoreCareer installs the annex.
@@ -4413,9 +4713,9 @@ function validCareer(s) {
   if(reviewed.size!==handled.length) return false
   const recorded=new Set()
   for(const e of s.outcomes) {
-    if(typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
+    if((e.intact!==undefined && typeof e.intact!=='boolean') || typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
        !Number.isSafeInteger(e.day) || e.day<orderFor(e.number,s.shift,links).day || e.day>s.shift.day ||
-       !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || !ref(exits,e.dock)) return false
+       !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || !ref(savedExits,e.dock)) return false
     if(reviewed.delete(e.number) && !incidentText(e,s.shift,links)) return false
     recorded.add(e.number)
   }
@@ -4432,8 +4732,8 @@ function validCareer(s) {
       if(!Object.keys(expected).every(key=>bill[key]===expected[key])) return false
       seen.add(n)
     }
-    if(!numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
-      ![0,1,2].includes(p.tier) || !ref(savedBays,p.bay) || !ref(exits,p.destination) ||
+    if((p.hit!==undefined && typeof p.hit!=='boolean') || !numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
+      ![0,1,2].includes(p.tier) || !ref(savedBays,p.bay) || !ref(savedExits,p.destination) ||
       p.inbound!==s.inlets.some(d=>d.load===p.id)) return false
     if(l!==null && (!numbers(l,['base','still','age']) || typeof l.broken!=='boolean' ||
       !body(l.body) || (l.carton!==null && !body(l.carton)))) return false
@@ -4452,6 +4752,7 @@ function restorePallet(p,s) {
   const {loose:l,fall:f}=s
   assignShipment(p,s.bill)
   Object.assign(p,pick(s,palletNumbers),pick(s,palletFlags))
+  p.hit=!!s.hit
   p.bay=byId(bays,s.bay)
   p.destination=byId(exits,s.destination)
   if(l) {
@@ -4479,19 +4780,25 @@ function restorePallet(p,s) {
 }
 function restoreCareer(s) {
   shift=structuredClone(s.shift)
+  campaign=structuredClone(s.campaign || newCampaign())
+  syncCampaignDock()
   for(const [id,refs] of s.reservations) {
     reservations.set(id,[...refs])
     for(const n of refs) assigned.set(n,id)
   }
   for(const p of s.purchases) {
     const item=equipment.find(item=>item.id===p.id)
-    purchases.set(item.id,{...item,day:p.day})
+    purchases.set(item.id,{...item,price:p.price,day:p.day})
   }
   syncEquipment()
   shift.energy??=batteryCapacity()
   economyStart=s.economyStart
   legacyThrough=s.legacyThrough
-  for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock','sorted']))
+  for(const e of s.outcomes) {
+    const event=pick(e,['number','day','elapsed','dock','sorted'])
+    if(e.intact!==undefined) event.intact=e.intact
+    outcomes.set(e.number,event)
+  }
   for(const number of s.handledIncidents || []) handledIncidents.add(number)
   updateOrderAlert()
   while(pallets.length<s.pallets.length) {
@@ -4877,7 +5184,7 @@ const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
   screenId=id
-  playMusic(id==='complete'?'bilan':'menu')
+  playMusic(['complete','campaign-page','career-ending'].includes(id)?'bilan':'menu')
   keys.clear()
   game.inert=true
   front.hidden=false
@@ -4908,17 +5215,23 @@ function launch(career,restore=null) {
   clearBasket()
   reset()
   if(restore) restoreCareer(restore)
-  if(career) updateCash()
+  if(career) {
+    const account=statement(shift.day)
+    advanceCampaign(account)
+    updateCash(account)
+  }
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
   document.querySelector('#skip-hint').hidden=!career
+  document.querySelector('#delivery-hint').hidden=!career
   document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
   guideEnabled=forkOption.checked
-  document.querySelector('#game-mode').textContent=career?'Les débuts':'Mode libre'
+  document.querySelector('#game-mode').textContent=career?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
   front.hidden=true
   game.inert=false
   updateClock()
+  renderDeliveryHud()
   if(career && shift.elapsed===closing) return closeDay()
   playMusic('jeu')
   saveCareer()
@@ -5021,6 +5334,7 @@ function navigateMenu(event) {
   }
   if(event.key==='Escape') {
     event.preventDefault()
+    if(!event.repeat && ['campaign-page','career-ending'].includes(screenId)) return closeDay()
     if(screenId==='complete' && !catalog.hidden) {
       if(selection) return cancelPurchase()
       showCatalog(false)
@@ -5083,7 +5397,7 @@ function recoverySpot(p,row) {
     ...shapes(rect(x,z,heading)).all,
     ...pallets.filter(q=>q!==p && q.active).map(footprint),
     ...inlets.map(d=>d.area),
-    ...exits.map(d=>rect(d.x,d.z,0,exitWidth/2,exitDepth/2))
+    ...exits.map(d=>rect(d.x,d.z,d.frame.a,exitWidth/2,exitDepth/2))
   ]
   const clear=b=>!blocked(b) && !occupied.some(o=>overlaps(o,b))
   // Search from the original position outward. Reserve enough space for
@@ -5344,6 +5658,11 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(k==='l' && careerMode) {
+    e.preventDefault()
+    if(!e.repeat) toggleDeliveryHud()
+    return
+  }
   if(k==='t' && careerMode) {
     e.preventDefault()
     if(!e.repeat) advanceToNextEvent()

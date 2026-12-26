@@ -639,6 +639,59 @@ main[inert]{visibility:hidden}
  .tablet-nav button{padding-block:.55em}
  #supply small{font-size:.81em}
 }
+#delivery-hud{position:absolute;bottom:2.5%;left:1.5%;width:min(288px,48%);z-index:1;
+ padding:.35em .6em;border:1px solid #536a79;border-radius:8px;background:#10202bf2;
+ font-size:clamp(11px,1vw,14px);color:#e7edf1}
+#view:has(#guide.left:not([hidden])) #delivery-hud,
+#view:has(#inspection.left #parcel-info:not([hidden])) #delivery-hud{left:auto;right:1.5%}
+#view.driving #delivery-hud{pointer-events:none}
+#delivery-hud:has(#delivery-rows[hidden]){width:max-content}
+#delivery-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.7em;
+ padding:.3em .1em;background:none;border:0;text-align:left;color:#ffc95f;font-size:1em;font-weight:750}
+#delivery-toggle kbd{font:bold .9em monospace;min-width:0;padding:.1em .3em}
+#delivery-rows{display:grid;gap:.25em;padding-bottom:.25em}
+.delivery-row{display:grid;grid-template-columns:1fr auto;gap:.15em .65em;align-items:center;
+ border-top:1px solid #3b505d;padding-top:.32em;font-variant-numeric:tabular-nums}
+.delivery-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.delivery-row small{color:#c3d2db;font-size:.86em}
+.delivery-row .warning{color:#ffc081}
+.delivery-row b{text-align:right}
+@container (height < 280px){
+ .delivery-row:nth-child(n+3){display:none}
+}
+@container (height < 215px){
+ .delivery-row:nth-child(n+2){display:none}
+}
+@media(max-width:600px){
+ #delivery-hud{width:min(280px,58%)}
+}
+#front:has(:is(#campaign-page,#career-ending):not([hidden])){place-items:center;padding:2dvh 2vw}
+#front:has(:is(#campaign-page,#career-ending):not([hidden])) :is(.wordmark,#shortcuts){display:none}
+.front-body:has(:is(#campaign-page,#career-ending):not([hidden])){width:min(760px,96vw)}
+#campaign-page,#career-ending{max-height:94dvh;overflow:auto;scrollbar-width:thin;border-radius:10px}
+#campaign-page{grid-template-rows:auto minmax(0,1fr) auto auto}
+#campaign-content{min-height:0;overflow:auto;scrollbar-width:thin}
+.campaign-summary,.campaign-step,.campaign-award{padding:.68em .9em;border-radius:7px;background:#192b38;
+ border:1px solid #3c5161}
+.campaign-summary{display:flex;justify-content:space-between;align-items:center;gap:.6em;flex-wrap:wrap;margin-bottom:.75em}
+.campaign-summary p{margin:.25em 0;color:#dbe7ee}
+.campaign-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65em}
+.campaign-grid section{min-width:0}
+.campaign-grid h3{margin:.3em 0 .45em}
+.campaign-list{display:grid;gap:.4em;list-style:none;padding:0;margin:0}
+.campaign-step,.campaign-award{display:grid;gap:.25em;line-height:1.35}
+.campaign-step[aria-current=step]{border-color:#ffbf47}
+.campaign-step small,.campaign-award small{color:#bacbd6}
+.campaign-away{color:#87dfc6}
+.campaign-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6em}
+.campaign-result-grid div{background:#192b38;padding:.6em .8em;border-radius:7px}
+.campaign-result-grid b{display:block;font-size:1.25em}
+.campaign-actions{display:flex;flex-wrap:wrap;gap:.6em}
+@media(max-width:560px){
+ .campaign-grid{grid-template-columns:1fr}
+}
+.order[data-dock=E03]{--route:#b7ef88}
+.result-order[data-dock="E03"]{border-color:#b7ef88}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -712,6 +765,12 @@ main[inert]{visibility:hidden}
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
   Commandes <span id="operation-alert" hidden>Imprévu</span><span id="orders-alert"></span><kbd>Tab</kbd><b id="cash"></b>
 </button>
+<aside id="delivery-hud" hidden aria-label="Prochaines livraisons">
+  <button id="delivery-toggle" aria-keyshortcuts="L" aria-controls="delivery-rows" aria-expanded="true">
+    Livraisons <kbd aria-hidden="true">L</kbd>
+  </button>
+  <div id="delivery-rows"></div>
+</aside>
 <div id="task" hidden><b class="rack"></b><strong></strong><span></span></div>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
@@ -787,6 +846,7 @@ main[inert]{visibility:hidden}
 <span><kbd>↑ ↓</kbd>Changer de niveau</span>
 <span><kbd>I</kbd>Fiche colis</span><span><kbd>N</kbd>Colis suivant</span>
 <span id="orders-hint" hidden><kbd>Tab</kbd>Commandes</span>
+<span id="delivery-hint" hidden><kbd>L</kbd>Rappel des livraisons</span>
 <span id="skip-hint" hidden><kbd>T</kbd>Avancer le temps</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
 <span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
@@ -818,12 +878,14 @@ main[inert]{visibility:hidden}
     <button id="show-shop" aria-pressed="false">Boutique</button>
     <button id="show-incidents" aria-pressed="false">Incidents <span id="incident-count"></span></button>
     <button id="show-finance" aria-pressed="false">Finances</button>
+    <button id="show-campaign" aria-pressed="false">Campagne</button>
     <span id="order-summary"></span>
   </div>
   <div id="order-content">
     <div id="operation-notice" hidden></div>
     <div id="calendar" aria-label="Prévisions sur quatre jours" hidden></div>
     <div id="contracts" hidden></div>
+    <div id="campaign-tab" hidden></div>
     <div id="stock-tools" hidden>
       <input id="stock-search" type="search" placeholder="Référence, produit ou travée" aria-label="Rechercher dans le stock">
       <select id="stock-state" aria-label="État du stock">
@@ -930,6 +992,21 @@ main[inert]{visibility:hidden}
         <button id="shop">Boutique</button>
         <button class="primary" id="next-day"></button>
       </div>
+    </section>
+    <section id="campaign-page" class="sheet" hidden aria-labelledby="campaign-title">
+      <h2 id="campaign-title" tabindex="-1">Campagne</h2>
+      <div id="campaign-content"></div>
+      <div id="campaign-purchase"></div>
+      <button id="back-campaign">Retour au bilan</button>
+    </section>
+    <section id="career-ending" class="sheet" hidden aria-labelledby="ending-title">
+      <strong>Chapitre 05 · L’empire</strong>
+      <h2 id="ending-title">Le dépôt est à vous</h2>
+      <p>Le rachat est signé. Vos contrats et votre stock vous attendent pour le prochain service.</p>
+      <div id="career-totals" class="campaign-result-grid"></div>
+      <p>Quai 07 · Fin de campagne<br>Rendu 3D avec Three.js · Physique avec cannon-es</p>
+      <button id="keep-driving" class="primary">Continuer dans mon dépôt</button>
+      <button id="ending-report">Retour au bilan</button>
     </section>
     <section id="farewell" class="sheet" hidden aria-labelledby="farewell-title">
       <h2 id="farewell-title">Fin de service</h2>

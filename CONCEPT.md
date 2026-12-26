@@ -2,11 +2,11 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence publiée** — Contrats, équipements, annexe, inventaire, batterie et imprévus sur la branche `main`. [Commit `7685ba3`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7685ba33274f52aa1dbf629c5a0a66391ac1768a)
+**Référence publiée** — Version portable Windows avec contrats, équipements et imprévus. [Télécharger le commit `989f0f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-989f0f4/Quai-07-Windows-x64.exe)
 
-**En essai** — Application portable pour Windows 64 bits. L’exécutable embarque le moteur 3D, les musiques, les bruitages et les graphismes. La chaîne de compilation prépare automatiquement le téléchargement Windows après chaque mise à jour publiée sur `main`.
+**En essai** — Étape 13 avec cinq chapitres, sept succès, un quai supplémentaire et le rachat du dépôt. Le rappel des prochaines livraisons se replie avec **L**.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les cinq chapitres, l’étape 13 consacrée à la campagne et le futur multijoueur LAN.
+**Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et le futur multijoueur LAN.
 
 ## Reprendre dans un nouveau chat
 
@@ -114,6 +114,26 @@ Pendant la consultation, le clavier et la souris commandent la tablette. Le char
 
 **Nouvelles commandes.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Ces deux demandes remplacent la première commande ordinaire de leurs jours respectifs dans le cycle de quatre jours. La tablette affiche la masse, les précautions et la rémunération avant l’achat. Dans une partie reprise après la quatrième journée, les nouvelles demandes commencent au plus tôt le lendemain.
 
+### Campagne et récompenses
+
+L’onglet **Campagne** de la tablette et le bilan de 18 h montrent l’objectif en cours et les sept succès. Les chapitres avancent dans l’ordre et restent acquis. Le mode libre utilise son propre dépôt et son service court.
+
+| Chapitre | Objectif | Récompense |
+|---|---|---|
+| Les débuts | Terminer une commande et clôturer une journée. | Premières améliorations au bilan. |
+| L’indépendance | Atteindre 10 000 € de trésorerie. | Réduction de 1 000 € sur l’annexe sud disponible au catalogue. Une extension déjà installée conserve son prix. |
+| L’expansion | Signer les cinq contrats permanents. | Quai E03 sur le mur est, entre les rangées A et B. Les demandes de Galerie Vermeil et Maison Aubépine ouvertes dès le lendemain utilisent E03. Les commandes précédentes gardent leur quai. |
+| La croissance | Atteindre 5 étoiles de réputation. | Offre de rachat du dépôt. |
+| L’empire | Payer 250 000 € à 18 h depuis **Campagne et succès**. | Fin de campagne, bilan de carrière et service suivant dans le dépôt acquis. Le loyer de 150 € s’arrête le lendemain. |
+
+Ouvrir **Campagne et succès** au bilan, choisir **Racheter le dépôt** et confirmer le montant. Le rachat est débité une seule fois. **Continuer dans mon dépôt** ouvre le jour suivant avec les palettes, les équipements et les contrats en place.
+
+Les succès comptent une journée clôturée avec une livraison conforme, dix rangements directs de palettes distinctes sans choc significatif, vingt palettes fragiles livrées intactes, 90 % de rangement simultané, 500 palettes livrées au bon quai, un million d’euros de recettes de livraison et la première casse. Les anciens journaux permettent de retrouver les résultats de livraison. Les anciens rangements et l’intégrité des palettes avant introduction du suivi restent sans mesure.
+
+### Rappel des livraisons
+
+Le panneau **Livraisons** montre jusqu’à trois demandes ouvertes ou prévues, triées par échéance. La liste inclut les reports à traiter et affiche le quai, l’heure, le statut et les quantités restantes. Elle se met à jour au changement d’heure de jeu et au départ des camions. **L** replie ou affiche la liste en conduite extérieure ou en cabine. Le choix reste mémorisé entre les parties et le raccourci figure dans le menu Pause.
+
 ### Contrats récurrents
 
 L’onglet **Contrats** de la tablette affiche les offres à partir du deuxième jour de la carrière. Le seuil dépend de la réputation. Une offre signée crée une première demande pour le lendemain, puis une tous les quatre jours. Il faut acheter et réceptionner les produits comme pour les autres commandes. Le jeu réserve les palettes disponibles lorsque la demande s’ouvre. Une offre refusée revient quatre jours plus tard.
@@ -157,7 +177,7 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 - **Rangement.** Chaque colis qui compte en stock dans une travée au moment de la réservation rapporte **25 €** de plus si le camion repart à temps au bon quai. Les trois niveaux conviennent. Un colis gardé au sol peut être livré au tarif normal après réservation.
 - **Ponctualité.** Chaque commande Technova livrée entièrement à temps à E02 rapporte **100 €** au dernier départ, même si les départs ont lieu sur deux jours.
 - **Sans casse.** À 18 h, le joueur reçoit **150 €** s’il a livré au moins un colis au bon quai et n’a rien cassé ce jour-là. Une journée sans activité ne donne aucune prime.
-- **Charges.** À 18 h, même sans expédition, le jeu déduit 150 € de loyer, 60 € d’électricité et 50 € d’entretien. Le résultat du jour inclut les gains, les primes, les achats de marchandises, les frais et les pénalités. Les achats de matériel apparaissent séparément.
+- **Charges.** À 18 h, même sans expédition, le jeu déduit 60 € d’électricité, 50 € d’entretien et 150 € de loyer tant que le dépôt est loué. Le résultat du jour inclut les gains, les primes, les achats de marchandises, les frais et les pénalités. Les achats de matériel apparaissent séparément.
 - **Exemple.** Le premier jour, cinq départs à temps, cinq rangements primés et aucune casse rapportent 510 € de recettes, 475 € de primes et 50 XP. Après les 180 € de marchandises et les 260 € de charges, le bénéfice est de 545 €. Avec les 200 € de départ, le lendemain commence avec **745 € et 3,25 étoiles**.
 
 ### Bilan de la journée
@@ -210,6 +230,7 @@ La carrière dispose d’un emplacement local. Le jeu enregistre la carrière au
 - **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau et l’état des sangles. Une chute ou une levée peut reprendre en cours de mouvement. À la reprise, le jeu recalcule la travée des palettes posées selon le niveau et la position, même pour les anciennes sauvegardes. Les positions, le passage antérieur en stock et les primes déjà attribuées sont conservés.
 - **Quais.** Chaque tapis ou camion reprend son cycle avec la même palette. Le départ d’un camion déjà compté ne déclenche aucune nouvelle livraison. L’enregistrement à 18 h conserve aussi les livraisons déjà comptées dont le camion est encore visible.
 - **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour écraser la partie. **Recommencer** demande confirmation avant de ramener toute la carrière au jour 1. Le mode libre ne sauvegarde rien.
+- **Campagne.** Les chapitres, le rachat, les colis rangés sans choc et le pic d’occupation sont conservés. Une ancienne partie reprend ses contrats et sa progression financière pour recalculer les objectifs déjà atteints.
 - **Emplacement.** La carrière et les préférences audio résident dans le profil Windows, sous `%APPDATA%\Quai 07`. Elles restent accessibles après remplacement, renommage ou déplacement de l’exécutable. Une ancienne partie ouverte en HTML réside dans le profil du navigateur et ne se transfère pas automatiquement. Si l’écriture échoue, la pause signale que la reprise se limite à la session. Une sauvegarde incompatible ou illisible reste intacte tant que le joueur ne confirme pas son remplacement.
 
 ### Mode libre
@@ -265,6 +286,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
 | **Tab** | En carrière, ouvrir ou fermer la tablette des commandes sans interrompre le service |
 | **T** | En carrière, avancer au prochain horaire lorsque le bouton **Avancer à** est disponible |
+| **L** | Replier ou afficher le rappel des livraisons en carrière |
 | **I** | Afficher ou masquer la fiche du colis |
 | **R** dans la fiche | Demander le dégagement d’une palette coincée près d’une étagère. **R** confirme et **I** annule |
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
@@ -524,6 +546,7 @@ python3 tests/economie.py
 python3 tests/bilan.py
 python3 tests/boutique.py
 python3 tests/progression.py
+python3 tests/campagne.py
 python3 tests/gyrophare.py
 python3 tests/roues.py
 python3 tests/physique.py
@@ -649,5 +672,7 @@ Pour partager le jeu, transmettre l’exécutable ou donner le [lien de téléch
 **En essai après `d05e4a1`** — Étapes 09.4 à 12. Cinq contrats récurrents, matériel du chariot et du dépôt, extension physique de 36 places, inventaire assisté, batterie et sept imprévus. Les décisions de contrat, la charge de la batterie et les achats sont sauvegardés. La coopération LAN constitue un chantier à venir. L’étape 11 porte sur le stock et l’autonomie.
 
 **En essai après `7685ba3`** — Passage à un exécutable portable Windows. Le profil de sauvegarde appartient au jeu. Les trois MP3 et les ressources sont embarqués. La compilation et le téléchargement direct sont prévus après chaque push validé sur `main`.
+
+**En essai après `989f0f4`** — Étape 13. Campagne en cinq chapitres, sept succès, suivi des contrats sur E03, rachat avec baisse des charges dès le lendemain et poursuite de la carrière. Le rappel des livraisons fonctionne avec **L** dans toutes les vues de conduite.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
