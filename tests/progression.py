@@ -67,22 +67,44 @@ with sync_playwright() as pw:
     evaluate('openOrders()')
     choose('#show-contracts')
     assert page.locator('[data-contract]').count() == 0
+    assert 'Achetez les produits manquants' in page.locator('.contract-guide').inner_text()
     evaluate('closeOrders();buyDailyShortage();shipOrders()')
     choose('#next-day')
 
     evaluate('openOrders()')
     choose('#show-contracts')
+    sillage = page.locator('.contract').filter(has_text='Relais Sillage')
+    offer = sillage.inner_text().replace('\u202f',' ').replace('\xa0',' ')
+    assert all(term in offer for term in ('2 palettes', 'Fournitures', 'Quai E01', '14:30', '170 €', 'Jour 3', '10:45'))
+    assert page.get_by_role('button', name='Ouvrir la boutique').is_visible()
+    choose('[data-contract-shop]')
+    assert page.locator('#supply').is_visible()
+    choose('#show-contracts')
     choose('[data-contract="0"][data-decision="sign"]')
     choose('[data-contract="3"][data-decision="refuse"]')
-    assert page.locator('#contracts').get_by_text('Signé · prochaine demande J3 à 10:45').count() == 1
-    assert page.locator('#contracts').get_by_text('Refusé · nouvelle offre J6').count() == 1
+    assert sillage.get_by_text('Signé', exact=True).is_visible()
+    assert page.locator('#contracts').get_by_text('Nouvelle offre le jour 6.').is_visible()
+    for w,h in [(1280,720),(640,360),(320,568)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert evaluate("""() => [...document.querySelectorAll('#order-content,.contract')].every(el=>
+          el.scrollWidth<=el.clientWidth+1)"""), (w,h)
+    page.set_viewport_size({'width':1440,'height':900})
+    choose('[data-contract-order="C1-3"]')
+    assert page.locator('[data-contract-target][data-order-code="C1-3"]').is_visible()
+    assert page.locator('#order-day').inner_text() == 'Jour 3'
+    choose('#show-contracts')
     assert evaluate("""ordersOn(3).filter(o=>o.index<0).map(o=>o.code).join()==='C1-3' &&
       ordersOn(7).some(o=>o.code==='C1-7')""")
     evaluate('closeOrders()')
     resume()
     evaluate('buyDailyShortage();shipOrders()')
     choose('#next-day')
-    evaluate('buyDailyShortage();shipOrders()')
+    evaluate('buyDailyShortage();clockAt(165);unload(5);openOrders()')
+    choose('#show-contracts')
+    assert '0 / 2 palettes livrées' in sillage.locator('.contract-mission').inner_text()
+    choose('[data-contract-order="C1-3"]')
+    assert page.locator('[data-contract-target][data-order-code="C1-3"]').is_visible()
+    evaluate('closeOrders();shipOrders()')
     assert evaluate("""outcomes.size===31 && [...outcomes.keys()].filter(n=>orderFor(n)?.code==='C1-3').length===2 &&
       validCareer(captureCareer())""")
     print('Offres, report du refus, réservation, deux livraisons du contrat et sauvegarde OK')

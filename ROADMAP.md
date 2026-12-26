@@ -123,9 +123,11 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 
 **Essai** — Acheter les deux produits, comparer la distance d’arrêt et la vitesse de levage avec une palette standard. Comparer un trajet doux avec un virage brusque ou une inclinaison prolongée en verrerie. Recharger une partie en cours pour retrouver les masses et les commandes.
 
-**09.4 — Choisir ses clients · publiée.** Cinq offres récurrentes se débloquent entre 3 et 4,20 étoiles à partir du jour 2. La tablette détaille la quantité, les places à prévoir, l’échéance et la recette. Une signature ajoute une demande dès le lendemain puis tous les quatre jours. Une offre refusée revient quatre jours plus tard.
+**09.4 — Choisir ses clients · publiée.** Cinq offres récurrentes se débloquent entre 3 et 4,20 étoiles à partir du jour 2. Une signature ajoute une demande dès le lendemain puis tous les quatre jours. Une offre refusée revient quatre jours plus tard.
 
-**Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Vérifier que seule l’offre acceptée entre au calendrier. Commander les marchandises à la boutique, les réceptionner et vérifier que la livraison est rémunérée au tarif du contrat.
+**Interface en essai** — Les fiches indiquent le produit, la quantité, le quai, les horaires, la recette à l’heure et l’avancement des commandes ouvertes. Le guide relie l’achat en boutique, la réservation et le départ du camion. Les liens mènent à la prévision ou aux références de la commande concernée.
+
+**Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Depuis la fiche signée, ouvrir la prévision, puis la commande une fois ouverte. Commander les marchandises à la boutique, les réceptionner et vérifier que la livraison est rémunérée au tarif du contrat.
 
 ### 10 à 13 · Fonctionnalités et essais
 

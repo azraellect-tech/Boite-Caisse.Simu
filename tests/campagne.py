@@ -116,6 +116,8 @@ with sync_playwright() as pw:
         choose(f'[data-contract="{slot}"][data-decision="sign"]')
     assert evaluate("""campaign.chapter===4 && exits.length===3 && reliefDock.portal.visible &&
       shift.campaignDockDay===3 && ordersOn(3).filter(o=>o.dock==='E03').map(o=>o.code).join()==='C5-3,C3-3'""")
+    assert 'Quai E03' in page.locator('.contract').filter(has_text='Galerie Vermeil').inner_text()
+    assert 'Quai E03' in page.locator('.contract').filter(has_text='Maison Aubépine').inner_text()
     choose('#show-campaign')
     assert page.locator('#campaign-tab [aria-current="step"]').inner_text().find('La croissance') >= 0
     evaluate('closeOrders();at(600)')

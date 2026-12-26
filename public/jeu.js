@@ -3814,6 +3814,7 @@ function updateTask() {
 const outcomes=new Map()
 const handledIncidents=new Set()
 let legacyThrough=0,orderDay=1,orderTab='orders'
+let contractOrderFocus=null
 const orderTabs=['orders','contracts','stock','shop','incidents','finance','campaign','equipment']
 const accessibleTabs=()=>lanRole && careerMode?orderTabs:orderTabs.filter(tab=>tab!=='equipment')
 function isLate(order,day,elapsed) {
@@ -4145,7 +4146,9 @@ function orderCard(order) {
     !order.dueDay && shift.elapsed<order.arrival?'À venir':'En cours'
   if(missing) lines.push({ref:'×'+missing,text:forecast?'À réserver':'En attente de stock'})
   const product=productFor(order)
-  if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}" style="--route:${productFor(order).color}">
+  const target=order.code===contractOrderFocus?' data-contract-target tabindex="-1"':''
+  if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}"
+    data-order-code="${order.code}"${target} style="--route:${product.color}">
     <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
     <div><small>N° ${order.code} · ${order.dueDay?'J'+order.day+' à '+clockLabel(order.arrival):order.goods}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div>
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
@@ -4154,7 +4157,7 @@ function orderCard(order) {
       ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
   </article>`}
-  return {count,html:`<article class="order" data-dock="${order.dock}">
+  return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
     <div class="order-top">
       <div><small>Commande n° ${order.code}</small><h3>${order.client}</h3></div>
       <b>${order.dock}</b>
@@ -4500,40 +4503,81 @@ checkout.onclick=()=>{
   update()
   renderOrders(true)
 }
-function contractStatus(offer,cashRating) {
+function contractStatus(offer,rating) {
   const records=shift.contracts || []
   const active=records.find(c=>c.slot===offer.slot && c.accepted)
   if(active) {
     const first=active.day+1, elapsed=Math.max(0,shift.day-first)
     let next=first+Math.ceil(elapsed/contractCycle)*contractCycle
     if(next===shift.day && shift.elapsed>=offer.at*minuteMs) next+=contractCycle
-    return {text:`Signé · prochaine demande J${next} à ${clockLabel(offer.at*minuteMs)}`,offered:false,day:next}
+    return {label:'Signé',signed:true,day:next}
   }
   const rejected=records.findLast(c=>c.slot===offer.slot)
   if(rejected && shift.day<rejected.day+contractCycle)
-    return {text:`Refusé · nouvelle offre J${rejected.day+contractCycle}`,offered:false}
-  if(shift.day<Math.max(2,shift.stockDay) || shift.elapsed>=closing)
-    return {text:'Offres disponibles en service à partir du jour 2',offered:false}
-  if(cashRating<offer.rating)
-    return {text:`Réputation requise · ${stars(offer.rating)} ★`,offered:false}
-  return {text:`Première demande J${shift.day+1} à ${clockLabel(offer.at*minuteMs)}`,offered:true}
+    return {label:'Refusé',text:`Nouvelle offre le jour ${rejected.day+contractCycle}.`}
+  const firstDay=Math.max(2,shift.stockDay)
+  if(shift.day<firstDay)
+    return {label:'À venir',text:`Offre accessible à partir du jour ${firstDay}.`}
+  if(shift.elapsed>=closing)
+    return {label:'Offre fermée',text:'Les signatures reprennent pendant le prochain service.'}
+  if(rating<offer.rating)
+    return {label:'À débloquer',text:`Réputation requise · ${stars(offer.rating)} ★`}
+  return {label:'À signer',offered:true,day:shift.day+1}
+}
+const contractOrderButton=(order,label)=>`<button type="button" data-contract-order="${order.code}"
+  data-order-day="${order.day}">${label}</button>`
+function renderContractMission(order) {
+  const refs=orderRefs(order)
+  const delivered=refs.filter(n=>outcomes.get(n)?.dock===order.dock).length
+  const missing=order.size-refs.length
+  const late=delivered<order.size && isLate(order,shift.day,shift.elapsed)
+  return `<section class="contract-mission">
+    <div><strong>Commande ${order.code}</strong><small>Jour ${order.day} · Quai ${order.dock} · Échéance ${order.due}</small></div>
+    <div class="contract-progress"><strong>${delivered} / ${order.size} palettes livrées</strong>
+      ${missing?`<small>${missing} à réserver</small>`:''}
+      ${late?'<small class="warning">Échéance dépassée</small>':''}</div>
+    ${contractOrderButton(order,'Voir la commande')}
+  </section>`
 }
 let contractsMarkup=''
-function renderContracts(panel) {
+function renderContracts(panel,orders) {
   const {rating}=statement(shift.day)
-  const html=contractOffers.map(offer=>{
+  document.querySelector('#order-summary').textContent=
+    (shift.contracts || []).filter(record=>record.accepted).length+' / '+contractOffers.length+' contrats signés'
+  const intro=`<section class="contract-guide" aria-labelledby="contract-guide-title">
+    <h3 id="contract-guide-title">Des commandes régulières</h3>
+    <p>Signez pour recevoir une commande le lendemain, puis tous les ${contractCycle} jours.</p>
+    <ol>
+      <li><strong>Stock.</strong> Achetez les produits manquants et gardez-les en réserve.</li>
+      <li><strong>Réservation.</strong> À l’ouverture, repérez les références dans <b>Commandes</b>.</li>
+      <li><strong>Expédition.</strong> Déposez les palettes au quai indiqué. Le paiement se fait au départ du camion.</li>
+    </ol>
+    <button type="button" data-contract-shop>Ouvrir la boutique</button>
+  </section>`
+  const html=intro+contractOffers.map(offer=>{
     const product=products.find(product=>product.sku===offer.sku)
-    const {offered,text,day=shift.day+1}=contractStatus(offer,rating)
-    const dock=contractDock(offer,day)
+    const {offered,signed,label,text,day}=contractStatus(offer,rating)
+    const dock=contractDock(offer,day ?? shift.day+1)
+    const missions=orders.filter(order=>order.slot===offer.slot && reservations.has(order.index))
+    const forecast=signed && day<=lastOrderDayForCommands() &&
+      specialOrders(day,shift).find(order=>order.slot===offer.slot)
     return `<article class="contract" style="--route:${product.color}">
-      <div class="contract-head"><b class="rack">${product.sku}</b><div><strong>${offer.client}</strong>
-      <small>${product.goods} · ${offer.size} palettes tous les 4 jours</small></div></div>
-      <div class="contract-terms"><span>${offer.size} places à prévoir</span>
-      <span>${dock} avant ${clockLabel(offer.deadline*minuteMs)}</span>
-      <b>${euros.format(offer.rate*offer.size)} par demande</b></div>
-      <div class="contract-status"><span>${text}</span>${offered?`<div>
-        <button data-contract="${offer.slot}" data-decision="refuse">Refuser</button>
-        <button class="primary" data-contract="${offer.slot}" data-decision="sign">Signer</button></div>`:''}</div>
+      <div class="contract-head"><b class="rack" aria-hidden="true">${product.sku}</b>
+        <h3>${offer.client}</h3><span class="contract-state"${signed?' data-signed':''}>${label}</span></div>
+      <dl class="contract-terms">
+        <div><dt>À préparer</dt><dd>${offer.size} ${offer.size===1?'palette':'palettes'} · ${product.goods}</dd></div>
+        <div><dt>À expédier</dt><dd>Quai ${dock} · Échéance ${clockLabel(offer.deadline*minuteMs)}</dd></div>
+        <div><dt>Recette à l’heure</dt><dd>${euros.format(offer.rate*offer.size)} par commande</dd><small>Retard · −20 %</small></div>
+      </dl>
+      ${missions.map(renderContractMission).join('')}
+      <div class="contract-status">
+        <div>${day?`<strong>${signed?'Prochaine commande':'Première commande'}</strong>
+          <small>Jour ${day} · Ouverture à ${clockLabel(offer.at*minuteMs)}</small>`:`<span>${text}</span>`}</div>
+        ${offered?`<div class="contract-actions">
+          <button type="button" data-contract="${offer.slot}" data-decision="refuse">Refuser l’offre</button>
+          <button type="button" class="primary" data-contract="${offer.slot}" data-decision="sign">Signer le contrat</button></div>`:''}
+        ${forecast?contractOrderButton(forecast,'Voir la prévision'):''}
+      </div>
     </article>`
   }).join('')
   if(contractsMarkup!==html) {
@@ -4555,8 +4599,22 @@ function decideContract(slot,accepted) {
   return true
 }
 document.querySelector('#contracts').onclick=e=>{
-  const button=e.target.closest('button[data-contract]')
-  if(!button || !tablet.open || !front.hidden || orderTab!=='contracts') return
+  const button=e.target.closest('button')
+  if(!button || !tablet.open || orderTab!=='contracts') return
+  if(button.hasAttribute('data-contract-shop')) {
+    selectOrderTab('shop')
+    document.querySelector('#show-shop').focus({preventScroll:true})
+    return
+  }
+  if(button.dataset.contractOrder) {
+    orderDay=Number(button.dataset.orderDay)
+    selectOrderTab('orders',button.dataset.contractOrder)
+    const card=document.querySelector('[data-contract-target]')
+    card?.focus({preventScroll:true})
+    card?.scrollIntoView({block:'nearest'})
+    return
+  }
+  if(button.dataset.contract===undefined || !front.hidden) return
   const slot=Number(button.dataset.contract),accepted=button.dataset.decision==='sign'
   if(lanRole==='guest') {
     requestLanOrder({action:'contract',slot,accepted})
@@ -4566,8 +4624,11 @@ document.querySelector('#contracts').onclick=e=>{
   renderOrders(true)
   document.querySelector('#show-contracts').focus({preventScroll:true})
 }
+function lastOrderDayForCommands() {
+  return shift.day>=shift.stockDay?shift.day+3:shift.day
+}
 function lastOrderDay() {
-  return orderTab==='orders' && shift.day>=shift.stockDay?shift.day+3:shift.day
+  return orderTab==='orders'?lastOrderDayForCommands():shift.day
 }
 // Keep the current reading position and calendar buttons during live updates.
 function renderOrders(live=false) {
@@ -4607,7 +4668,7 @@ function renderOrders(live=false) {
   else stockTools.hidden=true
   const contracts=document.querySelector('#contracts')
   contracts.hidden=orderTab!=='contracts'
-  if(!contracts.hidden) renderContracts(contracts)
+  if(!contracts.hidden) renderContracts(contracts,orders)
   const equipmentTab=document.querySelector('#equipment-tab')
   equipmentTab.hidden=orderTab!=='equipment'
   if(!equipmentTab.hidden) renderLanEquipment(equipmentTab)
@@ -4629,7 +4690,7 @@ function renderOrders(live=false) {
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
-    contracts:'Les contrats signés alimentent les commandes. Préparez le stock depuis la boutique.',
+    contracts:'Cinq signatures débloquent le quai E03 au chapitre L’expansion.',
     shop:'« À acheter » indique les besoins du jour, reports inclus. La réserve et les colis en route sont déjà déduits.',
     stock:'Un coin de palette suffit à tout niveau. À égalité, les deux travées sont indiquées. Départ sans commande · −50 €.',
     orders:orderDay>=shift.stockDay?'Achetez les produits dans la boutique. +25 € par colis en rayon à l’ouverture de la commande et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
@@ -4656,6 +4717,7 @@ function openOrders() {
   keys.clear()
   saveCareer()
   orderDay=shift.day
+  contractOrderFocus=null
   stockSearch.value=''
   stockState.value='all'
   orderTab=front.hidden?'orders':'finance'
@@ -4681,11 +4743,13 @@ function changeOrderDay(step) {
   const day=clamp(orderDay+step,1,lastOrderDay())
   if(day!==orderDay) effects.play('click',.50)
   orderDay=day
+  contractOrderFocus=null
   renderOrders()
 }
-function selectOrderTab(name) {
+function selectOrderTab(name,contractCode=null) {
   if(name!==orderTab) effects.play('click',.52)
   orderTab=name
+  contractOrderFocus=contractCode
   renderOrders()
 }
 ordersToggle.onclick=openOrders

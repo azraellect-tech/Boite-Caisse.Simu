@@ -139,6 +139,8 @@ Le panneau **Livraisons** montre jusqu’à trois demandes ouvertes ou prévues,
 
 L’onglet **Contrats** de la tablette affiche les offres à partir du deuxième jour de la carrière. Le seuil dépend de la réputation. Une offre signée crée une première demande pour le lendemain, puis une tous les quatre jours. Il faut acheter et réceptionner les produits comme pour les autres commandes. Le jeu réserve les palettes disponibles lorsque la demande s’ouvre. Une offre refusée revient quatre jours plus tard.
 
+Chaque fiche indique le produit et le nombre de palettes à préparer, le quai de départ, l’heure limite et la recette si toute la commande est expédiée à temps. La date d’ouverture indique quand les palettes pourront être réservées. **Voir la prévision** ouvre la demande prévue au calendrier. Une fois la commande ouverte, la fiche suit les quantités livrées ou encore à réserver. **Voir la commande** mène aux références et à l’emplacement des palettes. Le paiement se fait au départ du camion, au bon quai. Les signatures contribuent à l’ouverture du quai E03 au chapitre **L’expansion**.
+
 | Client | Réputation | Palettes par demande | Quai et échéance | Recette à l’heure |
 |---|---:|---|---|---:|
 | Relais Sillage | 3,00 ★ | 2 fournitures | E01 · 14 h 30 | 170 € |
@@ -717,5 +719,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `27c3825`** — Moteur de traction rapide achetable au bilan pour 1 800 €. Vitesse de pointe en marche avant accrue de 25 %, grille arrière visible et installation individuelle en LAN.
 
 **En essai après `f90792a`** — Dépôt de départ à deux rangées sur 28 m. Les achats de C puis D rétablissent les plans de 40 puis 52 m et ajoutent 36 places chacun. Le bâtiment s’agrandit sur les deux postes en LAN. La migration conserve les rangées existantes.
+
+**En essai après `4327cda`** — La tablette explique la préparation et la livraison d’une commande récurrente. Les fiches donnent l’objectif, les horaires, le quai, la recette et l’avancement. Elles ouvrent directement la bonne prévision ou commande.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

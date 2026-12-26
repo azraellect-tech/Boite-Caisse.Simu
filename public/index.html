@@ -561,14 +561,27 @@ main[inert]{visibility:hidden}
 .forecast{background:#14232e;border-style:dashed}
 .forecast .progress small{color:#ffc374}
 #contracts{display:grid;gap:.8em}
-.contract{background:#192b38;border:1px solid var(--line);border-radius:8px;padding:1em;display:grid;gap:.7em}
-.contract-head,.contract-terms,.contract-status{display:flex;align-items:center;gap:.65em;flex-wrap:wrap}
-.contract-head small{display:block;color:var(--muted)}
-.contract-terms,.contract-status{justify-content:space-between}
-.contract-terms{color:#d5e0e6}
-.contract-status{border-top:1px solid var(--line);padding-top:.7em}
-.contract-status div{display:flex;gap:.5em}
-.contract-status button:not(.primary){background:#233745}
+.contract-guide,.contract{border:1px solid var(--line);border-radius:9px;padding:1em;display:grid;gap:.75em}
+.contract-guide{background:#172a36;border-left:3px solid #ffbf47;justify-items:start;line-height:1.45}
+.contract-guide h3,.contract-head h3{margin:0;padding:0;border:0;color:#edf6fb;font:750 1.15em/1.2 system-ui;letter-spacing:.02em}
+.contract-guide p,.contract-guide ol{margin:0;color:#d5e0e6}
+.contract-guide ol{padding-inline-start:1.3em;display:grid;gap:.3em}
+.contract{background:#192b38;border-left:3px solid var(--route)}
+.contract-head,.contract-status,.contract-actions,.contract-mission{display:flex;align-items:center;gap:.65em;flex-wrap:wrap}
+.contract-head h3{flex:1}
+.contract-state{font-size:.85em;border:1px solid #506473;border-radius:5px;padding:.26em .55em;color:#d2e0e9}
+.contract-state[data-signed]{background:#203d39;border-color:#446c61;color:#b1ebd2}
+.contract-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em;margin:0}
+.contract-terms div{background:#142430;border-radius:6px;padding:.52em .65em;min-width:0}
+.contract-terms dt,.contract small{display:block;color:var(--muted);font-size:.87em}
+.contract-terms dd{margin:.16em 0 0;font-weight:650;line-height:1.32}
+.contract-status{justify-content:space-between;border-top:1px solid var(--line);padding-top:.7em}
+.contract-mission{background:#142630;border:1px solid #3c6068;border-radius:6px;padding:.65em}
+.contract-mission>div:first-child,.contract-status>div:first-child{flex:1}
+.contract-guide button,.contract button:not(.primary){background:#233745}
+.contract button,.contract-guide button{padding:.52em .7em}
+#order-list [data-contract-target]{outline:2px solid #ffbf47;outline-offset:-2px;scroll-margin-block:.5em}
+@media(max-width:520px){.contract-terms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #operation-alert{color:#ffd184;font-size:.81em}
 .operations-note{padding:.75em 1em;margin-bottom:.75em;background:#302a22;border-left:3px solid #ffc158;border-radius:4px}
 .operations-note small{color:#ffcb78}
