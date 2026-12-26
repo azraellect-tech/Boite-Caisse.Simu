@@ -558,6 +558,7 @@ const destinations=[
 function shipment(number,mass,career,s=shift,links=assigned) {
   const order=career?orderFor(number,s,links):destinations[Math.floor((number-1)/3)%destinations.length]
   const {client,goods,value,fragility,dock}=order
+  mass=productFor(order)?.mass ?? mass
   const ref=(career?'Q':'L')+String(number).padStart(3,'0')
   const bill={client,goods,value,fragility,dock,ref,number,mass,day:career?order.day:null,due:career?order.due:null}
   const receipt=career && receiptFor(number,s)
@@ -1121,7 +1122,7 @@ function replenish() {
       recycle(next)
     }
     const serial=careerMode?issuedCount(shift):++freeSerial
-    assignShipment(next,shipment(serial,next.mass,careerMode))
+    assignShipment(next,shipment(serial,masses[(next.id-1)%masses.length],careerMode))
     next.inbound=true
     tabletDirty=true
     inlet.load=next
@@ -1730,12 +1731,22 @@ function balance(dt,accel,angularAccel,verticalAccel) {
     Math.min(.74,Math.asin(Math.min(1,travelAboveSupport/sideDrop))),dt)
   if(p.lost) return
   const tilt=Math.hypot(pitch.q+nose.q+bend,roll.q+lean.q)
-  strain(p,tilt,dt)
+  strain(p,tilt,dt,contact*Math.hypot(ax,az))
   if(p.damage>=1) rupture(p)
 }
-function strain(p,tilt,dt) {
-  const stress=tilt>.29 ? (.125+tilt*.3)*p.mass/800 : -.23
-  p.damage=clamp(p.damage+stress*dt,0,1)
+function cargoWarning(p) {
+  return productFor(p.bill)?.glass ?
+    'Verrerie en danger. Ralentissez et abaissez les fourches.' :
+    'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.'
+}
+function strain(p,tilt,dt,acceleration=0) {
+  const glass=productFor(p.bill)?.glass
+  const limit=glass ? .16 : .29
+  const stress=tilt>limit ? (.125+tilt*.3)*p.mass/800*(glass?2.4:1) : -.23
+  // Smooth movements below the limit are safe. Braking and cornering
+  // loads above it add damage even on level forks.
+  const shock=glass?Math.max(0,acceleration-3.4)*.36:0
+  p.damage=clamp(p.damage+(stress+shock)*dt,0,1)
 }
 function alignForks() {
   truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
@@ -1960,7 +1971,7 @@ function update() {
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
   const hint=recoveryBill ? recoveryBill.ref+' · Reposer au sol dans l’allée ? R pour confirmer, I pour annuler.' :
     instruction || (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
-    cargo?.damage>.05?'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.':
+    cargo?.damage>.05?cargoWarning(cargo):
     nearbyExit && !cargo?departureHint(nearbyExit):
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
     lift!==target?'Fourches en mouvement…':
@@ -2770,7 +2781,19 @@ const products=[
   const {goods,value,fragility}=clients[i]
   return {...p,goods,value,fragility}
 })
-const productFor=bill=>products.find(p=>p.goods===bill.goods)
+// Keep the first five product indices stable for the purchase ledger.
+const heavyAppliance={
+  sku:'EL',goods:'Électroménager',color:'#f5d365',price:45,rate:120,
+  client:'Centrale Ménager',dock:'E02',value:3000,fragility:'Standard',mass:1300,
+  handling:'Charge lourde · Freiner plus tôt'
+}
+const glassware={
+  sku:'VE',goods:'Verrerie',color:'#a9e3eb',price:90,rate:250,
+  client:'Verrerie du Canal',dock:'E01',value:6500,fragility:'Très élevée',mass:740,
+  handling:'Fragile · Éviter les chocs et garder les fourches basses',glass:true
+}
+products.push(heavyAppliance,glassware)
+const productFor=bill=>bill && products.find(p=>p.goods===bill.goods)
 // Previously each client had one fixed two-load slot and deadline per day.
 const hourlyPlan={
   size:2,perArrival:1,times:Array.from({length:10},(_,i)=>(5+i*60)*minuteMs),orders:clients
@@ -2831,7 +2854,8 @@ function dayPlan(day,s=shift) {
   return cache.get(day)
 }
 const dailyLoads=plan=>plan.times.length*plan.perArrival
-const newShift=(day=1,pending=0,flowDay=1,stockDay=1,supply={base:0,lots:[]})=>({day,elapsed:0,pending,flowDay,stockDay,supply})
+const newShift=(day=1,pending=0,flowDay=1,stockDay=1,supply={base:0,lots:[]},freightDay=stockDay+4)=>
+  ({day,elapsed:0,pending,flowDay,stockDay,supply,freightDay})
 let shift=newShift()
 function beforeDay(day,s=shift) {
   const oldDays=Math.min(day-1,(s.flowDay??day)-1)
@@ -2890,8 +2914,14 @@ function orderInfo(index,s=shift) {
   if(s.stockDay && index>=base) {
     const offset=index-base
     const day=s.stockDay+(offset<calls[0].length?0:1+Math.floor((offset-calls[0].length)/calls[1].length))
-    const [at,owner,size,deadline]=stockPlan(day-s.stockDay).orders[index-beforeDay(day,s).orders]
-    return {...clients[owner],index,owner,code,day,size,arrival:at*minuteMs,
+    const slot=index-beforeDay(day,s).orders
+    const [at,owner,size,deadline]=stockPlan(day-s.stockDay).orders[slot]
+    const freight=day-Math.max(s.freightDay ?? Infinity,s.stockDay+4)
+    // Keep references and opening times stable by replacing one ordinary
+    // order on each of the first two days of the cycle.
+    const extra=slot===0 && freight>=0 ? [heavyAppliance,glassware][freight%4] : null
+    const client=extra || clients[owner]
+    return {...client,index,code,day,size,arrival:at*minuteMs,
       dueDay:day+Number(deadline>600),due:clockLabel((deadline>600?deadline-600:deadline)*minuteMs)}
   }
   const start=beforeDay(s.flowDay??s.day+1,s)
@@ -3218,9 +3248,9 @@ document.querySelector('#next-day').onclick=()=>{
   if(screenId!=='complete' || !suspended) return
   // Resume the frozen scene. A departing truck keeps its shipped flag so it
   // cannot count again when the next shift begins.
-  const {day,pending,flowDay,stockDay}=shift
+  const {day,pending,flowDay,stockDay,freightDay}=shift
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:shift.supply
-  launch(true,{...suspended,shift:newShift(day+1,pending,flowDay,stockDay,supply),delivered:0,broken:0})
+  launch(true,{...suspended,shift:newShift(day+1,pending,flowDay,stockDay,supply,freightDay),delivered:0,broken:0})
 }
 
 // Highlight actionable calls by deadline, then unassigned receipts.
@@ -3487,12 +3517,15 @@ function orderCard(order) {
     lines.some(line=>line.issue)?'Incomplète':missing?'Stock insuffisant':
     !order.dueDay && shift.elapsed<order.arrival?'À venir':'En cours'
   if(missing) lines.push({ref:'×'+missing,text:forecast?'À réserver':'En attente de stock'})
+  const product=productFor(order)
   if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}" style="--route:${productFor(order).color}">
     <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
-    <div><small>N° ${order.code} · ${order.dueDay?'J'+order.day+' à '+clockLabel(order.arrival):order.goods}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div></div>
+    <div><small>N° ${order.code} · ${order.dueDay?'J'+order.day+' à '+clockLabel(order.arrival):order.goods}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div>
+      ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
     <div class="refs">${lines.map(line=>`<div class="order-row"><strong>${line.ref}</strong>
       <span class="${line.issue?'warning':line.valid?'success':''}">${line.text}</span></div>`).join('')}</div>
-    <div class="route-time"><small>${euros.format(order.rate*order.size)}</small><strong>${order.dock} · ${dueLabel(order)}</strong></div>
+    <div class="route-time"><small>${euros.format(order.rate*order.size)}</small>
+      ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}">
@@ -3579,10 +3612,11 @@ const supplyPanel=document.querySelector('#supply')
 const checkout=document.querySelector('#buy-products')
 const note=document.querySelector('#purchase-note')
 const productList=document.querySelector('#products')
-productList.innerHTML=products.map(({sku,color,goods,price})=>`
+productList.innerHTML=products.map(({sku,color,goods,price,mass,handling})=>`
   <div class="product" style="--route:${color}">
     <b class="rack">${sku}</b>
-    <div class="product-name"><strong>${goods}</strong><small>${euros.format(price)} / colis</small></div>
+    <div class="product-name"><strong>${goods}</strong><small>${euros.format(price)} / colis${mass?` · ${mass} kg`:''}</small>
+      ${handling?`<small>${handling}</small>`:''}</div>
     <div class="product-stat"><small>En réserve</small><b class="free"></b></div>
     <div class="product-stat"><small>En route</small><b class="transit"></b></div>
     <div class="product-stat"><small>À acheter</small><b class="shortage"></b></div>
@@ -3863,7 +3897,7 @@ function validCareer(s) {
     !list(s.axes,axes.length) || !s.axes.every(a=>vector(a,2)) ||
     !Array.isArray(s.pallets) || s.pallets.length<freeLoads || s.pallets.length>poolLimit ||
     !s.pallets.every((p,i)=>p.id===i+1) || !matches(s.inlets,inlets) || !matches(s.exits,exits)) return false
-  if(!validSupply(s.shift)) return false
+  if(!Number.isSafeInteger(s.shift.freightDay) || s.shift.freightDay<1 || !validSupply(s.shift)) return false
   if(!Array.isArray(s.purchases) || s.purchases.length>equipment.length ||
     new Set(s.purchases.map(p=>p.id)).size!==s.purchases.length ||
     s.purchases.some(p=>!equipment.some(item=>item.id===p.id && item.price===p.price) ||
@@ -4088,6 +4122,10 @@ function readCareer() {
       s.supply={base,lots:[]}
       data.version=9
     }
+    // Finish old contracts with their original products, even if they are
+    // still waiting when a new kind of shipment comes into rotation.
+    if(data?.version===9 && data.shift.freightDay===undefined)
+      data.shift.freightDay=Math.max(data.shift.stockDay+4,data.shift.day+1)
     if(validCareer(data)) {
       suspended=data
       return

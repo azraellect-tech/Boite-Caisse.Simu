@@ -2,9 +2,11 @@
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
-**En essai · 09.2** — Cinq produits identifiables par couleur. Le joueur prépare ses achats depuis la tablette en fonction des commandes sur quatre jours. Les huit premières étapes décrivent leurs versions publiées.
+**Publiées · 09.1 et 09.2** — Réserve, commandes sur quatre jours et achats dans la tablette.
 
-**Prochaine étape proposée · 09 — Marchandises et contrats** · [Consulter la suite de la roadmap](#suite)
+**En essai · 09.3** — Électroménager lourd et verrerie fragile à partir du cinquième jour. Les précautions et la rémunération figurent dans les prévisions.
+
+**À suivre · 09.4** — Sélection des contrats clients. [Étapes suivantes](#suite)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
@@ -101,17 +103,17 @@ La priorité proposée est de donner une raison de stocker une palette et de cho
 
 ### 09 · Marchandises et contrats
 
-**09.1 — Réserve et demandes clients · en essai.** La tablette sépare les commandes prévues des références effectivement réservées et propose un inventaire par produit. Les horaires sont déterministes. Après les trois jours de constitution de la réserve, le calendrier répète quatre journées types.
+**09.1 — Réserve et demandes clients · publiée.** La tablette sépare les commandes prévues des références effectivement réservées et propose un inventaire par produit. Les horaires sont déterministes. Après les trois jours de constitution de la réserve, le calendrier répète quatre journées types.
 
 **Essai** — Ranger les lots dans des travées distinctes, avancer jusqu’au quatrième jour, reprendre la sauvegarde et retrouver les références de Maison Lenoir. Vérifier la priorité des échéances et la présence de nouvelles entrées pendant les livraisons.
 
-**09.2 — Approvisionnement · en essai.** La couleur du colis indique son contenu. Le joueur choisit ses quantités dans la boutique de la tablette et libère les quais à mesure que les marchandises arrivent. Toutes les travées sont accessibles à tous les produits.
+**09.2 — Approvisionnement · publiée.** La couleur du colis indique son contenu. Le joueur choisit ses quantités dans la boutique de la tablette et libère les quais à mesure que les marchandises arrivent. Toutes les travées sont accessibles à tous les produits.
 
 **Essai** — Comparer les besoins du jour au coût du panier, acheter une partie des produits et vérifier que les besoins baissent. Commander à 17 h 55, reprendre la partie et réceptionner le lot à 8 h 05 sans second débit. Vérifier l’équilibre financier si le joueur manque une commande.
 
-**09.3 — Adapter la conduite à la marchandise.** Introduire la verrerie sensible aux chocs et l’électroménager lourd. Annoncer la masse, les précautions et le tarif avant acceptation. La manutention reste libre.
+**09.3 — Adapter la conduite à la marchandise · en essai.** Centrale Ménager demande ses premières palettes de 1 300 kg au jour 5. Au jour 6, Verrerie du Canal demande des palettes de 740 kg, plus sensibles aux inclinaisons, aux freinages et aux virages brusques. La boutique présente les prix et les précautions. Les prévisions donnent la masse, le quai, l’échéance et la recette. Ces demandes remplacent une commande ordinaire certains jours du cycle.
 
-**Essai** — Refaire le même trajet avec deux charges, comparer le freinage et les conséquences d’un virage brusque, puis vérifier que le joueur peut expliquer les dégâts éventuels.
+**Essai** — Acheter les deux produits, comparer la distance d’arrêt et la vitesse de levage avec une palette standard. Comparer un trajet doux avec un virage brusque ou une inclinaison prolongée en verrerie. Recharger une partie en cours pour retrouver les masses et les commandes.
 
 **09.4 — Choisir ses clients.** Proposer plusieurs contrats dans la tablette. Afficher le volume, les échéances, le nombre de places à réserver et la rémunération. Faire dépendre les offres récurrentes de la réputation.
 

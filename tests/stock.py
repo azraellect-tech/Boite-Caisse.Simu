@@ -27,7 +27,7 @@ with sync_playwright() as pw:
       }
       window.place=p=>{
         const used=stockItems().filter(q=>q.bay)
-        const row='ABCBA'[products.indexOf(productFor(p.bill))]
+        const row='ABCBAAB'[products.indexOf(productFor(p.bill))]
         for(const bay of bays.filter(b=>b.id[0]===row))
           for(const tier of [0,1,2]) for(const side of [-.85,.85]) {
             if(used.some(q=>q.bay===bay && q.tier===tier && q.x===bay.x+side)) continue
@@ -77,6 +77,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    evaluate('shift.freightDay=9')  # Keep the original routes for this eight-day legacy stock fixture.
     page.keyboard.press('Tab')
     assert page.locator('#calendar button').count()==4
     assert page.locator('.forecast').count()==5
@@ -150,7 +151,7 @@ with sync_playwright() as pw:
     print('Huit jours, prévisions, priorités, quantités partielles, stocks de J1 à J4 et reprise OK')
     # Buy only the daily shortages with the actual starting budget.
     evaluate('launch(true)')
-    for day,volume in enumerate([5,11,13,16],start=1):
+    for day,volume in enumerate([5,11,13,16,16,16],start=1):
         if day>1:
             choose('next-day')
         page.keyboard.press('Tab')
@@ -158,6 +159,10 @@ with sync_playwright() as pw:
         evaluate("""productRows.forEach((row,i)=>{
           quantities[i].value=row.querySelector('.shortage').textContent
         });renderBasket()""")
+        if day in (5,6):
+            sku='EL' if day==5 else 'VE'
+            assert evaluate(f"productFor(ordersOn(shift.day)[0]).sku==='{sku}'")
+            assert page.locator('#qty-'+sku).locator('../..').inner_text().find('kg')>=0
         assert evaluate('basketTotals().count')==volume
         assert evaluate('!checkout.disabled')
         choose('buy-products')
@@ -168,8 +173,8 @@ with sync_playwright() as pw:
           validCareer(captureCareer())"""), day
         if day==1:
             assert evaluate('statement(1).net===545 && statement(1).cash===745')
-    assert evaluate('outcomes.size===45')
-    print('Quatre jours de boutique, budget initial de 200 €, 45 achats et livraisons OK')
+    assert evaluate('outcomes.size===77')
+    print('Six jours de boutique et 77 expéditions, dont électroménager et verrerie, OK')
     # No order, no payment. A later call can wait for a replacement receipt.
     evaluate('launch(true);buyFirst();receiveUntil(10);ship(pallets[0]);receiveUntil(95)')
     assert evaluate("""statement(1).cash===130 && !assigned.size && reservations.get(0).length===0 &&

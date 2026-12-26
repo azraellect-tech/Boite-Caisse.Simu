@@ -2,11 +2,11 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `3f321e3`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3f321e3eb491f09e57ae58280e4bf22845fd3242). Trois morceaux accompagnent l’accueil, le service et le bilan de 18 h.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `0f2e67c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0f2e67c14e0de52c86446687b88c77dd7b00f417). Le correctif audio du fichier autonome est publié.
 
-**En essai** — Correction du démarrage de la musique dans le navigateur, notamment avec le fichier autonome du ZIP.
+**En essai · 09.3** — Électroménager lourd et verrerie fragile, avec leurs commandes chez Centrale Ménager et Verrerie du Canal.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Le premier essai de l’étape 09 porte sur les entrées en réserve et les demandes partielles. Les autres marchandises et la sélection de contrats restent à développer.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont en essai. La sélection des contrats reste à développer.
 
 ## Reprendre dans un nouveau chat
 
@@ -72,8 +72,10 @@ Sur les quatre côtés du carton et le dessus, le code produit et la couleur du 
 | IN | Informatique | Violet | 60 € | Technova | 4 800 € | Élevée |
 | IM | Imprimés | Rose | 25 € | Studio Rivage | 1 250 € | Standard |
 | TE | Textiles | Vert | 30 € | Maison Lenoir | 1 250 € | Standard |
+| EL | Électroménager | Jaune | 45 € | Centrale Ménager | 3 000 € | Standard |
+| VE | Verrerie | Bleu glacier | 90 € | Verrerie du Canal | 6 500 € | Très élevée |
 
-La valeur déclarée représente la marchandise. La masse correspond à celle utilisée par la physique. La fragilité reste descriptive.
+La valeur déclarée représente la marchandise. L’électroménager pèse 1 300 kg par palette, ralentit l’accélération et la levée, et allonge le freinage à vitesse égale. La verrerie pèse 740 kg. Ses sangles se dégradent dès environ 9° d’inclinaison, contre 17° pour les autres colis. Les fortes accélérations latérales ou longitudinales augmentent aussi son indicateur de casse. Sur un trajet doux, l’indicateur se résorbe. Les classes de fragilité des cinq premiers produits restent descriptives.
 
 ### Tablette des commandes
 
@@ -99,6 +101,8 @@ Pendant la consultation, le clavier et la souris commandent la tablette. Le char
 | 0045 · Technova | 16 h 10 | 1 × IN | E02 · jour 2 à 10 h 15 | 180 € |
 
 **Exemple sur quatre jours.** À 8 h le premier jour, acheter 1 FO, 1 PA, 2 IN et 1 IM coûte 180 €. Les deux premiers colis arrivent sur les tapis à 8 h 10. Les trois suivants attendent de la place. Le joueur peut ensuite préparer trois textiles pour Maison Lenoir avant sa demande du jour 4 à 8 h 35. S’il en a quatre en réserve, le plus récent reste disponible.
+
+**Nouvelles commandes.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Ces deux demandes remplacent la première commande ordinaire de leurs jours respectifs dans le cycle de quatre jours. La tablette affiche la masse, les précautions et la rémunération avant l’achat. Dans une partie reprise après la quatrième journée, les nouvelles demandes commencent au plus tôt le lendemain.
 
 ### Finances de la carrière
 
@@ -471,8 +475,8 @@ python3 tests/fourches.py
 - **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
-- **Produits** vérifie le panier sur huit formats, les prix, les quantités, le budget, les quais bloqués, les réservations, le passage de nuit et la migration de la version 8.
-- **Stock** vérifie la tablette en direct jusqu’à la clôture, la conservation du défilement, la sauvegarde automatique, huit jours de mouvements, puis quatre jours avec 45 colis achetés et livrés à partir du budget initial, les demandes croisées, la quantité réservée par produit, les prévisions, les sorties prématurées, les ruptures de stock, la migration depuis la version 7 et huit formats de tablette.
+- **Produits** vérifie le panier sur huit formats, les prix, les quantités, le budget, les quais bloqués, les réservations, le passage de nuit, la migration des versions 8 et 9, le freinage et la levée de l’électroménager et la fragilité de la verrerie.
+- **Stock** vérifie la tablette en direct jusqu’à la clôture, la conservation du défilement, la sauvegarde automatique, huit jours de mouvements, puis six jours avec 77 colis achetés et livrés à partir du budget initial, les demandes croisées, la quantité réservée par produit, les prévisions, les sorties prématurées, les ruptures de stock, la migration depuis la version 7 et huit formats de tablette.
 - **Flux** vérifie rétroactivement les dix horaires, les cinq commandes, la tablette sur huit formats, le rangement avec les fourches, les départs directs, le retard, la prime unique et le report de la file.
 - **Journées** vérifie l’horloge sur huit formats, les deux anciens arrivages, le passage au calendrier de stock, la pause à 17 h 59, les sauvegardes avant et après 18 h, le stock conservé, les livraisons à cheval sur deux jours, la poursuite après six départs, le mode libre et la migration du format précédent.
 - **Colis** vérifie les cinq étiquettes, la sélection de deux cartons de la même travée au clic et en cabine, la fiche sur huit tailles d’écran, la persistance des références, le réemploi des modèles, le report des arrivages et la migration du format 2.
@@ -523,7 +527,9 @@ Si la musique ne démarre pas, cliquez sur « Activer la musique » à l’accue
 Options permet de régler le volume et de couper la musique.
 La carrière se joue de 8 h à 18 h en 12 minutes. Tab puis Boutique pour acheter les produits.
 FO Fournitures orange 20 €, PA Papeterie bleue 15 €, IN Informatique violette 60 €,
-IM Imprimés roses 25 €, TE Textiles verts 30 €. Jour 1, prévoir 1 FO, 1 PA, 2 IN et 1 IM.
+IM Imprimés roses 25 €, TE Textiles verts 30 €, EL Électroménager jaune 45 €,
+VE Verrerie bleu glacier 90 €. Jour 1, prévoir 1 FO, 1 PA, 2 IN et 1 IM.
+L’électroménager arrive dans les demandes au jour 5, suivi de la verrerie au jour 6.
 Arrivée sur D01 et D02 après 10 minutes de jeu. Rangez où vous voulez.
 Tab affiche aujourd’hui et les trois jours suivants. Stock montre la position des colis.
 Les plus anciennes références disponibles sont réservées à l’ouverture de la commande.
@@ -635,5 +641,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `0fa6137`** — Intégration des trois MP3 fournis, boucles calées sur le rythme, fondus entre accueil, entrepôt et bilan, réglages musicaux persistants et export autonome avec les trois pistes.
 
 **En essai après `3f321e3`** — Correction du démarrage audio. Lecture directe des MP3 intégrés, bouton d’activation ou de nouvelle tentative dans le menu, lecteur de secours et test du fichier autonome avec les requêtes bloquées.
+
+**En essai après `0f2e67c`** — Étape 09.3. Électroménager à 1 300 kg, verrerie à 740 kg sensible aux manœuvres brusques, prix et précautions visibles avant achat. La sauvegarde enregistre le premier jour du nouveau cycle dans `shift.freightDay`. Les historiques et les commandes déjà ouvertes restent associés au produit d’origine.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
