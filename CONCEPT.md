@@ -507,6 +507,18 @@ python3 tests/fourches.py
 
 Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
 
+### Télécharger le ZIP
+
+Pour chaque version jouable livrée au créateur, vérifier le ZIP, puis utiliser un lien qui déclenche le téléchargement. Le lien du workspace reste utile pour le retrouver dans l’explorateur de Codex.
+
+Pour un essai personnel dans le Cloud, servir le ZIP via un port d’aperçu HTTP authentifié. Depuis le dépôt, lancer la commande suivante avec le chemin du fichier et le port d’aperçu configuré.
+
+```sh
+python3 scripts/servir_zip.py /workspace/Quai-07-Bruitages.zip --port 3000
+```
+
+La racine et le chemin du ZIP répondent avec `Content-Disposition: attachment`. Vérifier l’en-tête et le contenu du téléchargement avant d’envoyer le lien. Si l’adresse d’aperçu n’est pas disponible, indiquer ce qui manque. Pour un lien durable, joindre le ZIP à une version publiée après validation du créateur.
+
 ### Recréer la version partageable
 
 La distribution s’appelle `Quai-07-PC.zip`. Le destinataire extrait le dossier puis ouvre **JOUER.html**. Le ZIP partagé avec le créateur du jeu est un fichier de distribution séparé du dépôt. Le script ci-dessous permet de refaire une archive autonome depuis les sources, avec un guide abrégé et les licences. L’enregistrer dans un fichier Python et l’exécuter depuis la racine du dépôt.
@@ -655,5 +667,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `0f2e67c`** — Étape 09.3. Électroménager à 1 300 kg, verrerie à 740 kg sensible aux manœuvres brusques, prix et précautions visibles avant achat. La sauvegarde enregistre le premier jour du nouveau cycle dans `shift.freightDay`. Les historiques et les commandes déjà ouvertes restent associés au produit d’origine.
 
 **En essai après `f36cba9`** — Bruitages synthétisés du moteur et de l’hydraulique, contacts selon le matériau et la force du choc, chutes, dépôts, portes et tapis. Confirmation des actions de la tablette et alertes de commande. Volume indépendant et mémorisé.
+
+**Après `e29744c`** — Ajout d’une procédure de téléchargement direct pour les ZIP. Le serveur vérifie l’archive et sert le fichier en pièce jointe sur le port d’aperçu.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
