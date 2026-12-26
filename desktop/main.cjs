@@ -1,7 +1,9 @@
 const { app, BrowserWindow, Menu, ipcMain, net, protocol } = require('electron')
 const { resolve, sep } = require('node:path')
 const { pathToFileURL } = require('node:url')
-const { createLan } = require('./lan.cjs')
+const { randomUUID } = require('node:crypto')
+const { mkdirSync, readFileSync, writeFileSync } = require('node:fs')
+const { createLan, isPlayerId } = require('./lan.cjs')
 
 const scheme = 'quai07'
 const gameUrl = `${scheme}://jeu/`
@@ -15,6 +17,22 @@ protocol.registerSchemesAsPrivileged([{
 app.setName('Quai 07')
 const profile = app.commandLine.getSwitchValue('user-data-dir')
 app.setPath('userData', resolve(profile || resolve(app.getPath('appData'), 'Quai 07')))
+
+function lanPlayerId() {
+  const directory = app.getPath('userData')
+  const filename = resolve(directory, 'lan-player-id')
+  let id
+  try {
+    id = readFileSync(filename, 'utf8').trim()
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    mkdirSync(directory, { recursive: true })
+    id = randomUUID()
+    writeFileSync(filename, id + '\n', { flag: 'wx', mode: 0o600 })
+  }
+  if (!isPlayerId(id)) throw Error('Profil LAN illisible')
+  return id
+}
 
 async function serveGame(request) {
   const url = new URL(request.url)
@@ -51,13 +69,19 @@ if (!app.requestSingleInstanceLock()) {
   const fromGame = event => event.sender === game?.webContents && event.senderFrame?.url === gameUrl
   async function beginLan(event, connect) {
     if (!fromGame(event)) return
-    const result = await connect()
+    let playerId
+    try {
+      playerId = lanPlayerId()
+    } catch {
+      return { error: 'Le profil LAN local est illisible ou inaccessible.' }
+    }
+    const result = await connect(playerId)
     if (!result.error && fromGame(event)) game.webContents.setBackgroundThrottling(false)
     return result
   }
   ipcMain.handle('lan:host', event => beginLan(event, lan.host))
   ipcMain.handle('lan:join', (event, address) => {
-    if (typeof address === 'string') return beginLan(event, () => lan.join(address))
+    if (typeof address === 'string') return beginLan(event, playerId => lan.join(address, playerId))
   })
   ipcMain.handle('lan:leave', event => {
     if (!fromGame(event)) return

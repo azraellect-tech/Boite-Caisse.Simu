@@ -739,6 +739,7 @@ const equipment=[
     benefit:'Autonomie accrue de 50 %',description:'Étend la réserve de la même station de charge.'}
 ]
 const purchases=new Map(),guestPurchases=new Map()
+let guestPastPurchases=[]
 const personalEquipment=new Set(['tires','brakes','pump','counterweight','truck','battery'])
 let drivingGuestTruck=false
 function partInventory(id,guest=drivingGuestTruck || lanRole==='guest') {
@@ -1025,6 +1026,7 @@ function reset() {
   freeSerial=0
   purchases.clear()
   guestPurchases.clear()
+  guestPastPurchases=[]
   if(lanRole==='host') resetLanFleet()
   syncEquipment()
   reservations.clear()
@@ -3867,14 +3869,14 @@ function statement(day) {
   }
   account.entries.sort((a,b)=>a.time.localeCompare(b.time))
   // Equipment is an investment. Keep it separate from the operating result.
-  const investments=[...purchases.values(),...guestPurchases.values()]
+  const investments=[...purchases.values(),...guestPurchases.values(),...guestPastPurchases]
   for(const item of investments) {
     if(item.day>day) continue
     account.cash-=item.price
     if(item.day===day) {
       account.spent+=item.price
       account.entries.push({time:'18:00',label:'Achat · '+item.name+(lanRole && personalEquipment.has(item.id)?
-        (guestPurchases.get(item.id)===item?' · Chariot 2':' · Chariot 1'):''),amount:-item.price,
+        (purchases.get(item.id)===item?' · Chariot 1':' · Chariot 2'):''),amount:-item.price,
         change:0,xp:0,category:'equipment'})
     }
   }

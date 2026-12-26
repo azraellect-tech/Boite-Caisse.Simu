@@ -7,6 +7,9 @@ const lanActions=[]
 let lanHeld=[],lanLastPacket=0,lanAddress='',lanAttempt=0,lanPending=null,lanWaitingState=null
 
 let lanConnected=false,lanParked=null,lanHeartbeat=null,soloCareer=null
+let lanHostId=null,lanGuestId=null,lanConnectionId=null
+const inactiveGuests=new Map()
+const validPlayerId=id=>typeof id==='string' && id.length===36 && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)
 let marketLast=0,marketDirty=true,marketView='',lanSeq=0,lanPendingOrder=null,lanUpgrade=null
 const impactEvents=[],impactTimes=new Map()
 const lanMarketNote=document.querySelector('#lan-market-note')
@@ -40,47 +43,104 @@ function notifyLanBusiness() {
   tabletDirty=true
 }
 const serializeParts=inventory=>[...inventory.values()].map(({id,price,day})=>({id,price,day}))
+function decodePart({id,price,day}) {
+  const item=equipment.find(value=>value.id===id)
+  return item?{...item,price,day}:null
+}
 function readParts(parts,inventory) {
   inventory.clear()
-  for(const {id,price,day} of parts) {
-    const item=equipment.find(value=>value.id===id)
-    if(item) inventory.set(id,{...item,price,day})
+  for(const entry of parts) {
+    const part=decodePart(entry)
+    if(part) inventory.set(part.id,part)
   }
+}
+function refreshArchivedInvestments() {
+  guestPastPurchases=[...inactiveGuests.values()].flatMap(profile=>profile.parts.map(decodePart).filter(Boolean))
 }
 function captureLanFleet() {
   const guest=lanPeer || lanParked
-  return {day:shift.day,parts:serializeParts(guestPurchases),guest:guest?networkTruck(guest):null}
+  return {day:shift.day,hostId:lanHostId,guestId:lanGuestId,
+    parts:serializeParts(guestPurchases),guest:guest?networkTruck(guest):null,
+    inactive:[...inactiveGuests]}
 }
+function validGuestParts(parts,day) {
+  return Array.isArray(parts) && parts.length<=personalEquipment.size &&
+    parts.every(part=>part && personalEquipment.has(part.id) &&
+      equipment.some(item=>item.id===part.id && item.price===part.price) &&
+      Number.isSafeInteger(part.day) && part.day>=1 && part.day<=day) &&
+    new Set(parts.map(part=>part.id)).size===parts.length
+}
+const guestBatteryLimit=parts=>parts.some(part=>part.id==='battery')?150:100
 function validLanFleet(fleet,s,loads) {
   if(!fleet || !Number.isSafeInteger(fleet.day) || fleet.day<1 || fleet.day>s.day ||
-     !Array.isArray(fleet.parts) || fleet.parts.length>personalEquipment.size ||
-     !fleet.parts.every(part=>part && personalEquipment.has(part.id) &&
-       equipment.some(item=>item.id===part.id && item.price===part.price) &&
-       Number.isSafeInteger(part.day) && part.day>=1 && part.day<=s.day) ||
-     new Set(fleet.parts.map(part=>part.id)).size!==fleet.parts.length) return false
+     !validGuestParts(fleet.parts,s.day)) return false
+  const legacy=fleet.hostId===undefined && fleet.guestId===undefined && fleet.inactive===undefined
+  if(!legacy) {
+    if(!validPlayerId(fleet.hostId) || (fleet.guestId!==null &&
+       (!validPlayerId(fleet.guestId) || fleet.guestId===fleet.hostId)) ||
+       !Array.isArray(fleet.inactive)) return false
+    const seen=new Set([fleet.hostId,fleet.guestId])
+    for(const entry of fleet.inactive) {
+      if(!Array.isArray(entry) || entry.length!==2) return false
+      const [id,profile]=entry
+      if(!validPlayerId(id) || seen.has(id) || !profile ||
+         !Number.isSafeInteger(profile.day) || profile.day<1 || profile.day>fleet.day ||
+         !validGuestParts(profile.parts,profile.day) ||
+         !Number.isFinite(profile.energy) || profile.energy<0 ||
+         profile.energy>guestBatteryLimit(profile.parts)) return false
+      seen.add(id)
+    }
+  }
   if(fleet.guest===null) return true
   const guest=fleet.guest
   return validLanTruck(guest,loads.length) && guest.energy>=0 &&
-    guest.energy<=(fleet.parts.some(part=>part.id==='battery')?150:100) &&
+    guest.energy<=guestBatteryLimit(fleet.parts) &&
     (!guest.load || !!byId(loads,guest.load.id)?.active)
 }
 function resetLanFleet() {
   lanPeer=lanOther=lanParked=null
+  lanGuestId=null
+  inactiveGuests.clear()
+  refreshArchivedInvestments()
   removeLanTruck()
 }
 function resumeLanPeer() {
   if(lanConnected && !lanPeer) spawnLanPeer()
 }
 function restoreLanFleet(fleet) {
+  lanGuestId=fleet.guestId ?? null
+  for(const [id,profile] of fleet.inactive || []) inactiveGuests.set(id,profile)
+  refreshArchivedInvestments()
   readParts(fleet.parts,guestPurchases)
   if(fleet.guest) {
     const guest=decodeLanTruck(fleet.guest)
     if(fleet.day<shift.day) guest.energy=partInventory('battery',true).has('battery')?150:100
     lanParked=lanOther=guest
-    if(lanConnected) lanPeer=guest
     paintLanTruck(guest,true)
   }
   notifyLanBusiness()
+}
+function selectGuest(id) {
+  if(lanGuestId===id) return
+  const departing=lanGuestId
+  lanGuestId=id
+  // The format used before identities had just one guest slot. Bind it
+  // to the first guest that joins the migrated career.
+  if(departing===null) return
+
+  if(lanParked?.cargo) {
+    lanPeer=lanParked
+    dropDisconnectedLoad()
+  }
+  const parts=serializeParts(guestPurchases)
+  inactiveGuests.set(departing,{parts,day:shift.day,energy:lanParked?.energy ?? guestBatteryLimit(parts)})
+  const arriving=inactiveGuests.get(id)
+  inactiveGuests.delete(id)
+  readParts(arriving?.parts || [],guestPurchases)
+  refreshArchivedInvestments()
+  lanPeer=lanParked=lanOther=null
+  removeLanTruck()
+  return arriving?.day===shift.day?arriving.energy:undefined
 }
 function chargeGuestBattery() {
   if(lanPeer || lanParked) (lanPeer || lanParked).energy=150
@@ -91,13 +151,14 @@ function businessSnapshot() {
   delete calendar.energy
   return {calendar,economyStart,legacyThrough,campaign,
     reservations:[...reservations],outcomes:[...outcomes.values()],
-    handled:[...handledIncidents],purchases:serializeParts(purchases),guestPurchases:serializeParts(guestPurchases)}
+    handled:[...handledIncidents],purchases:serializeParts(purchases),guestPurchases:serializeParts(guestPurchases),
+    priorGuestPurchases:guestPastPurchases.map(({id,price,day})=>({id,price,day}))}
 }
 function applyLanBusiness(market,elapsed) {
   if(!market?.calendar || !Array.isArray(market.calendar.supply?.lots) ||
      !Array.isArray(market.reservations) || !Array.isArray(market.outcomes) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
-     !market.campaign) return false
+     !Array.isArray(market.priorGuestPurchases) || !market.campaign) return false
   const fingerprint=JSON.stringify(market)
   if(fingerprint===marketView) return true
   marketView=fingerprint
@@ -117,6 +178,7 @@ function applyLanBusiness(market,elapsed) {
   for(const n of market.handled) handledIncidents.add(n)
   readParts(market.purchases,purchases)
   readParts(market.guestPurchases,guestPurchases)
+  guestPastPurchases=market.priorGuestPurchases.map(decodePart).filter(Boolean)
   syncCampaignDock()
   syncEquipment()
   updateCash()
@@ -369,13 +431,15 @@ function stepLanDriver(dt) {
   paintLanTruck(lanPeer)
 }
 function spawnLanPeer() {
-  if(lanPeer) return
+  if(lanPeer || !lanConnectionId) return
+  const energy=careerMode?selectGuest(lanConnectionId):undefined
   if(lanParked) {
     lanPeer=lanParked
     lanOther=lanPeer
     paintLanTruck(lanPeer)
     updateLanStatus()
     notifyLanBusiness()
+    if(careerMode) writeCareer(captureCareer())
     sendLanState()
     return
   }
@@ -388,15 +452,15 @@ function spawnLanPeer() {
   }) || [0,4]
   lanPeer={x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
-    beaconAngle:0,energy:partInventory('battery',true).has('battery')?150:100,instruction:''}
+    beaconAngle:0,energy:energy ?? (partInventory('battery',true).has('battery')?150:100),instruction:''}
   lanOther=lanPeer
   paintLanTruck(lanPeer)
   updateLanStatus()
   notifyLanBusiness()
+  if(careerMode) writeCareer(captureCareer())
   sendLanState()
 }
-function releaseLanPeer() {
-  if(!lanPeer) return
+function dropDisconnectedLoad() {
   lanHeld=[]
   lanActions.length=0
   withLanPeer(()=>{
@@ -417,14 +481,18 @@ function releaseLanPeer() {
       }
     }
   })
+  lanParked=lanOther=lanPeer
+  lanParked.velocity=lanParked.omega=0
+  lanPeer=null
+}
+function releaseLanPeer() {
+  if(!lanPeer) return
+  dropDisconnectedLoad()
   if(careerMode) {
-    lanParked=lanOther=lanPeer
-    lanParked.velocity=lanParked.omega=0
-    lanPeer=null
     paintLanTruck(lanParked)
     writeCareer(captureCareer())
   } else {
-    lanPeer=lanOther=null
+    lanOther=lanParked=null
     removeLanTruck()
   }
   updateLanStatus()
@@ -612,11 +680,13 @@ function startLanGame(role,address,career=false) {
     savedText=null
     storageIssue=''
     readCareer()
-    if(savedText!==null && !suspended) {
+    const foreign=suspended?.fleet?.hostId && suspended.fleet.hostId!==lanHostId
+    if(foreign || (savedText!==null && !suspended)) {
       cancelLanJoin()
       resetLanControls()
       showScreen('lan','lan-host-career')
-      lanFeedback.textContent='Sauvegarde LAN illisible. Le service libre reste disponible.'
+      lanFeedback.textContent=foreign?'Cette carrière LAN appartient à un autre profil hôte.':
+        'Sauvegarde LAN illisible. Le service libre reste disponible.'
       return
     }
   }
@@ -631,6 +701,9 @@ function resetLanControls() {
   clearInterval(lanHeartbeat)
   lanHeartbeat=null
   lanConnected=false
+  lanHostId=lanGuestId=lanConnectionId=null
+  inactiveGuests.clear()
+  refreshArchivedInvestments()
   lanRole=lanPeer=lanOther=lanParked=lanPending=lanWaitingState=null
   lanPendingOrder=lanUpgrade=null
   impactEvents.length=0
@@ -687,10 +760,12 @@ async function startLan(role,career=false) {
   }
   const first=lanWaitingState
   lanWaitingState=null
-  lanConnected=role==='host' && !!first
+  lanHostId=role==='host'?result.playerId:null
+  lanConnectionId=role==='host'?first:null
+  lanConnected=!!lanConnectionId
   startLanGame(role,role==='host'?(result.addresses.join(' / ') || '127.0.0.1'):address,career)
   if(role==='guest' && first) applyLanWorld(first)
-  if(role==='host' && first && !lanPeer) spawnLanPeer()
+  if(role==='host' && lanConnected && !lanPeer) spawnLanPeer()
 }
 if(lanBridge) {
   document.querySelector('#lan-menu').hidden=false
@@ -706,12 +781,13 @@ if(lanBridge) {
     showScreen('choices','lan-menu')
   }
   lanBridge.receive(message=>{
-    if(message.kind==='connected') {
+    if(message.kind==='connected' && validPlayerId(message.playerId)) {
       if(lanRole==='host') {
+        lanConnectionId=message.playerId
         lanConnected=true
         spawnLanPeer()
       }
-      else if(lanPending==='host') lanWaitingState=true
+      else if(lanPending==='host') lanWaitingState=message.playerId
     } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
       lanHeld=message.keys
       lanActions.push(...message.actions.slice(0,6-lanActions.length))
@@ -719,10 +795,11 @@ if(lanBridge) {
       doLanCommand(message)
     } else if(message.kind==='receipt' && lanRole==='guest') {
       showLanReceipt(message)
-    } else if(message.kind==='peer-left' && lanRole==='host') {
+    } else if(message.kind==='peer-left' && (lanRole==='host' || lanPending==='host')) {
       lanConnected=false
+      lanConnectionId=null
+      lanWaitingState=null
       if(lanPeer) releaseLanPeer()
-      else lanWaitingState=null
     } else if(message.kind==='state') {
       if(lanRole==='guest') applyLanWorld(message.state)
       else if(lanPending==='guest') lanWaitingState=message.state

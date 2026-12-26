@@ -260,7 +260,9 @@ En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à
 
 L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Pneus, freins, pompe, contrepoids, remplacement du chariot et batterie s’appliquent à un seul véhicule. L’annexe, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Chaque dépense est comptabilisée sur le solde de l’entreprise.
 
-La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si l’invité perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. La carrière hébergée se reprend sur le PC hôte et conserve les progrès de l’entreprise et les deux chariots sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Le service libre LAN reste temporaire.
+La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si l’invité perd la connexion, ses commandes sont relâchées et sa palette est libérée dans le dépôt. Il peut revenir tant que la session reste ouverte. La carrière hébergée se sauvegarde automatiquement sur le PC de l’hôte et se reprend par **Héberger une carrière**. Elle conserve les progrès de l’entreprise et les améliorations de chaque joueur sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Le service libre LAN reste temporaire.
+
+Au premier usage du LAN, le jeu crée un identifiant invisible dans le profil Windows, sous `%APPDATA%\Quai 07\lan-player-id`. Il reste le même après fermeture, mise à jour ou déplacement de l’exécutable sur ce profil. L’invité qui rejoint à nouveau la même carrière retrouve ses pièces. Un autre profil commence avec son propre chariot, tandis que les dépenses des invités précédents restent dans les comptes. Une ancienne sauvegarde LAN qui ne connaissait qu’un chariot invité conserve celui-ci pour le premier invité qui revient.
 
 ### Chargement des camions
 
@@ -545,7 +547,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel et la reprise de la carrière de l’hôte.
+`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps.
 
 Le test `npm run test:desktop` vérifie la fenêtre Electron, le chargement des trois MP3, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
 
@@ -701,5 +703,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `423bc28`** — Premier service libre coopératif en LAN pour deux joueurs Windows. Adresse IPv4 de l’hôte, deux chariots, simulation commune et reprise de la session sur reconnexion.
 
 **En essai après `45f9cd6`** — Carrière LAN avec tablette, contrats, commandes, stock et trésorerie communs. Les améliorations sont suivies par chariot et les équipements fixes par dépôt. Les sons d’impact sont diffusés aux deux joueurs.
+
+**En essai après `c0a4d8f`** — Identité LAN persistante par profil Windows. La sauvegarde de l’hôte distingue les chariots des différents invités et conserve leurs dépenses. Les anciens chariots invités restent récupérables à la première reconnexion.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

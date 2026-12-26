@@ -187,6 +187,6 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 
 Les deux joueurs ouvrent leur tablette avec **Tab**. Ils consultent le même stock, les mêmes commandes et les mêmes contrats. Ils peuvent commander des marchandises, accepter ou refuser une offre et traiter les incidents. L’hôte contrôle chaque dépense sur la trésorerie commune.
 
-Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chariot des équipements du dépôt. Les achats sont payés par la même entreprise. L’hôte ouvre la journée suivante et conserve la sauvegarde LAN, séparée de sa carrière solo.
+Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chariot des équipements du dépôt. Les achats sont payés par la même entreprise. L’hôte ouvre la journée suivante et conserve la sauvegarde LAN, séparée de sa carrière solo. Un identifiant invisible par profil permet à l’invité de retrouver ses améliorations après un redémarrage ou le passage d’un autre invité.
 
 **À valider** — Jouer plusieurs journées sur deux PC Windows du même réseau, dont un achat simultané et une reprise après déconnexion pendant une manœuvre.

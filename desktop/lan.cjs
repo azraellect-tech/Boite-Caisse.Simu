@@ -2,10 +2,12 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 2
+const revision = 3
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift'])
+const isPlayerId = value => typeof value === 'string' && value.length === 36 &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
 
 function localAddress(address) {
   if (!isIPv4(address)) return false
@@ -80,7 +82,7 @@ function createLan(notify) {
     listener = null
   }
 
-  function host() {
+  function host(playerId) {
     leave()
     return new Promise(resolve => {
       const server = createServer(socket => {
@@ -94,13 +96,17 @@ function createLan(notify) {
         let admitted = false
         read(socket, message => {
           if (!admitted) {
-            if (message?.kind !== 'hello' || message.revision !== revision) {
+            if (message?.kind !== 'hello' || message.revision !== revision || !isPlayerId(message.playerId)) {
               socket.end(JSON.stringify({ kind: 'version' }) + '\n')
+              return
+            }
+            if (message.playerId === playerId) {
+              socket.end(JSON.stringify({ kind: 'duplicate' }) + '\n')
               return
             }
             admitted = active = true
             write(socket, { kind: 'welcome' })
-            notify({ kind: 'connected' })
+            notify({ kind: 'connected', playerId: message.playerId })
           } else if (message?.kind === 'input' && validInput(message)) {
             notify({ kind: 'input', keys: message.keys, actions: message.actions })
           } else if (message?.kind === 'command' && validCommand(message)) {
@@ -125,12 +131,12 @@ function createLan(notify) {
         const addresses = Object.values(networkInterfaces()).flat()
           .filter(entry => entry && !entry.internal && localAddress(entry.address))
           .map(entry => entry.address)
-        resolve({ addresses: [...new Set(addresses)], port })
+        resolve({ addresses: [...new Set(addresses)], port, playerId })
       })
     })
   }
 
-  function join(address) {
+  function join(address, playerId) {
     if (!localAddress(address)) return Promise.resolve({ error: 'Saisissez l’adresse IPv4 locale de l’hôte.' })
     leave()
     return new Promise(resolve => {
@@ -142,8 +148,12 @@ function createLan(notify) {
         if (!active && message?.kind === 'welcome') {
           active = true
           resolve({ port })
-        } else if (!active && ['busy', 'version'].includes(message?.kind)) {
-          failure = message.kind === 'busy' ? 'Ce dépôt accueille déjà deux joueurs.' : 'Utilisez la même version que l’hôte.'
+        } else if (!active && ['busy', 'version', 'duplicate'].includes(message?.kind)) {
+          failure = {
+            busy: 'Ce dépôt accueille déjà deux joueurs.',
+            version: 'Utilisez la même version que l’hôte.',
+            duplicate: 'Ce profil est déjà utilisé par l’hôte.'
+          }[message.kind]
           socket.destroy()
         } else if (active && message?.kind === 'state' && message.state && typeof message.state === 'object') {
           notify({ kind: 'state', state: message.state })
@@ -152,7 +162,7 @@ function createLan(notify) {
           notify(message)
         }
       })
-      socket.once('connect', () => write(socket, { kind: 'hello', revision }))
+      socket.once('connect', () => write(socket, { kind: 'hello', revision, playerId }))
       socket.on('close', () => {
         if (guest === socket) {
           guest = null
@@ -181,4 +191,4 @@ function createLan(notify) {
   }
 }
 
-module.exports = { createLan }
+module.exports = { createLan, isPlayerId }

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { mkdtemp, rm } = require('node:fs/promises')
+const { mkdtemp, readFile, rm } = require('node:fs/promises')
 const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { createConnection } = require('node:net')
@@ -10,25 +10,35 @@ async function testLan() {
   const target = process.argv[2] && resolve(process.argv[2])
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
-  const profiles = []
-  const apps = []
+  const profiles = new Set()
+  const apps = new Set()
+  const sessions = new Map()
   const errors = []
   const wait = (page, condition, argument, timeout = 20000) =>
     page.waitForFunction(condition, argument, { polling: 100, timeout })
-  async function open() {
-    const profile = await mkdtemp(join(tmpdir(), 'quai07-lan-'))
-    profiles.push(profile)
+  async function open(profile = null) {
+    profile ??= await mkdtemp(join(tmpdir(), 'quai07-lan-'))
+    profiles.add(profile)
     const args = executablePath ? [] : [target || root]
     args.push(`--user-data-dir=${profile}`)
     if (headless) args.push('--ozone-platform=headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader')
     const app = await _electron.launch({ executablePath, args, chromiumSandbox: process.platform === 'win32' })
-    apps.push(app)
+    apps.add(app)
     const page = await app.firstWindow()
+    sessions.set(page,{app,profile})
     page.on('pageerror', error => { errors.push(error.message); if (errors.length===1) console.error(error.stack) })
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(680,460))
     await page.locator('#lan-menu').click()
     await page.evaluate(() => { renderer.shadowMap.enabled=false })
     return page
+  }
+  async function shutdown(page) {
+    const {app}=sessions.get(page)
+    await app.close()
+    apps.delete(app)
+  }
+  async function localIdentity(profile) {
+    return (await readFile(join(profile,'lan-player-id'),'utf8')).trim()
   }
   async function joinGame(page) {
     await page.locator('#lan-ip').fill('127.0.0.1')
@@ -37,8 +47,8 @@ async function testLan() {
   }
 
   try {
-    const host = await open()
-    const guest = await open()
+    let host = await open()
+    let guest = await open()
     await guest.locator('#lan-ip').fill('8.8.8.8')
     await guest.locator('#lan-join').click()
     await wait(guest,()=>lanFeedback.textContent.includes('Saisissez l’adresse IPv4 locale'))
@@ -217,24 +227,63 @@ async function testLan() {
     await guest.locator('[data-contract="0"][data-decision="sign"]').click()
     await wait(host,()=>shift.contracts.length===1 && shift.contracts[0].accepted)
     await wait(guest,()=>shift.contracts.length===1 && document.querySelector('#contracts').textContent.includes('Signé'))
+    const hostProfile=sessions.get(host).profile
+    const guestProfile=sessions.get(guest).profile
+    const hostId=await localIdentity(hostProfile)
+    const guestId=await localIdentity(guestProfile)
+    assert.notEqual(hostId,guestId)
+    assert.ok(await host.evaluate(ids=>{
+      const save=JSON.parse(localStorage.getItem(lanSaveKey))
+      const market=JSON.stringify(businessSnapshot())
+      return save.fleet.hostId===ids.host && save.fleet.guestId===ids.guest &&
+        !market.includes(ids.host) && !market.includes(ids.guest)
+    },{host:hostId,guest:guestId}))
     await host.evaluate(()=>{
       closeOrders()
       closeLanGame()
     })
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
+    await Promise.all([shutdown(host),shutdown(guest)])
+    host=await open(hostProfile)
+    guest=await open(guestProfile)
     await host.locator('#lan-host-career').click()
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
     await joinGame(guest)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
+    assert.equal(await localIdentity(hostProfile),hostId)
+    assert.equal(await localIdentity(guestProfile),guestId)
     assert.equal(await host.evaluate(()=>localStorage.getItem(saveKey)),null)
     assert.equal(await guest.evaluate(()=>localStorage.getItem(lanSaveKey)),null)
-    console.log('Bilan, achat propre au chariot, contrat et sauvegarde coopérative OK')
+    const sharedCash=await host.evaluate(()=>statement(shift.day).cash)
+
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer)
+    const visitor=await open()
+    await joinGame(visitor)
+    const visitorId=await localIdentity(sessions.get(visitor).profile)
+    assert.notEqual(visitorId,guestId)
+    assert.notEqual(visitorId,hostId)
+    await wait(host,id=>lanGuestId===id,visitorId)
+    assert.ok(await visitor.evaluate(()=>!guestPurchases.has('tires') && multiplier('tires')===1))
+    assert.ok(await host.evaluate(({owner,cash})=>{
+      const snapshot=captureCareer()
+      return !guestPurchases.has('tires') && snapshot.fleet.inactive.some(([id,data])=>
+        id===owner && data.parts.some(part=>part.id==='tires')) &&
+        statement(shift.day).cash===cash && validCareer(snapshot)
+    },{owner:guestId,cash:sharedCash}))
+    await visitor.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer)
+    await shutdown(visitor)
+    await joinGame(guest)
+    await wait(guest,()=>partInventory('tires').has('tires') && multiplier('tires')===1.2)
+    assert.equal(await guest.evaluate(()=>statement(shift.day).cash),sharedCash)
+    console.log('Identifiants stables après redémarrage, nouveaux invités distincts et achats retrouvés OK')
 
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } finally {
-    await Promise.allSettled(apps.map(app => app.close()))
-    await Promise.all(profiles.map(profile => rm(profile, { recursive: true, force: true, maxRetries: 5 })))
+    await Promise.allSettled([...apps].map(app => app.close()))
+    await Promise.all([...profiles].map(profile => rm(profile, { recursive: true, force: true, maxRetries: 5 })))
   }
 }
 
