@@ -588,9 +588,11 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le travail de compilation produit l’exécutable portable x64 et lance un test sur Windows. Quand ce test réussit, le travail de publication joint l’exécutable à une version GitHub identifiée par le commit et l’affiche comme dernière version. Le déclenchement manuel reste disponible dans Actions.
+Le lien **Télécharger Quai 07 pour Windows 64 bits** se trouve en tête du [README](README.md). Il ouvre le [téléchargement direct de la dernière version publiée](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Windows-x64.exe).
 
-Pour partager le jeu, transmettre l’exécutable ou donner le [lien de téléchargement direct de la dernière version Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Windows-x64.exe). Ce lien devient disponible après la première publication réussie. En cas d’échec, consulter l’exécution dans **Actions**. La dernière version publiée reste accessible.
+L’exécutable d’essai de la campagne est aussi versionné dans [le dossier `windows`](windows/Quai-07-Windows-x64.exe) avec Git LFS. Sur GitHub, ouvrir le fichier et choisir **Download**. Dans un clone Git, exécuter `git lfs pull --include="windows/Quai-07-Windows-x64.exe"` pour récupérer le binaire.
+
+Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le travail de compilation produit l’exécutable portable x64 et lance un test sur Windows. Quand ce test réussit, le travail de publication joint l’exécutable à une version GitHub identifiée par le commit et l’affiche comme dernière version. Le déclenchement manuel reste disponible dans Actions.
 
 ## 8. Historique des décisions
 
@@ -674,5 +676,7 @@ Pour partager le jeu, transmettre l’exécutable ou donner le [lien de téléch
 **En essai après `7685ba3`** — Passage à un exécutable portable Windows. Le profil de sauvegarde appartient au jeu. Les trois MP3 et les ressources sont embarqués. La compilation et le téléchargement direct sont prévus après chaque push validé sur `main`.
 
 **En essai après `989f0f4`** — Étape 13. Campagne en cinq chapitres, sept succès, suivi des contrats sur E03, rachat avec baisse des charges dès le lendemain et poursuite de la carrière. Le rappel des livraisons fonctionne avec **L** dans toutes les vues de conduite.
+
+**En essai après `87a01bb`** — L’exécutable de la campagne est versionné dans `windows/` via Git LFS. Le README donne accès au fichier d’essai et au téléchargement direct de la dernière publication.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

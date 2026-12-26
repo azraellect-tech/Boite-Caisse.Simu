@@ -10,7 +10,7 @@
 
 **Publiés** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine. Les options de la pause partagent les réglages du menu principal.
 
-**Distribution Windows · publiée** — Exécutable portable x64, profil de sauvegarde local et compilation automatique à chaque push validé sur `main`. GitHub Releases fournit le téléchargement direct après le test Windows.
+**Distribution Windows · publiée** — Exécutable portable x64, profil de sauvegarde local et compilation automatique à chaque push validé sur `main`. GitHub Releases fournit le téléchargement direct après le test Windows. Le [README](README.md) présente le lien de téléchargement et l’exécutable d’essai de la campagne versionné avec Git LFS.
 
 **Publiées · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **En essai · 13** — Les cinq chapitres, les succès, le rachat du dépôt et le rappel des livraisons avec **L**. [Campagne](#4-donner-un-début-et-une-fin-à-la-campagne)
 
