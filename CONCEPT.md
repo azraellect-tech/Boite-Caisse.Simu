@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `f36cba9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f36cba91c6f4990e50082bfda176a2ac89ea3dd1). L’électroménager lourd et la verrerie fragile sont disponibles.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `8571786`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/857178625f1f0fa3a6617a225a3c4baf7a62c91e). Les bruitages de l’entrepôt et de la tablette sont disponibles, avec un réglage de volume indépendant.
 
-**En essai** — Bruitages de l’entrepôt et de la tablette, avec réglage de volume indépendant.
+**En essai** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont publiées. La sélection des contrats reste à développer.
 
@@ -98,7 +98,7 @@ Pendant la consultation, le clavier et la souris commandent la tablette. Le char
 - **Réservation.** Le client obtient les plus anciennes références disponibles du produit demandé, quelle que soit la travée. Un colis ne peut appartenir qu’à une commande. Si la quantité manque, la demande reste ouverte et se complète aux prochains arrivages du produit. Une fois réservée, une référence cassée ou expédiée au mauvais quai reste signalée comme manquante. Les palettes au sol ou sur les fourches peuvent être réservées.
 - **Conduite.** Le rappel suit la charge portée. À vide, il privilégie la référence réservée la plus urgente, puis les arrivages à ranger. Le code produit, la référence et le numéro de commande permettent de trier deux articles du même client. Aucun emplacement n’est imposé.
 - **Départs.** Chaque camion emporte une palette. Le joueur choisit l’ordre de traitement et peut fractionner une commande. Seul un départ avec une référence réservée au quai prévu valide sa ligne. Un départ tardif au bon quai compte avec une remise. L’heure de départ du camion fait foi, jusqu’à la fin de la minute affichée. La commande reste suivie si elle passe la nuit dans l’entrepôt.
-- **Incidents.** Un départ sans commande reste possible. Il retire le colis, coûte 50 € et ne valide aucune demande. L’onglet **Incidents** précise l’heure, le client, la référence et le motif. **↑ / ↓** change d’onglet, **← / →** change de jour et **Page précédente / suivante** fait défiler le contenu. La consultation des jours futurs est réservée au calendrier.
+- **Incidents.** Un départ sans commande reste possible. Il retire le colis, coûte 50 € et ne valide aucune demande. L’onglet **Incidents** précise l’heure, le client, la référence et le motif. **Traiter** est disponible dans ce journal et sur la ligne de commande concernée. L’alerte sort du compteur du jour et la ligne affiche **Traité**. Le journal garde le motif, et l’expédition, les pénalités et le bilan conservent leur résultat. **↑ / ↓** change d’onglet, **← / →** change de jour et **Page précédente / suivante** fait défiler le contenu. La consultation des jours futurs est réservée au calendrier.
 
 | Demande du jour 1 | Ouverture | Produit à fournir | Départ au plus tard | Tarif |
 |---|---|---|---|---:|
@@ -429,7 +429,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 La version 8 ajoute `shift.stockDay`, premier jour avec réserve, et `reservations`, les références effectivement réservées pour chaque demande ouverte, y compris les demandes non satisfaites. Une ancienne journée entamée se termine selon ses horaires. Le nouveau calendrier commence à l’ouverture suivante ou immédiatement à 8 h. Les anciens lots de trois et les paires horaires restent identifiables, y compris dans la file. La conversion est enregistrée à la reprise. Sauvegarder les données de simulation et les identifiants des objets. Reconstruire les références après `reset()`. Pour chaque nouvelle mécanique, étendre la capture, la validation et la restauration. Prévoir des valeurs par défaut ou une migration pour les anciennes parties et compléter le test de reprise.
 
-La version 9 ajoute `shift.supply`. Le champ `base` conserve les références dues avant conversion, y compris les palettes en file. Chaque entrée de `lots` associe première référence, produit, quantité, prix, jour et heure d’achat. Les anciens lots restent gratuits et les futures entrées automatiques de la version 8 sont annulées. Les contrats plus anciens gardent leur calendrier jusqu’au passage au stock. La reprise recalcule les arrivées et les soldes à partir du journal. Un panier non validé n’est pas enregistré.
+La version 9 ajoute `shift.supply`. Le champ `base` conserve les références dues avant conversion, y compris les palettes en file. Chaque entrée de `lots` associe première référence, produit, quantité, prix, jour et heure d’achat. Les anciens lots restent gratuits et les futures entrées automatiques de la version 8 sont annulées. Les contrats plus anciens gardent leur calendrier jusqu’au passage au stock. La reprise recalcule les arrivées et les soldes à partir du journal. Un panier non validé n’est pas enregistré. Le champ facultatif `handledIncidents` conserve les références d’incidents traités, y compris depuis le bilan. Les sauvegardes dépourvues de ce champ reprennent avec tous leurs incidents à traiter.
 
 **Clôture.** Le bilan est reconstruit avec les données de sauvegarde existantes, sans changement de format. Les catégories des écritures permettent de totaliser les opérations sans analyser leurs libellés. Si une seule mise à jour de l’horloge traverse plusieurs arrivages, `advanceClock` met tous les lots en attente avant que `replenish` attribue les premières références. Les colis en cours de déchargement ont déjà une référence, même avant d’être actifs au sol.
 
@@ -671,5 +671,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **Après `e29744c`** — Ajout d’une procédure de téléchargement direct pour les ZIP. Le serveur vérifie l’archive et sert le fichier en pièce jointe sur le port d’aperçu.
 
 **Après `5a5d84c`** — Le suivi de chaque mise à jour inclut désormais le concept et la feuille de route dans le même commit.
+
+**En essai après `8571786`** — Traitement des alertes depuis les lignes de commande et le journal des incidents. Les compteurs ignorent les incidents traités. Leur statut est sauvegardé et leur résultat reste dans l’historique.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

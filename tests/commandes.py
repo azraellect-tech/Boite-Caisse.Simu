@@ -130,7 +130,17 @@ with sync_playwright() as pw:
     assert 'Mauvais quai E02' in page.locator('.order').first.inner_text()
     assert '2 / 3 colis' in page.locator('.order').first.inner_text()
     assert '0 / 3 colis' in page.locator('.order').last.inner_text()
+    # Treat a line in Commandes and keep the original outcome and accounting.
+    cash = evaluate('statement(1).cash')
+    assert page.locator('#orders-alert').text_content() == '1'
+    page.locator('#order-list [data-handle-incident="3"]').dispatch_event('click')
+    assert page.locator('#incident-count').text_content() == ''
+    assert page.locator('#orders-alert').text_content() == ''
+    assert 'Traité' in page.locator('.order').first.inner_text()
+    assert evaluate('statement(1).cash') == cash
+    assert evaluate("outcomes.get(3).dock==='E02' && !instruction")
     choose('show-incidents')
+    assert page.locator('.incident.handled').count() == 1
     assert 'Q003' in page.locator('#incident-list').inner_text()
     assert 'E02 au lieu de E01' in page.locator('#incident-list').inner_text()
     choose('close-tablet')
@@ -147,10 +157,31 @@ with sync_playwright() as pw:
     reload_game()
     press('Tab')
     assert evaluate('outcomes.size===5 && incidentsFor(1).length===3')
+    assert evaluate("""() => {
+      const old=captureCareer()
+      delete old.handledIncidents
+      const available=validCareer(old)
+      old.handledIncidents=[1]
+      return available && !validCareer(old)
+    }""")
     assert 'Livré en retard' in page.locator('.order').last.inner_text()
     assert 'Cassé' in page.locator('.order').last.inner_text()
+    assert page.locator('#incident-count').text_content() == '2'
     press('Tab')
     evaluate('advanceClock(closing-shift.elapsed)')
+    # From the frozen end-of-day report, save an acknowledgement immediately.
+    choose('review-day')
+    choose('show-incidents')
+    button = page.locator('#incident-list [data-handle-incident="4"]')
+    button.focus()
+    evaluate('renderOrders(true)')
+    assert button.evaluate('el=>el===document.activeElement')
+    press('Enter')
+    assert page.locator('#incident-count').text_content() == '1'
+    assert evaluate('front.hidden===false && shift.elapsed===closing && handledIncidents.has(4)')
+    choose('leave-tablet')
+    reload_game()
+    assert evaluate('screenId==="complete" && handledIncidents.has(4)')
     choose('next-day')
     reload_game()
     press('Tab')
@@ -160,6 +191,14 @@ with sync_playwright() as pw:
     assert 'Q001' in page.locator('#order-list').inner_text()
     choose('show-incidents')
     assert page.locator('.incident').count() == 3
+    assert page.locator('.incident.handled').count() == 2
+    assert page.locator('#incident-count').text_content() == '1'
+    page.set_viewport_size({'width':320,'height':568})
+    assert evaluate("document.querySelector('#order-content').scrollWidth<=document.querySelector('#order-content').clientWidth")
+    page.locator('#incident-list [data-handle-incident="5"]').dispatch_event('click')
+    assert page.locator('.incident.handled').count() == 3
+    assert page.locator('#incident-count').text_content() == ''
+    page.set_viewport_size({'width':1280,'height':800})
     press('ArrowRight')
     assert evaluate('orderDay===2 && !incidentsFor(2).length')
     press('Escape')
@@ -186,4 +225,4 @@ with sync_playwright() as pw:
     assert evaluate('!tablet.open && ordersToggle.hidden && !outcomes.size')
     assert not errors, errors
     browser.close()
-    print('Retard, casse, journal, reprise du lendemain et séparation du mode libre OK')
+    print('Incidents traités depuis les lignes et le bilan, sauvegarde et journal historique OK')

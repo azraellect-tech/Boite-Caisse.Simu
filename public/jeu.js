@@ -915,6 +915,7 @@ function reset() {
   reservations.clear()
   assigned.clear()
   outcomes.clear()
+  handledIncidents.clear()
   economyStart=1
   legacyThrough=0
   updateOrderAlert()
@@ -3340,6 +3341,7 @@ function updateTask() {
   if(task.querySelector('span').textContent!==action) task.querySelector('span').textContent=action
 }
 const outcomes=new Map()
+const handledIncidents=new Set()
 let legacyThrough=0,orderDay=1,orderTab='orders'
 const orderTabs=['orders','stock','shop','incidents','finance']
 function isLate(order,day,elapsed) {
@@ -3347,8 +3349,8 @@ function isLate(order,day,elapsed) {
   const limit=order.dueDay || order.day
   return day>limit || (day===limit && clockLabel(elapsed)>order.due)
 }
-function incidentText(event) {
-  const order=orderFor(event.number)
+function incidentText(event,s=shift,links=assigned) {
+  const order=orderFor(event.number,s,links)
   if(!event.dock) return 'Colis cassé avant expédition'
   if(!order.dock) return 'Expédition sans commande'
   if(event.dock!==order.dock) return 'Mauvais quai · '+event.dock+' au lieu de '+order.dock
@@ -3359,8 +3361,13 @@ function incidentsFor(day) {
   return [...outcomes.values()].filter(e=>e.day===day && incidentText(e)).reverse()
 }
 function updateOrderAlert() {
-  const n=incidentsFor(shift.day).length
-  document.querySelector('#orders-alert').textContent=n || ''
+  const unread=incidentsFor(shift.day).filter(e=>!handledIncidents.has(e.number)).length
+  const badge=document.querySelector('#orders-alert')
+  const count=unread?String(unread):''
+  if(badge.textContent!==count) badge.textContent=count
+}
+function incidentInstruction(number,issue) {
+  return `Q${String(number).padStart(3,'0')} · ${issue} · Tab pour les détails`
 }
 function recordOutcome(p,dock) {
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
@@ -3370,7 +3377,7 @@ function recordOutcome(p,dock) {
   updateCash()
   const issue=incidentText(event)
   if(issue) {
-    instruction=p.bill.ref+' · '+issue+' · Tab pour les détails'
+    instruction=incidentInstruction(event.number,issue)
     updateOrderAlert()
   }
 }
@@ -3512,10 +3519,10 @@ function orderLine(order,n,locationOnly=false) {
   if(event) {
     const time=(event.day===order.day?'':'J'+event.day+' · ')+clockLabel(event.elapsed)
     const valid=event.dock===order.dock
-    const status=!event.dock?'Cassé':!valid?'Mauvais quai '+event.dock:
-      incidentText(event)?'Livré en retard':'Livré'
-    const bonus=event.sorted && !incidentText(event)?' · +'+sortingBonus+' €':''
-    return {ref,valid,issue:!!incidentText(event),text:status+' · '+time+bonus}
+    const issue=!!incidentText(event)
+    const status=!event.dock?'Cassé':!valid?'Mauvais quai '+event.dock:issue?'Livré en retard':'Livré'
+    const bonus=event.sorted && !issue?' · +'+sortingBonus+' €':''
+    return {ref,valid,issue,incidentNumber:issue?n:null,text:status+' · '+time+bonus}
   }
   const p=pallets.find(item=>item.bill?.number===n)
   let text
@@ -3543,6 +3550,17 @@ function orderLine(order,n,locationOnly=false) {
   }
   return {ref,text,valid:false,issue:false}
 }
+function incidentAction(number,ref) {
+  return handledIncidents.has(number)?'<span class="incident-handled">Traité</span>':
+    `<button type="button" class="incident-action" data-handle-incident="${number}"
+      aria-label="Marquer l’incident ${ref} comme traité">Traiter</button>`
+}
+function renderOrderLine(line) {
+  const tone=line.issue && !handledIncidents.has(line.incidentNumber)?'warning':line.valid && !line.issue?'success':''
+  return `<div class="order-row"><strong>${line.ref}</strong>
+    <div><span class="${tone}">${line.text}</span>
+    ${line.incidentNumber?incidentAction(line.incidentNumber,line.ref):''}</div></div>`
+}
 function orderCard(order) {
   const lines=orderRefs(order).map(n=>orderLine(order,n))
   const forecast=order.dueDay && !reservations.has(order.index)
@@ -3558,8 +3576,7 @@ function orderCard(order) {
     <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
     <div><small>N° ${order.code} · ${order.dueDay?'J'+order.day+' à '+clockLabel(order.arrival):order.goods}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div>
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
-    <div class="refs">${lines.map(line=>`<div class="order-row"><strong>${line.ref}</strong>
-      <span class="${line.issue?'warning':line.valid?'success':''}">${line.text}</span></div>`).join('')}</div>
+    <div class="refs">${lines.map(renderOrderLine).join('')}</div>
     <div class="route-time"><small>${euros.format(order.rate*order.size)}</small>
       ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
@@ -3579,8 +3596,7 @@ function orderCard(order) {
       <span>${count} / ${order.size} colis</span>
     </div>
     <div class="segments" aria-hidden="true">${lines.map((_,i)=>'<i class="'+(i<count?'filled':'')+'"></i>').join('')}</div>
-    ${lines.map(line=>`<div class="order-row"><strong>${line.ref}</strong>
-      <span class="${line.issue?'warning':line.valid?'success':''}">${line.text}</span></div>`).join('')}
+    ${lines.map(renderOrderLine).join('')}
   </article>`}
 }
 function requested(orders) {
@@ -3767,6 +3783,7 @@ function renderOrders(live=false) {
   tabletDirty=false
   const content=document.querySelector('#order-content')
   const scroll=live?content.scrollTop:0
+  const focusedIncident=live?document.activeElement?.dataset.handleIncident:null
   const currentOnly=orderTab==='stock' || orderTab==='shop'
   if(currentOnly) orderDay=shift.day
   orderDay=Math.min(orderDay,lastOrderDay())
@@ -3784,8 +3801,10 @@ function renderOrders(live=false) {
   for(const name of orderTabs)
     document.querySelector('#show-'+name).setAttribute('aria-pressed',String(orderTab===name))
   const badge=document.querySelector('#incident-count')
-  badge.textContent=issues.length
-  badge.classList.toggle('alert',!!issues.length)
+  const unread=issues.filter(e=>!handledIncidents.has(e.number)).length
+  const incidentCount=unread?String(unread):''
+  if(badge.textContent!==incidentCount) badge.textContent=incidentCount
+  badge.classList.toggle('alert',unread>0)
   const list=document.querySelector('#order-list')
   const log=document.querySelector('#incident-list')
   const hourly=dayPlan(orderDay)===hourlyPlan
@@ -3801,8 +3820,11 @@ function renderOrders(live=false) {
   list.innerHTML=cards.map(card=>card.html).join('')
   log.innerHTML=issues.map(e=>{
     const order=orderFor(e.number)
-    return `<div class="incident"><small>${clockLabel(e.elapsed)} · ${order.code?'N° '+order.code:'Réserve'} · ${order.client || order.goods}</small>
-      <strong>Q${String(e.number).padStart(3,'0')}</strong> · ${incidentText(e)}</div>`
+    const ref='Q'+String(e.number).padStart(3,'0')
+    const handled=handledIncidents.has(e.number)
+    return `<div class="incident${handled?' handled':''}">
+      <div><small>${clockLabel(e.elapsed)} · ${order.code?'N° '+order.code:'Réserve'} · ${order.client || order.goods}</small>
+      <strong>${ref}</strong> · ${incidentText(e)}</div>${incidentAction(e.number,ref)}</div>`
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
@@ -3810,9 +3832,15 @@ function renderOrders(live=false) {
     stock:'Un coin de palette suffit à tout niveau. À égalité, les deux travées sont indiquées. Départ sans commande · −50 €.',
     orders:orderDay>=shift.stockDay?'Achetez les produits dans la boutique. +25 € par colis en rayon à l’ouverture de la commande et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au départ du camion, au quai prévu.',
-    incidents:'Les incidents sont classés par jour de survenue.',
+    incidents:'Traitez les alertes une par une. Les incidents traités restent dans le journal.',
     finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €'
   }[orderTab]
+  if(focusedIncident && ['orders','incidents'].includes(orderTab)) {
+    const panel=orderTab==='incidents'?log:list
+    const target=panel.querySelector(`[data-handle-incident="${focusedIncident}"]`) ||
+      document.querySelector('#show-'+orderTab)
+    target.focus({preventScroll:true})
+  }
   content.scrollTop=scroll
 }
 function openOrders() {
@@ -3860,6 +3888,25 @@ document.querySelector('#following-day').onclick=()=>changeOrderDay(1)
 document.querySelector('#close-tablet').onclick=closeOrders
 document.querySelector('#leave-tablet').onclick=closeOrders
 tablet.addEventListener('cancel',e=>{e.preventDefault();closeOrders()})
+document.querySelector('#order-content').addEventListener('click',e=>{
+  const button=e.target.closest('[data-handle-incident]')
+  if(!button || !tablet.open) return
+  const number=Number(button.dataset.handleIncident)
+  const event=outcomes.get(number)
+  if(!event || handledIncidents.has(number)) return
+  const issue=incidentText(event)
+  if(!issue) return
+  handledIncidents.add(number)
+  if(instruction===incidentInstruction(number,issue)) {
+    instruction=''
+    if(front.hidden) update()
+  }
+  updateOrderAlert()
+  effects.play('click',.50)
+  if(screenId==='complete' && !front.hidden) writeCareer(captureCareer())
+  else saveCareer()
+  renderOrders(true)
+})
 
 // The scene belongs to both game modes. Save only simulation data and IDs,
 // never meshes, materials or references into the physics world.
@@ -3892,6 +3939,7 @@ function captureCareer() {
     version:9,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:structuredClone(shift),economyStart,legacyThrough,outcomes:[...outcomes.values()],
+    handledIncidents:[...handledIncidents],
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -3985,13 +4033,19 @@ function validCareer(s) {
       links.set(n,id)
     }
   }
+  const handled=s.handledIncidents===undefined?[]:s.handledIncidents
+  if(!Array.isArray(handled)) return false
+  const reviewed=new Set(handled)
+  if(reviewed.size!==handled.length) return false
   const recorded=new Set()
   for(const e of s.outcomes) {
     if(typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
        !Number.isSafeInteger(e.day) || e.day<orderFor(e.number,s.shift,links).day || e.day>s.shift.day ||
        !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || !ref(exits,e.dock)) return false
+    if(reviewed.delete(e.number) && !incidentText(e,s.shift,links)) return false
     recorded.add(e.number)
   }
+  if(reviewed.size) return false
   const seen=new Set()
   for(const p of s.pallets) {
     const {loose:l,fall:f,bill}=p
@@ -4063,6 +4117,7 @@ function restoreCareer(s) {
   economyStart=s.economyStart
   legacyThrough=s.legacyThrough
   for(const e of s.outcomes) outcomes.set(e.number,pick(e,['number','day','elapsed','dock','sorted']))
+  for(const number of s.handledIncidents || []) handledIncidents.add(number)
   updateOrderAlert()
   while(pallets.length<s.pallets.length) {
     recycle(addPallet())
@@ -4136,6 +4191,7 @@ function readCareer() {
       data.version=4
       data.legacyThrough=issuedCount(data.shift)
       data.outcomes=[]
+      delete data.handledIncidents
     }
     if(data?.version===4) {
       // Start on the first playable day, never charge for earlier shifts.
@@ -4829,7 +4885,7 @@ window.addEventListener('keydown',e=>{
       return
     }
     // Space belongs to the forks. Do not let it activate the focused button.
-    if(e.key===' ') e.preventDefault()
+    if(e.key===' ' && !e.target.matches?.('[data-handle-incident]')) e.preventDefault()
     if(['Tab','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
       if(e.repeat) return
