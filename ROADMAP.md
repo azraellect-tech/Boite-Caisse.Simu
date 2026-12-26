@@ -4,7 +4,7 @@
 
 **Publiées · 09.1 et 09.2** — Réserve, commandes sur quatre jours et achats dans la tablette.
 
-**En essai · 09.3** — Électroménager lourd et verrerie fragile à partir du cinquième jour. Les précautions et la rémunération figurent dans les prévisions.
+**Publiée · 09.3** — Électroménager lourd et verrerie fragile à partir du cinquième jour. Les précautions et la rémunération figurent dans les prévisions.
 
 **À suivre · 09.4** — Sélection des contrats clients. [Étapes suivantes](#suite)
 
@@ -111,7 +111,7 @@ La priorité proposée est de donner une raison de stocker une palette et de cho
 
 **Essai** — Comparer les besoins du jour au coût du panier, acheter une partie des produits et vérifier que les besoins baissent. Commander à 17 h 55, reprendre la partie et réceptionner le lot à 8 h 05 sans second débit. Vérifier l’équilibre financier si le joueur manque une commande.
 
-**09.3 — Adapter la conduite à la marchandise · en essai.** Centrale Ménager demande ses premières palettes de 1 300 kg au jour 5. Au jour 6, Verrerie du Canal demande des palettes de 740 kg, plus sensibles aux inclinaisons, aux freinages et aux virages brusques. La boutique présente les prix et les précautions. Les prévisions donnent la masse, le quai, l’échéance et la recette. Ces demandes remplacent une commande ordinaire certains jours du cycle.
+**09.3 — Adapter la conduite à la marchandise · publiée.** Centrale Ménager demande ses premières palettes de 1 300 kg au jour 5. Au jour 6, Verrerie du Canal demande des palettes de 740 kg, plus sensibles aux inclinaisons, aux freinages et aux virages brusques. La boutique présente les prix et les précautions. Les prévisions donnent la masse, le quai, l’échéance et la recette. Ces demandes remplacent une commande ordinaire certains jours du cycle.
 
 **Essai** — Acheter les deux produits, comparer la distance d’arrêt et la vitesse de levage avec une palette standard. Comparer un trajet doux avec un virage brusque ou une inclinaison prolongée en verrerie. Recharger une partie en cours pour retrouver les masses et les commandes.
 

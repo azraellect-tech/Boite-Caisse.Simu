@@ -1,0 +1,130 @@
+"""Déclenchements dans le jeu, signal Web Audio et volume indépendant."""
+from pathlib import Path
+from shutil import which
+from zipfile import ZipFile
+from sys import argv
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'public'
+url = 'http://quai.test/'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'))
+    p = browser.new_page(viewport={'width': 1280, 'height': 820}, offline=True)
+    if len(argv) > 1:
+        with ZipFile(argv[1]) as archive:
+            html = archive.read('Quai-07/JOUER.html').decode()
+        p.route(url, lambda route: route.fulfill(body=html, content_type='text/html; charset=utf-8'))
+    else:
+        p.route(url+'**', lambda route: route.fulfill(path=root / (route.request.url[len(url):] or 'index.html')))
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.add_init_script("""window.requestAnimationFrame=()=>0
+      localStorage.setItem('quai07.music','{"muted":true,"volume":45}')
+      const BaseAudioContext=AudioContext
+      window.contexts=[]
+      window.AudioContext=class extends BaseAudioContext {
+        constructor() {super();contexts.push(this)}
+        createDynamicsCompressor() {
+          const compressor=super.createDynamicsCompressor()
+          window.meter=this.createAnalyser()
+          compressor.connect(meter)
+          return compressor
+        }
+      }
+      window.peak=()=>{
+        if(!window.meter) return 0
+        const data=new Float32Array(meter.fftSize)
+        meter.getFloatTimeDomainData(data)
+        return Math.max(...data.map(Math.abs))
+      }""")
+    p.goto(url)
+    ev = p.evaluate
+    def wait(expr):
+        p.wait_for_function(expr,polling=40,timeout=10000)
+    p.locator('#start').click()
+    wait("contexts.length===2 && contexts[1].state==='running'")
+    ev("""() => {
+      window.events=[]
+      window.channels=[]
+      const api={...effects}
+      effects.mix=(list=[])=>{channels=list;api.mix(list)}
+      effects.play=(...args)=>{events.push(args);api.play(...args)}
+      effects.contact=(...args)=>{events.push(args.slice(1));api.contact(...args)}
+      window.run=(steps)=>{for(let i=0;i<steps;i++) simulate(physicsStep);mixWarehouse()}
+      window.active=name=>channels.some(([,type,level])=>type===name && level>0)
+      mixWarehouse()
+    }""")
+    wait("peak()>.003")
+    assert ev("active('engine') && active('door') && !active('belt')")
+    ev('run(120)')
+    assert ev("active('belt') && !active('door')")
+    ev("run(500);heading=0;keys.add('z');run(100);keys.clear()")
+    assert ev("channels.find(row=>row[0]==='engine')[3]>1.6")
+    ev("keys.add('s');run(230);keys.clear()")
+    assert ev("active('reverse')")
+    ev('reset();run(600);handle(1);run(20)')
+    assert ev("active('lift')")
+    ev('pauseGame();mixWarehouse()')
+    wait("!channels.length && peak()<.0001")
+    ev("playGame();mixWarehouse()")
+    wait("peak()>.003")
+    ev("""() => {
+      reset();run(600)
+      x=inlets[0].x+3.091;z=.305
+      velocity=1
+      keys.add('z');run(1);keys.clear()
+    }""")
+    soft = ev("events.filter(e=>e[0]==='carton').at(-1)[1]")
+    ev("""() => {
+      reset();run(600)
+      x=inlets[0].x+3.091;z=.305
+      velocity=3
+      keys.add('z');run(1);keys.clear()
+    }""")
+    assert ev("events.filter(e=>e[0]==='carton').at(-1)[1]") > soft
+    ev("""() => {
+      reset();run(600)
+      x=sideWall-2.7;z=4;heading=0;velocity=3
+      move(2,0,0,1/120)
+      const bay=bays[0]
+      x=bay.x;z=bay.z+3;heading=-Math.PI*.5;velocity=3
+      move(0,-2.5,0,1/120)
+    }""")
+    assert ev("events.some(e=>e[0]==='metal') && events.some(e=>e[0]==='wall')")
+    ev("""() => {
+      const pallet=pallets[0]
+      cargo=pallet
+      lower(0)
+      const bay=bays[0]
+      Object.assign(pallet,{x:bay.x,z:bay.z,a:0})
+      cargo=pallet
+      lower(1)
+      pallet.x=0;pallet.z=5;pallet.tier=1
+      freePallet(pallet,tiers[1])
+      run(170)
+    }""")
+    assert ev("events.some(e=>e[0]==='floor') && events.some(e=>e[0]==='rack') && events.some(e=>e[0]==='drop')")
+    ev("""() => {
+      reset();run(600)
+      const exit=exits[0],p=pallets[0]
+      Object.assign(p,{x:exit.x,z:exit.z})
+      x=0;z=3
+      startShipment(exit,p);mixWarehouse()
+    }""")
+    assert ev("channels.some(c=>c[0]===exits[0].id+'door' && c[2]>0)")
+    ev('dispatch(4.5);mixWarehouse()')
+    assert ev("channels.some(c=>c[0]===exits[0].id+'belt' && c[2]>0)")
+    ev('launch(true);openOrders();selectOrderTab("shop");closeOrders()')
+    assert ev("events.some(e=>e[0]==='open') && events.some(e=>e[0]==='click')")
+    ev('events.length=0;advanceClock(95*minuteMs)')
+    assert ev("events.filter(e=>e[0]==='order').length===1 && !events.some(e=>e[0]==='late')")
+    ev('advanceClock(191*minuteMs);advanceClock(minuteMs)')
+    assert ev("events.filter(e=>e[0]==='order').length===2 && events.filter(e=>e[0]==='late').length===1")
+    ev("mixWarehouse();document.querySelector('#effects-volume').value=0;document.querySelector('#effects-volume').oninput()")
+    wait("peak()<.0001")
+    assert ev("localStorage.getItem('quai07.effects')==='0' && JSON.parse(localStorage.getItem('quai07.music')).volume===45")
+    p.reload()
+    assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
+    assert not errors, errors
+    print('Moteur, recul, levage, quais, chocs, dépôts, chute, tablette, échéances et volume OK')
+    browser.close()

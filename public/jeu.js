@@ -1232,6 +1232,7 @@ function dispatch(dt) {
     if(t>=leavingAt && !p.shipped) {
       p.shipped=true
       delivered++
+      if(careerMode && p.bill?.dock===d.id) effects.play('confirm',.48,d)
       recordOutcome(p,d.id)
     }
     if(p.shipped && distance>=9) p.active=false
@@ -1282,6 +1283,9 @@ function move(dx,dz,da,dt) {
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
   if(rackBlocks(parts,previous)) {
+    const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
+    effects.contact('chariot contre obstacle',metal?'metal':'wall',
+      Math.hypot(dx,dz,da*(cargo?2:1.2))/dt,truckMass+loadMass(),cargo || {x,z})
     if(!cargo || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
     const glide=slideAlongPost(parts.load,dx,dz,previous)
     if(!glide) {
@@ -1295,7 +1299,6 @@ function move(dx,dz,da,dt) {
   }
   const contacts=others.filter(p=>hits(parts,footprint(p),p.tier,previous))
   if(contacts.length) {
-    if(contacts.some(p=>p.outbound)) return false
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
     const radius=da?Math.max(...contacts.map(p=>Math.hypot(p.x-x,p.z-z))):1
     const speed=Math.abs(da?omega*radius:velocity)
@@ -1307,6 +1310,8 @@ function move(dx,dz,da,dt) {
     const carried=contacts.reduce((sum,p)=>sum+p.mass*Math.max(0,
       da?Math.sign(da)*((p.x-x)*p.vz-(p.z-z)*p.vx)/radius:
       Math.sign(velocity)*(p.vx*t.c+p.vz*t.s)),0)
+    effects.contact('chariot contre palette','carton',speed-carried/mass,mass,contacts[0])
+    if(contacts.some(p=>p.outbound)) return false
     const shared=(inertia*speed+carried)/(inertia+mass)
     const limited=Math.min(speed,Math.max(creep,shared-resistance*dt/(mass+inertia)))
     const ratio=limited/(speed||1)
@@ -1360,8 +1365,11 @@ function slide(dt) {
     p.vz*=k
     const b=footprint({x:p.x+p.vx*dt,z:p.z+p.vz*dt,a:p.a})
     const before=footprint(p)
-    if(palletBlocked(b,before)||hits(parts,b,p.tier)||
+    const blockedByRack=rackContact(b,before)
+    const atLimit=outside(b)
+    if(blockedByRack || atLimit || hits(parts,b,p.tier) ||
       others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
+      effects.contact('palette '+p.id,blockedByRack?'metal':atLimit?'wall':'carton',speed,p.mass,p)
       p.vx=p.vz=0
     } else {
       p.x=b.x
@@ -1461,6 +1469,15 @@ function syncCollider(body,model) {
   body.quaternion.copy(model.quaternion)
   body.aabbNeedsUpdate=true
 }
+function listenToLoad(p,body) {
+  body.addEventListener('collide',event=>{
+    const target=event.body
+    const speed=Math.abs(event.contact.getImpactVelocityAlongNormal())
+    const sound=target===concrete?(speed>1.45?'drop':'floor'):
+      (target.mass>0 || neighbours.includes(target)?'carton':'metal')
+    effects.contact('palette '+p.id,sound,speed,body.mass,p)
+  })
+}
 function freePallet(p,base) {
   const cg=p.cg
   const body=new CANNON.Body({mass:p.mass,position:vec(p.x,ground+base,p.z)})
@@ -1472,6 +1489,7 @@ function freePallet(p,base) {
   add(1.27,1.06,1.27,0,.85,0)
   body.velocity.set(p.vx,0,p.vz)
   body.angularDamping=.16
+  listenToLoad(p,body)
   world.addBody(body)
   p.loose={body,still:0,age:0,broken:false,base}
   p.vx=p.vz=0
@@ -1492,6 +1510,7 @@ function splitLoad(p) {
   carton.angularVelocity.copy(body.angularVelocity)
   body.mass=30
   body.removeShape(body.shapes.at(-1))
+  listenToLoad(p,carton)
   world.addBody(carton)
   p.loose.carton=carton
 }
@@ -1559,7 +1578,10 @@ function stepLoose(dt) {
       strain(p,tilt,dt)
       const impact=touching(concrete) && state.base>.5
       if(impact || p.damage>=1) {
-        if(!impact) splitLoad(p)
+        if(!impact) {
+          effects.play('strap',.53,p)
+          splitLoad(p)
+        }
         state.broken=true
         p.damage=1
         broken++
@@ -1648,7 +1670,11 @@ function lower(tier,base=tiers[tier]) {
     cargo.vz=velocity*Math.sin(heading)+omega*(cargo.x-x)
     reassessSupport(cargo,base)
     if(cargo.loose) cargo.loose.body.angularVelocity.y=-omega
-    else cargo.vx=cargo.vz=0
+    else {
+      const surface=base===0?'floor':base===palletHeight?'carton':'rack'
+      effects.play(surface,clamp(.24+Math.abs(liftSpeed)*.30+cargo.mass/4300,.24,.85),cargo)
+      cargo.vx=cargo.vz=0
+    }
     if(tier===0) {
       const d=exits.find(d=>onExit(cargo,d))
       if(d && !d.load) startShipment(d,cargo)
@@ -1784,6 +1810,7 @@ function rupture(p) {
   scene.attach(p.box)
   p.lost=true
   broken++
+  effects.play('strap',.6,p)
   recordOutcome(p,null)
   for(const band of p.box.children.slice(1,3)) band.visible=false
   const angle=heading+Math.atan2(roll.q+lean.q,pitch.q+nose.q)
@@ -1802,6 +1829,7 @@ function fall(p,dt) {
     const m=new THREE.Matrix4().makeRotationFromQuaternion(box.quaternion).elements
     const bottom=.045+.635*(Math.abs(m[1])+Math.abs(m[9]))+.52*Math.abs(m[5])
     if(box.position.y<=bottom) {
+      effects.contact('chute '+p.id,'drop',Math.abs(f.vy),p.mass,box.position)
       box.position.y=bottom
       f.start=box.quaternion.clone()
       f.end=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,p.a*-1,Math.PI/2,'YXZ'))
@@ -1853,6 +1881,7 @@ function advanceLift(dt) {
     moving.load=null
   }
   if(inserted(moving) && intersectsDeck(moving,lift)) {
+    effects.contact('fourches contre rayon','metal',Math.abs(liftSpeed),430,cargo || {x,z})
     const current=clamp(Math.floor((old+.07)/pitchHeight),0,2)
     lift=old
     liftSpeed=0
@@ -3029,6 +3058,13 @@ function advanceClock(ms) {
     unload(0)
     update()
   }
+  if(Math.floor(before/minuteMs)!==Math.floor(shift.elapsed/minuteMs)) {
+    const orders=dispatchList(shift.day)
+    if(orders.some(o=>o.day===shift.day && before<o.arrival && o.arrival<=shift.elapsed))
+      effects.play('order',.68)
+    if(orders.some(o=>!isLate(o,shift.day,before) && isLate(o,shift.day,shift.elapsed) && unfinished(o)))
+      effects.play('late',.67)
+  }
   updateClock()
   if(shift.elapsed===closing) closeDay()
   else if(tablet.open && (tabletDirty || tabletTime.textContent!==clockTime.textContent)) renderOrders(true)
@@ -3696,6 +3732,7 @@ productList.onclick=e=>{
   if(!button || button.disabled) return
   const input=button.parentElement.querySelector('input')
   input.stepUp(Number(button.dataset.step))
+  effects.play('click',.44)
   note.textContent=''
   renderBasket()
 }
@@ -3712,6 +3749,7 @@ checkout.onclick=()=>{
     first+=q
   })
   schedules.delete(shift.supply)
+  effects.play('confirm',.63)
   clearBasket()
   note.textContent=`Commande confirmée · ${count} colis · ${euros.format(cost)} · Arrivée à ${arrivalLabel()}`
   clockTime.textContent=''
@@ -3787,12 +3825,14 @@ function openOrders() {
   document.querySelector('#tablet-action').textContent=front.hidden?'Fermer':'Retour'
   renderOrders()
   tablet.showModal()
+  effects.play('open',.61)
   syncDriverPointer()
 }
 function closeOrders() {
   if(!tablet.open) return
   keys.clear()
   tablet.close()
+  effects.play('click',.45)
   if(!front.hidden) {
     document.querySelector('#review-day').focus()
     return
@@ -3801,13 +3841,20 @@ function closeOrders() {
   document.activeElement.blur()
 }
 function changeOrderDay(step) {
-  orderDay=clamp(orderDay+step,1,lastOrderDay())
+  const day=clamp(orderDay+step,1,lastOrderDay())
+  if(day!==orderDay) effects.play('click',.50)
+  orderDay=day
+  renderOrders()
+}
+function selectOrderTab(name) {
+  if(name!==orderTab) effects.play('click',.52)
+  orderTab=name
   renderOrders()
 }
 ordersToggle.onclick=openOrders
 document.querySelector('#review-day').onclick=openOrders
 for(const name of orderTabs)
-  document.querySelector('#show-'+name).onclick=()=>{orderTab=name;renderOrders()}
+  document.querySelector('#show-'+name).onclick=()=>selectOrderTab(name)
 document.querySelector('#previous-day').onclick=()=>changeOrderDay(-1)
 document.querySelector('#following-day').onclick=()=>changeOrderDay(1)
 document.querySelector('#close-tablet').onclick=closeOrders
@@ -4158,9 +4205,239 @@ function saveCareer() {
 }
 window.addEventListener('pagehide',saveCareer)
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden) saveCareer()
+  if(document.hidden) {
+    saveCareer()
+    effects.mix()
+  }
   last=performance.now()
 })
+
+// Synthesize the warehouse sounds locally so the single-file game works offline.
+const warehouseSounds={
+  engine:[2,true,(t,n,low)=>{
+    const cycle=t*26
+    const pulse=.23+.77*Math.pow(.5+.5*Math.cos(tau*cycle),4)
+    return pulse*(.46*Math.sin(tau*cycle)+.18*Math.sin(tau*cycle*2)+low*.44)
+      +.073*Math.sin(tau*104*t)
+  }],
+  lift:[2,true,(t,n,low)=>{
+    const ripple=.78+.22*Math.sin(tau*22*t)
+    return ripple*(.18*Math.sin(tau*174*t)+.12*Math.sin(tau*348*t)+.09*Math.sin(tau*522*t)
+      +.06*Math.sin(tau*1044*t)+.25*low+.10*n)
+  }],
+  door:[2,true,(t,n,low)=>{
+    const rattle=.28+.72*Math.pow(.5+.5*Math.cos(tau*19*t),8)
+    return .20*Math.sin(tau*70*t)+rattle*(.48*low+.19*n+.16*Math.sin(tau*507*t))
+  }],
+  belt:[2,true,(t,n,low)=>{
+    const roller=.22+.78*Math.pow(.5+.5*Math.cos(tau*7*t),6)
+    return .13*Math.sin(tau*94*t)+roller*(.44*low+.18*n+.09*Math.sin(tau*403*t))
+  }],
+  reverse:[1.25,true,t=>t<.22?
+    .32*Math.sin(tau*1090*t)*Math.min(1,t/.014,(.22-t)/.03):0],
+  metal:[.46,false,(t,n,low)=>Math.exp(-t*47)*(.55*n+.30*low)+
+    Math.exp(-t*11)*(.18*Math.sin(tau*285*t)+.16*Math.sin(tau*677*t)+.12*Math.sin(tau*1274*t))],
+  wall:[.43,false,(t,n,low)=>Math.exp(-t*19)*(.42*low+.12*n+.40*Math.sin(tau*59*t))+
+    .12*Math.exp(-t*29)*Math.sin(tau*187*t)],
+  carton:[.32,false,(t,n,low)=>Math.exp(-t*25)*(.48*low+.15*n+.23*Math.sin(tau*94*t))+
+    .10*Math.exp(-t*58)*Math.sin(tau*318*t)],
+  floor:[.27,false,(t,n,low)=>Math.exp(-t*28)*(.32*low+.18*n+.35*Math.sin(tau*89*t))],
+  rack:[.43,false,(t,n,low)=>Math.exp(-t*29)*(.44*low+.19*n+.16*Math.sin(tau*109*t))+
+    Math.exp(-t*13)*(.13*Math.sin(tau*359*t)+.095*Math.sin(tau*821*t))],
+  drop:[.51,false,(t,n,low)=>{
+    const bounce=t-.085
+    return Math.exp(-t*18)*(.62*low+.24*n+.43*Math.sin(tau*53*t))+
+      (bounce>0?.23*Math.exp(-bounce*22)*(low+.6*Math.sin(tau*77*bounce)):0)
+  }],
+  strap:[.26,false,(t,n,low)=>Math.exp(-t*32)*(.64*n+.26*low+.12*Math.sin(tau*434*t))],
+  click:[.09,false,(t,n)=>Math.exp(-t*59)*(.19*n+.36*Math.sin(tau*920*t))],
+  open:[.16,false,t=>Math.exp(-t*24)*(.32*Math.sin(tau*(690*t+740*t*t))+.08*Math.sin(tau*1390*t))],
+  confirm:[.20,false,t=>Math.exp(-t*19)*(.23*Math.sin(tau*(790*t+1220*t*t))+.13*Math.sin(tau*1310*t))],
+  order:[.34,false,t=>Math.exp(-t*10)*.29*Math.sin(tau*(510*t+810*t*t))+
+    .11*Math.exp(-t*20)*Math.sin(tau*1140*t)],
+  late:[.42,false,t=>{
+    const pulse=t<.18?t:t-.18
+    return .31*Math.sin(tau*(420*pulse-128*pulse*pulse))*Math.exp(-pulse*21)*Math.min(1,pulse/.01)
+  }]
+}
+const tau=2*Math.PI
+
+function setupEffects() {
+  const slider=document.querySelector('#effects-volume')
+  const label=document.querySelector('#effects-percent')
+  const storageKey='quai07.effects'
+  try {
+    const saved=localStorage.getItem(storageKey)
+    if(saved!==null && /^\d{1,3}$/.test(saved) && Number(saved)<=100) slider.value=saved
+  } catch {}
+  let context,bus
+  const samples=new Map(),loops=new Map(),impacts=new Map()
+  const shots=new Set()
+  const volume=()=>.68*slider.valueAsNumber/100
+  function adjust() {
+    label.textContent=slider.value+' %'
+    if(bus) bus.gain.setTargetAtTime(volume(),context.currentTime,.045)
+  }
+  adjust()
+  async function unlock() {
+    if(!volume() || context?.state==='running') return
+    const Engine=window.AudioContext || window.webkitAudioContext
+    if(!Engine) return
+    try {
+      if(!context) {
+        context=new Engine()
+        bus=context.createGain()
+        bus.gain.value=volume()
+        const limiter=context.createDynamicsCompressor()
+        limiter.threshold.value=-16
+        limiter.ratio.value=5
+        bus.connect(limiter).connect(context.destination)
+      }
+      await context.resume()
+    } catch {}
+  }
+  for(const name of ['pointerdown','touchend','keydown','click'])
+    window.addEventListener(name,e=>{if(e.isTrusted) unlock()},{capture:true,passive:true})
+  slider.oninput=()=>{
+    adjust()
+    try { localStorage.setItem(storageKey,slider.value) } catch {}
+    unlock()
+  }
+  function sample(name) {
+    if(samples.has(name)) return samples.get(name)
+    const [duration,loop,signal]=warehouseSounds[name]
+    const rate=context.sampleRate
+    const length=Math.ceil(duration*rate)
+    const blend=loop?Math.round(.025*rate):0
+    const data=new Float32Array(length+blend)
+    let low=0,seed=98583
+    for(let i=0;i<data.length;i++) {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      const noise=seed/2147483648-1
+      low+=(noise-low)*.075
+      const t=i/rate
+      const edge=loop?1:Math.min(1,t/.004,(duration-t)/.025)
+      data[i]=signal(t,noise,low)*Math.max(0,edge)
+    }
+    const buffer=context.createBuffer(1,length,rate)
+    const channel=buffer.getChannelData(0)
+    channel.set(data.subarray(0,length))
+    for(let i=0;i<blend;i++) {
+      const t=i/blend
+      channel[i]=channel[i]*t+data[length+i]*(1-t)
+    }
+    samples.set(name,buffer)
+    return buffer
+  }
+  function spatial(point) {
+    if(!point) return {level:1,pan:0}
+    const dx=point.x-x,dz=point.z-z
+    const distance=Math.hypot(dx,dz)
+    const m=camera.matrixWorld.elements
+    return {level:1/(1+(distance/10)**1.55),pan:clamp((dx*m[0]+dz*m[2])/11,-.8,.8)}
+  }
+  function voice(name,loop) {
+    const source=context.createBufferSource(),gain=context.createGain()
+    const pan=context.createStereoPanner?.()
+    source.buffer=sample(name)
+    source.loop=loop
+    gain.gain.value=0
+    source.connect(gain)
+    if(pan) {
+      gain.connect(pan)
+      pan.connect(bus)
+    } else gain.connect(bus)
+    source.onended=()=>{
+      source.disconnect()
+      gain.disconnect()
+      pan?.disconnect()
+      shots.delete(source)
+    }
+    return {source,gain,pan}
+  }
+  function play(name,amount=1,point=null) {
+    if(context?.state!=='running' || !volume() || document.hidden || shots.size>=16) return
+    const {source,gain,pan}=voice(name,false)
+    const position=spatial(point)
+    if(pan) pan.pan.value=position.pan
+    gain.gain.value=amount*position.level
+    source.playbackRate.value=.93+.14*Math.random()
+    shots.add(source)
+    source.start()
+  }
+  function contact(key,name,speed,mass,point) {
+    if(context?.state!=='running' || speed<.23 || !volume() || document.hidden) return
+    const now=context.currentTime,last=impacts.get(key) ?? -Infinity
+    if(now-last<.18) return
+    impacts.set(key,now)
+    play(name,clamp(.19*speed*Math.sqrt(mass/740),.04,.89),point)
+  }
+  function mix(channels=[]) {
+    if(context?.state!=='running') return
+    const now=context.currentTime
+    const active=new Set()
+    if(volume() && !document.hidden) for(const [key,name,amount,rate,point] of channels) {
+      if(amount<=.001) continue
+      active.add(key)
+      let current=loops.get(key)
+      if(!current) {
+        current=voice(name,true)
+        current.source.playbackRate.value=rate
+        current.source.start()
+        loops.set(key,current)
+      }
+      const position=spatial(point)
+      const level=amount*position.level
+      // Send automation only when the target changes. A stationary engine
+      // stays at idle without building an automation event every frame.
+      if(current.level===undefined || Math.abs(current.level-level)>.002) {
+        current.gain.gain.setTargetAtTime(level,now,.065)
+        current.level=level
+      }
+      if(current.rate===undefined || Math.abs(current.rate-rate)>.008) {
+        current.source.playbackRate.setTargetAtTime(rate,now,.10)
+        current.rate=rate
+      }
+      if(current.pan && (current.azimuth===undefined || Math.abs(current.azimuth-position.pan)>.012)) {
+        current.pan.pan.setTargetAtTime(position.pan,now,.075)
+        current.azimuth=position.pan
+      }
+    }
+    for(const [key,current] of loops) {
+      if(active.has(key)) continue
+      current.gain.gain.setTargetAtTime(0,now,.035)
+      current.source.stop(now+.19)
+      loops.delete(key)
+    }
+  }
+  return {play,contact,mix}
+}
+const effects=setupEffects()
+
+// Docks use the same phase durations as the animations and go quiet when blocked.
+function mixWarehouse() {
+  if(!front.hidden || menu.open || document.hidden) return effects.mix()
+  const speed=Math.min(1,Math.abs(velocity)/4.3)
+  const work=keys.has('z') || keys.has('s') ? .10 : 0
+  const channels=[
+    ['engine','engine',.40+.25*speed+work,1+1.6*speed+work*2,null],
+    ['lift','lift',Math.min(.55,Math.abs(liftSpeed)*.64),liftSpeed<0 ? .69 : 1+(cargo?.mass || 0)/4000,null],
+    ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
+  ]
+  for(const d of inlets) {
+    if(!d.moving) continue
+    const door=d.time<.85 || d.time>4.05
+    channels.push([d.id+'door','door',door ? .58 : 0,1,d])
+    channels.push([d.id+'belt','belt',d.time>.7 && d.time<4.05 ? .53 : 0,1,d])
+  }
+  for(const d of exits) {
+    if(!d.load) continue
+    const door=d.time<1 || d.time>goneAt || (d.time>=stowedAt && d.time<sealedAt)
+    channels.push([d.id+'door','door',door ? .58 : 0,.90,d])
+    channels.push([d.id+'belt','belt',d.time>dockedAt && d.time<stowedAt ? .58 : 0,1.08,d])
+  }
+  effects.mix(channels)
+}
 
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
@@ -4169,6 +4446,7 @@ function showScreen(id,focusId) {
   keys.clear()
   game.inert=true
   front.hidden=false
+  effects.mix()
   if(menu.open) menu.close()
   if(tablet.open) tablet.close()
   syncDriverPointer()
@@ -4214,6 +4492,7 @@ function pauseGame() {
   saveCareer()
   keys.clear()
   menu.showModal()
+  effects.mix()
   syncDriverPointer()
   resume.focus()
 }
@@ -4557,8 +4836,7 @@ window.addEventListener('keydown',e=>{
       if(e.key==='ArrowLeft' || e.key==='ArrowRight') changeOrderDay(e.key==='ArrowLeft'?-1:1)
       else if(e.key==='ArrowUp' || e.key==='ArrowDown') {
         const next=orderTabs.indexOf(orderTab)+(e.key==='ArrowDown'?1:-1)
-        orderTab=orderTabs[(next+orderTabs.length)%orderTabs.length]
-        renderOrders()
+        selectOrderTab(orderTabs[(next+orderTabs.length)%orderTabs.length])
       }
       else closeOrders()
     }
@@ -4668,6 +4946,7 @@ function frame(now) {
   }
   if(careerMode && !menu.open && now>=nextSave) saveCareer()
   if(dirty) draw()
+  mixWarehouse()
   animationFrame=requestAnimationFrame(frame)
 }
 readCareer()

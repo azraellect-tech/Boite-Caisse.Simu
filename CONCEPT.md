@@ -2,11 +2,11 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `0f2e67c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0f2e67c14e0de52c86446687b88c77dd7b00f417). Le correctif audio du fichier autonome est publié.
+**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `f36cba9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f36cba91c6f4990e50082bfda176a2ac89ea3dd1). L’électroménager lourd et la verrerie fragile sont disponibles.
 
-**En essai · 09.3** — Électroménager lourd et verrerie fragile, avec leurs commandes chez Centrale Ménager et Verrerie du Canal.
+**En essai** — Bruitages de l’entrepôt et de la tablette, avec réglage de volume indépendant.
 
-**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont en essai. La sélection des contrats reste à développer.
+**Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les huit étapes validées et publiées, les cinq chapitres et la suite envisagée. Les premières demandes d’électroménager et de verrerie sont publiées. La sélection des contrats reste à développer.
 
 ## Reprendre dans un nouveau chat
 
@@ -35,7 +35,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
-| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. Le volume musical et la sourdine sont mémorisés dans le navigateur. |
+| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. Le volume musical, la sourdine et le volume des bruitages sont mémorisés dans le navigateur. |
 | Quitter | Affiche l’écran de sortie. Fermer l’onglet pour quitter le jeu ou choisir **Menu principal** pour revenir. |
 
 ### Musique
@@ -46,6 +46,14 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 - **Options.** Le curseur va de 0 à 100 %, avec 45 % au départ. Cocher « Couper la musique » conserve le niveau choisi. Les deux valeurs sont conservées sous `quai07.music`, indépendamment de la sauvegarde de carrière. Si le stockage est bloqué, le réglage reste actif dans l’onglet.
 - **Raccords.** Le moteur Web Audio superpose la fin de chaque piste à son début sur une durée réglée selon le rythme du morceau. Lors d’un changement, le morceau actuel reste audible pendant le décodage du suivant. Le fondu enchaîné à puissance constante dure 2,8 secondes. En cas de retour immédiat, il repart des volumes courants.
 - **Lecture hors ligne.** Le HTML autonome décode directement les trois pistes intégrées sans requête réseau. Le décodeur reçoit les trames MP3 sans la pochette ID3. Si Web Audio est indisponible, reste bloqué après une interaction ou refuse le décodage, le lecteur audio du navigateur prend le relais. Il superpose deux lectures pour la reprise du morceau et adapte les volumes pendant les changements d’écran. Le navigateur peut ralentir ces fondus de secours dans un onglet en arrière-plan.
+
+### Bruitages
+
+- **Chariot.** Le moteur tourne au ralenti, monte avec la vitesse et réagit à l’accélérateur. La pompe hydraulique se fait entendre pendant le mouvement des fourches, avec une tonalité plus basse à la descente. Un avertisseur retentit en recul.
+- **Manutention.** Les contacts avec les cartons, le métal des rayonnages et les parois ont des timbres distincts. La vitesse relative et la masse modulent leur niveau. La rupture des sangles, les chutes et les dépôts au sol ou sur un rayonnage ont chacun leur bruitage.
+- **Quais.** Les portes et les tapis produisent un son pendant leur phase de mouvement. Un tapis arrêté en attente du retrait des fourches reste silencieux. Le volume et la position stéréo des effets dépendent de la distance et de la direction par rapport au chariot.
+- **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
+- **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les effets sont synthétisés dans le navigateur et fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
 
 ### Journées de carrière
 
@@ -447,6 +455,7 @@ Les tests nécessitent Python 3, le module Python `playwright` et un exécutable
 
 ```sh
 python3 tests/menu.py
+python3 tests/bruitages.py
 python3 tests/musique.py
 python3 tests/son_hors_ligne.py
 python3 tests/sauvegarde.py
@@ -472,6 +481,7 @@ python3 tests/fourches.py
 ```
 
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
+- **Bruitages** vérifie le signal émis par Chromium, les différentes phases du chariot et des quais, les chocs, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Le test accepte aussi le chemin du ZIP autonome.
 - **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
@@ -524,7 +534,7 @@ for script in ("three.min.js", "cannon.min.js", "jeu.js"):
 
 guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
 Si la musique ne démarre pas, cliquez sur « Activer la musique » à l’accueil.
-Options permet de régler le volume et de couper la musique.
+Options permet de régler séparément la musique et les bruitages ou de les couper.
 La carrière se joue de 8 h à 18 h en 12 minutes. Tab puis Boutique pour acheter les produits.
 FO Fournitures orange 20 €, PA Papeterie bleue 15 €, IN Informatique violette 60 €,
 IM Imprimés roses 25 €, TE Textiles verts 30 €, EL Électroménager jaune 45 €,
@@ -643,5 +653,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `3f321e3`** — Correction du démarrage audio. Lecture directe des MP3 intégrés, bouton d’activation ou de nouvelle tentative dans le menu, lecteur de secours et test du fichier autonome avec les requêtes bloquées.
 
 **En essai après `0f2e67c`** — Étape 09.3. Électroménager à 1 300 kg, verrerie à 740 kg sensible aux manœuvres brusques, prix et précautions visibles avant achat. La sauvegarde enregistre le premier jour du nouveau cycle dans `shift.freightDay`. Les historiques et les commandes déjà ouvertes restent associés au produit d’origine.
+
+**En essai après `f36cba9`** — Bruitages synthétisés du moteur et de l’hydraulique, contacts selon le matériau et la force du choc, chutes, dépôts, portes et tapis. Confirmation des actions de la tablette et alertes de commande. Volume indépendant et mémorisé.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Inclure la documentation dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

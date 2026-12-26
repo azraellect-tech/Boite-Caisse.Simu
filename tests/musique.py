@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
     p.add_init_script("""window.requestAnimationFrame=()=>0
+      localStorage.setItem('quai07.effects','0')
       window.tracks=[]
       window.AudioContext=class extends AudioContext {
         constructor() {super();window.audio=this}

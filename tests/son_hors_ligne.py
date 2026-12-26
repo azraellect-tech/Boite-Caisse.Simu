@@ -28,6 +28,7 @@ with sync_playwright() as pw:
         errors = []
         p.on('pageerror', lambda e:errors.append(str(e)))
         p.add_init_script("""window.requestAnimationFrame=()=>0
+      localStorage.setItem('quai07.effects','0')
           window.requests=0
           window.fetch=()=>{requests++;throw Error('fetch indisponible')}
           window.players=[]
