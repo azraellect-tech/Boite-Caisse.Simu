@@ -1,12 +1,10 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier dans un navigateur. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
+**Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence jouable publiée** — [azraellect-tech/Boite-Caisse.Simu](https://github.com/azraellect-tech/Boite-Caisse.Simu), branche `main`, [commit `8571786`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/857178625f1f0fa3a6617a225a3c4baf7a62c91e). Les bruitages de l’entrepôt et de la tablette sont disponibles, avec un réglage de volume indépendant.
+**Référence publiée** — Contrats, équipements, annexe, inventaire, batterie et imprévus sur la branche `main`. [Commit `7685ba3`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7685ba33274f52aa1dbf629c5a0a66391ac1768a)
 
-**Publiés** — Le bouton **Traiter** retire individuellement les alertes d’incident de la tablette. Le raccourci **T** rejoint le prochain horaire en carrière, y compris depuis la cabine. Les options sont accessibles pendant la pause.
-
-**En essai** — Les étapes 09.4 à 12 ajoutent les contrats récurrents, les équipements du dépôt, l’annexe sud, la batterie, les filtres d’inventaire et les imprévus.
+**En essai** — Application portable pour Windows 64 bits. L’exécutable embarque le moteur 3D, les musiques, les bruitages et les graphismes. La chaîne de compilation prépare automatiquement le téléchargement Windows après chaque mise à jour publiée sur `main`.
 
 **Suite du projet** — La [feuille de route de la carrière](ROADMAP.md) décrit les cinq chapitres, l’étape 13 consacrée à la campagne et le futur multijoueur LAN.
 
@@ -14,7 +12,7 @@
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
 
-> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi une version jouable pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
+> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
 Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
 
@@ -37,19 +35,19 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
-| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs dans l’onglet. Le volume musical, la sourdine et le volume des bruitages sont mémorisés dans le navigateur. |
-| Quitter | Affiche l’écran de sortie. Fermer l’onglet pour quitter le jeu ou choisir **Menu principal** pour revenir. |
+| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs pendant la session. Le volume musical, la sourdine et le volume des bruitages sont mémorisés dans le profil du jeu. |
+| Quitter | Ferme la fenêtre depuis le menu principal. **Quitter** dans la pause sauvegarde la carrière et revient d’abord au menu principal. |
 
 En partie, **Échap → Options** ouvre les mêmes réglages dans le menu Pause. Les volumes, la sourdine, la sensibilité en cabine, les ombres et la vue des fourches prennent effet dès leur modification. **Retour à la pause** ou **Échap** revient aux commandes de la pause. **Continuer** reprend la partie et rend le contrôle de la caméra en cabine.
 
 ### Musique
 
-- **Accueil.** Le morceau « Main Menu » accompagne aussi les options et le briefing. Si le navigateur bloque le démarrage automatique, cliquer sur **Activer la musique** ou appuyer sur une touche. Si le volume mémorisé est nul ou la musique coupée, **Réactiver la musique** restaure le dernier niveau non nul ou 45 % si le curseur était à zéro. Le navigateur et le système doivent autoriser le son de l’onglet.
+- **Accueil.** Le morceau « Main Menu » accompagne aussi les options et le briefing. Si le navigateur bloque le démarrage automatique, cliquer sur **Activer la musique** ou appuyer sur une touche. Si le volume mémorisé est nul ou la musique coupée, **Réactiver la musique** restaure le dernier niveau non nul ou 45 % si le curseur était à zéro. Le système doit autoriser le son du jeu.
 - **Service.** Le morceau « En jeu » accompagne la carrière et le mode libre. La tablette, la pause et la reprise conservent sa position.
 - **Bilan.** À 18 h, « Bilan de journée » prend le relais pendant le bilan, les achats de matériel et le relevé financier. Le nouveau service relance la piste de jeu.
 - **Options.** Le curseur va de 0 à 100 %, avec 45 % au départ. Cocher « Couper la musique » conserve le niveau choisi. Les deux valeurs sont conservées sous `quai07.music`, indépendamment de la sauvegarde de carrière. Si le stockage est bloqué, le réglage reste actif dans l’onglet.
 - **Raccords.** Le moteur Web Audio superpose la fin de chaque piste à son début sur une durée réglée selon le rythme du morceau. Lors d’un changement, le morceau actuel reste audible pendant le décodage du suivant. Le fondu enchaîné à puissance constante dure 2,8 secondes. En cas de retour immédiat, il repart des volumes courants.
-- **Lecture hors ligne.** Le HTML autonome décode directement les trois pistes intégrées sans requête réseau. Le décodeur reçoit les trames MP3 sans la pochette ID3. Si Web Audio est indisponible, reste bloqué après une interaction ou refuse le décodage, le lecteur audio du navigateur prend le relais. Il superpose deux lectures pour la reprise du morceau et adapte les volumes pendant les changements d’écran. Le navigateur peut ralentir ces fondus de secours dans un onglet en arrière-plan.
+- **Lecture hors ligne.** L’application lit les trois MP3 embarqués sans accès à Internet. Le décodeur reçoit les trames MP3 sans la pochette ID3. Si Web Audio est indisponible, reste bloqué après une interaction ou refuse le décodage, le lecteur audio du navigateur prend le relais. Il superpose deux lectures pour la reprise du morceau et adapte les volumes pendant les changements d’écran. Le navigateur peut ralentir ces fondus de secours dans un onglet en arrière-plan.
 
 ### Bruitages
 
@@ -212,7 +210,7 @@ La carrière dispose d’un emplacement local. Le jeu enregistre la carrière au
 - **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau et l’état des sangles. Une chute ou une levée peut reprendre en cours de mouvement. À la reprise, le jeu recalcule la travée des palettes posées selon le niveau et la position, même pour les anciennes sauvegardes. Les positions, le passage antérieur en stock et les primes déjà attribuées sont conservés.
 - **Quais.** Chaque tapis ou camion reprend son cycle avec la même palette. Le départ d’un camion déjà compté ne déclenche aucune nouvelle livraison. L’enregistrement à 18 h conserve aussi les livraisons déjà comptées dont le camion est encore visible.
 - **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour écraser la partie. **Recommencer** demande confirmation avant de ramener toute la carrière au jour 1. Le mode libre ne sauvegarde rien.
-- **Limites.** Rouvrir le même fichier au même endroit dans le même profil du navigateur. Sur un serveur, conserver la même origine. Le comportement du stockage des fichiers locaux varie selon le navigateur. En navigation privée ou après effacement des données, la sauvegarde peut disparaître. Elle ne voyage pas avec le ZIP. Si l’écriture échoue ou si un autre onglet a changé la sauvegarde, la pause signale que la reprise se limite à cet onglet. Une sauvegarde incompatible ou illisible reste intacte tant que le joueur ne confirme pas son remplacement.
+- **Emplacement.** La carrière et les préférences audio résident dans le profil Windows, sous `%APPDATA%\Quai 07`. Elles restent accessibles après remplacement, renommage ou déplacement de l’exécutable. Une ancienne partie ouverte en HTML réside dans le profil du navigateur et ne se transfère pas automatiquement. Si l’écriture échoue, la pause signale que la reprise se limite à la session. Une sauvegarde incompatible ou illisible reste intacte tant que le joueur ne confirme pas son remplacement.
 
 ### Mode libre
 
@@ -422,14 +420,17 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 
 ## 6. Organisation du code et limites
 
-Le projet est une application web statique. **Aucune compilation ni dépendance réseau n’est nécessaire pour jouer.** Les modèles sont construits en JavaScript à partir de formes 3D. Le dépôt fournit les deux bibliothèques et leurs licences.
+Le jeu est distribué sous forme d’application Electron portable pour Windows. Son interface et sa simulation sont écrites en HTML et JavaScript. Le moteur d’affichage, les ressources et leurs licences sont livrés dans l’exécutable. Jouer ne demande aucune installation ni connexion Internet.
 
 | Fichier ou fonction | Rôle |
 |---|---|
 | `public/musique/` | MP3 originaux fournis par le créateur du jeu, renommés `menu.mp3`, `jeu.mp3` et `bilan.mp3` |
 | `musicLoops`, `prepareLoop`, `setupMusic` | Points de boucle en secondes à recalibrer si les pistes changent, raccord stéréo, fondus et préférences |
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
-| `public/accueil.webp` | Illustration du menu, intégrée au HTML pour la distribution hors ligne |
+| `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
+| `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
+| `.github/workflows/windows.yml` | Compilation, test et publication Windows après mise à jour de `main` |
+| `public/accueil.webp` | Illustration du menu embarquée |
 | `showScreen`, `navigateMenu`, `launch` | Navigation au clavier et à la souris, démarrage et reprise |
 | `advanceClock`, `updateClock`, `closeDay` | Horloge de carrière, arrivages, affichage, clôture et passage au lendemain |
 | `addPallet`, `replenish` | Création ou réemploi des modèles et affectation des colis aux quais libres |
@@ -466,7 +467,7 @@ Le projet est une application web statique. **Aucune compilation ni dépendance 
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
 
-**Rendu.** Les textures de l’entrepôt sont dessinées une seule fois au démarrage sur des canevas en mémoire avec une graine fixe. Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Prévoir un navigateur WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
+**Rendu.** Les textures de l’entrepôt sont dessinées une seule fois au démarrage sur des canevas en mémoire avec une graine fixe. Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
 **Animation du train roulant.** À chaque pas de simulation, `drive` mesure la translation longitudinale et la variation du cap après résolution des contacts. `animateWheels` en déduit la rotation de chaque roue avec un rayon de 33 cm et une voie de 1,14 m. L’empattement de 1,42 m sert à différencier les angles de braquage. Cette représentation visuelle ne simule pas le glissement individuel de chaque pneu.
 
@@ -492,17 +493,20 @@ Les champs facultatifs `shift.contracts`, `shift.energy`, `shift.operationsDay` 
 
 ## 7. Lancer, vérifier et partager
 
-### Jouer depuis le dépôt
+### Lancer et compiler depuis le dépôt
 
-Utiliser de préférence le fichier autonome **JOUER.html** ou servir le dossier `public` par HTTP. Si on ouvre directement `public/index.html`, le lecteur audio du navigateur lit les MP3 du sous-dossier `musique`. Depuis la racine du dépôt, exécuter la commande suivante puis ouvrir [la page locale](http://127.0.0.1:8000/).
+Installer Node.js 24 et exécuter les commandes suivantes à la racine du dépôt.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory public
+npm ci
+npm start
 ```
+
+Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-Windows-x64.exe`. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
 
-Les tests nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH. Depuis la racine du dépôt, exécuter les scripts suivants.
+Le test `npm run test:desktop` vérifie la fenêtre Electron, le chargement des trois MP3, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
 
 ```sh
 python3 tests/menu.py
@@ -559,100 +563,11 @@ python3 tests/fourches.py
 
 Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
 
-### Télécharger le ZIP
+### Télécharger l’exécutable
 
-Pour chaque version jouable livrée au créateur, vérifier le ZIP, puis utiliser un lien qui déclenche le téléchargement. Le lien du workspace reste utile pour le retrouver dans l’explorateur de Codex.
+Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le travail de compilation produit l’exécutable portable x64 et lance un test sur Windows. Quand ce test réussit, le travail de publication joint l’exécutable à une version GitHub identifiée par le commit et l’affiche comme dernière version. Le déclenchement manuel reste disponible dans Actions.
 
-Pour un essai personnel dans le Cloud, servir le ZIP via un port d’aperçu HTTP authentifié. Depuis le dépôt, lancer la commande suivante avec le chemin du fichier et le port d’aperçu configuré.
-
-```sh
-python3 scripts/servir_zip.py /workspace/Quai-07-Bruitages.zip --port 3000
-```
-
-La racine et le chemin du ZIP répondent avec `Content-Disposition: attachment`. Vérifier l’en-tête et le contenu du téléchargement avant d’envoyer le lien. Si l’adresse d’aperçu n’est pas disponible, indiquer ce qui manque. Pour un lien durable, joindre le ZIP à une version publiée après validation du créateur.
-
-### Recréer la version partageable
-
-La distribution s’appelle `Quai-07-PC.zip`. Le destinataire extrait le dossier puis ouvre **JOUER.html**. Le ZIP partagé avec le créateur du jeu est un fichier de distribution séparé du dépôt. Le script ci-dessous permet de refaire une archive autonome depuis les sources, avec un guide abrégé et les licences. L’enregistrer dans un fichier Python et l’exécuter depuis la racine du dépôt.
-
-```python
-from base64 import b64encode
-from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
-
-source = Path("public")
-html = (source / "index.html").read_text(encoding="utf-8")
-cover = b64encode((source / "accueil.webp").read_bytes()).decode("ascii")
-assert html.count("url(accueil.webp)") == 1
-html = html.replace("url(accueil.webp)", f"url(data:image/webp;base64,{cover})")
-for name in ("menu", "jeu", "bilan"):
-    path = f"musique/{name}.mp3"
-    assert html.count(path) == 1
-    data = b64encode((source / path).read_bytes()).decode("ascii")
-    html = html.replace(path, f"data:audio/mpeg;base64,{data}")
-for script in ("three.min.js", "cannon.min.js", "jeu.js"):
-    tag = f'<script src="{script}"></script>'
-    code = (source / script).read_text(encoding="utf-8")
-    assert html.count(tag) == 1 and "</script" not in code.lower()
-    html = html.replace(tag, f"<script>\n{code}\n</script>")
-
-guide = """Quai 07 — Extraire le ZIP puis ouvrir JOUER.html dans un navigateur WebGL.
-Si la musique ne démarre pas, cliquez sur « Activer la musique » à l’accueil.
-Options permet de régler séparément la musique et les bruitages ou de les couper.
-Accédez aux mêmes réglages avec Échap puis Options pendant la partie.
-La carrière se joue de 8 h à 18 h en 12 minutes. Tab puis Boutique pour acheter les produits.
-FO Fournitures orange 20 €, PA Papeterie bleue 15 €, IN Informatique violette 60 €,
-IM Imprimés roses 25 €, TE Textiles verts 30 €, EL Électroménager jaune 45 €,
-VE Verrerie bleu glacier 90 €. Jour 1, prévoir 1 FO, 1 PA, 2 IN et 1 IM.
-L’électroménager arrive dans les demandes au jour 5, suivi de la verrerie au jour 6.
-Arrivée sur D01 et D02 après 10 minutes de jeu. Rangez où vous voulez.
-Tab affiche aujourd’hui et les trois jours suivants. Stock montre la position des colis.
-Les plus anciennes références disponibles sont réservées à l’ouverture de la commande.
-À chaque niveau, la palette compte en stock dès qu’un coin touche la zone de rangement.
-La zone la plus couverte est indiquée. À égalité, les deux numéros apparaissent.
-Un colis en rayon au moment de la demande rapporte 25 € de plus si le départ
-est ponctuel au bon quai. Une expédition sans demande coûte 50 €.
-À vide et à l’arrêt, hors manœuvre, appuyez sur T ou cliquez sur « Avancer à ».
-À 18 h, consulter les reports et le résultat dans le bilan. Détail financier ou Tab
-ouvre le relevé. Boutique permet d’acheter les pneus, les freins ou la pompe.
-Vérifier le solde puis confirmer pour installer la pièce. Échap annule l’achat.
-La pièce reste en place pour la suite de la carrière. Choisir le jour suivant
-pour retrouver le stock et le chariot à 8 h.
-Le mode libre conserve son service de six livraisons sans horloge.
-En carrière, Tab affiche les commandes. Le temps et les livraisons continuent.
-Tab ou Échap ferme la tablette. Une fois la tablette fermée, Échap met en pause.
-Le camion doit repartir au quai indiqué pour valider la référence. Consulter les incidents
-avec ↑ ou ↓ et les jours précédents avec ← ou → dans la tablette.
-Finances détaille la trésorerie, la réputation et les XP. La carrière démarre avec
-200 €. Les primes récompensent la ponctualité et les journées sans casse avec au moins
-une livraison au bon quai. Les frais quotidiens sont de 260 € à 18 h.
-I ouvre ou ferme la fiche du colis. N passe au suivant. En vue extérieure, cliquer
-sur un carton pour le sélectionner. En cabine, viser avec le réticule et appuyer sur I.
-Pour une palette coincée près d’une étagère, arrêter le chariot à vide, sélectionner
-le carton puis appuyer sur R dans sa fiche. R confirme le dégagement, I annule.
-Échap enregistre la carrière et indique si la sauvegarde est disponible.
-Rouvrir le même fichier avec le même navigateur et choisir Continuer.
-Si le stockage est bloqué, la reprise reste possible dans cet onglet uniquement.
-Pour livrer une référence réservée, au fond des allées, déposer au sol
-sur E01 ou E02 avec Espace et reculer avec S pour libérer le tapis. Z/S pour avancer ou reculer,
-Q/D pour tourner, Maj pour ralentir, Espace pour alterner Porter et Déposer,
-↑/↓ pour changer de niveau sans changer le mode, V pour la caméra, F pour la vue des fourches.
-Trois pressions sur V depuis le départ donnent la vue cabine. En cabine, clic gauche
-pour monter et droit pour descendre, souris pour regarder, C ou clic molette
-pour recentrer, ← / → pour se pencher. Espace garde sa fonction.
-Le réticule reste au centre. Échap libère la souris et ouvre la pause.
-En vue extérieure, à l’approche et à la reprise, la vue passe derrière le chariot.
-Le chariot et le carton deviennent translucides pendant la manœuvre.
-Échap ouvre la pause et le rappel des commandes. Le mode libre ne se sauvegarde pas.
-"""
-with ZipFile("Quai-07-PC.zip", "w", ZIP_DEFLATED) as archive:
-    for name in ("three.LICENSE", "cannon.LICENSE"):
-        archive.write(source / name, f"Quai-07/Licences/{name}.txt")
-    archive.writestr("Quai-07/JOUER.html", html)
-    archive.writestr("Quai-07/LISEZ-MOI.txt", guide.encode("utf-8-sig"))
-```
-
-Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux fichiers externes apparaissent dans le jeu, adapter aussi la génération du ZIP.
+Pour partager le jeu, transmettre l’exécutable ou donner le [lien de téléchargement direct de la dernière version Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Windows-x64.exe). Ce lien devient disponible après la première publication réussie. En cas d’échec, consulter l’exécution dans **Actions**. La dernière version publiée reste accessible.
 
 ## 8. Historique des décisions
 
@@ -732,5 +647,7 @@ Vérifier l’archive extraite hors ligne avant de la partager. Si de nouveaux f
 **En essai après `e27b4ba`** — Les options de la pause utilisent les mêmes réglages que le menu principal. La musique peut être réglée pendant la pause, les bruitages et les réglages de conduite prennent effet immédiatement, et Échap revient d’abord à la pause.
 
 **En essai après `d05e4a1`** — Étapes 09.4 à 12. Cinq contrats récurrents, matériel du chariot et du dépôt, extension physique de 36 places, inventaire assisté, batterie et sept imprévus. Les décisions de contrat, la charge de la batterie et les achats sont sauvegardés. La coopération LAN constitue un chantier à venir. L’étape 11 porte sur le stock et l’autonomie.
+
+**En essai après `7685ba3`** — Passage à un exécutable portable Windows. Le profil de sauvegarde appartient au jeu. Les trois MP3 et les ressources sont embarqués. La compilation et le téléchargement direct sont prévus après chaque push validé sur `main`.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

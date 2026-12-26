@@ -1,0 +1,30 @@
+{
+  "name": "quai-07",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Quai 07, jeu de gestion d’entrepôt",
+  "author": "azraellect-tech",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:windows": "electron-builder --win portable --x64 --publish never",
+    "test:desktop": "node tests/desktop.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright": "1.66.1"
+  },
+  "build": {
+    "appId": "tech.azraellect.quai07",
+    "productName": "Quai 07",
+    "files": [
+      "desktop/main.cjs",
+      "public/**/*"
+    ],
+    "win": {
+      "artifactName": "Quai-07-Windows-x64.exe",
+      "signExecutable": false
+    }
+  }
+}

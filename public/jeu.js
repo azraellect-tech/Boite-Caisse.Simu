@@ -4873,6 +4873,7 @@ function mixWarehouse() {
   effects.mix(channels)
 }
 
+const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
   cancelAnimationFrame(animationFrame)
   screenId=id
@@ -4984,7 +4985,8 @@ document.querySelector('#career').onclick=()=>{
   document.querySelector('#career-note').textContent=replace?
     'Démarrer remplacera la sauvegarde actuelle. Choisissez Retour pour la conserver.':
     storageIssue?'Stockage bloqué. La carrière restera dans cet onglet seulement.':
-    'Sauvegarde automatique dans ce navigateur. Reprenez avec Continuer.'
+    desktopGame?'Sauvegarde automatique sur cet ordinateur. Reprenez avec Continuer.':
+      'Sauvegarde automatique dans ce navigateur. Reprenez avec Continuer.'
   document.querySelector('#begin').textContent=replace?'Remplacer et démarrer':'Démarrer la carrière'
   showScreen('briefing',replace?'cancel-career':'begin')
 }
@@ -4992,7 +4994,10 @@ document.querySelector('#begin').onclick=()=>launch(true)
 continueCareer.onclick=()=>launch(true,suspended)
 document.querySelector('#start').onclick=()=>launch(false)
 document.querySelector('#options').onclick=()=>showScreen('settings')
-document.querySelector('#exit').onclick=()=>showScreen('farewell')
+document.querySelector('#exit').onclick=()=>{
+  if(desktopGame) window.close()
+  else showScreen('farewell')
+}
 forkOption.onchange=()=>{
   guideEnabled=forkOption.checked
   dirty=true

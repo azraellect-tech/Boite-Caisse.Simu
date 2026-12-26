@@ -10,9 +10,9 @@
 
 **Publiés** — Le bouton **Traiter** retire l’alerte d’un incident de la tablette et enregistre son statut dans le journal. Le raccourci **T** donne accès à l’avance d’horloge depuis la cabine. Les options de la pause partagent les réglages du menu principal.
 
-**Distribution** — Téléchargement direct du ZIP vérifié dans le Cloud. L’accès depuis le navigateur attend l’adresse d’aperçu HTTP.
+**Distribution Windows · en essai** — Exécutable portable x64, profil de sauvegarde local et compilation automatique à chaque push validé sur `main`. GitHub Releases fournit le téléchargement direct après le test Windows.
 
-**En essai · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **À suivre · 13** — Campagne et récompenses. [Étapes suivantes](#suite)
+**Publiées · 09.4 à 12** — Contrats, extension et équipements du dépôt, inventaire et autonomie, imprévus. **À suivre · 13** — Campagne et récompenses. [Étapes suivantes](#suite)
 
 Le joueur démarre avec un chariot d’occasion dans un petit dépôt. Il apprend à organiser ses livraisons, fidélise ses clients et réinvestit ses bénéfices jusqu’au rachat de son entreprise. Même à la tête du centre logistique, il peut continuer à conduire.
 
@@ -99,7 +99,7 @@ Rejouer ensuite le scénario avec une casse et une erreur de quai. Le joueur doi
 
 ## 3. Avancement · Étapes 09 à 13
 
-Les étapes 09.1 à 09.3 sont publiées. Les étapes 09.4 à 12 sont jouables pour essai. La structure de la campagne et les récompenses restent à développer à l’étape 13.
+Les étapes 09.1 à 12 sont publiées. La structure de la campagne et les récompenses restent à développer à l’étape 13.
 
 | Ordre | Développement | Ce que le joueur pourra faire |
 |---|---|---|
@@ -123,7 +123,7 @@ Les étapes 09.1 à 09.3 sont publiées. Les étapes 09.4 à 12 sont jouables po
 
 **Essai** — Acheter les deux produits, comparer la distance d’arrêt et la vitesse de levage avec une palette standard. Comparer un trajet doux avec un virage brusque ou une inclinaison prolongée en verrerie. Recharger une partie en cours pour retrouver les masses et les commandes.
 
-**09.4 — Choisir ses clients · en essai.** Cinq offres récurrentes se débloquent entre 3 et 4,20 étoiles à partir du jour 2. La tablette détaille la quantité, les places à prévoir, l’échéance et la recette. Une signature ajoute une demande dès le lendemain puis tous les quatre jours. Une offre refusée revient quatre jours plus tard.
+**09.4 — Choisir ses clients · publiée.** Cinq offres récurrentes se débloquent entre 3 et 4,20 étoiles à partir du jour 2. La tablette détaille la quantité, les places à prévoir, l’échéance et la recette. Une signature ajoute une demande dès le lendemain puis tous les quatre jours. Une offre refusée revient quatre jours plus tard.
 
 **Essai** — Accepter une offre, en refuser une autre et reprendre après sauvegarde. Vérifier que seule l’offre acceptée entre au calendrier. Commander les marchandises à la boutique, les réceptionner et vérifier que la livraison est rémunérée au tarif du contrat.
 
@@ -131,9 +131,9 @@ Les étapes 09.1 à 09.3 sont publiées. Les étapes 09.4 à 12 sont jouables po
 
 | Étape | Essai en jeu |
 |---|---|
-| 10 · Chariot et entrepôt · en essai | Acheter le contrepoids, le H30, les moteurs de quai, l’éclairage ou l’annexe sud. Vérifier les effets et l’accès aux 36 emplacements supplémentaires après reprise. |
-| 11 · Stock et autonomie · en essai | Filtrer les références dans **Stock**, épuiser la batterie, rentrer en marche lente et vérifier la recharge. Vérifier la capacité étendue après achat et reprise. |
-| 12 · Imprévus · en essai | À partir du jour 7, retrouver l’événement dans la tablette et le bilan. Tester le report d’un chargement, l’annulation annoncée, la baisse du débit de levage, l’arrêt des quais et de la recharge, l’arrivage fragile et l’inspection. |
+| 10 · Chariot et entrepôt · publiée | Acheter le contrepoids, le H30, les moteurs de quai, l’éclairage ou l’annexe sud. Vérifier les effets et l’accès aux 36 emplacements supplémentaires après reprise. |
+| 11 · Stock et autonomie · publiée | Filtrer les références dans **Stock**, épuiser la batterie, rentrer en marche lente et vérifier la recharge. Vérifier la capacité étendue après achat et reprise. |
+| 12 · Imprévus · publiée | À partir du jour 7, retrouver l’événement dans la tablette et le bilan. Tester le report d’un chargement, l’annulation annoncée, la baisse du débit de levage, l’arrêt des quais et de la recharge, l’arrivage fragile et l’inspection. |
 | 13 · Campagne | Atteindre les objectifs des cinq chapitres, choisir le rachat, consulter le bilan de carrière puis reprendre la conduite dans le dépôt acquis. |
 
 ### Repères pour équilibrer les contrats et les achats

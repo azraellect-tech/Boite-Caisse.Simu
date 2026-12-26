@@ -1,0 +1,64 @@
+name: Quai 07 Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quai07-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:windows
+        env:
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
+      - run: npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quai-07-Windows-x64
+          path: dist/Quai-07-Windows-x64.exe
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Quai-07-Windows-x64
+      - name: Publier le téléchargement Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            exit 0
+          fi
+          tag="windows-${GITHUB_SHA:0:7}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" Quai-07-Windows-x64.exe --clobber
+          else
+            gh release create "$tag" Quai-07-Windows-x64.exe \
+              --target "$GITHUB_SHA" --latest --title "Quai 07 · Windows ${GITHUB_SHA:0:7}" \
+              --notes "Version portable pour Windows 64 bits. Lancez Quai-07-Windows-x64.exe pour jouer hors ligne."
+          fi
