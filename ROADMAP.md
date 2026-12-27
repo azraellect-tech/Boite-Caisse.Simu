@@ -136,6 +136,7 @@ La phase 2 ajuste la projection solaire sur deux à quatre rangées à résoluti
 
 En 1080p logiciel, 24 travées sur 24 sont entièrement couvertes contre 22 en phase 1.4, dont 6 sur 6 au lieu de 4 sur 6 en D. À 144 palettes, les appels passent de 2 788 à 2 647 en vue générale et de 2 853 à 2 700 en cabine. Les triangles passent respectivement de 274 301 à 276 637 et de 283 657 à 291 165. L’archive `Quai-07-Comparaison-Ombres-2.0` contient six paires de captures et le CSV.
 
+- [x] Libérer les ressources GPU des tablettes au retour au mode classique.
 - [ ] Mesurer les temps d’image sous Windows et contrôler visuellement D06, le braquage, les ouvertures et les prises en hauteur, y compris en LAN.
 
 **Validation :** couverture des points utiles, contacts crédibles et ouvertures de palettes toujours lisibles.

@@ -870,3 +870,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Contrôle Windows de la phase 1.4** — Le test Electron attend le premier des douze passages en vue générale, avec deux palettes en mode 1.3, puis vérifie l’annulation sans modifier la carrière.
 
 **Après `876653b` · phase 2 en essai** — Martin valide la phase 1.4. Cadrage solaire selon les extensions et la hauteur utile, même direction lumineuse et même carte 2 048 × 2 048. Biais adaptés à la taille des texels et à la profondeur, filtre PCF doux conservé. Un lot de contacts couvre les pneus locaux et LAN et les pieds des palettes reposant sur le sol ou une tablette. Une texture d’occlusion précalculée dans un second jeu d’UV renforce les raccords des tablettes opaques avec les montants et la traverse arrière. F10 compare douze passages à stock et caméras identiques. Les captures automatiques incluent D06.
+
+**Phase 2 · changement de niveau graphique** — Au retour au mode classique, les textures GPU d’occlusion et les matériaux dérivés des tablettes sont libérés avec leurs sources PBR. Le canevas reste disponible pour la prochaine activation.

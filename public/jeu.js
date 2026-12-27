@@ -3467,6 +3467,9 @@ function jointMap(original) {
   ctx.putImageData(image,0,0)
   const map=new THREE.CanvasTexture(canvas)
   map.channel=1
+  // Le canevas précalculé reste réutilisable, sa copie GPU suit la
+  // carte PBR d'origine à chaque retour au mode classique.
+  original?.addEventListener('dispose',()=>map.dispose())
   jointMaps.set(original,map)
   return map
 }
@@ -3475,6 +3478,7 @@ function shadeShelf(mesh) {
   if(!shelfMaterials.has(source)) {
     const shaded=source.clone()
     shaded.aoMap=jointMap(source.aoMap)
+    source.addEventListener('dispose',()=>shaded.dispose())
     shelfMaterials.set(source,shaded)
   }
   mesh.material=shelfMaterials.get(source)
