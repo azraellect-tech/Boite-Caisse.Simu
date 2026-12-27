@@ -117,6 +117,8 @@ Windows 1080p, révision `56f90dd`. À 144 palettes, le regroupement réduit les
 
 À 144 palettes en 1080p logiciel, les appels totaux passent de 2 900 à 2 788 en vue générale et de 8 333 à 2 853 en cabine. En cabine, les ombres passent de 3 955 à 494 appels et les rétroviseurs de 2 512 à 493 hors ombres. L’archive `Quai-07-Comparaison-Vues-1.4` contient les cinq paires de captures et le CSV.
 
+Contrôle des captures en cabine effectué. Les cartons éloignés trop pâles dans les rétroviseurs ont reçu une texture commune avec repère d’étiquette, sans appel de dessin supplémentaire.
+
 **Validation de phase :** réduction mesurée à 72 et 144 charges, pas de régression de lisibilité, de transparence de dépose, de zoom, de collisions ou de LAN.
 
 ## 6. Phase 2 — Ombres et contacts

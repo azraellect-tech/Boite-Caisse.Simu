@@ -154,6 +154,17 @@ function buildFinishes() {
     ctx.fillRect(0,5,w,3)
     ctx.fillRect(0,h-8,w,3)
   })
+  // Le carton lointain du rétro conserve le contraste du papier sans
+  // inventer de référence. Les palettes proches gardent leur vraie étiquette.
+  const rearCarton=surface(128,128,(ctx,w,h)=>{
+    ctx.drawImage(carton.image,0,0,w,h)
+    ctx.fillStyle='#fffcf0'
+    ctx.fillRect(30,28,68,56)
+    ctx.fillStyle='#f6ad38'
+    ctx.fillRect(30,28,68,10)
+    ctx.fillStyle='#493f37'
+    for(const x of [38,46,54,67,74,83]) ctx.fillRect(x,68,3,12)
+  })
   const lid=surface(512,512,(ctx,w,h)=>{
     ctx.drawImage(paper.image,0,0)
     ctx.fillStyle='#d19951'
@@ -274,7 +285,7 @@ function buildFinishes() {
     ctx.font='italic 900 84px sans-serif'
     ctx.fillText('07',111,79)
   })
-  return {slab,steelGrain,timber,paper,carton,lid,upright,siding,shutter,tread,contact,footShade,hazard,badge,reflector,bloom}
+  return {slab,steelGrain,timber,paper,carton,rearCarton,lid,upright,siding,shutter,tread,contact,footShade,hazard,badge,reflector,bloom}
 }
 
 const finish=buildFinishes()
@@ -2928,7 +2939,7 @@ function secondaryRow(row) {
   })
   const group=new THREE.Group()
   for(const geometry of [parts.children[0].geometry,cube]) {
-    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshLambertMaterial(),row.bays.length*6)
+    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshLambertMaterial({map:geometry===cube?finish.rearCarton:null}),row.bays.length*6)
     mesh.castShadow=mesh.receiveShadow=true
     group.add(mesh)
   }
