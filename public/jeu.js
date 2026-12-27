@@ -1104,8 +1104,12 @@ function onExit(p,d) {
   const {c,s}=d.frame,dx=p.x-d.x,dz=p.z-d.z
   return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
 }
+function newCompanyId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+}
 function reset(keepTrialEquipment=false) {
   cancelSkipWarning()
+  clearBasket()
   freeSerial=0
   if(!keepTrialEquipment) {
     purchases.clear()
@@ -1127,6 +1131,7 @@ function reset(keepTrialEquipment=false) {
   legacyThrough=0
   updateOrderAlert()
   setInspection(false)
+  companyId=newCompanyId()
   shift=newShift()
   charger.visible=batteryActive()
   shift.energy=batteryCapacity()
@@ -1829,7 +1834,7 @@ function freePallet(p,base) {
   body.angularDamping=.16
   listenToLoad(p,body)
   world.addBody(body)
-  p.loose={body,still:0,age:0,broken:false,base}
+  p.loose={body,still:0,stackRest:0,age:0,broken:false,base}
   p.vx=p.vz=0
 }
 function removeBody(p) {
@@ -1948,8 +1953,15 @@ function stepLoose(dt) {
     }
     // A small overhang can remain stable. Keep its exact location and
     // yaw when returning it to the regular pickup and collision system.
-    const calm=body.velocity.length()<.04 && body.angularVelocity.length()<.06
-    state.still=calm && supported && !touching(carriage) && !touching(lanModel?.colliders?.carriage) ? state.still+dt : 0
+    const calm=body.velocity.length()<.04 && body.angularVelocity.length()<.06 &&
+      !touching(carriage) && !touching(lanModel?.colliders?.carriage)
+    state.still=calm && supported ? state.still+dt : 0
+    // A stack must keep its rigid body so that moving its support can topple it.
+    // Recheck actual contact after loading a save and after every physics step.
+    const onBox=calm && upright>.999 && Math.abs(p.model.position.y-ground-palletHeight)<.012 &&
+      pallets.some((q,i)=>q!==p && q.active && !q.tier && !q.loose && !q.outbound &&
+        q!==cargo && q!==lanOther?.cargo && touching(neighbours[i]))
+    state.stackRest=onBox?state.stackRest+dt:0
     if(state.still>.45) removeBody(p)
   }
 }
@@ -2016,7 +2028,7 @@ function handle(step=0,render=true) {
   }
   if(render) update()
 }
-function lower(tier,base=tiers[tier]) {
+function lower(tier,base=tiers[tier],{requestShipment=true}={}) {
   tabletDirty=true
   if(cargo.lost) {
     cargo.active=false
@@ -2034,7 +2046,8 @@ function lower(tier,base=tiers[tier]) {
       cargo.vx=cargo.vz=0
       noteCleanStorage(cargo)
     }
-    if(tier===0) {
+    cargo.destination=null
+    if(requestShipment && tier===0) {
       const d=exits.find(d=>onExit(cargo,d))
       if(d && !d.load && !dockWaiting(d)) startShipment(d,cargo)
       else if(d) cargo.destination=d
@@ -3460,13 +3473,17 @@ function beforeDay(day,s=shift) {
   }
 }
 function releasedCount(s) {
-  let total=s.supply.base
-  for(const lot of s.supply.lots) {
-    const eta=arrivalOf(lot)
-    if(eta.day>s.day || (eta.day===s.day && eta.arrival>s.elapsed)) break
-    total+=lot.qty
+  // Purchase times are chronological and lot numbers contiguous, including
+  // a purchase whose ten-minute trip crosses the closing time.
+  const {lots,base}=s.supply
+  let lo=0,hi=lots.length
+  while(lo<hi) {
+    const mid=Math.floor((lo+hi)/2)
+    const eta=arrivalOf(lots[mid])
+    if(eta.day>s.day || (eta.day===s.day && eta.arrival>s.elapsed)) hi=mid
+    else lo=mid+1
   }
-  return total
+  return lo?lots[lo-1].first+lots[lo-1].qty-1:base
 }
 function issuedCount(s) {
   if(s.supply && s.day>=s.stockDay) return releasedCount(s)-s.pending
@@ -3481,8 +3498,16 @@ function receiptFor(n,s=shift) {
   const offset=n-beforeDay(s.stockDay,s).loads-1
   if(offset<0) return null
   if(s.supply && n>s.supply.base) {
-    const lot=s.supply.lots.find(l=>n>=l.first && n<l.first+l.qty)
-    if(!lot) return null
+    // Lots are ordered, contiguous ranges. Long careers have thousands.
+    const lots=s.supply.lots
+    let lo=0,hi=lots.length
+    while(lo<hi) {
+      const mid=Math.floor((lo+hi)/2)
+      if(lots[mid].first<=n) lo=mid+1
+      else hi=mid
+    }
+    const lot=lots[lo-1]
+    if(!lot || n>=lot.first+lot.qty) return null
     const {goods,value,fragility}=products[lot.product]
     return {owner:lot.product,client:null,goods,value,fragility,...arrivalOf(lot),dock:null,due:null}
   }
@@ -3598,10 +3623,14 @@ function clockLabel(ms) {
   const pad=n=>String(n).padStart(2,'0')
   return pad(Math.floor(minutes/60))+':'+pad(minutes%60)
 }
+function truckBusy(load,speed,turn,height,base,carry) {
+  return !!load || !!speed || !!turn || height!==base+(carry?clearance:0)
+}
 function canSkip() {
-  return !(lanRole==='host' && lanPeer && (lanDriverBusy() || lanPeer.carry)) && !cargo && !keys.size && !velocity && !omega && lift===fork.target &&
+  return !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
+    !truckBusy(cargo,velocity,omega,lift,fork.base,fork.carry) &&
     (activeEvent('outage') || (!inlets.some(d=>d.moving) && !exits.some(d=>d.load))) &&
-    !pallets.some(p=>p.loose || p.fall || p.vx || p.vz)
+    !pallets.some(p=>p.fall || p.vx || p.vz || (p.loose && (p.loose.broken || p.loose.stackRest<=.45)))
 }
 function updateClock() {
   updateBatteryMeter()
@@ -3753,11 +3782,11 @@ function renderReport() {
   const {rows,queued,carry,inTransit}=closingOrders()
   const done=rows.filter(row=>row.valid===row.order.size).length
   const issues=incidentsFor(shift.day)
-  const late=issues.filter(e=>e.dock===orderFor(e.number).dock).length
+  const late=issues.filter(e=>e.dock && e.dock===orderFor(e.number).dock).length
   const early=issues.filter(e=>e.dock && !orderFor(e.number).dock).length
   const wrong=issues.filter(e=>e.dock && e.dock!==orderFor(e.number).dock).length-early
   const {cash,net,rating,xp,entries,spent}=statement(shift.day)
-  const incidents=wrong+early+late+broken
+  const incidents=issues.length
   const sums={supplies:0,delivery:0,bonus:0,penalty:0,expense:0}
   let earned=0,change=0
   for(const entry of entries) {
@@ -3950,14 +3979,17 @@ function cancelSkipWarning() {
   skipWarning=null
   document.querySelector('#skip-warning').hidden=true
 }
+function deliveryStop(order) {
+  const [hour,minute]=order.due.split(':').map(Number)
+  return ((hour-8)*60+minute-20)*minuteMs
+}
 function skipPlan() {
   const target=nextEvent()
   const atRisk=dispatchList(shift.day).filter(o=>unfinished(o) && (o.dueDay || o.day)===shift.day &&
-    !isLate(o,shift.day,shift.elapsed) && (clockLabel(target)>=o.due || target===closing))
+    !isLate(o,shift.day,shift.elapsed) && target>deliveryStop(o))
   atRisk.sort((a,b)=>priorityKey(a)-priorityKey(b))
   if(atRisk.length) {
-    const [hour,minute]=atRisk[0].due.split(':').map(Number)
-    const stop=((hour-8)*60+minute-20)*minuteMs
+    const stop=deliveryStop(atRisk[0])
     if(stop>shift.elapsed) return {target:stop,atRisk:[],stopFor:atRisk[0]}
   }
   return {target,atRisk}
@@ -4113,6 +4145,10 @@ const currentExpenses=day=>ownsDepotBefore(day)?expenses.slice(1):
 const punctuality=100,safetyBonus=150
 const stars=n=>(n/100).toFixed(2).replace('.',',')
 const signedMoney=n=>(n>0?'+':'')+euros.format(n)
+// A replay, a new day and a LAN resync all replace the shift. Cache only
+// settled trading results. Expenses, investments and today's movements
+// still use the current ownership, equipment and bank records.
+let openingTotals=null
 function statement(day) {
   const account={cash:200,rating:300,xp:0,net:0,spent:0,sales:0,entries:[]}
   if(day<economyStart) return account
@@ -4123,15 +4159,31 @@ function statement(day) {
   if(ownsDepotBefore(day)) account.cash+=(day-campaign.acquiredDay-1)*expenses[0][1]
   for(const date of payments())
     account.cash+=rentReduction*Math.max(0,Math.min(day-1,campaign.acquiredDay || day-1)-date)
-  const groups=new Map()
+  const cacheable=day===shift.day && day>economyStart && outcomes.size>=256
+  const opening=cacheable && openingTotals?.shift===shift && openingTotals.day===day &&
+    openingTotals.start===economyStart ? openingTotals : null
+  const groups=new Map(),today=[]
   for(const event of outcomes.values()) {
     if(event.day<economyStart || event.day>day) continue
+    if(event.day===day) {today.push(event);continue}
+    if(opening) continue
     if(!groups.has(event.day)) groups.set(event.day,[])
     groups.get(event.day).push(event)
   }
-  if(!groups.has(day)) groups.set(day,[])
-  const punctualCounts=new Map()
+  groups.set(day,today)
+  const initialCash=account.cash
+  const punctualCounts=new Map(opening?.pending)
+  if(opening) {
+    account.cash+=opening.proceeds
+    account.sales=opening.sales
+    account.rating=opening.rating
+    account.xp=opening.xp
+  }
   for(const [date,events] of groups) {
+    if(date===day && cacheable && !opening) {
+      openingTotals={shift,day,start:economyStart,proceeds:account.cash-initialCash,
+        sales:account.sales,rating:account.rating,xp:account.xp,pending:new Map(punctualCounts)}
+    }
     function post(time,label,amount,reputation=0,xp=0,category='delivery') {
       const change=clamp(account.rating+reputation,0,500)-account.rating
       account.cash+=amount
@@ -4164,10 +4216,13 @@ function statement(day) {
           if(event.sorted && order.day>=shift.flowDay && (order.dueDay || event.number===order.first))
             post(time,ref+'Mise en stock',sortingBonus,0,0,'bonus')
           // A call can span two shifts. Count only punctual departures for this call.
-          const count=1+(punctualCounts.get(order.index) || 0)
-          punctualCounts.set(order.index,count)
-          if(order.priority && count===order.size)
-            post(time,'Prime de ponctualité · Technova',punctuality,0,0,'bonus')
+          if(order.priority) {
+            const count=1+(punctualCounts.get(order.index) || 0)
+            if(count===order.size) {
+              punctualCounts.delete(order.index)
+              post(time,'Prime de ponctualité · Technova',punctuality,0,0,'bonus')
+            } else punctualCounts.set(order.index,count)
+          }
         }
       }
     }
@@ -4229,7 +4284,13 @@ function newCampaign() {
   return {chapter:1,acquiredDay:0,cleanStored:[],peakStock:0}
 }
 let campaign=newCampaign()
+let campaignProgress=null
 function campaignMetrics(account=statement(shift.day)) {
+  const closed=shift.elapsed===closing
+  const contracts=shift.contracts?.filter(offer=>offer.accepted).length || 0
+  if(campaignProgress?.shift===shift && campaignProgress.day===shift.day &&
+    campaignProgress.closed===closed && campaignProgress.size===outcomes.size)
+    return {...campaignProgress.stats,contracts,...account}
   let shipped=0,fragile=0,losses=0,worked=false,complete=0,contractsDone=0,east=false
   const byOrder=new Map()
   for(const event of outcomes.values()) {
@@ -4247,8 +4308,9 @@ function campaignMetrics(account=statement(shift.day)) {
       if(order.slot!==undefined) contractsDone++
     }
   }
-  const contracts=shift.contracts?.filter(offer=>offer.accepted).length || 0
-  return {shipped,fragile,losses,worked,complete,contracts,contractsDone,east,...account}
+  const stats={shipped,fragile,losses,worked,complete,contractsDone,east}
+  campaignProgress={shift,day:shift.day,closed,size:outcomes.size,stats}
+  return {...stats,contracts,...account}
 }
 function advanceCampaign(account=statement(shift.day)) {
   if(!careerMode || lanRole==='guest') return
@@ -4446,7 +4508,23 @@ function requested(orders) {
   return orders.reduce((n,o)=>n+o.size,0)
 }
 function unfinished(o) {
-  return orderRefs(o).length<o.size || orderRefs(o).some(n=>!outcomes.has(n))
+  const refs=orderRefs(o)
+  return refs.length<o.size || refs.some(n=>!outcomes.has(n))
+}
+let carriedOrders=null
+function outstandingOrders() {
+  // A new lot cannot change yesterday's calls until stock is assigned.
+  // Rebuild on every reassignment, delivery, incident and LAN snapshot.
+  if(carriedOrders?.shift===shift && carriedOrders.day===shift.day &&
+     carriedOrders.assignments===assigned.size && carriedOrders.results===outcomes.size)
+    return carriedOrders.open
+  const open=[]
+  for(const id of reservations.keys()) {
+    const o=orderInfo(id)
+    if(o.day<shift.day && unfinished(o)) open.push(o)
+  }
+  carriedOrders={shift,day:shift.day,assignments:assigned.size,results:outcomes.size,open}
+  return open
 }
 function dispatchList(day) {
   const orders=ordersOn(day)
@@ -4455,10 +4533,7 @@ function dispatchList(day) {
   const legacyIds=new Set(pallets.filter(p=>p.bill && !p.bill.received && (p.active || p.inbound) &&
     !outcomes.has(p.bill.number)).map(p=>orderIndex(p.bill.number)))
   for(const id of legacyIds) orders.push(orderInfo(id))
-  for(const id of reservations.keys()) {
-    const o=orderInfo(id)
-    if(o.day<day && unfinished(o)) orders.push(o)
-  }
+  orders.push(...outstandingOrders())
   const rank=o=>o.dueDay && !reservations.has(o.index)?1:unfinished(o)?0:2
   return orders.sort((a,b)=>rank(a)-rank(b) ||
     (rank(a)===1?a.arrival-b.arrival:priorityKey(a)-priorityKey(b)))
@@ -4476,7 +4551,15 @@ function renderDeliveryHud() {
   deliveryToggle.title=deliveryHudVisible?'Masquer le rappel · L':'Afficher le rappel · L'
   if(!careerMode || !deliveryHudVisible) return
   const today=dispatchList(shift.day).filter(unfinished)
-  const orders=today.concat(ordersOn(shift.day+1)).sort((a,b)=>priorityKey(a)-priorityKey(b)).slice(0,3)
+  const pending=today.concat(ordersOn(shift.day+1)).sort((a,b)=>priorityKey(a)-priorityKey(b))
+  const lateCount=pending.findIndex(o=>!isLate(o,shift.day,shift.elapsed))
+  const overdue=lateCount<0?pending.length:lateCount
+  document.querySelector('#late-count').textContent=overdue?overdue+' en retard':''
+  // The compact cab can show only one row. Keep the next deadline first.
+  const orders=pending.slice(overdue,overdue+(overdue?2:3))
+  if(overdue===1) orders.push(pending[0])
+  const backlog=overdue>1?
+    `<div class="delivery-row backlog"><strong class="warning">${overdue} en retard</strong><small>Tab · Détails</small></div>`:''
   deliveryRows.innerHTML=orders.map(o=>{
     const refs=orderRefs(o)
     const remaining=o.size-refs.filter(n=>outcomes.get(n)?.dock===o.dock).length
@@ -4487,7 +4570,7 @@ function renderDeliveryHud() {
       <strong title="${o.client} · N° ${o.code}">${o.client}</strong><b>${o.dock}</b>
       <small class="${late?'warning':''}">${dueLabel(o)} · ${status}</small>
       <small>${remaining} à livrer</small></div>`
-  }).join('') || '<small>Aucune livraison prévue.</small>'
+  }).join('')+backlog || '<small>Aucune livraison prévue.</small>'
 }
 function toggleDeliveryHud() {
   deliveryHudVisible=!deliveryHudVisible
@@ -5091,6 +5174,7 @@ document.querySelector('#order-content').addEventListener('click',e=>{
 // The scene belongs to both game modes. Save only simulation data and IDs,
 // never meshes, materials or references into the physics world.
 const saveKey='quai07.career',lanSaveKey='quai07.lanCareer'
+let companyId
 const currentSaveKey=()=>lanRole==='host'?lanSaveKey:saveKey
 const saveStatus=document.querySelector('#save-status')
 const palletNumbers=['x','z','a','vx','vz','tier','damage']
@@ -5116,10 +5200,15 @@ function savePallet(p) {
   }
 }
 function captureCareer() {
+  // The purchase lots are flat records. Copy them without serializing
+  // the full supply ledger through structuredClone on every autosave.
+  const {supply,...calendar}=shift
+  const snapshot=structuredClone(calendar)
+  if(supply) snapshot.supply={base:supply.base,lots:supply.lots.map(lot=>({...lot}))}
   return {
-    version:10,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
+    version:10,companyId,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
-    shift:structuredClone(shift),economyStart,legacyThrough,outcomes:[...outcomes.values()],
+    shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
@@ -5158,7 +5247,36 @@ function validSupply(s) {
   }
   return true
 }
-function validCareer(s) {
+// Read the saved building, independently of the scene currently on screen.
+// Test centres, not the whole footprint. Overhangs and stacks are legal.
+function savedPositionIssue(s,rowCount,savedExits) {
+  const back=rowCount>=3?expandedNorth:compactNorth
+  const frontWall=rowCount===4?annexSouth:south
+  const inside=(x,z)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall
+  if(!inside(s.x,s.z)) return 'Chariot hors du dépôt'
+  const guest=s.fleet?.guest
+  if(guest && !inside(guest.x,guest.z)) return 'Chariot invité hors du dépôt'
+  for(const p of s.pallets) {
+    if(!p.bill || p.lost || p.loose?.broken || p.fall) continue
+    // On resuming, the conveyor recalculates the entire trajectory. Its
+    // origin must be on the saved departure mark, even for a truck outside.
+    const departure=s.exits.find(d=>d.load===p.id)
+    if(departure) {
+      const dock=byId(savedExits,departure.id)
+      const z=departure.startZ+(dock===reliefDock?0:north-back)
+      if(onExit({x:departure.startX,z},dock)) continue
+      return p.bill.ref+' · départ hors du quai '+dock.id
+    }
+    // Incoming loads also resume from the dock clock, not the stored pose.
+    if(!p.active || p.inbound || p.shipped) continue
+    const position=p.loose?.body[0]
+    if(!inside(p.x,p.z) || (position && (!inside(position[0],position[2]) || position[1]<-1 || position[1]>8)))
+      return p.bill.ref+' · palette hors du dépôt'
+  }
+  return ''
+}
+let verifiedJournal=null
+function validCareer(s,reuseJournal=false,reportIssue=null) {
   const list=(a,n)=>Array.isArray(a) && a.length===n
   const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
   const numbers=(o,fields)=>fields.every(k=>Number.isFinite(o[k]))
@@ -5166,7 +5284,8 @@ function validCareer(s) {
   const ref=(items,id)=>id===null || !!byId(items,id)
   const body=b=>list(b,4) && b.every((v,i)=>vector(v,i===1?4:3))
   const savedExits=dockHasOpened(s.shift)?baseExits.concat(reliefDock):baseExits
-  if(s.version!==10 || typeof s.legacyRowC!=='boolean' || !Number.isSafeInteger(s.shift.stockDay) ||
+  if(s.version!==10 || (s.companyId!==undefined && (typeof s.companyId!=='string' || !/^[0-9a-f]{32}$/.test(s.companyId))) ||
+    typeof s.legacyRowC!=='boolean' || !Number.isSafeInteger(s.shift.stockDay) ||
     s.shift.stockDay<s.shift.flowDay || s.shift.stockDay>s.shift.day+1 || !Number.isSafeInteger(s.shift.flowDay) || s.shift.flowDay<1 ||
     s.shift.flowDay>s.shift.day+1 || !Number.isSafeInteger(s.economyStart) || s.economyStart<1 ||
     s.economyStart>s.shift.day+Number(s.shift.elapsed===closing) || !Number.isSafeInteger(s.shift.day) || s.shift.day<1 ||
@@ -5214,7 +5333,8 @@ function validCareer(s) {
   const bought=id=>s.purchases.find(p=>p.id===id)
   const rowC=bought('rackc'),rowD=bought('annex')
   if((s.legacyRowC && rowC) || (!s.legacyRowC && rowD && (!rowC || rowC.day>rowD.day))) return false
-  const savedBays=storageRows.slice(0,storageRowCount(s.legacyRowC,bought)).flatMap(row=>row.bays)
+  const rowCount=storageRowCount(s.legacyRowC,bought)
+  const savedBays=storageRows.slice(0,rowCount).flatMap(row=>row.bays)
   if(s.shift.energy!==undefined && (!Number.isFinite(s.shift.energy) || s.shift.energy<0 ||
     s.shift.energy>(s.purchases.some(p=>p.id==='battery')?150:100))) return false
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
@@ -5223,7 +5343,7 @@ function validCareer(s) {
   const loads=[s.cargo?.id,s.fleet?.guest?.load?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
   if(new Set(loads).size!==loads.length) return false
   for(const d of s.inlets) {
-    if(!Number.isFinite(d.time) || typeof d.moving!=='boolean' ||
+    if(!Number.isFinite(d.time) || d.time<0 || typeof d.moving!=='boolean' || (d.moving && d.time>=4.9) ||
       (d.load!==null && (!d.moving || !byId(s.pallets,d.load)?.inbound))) return false
   }
   for(const d of s.exits) {
@@ -5232,11 +5352,10 @@ function validCareer(s) {
   }
   const issued=issuedCount(s.shift)
   if(!Number.isSafeInteger(issued) || issued<0 || !Number.isSafeInteger(s.legacyThrough) ||
-    s.legacyThrough<0 || s.legacyThrough>issued || !Array.isArray(s.outcomes)) return false
+    s.legacyThrough<0 || s.legacyThrough>issued || s.legacyThrough>beforeDay(s.shift.stockDay,s.shift).loads ||
+    !Array.isArray(s.outcomes)) return false
   // Check that every opened call has one entry and every reserved load
   // belongs to the right customer and only one call, before rebuilding labels.
-  const links=new Map()
-  const results=new Map(s.outcomes.map(event=>[event.number,event.dock]))
   if(!Array.isArray(s.reservations)) return false
   const first=beforeDay(s.shift.stockDay,s.shift).orders
   const currentPlan=dayPlan(s.shift.day,s.shift)
@@ -5264,19 +5383,85 @@ function validCareer(s) {
       contractCount+=Math.floor(offset/contractCycle)+Number(offset%contractCycle!==0 || s.shift.elapsed>=offer.at*minuteMs)
   }
   if(count+contractCount!==s.reservations.length) return false
+  // Only live writes can reuse a journal. Imports and reads always rebuild
+  // the index. The clock and battery vary between writes, so compare the
+  // actual number of issued receipts and opened calls as well as the ledger.
+  const {elapsed,energy,supply,...calendar}=s.shift
+  // validSupply checks every purchase. Only issued lots can be linked to
+  // deliveries, so adding a new basket need not replay all past shipments.
+  let end=supply.lots.length
+  while(end && supply.lots[end-1].first>issued) end--
+  const signature=reuseJournal && JSON.stringify([calendar,supply.base,issued,count,contractCount,
+    s.legacyThrough,s.reservations,s.handledIncidents])
+  let journal=signature && verifiedJournal?.signature===signature &&
+    matchesLedger(verifiedJournal,supply.lots,end,s.outcomes) ? verifiedJournal : null
+  if(!journal) {
+    journal=checkJournal(s,issued,first,count,contractCount,savedExits)
+    if(!journal) return false
+    if(reuseJournal) verifiedJournal={...journal,signature,
+      issuedLots:supply.lots.slice(0,end).map(packLot),events:s.outcomes.map(packOutcome)}
+  }
+  const {links,results}=journal
+  let accounted=journal.settled
+  const seen=new Set()
+  for(const p of s.pallets) {
+    const {loose:l,fall:f,bill}=p
+    if(bill===null) {
+      if(p.active || p.inbound || p.shipped || f || l) return false
+    } else {
+      const n=bill.number
+      if(!Number.isSafeInteger(n) || n<1 || n>issued || seen.has(n)) return false
+      const expected=shipment(n,masses[(p.id-1)%masses.length],true,s.shift,links)
+      if(!Object.keys(expected).every(key=>bill[key]===expected[key])) return false
+      seen.add(n)
+      // Departing trucks and broken cartons can remain visible after their
+      // result is recorded. They must never count as a second live receipt.
+      if(n>s.legacyThrough) {
+        const lost=p.lost || !!l?.broken || !!f
+        if(results.has(n)) {
+          const shipped=results.get(n)!==null
+          if(p.inbound || p.shipped!==shipped || lost===shipped) return false
+        } else {
+          if(p.active===p.inbound || p.shipped || lost) return false
+          accounted++
+        }
+      }
+    }
+    if((p.hit!==undefined && typeof p.hit!=='boolean') || !numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
+      ![0,1,2].includes(p.tier) || !ref(savedBays,p.bay) || !ref(savedExits,p.destination) ||
+      p.inbound!==s.inlets.some(d=>d.load===p.id)) return false
+    if(l!==null && (!numbers(l,['base','still','age']) || typeof l.broken!=='boolean' ||
+      !body(l.body) || (l.carton!==null && !body(l.carton)))) return false
+    if(f!==null && (!numbers(f,['vy','speed','age']) || typeof f.landed!=='boolean' ||
+      !vector(f.dir,3) || !vector(f.position,3) || !vector(f.rotation,4) ||
+      (f.landed && (!vector(f.start,4) || !vector(f.end,4) || !Number.isFinite(f.y))))) return false
+  }
+  // Distinct numbers bounded by issued cover the entire range iff the
+  // counts match. Only pre-journal saves may have unknown past departures.
+  if(accounted!==issued-s.legacyThrough) return false
+  const issue=savedPositionIssue(s,rowCount,savedExits)
+  if(issue) reportIssue?.(issue)
+  return !issue
+}
+function checkJournal(s,issued,first,count,contractCount,savedExits) {
+  const links=new Map()
+  const openingDays=new Map()
+  const results=new Map(s.outcomes.map(event=>[event.number,event.dock]))
+  if(results.size!==s.outcomes.length) return false
   let ordinary=0,nextRegular=first
   const extra=new Set()
   for(const entry of s.reservations) {
-    if(!list(entry,2)) return false
+    if(!Array.isArray(entry) || entry.length!==2) return false
     const [id,refs]=entry
     if(!Number.isSafeInteger(id) || !Array.isArray(refs)) return false
+    let order
     if(id>=0) {
-      while(orderInfo(nextRegular,s.shift).cancelled) nextRegular++
-      if(id!==nextRegular++) return false
+      do { order=orderInfo(nextRegular++,s.shift) } while(order.cancelled)
+      if(id!==order.index) return false
       ordinary++
-    }
-    const order=orderInfo(id,s.shift)
+    } else order=orderInfo(id,s.shift)
     if(!order || refs.filter(n=>!results.has(n) || results.get(n)===order.dock).length>order.size) return false
+    openingDays.set(id,order.day)
     if(id<0) {
       if(extra.has(id) || order.day>s.shift.day || (order.day===s.shift.day && order.arrival>s.shift.elapsed)) return false
       extra.add(id)
@@ -5292,38 +5477,17 @@ function validCareer(s) {
   if(!Array.isArray(handled)) return false
   const reviewed=new Set(handled)
   if(reviewed.size!==handled.length) return false
-  const recorded=new Set()
+  let settled=0
   for(const e of s.outcomes) {
-    if((e.intact!==undefined && typeof e.intact!=='boolean') || typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued || recorded.has(e.number) ||
-       !Number.isSafeInteger(e.day) || e.day<orderFor(e.number,s.shift,links).day || e.day>s.shift.day ||
-       !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || !ref(savedExits,e.dock)) return false
+    if((e.intact!==undefined && typeof e.intact!=='boolean') || typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued ||
+       !Number.isSafeInteger(e.day) || e.day>s.shift.day ||
+       e.day<(openingDays.get(links.get(e.number)) ?? orderFor(e.number,s.shift,links).day) ||
+       !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || (e.dock!==null && !byId(savedExits,e.dock))) return false
     if(reviewed.delete(e.number) && !incidentText(e,s.shift,links)) return false
-    recorded.add(e.number)
+    if(e.number>s.legacyThrough) settled++
   }
   if(reviewed.size) return false
-  const seen=new Set()
-  for(const p of s.pallets) {
-    const {loose:l,fall:f,bill}=p
-    if(bill===null) {
-      if(p.active || p.inbound || p.shipped || f || l) return false
-    } else {
-      const n=bill.number
-      if(!Number.isSafeInteger(n) || n<1 || n>issued || seen.has(n)) return false
-      const expected=shipment(n,masses[(p.id-1)%masses.length],true,s.shift,links)
-      if(!Object.keys(expected).every(key=>bill[key]===expected[key])) return false
-      seen.add(n)
-    }
-    if((p.hit!==undefined && typeof p.hit!=='boolean') || !numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
-      ![0,1,2].includes(p.tier) || !ref(savedBays,p.bay) || !ref(savedExits,p.destination) ||
-      p.inbound!==s.inlets.some(d=>d.load===p.id)) return false
-    if(l!==null && (!numbers(l,['base','still','age']) || typeof l.broken!=='boolean' ||
-      !body(l.body) || (l.carton!==null && !body(l.carton)))) return false
-    if(f!==null && (!numbers(f,['vy','speed','age']) || typeof f.landed!=='boolean' ||
-      !vector(f.dir,3) || !vector(f.position,3) || !vector(f.rotation,4) ||
-      (f.landed && (!vector(f.start,4) || !vector(f.end,4) || !Number.isFinite(f.y))))) return false
-  }
-  for(const n of links.keys()) if(!seen.has(n) && !recorded.has(n)) return false
-  return true
+  return {links,results,settled}
 }
 function restoreBody(body,data) {
   bodyFields.forEach((key,i)=>body[key].set(...data[i]))
@@ -5360,6 +5524,7 @@ function restorePallet(p,s) {
   for(const band of p.box.children.slice(1,3)) band.visible=!p.lost && !l?.broken
 }
 function restoreCareer(s) {
+  if(s.companyId) companyId=s.companyId
   shift=structuredClone(s.shift)
   campaign=structuredClone(s.campaign || newCampaign())
   legacyRowC=s.legacyRowC
@@ -5425,6 +5590,21 @@ function restoreCareer(s) {
 }
 
 let savedText=null,storageIssue='',nextSave=0
+// Remember only the exact, verified strings for each mode and its closing
+// slot. A different value (including an external edit) must be parsed again.
+const verifiedSlots=new Map()
+function rememberSlot(key,text,data) {
+  const slot={text,day:data.shift.day,companyId:data.companyId}
+  verifiedSlots.set(key,slot)
+  return slot
+}
+function verifiedSlot(key,text) {
+  if(!text) return null
+  const known=verifiedSlots.get(key)
+  if(known?.text===text) return known
+  const data=parseCareer(text)
+  return data && rememberSlot(key,text,data)
+}
 function readCareer() {
   try {
     savedText=localStorage.getItem(currentSaveKey())
@@ -5435,10 +5615,59 @@ function readCareer() {
   if(savedText===null) return
   suspended=parseCareer(savedText)
   if(!suspended) storageIssue='Sauvegarde illisible'
+  else rememberSlot(currentSaveKey(),savedText,suspended)
 }
-function parseCareer(text) {
+// Keep each local copy self-contained. For long ledgers, store the repeated
+// columns once by position. Exports and the simulation use named fields.
+function packLot(l) {
+  return [l.first,l.product,l.qty,l.price,l.day,l.elapsed]
+}
+function packOutcome(e) {
+  const row=[e.number,e.day,e.elapsed,e.dock,e.sorted]
+  if(e.intact!==undefined) row.push(e.intact)
+  return row
+}
+// The compact rows are independent copies. Compare every column before
+// reusing them, even if a record changed in place without changing length.
+function matchesLedger({issuedLots,events},lots,end,outcomes) {
+  if(end!==issuedLots.length || events.length!==outcomes.length) return false
+  for(let i=0;i<end;i++) {
+    const r=issuedLots[i],l=lots[i]
+    if(l.first!==r[0] || l.product!==r[1] || l.qty!==r[2] ||
+       l.price!==r[3] || l.day!==r[4] || l.elapsed!==r[5]) return false
+  }
+  for(let i=0;i<events.length;i++) {
+    const r=events[i],e=outcomes[i]
+    if(e.number!==r[0] || e.day!==r[1] || e.elapsed!==r[2] ||
+       e.dock!==r[3] || e.sorted!==r[4] || e.intact!==r[5]) return false
+  }
+  return true
+}
+function serializeCareer(data,journal=null) {
+  const {supply}=data.shift
+  if(data.outcomes.length<256 && supply.lots.length<256) return JSON.stringify(data)
+  const lots=journal?journal.issuedLots.concat(supply.lots.slice(journal.issuedLots.length).map(packLot)):
+    supply.lots.map(packLot)
+  const results=journal?journal.events:data.outcomes.map(packOutcome)
+  return JSON.stringify({...data,version:11,outcomes:results,shift:{...data.shift,supply:{...supply,lots}}})
+}
+function expandLedger(data) {
+  data.shift.supply.lots=data.shift.supply.lots.map(row=>{
+    if(!Array.isArray(row) || row.length!==6) throw Error('Lot incomplet')
+    const [first,product,qty,price,day,elapsed]=row
+    return {first,product,qty,price,day,elapsed}
+  })
+  data.outcomes=data.outcomes.map(row=>{
+    if(!Array.isArray(row) || (row.length!==5 && row.length!==6)) throw Error('Résultat incomplet')
+    const [number,day,elapsed,dock,sorted,intact]=row
+    return {number,day,elapsed,dock,sorted,intact}
+  })
+  data.version=10
+}
+function parseCareer(text,reportIssue=null) {
   try {
     const data=JSON.parse(text)
+    if(data?.version===11) expandLedger(data)
     // The old two-load mission becomes the first morning batch.
     if(data?.version===1 && data.pallets?.length===freeLoads &&
        data.delivered===data.pallets.filter(p=>p.shipped).length) {
@@ -5505,7 +5734,7 @@ function parseCareer(text) {
       data.legacyRowC=true
       data.version=10
     }
-    if(validCareer(data)) return data
+    if(validCareer(data,false,reportIssue)) return data
   } catch {}
   return null
 }
@@ -5513,8 +5742,9 @@ function writeCareer(data) {
   if(lanRole==='guest') return
   const key=currentSaveKey()
   try {
-    if(!validCareer(data)) {
-      storageIssue='Sauvegarde refusée · données incohérentes'
+    let issue='données incohérentes'
+    if(!validCareer(data,true,message=>{issue=message})) {
+      storageIssue='Sauvegarde refusée · '+issue
       return false
     }
   } catch {
@@ -5528,17 +5758,22 @@ function writeCareer(data) {
       storageIssue='Autre onglet actif'
       return
     }
-    const text=JSON.stringify(data)
+    const text=serializeCareer(data,verifiedJournal)
     if(text!==savedText) {
       // Only rotate a known-good copy. Never replace a rescue slot with corrupt data.
-      if(savedText && parseCareer(savedText)) localStorage.setItem(key+'.previous',savedText)
+      const current=verifiedSlot(key,savedText)
+      if(current && (!current.companyId || current.companyId===data.companyId))
+        localStorage.setItem(key+'.previous',savedText)
       localStorage.setItem(key,text)
       savedText=text
+      rememberSlot(key,text,data)
       if(data.shift.elapsed===closing) {
         const prior=localStorage.getItem(key+'.closing')
-        const old=prior && parseCareer(prior)
-        if(old && old.shift.day!==data.shift.day) localStorage.setItem(key+'.yesterday',prior)
+        const old=verifiedSlot(key+'.closing',prior)
+        if(old && old.companyId===data.companyId && old.day!==data.shift.day)
+          localStorage.setItem(key+'.yesterday',prior)
         localStorage.setItem(key+'.closing',text)
+        rememberSlot(key+'.closing',text,data)
       }
     }
     storageIssue=''
@@ -5551,18 +5786,25 @@ function saveCareer() {
   if(!careerMode || !front.hidden || lanRole==='guest') return
   writeCareer(captureCareer())
   nextSave=performance.now()+2000
-  saveStatus.textContent=storageIssue?'Reprise dans cet onglet seulement':'Carrière sauvegardée'
+  saveStatus.textContent=storageIssue.startsWith('Sauvegarde refusée')?storageIssue:storageIssue?'Reprise dans cet onglet seulement':
+    'Carrière sauvegardée'+(lanRole==='host'?' · '+clockLabel(shift.elapsed):'')
 }
 // Recovery is only available from the main menu, outside a live session.
 const savesDialog=document.querySelector('#saves')
 const savesNote=document.querySelector('#saves-note')
-const saveSlots=[['','Partie actuelle'],['.previous','Copie précédente'],['.closing','Dernier bilan'],['.yesterday','Bilan précédent'],['.archive','Carrière archivée']]
+const saveSlots=[['','Partie actuelle'],['.previous','Copie précédente'],['.beforeRestore','Avant restauration'],
+  ['.closing','Dernier bilan'],['.yesterday','Bilan précédent'],['.archive','Carrière archivée']]
 let managedKey=saveKey
+function archiveCompany(key,text) {
+  if(!text || !parseCareer(text)) return
+  localStorage.setItem(key+'.archive',text)
+  for(const suffix of ['.previous','.closing','.yesterday']) localStorage.removeItem(key+suffix)
+}
 function archiveSolo() {
-  if(!savedText || !parseCareer(savedText)) return true
+  if(!savedText) return true
   try {
     if(localStorage.getItem(saveKey)!==savedText) throw Error()
-    localStorage.setItem(saveKey+'.archive',savedText)
+    archiveCompany(saveKey,savedText)
     return true
   } catch {
     alert('Impossible d’archiver la partie. La carrière existante est conservée.')
@@ -5582,25 +5824,30 @@ function manageSaves(key) {
   const lan=key===lanSaveKey
   document.querySelector('#saves-title').textContent='Sauvegardes · '+(lan?'LAN':'Solo')
   document.querySelector('#new-lan').hidden=!lan
-  savesNote.textContent=lan?'La carrière et les équipements restent associés aux profils des pilotes.':'Restaurer conserve la partie actuelle dans la copie précédente.'
+  savesNote.textContent=(lan?'Les équipements restent associés aux pilotes. ':'')+
+    '« Avant restauration » conserve la dernière partie lisible remplacée par un import ou une restauration.'
   const list=document.querySelector('#saves-list')
   list.replaceChildren()
   try {
+    let activeCompany=null
     for(const [suffix,label] of saveSlots) {
       const text=localStorage.getItem(key+suffix)
       if(!text && suffix) continue
       const data=text && parseCareer(text)
+      if(!suffix) activeCompany=data?.companyId
+      const unknown=suffix && data && (!data.companyId || !activeCompany)
+      const other=suffix && data && !unknown && data.companyId!==activeCompany && suffix!=='.archive'
       const row=document.createElement('div')
       const title=document.createElement('span')
       const detail=document.createElement('small')
-      title.textContent=label
+      title.textContent=(unknown?'Origine inconnue · ':other?'Autre carrière · ':'')+label
       detail.textContent=data?'Jour '+data.shift.day+' · '+clockLabel(data.shift.elapsed):text?'Copie illisible':'Aucune carrière'
       title.append(detail)
       row.append(title)
       if(data) {
         const download=document.createElement('button')
         download.textContent='Exporter'
-        download.onclick=()=>exportSave(text,data.shift.day)
+        download.onclick=()=>exportSave(JSON.stringify(data),data.shift.day)
         row.append(download)
         if(suffix) {
           const restore=document.createElement('button')
@@ -5616,10 +5863,11 @@ function manageSaves(key) {
   if(!savesDialog.open) savesDialog.showModal()
 }
 async function restoreSlot(text) {
-  const data=parseCareer(text)
+  let issue='Fichier illisible ou mode de jeu différent'
+  const data=parseCareer(text,message=>{issue=message})
   const key=managedKey,lan=key===lanSaveKey
   if(!data || !!data.fleet!==lan) {
-    savesNote.textContent='Fichier illisible ou mode de jeu différent. Aucune modification.'
+    savesNote.textContent=issue+'. Aucune modification.'
     return
   }
   try {
@@ -5629,9 +5877,25 @@ async function restoreSlot(text) {
     }
     if(!savesDialog.open || managedKey!==key || lanRole) return
     if(!confirm('Restaurer le jour '+data.shift.day+' à '+clockLabel(data.shift.elapsed)+' et remplacer la partie actuelle ?')) return
+    data.companyId??=newCompanyId()
+    const restored=serializeCareer(data)
     const before=localStorage.getItem(key)
-    if(before && parseCareer(before)) localStorage.setItem(key+'.previous',before)
-    localStorage.setItem(key,JSON.stringify(data))
+    // Only an explicit replacement rotates this slot. A write failure must
+    // leave the player able to try restoring the same backup again.
+    if(before!==restored && before && parseCareer(before)) {
+      const backup=key+'.beforeRestore'
+      const old=localStorage.getItem(backup)
+      localStorage.setItem(backup,before)
+      try {
+        localStorage.setItem(key,restored)
+      } catch(error) {
+        if(old===null) localStorage.removeItem(backup)
+        else localStorage.setItem(backup,old)
+        throw error
+      }
+      // The independent slot above remains available even if space runs out.
+      try { localStorage.setItem(key+'.previous',before) } catch {}
+    } else localStorage.setItem(key,restored)
     if(!lan) {
       storageIssue=''
       readCareer()
@@ -5659,7 +5923,7 @@ document.querySelector('#new-lan').onclick=()=>{
   try {
     const text=localStorage.getItem(lanSaveKey)
     if(text && !confirm('Recommencer au jour 1 ? La carrière LAN actuelle remplacera la dernière archive LAN si elle est lisible.')) return
-    if(text && parseCareer(text)) localStorage.setItem(lanSaveKey+'.archive',text)
+    archiveCompany(lanSaveKey,text)
     localStorage.removeItem(lanSaveKey)
     savesDialog.close()
     document.querySelector('#lan-host-career').click()
@@ -5963,7 +6227,6 @@ function showScreen(id,focusId) {
 }
 function launch(career,restore=null) {
   careerMode=career
-  clearBasket()
   reset()
   if(restore) {
     restoreCareer(restore)
@@ -5985,7 +6248,7 @@ function launch(career,restore=null) {
   document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
   guideEnabled=forkOption.checked
-  document.querySelector('#game-mode').textContent=career?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
+  updateGameMode()
   front.hidden=true
   game.inert=false
   updateClock()
@@ -5997,6 +6260,9 @@ function launch(career,restore=null) {
   viewLabel()
   update()
   scheduleFrame()
+}
+function updateGameMode() {
+  document.querySelector('#game-mode').textContent=careerMode?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
 }
 function showPauseOptions(open) {
   pauseMain.hidden=open
@@ -6115,7 +6381,9 @@ document.querySelector('#restart').onclick=()=>{
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
   reset(!careerMode && !lanRole)
   if(careerMode) updateCash()
+  updateGameMode()
   updateClock()
+  renderDeliveryHud()
   saveCareer()
 }
 resume.onclick=playGame
@@ -6387,7 +6655,8 @@ function updateInspection() {
   const point=p.box.getWorldPosition(new THREE.Vector3())
   point.y+=.74
   point.project(wide===driverView?driver:camera)
-  inspection.classList.toggle('left',point.x>.38)
+  // In the cab the left column holds the camera and the alignment guide.
+  inspection.classList.toggle('left',point.x>.38 && wide!==driverView)
   if(p===cargo || Math.abs(point.z)>1 || Math.abs(point.x)>1) return
   pin.hidden=false
   pin.style.left=clamp(50+50*point.x,7,93)+'%'
@@ -6611,7 +6880,7 @@ function frame(now) {
     stepFrame(ms)
     if(!front.hidden) return
   }
-  if(careerMode && lanRole!=='guest' && !menu.open && now>=nextSave) saveCareer()
+  if(careerMode && lanRole!=='guest' && (lanRole==='host' || !menu.open) && now>=nextSave) saveCareer()
   if(dirty) draw()
   mixWarehouse()
   scheduleFrame()

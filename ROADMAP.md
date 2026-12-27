@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Version validée · v0.2.0 après `5fac162`** — [Corrections de l’audit et vérifications à poursuivre](#7-corrections-de-laudit--v020). La version est affichée dans le menu, en conduite et en LAN. Le portable pour Windows 64 bits porte ce numéro dans son nom.
+**Version du jeu · v0.2.2** — [Troisième audit et neuf corrections](#9-troisième-audit--v022). Cette édition inclut également les dix corrections de la v0.2.1 d’essai. La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
@@ -185,7 +185,7 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 
 **Succès** — *Premier salaire* pour une journée clôturée avec une livraison conforme, *Au millimètre* pour dix palettes distinctes rangées sans choc, *Mains de velours* pour vingt palettes fragiles intactes expédiées au bon quai, *Tetris industriel* pour 90 % d’occupation, *Maître cariste* pour 500 livraisons, *Patron* pour un million d’euros de recettes de livraison et *Oups…* pour la première casse.
 
-**Suivi en jeu** — L’onglet **Campagne** et le bilan de 18 h présentent les objectifs et les succès. Le rappel dans le coin inférieur de la vue montre jusqu’à trois livraisons classées par échéance. **L** replie ou déplie la liste en vue extérieure et en cabine.
+**Suivi en jeu** — L’onglet **Campagne** et le bilan de 18 h présentent les objectifs et les succès. Le rappel montre les trois prochaines échéances. En cas de retard, deux places restent réservées aux livraisons à venir et la dernière indique le retard ou le nombre de retards. **L** replie ou déplie la liste en vue extérieure et en cabine.
 
 **Projection de la v0.2.0** — En livrant à temps, sans casse, avec les contrats signés dès que possible, sans équipement acheté ni acompte, les chapitres 3, 4 et 5 commencent aux jours 7, 8 et 9 avec toutes les primes de rangement. Le rachat est finançable au jour 31. Sans ces primes, les dates deviennent 10, 11, 13 et 42. Ces simulations comptables laissent de côté le temps de conduite et de manutention. Mesurer la durée réelle en solo et à deux.
 
@@ -200,7 +200,7 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 
 **En essai** — Deux joueurs conduisent leurs propres chariots dans un service libre ou une carrière partagée. Les deux véhicules et les palettes réagissent aux contacts calculés par l’hôte. Les chocs sont joués sur les deux postes.
 
-Les deux joueurs ouvrent leur tablette avec **Tab**. Ils consultent le même stock, les mêmes commandes et les mêmes contrats. Ils peuvent commander des marchandises, accepter ou refuser une offre et traiter les incidents. L’hôte contrôle chaque dépense sur la trésorerie commune.
+Les deux joueurs ouvrent leur tablette avec **Tab**. Ils consultent le même stock, les mêmes commandes et les mêmes contrats. Ils peuvent commander des marchandises, accepter ou refuser une offre et traiter les incidents. L’hôte contrôle chaque dépense sur la trésorerie commune. À la déconnexion, le jeu repose la palette de l’invité. Une dépose volontaire reste nécessaire pour commander un camion.
 
 Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chariot des équipements du dépôt. Les achats sont payés par la même entreprise. L’hôte ouvre la journée suivante et conserve la sauvegarde LAN, séparée de sa carrière solo. Un identifiant invisible par profil permet à l’invité de retrouver ses améliorations après un redémarrage ou le passage d’un autre invité.
 
@@ -223,3 +223,63 @@ Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chari
 | 13 à 16 · Fiabilité | Validation avant écriture, copies et bilans de secours, export et restauration. Exécutable versionné, archive historique identifiée, tests avant diffusion et diagnostics en cas d’échec, avec le fichier et la ligne du scénario directement dans GitHub Actions. Envoi des changements du journal LAN entre deux synchronisations complètes. | Restaurer une copie après corruption simulée, contrôler le contenu du portable et le trafic au repos. |
 
 **Contrôles de publication** — Vérifier l’ouverture du portable sur Windows et le lien direct de publication. Comparer les temps d’échange et la reprise d’une longue carrière sur deux PC du même réseau.
+
+## 8. Deuxième audit · v0.2.1
+
+| Point | Correction | Essai de contrôle |
+|---|---|---|
+| 01 · Reprise LAN | Le chariot absent libère la palette et le passage. La commande et le profil restent associés à leurs identifiants. | Quitter d’abord côté hôte, reprendre seul avec Q001 aux trois hauteurs, charger la palette et faire revenir l’invité. |
+| 02 · Échéances | L’avance protège aussi un saut qui se termine dans les 20 dernières minutes. | Pour 0042, arrêter le saut à 12 h 25 puis demander confirmation pour atteindre 12 h 42. |
+| 03 · Pause LAN | L’hôte sauvegarde toutes les deux secondes pendant sa pause individuelle. Le menu indique l’heure de la sauvegarde. | Déplacer le chariot invité pendant la pause et comparer sa position à la copie locale. |
+| 04 · Intégrité | La vérification inclut toutes les palettes émises, même en réserve sans commande. | Retirer Q001 du fichier. Vérifier le refus de l’import, le stock et le solde de 180 €. |
+| 05 · Piles | Un appui stable sur un carton permet d’avancer l’heure. Les contacts physiques restent actifs. | Retirer les fourches, attendre la stabilisation, utiliser T, reprendre la partie, retirer le support et vérifier la chute. |
+| 06 · Fourches à vide | Les deux chariots suivent la même règle pour autoriser T en mode Porter. | Vérifier le saut avec les fourches vides et son blocage en mouvement ou en charge. |
+| 07 · Incidents | Les incidents proviennent du journal. Un retard exige un départ au bon quai. | Casser une palette en réserve et vérifier une casse, aucun retard et une pénalité unique. |
+| 08 · Entreprises | Les sauvegardes identifient la carrière. Recommencer archive la partie et sépare ses bilans. | Repartir du jour 3 et vérifier les copies au premier bilan, en solo et en LAN. |
+| 09 · Cabine | La fiche et le guide se partagent les côtés de la vue sur les écrans de faible hauteur. | Afficher ensemble le guide, la caméra, la fiche et les livraisons sur six formats de 640 × 420 à 1 920 × 1 080. |
+| 10 · Longues carrières | Réutilisation du journal vérifié, recherche par numéro de lot et copies locales compactes. L’export reste lisible et autonome. | Simuler 400 jours, comparer les écritures et les comptes, réimporter une copie complète puis tester une copie tronquée. |
+
+**Résultats de l’essai** — Les 29 scénarios Chromium ont réussi. Les tests de l’application et du LAN ont utilisé les fichiers extraits du portable Windows sous Electron Linux. Les deux pilotes tournaient sur la même machine. La fiche colis et le guide ne se recouvrent plus sur les six formats contrôlés.
+
+**Sauvegardes au jour 400** — Les deux versions relisent leurs exports JSON respectifs avec 7 194 livraisons et un solde de 672 375 €. Les mesures ci-dessous portent sur la même carrière simulée. Pour chaque version, on retient la médiane de trois essais de sept écritures chacun, chaque essai étant lui-même résumé par sa médiane. Le journal reste inchangé pendant les écritures successives.
+
+| Version | En service | Au bilan | Taille d’une copie locale en caractères |
+|---|---:|---:|---:|
+| v0.2.0 | 73,2 ms | 112,4 ms | 810 391 |
+| v0.2.1 | 8,7 ms | 15,8 ms | 345 999 |
+
+**Validation à poursuivre** — Les temps varient entre les essais. Lancer les deux portables de même version sur deux PC Windows. Tester une coupure réseau pendant la levée, la reprise avec le second chariot absent et le temps d’affichage des images pendant une sauvegarde tardive, notamment après un changement du journal.
+
+## 9. Troisième audit · v0.2.2
+
+L’audit de la v0.2.1 comportait huit observations. La dernière distinguait le coût des écritures de sauvegarde et le temps de réponse de la boutique. Ces deux opérations sont suivies séparément.
+
+| Point | Changement | Contrôle de régression |
+|---|---|---|
+| 01 · Départ LAN | La dépose de sécurité ne demande plus de camion, même en attente. | Quitter dans les deux ordres avec Q001 au-dessus d’E02, attendre un cycle, retrouver 180 €, reprendre la palette et la déposer à E01. |
+| 02 · Restauration | Une copie **Avant restauration** par mode reste disponible après les écritures courantes. | Remplacer deux palettes de 9 h 55 par une de 9 h 35, reprendre, sauvegarder deux fois, redémarrer puis revenir à 9 h 55. Simuler un stockage plein. |
+| 03 · Limites du dépôt | Le contrôle des positions utilise les extensions de la partie importée et tient compte des tapis et des remorques. | Refuser Q001 à 40 m et un chariot dans une extension absente. Relire le même emplacement après agrandissement et vérifier les chargements en mouvement. |
+| 04 · Provenance | Les anciens fichiers reçoivent un identifiant dès la restauration. | Avant même de cliquer sur **Continuer**, les bilans d’une autre entreprise portent la mention **Autre carrière**. |
+| 05 · Nouveau départ | Le panier, le message d’achat et le titre du chapitre sont réinitialisés. | Depuis le chapitre 2, recommencer avec deux articles en attente. Vérifier le chapitre 1, le panier vide, les 200 € et l’archive. |
+| 06 · Visibilité | La fiche et les fourches occupent des côtés opposés dans les trois vues extérieures. | Contrôler avec et sans fiche, en cabine et à l’extérieur, de 640 × 420 à 1 920 × 1 080. |
+| 07 · Échéances | Les retards partagent une ligne. Sur un petit écran, leur nombre remonte dans le titre si cette ligne est masquée. | Au jour 2 à midi, vérifier cinq retards, les échéances de 12 h 55 et 13 h 25, la touche **L** et la liste complète sur la tablette. |
+| 08 · Écritures | Les achats en transit sont vérifiés sans reconstruire toutes les associations déjà validées. Les imports restent contrôlés intégralement. | Compter les vérifications, altérer un ancien résultat et vérifier le refus. Relire un export de 400 jours. |
+| 09 · Achats | Les totaux antérieurs, les demandes reportées et les compteurs de campagne sont réutilisés. Les arrivages sont recherchés par heure dans le journal ordonné. | Acheter au jour 401, vérifier le débit, le nombre de livraisons, la réputation et les comptes après relecture. |
+
+### Contrôles de la v0.2.2
+
+Les 30 scénarios Chromium ont réussi. Les 14 scénarios qui couvraient le début de la suite et les dernières modifications ont aussi été rejoués avec succès. Les tests Electron ont utilisé les ressources extraites du portable Windows final. Deux instances distinctes sur la même machine Linux ont vérifié le LAN par TCP. La fiche, le guide et les commandes ont été contrôlés dans 120 configurations, caméra des fourches comprise.
+
+**Mesures sur une même carrière** — Les deux versions repartent du même bilan du jour 400, avec 7 194 livraisons et 672 375 €. Les mesures commencent au jour 401 et alternent entre les deux portables. Chaque colonne donne la médiane de trois séries de sept essais et, entre parenthèses, la plage des trois médianes de série. Les tests utilisent Electron Linux avec le rendu 3D désactivé. Les durées varient avec la charge de la machine.
+
+| Opération | v0.2.1 d’essai | v0.2.2 |
+|---|---:|---:|
+| Sauvegarde sans mouvement de stock | 29,2 ms (11,8 à 29,9) | 16,0 ms (11,2 à 18,9) |
+| Écriture après ajout d’un lot en transit | 52,9 ms (48,5 à 59,0) | 14,4 ms (8,2 à 17,3) |
+| Actualisation de la boutique | 19,1 ms (18,6 à 20,6) | 3,9 ms (3,1 à 16,0) |
+| Actualisation de la campagne | 25,0 ms (22,8 à 29,7) | 4,8 ms (4,6 à 8,3) |
+| Achat d’une palette avec mise à jour des comptes et sauvegarde | 58,0 ms (37,0 à 94,4) | 23,9 ms (14,2 à 24,7) |
+
+La v0.2.2 relit l’export JSON de la v0.2.0. La v0.2.1 d’essai relit celui de la v0.2.2. Les deux reprises conservent les 7 194 livraisons et le solde de 672 375 €.
+
+**À poursuivre** — Mesurer la fluidité en conduite avec le rendu 3D sur un PC Windows et tester une interruption du réseau entre deux PC physiques pendant une manœuvre au quai.

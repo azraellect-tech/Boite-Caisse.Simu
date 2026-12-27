@@ -422,6 +422,7 @@ async function testLan() {
     await host.locator('#new-lan').click()
     await wait(host,()=>lanRole==='host' && shift.day===1 && front.hidden)
     assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey+'.archive')).shift.day===2 &&
+      !localStorage.getItem(lanSaveKey+'.closing') && !localStorage.getItem(lanSaveKey+'.yesterday') &&
       !localStorage.getItem(saveKey) && !purchases.size))
     await joinGame(guest)
     await wait(guest,()=>careerMode && shift.day===1)
@@ -465,6 +466,135 @@ async function testLan() {
     await host.locator('#rescue').click()
     await wait(guest,()=>statement(1).cash===200 && campaign.rescue?.day===1)
     console.log('Nouvelle carrière LAN, archive, collisions, alertes et redressement partagé OK')
+
+    await host.keyboard.press('Escape')
+    await wait(guest,()=>!lanRole)
+    await host.locator('#lan-saves').click()
+    await host.locator('#new-lan').click()
+    await wait(host,()=>lanRole==='host' && front.hidden)
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && shift.day===1)
+    await guest.keyboard.press('Space')
+    await wait(host,()=>lanPeer.carry && lanPeer.lift===clearance && canSkip())
+    await host.keyboard.press('t')
+    await wait(host,()=>shift.elapsed>=95*minuteMs)
+    await guest.keyboard.press('Space')
+    await wait(host,()=>!lanPeer.carry && !lanPeer.lift)
+    await host.keyboard.press('Escape')
+    const paused=await host.evaluate(()=>JSON.parse(savedText))
+    await guest.keyboard.down('z')
+    await wait(host,x=>Math.abs(lanPeer.x-x)>.12 && !canSkip(),paused.fleet.guest.x)
+    await guest.keyboard.up('z')
+    await wait(host,()=>!lanPeer.velocity && canSkip())
+    await wait(host,start=>{
+      const copy=JSON.parse(localStorage.getItem(lanSaveKey))
+      return menu.open && copy.shift.elapsed>start && copy.fleet.guest.x===lanPeer.x &&
+        saveStatus.textContent.includes(clockLabel(copy.shift.elapsed))
+    },paused.shift.elapsed)
+    await host.keyboard.press('Escape')
+    console.log('Avance à vide en mode Porter et sauvegarde des manœuvres pendant la pause de l’hôte OK')
+
+    await host.evaluate(()=>{
+      buySupplies([1,0,0,0,0,0,0])
+      advanceClock(transit);unload(5)
+      const p=stockItems()[0]
+      Object.assign(lanPeer,{x:p.x+1.79,z:p.z,heading:Math.PI,velocity:0,omega:0})
+      x=2;z=4
+      sendLanState()
+    })
+    await guest.keyboard.press('Space')
+    await wait(host,()=>lanPeer.cargo?.bill.code==='0041' && lanPeer.lift===clearance && !canSkip())
+    const inProgress=await host.evaluate(()=>captureCareer())
+    assert.ok(await host.evaluate(copy=>{
+      copy.fleet.guest.x=40
+      return !parseCareer(JSON.stringify(copy))
+    },inProgress))
+    const overWrongDock=async()=>{
+      await guest.keyboard.press('ArrowUp')
+      await wait(host,()=>lanPeer.lift===tiers[1]+clearance)
+      await host.evaluate(()=>{
+        const d=exits[1],p=lanPeer.cargo
+        Object.assign(lanPeer,{x:d.x-p.v,z:d.z+p.u,heading:-Math.PI/2,velocity:0,omega:0})
+        Object.assign(p,{x:d.x,z:d.z,a:lanPeer.heading+p.angle})
+        sendLanState()
+      })
+      await wait(guest,()=>cargo?.bill.number===1 && onExit(cargo,exits[1]) && fork.carry && lift>tiers[1])
+    }
+    const checkSafeDeposit=()=>host.evaluate(()=>{
+      dispatch(closedAt+1)
+      saveCareer()
+      const copy=parseCareer(savedText),p=resting()[0]
+      return !!p && onExit(p,exits[1]) && !p.outbound && !p.destination && !p.tier &&
+        p.bill.dock==='E01' && !outcomes.size && statement(1).cash===180 &&
+        copy?.exits.every(d=>!d.load) && !copy.outcomes.length && !storageIssue
+    })
+    await overWrongDock()
+    await host.keyboard.press('Escape')
+    await host.locator('#quit').click()
+    await wait(guest,()=>!lanRole)
+    assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey)).fleet.guest.load===null))
+    await host.locator('#lan-host-career').click()
+    await wait(host,()=>lanRole==='host' && front.hidden)
+    const available=()=>!lanOther && !lanModel && !lanParked.cargo && resting().length===1 &&
+      resting()[0].bill.ref==='Q001' && resting()[0].bill.code==='0041' && !outcomes.size &&
+      orderRefs(orderInfo(0)).join()==='1' && validCareer(captureCareer())
+    assert.ok(await host.evaluate(available))
+    assert.ok(await checkSafeDeposit())
+    // Restore snapshots made with the forks still raised, including older
+    // saves without a company identifier. The host can pick up the same load.
+    for(const level of [0,1,2]) {
+      await host.evaluate(({copy,level})=>{
+        delete copy.companyId
+        const truck=copy.fleet.guest
+        truck.base=tiers[level]
+        truck.lift=truck.base+clearance
+        launch(true,parseCareer(JSON.stringify(copy)))
+      },{copy:inProgress,level})
+      assert.ok(await host.evaluate(available))
+    }
+    await host.evaluate(()=>{
+      const p=resting()[0]
+      x=p.x+1.79;z=p.z;heading=Math.PI
+      handle()
+    })
+    await wait(host,()=>cargo?.bill.ref==='Q001')
+    await joinGame(guest)
+    await wait(host,()=>!!lanPeer && !lanPeer.cargo && !overlaps(opposingTruck().chassis,shapes(rect(x,z,heading)).chassis))
+    assert.ok(await host.evaluate(()=>cargo?.bill.ref==='Q001' && stockItems().length===1 && !broken))
+    console.log('Sortie de l’hôte en premier, reprise avec charge aux trois niveaux et retour de l’invité OK')
+    await host.keyboard.press('Space')
+    await wait(host,()=>!cargo && !lift)
+    await host.evaluate(()=>{
+      const p=resting()[0]
+      Object.assign(lanPeer,{x:p.x+1.79,z:p.z,heading:Math.PI,velocity:0,omega:0})
+      x=2;z=4
+      sendLanState()
+    })
+    await guest.keyboard.press('Space')
+    await wait(host,()=>lanPeer.cargo?.bill.number===1 && lanPeer.lift===clearance)
+    await overWrongDock()
+    await shutdown(guest)
+    await wait(host,()=>!lanPeer)
+    assert.ok(await checkSafeDeposit())
+    await host.evaluate(()=>{
+      const p=resting()[0]
+      x=p.x;z=p.z+1.79;heading=-Math.PI/2
+      handle()
+    })
+    await wait(host,()=>cargo?.bill.number===1 && lift===clearance)
+    await host.evaluate(()=>{
+      x=exits[0].x-cargo.v
+      z=exits[0].z+cargo.u
+      move(0,0,0,physicsStep)
+      handle()
+    })
+    await wait(host,()=>exits[0].load?.bill.number===1)
+    assert.ok(await host.evaluate(()=>{
+      x=2;z=4
+      dispatch(closedAt+1)
+      return outcomes.size===1 && outcomes.get(1).dock==='E01' && !incidentsFor(1).length
+    }))
+    console.log('Coupure au-dessus de E02 dans les deux sens, aucune pénalité, reprise et dépose volontaire à E01 OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } catch (error) {

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.2.0">
+<meta name="quai-version" content="0.2.2">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -696,6 +696,7 @@ main[inert]{visibility:hidden}
 #delivery-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.7em;
  padding:.3em .1em;background:none;border:0;text-align:left;color:#ffc95f;font-size:1em;font-weight:750}
 #delivery-toggle kbd{font:bold .9em monospace;min-width:0;padding:.1em .3em}
+#late-count{display:none;overflow:hidden;text-overflow:ellipsis;color:#ffc081}
 #delivery-rows{display:grid;gap:.25em;padding-bottom:.25em}
 .delivery-row{display:grid;grid-template-columns:1fr auto;gap:.15em .65em;align-items:center;
  border-top:1px solid #3b505d;padding-top:.32em;font-variant-numeric:tabular-nums}
@@ -705,9 +706,11 @@ main[inert]{visibility:hidden}
 .delivery-row b{text-align:right}
 @container (height < 280px){
  .delivery-row:nth-child(n+3){display:none}
+ #delivery-hud:has(#delivery-rows:not([hidden]) > :nth-child(3)) #late-count:not(:empty){display:block}
 }
 @container (height < 215px){
  .delivery-row:nth-child(n+2){display:none}
+ #delivery-hud:has(#delivery-rows:not([hidden]) > :nth-child(2)) #late-count:not(:empty){display:block}
 }
 @media(max-width:600px){
  #delivery-hud{width:min(280px,58%)}
@@ -760,8 +763,34 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
 #view:has(#fork-camera-screen:not([hidden])):has(#guide:not([hidden]),#parcel-info:not([hidden])) #delivery-hud{
  left:33.5%;right:auto;width:33%;bottom:2.5%}
 #view:has(#fork-camera-screen:not([hidden])) #guide{left:auto;right:1.5%}
+/* In exterior views the ticket and guide occupy opposite corners. Leave a
+   third column for upcoming deliveries when the ticket reaches the bottom. */
+#view:not(.driving):has(#inspection:not(.left) #parcel-info:not([hidden])) #guide{left:1.5%;right:auto}
+#view:not(.driving):has(#inspection.left #parcel-info:not([hidden])) #guide{left:auto;right:1.5%}
+@container (height >= 680px) and (width >= 800px){
+ #view:not(.driving):has(#inspection:not(.left) #parcel-info:not([hidden])):has(#guide:not([hidden])) #delivery-hud{left:auto;right:1.5%}
+ #view:not(.driving):has(#inspection.left #parcel-info:not([hidden])):has(#guide:not([hidden])) #delivery-hud{left:1.5%;right:auto}
+}
+@container (height < 680px) or (width < 800px){
+ #view:not(.driving):has(#parcel-info:not([hidden])):has(#guide:not([hidden])) #delivery-hud{
+   left:33.5%;right:auto;max-width:33%}
+}
+@container (width < 740px){
+ #view:not(.driving):has(#guide:not([hidden])) #parcel-info{max-width:30cqw}
+ #view:not(.driving):has(#parcel-info:not([hidden])):has(#guide:not([hidden])) .delivery-row small:last-child{display:none}
+}
+@container (height < 560px){
+ /* Reserve the space between the tablet button and the mast camera. */
+ #view.driving:has(#parcel-info:not([hidden])) #guide{
+   left:2%;right:auto;top:calc(2% + 46px);bottom:auto;max-width:min(29%,calc(70cqh - 53px))}
+}
 @container (height < 395px){
- #view:has(#fork-camera-screen:not([hidden])) .delivery-row:nth-child(n+2){display:none}
+ #view:has(#fork-camera-screen:not([hidden])) .delivery-row:nth-child(n+2),
+ #view.driving:has(#parcel-info:not([hidden])):has(#guide:not([hidden])) .delivery-row:nth-child(n+2){display:none}
+ #view.driving:has(#fork-camera-screen:not([hidden])),
+ #view.driving:has(#parcel-info:not([hidden])):has(#guide:not([hidden])){
+   #delivery-hud:has(#delivery-rows:not([hidden]) > :nth-child(2)) #late-count:not(:empty){display:block}
+ }
 }
 @container (width < 560px){
  #view:has(#fork-camera-screen:not([hidden])) .delivery-row small:last-child{display:none}
@@ -859,7 +888,7 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
 </button>
 <aside id="delivery-hud" hidden aria-label="Prochaines livraisons">
   <button id="delivery-toggle" aria-keyshortcuts="L" aria-controls="delivery-rows" aria-expanded="true">
-    Livraisons <kbd aria-hidden="true">L</kbd>
+    Livraisons <span id="late-count"></span><kbd aria-hidden="true">L</kbd>
   </button>
   <div id="delivery-rows"></div>
 </aside>

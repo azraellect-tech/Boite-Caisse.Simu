@@ -163,7 +163,13 @@ function resetLanFleet() {
   removeLanTruck()
 }
 function resumeLanPeer() {
-  if(lanConnected && !lanPeer) spawnLanPeer()
+  // A snapshot may have been taken while the guest was still driving.
+  // Wait until the docks and pallet bodies have also been restored.
+  if(lanConnected) spawnLanPeer()
+  else if(lanParked) {
+    lanPeer=lanParked
+    dropDisconnectedLoad()
+  }
 }
 function restoreLanFleet(fleet) {
   lanGuestId=fleet.guestId ?? null
@@ -504,10 +510,13 @@ function withLanPeer(action) {
   }
 }
 function lanDriverBusy() {
-  return lanHeld.length || lanActions.length || Math.abs(lanPeer.velocity)+Math.abs(lanPeer.omega)>.001 ||
+  return lanManeuvering() ||
     (careerMode && onCharger(lanPeer.x,lanPeer.z) && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
-      !activeEvent('outage')) ||
-    lanPeer.lift!==lanPeer.base+(lanPeer.carry?clearance:0) || lanPeer.cargo
+      !activeEvent('outage'))
+}
+function lanManeuvering() {
+  return lanHeld.length || lanActions.length ||
+    truckBusy(lanPeer.cargo,lanPeer.velocity,lanPeer.omega,lanPeer.lift,lanPeer.base,lanPeer.carry)
 }
 function stepLanDriver(dt) {
   withLanPeer(()=>{
@@ -528,9 +537,19 @@ function spawnLanPeer() {
   if(lanPeer || !lanConnectionId) return
   sentMarket=null
   soundEvents.length=0
-  const energy=careerMode?selectGuest(lanConnectionId):undefined
+  let energy=careerMode?selectGuest(lanConnectionId):undefined
+  const here=shapes(rect(x,z,heading)).all
+  const occupied=parts=>parts.all.some(b=>outside(b) || here.some(a=>overlaps(a,b)) ||
+    pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
+  // A parked truck stays out of the way. Its old spot may have been filled.
+  if(lanParked && !lanOther && occupied(shapes(rect(lanParked.x,lanParked.z,lanParked.heading),
+      null,lanParked.sideShift,lanParked.mastTilt,lanParked.lift))) {
+    energy=lanParked.energy
+    lanParked=null
+  }
   if(lanParked) {
     lanPeer=lanParked
+    lanParked=null
     lanOther=lanPeer
     paintLanTruck(lanPeer)
     updateLanStatus()
@@ -539,12 +558,10 @@ function spawnLanPeer() {
     sendLanState()
     return
   }
-  const here=shapes(rect(x,z,heading)).all
   const spots=[[dockX-3,3],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24]]
   const [sx,sz]=spots.find(([px,pz])=>{
     const spawn=shapes(rect(px,pz,0),null,0,0,0)
-    return !spawn.all.some(b=>outside(b) || inRack(b) || here.some(a=>overlaps(a,b)) ||
-      pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
+    return !occupied(spawn) && !spawn.all.some(inRack)
   }) || [0,4]
   lanPeer={x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
@@ -560,37 +577,34 @@ function dropDisconnectedLoad() {
   lanHeld=[]
   lanActions.length=0
   withLanPeer(()=>{
+    velocity=omega=liftSpeed=steeringInput=0
     if(!cargo) return
-    if(cargo.lost) {
-      cargo.active=false
-      if(!cargo.fall) recycle(cargo)
-      cargo=null
-    } else {
-      const tier=tierFor(lift)
-      if(lift<.35 || (tier>0 && Math.abs(lift-tiers[tier])<.35 && inRack(footprint(cargo)))) {
-        lower(lift<.35?0:tier)
-      } else {
-        alignForks()
-        pose(cargo)
-        freePallet(cargo,Math.max(0,cargo.model.position.y-ground))
-        cargo=null
-      }
-    }
+    // Secure the load vertically where the driver left it. Use the same
+    // supports as a manual descent, including overhangs and stacked pallets.
+    const b=footprint(cargo)
+    const rack=inRack(b) || baysFor(b).length
+    const level=rack?tiers.findLastIndex(h=>h<=lift+.001):0
+    const stacked=!level && lift>=palletHeight &&
+      resting().some(p=>!p.tier && overlaps(footprint(p),b))
+    lift=fork.base=stacked?palletHeight:tiers[level]
+    fork.carry=false
+    mastTilt=bend=0
+    for(const axis of axes) axis.q=axis.v=0
+    // Parking a disconnected truck is never an instruction to call a trailer.
+    lower(stacked?1:level,lift,{requestShipment:false})
   })
-  lanParked=lanOther=lanPeer
-  lanParked.velocity=lanParked.omega=0
-  lanPeer=null
+  lanParked=lanPeer
+  lanPeer=lanOther=null
+  removeLanTruck()
+  notifyLanBusiness()
+  dirty=true
 }
 function releaseLanPeer() {
   if(!lanPeer) return
   dropDisconnectedLoad()
-  if(careerMode) {
-    paintLanTruck(lanParked)
-    writeCareer(captureCareer())
-  } else {
-    lanOther=lanParked=null
-    removeLanTruck()
-  }
+  update()
+  if(careerMode) writeCareer(captureCareer())
+  else lanParked=null
   updateLanStatus()
 }
 
@@ -834,7 +848,10 @@ function cancelLanJoin() {
   document.querySelector('#lan-join').disabled=false
 }
 function closeLanGame() {
-  if(lanRole==='host' && careerMode) writeCareer(captureCareer())
+  if(lanRole==='host' && careerMode) {
+    if(lanPeer) dropDisconnectedLoad()
+    writeCareer(captureCareer())
+  }
   cancelLanJoin()
   resetLanControls()
   showScreen('lan','lan-host-career')

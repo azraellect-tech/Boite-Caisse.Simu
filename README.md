@@ -1,8 +1,8 @@
 # Quai 07
 
-**[Télécharger Quai 07 v0.2.0 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.0-Windows-x64.exe)**
+**[Télécharger Quai 07 v0.2.2 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.2-Windows-x64.exe)**
 
-Double-cliquez sur `Quai-07-v0.2.0-Windows-x64.exe` pour jouer hors ligne. Le numéro en bas à droite du menu et dans le bandeau de conduite doit correspondre au nom du fichier. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
+Double-cliquez sur `Quai-07-v0.2.2-Windows-x64.exe` pour jouer hors ligne. Le numéro en bas à droite du menu et dans le bandeau de conduite doit correspondre au nom du fichier. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
 
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
