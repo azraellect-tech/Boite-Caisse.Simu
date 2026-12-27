@@ -39,7 +39,7 @@ with sync_playwright() as pw:
         meter.getFloatTimeDomainData(data)
         return Math.max(...data.map(Math.abs))
       }
-      window.tractionPeak=()=>{
+      window.soundPeak=()=>{
         const spectrum=new Float32Array(meter.frequencyBinCount)
         meter.getFloatFrequencyData(spectrum)
         const binWidth=meter.context.sampleRate/meter.fftSize
@@ -83,13 +83,24 @@ with sync_playwright() as pw:
     assert ev('motor()') == idle
     wait('peak()<.0001')
     # Listen to the running mix with only traction active and check the rendered signal.
-    for speed, lower, upper in [(0.3, 250, 300), (5, 590, 650)]:
+    for speed, lower, upper in [(0.3, 425, 480), (5, 860, 925)]:
         ev(f'velocity={speed};mixWarehouse()')
-        assert ev("channels.filter(row=>row[2]>0).map(row=>row[0])") == ['engine']
+        assert ev("channels.filter(row=>row[2]>0).map(row=>row[1])") == ['engine', 'inverter']
         wait(f"""() => {{
-          const {{frequency,strength,bass}}=tractionPeak()
+          const {{frequency,strength,bass}}=soundPeak()
           return frequency>{lower} && frequency<{upper} && strength>-58 && strength-bass>25
         }}""")
+    # At reception, measure the full mix at low speed with each dock motor running nearby.
+    ev("x=inlets[0].x;z=inlets[0].z;velocity=.3;inlets[0].moving=true")
+    for phase, sound in [(0.4, 'door'), (1.3, 'belt')]:
+        settled_at = ev(f'inlets[0].time={phase};mixWarehouse();meter.context.currentTime+.35')
+        assert ev(f"active('{sound}')")
+        p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
+        wait("""() => {
+          const {frequency,strength,bass}=soundPeak()
+          return frequency>425 && frequency<480 && strength>-54 && strength-bass>24
+        }""")
+    ev("inlets[0].moving=false;x=0;z=4;mixWarehouse()")
     top = ev("""() => {
       velocity=4.3;mixWarehouse()
       const standard=motor()
@@ -155,9 +166,27 @@ with sync_playwright() as pw:
       startShipment(exit,p);mixWarehouse()
     }""")
     assert ev("channels.some(c=>c[0]===exits[0].id+'door' && c[2]>0)")
-    ev('dispatch(4.5);mixWarehouse()')
+    truck_sounds = "channels.filter(([id,,level])=>id.startsWith(exits[0].id+'-truck') && level>0).map(row=>row[1])"
+    assert ev(truck_sounds) == []
+    ev('dispatch(2);mixWarehouse()')
+    assert ev(truck_sounds) == ['engine', 'inverter']
+    ev('dispatch(2.5);mixWarehouse()')
     assert ev("channels.some(c=>c[0]===exits[0].id+'belt' && c[2]>0)")
-    ev('launch(true);openOrders();selectOrderTab("shop");closeOrders()')
+    assert ev(truck_sounds) == []
+    ev('dispatch(leavingAt+1-4.5);mixWarehouse()')
+    assert ev(truck_sounds) == ['engine', 'inverter']
+    ev('dispatch(goneAt-leavingAt);mixWarehouse()')
+    assert ev(truck_sounds) == []
+    ev('launch(true)')
+    assert ev("""() => {
+      velocity=1
+      return [0,1,2,driverView].every(view=>{
+        wide=view
+        mixWarehouse()
+        return active('engine') && active('inverter')
+      })
+    }""")
+    ev('velocity=0;wide=0;openOrders();selectOrderTab("shop");closeOrders()')
     assert ev("events.some(e=>e[0]==='open') && events.some(e=>e[0]==='click')")
     ev('events.length=0;advanceClock(95*minuteMs)')
     assert ev("events.filter(e=>e[0]==='order').length===1 && !events.some(e=>e[0]==='late')")
@@ -169,5 +198,5 @@ with sync_playwright() as pw:
     p.reload()
     assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
     assert not errors, errors
-    print('Traction électrique audible et sans grondement dominant, accélération, ralentissement, recul, levage, quais, chocs et volume OK')
+    print('Traction électrique audible près des quais, camions, accélération, ralentissement, recul, levage, chocs et volume OK')
     browser.close()

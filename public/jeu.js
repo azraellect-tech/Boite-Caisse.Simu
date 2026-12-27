@@ -5374,22 +5374,25 @@ document.addEventListener('visibilitychange',()=>{
 // Synthesize the warehouse sounds locally so the single-file game works offline.
 const warehouseSounds={
   engine:[2,true,t=>{
-    const shaft=tau*320*t
-    const inverter=Math.sin(tau*4*t)
-    return .36*Math.sin(shaft)+.17*Math.sin(2*shaft+.16*inverter)
-      +.075*Math.sin(3*shaft+.24*inverter)
+    const shaft=tau*520*t
+    const gears=tau*807*t
+    return .40*Math.sin(shaft)+.12*Math.sin(gears+.16*Math.sin(shaft))+.08*Math.sin(2*shaft)
+  }],
+  inverter:[2,true,t=>{
+    const carrier=tau*1710*t
+    return .24*Math.sin(carrier+.22*Math.sin(tau*185*t))+.08*Math.sin(tau*1370*t)
   }],
   lift:[2,true,(t,n,low)=>{
-    const pump=tau*490*t
-    return .25*Math.sin(pump)+.11*Math.sin(2*pump)+.04*Math.sin(3*pump)+.13*low+.10*n
+    const pump=tau*712*t
+    return .24*Math.sin(pump)+.13*Math.sin(2*pump)+.07*(n-low)
   }],
   door:[2,true,(t,n,low)=>{
-    const rattle=.28+.72*Math.pow(.5+.5*Math.cos(tau*19*t),8)
-    return .20*Math.sin(tau*70*t)+rattle*(.48*low+.19*n+.16*Math.sin(tau*507*t))
+    const guides=.10+.04*Math.sin(tau*19*t)
+    return .19*Math.sin(tau*660*t)+.06*Math.sin(tau*1320*t)+guides*(n-low)
   }],
   belt:[2,true,(t,n,low)=>{
-    const roller=.22+.78*Math.pow(.5+.5*Math.cos(tau*7*t),6)
-    return .13*Math.sin(tau*94*t)+roller*(.44*low+.18*n+.09*Math.sin(tau*403*t))
+    const rollers=.09+.03*Math.sin(tau*7*t)
+    return .16*Math.sin(tau*415*t)+.054*Math.sin(tau*830*t)+rollers*(n-low)
   }],
   reverse:[1.25,true,t=>t<.22?
     .32*Math.sin(tau*1090*t)*Math.min(1,t/.014,(.22-t)/.03):0],
@@ -5573,34 +5576,51 @@ function setupEffects() {
 }
 const effects=setupEffects()
 
-function tractionSound(id,velocity,yawRate,point=null,powered=false) {
-  const speed=Math.hypot(velocity,halfTrack*yawRate)
+function addTraction(channels,id,speed,point=null,powered=false) {
   const running=Math.min(1,speed/7.2)
-  const work=powered ? .06*running : 0
-  return [id,'engine',.55*Math.sqrt(running)+work,.78+.23*speed,point]
+  const effort=powered ? .10*running : 0
+  const loudness=Math.pow(running,.40)
+  channels.push([id,'engine',.71*loudness+effort,.82+.18*speed,point],
+    [id+'-inverter','inverter',.18*loudness+effort,.93+.065*speed,point])
+}
+function liftSound(id,speed,mass,point=null) {
+  return [id,'lift',Math.min(.50,Math.abs(speed)*.64),speed<0 ? .72 : 1+mass/4000,point]
 }
 
 // Docks use the same phase durations as the animations and go quiet when blocked.
 function mixWarehouse() {
   if(!front.hidden || menu.open || document.hidden) return effects.mix()
   const channels=[
-    tractionSound('engine',velocity,omega,null,keys.has('z') || keys.has('s')),
-    ['lift','lift',Math.min(.55,Math.abs(liftSpeed)*.64),liftSpeed<0 ? .69 : 1+(cargo?.mass || 0)/4000,null],
+    liftSound('lift',liftSpeed,cargo?.mass || 0),
     ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
   ]
-  if(lanOther) channels.push(tractionSound('peer-engine',lanOther.velocity,lanOther.omega,lanOther))
+  addTraction(channels,'engine',Math.hypot(velocity,halfTrack*omega),null,keys.has('z') || keys.has('s'))
+  const peer=lanRole==='host'?lanPeer:lanOther
+  if(peer) {
+    addTraction(channels,'peer-engine',Math.hypot(peer.velocity,halfTrack*peer.omega),peer)
+    channels.push(liftSound('peer-lift',peer.liftSpeed,peer.cargo?.mass || 0,peer))
+  }
   if(activeEvent('outage')) return effects.mix(channels)
   for(const d of inlets) {
     if(!d.moving) continue
     const door=d.time<.85 || d.time>4.05
-    channels.push([d.id+'door','door',door ? .58 : 0,1,d])
-    channels.push([d.id+'belt','belt',d.time>.7 && d.time<4.05 ? .53 : 0,1,d])
+    channels.push([d.id+'door','door',door ? .33 : 0,1,d])
+    channels.push([d.id+'belt','belt',d.time>.7 && d.time<4.05 ? .30 : 0,1,d])
   }
   for(const d of exits) {
     if(!d.load) continue
     const door=d.time<1 || d.time>goneAt || (d.time>=stowedAt && d.time<sealedAt)
-    channels.push([d.id+'door','door',door ? .58 : 0,.90,d])
-    channels.push([d.id+'belt','belt',d.time>dockedAt && d.time<stowedAt ? .58 : 0,1.08,d])
+    channels.push([d.id+'door','door',door ? .33 : 0,.90,d])
+    channels.push([d.id+'belt','belt',d.time>dockedAt && d.time<stowedAt ? .30 : 0,1.08,d])
+    const approaching=d.time<dockedAt
+    const duration=approaching?dockedAt-1:goneAt-leavingAt
+    const progress=(d.time-(approaching?1:leavingAt))/duration
+    if(progress>0 && progress<1) {
+      // The derivative of the truck's 12 m smoothstep movement.
+      const speed=72*progress*(1-progress)/duration*multiplier('conveyor')
+      const cab=offset(d.frame,0,d.vehicle.position.z-5.95)
+      addTraction(channels,d.id+'-truck',speed,cab)
+    }
   }
   effects.mix(channels)
 }
