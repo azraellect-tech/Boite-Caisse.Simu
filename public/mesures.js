@@ -1,13 +1,13 @@
-// Instrumentation de l'essai 1.1. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l'essai 1.2. Aucune préférence ni sauvegarde modifiée.
 const essaiReflets=(()=>{
-  let simplified=true,run=null
+  let lod=true,run=null
   const panel=document.createElement('output')
   panel.hidden=true
   panel.style.cssText='position:fixed;bottom:8%;left:50%;transform:translateX(-50%);z-index:9999;background:#071821ed;color:white;font:14px/1.5 monospace;padding:8px 14px;border:1px solid #ffc060;border-radius:6px;pointer-events:none;white-space:pre;text-align:center'
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Essai 1.1 · '+(simplified?'Reflet simplifié':'Reflet original')+' · F8 basculer · F9 mesurer / fermer\n'+message
+    panel.textContent='Essai 1.2 · '+(lod?'LOD dynamiques':'Détail complet')+' · F8 basculer · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -27,7 +27,7 @@ const essaiReflets=(()=>{
       return show('Reprendre la conduite avec Éclairage immersif activé.')
     }
     if(e.key==='F8') {
-      simplified=!simplified
+      lod=!lod
       dirty=true
       show('F9 pour lancer une mesure de 60 s')
     } else {
@@ -95,7 +95,7 @@ const essaiReflets=(()=>{
     canvas.addEventListener('webglcontextlost',()=>parent.document.querySelector('#bench-close').click())
   }
   function stage(n,optimized) {
-    simplified=optimized
+    lod=optimized
     if(!optimized) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
@@ -114,9 +114,9 @@ const essaiReflets=(()=>{
   }
   function summary(r) {
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
-      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu)]
+      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts]
   }
-  return {get simplified(){return simplified},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
+  return {get lod(){return lod},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
 })()
 
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
@@ -167,22 +167,24 @@ if(!benchmarkScene) {
     body.replaceChildren()
     for(const row of rows) {
       const tr=body.insertRow()
-      row.forEach((v,i)=>{
+      row.slice(0,9).forEach((v,i)=>{
         tr.insertCell().textContent=typeof v==='string'?v:v.toLocaleString('fr-FR',{maximumFractionDigits:2})
       })
     }
-    const gain=100*(1-rows[5][6]/rows[4][6])
-    status.textContent=height*16/9+' × '+height+' · 144 palettes · réduction des appels de '+gain.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'
+    const percent=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+' %'
+    const delta=(i,col)=>percent(100*(rows[i+1][col]/rows[i][col]-1))
+    status.textContent=height*16/9+' × '+height+' · 144 palettes · FPS '+delta(4,2)+
+      ' · Appels '+delta(4,6)+' · Triangles '+delta(4,7)
     get('note').hidden=true
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Reflet','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','LOD','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
-    a.download='Quai-07-Benchmark-'+height+'p.csv'
+    a.download='Quai-07-Benchmark-LOD-1.2-'+height+'p.csv'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
@@ -209,7 +211,7 @@ if(!benchmarkScene) {
           const index=rows.length
           if(index===6) return results()
           const count=sizes[Math.floor(index/2)],optimized=index%2===1
-          const label=optimized?'Simplifié':'Original'
+          const label=optimized?'Dynamiques':'Désactivés'
           engine.stage(count,optimized)
           const r={times:[],calls:[],triangles:[],cpu:[]}
           let start,second=-1

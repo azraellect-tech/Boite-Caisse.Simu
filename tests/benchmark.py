@@ -44,7 +44,14 @@ with sync_playwright() as pw:
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
     assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']
-    assert [r['Reflet'] for r in rows]==['Original','Simplifié']*3
+    assert [r['LOD'] for r in rows]==['Désactivés','Dynamiques']*3
+    for i,r in enumerate(rows):
+        counts=[int(r[k]) for k in ('Proches','Intermédiaires','Lointaines')]
+        assert sum(counts)==int(r['Palettes'])
+        if i%2==0:
+            assert counts[0]==int(r['Palettes'])
+    assert int(rows[5]['Lointaines'])>0
+    assert int(rows[5]['Triangles'])<int(rows[4]['Triangles'])
     assert int(rows[5]['Appels'])<.8*int(rows[4]['Appels'])
     page.keyboard.press('Escape')
     page.click('#start')

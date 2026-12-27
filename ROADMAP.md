@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Statut :** plan de développement proposé, aucune étape déclarée réalisée.
+**Statut :** phase 1.1 validée par Martin, phase 1.2 en essai.
 
 ## 1. Ambition et périmètre
 
@@ -31,7 +31,7 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | Phase | Priorité | Chantier | État |
 |---|---|---|---|
 | 0 | P0 | Référence Windows et instrumentation | À faire |
-| 1 | P1 | Optimisation du moteur | À faire |
+| 1 | P1 | Optimisation du moteur | 1.1 validée, 1.2 en essai |
 | 2 | P1 | Ombres et contacts | À faire |
 | 3 | P2 | Rendu filmique | À faire |
 | 4 | P2 | Matériaux PBR | À faire |
@@ -55,7 +55,7 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 ### Benchmark Windows des phases 0 et 1.1 en essai
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque reflet. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque mode de détail. Le reflet reste simplifié. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -73,21 +73,25 @@ Le premier parcours utilise quatre rangées, un canevas de 1 229 × 576 ou 577 e
 
 Les tests Windows de la révision `a36fb4e` ont réussi, y compris le LAN et le démarrage du portable. Les scénarios HTML autonomes ont été corrigés pour inclure le module de mesure.
 
-Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les reflets et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. Aucun jalon validé à ce stade.
+Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les niveaux dynamiques et le détail complet et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
 
 ## 5. Phase 1 — Optimisation du moteur
 
-### 1.1 — Reflet simplifié du stock (premier chantier)
+### 1.1 — Reflet simplifié du stock · validé par Martin
 
-- [ ] Créer une représentation réservée au reflet planaire : deux formes par charge stable, palette et carton.
-- [ ] Supprimer du reflet les étiquettes, clous, sertissages et accessoires sans contribution visible.
-- [ ] Préserver silhouettes, positions, orientations, couleurs et réponse à la rugosité du sol.
-- [ ] Conserver un détail suffisant près du joueur, pendant la prise, le déplacement et la chute.
-- [ ] Ne pas modifier le modèle principal ni la physique.
+Sur le PC de Martin en 1080p, révision `676fca2`, la série à 144 palettes passe de 38,573 à 47,637 FPS, de 15 585 à 11 721 appels et de 1 258 427 à 872 579 triangles. Les deux autres mesures avec reflet simplifié donnent 59,934 FPS pour 2 palettes et 59,867 FPS pour 72. Ces relevés concernent la phase 1.1 uniquement.
+
+- [x] Créer une représentation réservée au reflet planaire : deux formes par charge stable, palette et carton.
+- [x] Supprimer du reflet les étiquettes, clous, sertissages et accessoires sans contribution visible.
+- [x] Préserver silhouettes, positions, orientations, couleurs et réponse à la rugosité du sol.
+- [x] Conserver un détail suffisant près du joueur, pendant la prise, le déplacement et la chute.
+- [x] Ne pas modifier le modèle principal ni la physique.
 
 **Validation :** viser au moins 20 % d'appels de dessin en moins sur la vue générale immersive pleine (144 palettes). Estimation maximale à visibilité égale : 4 032 appels économisés, soit 26,1 % du total ; ce n'est pas un gain FPS garanti. Vérifier l'alignement des reflets et mesurer les temps d'image Windows.
 
-### 1.2 — LOD dynamiques
+### 1.2 — LOD dynamiques · en essai
+
+F10 compare le rendu 1.1 à trois niveaux de détail en vue générale, avec des reflets identiques. Les CSV incluent les nombres de palettes proches, intermédiaires et lointaines. Compléter par des approches en cabine, des changements de zoom et des prises dans les deux modes avec F8. Vérifier les étiquettes, les transitions, les ombres et les ouvertures avant validation.
 
 - [ ] Créer trois représentations : proche (détails complets), intermédiaire (petites pièces simulées par textures), lointaine (silhouettes simplifiées).
 - [ ] Sélectionner selon la taille projetée et la caméra, y compris les vues orthographiques ; prévoir une hystérésis.
@@ -208,7 +212,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Prends cette roadmap comme référence graphique de Quai 07. Vérifie l'état actuel du dépôt et établis les mesures de référence disponibles (phase 0). Ensuite, commence exclusivement la phase 1.1 : simplification des palettes dans le reflet planaire. Si les mesures GPU Windows ne sont pas accessibles, indique précisément les tests à me faire effectuer. Prépare une version de test et un bilan avant/après. Ne lance ni les LOD ni les autres chantiers sans mon accord. Ne publie pas définitivement sans validation.
+> La phase 1.1 est validée. Mesurer les gains de la phase 1.2 sur la branche d’essai, vérifier les transitions en conduite et attendre la validation de Martin avant de passer à la phase 1.3 ou de publier.
 
 ## Références
 

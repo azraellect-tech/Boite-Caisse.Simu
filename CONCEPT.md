@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — La [feuille de route graphique](ROADMAP.md) est en essai local pour les phases 0 et 1.1. Les relevés Windows et la validation visuelle restent à faire.
+**Suite du projet** — La [feuille de route graphique](ROADMAP.md) passe aux niveaux de détail dynamiques. Martin a validé les reflets simplifiés de la phase 1.1 sur la branche d’essai.
 
 ## Reprendre dans un nouveau chat
 
@@ -397,15 +397,15 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les six mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. Pour chaque stock (2, 72 et 144 palettes), le jeu enchaîne reflet original puis simplifié sans déplacer la caméra ni les charges. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir environ 6 min 30 s plus les chargements.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les six mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. Pour chaque stock (2, 72 et 144 palettes), le jeu conserve le reflet simplifié et compare le détail complet aux LOD dynamiques sans déplacer la caméra ni les charges. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir environ 6 min 30 s plus les chargements.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision et la résolution.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail.
 
 La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
 
-#### Essai manuel 1.1 sur la v0.2.6
+#### Essai manuel 1.2 sur la v0.2.6
 
-En conduite avec éclairage immersif, **F8** alterne entre le reflet simplifié (par défaut) et le reflet original. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
+En conduite avec éclairage immersif, **F8** alterne entre les LOD dynamiques (par défaut) et le détail complet. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
 
 Le panneau indique la résolution du canevas, les charges actives en fin de parcours, les FPS moyens, les temps d’image médian, P95 et P99, ainsi que les médianes des appels, des triangles et de la durée JavaScript de `draw()`. Cette dernière peut inclure des attentes du pilote. Le temps GPU isolé reste à relever séparément.
 
@@ -580,7 +580,9 @@ Les surfaces du décor et des véhicules utilisent `MeshStandardMaterial`. Le ve
 
 Les petites pièces sont regroupées par matière et les palettes réutilisent les mêmes géométries. Chaque matériau PBR partage les couleurs éditables du matériau Classique. Les changements de rendu conservent la transparence de dépose et l’état du gyrophare. Classique libère les textures, les géométries supplémentaires et l’environnement filtré sur la carte graphique. Les modèles et les textures sources restent en mémoire centrale pour le prochain changement. La préférence locale `quai07.graphics` conserve les valeurs `classic` et `detailed` de la v0.2.4.
 
-**Essai du reflet du stock.** Pendant la passe du béton seulement, `prepareStockMirror` remplace chaque charge stable en travée par deux volumes réutilisés, avec les matériaux courants du bois et du carton. Le modèle complet reste visible à moins de 3,5 m de chaque chariot, en manipulation, en chute ou en transparence. La passe restaure la scène même en cas d’exception. La physique et le format des sauvegardes restent inchangés.
+**Niveaux de détail du stock en essai.** La vue principale estime la largeur en pixels à partir de la projection et de la profondeur en cabine ou du zoom en vue orthographique. Les seuils de retour sont distincts (42/54 et 122/150 pixels). Les neuf pieds, les passages de fourches, les étiquettes et les sangles sont conservés. Le niveau intermédiaire suggère les clous par texture sur sept planches. À distance, le dessus devient un plateau. Une charge sélectionnée ou en dépose, un colis en mouvement ou un chariot à moins de 3,5 m imposent le détail complet. Les formes temporaires sont retirées après le rendu, y compris sur erreur. Le réseau, les collisions, les sauvegardes et les caméras secondaires ne changent pas.
+
+**Reflet du stock validé.** Pendant la passe du béton seulement, `prepareStockMirror` remplace chaque charge stable en travée par deux volumes réutilisés, avec les matériaux courants du bois et du carton. Le modèle complet reste visible à moins de 3,5 m de chaque chariot, en manipulation, en chute ou en transparence. La passe restaure la scène même en cas d’exception. La physique et le format des sauvegardes restent inchangés.
 
 **Éclairage immersif.** Le réglage local `quai07.immersive` conserve `on` ou `off`. Le rendu demande WebGL 2 et `EXT_color_buffer_float`. Une caméra symétrique par rapport à la surface du béton rend les silhouettes opaques avec leurs couleurs et leur émission, sans calculer une seconde fois les matériaux PBR. La texture du reflet est limitée à 640 × 480. Le matériau du béton utilise sa normale et sa rugosité pour la filtrer. La peinture au sol conserve son propre matériau.
 
@@ -854,3 +856,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 
 
 **Après `5fdc964` · Benchmark automatique** — Ajout du comparatif à six passages, du tableau et de l’export CSV au menu principal. La mesure manuelle F8/F9 reste disponible.
+
+**Après `676fca2` · Phase 1.2 en essai** — Martin valide la phase 1.1. Le benchmark et la touche F8 comparent désormais le détail complet aux LOD dynamiques sur la même base de reflets simplifiés. Le workflow de la branche d’essai lance les contrôles Windows à chaque envoi sur cette branche. La publication officielle reste réservée à main.

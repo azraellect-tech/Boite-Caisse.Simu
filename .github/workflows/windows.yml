@@ -2,7 +2,7 @@ name: Quai 07 Windows
 
 on:
   push:
-    branches: [main]
+    branches: [main, essai-reflets-1.1]
   workflow_dispatch:
 
 permissions:

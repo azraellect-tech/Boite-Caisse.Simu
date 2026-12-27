@@ -26,7 +26,22 @@ with sync_playwright() as pw:
       const pair=stockMirror.children[0]
       if(pair.children.length!==2 || !pair.matrix.equals(p.model.matrix) ||
          pair.children[1].material!==p.box.children[0].material) throw Error('Formes')
+      if(stockLevel(2,50)!==2 || stockLevel(1,50)!==1 ||
+         stockLevel(0,130)!==0 || stockLevel(1,130)!==1) throw Error('Hystérésis')
+      const original=p.box.children[0].geometry
+      const scale=camera.projectionMatrix.elements[5]
+      for(const [pixels,level] of [[185,0],[90,1],[25,2]]) {
+        camera.projectionMatrix.elements[5]=2*pixels/(canvas.height*palletWidth)
+        withStockLevels(camera,()=>{
+          if(stockCounts[level]<1 || stockLevels.get(p).history[wide]!==level) throw Error('Taille projetée '+pixels)
+          if(level && stockLevels.get(p).legs.parent.parent!==p.model) throw Error('Pieds')
+          if(!p.box.children.filter(o=>o.geometry===ticketShape && o.visible).length) throw Error('Étiquettes')
+        })
+        if(p.box.children[0].geometry!==original || stockLevels.get(p).frame.parent) throw Error('Retour LOD')
+      }
+      camera.projectionMatrix.elements[5]=scale
       function excluded() {
+        if(stableStock(p)) throw Error('Charge protégée')
         const hidden=[]
         prepareStockMirror(hidden)
         if(hidden.includes(p.model)) throw Error('Détail perdu')
@@ -50,9 +65,9 @@ with sync_playwright() as pw:
       if(!p.model.visible || stockMirror.parent || scene.overrideMaterial) throw Error('Nettoyage')
     }""")
     page.keyboard.press('F8')
-    assert ev('!essaiReflets.simplified')
+    assert ev('!essaiReflets.lod')
     page.keyboard.press('F8')
-    assert ev('essaiReflets.simplified')
+    assert ev('essaiReflets.lod')
     page.keyboard.press('F9')
     # Horloge simulée uniquement pour vérifier le panneau et la remise à zéro.
     assert ev('essaiReflets.measure(100) && essaiReflets.measure(60100)')

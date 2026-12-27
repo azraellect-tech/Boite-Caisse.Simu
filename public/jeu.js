@@ -2000,6 +2000,8 @@ function stepLoose(dt) {
   }
 }
 function recycle(p) {
+  const shape=stockLevels.get(p)
+  if(shape) shape.history.length=0
   removeBody(p)
   p.bill=null
   p.lanIdentity=null
@@ -2933,19 +2935,138 @@ function renderDriver(aspect) {
 }
 // Proxies réservés au miroir du béton. Les deux maillages partagent le cube
 // du jeu et empruntent les matériaux actifs, y compris après un changement PBR.
+// Seule la vue principale change de détail. Les deux caméras extérieures
+// partagent un objectif mais gardent des seuils de retour indépendants.
+const stockLevels=new WeakMap()
+const stockCounts=[0,0,0]
+const lodPoint=new THREE.Vector3()
+function stockLevel(previous,pixels) {
+  // 0 = complet, 1 = intermédiaire, 2 = lointain.
+  if(pixels>=(previous===0?122:150)) return 0
+  if(pixels<=(previous===2?54:42)) return 2
+  return 1
+}
+function projectedStockSize(p,view) {
+  const scale=canvas.height*.5*Math.abs(view.projectionMatrix.elements[5])
+  if(view.isOrthographicCamera) return palletWidth*scale
+  lodPoint.copy(p.model.position)
+  lodPoint.y+=palletHeight/2
+  lodPoint.applyMatrix4(view.matrixWorldInverse)
+  // Bord le plus proche du colis, pour éviter de perdre du détail en cabine.
+  return palletWidth*scale/Math.max(.01,-lodPoint.z-palletWidth/2)
+}
+const nailFinishes=new WeakMap()
+function printedBoards(source) {
+  if(nailFinishes.has(source)) return nailFinishes.get(source)
+  const sheet=document.createElement('canvas')
+  sheet.width=128
+  sheet.height=512
+  const ctx=sheet.getContext('2d')
+  if(!source.map?.image) return source
+  ctx.drawImage(source.map.image,0,0,128,512)
+  ctx.fillStyle='#594435'
+  for(const u of [28,100]) for(const v of [13,499]) {
+    ctx.beginPath()
+    ctx.ellipse(u,v,6,3,0,0,2*Math.PI)
+    ctx.fill()
+  }
+  const m=source.clone()
+  m.map=new THREE.CanvasTexture(sheet)
+  m.map.colorSpace=THREE.SRGBColorSpace
+  m.map.anisotropy=source.map.anisotropy
+  nailFinishes.set(source,m)
+  return m
+}
+function stockShapes(p) {
+  // Un seul modèle de palette par niveau, sans regrouper les charges entre elles.
+  const feet=new THREE.Group(),boards=new THREE.Group()
+  detailParts(feet,'lod-feet',bar=>{
+    for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
+      bar(u,.12,v,.16,.24,.16,material(0x98592c,'woodBlock'))
+  })
+  detailParts(boards,'lod-boards',bar=>{
+    for(let i=-3;i<=3;i++) bar(i*.2,.28,0,.192,.08,1.4,material(0xe4ac69,'wood0'))
+  })
+  const frame=new THREE.Group()
+  const legs=feet.children[0],slats=boards.children[0]
+  frame.add(legs,slats)
+  const top=box(frame,0,.28,0,palletWidth,.08,palletWidth,p.model.userData.mirrorDeck.material)
+  for(const mesh of frame.children) {
+    mesh.visible=true
+    mesh.castShadow=mesh.receiveShadow=true
+  }
+  const trim=p.model.children.filter(node=>node!==p.box)
+  for(const part of p.box.children) {
+    if(part.userData.detail) trim.push(part)
+    for(const child of part.children) if(child.userData.detail) trim.push(child)
+  }
+  return {frame,legs,slats,top,trim,hidden:[],history:[],body:p.box.children[0]}
+}
+function withStockLevels(view,render) {
+  stockCounts.fill(0)
+  if(!essaiReflets.lod) {
+    stockCounts[0]=pallets.filter(p=>p.active && p.model.visible).length
+    return render()
+  }
+  view.updateWorldMatrix(true,false)
+  const changed=[]
+  try {
+    for(const p of pallets) {
+      if(!p.active || !p.model.visible) continue
+      stockCounts[0]++
+      if(!stableStock(p) || p===placement.load || p===selected) continue
+      let shape=stockLevels.get(p)
+      if(!shape) {
+        shape=stockShapes(p)
+        stockLevels.set(p,shape)
+      }
+      const level=stockLevel(shape.history[wide],projectedStockSize(p,view))
+      shape.history[wide]=level
+      if(level===0) continue
+      const {legs,slats,top,frame,body,trim,hidden}=shape
+      legs.material=p.model.children[0].material
+      const wood=p.model.userData.mirrorDeck.material
+      slats.visible=level===1
+      if(slats.visible) slats.material=printedBoards(wood)
+      top.visible=level===2
+      top.material=wood
+      shape.geometry=body.geometry
+      changed.push(shape)
+      // Les étiquettes, les sangles et leurs couleurs restent celles du colis.
+      for(const node of trim) if(node.visible) {
+        hidden.push(node)
+        node.visible=false
+      }
+      body.geometry=cube
+      p.model.add(frame)
+      stockCounts[0]--
+      stockCounts[level]++
+    }
+    return render()
+  } finally {
+    for(const shape of changed) {
+      shape.frame.removeFromParent()
+      shape.body.geometry=shape.geometry
+      for(const node of shape.hidden) node.visible=true
+      shape.hidden.length=0
+    }
+  }
+}
+function stableStock(p) {
+  if(!p.active || !p.model.visible || !p.bay || p.inbound || p.outbound ||
+     p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
+     p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
+     !p.box.visible || Math.hypot(p.x-x,p.z-z)<3.5 ||
+     (lanOther && Math.hypot(p.x-lanOther.x,p.z-lanOther.z)<3.5)) return false
+  const body=p.box.children[0]
+  return body.visible && body.material.visible && !body.material.transparent
+}
 const stockMirror=new THREE.Group()
 function prepareStockMirror(hidden) {
-  if(!essaiReflets.simplified) return
-  const near=(p,truck)=>Math.hypot(p.x-truck.x,p.z-truck.z)<3.5
-  const local={x,z}
   let count=0
   for(const p of pallets) {
-    if(!p.active || !p.model.visible || !p.bay || p.inbound || p.outbound ||
-       p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
-       p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
-       !p.box.visible || near(p,local) || (lanOther && near(p,lanOther))) continue
+    if(!stableStock(p)) continue
     const carton=p.box.children[0],deck=p.model.userData.mirrorDeck
-    if(!carton.visible || !carton.material.visible || carton.material.transparent) continue
     let pair=stockMirror.children[count++]
     if(!pair) {
       pair=new THREE.Group()
@@ -2967,6 +3088,9 @@ function prepareStockMirror(hidden) {
   if(count) scene.add(stockMirror)
 }
 function renderMainView(view) {
+  return withStockLevels(view,()=>renderStockView(view))
+}
+function renderStockView(view) {
   if(lighting.enabled) lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror)
   else renderer.render(scene,view)
 }
