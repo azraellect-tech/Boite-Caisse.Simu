@@ -314,4 +314,6 @@ La v0.2.2 relit l’export JSON de la v0.2.0. La v0.2.1 d’essai relit celui de
 
 **Vérifications de la v0.2.5** — Les 31 scénarios Chromium ont réussi après relance des essais de pause et de matériaux. Le test des matériaux utilise une palette levée pour vérifier le gyrophare et la transparence pendant deux changements aller-retour. Les essais Electron solo et LAN ont réussi sous Linux avec les fichiers extraits du portable Windows x64. La pause et le LAN ont été relancés séparément après un dépassement de délai en exécution simultanée.
 
+**Publication Windows** — Les contrôles Windows du jeu en solo, du LAN et du démarrage du portable ont réussi. Deux exécutions sur GitHub ont révélé un problème de synchronisation dans le test de la cabine. Le test attend désormais la confirmation de la capture de la souris par le jeu avant de simuler sa perte. Les 25 cycles de reprise et de pause réalisés avec cette confirmation ont réussi.
+
 **À vérifier sous Windows** — Mesurer la fluidité en PBR sur un PC de jeu, en particulier lors de la première activation et en cabine avec les rétroviseurs.

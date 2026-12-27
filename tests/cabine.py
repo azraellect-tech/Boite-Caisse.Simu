@@ -42,7 +42,10 @@ with sync_playwright() as pw:
     press = page.keyboard.press
 
     def check_pointer(captured):
-        state = 'document.pointerLockElement===viewport' if captured else '!document.pointerLockElement'
+        # Chromium can set pointerLockElement before it delivers pointerlockchange.
+        # Wait for the game to acknowledge capture before simulating a loss.
+        state = ("document.pointerLockElement===viewport && pointerState==='locked'"
+                 if captured else '!document.pointerLockElement')
         page.wait_for_function(state, polling=20, timeout=3000)
         assert page.evaluate('centered()') == captured
         assert page.evaluate("getComputedStyle(canvas).cursor==='none'") == captured
