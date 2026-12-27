@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -30,6 +31,13 @@ def run(script):
         log, _ = process.communicate()
         log += '\nDélai dépassé'
     result = 'ÉCHEC' if process.returncode else 'OK'
+    if process.returncode and os.getenv('GITHUB_ACTIONS') == 'true':
+        # Report the failing assertion directly on the check, even without the log archive.
+        trace = re.findall(r'File "[^"]*[/\\]' + re.escape(script.name) + r'", line (\d+)[^\n]*\n([^\n]*)', log)
+        line, source = trace[-1] if trace else ('1', '')
+        reason = next((s for s in reversed(log.splitlines()) if 'Error' in s), f'Code de sortie {process.returncode}')
+        message = f'{script.stem} · {source.strip()} · {reason}'[:600].replace('%', '%25').replace('\r', '%0D')
+        print(f'::error file=tests/{script.name},line={line}::{message}', flush=True)
     print(f'{result} · {script.stem} · {time.monotonic() - start:.1f} s\n{log}', flush=True)
     return process.returncode
 

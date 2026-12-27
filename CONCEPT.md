@@ -641,7 +641,7 @@ Le [README](README.md) fournit le lien direct de l’exécutable versionné. Apr
 
 Le [dossier `windows`](windows/Archive-Campagne-423bc28-Windows-x64.exe) conserve l’exécutable de la première version Campagne (`423bc28`) avec Git LFS. Sur GitHub, ouvrir le fichier et choisir **Download** pour récupérer cette version historique. Dans un clone Git, utiliser `git lfs pull --include="windows/Archive-Campagne-423bc28-Windows-x64.exe"`.
 
-Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La publication attend les scénarios Chromium, les tests Electron solo et LAN sur Windows ainsi que le lancement du portable avec contrôle de la version dans le titre. En cas d’échec, les journaux et les captures disponibles des fenêtres Electron restent dans les artefacts pendant sept jours. En cas de succès, l’exécutable est joint à une publication GitHub identifiée par le commit. Le déclenchement manuel reste disponible dans Actions.
+Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La publication attend les scénarios Chromium, les tests Electron solo et LAN sur Windows ainsi que le lancement du portable avec contrôle de la version dans le titre. En cas d’échec, GitHub signale le scénario Python et la ligne concernée dans les annotations du contrôle. Les journaux et les captures disponibles des fenêtres Electron restent dans les artefacts pendant sept jours. En cas de succès, l’exécutable est joint à une publication GitHub identifiée par le commit. Le déclenchement manuel reste disponible dans Actions.
 
 ## 8. Historique des décisions
 
@@ -757,3 +757,5 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.
 
 **Version validée après `5fac162` · v0.2.0** — Redressement de l’entreprise, archivage LAN, recharge à l’arrêt, collisions des palettes avec les deux chariots. Avance de temps protégée, durée commune des quais et du service, calendrier et sons partagés, caméra et commandes dégagées. Remplacement des références perdues, objectifs sous contrat et à E03, moteur rapide débloqué au chapitre 1, rachat à 50 000 € par versements facultatifs. Copies de secours et export, envoi des changements du journal LAN, exécutable versionné et vérifications avant publication.
+
+**Publication de la v0.2.0 après `41e9538`** — Les échecs des scénarios Python sont aussi signalés directement dans GitHub Actions, avec le fichier et la ligne du test. La publication exige toujours la réussite de tous les contrôles.
