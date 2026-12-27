@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Version du jeu · v0.2.3** — [Cabine par défaut dans tous les modes](#10-cabine-par-défaut--v023). La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
+**Version du jeu · v0.2.5** — [Textures PBR](#12-textures-pbr--v025). La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
@@ -292,3 +292,26 @@ La v0.2.2 relit l’export JSON de la v0.2.0. La v0.2.1 d’essai relit celui de
 - **Souris.** Ouvrir puis refermer rapidement la tablette ou enchaîner les changements de vue rend la main au pilote sans déclencher la pause.
 
 **Vérifications de la v0.2.3** — Les 30 scénarios Chromium ont réussi. Les tests Electron en solo et à deux en LAN ont réussi sous Linux avec le contenu extrait du portable Windows x64. GitHub Actions vérifie le lancement du portable sous Windows avant de le publier.
+
+## 11. Matières et niveaux de graphismes · v0.2.4
+
+- **Réglage par PC.** Depuis l’accueil ou la pause, **Options → Graphismes** permet de choisir **Détaillé** par défaut ou **Classique** pour conserver le rendu de la v0.2.3. Le choix reste mémorisé et indépendant en LAN.
+- **Matières.** Le métal, le béton, le bois, le plastique, le verre et le carton se distinguent par leur teinte, leur grain, leur relief et leurs reflets. Les textures sont produites localement.
+- **Modélisation.** Les fourches ont un bout effilé. Les palettes, les cartons, les leviers, le volant, les vérins, les rayonnages et les quais gagnent des détails en volume. Les prises, appuis et collisions conservent leurs dimensions.
+- **Coût graphique.** Sur une même vue de réception en cabine à 1 440 × 810 avec deux rétroviseurs, le moteur a soumis 56 568 triangles en Classique et 120 082 en Détaillé. Les compteurs de géométries et de textures reviennent aux valeurs initiales après deux allers-retours entre les rendus.
+- **Contrôle visuel.** La comparaison de la zone de jeu en cabine avec la v0.2.3 ne montre aucun pixel différent en Classique sur cette scène. Les captures en Détaillé couvrent aussi les quais, les rayonnages, le levage au deuxième étage et la transparence à l’approche et derrière une rangée.
+
+**Vérifications de la v0.2.4** — Les 31 scénarios Chromium ont réussi, dont celui de la tablette après ajustement du test et relance. Les archives du portable Windows x64 ont été vérifiées. Les essais Electron en solo et à deux en LAN sous Linux ont réussi avec le contenu extrait. L’hôte et l’invité ont utilisé des rendus différents en conservant les couleurs des deux chariots.
+
+**À mesurer sur PC Windows** — Comparer la fluidité des deux niveaux de graphismes en conduite dans un dépôt chargé, avec et sans ombres dynamiques.
+
+## 12. Textures PBR · v0.2.5
+
+- **Détaillé · PBR** est le rendu par défaut. L’option **Classique** reste accessible depuis l’accueil et la pause. La préférence de la v0.2.4 est conservée.
+- **Matières.** Les six familles de matériaux utilisent des cartes de couleur, de normales, d’occlusion, de rugosité et de métallicité. Le chrome des vérins, l’acier des fourches, le vernis de carrosserie et le verre ont chacun leur finition.
+- **Reflets.** Les surfaces partagent un environnement du hangar filtré selon leur rugosité. Les vues des rétroviseurs restent en direct. Les textures et les reflets fonctionnent hors ligne.
+- **Contrôle visuel.** La scène de réception en Classique reste identique à la v0.2.3 au pixel près sur la zone de jeu comparée. Les captures PBR couvrent la cabine, les quais, les rayonnages, la levée, la vue de dépose et le passage derrière une rangée.
+
+**Vérifications de la v0.2.5** — Les 31 scénarios Chromium ont réussi après relance des essais de pause et de matériaux. Le test des matériaux utilise une palette levée pour vérifier le gyrophare et la transparence pendant deux changements aller-retour. Les essais Electron solo et LAN ont réussi sous Linux avec les fichiers extraits du portable Windows x64. La pause et le LAN ont été relancés séparément après un dépassement de délai en exécution simultanée.
+
+**À vérifier sous Windows** — Mesurer la fluidité en PBR sur un PC de jeu, en particulier lors de la première activation et en cabine avec les rétroviseurs.

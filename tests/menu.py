@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1] / 'public'
 html = (root / 'index.html').read_text()
 cover = b64encode((root / 'accueil.webp').read_bytes()).decode()
 html = html.replace('url(accueil.webp)', f'url(data:image/webp;base64,{cover})')
-for script in ('three.min.js', 'cannon.min.js', 'jeu.js'):
+for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'jeu.js'):
     html = html.replace(f'<script src="{script}"></script>',
                         f'<script>{(root / script).read_text()}</script>')
 

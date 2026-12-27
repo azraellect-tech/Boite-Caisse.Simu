@@ -40,7 +40,10 @@ with sync_playwright() as pw:
 
     def check_pointer(captured):
         state = 'document.pointerLockElement===viewport' if captured else '!document.pointerLockElement'
-        page.wait_for_function(state, polling=20, timeout=4000)
+        # Sample once after the page can run JS again. On a software GPU the
+        # first WebGL frame can delay even an already satisfied pointer check.
+        if not evaluate(state):
+            page.wait_for_function(state, polling=20, timeout=4000)
         assert evaluate('driving()') == captured
 
     choose('career')

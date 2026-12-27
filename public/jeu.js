@@ -10,7 +10,8 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
 const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
-scene.add(new THREE.HemisphereLight(0xe4efff,0xc0b4a9,1.66))
+const sky=new THREE.HemisphereLight(0xe4efff,0xc0b4a9,1.66)
+scene.add(sky)
 const sun = new THREE.DirectionalLight(0xfff0d8,2.36)
 sun.position.set(-13,31,-3)
 sun.target.position.set(0,0,-12)
@@ -277,20 +278,33 @@ function buildFinishes() {
 
 const finish=buildFinishes()
 const cube = new THREE.BoxGeometry()
+const graphics=createGraphics(renderer,finish,cube)
 const materials = new Map()
 const steel=0x304052, rubber=0x20232a, yellow=0xffb113, orange=0xf86c23
-function material(color) {
+const metalColours=new Set([0x91a1ac,0x8294a0,0x879baa,0xb7c5c6,0xc1cfdd,0x899aa4,0x9aaab0,
+  0xb9c9cc,0x728697,0x8cabb5,0xb7c7cf,0x98aaba,0x89959e,0xdbe0de,0xe3e6e1,0xc3cdd5,0x899cac])
+function material(color,surface) {
   if(color.isMaterial) return color
-  if(!materials.has(color)) {
+  const key=surface?color+'/'+surface:color
+  if(!materials.has(key)) {
     const wood=color===0x98592c || color===0xe4ac69
     const map=wood?finish.timber:color===0x244864?finish.upright:
       color===0x9caeb6?finish.siding:[0x7890a0,0x718494,0xc0ccd0].includes(color)?finish.shutter:finish.steelGrain
     const matte=wood || color===rubber || color===0x101b23
     const lamp=color===0xffffef || color===0xffffdc
-    materials.set(color,new THREE.MeshPhongMaterial({color,map,
-      shininess:matte?8:40,specular:matte?0x111111:0x505560,emissive:lamp?0xfffce5:0}))
+    const m=new THREE.MeshPhongMaterial({color,map,shininess:matte?8:40,
+      specular:matte?0x111111:0x505560,emissive:lamp?0xfffce5:0})
+    if(!surface && map===finish.steelGrain) {
+      if(metalColours.has(color)) surface='metal'
+      else if([rubber,0x272a2c,0x141b21,0x142029].includes(color)) surface='rubber'
+      else if([0x101b23,0x223342].includes(color)) surface='resin'
+      else if([0x143348,0x58a4bd].includes(color)) surface='glass'
+      else if(lamp || color===0xf4321e || color===0xfc4737) surface='lens'
+    }
+    if(surface) m.userData.surface=surface
+    materials.set(key,m)
   }
-  return materials.get(color)
+  return materials.get(key)
 }
 function part(parent,x,y,z,color,geometry=cube) {
   const mesh = new THREE.Mesh(geometry,material(color))
@@ -304,7 +318,7 @@ function box(parent,x,y,z,w,h,d,color) {
   return mesh
 }
 function floor(x,z,w,d,color,height=.012) {
-  return box(scene,x,height,z,w,.008,d,color)
+  return box(scene,x,height,z,w,.008,d,material(color,'paint'))
 }
 function sign(text,x,y,z,width,color,flat=false) {
   const c=document.createElement('canvas')
@@ -420,6 +434,7 @@ function buildRow(letter,z,parent=scene) {
     floorLabel(id,x,.055,z+1.41,2,'white',true)
   }
   for(const s of [-1,1]) floorLabel(letter,s*(rowHalfWidth+1.18),.04,z+2,4.5,rackMark,true)
+  rackHardware(frame,parent,z)
   // Keep opacity independent of shared forklift and warehouse materials.
   const surfaces=new Map()
   for(const mesh of frame.children) {
@@ -446,8 +461,10 @@ function shutter(parent,width,height,z,color) {
   const door=new THREE.Group()
   parent.add(door)
   const n=12, step=height/n
-  for(let i=0;i<n;i++)
-    box(door,0,(i+.5)*step,z,width,step-.012,.065,i===0?yellow:color)
+  for(let i=0;i<n;i++) {
+    const panel=box(door,0,(i+.5)*step,z,width,step-.012,.065,i===0?yellow:color)
+    if(color===0x718494) doorHardware(panel,false,i)
+  }
   return door
 }
 function openShutter(door,height,progress) {
@@ -513,6 +530,7 @@ function shippingDock(id,side,wallX=side*aisleX,wallZ=north,angle=0) {
   scene.add(portal)
   const green=0x39ffac
   const door=shutter(portal,3.54,3.15,0,0x718494)
+  dockHardware(portal,'out',0,0,0)
   box(portal,0,3.32,0,4,.46,.43,0x193b48)
   box(portal,0,3.074,.095,3.54,.114,.05,safetyStrip)
   for(const s of [-1,1]) box(portal,1.584*s,3.32,.236,.502,.123,.082,0xffffef)
@@ -589,8 +607,10 @@ function receivingDock(id,z) {
   box(scene,x-1.87,2.99,z,.25,.58,3.3,0x203446)
   sign(id,x-1.73,3,z,3,'#ffcf68').rotation.y=Math.PI/2
   for(let i=0;i<12;i++) {
-    box(door,x-2.06,.115+i*.228,z,.09,.216,2.64,0x7890a0)
+    const panel=box(door,x-2.06,.115+i*.228,z,.09,.216,2.64,0x7890a0)
+    doorHardware(panel,true,i)
   }
+  dockHardware(scene,'in',x-1.955,z,Math.PI/2)
   box(door,x-2,.07,z,.12,.11,2.65,yellow)
   // The conveyor slides out of the sill and its slats run towards the aisle.
   belt.position.set(x-1.93,0,z)
@@ -686,15 +706,17 @@ function assignShipment(p,bill) {
 function parcel() {
   const p=new THREE.Group()
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
-    box(p,u,.12,v,.16,.24,.16,0x98592c)
-  for(let i=-3;i<=3;i++) box(p,i*.2,.28,0,.192,.08,1.4,0xe4ac69)
+    box(p,u,.12,v,.16,.24,.16,material(0x98592c,'woodBlock')).userData.bevel=.006
+  for(let i=-3;i<=3;i++)
+    box(p,i*.2,.28,0,.192,.08,1.4,material(0xe4ac69,'wood'+((i+3)%3))).userData.bevel=.004
   const carton=new THREE.Group()
   p.add(carton)
   p.userData.carton=carton
   carton.position.y=.84
-  box(carton,0,0,0,1.27,1.04,1.27,cardboard)
+  box(carton,0,0,0,1.27,1.04,1.27,cardboard).userData.bevel=.018
   for(const s of [-1,1]) box(carton,s*.38,.005,0,.055,1.054,1.285,straps)
   part(carton,0,.521,0,cartonLid,new THREE.PlaneGeometry(1.27,1.27)).rotation.x=-Math.PI/2
+  parcelDetails(p,carton)
   scene.add(p)
   return p
 }
@@ -879,7 +901,7 @@ const treadShape=new THREE.CylinderGeometry(tyreRadius,tyreRadius,.21,48,1,true)
 const shoulder=new THREE.TorusGeometry(.298,.032,8,48)
 const rimLip=new THREE.TorusGeometry(.182,.011,8,40)
 const bolt=new THREE.CylinderGeometry(.017,.017,.024,6)
-const truckPaintFinishes=[yellow,steel,yellow].map(color=>material(color).clone())
+const truckPaintFinishes=[yellow,steel,yellow].map(color=>material(color,'lacquer').clone())
 const [bodyPaint,framePaint,trimPaint]=truckPaintFinishes
 function roadWheel(x,side) {
   const knuckle=new THREE.Group(),rim=new THREE.Group()
@@ -950,7 +972,8 @@ for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
   box(mastFrame,.98,1.16,s*.44,.13,2.26,.12,framePaint)
   box(mastFrame,1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac)
-  box(forks,.68,-.04,s*.305,1.36,.08,.115,0x8294a0).userData.blade=true
+  const blade=box(forks,.68,-.04,s*.305,1.36,.08,.115,material(0x8294a0,'blade'))
+  Object.assign(blade.userData,{blade:true,bevel:.009})
   shell(-1.201,.983,s*.406,.062,.141,.196,.03,rubber)
   shell(-1.237,.988,s*.406,.026,.097,.159,.012,0xf4321e)
   const badge=part(truck,-.858,.928,s*.612,decal,new THREE.PlaneGeometry(.492,.185))
@@ -975,6 +998,7 @@ truck.add(beacon)
 const beaconLens=part(beacon,0,0,0,new THREE.MeshPhongMaterial({
   color:0xca5906,emissive:0xff9508,emissiveMap:finish.reflector,emissiveIntensity:0,shininess:85
 }),new THREE.CylinderGeometry(.087,.098,.175,40,1,false,-Math.PI))
+beaconLens.material.userData.surface='lens'
 part(beacon,0,-.076,0,rubber,new THREE.CylinderGeometry(.102,.102,.016,32))
 function makeBeaconEffects(rotor) {
   const beam=new THREE.SpotLight(0xff9508,0,7.6,.47,.86,.35)
@@ -1067,6 +1091,7 @@ for(const side of [-1,1]) {
 const cameraBody=fitting('forkcam',forks)
 panelBox(cameraBody,.07,.235,0,.12,.098,.18,.021,0x1d343c)
 box(cameraBody,.134,.235,0,.02,.055,.07,0x58a4bd)
+truckHardware(truck,mastFrame,forks,wheel)
 const keys=new Set()
 let lanRole=null,lanPeer=null,lanOther=null,lanModel=null
 const pallets=[]
@@ -1724,6 +1749,10 @@ function addPallet() {
   p.ticket=attachTickets(p.box)
   p.surfaces=fadeMaterials(p.box)
   for(const m of p.surfaces) if(m.map===finish.carton || m.map===finish.lid) m.color.setHex(kraftTones[index])
+  if(graphics.detailed) {
+    graphics.apply(p.model)
+    graphics.update(p.surfaces)
+  }
   neighbours.push(obstacle(palletWidth,palletHeight,palletWidth,0,-10,0))
   pallets.push(p)
   return p
@@ -2547,7 +2576,7 @@ function fadeMaterials(group,copies=new Map()) {
 function configureShadows(mesh) {
   if(!mesh.isMesh || mesh.material.isMeshBasicMaterial) return
   mesh.receiveShadow=true
-  mesh.castShadow=mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0)
+  mesh.castShadow=!mesh.userData.detail && (mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0))
 }
 scene.traverse(configureShadows)
 const cabCopies=new Map(),cabSurfaces=fadeMaterials(truck,cabCopies)
@@ -2561,6 +2590,7 @@ truck.traverse(mesh=>{
 })
 for(const mesh of cabParts) {
   const depth=new THREE.Mesh(mesh.geometry,cabDepth)
+  depth.userData.depthPass=true
   mesh.add(depth)
   depth.renderOrder=2
   mesh.renderOrder=3
@@ -2693,6 +2723,14 @@ function needsHeadUpdate() {
 // Enclose the warehouse only at eye level. Exterior cameras keep their cutaway.
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
+  hallWindows(backHall,0,0,0,2*sideWall)
+  hallWindows(southWall,0,0,Math.PI,2*sideWall)
+  for(const s of [-1,1]) {
+    const sx=s*(sideWall+.10),angle=-s*Math.PI/2
+    hallWindows(hall,sx,centreZ,angle,depth)
+    hallWindows(northHall,sx,(expandedNorth+compactNorth)/2,angle,expansionDepth)
+    hallWindows(annexHall,sx,(south+annexSouth)/2,angle,expansionDepth)
+  }
   function sideSpan(parent,side,start,end) {
     const sx=side*(sideWall+.10),centre=(start+end)/2,width=end-start
     box(parent,sx,4,centre,.2,8,width,wall)
@@ -2750,7 +2788,7 @@ for(const s of [-1,1]) {
   cockpit(.49,1.32,s*.49,.038,1.20,.02,yellowTrim)
   box(cabMast,.912,1.13,s*.451,.032,2.25,.026,silver)
   // Chrome lift rods and hydraulic lines run beside the mast, outside the sight line.
-  part(cabMast,.835,1.125,s*.4,silver,new THREE.CylinderGeometry(.017,.017,2.216,16))
+  part(cabMast,.835,1.125,s*.4,material(silver,'chrome'),new THREE.CylinderGeometry(.017,.017,2.216,16))
   part(cabMast,.835,.439,s*.4,rubber,new THREE.CylinderGeometry(.031,.031,.878,16))
   part(cabMast,.835,1.125,s*.435,rubber,new THREE.CylinderGeometry(.009,.009,2.216,12))
   const sleeve=fitting('pump',cabMast)
@@ -2795,9 +2833,9 @@ lcd.position.z=.029
 cluster.add(lcd)
 for(let i=0;i<2;i++) {
   const z=.454+i*.065
-  cockpit(.225,1.025,z,.085,.17,.055,steel)
+  cockpit(.225,1.025,z,.085,.17,.055,steel).userData.bevel=.008
   cockpit(.225,1.165,z,.018,.17,.018,silver)
-  part(interior,.225,1.244,z,i?rubber:yellowTrim,new THREE.SphereGeometry(.034,16,12))
+  part(interior,.225,1.244,z,material(i?rubber:yellowTrim,'resin'),new THREE.SphereGeometry(.034,16,12))
 }
 let dialState=''
 function updateDial() {
@@ -2849,8 +2887,9 @@ const mirrors=[-1,1].map(side=>{
   face.position.z=.03
   mount.add(face)
   cockpit(.583,1.71,side*.586,.05,.034,.18,steel)
-  return {lens,target}
+  return {lens,target,mount}
 })
+cabinHardware(interior,cluster,mirrors)
 const forkCameraScreen=document.querySelector('#fork-camera-screen')
 const forkCamera=new THREE.PerspectiveCamera(76,1,.04,35)
 forkCamera.position.set(.16,.235,0)
@@ -2898,6 +2937,15 @@ new ResizeObserver(([entry])=>{
   dirty=true
 }).observe(document.querySelector('#view'))
 function draw() {
+  if(graphics.select(detailOption.checked,scene)) {
+    // PBR already receives indirect light from the filtered warehouse.
+    sky.intensity=graphics.detailed?1.33:1.66
+    // Keep references used by placement fades and live paint editors current.
+    for(const group of [...storageRows,...baseExits,reliefDock,...pallets]) graphics.update(group.surfaces)
+    graphics.update(cabSurfaces)
+    graphics.update(truckPaintSurfaces)
+    if(lanModel) graphics.update(lanModel.paintSurfaces)
+  }
   const outage=activeEvent('outage')
   sun.intensity=outage?.88:2.36
   ledFill.intensity=outage?0:.65
@@ -2940,7 +2988,7 @@ function draw() {
   }
   const seated=wide===driverView
   for(const mesh of outerCab) mesh.visible=!seated
-  for(const blade of tines) blade.material=seated?darkSteel:bladeFinish
+  for(const blade of tines) blade.material=graphics.active(seated?darkSteel:bladeFinish)
   for(const stripe of stripes) stripe.visible=seated
   interior.visible=cabMast.visible=hall.visible=seated
   forkCameraScreen.hidden=!seated || !forkCameraEnabled || !partInventory('forkcam').has('forkcam')
@@ -3000,6 +3048,15 @@ const resume=document.querySelector('#resume')
 const quit=document.querySelector('#quit')
 const continueCareer=document.querySelector('#continue')
 const forkOption=document.querySelector('#fork-option')
+const detailOption=document.querySelector('input[value="detailed"]')
+const graphicsKey='quai07.graphics'
+try {
+  if(localStorage.getItem(graphicsKey)==='classic') document.querySelector('input[value="classic"]').checked=true
+} catch {}
+for(const option of document.querySelectorAll('input[name="graphics"]')) option.onchange=()=>{
+  try {localStorage.setItem(graphicsKey,option.value)} catch {}
+  dirty=true
+}
 const sensitivity=document.querySelector('#sensitivity')
 let animationFrame
 let suspended=null
@@ -6480,7 +6537,8 @@ function navigateMenu(event) {
   }
   if(!['ArrowDown','ArrowUp'].includes(event.key)) return
   event.preventDefault()
-  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input')].filter(el=>!el.hidden)
+  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input')].filter(el=>
+    !el.hidden && (el.type!=='radio' || el.checked))
   const current=items.indexOf(document.activeElement)
   const step=event.key==='ArrowDown'?1:-1
   items[current<0?0:(current+step+items.length)%items.length].focus()

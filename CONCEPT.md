@@ -4,7 +4,7 @@
 
 **Version Windows publiée** — [Dernière publication de Quai 07](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
-**Version du jeu · v0.2.3** — La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.2.5** — Le rendu **Détaillé · PBR** est actif par défaut. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et du LAN.
 
@@ -36,10 +36,10 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. **Échap → Équipement** ouvre les essais de pièces. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
-| Options | Régler la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Ces réglages restent actifs pendant la session. Le volume musical, la sourdine et le volume des bruitages sont mémorisés dans le profil du jeu. |
+| Options | Choisir le niveau de graphismes, la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Le profil du jeu conserve le niveau de graphismes, le volume musical, la sourdine et le volume des bruitages. Les autres réglages restent actifs pendant la session. |
 | Quitter | Ferme la fenêtre depuis le menu principal. **Quitter** dans la pause sauvegarde la carrière et revient d’abord au menu principal. |
 
-En partie, **Échap → Options** ouvre les mêmes réglages dans le menu Pause. Les volumes, la sourdine, la sensibilité en cabine, les ombres et la vue des fourches prennent effet dès leur modification. **Retour à la pause** ou **Échap** revient aux commandes de la pause. **Continuer** reprend la partie et rend le contrôle de la caméra en cabine.
+En partie, **Échap → Options** donne accès aux mêmes réglages. Les changements prennent effet sans redémarrage. **Retour à la pause** ou **Échap** revient aux commandes de la pause. **Continuer** reprend la partie et rend le contrôle de la caméra en cabine.
 
 ### Musique
 
@@ -377,7 +377,21 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 ### Aspect visuel
 
-L’entrepôt conserve ses repères de circulation et ses couleurs fonctionnelles. Le sol en béton porte des traces de roulement et des joints. Les rayonnages ont des montants perforés, des renforts et des fixations. Les portes, les convoyeurs et les camions reprennent les finitions métalliques des quais. Le bois des palettes, le carton kraft, le ruban, les codes-barres et le sens de manutention se distinguent au plus près.
+**Options → Graphismes** s’applique aux trois caméras, en mode libre et en carrière. En LAN, chacun choisit le rendu des deux chariots sur son PC. Ce choix reste indépendant de la sauvegarde et du réglage des ombres.
+
+- **Classique** conserve les textures et les formes de la v0.2.3. Choisir ce niveau si la conduite manque de fluidité.
+- **Détaillé · PBR** utilise un rendu à base physique. Le relief et la rugosité font varier les reflets selon la lumière et le point de vue. Les dimensions des appuis et des collisions restent identiques. Les ouvertures des palettes, les repères de prise, les couleurs des produits et les peintures personnalisées restent lisibles.
+
+| Matière | Finition en mode Détaillé · PBR |
+|---|---|
+| Métal | Acier brossé et rayé sur les lames, vérins chromés et vernis sur la peinture de la carrosserie. Les pointes des fourches sont plus polies que leur base. Les dépôts dans les rayures atténuent les reflets métalliques. |
+| Béton | Granulats, fines fissures et peinture de circulation usée. Les traces de pneus donnent aux parties polies de la dalle un reflet plus net. |
+| Bois | Planches de pin veinées avec nœuds, arêtes adoucies, têtes de clous et pieds en bois pressé plus sombre. |
+| Plastique et caoutchouc | Grain fin des commandes, soufflets noirs des leviers, relief des pneus et des sangles teintées selon le produit. |
+| Verre | Les reflets des baies hautes et des hublots changent avec l’angle de vue. Une couche translucide couvre les rétroviseurs et l’écran de bord en fonctionnement. |
+| Carton | Kraft brun, cannelures, plis aux arêtes et ruban adhésif satiné sous l’étiquette. |
+
+Les deux niveaux conservent les repères de circulation, les codes-barres et le sens de manutention. Les portes, les convoyeurs et les camions reprennent les finitions métalliques des quais.
 
 La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
 
@@ -508,6 +522,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `captureCareer`, `restoreCareer`, `savePallet`, `restorePallet` | État du chariot et des marchandises, reconstruction des corps physiques et des liens entre palettes et quais |
 | `readCareer`, `validCareer`, `saveCareer`, `writeCareer` | Lecture et vérification du format, écriture locale et reprise en mémoire si nécessaire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
+| `public/matieres.js` | Matériaux PBR, génération des textures, éclairage indirect, géométries partagées et changement de niveau graphique |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
 | `buildFinishes`, `material`, `panelBox`, `contactPatch` | Textures locales, matériaux, arêtes arrondies et ombres de contact |
@@ -533,7 +548,13 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 
 **Repères techniques.** X et Z forment le sol, Y est la verticale. Les distances sont en mètres et les angles en radians. Les rayonnages A, B et C sont centrés en Z à −6,60, −18,60 et −30,60 m. Pour changer la largeur des travées, conserver le lien entre `spacing`, `rowHalfWidth`, `aisleX`, `sideWall`, `dockX`, les obstacles physiques et le cadrage.
 
-**Rendu.** Les textures de l’entrepôt sont dessinées une seule fois au démarrage sur des canevas en mémoire avec une graine fixe. Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
+**Rendu.** Les textures de base sont générées au démarrage avec une graine fixe. Le premier passage en **Détaillé · PBR** construit une bibliothèque locale de matières. La carte de couleur est en sRGB. Les normales et les trois canaux de la texture ORM sont en espace linéaire. Le rouge code l’occlusion des creux, le vert la rugosité, le bleu la métallicité. Le béton associe un grain fin répété à une carte d’usure couvrant toute la dalle.
+
+Les surfaces du décor et des véhicules utilisent `MeshStandardMaterial`. Le verre et la peinture vernie utilisent `MeshPhysicalMaterial` pour l’indice de réfraction du verre et la couche de vernis. À l’activation du PBR, `PMREMGenerator` filtre une représentation fixe du hangar pour les différents degrés de rugosité. Toutes les caméras utilisent ce même éclairage indirect. Les rétroviseurs gardent leurs propres vues en direct. Les étiquettes, les écrans et les repères restent lisibles indépendamment de l’éclairage.
+
+Les petites pièces sont regroupées par matière et les palettes réutilisent les mêmes géométries. Chaque matériau PBR partage les couleurs éditables du matériau Classique. Les changements de rendu conservent la transparence de dépose et l’état du gyrophare. Classique libère les textures, les géométries supplémentaires et l’environnement filtré sur la carte graphique. Les modèles et les textures sources restent en mémoire centrale pour le prochain changement. La préférence locale `quai07.graphics` conserve les valeurs `classic` et `detailed` de la v0.2.4.
+
+Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
 **Animation du train roulant.** À chaque pas de simulation, `drive` mesure la translation longitudinale et la variation du cap après résolution des contacts. `animateWheels` en déduit la rotation de chaque roue avec un rayon de 33 cm et une voie de 1,14 m. L’empattement de 1,42 m sert à différencier les angles de braquage. Cette représentation visuelle ne simule pas le glissement individuel de chaque pneu.
 
@@ -578,11 +599,11 @@ npm ci
 npm start
 ```
 
-Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.3-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
+Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.5-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 30 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 31 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 `npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie la vue de départ de chaque joueur et l’indépendance des caméras, une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps. Il couvre aussi la recharge à l’arrêt, la resynchronisation du journal après une mise à jour manquée, les lots reçus à chaque achat, le calendrier, les collisions en glissade et au dégagement, les alertes sonores, l’archivage et le redressement. Il vérifie aussi le mode Porter à vide, la sauvegarde en pause, la sortie de l’hôte en premier et la récupération de la charge aux trois niveaux avant le retour de l’invité. Le test place aussi Q001 au-dessus d’E02, ferme la session dans les deux ordres, puis vérifie la reprise de la palette et son envoi volontaire à E01.
 
@@ -642,6 +663,7 @@ python3 tests/fourches.py
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Cabine** vérifie le démarrage au volant, le cycle des trois vues avec **V**, les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro.
+- **Matières** vérifie les deux menus, la mémorisation locale, les modèles PBR, les espaces de couleur, les canaux ORM, les reflets, le vernis et les nouvelles palettes. Deux cycles sur une scène fixe contrôlent les compteurs WebGL, le retour au rendu Classique et la conservation des données du jeu. Le test LAN vérifie que les deux PC peuvent afficher des niveaux différents tout en partageant les couleurs des chariots.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu pendant les réglages, les volumes partagés et sauvegardés, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
@@ -779,3 +801,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La
 **v0.2.2 · Troisième audit** — Les neuf corrections comprennent la protection des départs LAN, la copie avant restauration, le contrôle des positions, l’identification immédiate des anciens bilans, la remise à zéro du panier et du chapitre, la visibilité du guide en vue extérieure, le regroupement des retards et deux optimisations distinctes pour les achats et les sauvegardes. La publication regroupe aussi les dix corrections de la v0.2.1 d’essai.
 
 **v0.2.3 · Cabine par défaut** — En solo et en LAN, chaque joueur démarre au volant. Le cycle de **V** conserve le suivi trois-quarts et la vue générale. Les sauvegardes qui utilisaient l’ancienne vue rapprochée s’ouvrent en cabine. L’aide automatique à la dépose reste disponible dans les deux vues extérieures. Fermer rapidement la tablette ou changer de vue libère et reprend la souris sans pause intempestive.
+
+**v0.2.4 · Matières et niveaux de graphismes** — Le réglage Détaillé différencie métal, béton, bois, plastique, verre et carton. Les nouveaux volumes suivent les mouvements du mât, des commandes et des portes ainsi que la transparence de la vue de dépose. Classique garde les visuels de la v0.2.3 pour les configurations plus modestes. Chaque PC mémorise son choix sans modifier la partie.
+
+**v0.2.5 · Textures PBR** — Le réglage Détaillé passe au rendu à base physique pour le métal, le béton, le bois, le plastique, le verre et le carton. Le profil Classique reste disponible. L’éclairage indirect provient d’un environnement du hangar filtré à l’activation. Les miroirs restent en direct et le changement de rendu reste local à chaque joueur.

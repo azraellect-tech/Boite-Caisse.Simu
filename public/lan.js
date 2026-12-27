@@ -410,10 +410,9 @@ function makeLanTruck() {
     const node=source.clone(false)
     parts.set(source,node)
     if(node.isMesh) {
-      if(!materials.has(source.material)) {
-        materials.set(source.material,source.material.clone())
-      }
-      node.material=materials.get(source.material)
+      const base=graphics.original(source.material)
+      if(!materials.has(base)) materials.set(base,base.clone())
+      node.material=graphics.active(materials.get(base))
       node.material.opacity=1
       if(outerCab.includes(source)) node.visible=true
     }
@@ -431,14 +430,14 @@ function makeLanTruck() {
   return {truck:model,colliders,materials,parts,
     mastPivot:parts.get(mastPivot),mast:parts.get(mast),middleMast:parts.get(middleMast),forks:parts.get(forks),
     beacon:rotor,lens:parts.get(beaconLens),...makeBeaconEffects(rotor),
-    paintSurfaces:truckPaintSurfaces.map(material=>materials.get(material)),
+    paintSurfaces:truckPaintSurfaces.map(m=>graphics.active(materials.get(graphics.original(m)))),
     wheels:tyres.map(({rim,knuckle,rear,side})=>({rim:parts.get(rim),knuckle:parts.get(knuckle),rear,side}))}
 }
 function removeLanTruck() {
   if(!lanModel) return
   scene.remove(lanModel.truck,lanModel.halo)
   if(lanModel.colliders) for(const body of Object.values(lanModel.colliders)) world.removeBody(body)
-  for(const material of lanModel.materials.values()) material.dispose()
+  for(const material of lanModel.materials.values()) graphics.disposeCopy(material)
   lanModel.halo.material.dispose()
   lanModel.beam.dispose()
   lanModel=null
