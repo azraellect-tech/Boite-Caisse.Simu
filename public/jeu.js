@@ -5373,16 +5373,15 @@ document.addEventListener('visibilitychange',()=>{
 
 // Synthesize the warehouse sounds locally so the single-file game works offline.
 const warehouseSounds={
-  engine:[2,true,(t,n,low)=>{
-    const shaft=tau*84*t
-    const inverter=Math.sin(tau*5*t)
-    return .29*Math.sin(shaft)+.10*Math.sin(2*shaft)+.14*Math.sin(4*shaft+.20*inverter)
-      +.065*Math.sin(7*shaft+.12*inverter)+.045*low
+  engine:[2,true,t=>{
+    const shaft=tau*320*t
+    const inverter=Math.sin(tau*4*t)
+    return .36*Math.sin(shaft)+.17*Math.sin(2*shaft+.16*inverter)
+      +.075*Math.sin(3*shaft+.24*inverter)
   }],
   lift:[2,true,(t,n,low)=>{
-    const ripple=.78+.22*Math.sin(tau*22*t)
-    return ripple*(.18*Math.sin(tau*174*t)+.12*Math.sin(tau*348*t)+.09*Math.sin(tau*522*t)
-      +.06*Math.sin(tau*1044*t)+.25*low+.10*n)
+    const pump=tau*490*t
+    return .25*Math.sin(pump)+.11*Math.sin(2*pump)+.04*Math.sin(3*pump)+.13*low+.10*n
   }],
   door:[2,true,(t,n,low)=>{
     const rattle=.28+.72*Math.pow(.5+.5*Math.cos(tau*19*t),8)
@@ -5574,17 +5573,22 @@ function setupEffects() {
 }
 const effects=setupEffects()
 
+function tractionSound(id,velocity,yawRate,point=null,powered=false) {
+  const speed=Math.hypot(velocity,halfTrack*yawRate)
+  const running=Math.min(1,speed/7.2)
+  const work=powered ? .06*running : 0
+  return [id,'engine',.55*Math.sqrt(running)+work,.78+.23*speed,point]
+}
+
 // Docks use the same phase durations as the animations and go quiet when blocked.
 function mixWarehouse() {
   if(!front.hidden || menu.open || document.hidden) return effects.mix()
-  const speed=Math.abs(velocity)
-  const running=Math.min(1,speed/7.2)
-  const work=keys.has('z') || keys.has('s') ? .08*running : 0
   const channels=[
-    ['engine','engine',.055+.52*running+work,.65+.34*speed,null],
+    tractionSound('engine',velocity,omega,null,keys.has('z') || keys.has('s')),
     ['lift','lift',Math.min(.55,Math.abs(liftSpeed)*.64),liftSpeed<0 ? .69 : 1+(cargo?.mass || 0)/4000,null],
     ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
   ]
+  if(lanOther) channels.push(tractionSound('peer-engine',lanOther.velocity,lanOther.omega,lanOther))
   if(activeEvent('outage')) return effects.mix(channels)
   for(const d of inlets) {
     if(!d.moving) continue

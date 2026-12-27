@@ -115,11 +115,27 @@ async function testLan() {
 
     const hostX = await host.evaluate(() => x)
     const guestX = await guest.evaluate(() => x)
+    await Promise.all([host,guest].map(page=>page.evaluate(() => {
+      const mix=effects.mix
+      effects.mix=(channels=[])=>{
+        window.tractionChannels=channels.filter(([,type,level])=>type==='engine' && level>0)
+        mix(channels)
+      }
+    })))
+    const hearsTraction=key=>{
+      const row=window.tractionChannels?.find(([id])=>id===key)
+      return !!row && row[3]>.78 && row[4]===(key==='engine'?null:lanOther)
+    }
     await guest.keyboard.down('z')
     await wait(guest, start => x > start + .12, guestX)
+    await Promise.all([wait(guest,hearsTraction,'engine'),wait(host,hearsTraction,'peer-engine')])
     await guest.keyboard.up('z')
     assert.ok(await host.evaluate(start => lanPeer.x > start + .12, guestX))
     assert.equal(await host.evaluate(() => x), hostX)
+    await host.keyboard.down('z')
+    await Promise.all([wait(host,hearsTraction,'engine'),wait(guest,hearsTraction,'peer-engine')])
+    await host.keyboard.up('z')
+    console.log('Traction électrique locale et spatialisée sur les deux postes OK')
 
     // Arrange a routine pickup and then verify the controls and physics
     // through the real LAN connection in both Electron processes.

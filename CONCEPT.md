@@ -2,7 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Référence publiée** — Version Windows Campagne, avec cinq chapitres, sept succès, le quai E03, le rachat du dépôt et le rappel des livraisons repliable avec **L**. [Télécharger le commit `423bc28`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-423bc28/Quai-07-Windows-x64.exe)
+**Version Windows publiée** — [Télécharger la dernière version de Quai 07](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Windows-x64.exe)
 
 **En essai** — Carrière et service libre à deux joueurs en LAN. La tablette, les colis et le budget de l’entreprise sont partagés. Chaque chariot conserve ses améliorations.
 
@@ -52,7 +52,7 @@ En partie, **Échap → Options** ouvre les mêmes réglages dans le menu Pause.
 
 ### Bruitages
 
-- **Chariot.** La traction électrique émet un léger bourdonnement à l’arrêt et un sifflement plus audible en roulant. La tonalité suit la vitesse réelle progressivement à l’accélération et au ralentissement, en marche avant comme en marche arrière. Le moteur de traction rapide étend la montée du son jusqu’à sa vitesse de pointe. La pompe hydraulique se fait entendre pendant le mouvement des fourches, avec une tonalité plus basse à la descente. Un avertisseur retentit en recul.
+- **Chariots.** Tous les chariots ont la même sonorité de traction électrique en carrière, en mode libre et en LAN. Leur sifflement continu s’entend dès les premiers mouvements et s’estompe à l’arrêt complet. La tonalité suit la vitesse des roues en marche avant, en marche arrière et en pivot sur place. Elle redescend avec le chariot quand le joueur relâche l’accélérateur, et continue à monter jusqu’à la pointe du moteur rapide. En LAN, le volume et la position stéréo du second chariot dépendent de sa position. La pompe électrique des fourches émet son propre son pendant le levage et un son plus grave à la descente. Un avertisseur retentit en recul.
 - **Manutention.** Les contacts avec les cartons, le métal des rayonnages et les parois ont des timbres distincts. La vitesse relative et la masse modulent leur niveau. La rupture des sangles, les chutes et les dépôts au sol ou sur un rayonnage ont chacun leur bruitage.
 - **Quais.** Les portes et les tapis produisent un son pendant leur phase de mouvement. Un tapis arrêté en attente du retrait des fourches reste silencieux. Le volume et la position stéréo des effets dépendent de la distance et de la direction par rapport au chariot.
 - **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
@@ -632,7 +632,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Le lien **Télécharger Quai 07 pour Windows 64 bits** se trouve en tête du [README](README.md). Il ouvre le [téléchargement direct de la dernière version publiée](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Windows-x64.exe).
 
-L’exécutable d’essai de la campagne est aussi versionné dans [le dossier `windows`](windows/Quai-07-Windows-x64.exe) avec Git LFS. Sur GitHub, ouvrir le fichier et choisir **Download**. Dans un clone Git, exécuter `git lfs pull --include="windows/Quai-07-Windows-x64.exe"` pour récupérer le binaire.
+Le [dossier `windows`](windows/Quai-07-Windows-x64.exe) conserve l’exécutable de la première version Campagne (`423bc28`) avec Git LFS. Sur GitHub, ouvrir le fichier et choisir **Download** pour récupérer cette version historique. Dans un clone Git, utiliser `git lfs pull --include="windows/Quai-07-Windows-x64.exe"`.
 
 Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le travail de compilation produit l’exécutable portable x64 et lance un test sur Windows. Quand ce test réussit, le travail de publication joint l’exécutable à une version GitHub identifiée par le commit et l’affiche comme dernière version. Le déclenchement manuel reste disponible dans Actions.
 
@@ -740,5 +740,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. Le
 **En essai après `d0123bc`** — Menu d’équipement gratuit en mode libre solo. Les pièces peuvent être combinées ou retirées pendant la pause. La simulation de batterie permet de comparer l’autonomie et de mesurer la récupération au freinage.
 
 **En essai après `28aac95`** — Son de traction électrique synthétisé, discret à l’arrêt. La hauteur du son suit la vitesse réelle jusqu’à la pointe du chariot équipé.
+
+**En essai après `5a1cb9c`** — Sifflement électrique dès le démarrage et extinction à l’arrêt sur tous les chariots, avec son spatialisé du second chariot en LAN et nouvelle sonorité de pompe. Le rendu Web Audio est testé à deux vitesses pour vérifier que sa fréquence monte en roulant et que les basses restent discrètes.
 
 **Suivi du projet.** À chaque changement, y compris une correction ou un réglage, actualiser les sections concernées et résumer l’évolution dans cet historique. Consigner aussi l’avancement ou le changement livré dans `ROADMAP.md`. Inclure les deux documents dans le même commit que la modification. Distinguer les changements en cours d’essai de la dernière version jouable validée, puis actualiser la référence après validation.

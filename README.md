@@ -4,6 +4,6 @@
 
 Double-cliquez sur l’exécutable pour jouer hors ligne. Conduisez votre chariot élévateur, stockez les palettes et préparez les livraisons.
 
-- [Exécutable de la campagne dans le dépôt](windows/Quai-07-Windows-x64.exe)
+- [Archive Windows de la première version Campagne](windows/Quai-07-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)
 - [Feuille de route](ROADMAP.md)

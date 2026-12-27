@@ -27,6 +27,8 @@ with sync_playwright() as pw:
         createDynamicsCompressor() {
           const compressor=super.createDynamicsCompressor()
           window.meter=this.createAnalyser()
+          meter.fftSize=4096
+          meter.smoothingTimeConstant=0
           compressor.connect(meter)
           return compressor
         }
@@ -36,6 +38,15 @@ with sync_playwright() as pw:
         const data=new Float32Array(meter.fftSize)
         meter.getFloatTimeDomainData(data)
         return Math.max(...data.map(Math.abs))
+      }
+      window.tractionPeak=()=>{
+        const spectrum=new Float32Array(meter.frequencyBinCount)
+        meter.getFloatFrequencyData(spectrum)
+        const binWidth=meter.context.sampleRate/meter.fftSize
+        const bassBins=Math.ceil(180/binWidth)
+        const bass=Math.max(...spectrum.slice(0,bassBins))
+        const strength=Math.max(...spectrum)
+        return {frequency:spectrum.indexOf(strength)*binWidth,strength,bass}
       }""")
     p.goto(url)
     ev = p.evaluate
@@ -56,7 +67,7 @@ with sync_playwright() as pw:
       mixWarehouse()
     }""")
     wait("peak()>.003")
-    assert ev("active('engine') && active('door') && !active('belt')")
+    assert ev("!active('engine') && active('door') && !active('belt')")
     idle = ev('motor()')
     ev('run(120)')
     assert ev("active('belt') && !active('door')")
@@ -70,6 +81,15 @@ with sync_playwright() as pw:
     assert idle[0] < slowing[0] < coasting[0] and idle[1] < slowing[1] < coasting[1]
     ev('run(85)')
     assert ev('motor()') == idle
+    wait('peak()<.0001')
+    # Listen to the running mix with only traction active and check the rendered signal.
+    for speed, lower, upper in [(0.3, 250, 300), (5, 590, 650)]:
+        ev(f'velocity={speed};mixWarehouse()')
+        assert ev("channels.filter(row=>row[2]>0).map(row=>row[0])") == ['engine']
+        wait(f"""() => {{
+          const {{frequency,strength,bass}}=tractionPeak()
+          return frequency>{lower} && frequency<{upper} && strength>-58 && strength-bass>25
+        }}""")
     top = ev("""() => {
       velocity=4.3;mixWarehouse()
       const standard=motor()
@@ -79,8 +99,12 @@ with sync_playwright() as pw:
       return [standard,upgraded]
     }""")
     assert top[0][0] < top[1][0] and top[0][1] < top[1][1]
+    ev("keys.add('q');run(10);keys.clear()")
+    assert ev("velocity===0 && omega!==0 && active('engine')")
+    ev('run(25)')
+    assert ev('motor()') == idle
     ev("keys.add('s');run(230);keys.clear()")
-    assert ev("active('reverse')")
+    assert ev("active('reverse') && active('engine')")
     ev('reset();run(600);handle(1);run(20)')
     assert ev("active('lift')")
     ev('pauseGame();mixWarehouse()')
@@ -145,5 +169,5 @@ with sync_playwright() as pw:
     p.reload()
     assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
     assert not errors, errors
-    print('Traction électrique, accélération, ralentissement, recul, levage, quais, chocs et volume OK')
+    print('Traction électrique audible et sans grondement dominant, accélération, ralentissement, recul, levage, quais, chocs et volume OK')
     browser.close()
