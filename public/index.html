@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.2.2">
+<meta name="quai-version" content="0.2.3">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -259,7 +259,7 @@ main[inert]{visibility:hidden}
 #skip-warning{position:absolute;top:24%;left:50%;transform:translateX(-50%);z-index:5;
  width:min(440px,92%);background:#292016f7;border:1px solid #ffc15b;color:#ffdc95;border-radius:8px;
  padding:.8em 1em;text-align:center;font-size:clamp(12px,1vw,16px);pointer-events:none}
-#skip kbd{min-width:0;margin-left:.45em;padding:0 .32em;font-size:inherit;border-bottom-width:2px;color:inherit;background:#182630}
+#skip kbd,#driver-help kbd{min-width:0;margin-left:.45em;padding:0 .32em;font-size:inherit;border-bottom-width:2px;color:inherit;background:#182630}
 @media(max-width:1380px){header:has(#shift:not([hidden])) #driver-help span{display:none}}
 @media(max-width:1060px){
  header:has(#shift:not([hidden])){flex-wrap:wrap;gap:6px}
@@ -876,12 +876,12 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
 <span id="battery-meter" hidden>Batterie 100 %</span>
 <output></output>
 <div id="lan-status" hidden role="status"></div>
-<div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer</span></div>
+<div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue</span><kbd>V</kbd></div>
 <button id="pause">Pause · Échap</button>
 </header>
 <div id="view">
 <div id="skip-warning" role="alert" hidden></div>
-<canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
+<canvas width="1000" height="560" aria-label="Vue conducteur"></canvas>
 <button id="orders-toggle" aria-haspopup="dialog" hidden>
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
   Commandes <span id="operation-alert" hidden>Imprévu</span><span id="orders-alert"></span><kbd>Tab</kbd><b id="cash"></b>

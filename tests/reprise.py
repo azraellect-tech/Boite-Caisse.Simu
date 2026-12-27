@@ -150,7 +150,7 @@ with sync_playwright() as pw:
     for w,h in [(640,420),(680,460),(800,600),(960,540),(1024,600),(1024,768),
                 (1152,648),(1280,720),(1366,768),(1440,900),(1600,900),(1920,1080)]:
         page.set_viewport_size({'width': w, 'height': h})
-        for mode in range(3):
+        for mode in range(2):
             assert ev("""mode=>{
               wide=mode;viewLabel();update();scene.updateMatrixWorld(true);draw()
               // The stubbed renderer does not refresh the viewing matrix.
@@ -159,7 +159,7 @@ with sync_playwright() as pw:
               return !ticket.hidden && sizes.every((a,i)=>a.width && a.height && a.bottom<=innerHeight &&
                 sizes.slice(i+1).every(b=>a.left>=b.right || a.right<=b.left || a.top>=b.bottom || a.bottom<=b.top))
             }""",mode), (w,h,mode)
-    print('Fiche colis, guide, livraisons et commandes en trois vues extérieures sur douze formats OK')
+    print('Fiche colis, guide, livraisons et commandes dans les deux vues extérieures sur douze formats OK')
 
     # Measure ledger work rather than elapsed milliseconds on CI machines.
     assert ev("""()=>{

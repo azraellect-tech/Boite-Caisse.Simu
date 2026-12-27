@@ -47,12 +47,16 @@ with sync_playwright() as pw:
         assert page.evaluate('centered()') == captured
         assert page.evaluate("getComputedStyle(canvas).cursor==='none'") == captured
 
-    check_pointer(False)
-    page.mouse.move(588, 352)
-    for i in range(3):
+    check_pointer(True)
+    assert page.evaluate('wide===driverView && head.tilt===lookHeight() && !head.yaw')
+    for mode, label in [(0,'Vue trois-quarts'),(1,'Vue générale')]:
+        press('v')
+        check_pointer(False)
+        assert page.evaluate('wide') == mode
+        assert page.locator('canvas').first.get_attribute('aria-label') == label
         page.mouse.click(588, 352)
         assert page.evaluate('fork.target===0')
-        press('v')
+    press('v')
     check_pointer(True)
     page.evaluate('run(1)')
     assert page.evaluate("""wide===3 && driver.isPerspectiveCamera && interior.visible &&
@@ -119,7 +123,7 @@ with sync_playwright() as pw:
     page.mouse.click(590,345,button='right')
     assert page.evaluate("""wide===0 && !interior.visible && !hall.visible &&
       outerCab.every(m=>m.visible) && fork.base===tiers[1] && contexts.every(Boolean)""")
-    for _ in range(3):
+    for _ in range(2):
         press('v')
     for w,h in [(1920,1080),(1024,600),(721,640),(568,320),(390,844),(320,568)]:
         page.set_viewport_size({'width':w,'height':h})
@@ -129,19 +133,22 @@ with sync_playwright() as pw:
           return fits(document.documentElement) && fits(document.querySelector('header'))
         }"""), (w,h)
     page.evaluate('reset()')
+    check_pointer(True)
+    press('v')
     check_pointer(False)
     # A browser that denies capture must still hide the moving cursor.
     page.evaluate("()=>{viewport.requestPointerLock=()=>Promise.reject(new Error('Denied'))}")
-    for _ in range(3):
+    for _ in range(2):
         press('v')
     page.mouse.move(110,200)
     page.mouse.move(150,230)
     assert page.evaluate('!document.pointerLockElement && centered() && head.yaw!==0')
     page.mouse.click(150,230,button='right')
     assert page.evaluate('contexts.length>1 && contexts.every(Boolean)')
+    press('v')
     page.click('#restart')
     page.evaluate('run(1)')
-    assert page.evaluate('wide===0 && !cargo && !fork.target && !interior.visible')
+    assert page.evaluate('wide===driverView && !cargo && !fork.target && interior.visible && !head.yaw && !head.pitch')
     assert not errors, errors
     print('Cab, mouse buttons, context menu, load, look, tilt, mirrors, pause and reset OK')
     browser.close()

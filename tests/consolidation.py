@@ -149,8 +149,7 @@ with sync_playwright() as pw:
 
     choose('#next-day')
     ev("purchases.set('forkcam',equipment.find(i=>i.id==='forkcam'));syncEquipment();renderer.render=()=>{}")
-    for _ in range(3):
-        press('v')
+    assert ev('wide===driverView')
     press('b')
     for w,h in [(640,420),(1024,600),(1280,720),(1366,768),(1920,1080)]:
         page.set_viewport_size({'width':w,'height':h})

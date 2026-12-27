@@ -67,6 +67,7 @@ with sync_playwright() as playwright:
     assert page.get_by_role('dialog', name='Pause').is_visible()
     press('Escape')
     page.wait_for_function('lift===raised && cargo.damage>0')
+    press('v')
     page.click('#pause')
     frozen = page.evaluate(state)
     for font in ('system-ui', '"DejaVu Sans",system-ui'):

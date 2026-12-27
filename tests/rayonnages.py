@@ -44,6 +44,8 @@ with sync_playwright() as playwright:
       }
       for(const [index,row] of storageRows.slice(0,3).entries()) for(const bay of row.bays) {
         reset()
+        wide=0
+        viewLabel()
         if(index===2) syncWarehouse(3)
         run(600)
         // Stage six pallets away from the docks, then fill the whole bay.

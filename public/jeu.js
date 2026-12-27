@@ -1148,7 +1148,9 @@ function reset(keepTrialEquipment=false) {
   fork.base=0
   fork.carry=false
   sideShift=mastTilt=0
-  yawTransfer=liftSpeed=bend=velocity=omega=broken=delivered=wide=lift=0
+  yawTransfer=liftSpeed=bend=velocity=omega=broken=delivered=lift=0
+  wide=driverView
+  resetDriver()
   instruction=''
   viewLabel()
   cargo=null
@@ -2646,7 +2648,10 @@ function placeCamera(focus,eye,aspect) {
 }
 // The driver's view shares the truck transform and the actual moving fork
 // geometry. The interior replaces the small solid shapes used from outside.
+// Keep the camera IDs used by existing careers. The old close-up was 2.
 const driverView=3
+const viewCycle=[driverView,0,1]
+const viewNames={[driverView]:'Vue conducteur',0:'Vue trois-quarts',1:'Vue générale'}
 const driver=new THREE.PerspectiveCamera(72,1,.035,100)
 const interior=new THREE.Group(), hall=new THREE.Group()
 const southWall=new THREE.Group(),northHall=new THREE.Group(),annexHall=new THREE.Group()
@@ -2957,10 +2962,9 @@ function renderExterior(aspect,halfHeight,cx,cz) {
   const atRack=(1-THREE.MathUtils.smoothstep(Math.abs(x),rowHalfWidth,rowHalfWidth+2.1))*
     Math.max(...rows.map(row=>1-THREE.MathUtils.smoothstep(Math.abs(row.z-z),2.6,5.1)))
   const framing=wide===1?1.95:Math.max(.65+rise*2.15,2.1*atRack)
-  camera.zoom=wide===1?1:wide===2?2.08-.55*rise:1.26-.22*rise
-  const follow=wide===2?offset(rect(x,z,heading),1.25,0):{x:cx,z:cz}
-  const focus=new THREE.Vector3(follow.x,wide===2?1.34+rise*1.52:framing,follow.z)
-  const eye=new THREE.Vector3(8,wide===2?4.66:16.35-(wide===1?0:8*atRack),16).normalize()
+  camera.zoom=wide===1?1:1.26-.22*rise
+  const focus=new THREE.Vector3(cx,framing,cz)
+  const eye=new THREE.Vector3(8,16.35-(wide===1?0:8*atRack),16).normalize()
   // Look from the outer edge of either aisle, keeping the driver and
   // the reversing trailer visible together. Ease out as the driver leaves.
   if(wide===0) for(const d of exits) {
@@ -4029,7 +4033,7 @@ document.querySelector('#next-day').onclick=()=>{
   // cannot count again when the next shift begins.
   const {day,pending,flowDay,stockDay,freightDay}=shift
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:shift.supply
-  launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0})
+  launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
 }
 
 // Highlight actionable calls by deadline, then unassigned receipts.
@@ -5292,7 +5296,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
     !Number.isFinite(s.shift.elapsed) || s.shift.elapsed<0 || s.shift.elapsed>closing ||
     !Number.isSafeInteger(s.shift.pending) || s.shift.pending<0 ||
     !Number.isSafeInteger(s.delivered) || s.delivered<0 || !validForkAdjustments(s) || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
-    'liftSpeed','bend','yawTransfer','angle']) || ![0,1,2,3].includes(s.wide) ||
+    'liftSpeed','bend','yawTransfer','angle']) || !viewCycle.includes(s.wide) ||
     ![...tiers,palletHeight].includes(s.base) || typeof s.carry!=='boolean' ||
     typeof s.instruction!=='string' || !Number.isInteger(s.broken) || s.broken<0 ||
     !numbers(s.head,Object.keys(head)) || !vector(s.spins,tyres.length) ||
@@ -5523,7 +5527,7 @@ function restorePallet(p,s) {
   p.box.visible=!p.lost || !!f
   for(const band of p.box.children.slice(1,3)) band.visible=!p.lost && !l?.broken
 }
-function restoreCareer(s) {
+function restoreCareer(s,view=s.wide) {
   if(s.companyId) companyId=s.companyId
   shift=structuredClone(s.shift)
   campaign=structuredClone(s.campaign || newCampaign())
@@ -5551,12 +5555,14 @@ function restoreCareer(s) {
   while(pallets.length<s.pallets.length) {
     recycle(addPallet())
   }
-  ({x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,
+  ({x,z,heading,velocity,omega,steeringInput,lift,liftSpeed,bend,
     sideShift=0,mastTilt=0,yawTransfer,broken,delivered,instruction}=s)
   fork.base=s.base
   fork.carry=s.carry
   axes.forEach((a,i)=>[a.q,a.v]=s.axes[i])
-  Object.assign(head,pick(s.head,Object.keys(head)))
+  wide=view
+  if(view===s.wide) Object.assign(head,pick(s.head,Object.keys(head)))
+  else resetDriver()
   s.pallets.forEach((saved,i)=>restorePallet(pallets[i],saved))
   cargo=byId(pallets,s.cargo?.id)
   if(cargo) Object.assign(cargo,pick(s.cargo,contacts),{withdrawing:s.cargo.withdrawing})
@@ -5734,6 +5740,7 @@ function parseCareer(text,reportIssue=null) {
       data.legacyRowC=true
       data.version=10
     }
+    if(data?.wide===2) data.wide=driverView
     if(validCareer(data,false,reportIssue)) return data
   } catch {}
   return null
@@ -6225,11 +6232,11 @@ function showScreen(id,focusId) {
   const target=focus || panel.querySelector('button:enabled,input')
   target.focus()
 }
-function launch(career,restore=null) {
+function launch(career,restore=null,view=driverView) {
   careerMode=career
   reset()
   if(restore) {
-    restoreCareer(restore)
+    restoreCareer(restore,view)
     if(career && lanRole!=='guest') reserveStock()
   }
   if(lanRole==='host') resumeLanPeer()
@@ -6674,8 +6681,9 @@ canvas.addEventListener('click',event=>{
 
 const viewport=document.querySelector('#view')
 const driving=()=>front.hidden && wide===driverView && !menu.open && !tablet.open
+let pointerState='free'
 async function lockDriverPointer() {
-  if(document.pointerLockElement===viewport || !viewport.requestPointerLock) return
+  if(pointerState==='releasing' || document.pointerLockElement===viewport || !viewport.requestPointerLock) return
   try {
     await viewport.requestPointerLock()
   } catch {
@@ -6686,20 +6694,28 @@ async function lockDriverPointer() {
 function syncDriverPointer() {
   viewport.classList.toggle('driving',driving())
   if(driving()) lockDriverPointer()
-  else if(document.pointerLockElement===viewport) document.exitPointerLock()
+  else if(document.pointerLockElement===viewport && pointerState!=='releasing') {
+    pointerState='releasing'
+    document.exitPointerLock()
+  } else if(pointerState==='locked') pointerState='free'
 }
 document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement===viewport) {
     // The request may finish after a rapid view change or pause.
-    if(!driving()) document.exitPointerLock()
-  } else if(driving()) {
-    // Some browsers consume Escape themselves when releasing the pointer.
-    pauseGame()
+    if(!driving()) syncDriverPointer()
+    else if(pointerState!=='releasing') pointerState='locked'
+    return
   }
+  // Fast changes can queue several events for a single unlock. Only the
+  // loss of a confirmed, active lock means Escape was handled by the browser.
+  const previous=pointerState
+  pointerState='free'
+  if(!driving()) return
+  if(previous==='locked') pauseGame()
+  else if(previous==='releasing') lockDriverPointer()
 })
 function viewLabel() {
-  const names=['Vue trois-quarts','Vue générale','Vue rapprochée','Vue conducteur']
-  canvas.setAttribute('aria-label',names[wide])
+  canvas.setAttribute('aria-label',viewNames[wide])
   syncDriverPointer()
   document.querySelector('#driver-help').hidden=wide!==driverView
 }
@@ -6832,8 +6848,7 @@ window.addEventListener('keydown',e=>{
     dirty=true
   }
   else if(k==='v') {
-    // Keep all four views accessible even during an automatic approach.
-    wide=(wide+1)%4
+    wide=viewCycle[(viewCycle.indexOf(wide)+1)%viewCycle.length]
     if(wide===1) resetPlacementView(placement.active)
     else if(wide===driverView) {
       resetPlacementView()

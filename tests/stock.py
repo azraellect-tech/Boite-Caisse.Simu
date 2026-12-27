@@ -199,7 +199,7 @@ with sync_playwright() as pw:
       document.querySelector('output').textContent.includes('En stock 3')""")
     evaluate("""() => {
       const p=pallets[1]
-      x=p.x;z=p.z+4.4;heading=-Math.PI/2;wide=2
+      x=p.x;z=p.z+4.4;heading=-Math.PI/2
       update();setInspection(true,p);draw()
     }""")
     assert page.locator('#location').inner_text()=='B01 / B02 · 1er étage'

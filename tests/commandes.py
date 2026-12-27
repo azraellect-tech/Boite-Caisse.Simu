@@ -68,9 +68,10 @@ with sync_playwright() as pw:
     assert evaluate('!menu.open && !tablet.open')
     choose('skip')
     evaluate('run(610);draw()')
-    for _ in range(3):
-        press('v')
     check_pointer(True)
+    evaluate('openOrders();closeOrders()')
+    check_pointer(True)
+    assert evaluate('!menu.open && !tablet.open')
     press('Tab')
     check_pointer(False)
     before = evaluate('captureCareer()')
@@ -90,6 +91,9 @@ with sync_playwright() as pw:
     assert evaluate('!fork.base')
     press('v')
     check_pointer(False)
+    press('v')
+    press('v')
+    check_pointer(True)
     print('Tablette, deux commandes, huit formats, temps actif et souris en cabine OK')
 
     # A direct delivery is unconfirmed while the belt is still moving.

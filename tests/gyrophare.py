@@ -16,6 +16,7 @@ with sync_playwright() as playwright:
     page.evaluate('window.requestAnimationFrame = () => 0')
     page.set_content(html)
     page.evaluate("document.querySelector('#start').click()")
+    page.keyboard.press('v')
     page.evaluate("""() => {
       const check=(ok,name)=>{if(!ok) throw Error(name)}
       const run=n=>{

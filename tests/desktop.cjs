@@ -51,7 +51,8 @@ async function testDesktop() {
     await page.locator('#career').click()
     await page.locator('#begin').click()
     assert.equal(await page.locator('header .version').innerText(),version)
-    await page.locator('#skip').click()
+    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
+    await page.keyboard.press('t')
     await page.keyboard.press('Escape')
     const before = await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift)
     assert.equal(before.day, 1)
@@ -67,6 +68,7 @@ async function testDesktop() {
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift), before)
     await page.locator('#continue').click()
     await page.locator('#shift:not([hidden])').waitFor()
+    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
     await page.keyboard.press('Escape')
     assert.ok(await page.locator('#pause-trial-equipment').isHidden())
     await page.locator('#quit').click()
@@ -95,6 +97,7 @@ async function testDesktop() {
     await page.locator('#close-saves').click()
     await page.keyboard.press('Escape')
     await page.locator('#start').click()
+    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
     assert.ok(await page.locator('#battery-meter').isHidden())
     await page.keyboard.press('Escape')
     await page.locator('#pause-trial-equipment').click()
@@ -132,14 +135,21 @@ async function testDesktop() {
     assert.ok(await page.evaluate(()=>multiplier('traction')===1))
     await page.keyboard.press('Escape')
     await page.locator('#resume').click()
+    await page.keyboard.press('v')
     await page.locator('#restart').click()
+    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
     assert.ok(await page.evaluate(()=>purchases.has('sideshift') && !sideShift && trialBattery && !trialRecovered))
     await page.keyboard.press('Escape')
     await page.locator('#quit').click()
     assert.equal(await page.evaluate(()=>localStorage.getItem('quai07.career')),savedCareer)
     assert.deepEqual(errors, [])
     const closed = desktop.waitForEvent('close')
-    await page.locator('#exit').click()
+    // Electron may close the window before Playwright receives the click result.
+    try {
+      await page.locator('#exit').click()
+    } catch (error) {
+      if (!page.isClosed() || !error.message.includes('has been closed')) throw error
+    }
     await closed
     desktop = null
     console.log('Quai 07 · lancement, trois MP3, carrière, équipement d’essai, réglages et fermeture OK')

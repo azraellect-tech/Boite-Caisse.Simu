@@ -82,6 +82,13 @@ async function testLan() {
     await wait(host,()=>lanStatus.textContent.includes('En attente'))
     await joinGame(guest)
     assert.ok(await host.evaluate(() => !!lanPeer && !!lanModel && front.hidden))
+    for(const page of [host,guest]) assert.ok(await page.evaluate(()=>wide===driverView && driving()))
+    await guest.keyboard.press('v')
+    await guest.keyboard.press('v')
+    assert.equal(await guest.evaluate(()=>wide),1)
+    assert.ok(await host.evaluate(()=>wide===driverView && driving()))
+    await guest.keyboard.press('v')
+    assert.ok(await guest.evaluate(()=>wide===driverView && driving()))
     console.log('Connexion des deux instances OK')
     await choosePaint(host,hostPaint)
     await choosePaint(guest,guestPaint)
@@ -197,6 +204,7 @@ async function testLan() {
     await joinGame(guest)
     await wait(guest,()=>careerMode && shift.day===1)
     for(const page of [host,guest]) {
+      assert.ok(await page.evaluate(()=>wide===driverView && driving()))
       assert.ok(await page.evaluate(()=>{
         const a=lanStatus.getBoundingClientRect(),b=ordersToggle.getBoundingClientRect()
         return a.width>0 && b.width>0 && a.bottom<=b.top
@@ -340,6 +348,7 @@ async function testLan() {
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
     await joinGame(guest)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
+    for(const page of [host,guest]) assert.ok(await page.evaluate(()=>wide===driverView && driving()))
     await Promise.all([verifyPaint(host,hostPaint,guestPaint),verifyPaint(guest,guestPaint,hostPaint)])
     assert.equal(await localIdentity(hostProfile),hostId)
     assert.equal(await localIdentity(guestProfile),guestId)

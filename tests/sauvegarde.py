@@ -52,11 +52,13 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
       x=inlets[1].x+2;z=inlets[1].z;heading=Math.PI
       lift=fork.base=0
       handle();run(80);handle(1);run(25)
-      wide=2;update()
+      update()
     }""")
     assert page.evaluate("""pallets[0].bay===bays[2] && Math.abs(pallets[0].a-.07)<1e-10 && pallets[0].tier===2 &&
         cargo===pallets[1] && fork.carry && liftSpeed>0"""), page.evaluate("[savePallet(pallets[0]),cargo?.id,fork.carry,liftSpeed]")
     before = page.evaluate('captureCareer()')
+    assert page.evaluate('parseCareer(JSON.stringify({...captureCareer(),wide:2})).wide===driverView')
+    assert page.evaluate('parseCareer(JSON.stringify({...captureCareer(),wide:4}))===null')
     page.close()
     page.context.close()
     page = open_game()
@@ -69,12 +71,18 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     resume()
     assert page.evaluate('captureCareer()') == before
     assert page.evaluate('pallets[0].bay===bays[2] && cargo===pallets[1]')
+    # Leave the cab to reach the restart button with the cursor.
+    page.keyboard.press('v')
+    before_cancel = page.evaluate('captureCareer()')
     page.once('dialog', lambda d: d.dismiss())
     choose('restart')
-    assert page.evaluate('captureCareer()') == before
+    assert page.evaluate('captureCareer()') == before_cancel
     page.keyboard.press('Escape')
     assert page.evaluate("saveStatus.textContent==='Carrière sauvegardée'")
     page.keyboard.press('Escape')
+    page.keyboard.press('v')
+    page.keyboard.press('v')
+    assert page.evaluate('driving()')
     print('Fermeture de Chromium, stock de travers, levée, mode libre et annulation OK')
 
     # Two distinct ways to lose a load, with a loose body and a detached box.
@@ -93,8 +101,10 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     assert page.evaluate('!cargo.fall && !cargo.box.visible && !pallets[0].loose && broken===2')
     print('Chute, casse et disparition OK')
 
+    page.keyboard.press('v')
     page.once('dialog', lambda d: d.accept())
     choose('restart')
+    assert page.evaluate('driving() && !head.yaw && head.tilt===lookHeight()')
     page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=2;renderBasket();checkout.click();closeOrders()")
     choose('skip')
     page.evaluate("""() => {

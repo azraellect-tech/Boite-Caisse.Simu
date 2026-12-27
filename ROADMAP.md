@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Version du jeu · v0.2.2** — [Troisième audit et neuf corrections](#9-troisième-audit--v022). Cette édition inclut également les dix corrections de la v0.2.1 d’essai. La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
+**Version du jeu · v0.2.3** — [Cabine par défaut dans tous les modes](#10-cabine-par-défaut--v023). La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
@@ -191,7 +191,7 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 
 ## 5. Préserver la conduite à chaque étape
 
-- Garder le jeu hors ligne, l’interface en français et les vues extérieure, rapprochée, générale et cabine.
+- Garder le jeu hors ligne et l’interface en français. Préserver la cabine par défaut et les deux vues extérieures (suivi trois-quarts et vue générale).
 - Conserver le placement libre, la prise réelle des fourches, les conséquences physiques des erreurs et le choix d’expédier directement.
 - Vérifier que le mode libre ne modifie ni la carrière ni sa sauvegarde. Rejouer les [tests existants](CONCEPT.md#7-lancer-vérifier-et-partager) et ajouter un essai pour chaque nouvelle mécanique.
 - Avant d’équilibrer la campagne complète, mesurer le temps nécessaire pour finir les premières commandes, acheter une amélioration et atteindre chaque chapitre.
@@ -283,3 +283,12 @@ Les 30 scénarios Chromium ont réussi. Les 14 scénarios qui couvraient le déb
 La v0.2.2 relit l’export JSON de la v0.2.0. La v0.2.1 d’essai relit celui de la v0.2.2. Les deux reprises conservent les 7 194 livraisons et le solde de 672 375 €.
 
 **À poursuivre** — Mesurer la fluidité en conduite avec le rendu 3D sur un PC Windows et tester une interruption du réseau entre deux PC physiques pendant une manœuvre au quai.
+
+## 10. Cabine par défaut · v0.2.3
+
+- **Départ et reprise.** La conduite commence à la première personne en mode libre et en carrière, en solo et en LAN. La pause et le passage au lendemain conservent la vue en cours.
+- **Touche V.** Le joueur passe de la cabine au suivi trois-quarts, puis à la vue générale et revient en cabine. L’aide au placement reste automatique en vue extérieure.
+- **Compatibilité.** Les sauvegardes qui utilisaient la vue rapprochée restent jouables. Chaque pilote choisit sa caméra indépendamment de son partenaire.
+- **Souris.** Ouvrir puis refermer rapidement la tablette ou enchaîner les changements de vue rend la main au pilote sans déclencher la pause.
+
+**Vérifications de la v0.2.3** — Les 30 scénarios Chromium ont réussi. Les tests Electron en solo et à deux en LAN ont réussi sous Linux avec le contenu extrait du portable Windows x64. GitHub Actions vérifie le lancement du portable sous Windows avant de le publier.

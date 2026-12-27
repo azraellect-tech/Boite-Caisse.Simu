@@ -174,7 +174,7 @@ with sync_playwright() as pw:
       advanceClock(95*minuteMs-shift.elapsed)
       purchases.set('forkcam',{...equipment.find(i=>i.id==='forkcam'),day:1});syncEquipment()
       x=inlets[0].x+3.1;z=inlets[0].z;heading=Math.PI;update();draw()""")
-    for key in ['v','v','v','b','i']:
+    for key in ['b','i']:
         press(key)
     for w,h in [(640,420),(800,600),(1024,600),(1280,720),(1366,768),(1920,1080)]:
         page.set_viewport_size({'width':w,'height':h})

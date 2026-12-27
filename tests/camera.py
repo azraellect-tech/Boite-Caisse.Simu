@@ -27,7 +27,7 @@ with sync_playwright() as playwright:
       const bay=bays[8]
       const p=pallets[0], neighbour=pallets[1]
       function load(tier) {
-        reset();unload(5)
+        reset();wide=0;viewLabel();unload(5)
         x=bay.x-.85;z=bay.z+7;heading=-Math.PI/2
         Object.assign(p,{x,z:z-2,a:0})
         Object.assign(neighbour,{x:bay.x+.85,z:bay.z+.25,bay,tier,a:0})
@@ -122,9 +122,6 @@ with sync_playwright() as playwright:
     page.keyboard.press('v')
     page.evaluate('tickCamera()')
     assert page.evaluate('wide===1 && !placement.progress && cargo.surfaces.every(m=>m.opacity===1)')
-    page.keyboard.press('v')
-    page.evaluate('tickCamera()')
-    assert page.evaluate('wide===2 && placement.progress===1')
     page.keyboard.press('v')
     page.evaluate('tickCamera()')
     assert page.evaluate('wide===driverView && !placement.progress && interior.visible')

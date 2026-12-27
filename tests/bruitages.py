@@ -182,7 +182,7 @@ with sync_playwright() as pw:
     ev('launch(true)')
     assert ev("""() => {
       velocity=1
-      return [0,1,2,driverView].every(view=>{
+      return viewCycle.every(view=>{
         wide=view
         mixWarehouse()
         return active('engine') && active('inverter')

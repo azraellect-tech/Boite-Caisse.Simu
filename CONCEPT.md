@@ -4,7 +4,7 @@
 
 **Version Windows publiée** — [Dernière publication de Quai 07](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
-**Version du jeu · v0.2.2** — Cette édition réunit les corrections de la v0.2.1 d’essai et celles du troisième audit. Une coupure LAN ne commande plus de camion. Une copie protégée permet de revenir à la partie qui précédait un import. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.2.3** — La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et du LAN.
 
@@ -12,7 +12,7 @@
 
 Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources. Le texte suivant peut servir de premier message.
 
-> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la vue trois-quarts, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
+> On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
 Le dernier push du jeu a été vérifié sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
 
@@ -317,7 +317,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
 | **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
-| **V** | Passer du suivi trois-quarts à la vue générale, puis à la vue rapprochée, à la cabine et de nouveau au suivi |
+| **V** | Changer de vue dans l’ordre **cabine → suivi trois-quarts → vue générale → cabine** |
 | **Clic gauche / droit** | En cabine, monter / descendre d’un niveau en conservant le mode |
 | **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas en gardant le réticule au centre |
 | **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
@@ -373,7 +373,7 @@ Le compteur, la fiche, les consignes, la tablette et le contrôle de rangement p
 
 Les petits traits clairs indiquent les centres conseillés. Le placement reste continu sur toute la largeur. Les allées latérales permettent d’atteindre le fond. Garder libre le couloir devant la première rangée, où se trouvaient les anciennes zones bleues **S01, S02 et S03**.
 
-La vue principale est une **3D orthographique de trois-quarts**, avec un chariot modélisé sous tous les angles. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
+Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi trois-quarts** et une deuxième montre le dépôt en **vue générale**. La troisième ramène en cabine. Les deux vues extérieures utilisent une projection orthographique. Le cadrage évolue près des étagères et avec la hauteur de levée. Les rayonnages au premier plan s’effacent avec leur stock pour laisser voir le chariot derrière eux. Leurs bases et leurs collisions subsistent.
 
 ### Aspect visuel
 
@@ -389,13 +389,15 @@ La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant l
 
 ### Poste de conduite à la première personne
 
-Appuyer trois fois sur **V** au démarrage pour entrer en cabine. Le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
+Une partie libre, une nouvelle carrière ou une reprise depuis le menu commence en cabine (FPS). **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, l’hôte et l’invité commencent chacun dans leur chariot et changent de vue indépendamment.
+
+En cabine, le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
 
 Le regard suit progressivement la levée, l’accélération et les virages. Le déplacement de la souris oriente la caméra. Le réticule blanc reste au centre de la vue 3D, y compris si la fenêtre change de taille. Le recentrage se fait avec **C** ou le bouton central de la souris. Maintenir **←** ou **→** pour voir sur le côté du mât. **Q** et **D** restent les commandes de direction.
 
 Le clic gauche reprend la commande **↑**, le clic droit reprend **↓**. Pour prendre une palette, engager les fourches et appuyer sur **Espace** avant de monter. Les clics de levée fonctionnent uniquement dans la scène en cabine, hors pause. Le jeu annule le menu contextuel du navigateur dans son interface. En cabine, utiliser **Échap** pour ouvrir la pause et libérer la souris. **Continuer** réactive la commande du regard. **V** rend le curseur et redonne accès au bouton **Recommencer**.
 
-Le jeu demande le verrouillage du pointeur à l’entrée en cabine et à la reprise. La souris peut ainsi piloter le regard sans buter contre le bord de l’écran. Si le navigateur libère le pointeur en cours de conduite, le jeu passe en pause. Si le navigateur refuse le verrouillage, le réticule reste centré et les mouvements sont lus dans les limites de la vue. Un clic dans la scène retente le verrouillage et conserve sa fonction de conduite.
+Le jeu demande le verrouillage du pointeur à l’entrée en cabine et à la reprise. La souris peut ainsi piloter le regard sans buter contre le bord de l’écran. La tablette et les vues extérieures rendent le curseur sans déclencher de pause, même lors d’un aller-retour rapide. Une perte imprévue du verrouillage en cabine met le jeu en pause. Si le navigateur refuse le verrouillage, le réticule reste centré et les mouvements sont lus dans les limites de la vue. Un clic dans la scène retente le verrouillage et conserve sa fonction de conduite.
 
 Les étagères et la cabine restent visibles à la première personne, y compris au moment d’une dépose ou d’une expédition. Le joueur peut garder l’aide de visée **F**. Appuyer sur **V** pour revenir au suivi extérieur et retrouver les transitions automatiques.
 
@@ -407,7 +409,7 @@ La caméra suit l’axe des fourches en légère plongée. Elle élargit le cadr
 
 La vue précédente revient progressivement après la dépose, la perte du carton ou un changement de direction qui éloigne les fourches de la travée. En reculant avec le colis, elle revient quand le bord de la palette s’éloigne de plus de 2,55 m de la façade. Ce seuil distinct évite les changements répétés pendant les ajustements.
 
-Depuis la vue de suivi, **V** pendant la manœuvre permet de voir l’entrepôt entier. Appuyer à nouveau pour revenir à la vue arrière, puis encore une fois pour entrer en cabine. Si on reste en vue générale, la prochaine approche chargée réactive la vue arrière. En cabine, le joueur conserve la première personne tant qu’il ne change pas de vue.
+Depuis la vue de suivi, **V** pendant la manœuvre permet de voir l’entrepôt entier. Appuyer à nouveau pour entrer en cabine. Une pression supplémentaire retrouve le suivi et réactive l’aide si le chariot est toujours en position. Si on reste en vue générale, la prochaine approche chargée réactive la vue arrière. En cabine, le joueur conserve la première personne tant qu’il ne change pas de vue.
 
 ### Vue auxiliaire de prise
 
@@ -417,7 +419,7 @@ Lorsque le chariot masque la prise, une petite vue en plan orientée dans le sen
 
 ### Chariot et palettes
 
-**Roues et direction.** Appuyer deux fois sur **V** au démarrage pour observer le chariot de près. Les rainures des pneus, les écrous des jantes et les deux traits de peinture sur chaque flanc permettent de suivre le roulement, y compris au ralenti. Les quatre roues tournent selon la distance réellement parcourue, inversent leur rotation en marche arrière et s’immobilisent en butée. En virage, les côtés gauche et droit parcourent des distances différentes. Pendant un pivot sur place, les deux côtés roulent en sens opposés.
+**Roues et direction.** Appuyer une fois sur **V** au démarrage pour observer le chariot de l’extérieur. Les rainures des pneus, les écrous des jantes et les deux traits de peinture sur chaque flanc permettent de suivre le roulement, y compris au ralenti. Les quatre roues tournent selon la distance réellement parcourue, inversent leur rotation en marche arrière et s’immobilisent en butée. En virage, les côtés gauche et droit parcourent des distances différentes. Pendant un pivot sur place, les deux côtés roulent en sens opposés.
 
 **Q** et **D** commandent le même volant en cabine et en vue extérieure. Seul l’essieu arrière est directeur. En avançant, pour tourner à droite, les roues arrière s’orientent vers la gauche. La roue intérieure braque davantage. Le volant et les roues reviennent progressivement au centre au relâchement. En reculant, **Q** fait pivoter l’avant du chariot vers la droite et **D** vers la gauche. Le volant et les roues gardent le même braquage qu’en marche avant. Le sens de rotation suit la vitesse réelle, y compris pendant le freinage. En réaccélérant avec Z alors que le chariot recule encore, la rotation demandée en recul diminue progressivement à l’approche de zéro. L’inertie angulaire continue de décroître après l’inversion. Lors de l’essai à vide à 3,5 m/s en reculant, avec contre-braquage complet, le pivot résiduel après l’inversion passe d’environ 17° à 1,5°. À l’arrêt, le pivot libre conserve son sens habituel.
 
@@ -467,7 +469,7 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 | Prise excentrée, puis dépose | Le décalage et l’angle restent visibles |
 | Gauche-droite rapide au 2e étage | Le chariot s’incline progressivement, sans saut latéral |
 | Espace en hauteur dans une allée | Le mode change, le niveau reste le même et la charge reste soutenue |
-| Reprise sur étagère puis marche arrière | La caméra suit le retrait, avec le chariot et le carton translucides, puis revient à la vue précédente dans l’allée |
+| Reprise sur étagère puis marche arrière en vue extérieure | La caméra suit le retrait, avec le chariot et le carton translucides, puis revient à la vue précédente dans l’allée |
 | Reprise puis ↓ avant de sortir | La palette reste sur les fourches et la marche arrière reste disponible |
 | Coin de palette qui frôle un montant en reculant | La charge et le chariot peuvent glisser ensemble le long de la face de contact sans modifier la prise |
 | Palette bloquée de face contre un montant | Le chariot s’arrête et le message indique comment ouvrir la fiche pour demander un dégagement |
@@ -576,13 +578,13 @@ npm ci
 npm start
 ```
 
-Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.2-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
+Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.3-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 30 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les trois vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 30 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
-`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps. Il couvre aussi la recharge à l’arrêt, la resynchronisation du journal après une mise à jour manquée, les lots reçus à chaque achat, le calendrier, les collisions en glissade et au dégagement, les alertes sonores, l’archivage et le redressement. Il vérifie aussi le mode Porter à vide, la sauvegarde en pause, la sortie de l’hôte en premier et la récupération de la charge aux trois niveaux avant le retour de l’invité. Le test place aussi Q001 au-dessus d’E02, ferme la session dans les deux ordres, puis vérifie la reprise de la palette et son envoi volontaire à E01.
+`npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie la vue de départ de chaque joueur et l’indépendance des caméras, une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps. Il couvre aussi la recharge à l’arrêt, la resynchronisation du journal après une mise à jour manquée, les lots reçus à chaque achat, le calendrier, les collisions en glissade et au dégagement, les alertes sonores, l’archivage et le redressement. Il vérifie aussi le mode Porter à vide, la sauvegarde en pause, la sortie de l’hôte en premier et la récupération de la charge aux trois niveaux avant le retour de l’invité. Le test place aussi Q001 au-dessus d’E02, ferme la session dans les deux ordres, puis vérifie la reprise de la palette et son envoi volontaire à E01.
 
 Le test `npm run test:desktop` vérifie la fenêtre Electron, le numéro de version, le chargement des trois MP3, l’export JSON, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
 
@@ -628,7 +630,7 @@ python3 tests/fourches.py
 - **Flux** vérifie rétroactivement les dix horaires, les cinq commandes, la tablette sur huit formats, le rangement avec les fourches, les départs directs, le retard, la prime unique et le report de la file.
 - **Journées** vérifie l’horloge sur huit formats, les deux anciens arrivages, le passage au calendrier de stock, la pause à 17 h 59, les sauvegardes avant et après 18 h, le stock conservé, les livraisons à cheval sur deux jours, la poursuite après six départs, le mode libre et la migration du format précédent.
 - **Colis** vérifie les cinq étiquettes, la sélection de deux cartons de la même travée au clic et en cabine, la fiche sur huit tailles d’écran, la persistance des références, le réemploi des modèles, le report des arrivages et la migration du format 2.
-- **Commandes** vérifie la tablette sur huit formats, l’horloge et la validation d’un départ pendant la consultation, la souris en cabine, les départs directs ou après stockage, la reprise pendant le chargement, l’échéance, les incidents et l’historique des jours précédents.
+- **Commandes** vérifie la tablette sur huit formats, l’horloge et la validation d’un départ pendant la consultation, la reprise du regard après une fermeture rapide, les départs directs ou après stockage, la reprise pendant le chargement, l’échéance, les incidents et l’historique des jours précédents.
 - **Économie** contrôle le solde de 880 € de l’ancien scénario, les primes uniques, les pénalités, la réputation, les XP, la consultation à 18 h sur huit formats, le report des soldes, la migration du format 4 et le découvert.
 - **Bilan** vérifie le report des convoyeurs et des départs à cheval sur deux jours, les paiements et frais uniques, la reprise à 18 h, sept journées de file d’attente, une erreur de quai et l’affichage du bilan et du catalogue sur huit formats.
 - **Boutique** contrôle l’achat ou l’annulation, les fonds insuffisants, les trois installations, le débit unique, la reprise à 18 h puis le lendemain, les comptes précédents, les performances avec la même charge, le mode libre, le remplacement de carrière et huit formats de fenêtre.
@@ -639,7 +641,7 @@ python3 tests/fourches.py
 - **Rayonnages** couvre le contact par un bord ou un coin aux trois niveaux, le départage des surfaces, les angles à 45°, les poses à cheval, les poussées, les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
-- **Cabine** vérifie les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro.
+- **Cabine** vérifie le démarrage au volant, le cycle des trois vues avec **V**, les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu pendant les réglages, les volumes partagés et sauvegardés, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
@@ -775,3 +777,5 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La
 **Version en essai après `e1a5dca` · v0.2.1** — Deuxième audit. La déconnexion libère la charge de l’invité. La sauvegarde reste active pendant la pause LAN. Le mode Porter à vide et une pile stable autorisent l’avance du temps. L’arrêt préventif protège les 20 dernières minutes. Le bilan compte une fois chaque incident et les copies distinguent les entreprises. La fiche laisse le guide visible en cabine. Le contrôle des références couvre aussi les réserves et les écritures successives réutilisent les vérifications du journal inchangé. Les longs journaux sont conservés en format compact dans le profil local.
 
 **v0.2.2 · Troisième audit** — Les neuf corrections comprennent la protection des départs LAN, la copie avant restauration, le contrôle des positions, l’identification immédiate des anciens bilans, la remise à zéro du panier et du chapitre, la visibilité du guide en vue extérieure, le regroupement des retards et deux optimisations distinctes pour les achats et les sauvegardes. La publication regroupe aussi les dix corrections de la v0.2.1 d’essai.
+
+**v0.2.3 · Cabine par défaut** — En solo et en LAN, chaque joueur démarre au volant. Le cycle de **V** conserve le suivi trois-quarts et la vue générale. Les sauvegardes qui utilisaient l’ancienne vue rapprochée s’ouvrent en cabine. L’aide automatique à la dépose reste disponible dans les deux vues extérieures. Fermer rapidement la tablette ou changer de vue libère et reprend la souris sans pause intempestive.

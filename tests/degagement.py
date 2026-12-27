@@ -89,10 +89,11 @@ with sync_playwright() as pw:
     click('begin')
     page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;renderBasket();checkout.click();closeOrders()")
     click('skip')
+    press('v')
     page.evaluate("""() => {
       unload(5)
       const p=pallets[0],bay=bays[2]
-      x=bay.x-1.32;z=bay.z+4.2;heading=-Math.PI/2;wide=2
+      x=bay.x-1.32;z=bay.z+4.2;heading=-Math.PI/2
       Object.assign(p,{x,z:bay.z+.29,a:.06,bay,tier:1,stored:true,damage:.08})
       update();draw()
       window.original=savePallet(p)

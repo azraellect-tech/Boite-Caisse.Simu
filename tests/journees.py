@@ -52,8 +52,7 @@ with sync_playwright() as pw:
     evaluate("run(620);storeLoad(pallets[0],0);run(620)")
     assert evaluate("!shift.pending && resting().length===3 && !skip.disabled")
     # Skip from the driver's seat while Chromium owns the pointer.
-    for _ in range(3):
-        page.keyboard.press('v')
+    assert evaluate('wide===driverView')
     page.wait_for_function('document.pointerLockElement===viewport', polling=20)
     check_layout()
     evaluate('velocity=.1;updateClock()')
@@ -76,7 +75,6 @@ with sync_playwright() as pw:
     assert evaluate("""clockTime.textContent==='13:00' && shift.pending===3 &&
       document.pointerLockElement===viewport && wide===driverView &&
       JSON.parse(localStorage.getItem(saveKey)).shift.elapsed===shift.elapsed""")
-    page.keyboard.press('v')
     evaluate("storeLoad(pallets[1],1);storeLoad(pallets[2],2);run(620);storeLoad(pallets[3],3);run(620)")
     assert evaluate("!shift.pending && resting().length===6")
     # Keep one load in the truck before departure and another just after.
@@ -151,6 +149,7 @@ with sync_playwright() as pw:
     evaluate("""() => {
       reset();shift.stockDay=shift.flowDay=2;advanceClock(legacyPlan.times[0]);run(620)
       const old=captureCareer()
+      old.wide=2
       old.version=1;delete old.shift;old.pallets=old.pallets.slice(0,6)
       localStorage.setItem(saveKey,JSON.stringify(old))
     }""")
@@ -158,6 +157,11 @@ with sync_playwright() as pw:
     choose('continue')
     assert evaluate("shift.day===1 && shift.pending===1 && resting().length===2 && clockTime.textContent==='09:00'")
     assert evaluate("JSON.parse(localStorage.getItem(saveKey)).version===10")
+    assert evaluate("driving() && JSON.parse(localStorage.getItem(saveKey)).wide===driverView")
+    page.keyboard.press('v')
+    evaluate('advanceClock(closing)')
+    choose('next-day')
+    assert evaluate('shift.day===2 && wide===0 && !driving()')
     assert not errors, errors
     browser.close()
     print('Horloge, 8 formats, arrivages, pause à 17 h 59, clôture, reports et migration OK')

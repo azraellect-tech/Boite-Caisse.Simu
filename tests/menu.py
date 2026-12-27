@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     assert evaluate("screenId==='farewell'")
     press('Escape')
     choose('start')
-    assert evaluate('front.hidden && !careerMode && !guideEnabled && deliveryGoal()===6')
+    assert evaluate('front.hidden && !careerMode && !guideEnabled && deliveryGoal()===6 && driving()')
     evaluate('unload(5);x=3;update()')
     press('Escape')
     press('ArrowRight')
@@ -69,6 +69,7 @@ with sync_playwright() as pw:
     check_layout()
     press('Enter')
     assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===5 && !shift.elapsed && !inlets.some(d=>d.load)')
+    assert evaluate('driving()')
     evaluate('''window.buyTwo=()=>{
       openOrders();document.querySelector('#show-shop').click()
       quantities[0].value=2;renderBasket();checkout.click();closeOrders()
@@ -82,11 +83,13 @@ with sync_playwright() as pw:
       x=inlets[0].x+2
       handle()
       run(80)
-      wide=2
-      draw()
     }""")
+    press('v')
+    press('v')
+    evaluate('draw()')
+    assert evaluate('wide===1')
     assert evaluate('cargo===pallets[0] && pallets.filter(p=>p.active).length===2')
-    saved = evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]')
+    saved = evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a]')
     press('Escape')
     choose('quit')
     assert evaluate('!continueCareer.disabled && !front.hidden')
@@ -99,7 +102,8 @@ with sync_playwright() as pw:
     press('Escape')
     choose('quit')
     choose('continue')
-    assert evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a,wide]') == saved
+    assert evaluate('[x,z,heading,lift,cargo.x,cargo.z,cargo.a]') == saved
+    assert evaluate('driving() && !head.yaw && head.tilt===lookHeight()')
     # Return to the menu during loading and finish both deliveries.
     evaluate("""() => {
       reset();buyTwo();advanceClock(dayPlan(shift.day).times[1])

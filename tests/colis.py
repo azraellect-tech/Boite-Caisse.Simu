@@ -26,6 +26,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    press('v')
     # Resume the original two-wave schedule before switching at midnight.
     evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
     press('i')
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
     # Place two similar boxes in the same bay and click the second in 3D.
     evaluate("""() => {
       const bay=bays[2]
-      x=bay.x;z=bay.z+5;heading=-Math.PI/2;wide=2
+      x=bay.x;z=bay.z+5;heading=-Math.PI/2
       for(let i=0;i<2;i++)
         Object.assign(pallets[i],{x:x+(i?1:-1)*.86,z:bay.z+.25,a:.02,tier:1,bay,stored:true})
       update();draw()
@@ -57,6 +58,7 @@ with sync_playwright() as pw:
     assert evaluate("selected===pallets[1] && !pin.hidden && !info.hidden")
     assert page.locator('#location').inner_text() == 'A03 · 1er étage'
     press('i')
+    press('v')
     press('v')
     # Aim the fixed reticle at each box without changing the fork controls.
     for index in (0,1):
