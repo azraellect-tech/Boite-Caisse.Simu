@@ -67,6 +67,8 @@ Le premier parcours utilise quatre rangées, un canevas de 1 229 × 576 ou 577 e
 
 À 144 charges, la passe du reflet passe de 5 560 à 1 696 appels. Six charges proches conservent leurs détails et 138 sont simplifiées. Le total baisse de 24,8 %. Le test complémentaire en 720p et 1080p avec étiquettes complètes donne les mêmes compteurs en vue générale. Sur les 17 paires de captures, les compteurs hors reflet restent identiques. Le cadrage et la scène diffèrent de l’audit initial.
 
+Les tests Windows de la révision `a36fb4e` ont réussi, y compris le LAN et le démarrage du portable. Les scénarios HTML autonomes ont été corrigés pour inclure le module de mesure.
+
 Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les reflets et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. Aucun jalon validé à ce stade.
 
 ## 5. Phase 1 — Optimisation du moteur

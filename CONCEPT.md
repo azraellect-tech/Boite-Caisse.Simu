@@ -841,3 +841,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 
 
 **Essai local après `9e77418` · phases 0 et 1.1** — Comparaison F8, chronométrage F9 et simplification du reflet des palettes en travée. La vue générale de référence à 144 charges passe de 15 585 à 11 721 appels sous SwiftShader. Les mesures sur PC Windows restent attendues avant validation.
+
+**Suivi de l’essai 1.1** — Les onze scénarios qui intègrent les scripts directement dans le HTML chargent désormais `mesures.js` avant `jeu.js`, comme le portable Windows. Les fichiers du jeu restent identiques à ceux de `a36fb4e`.
