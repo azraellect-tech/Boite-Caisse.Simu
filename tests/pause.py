@@ -69,17 +69,20 @@ with sync_playwright() as playwright:
     page.wait_for_function('lift===raised && cargo.damage>0')
     page.click('#pause')
     frozen = page.evaluate(state)
-    for w,h in [(1920,1080),(1366,768),(1280,720),(1024,600),(800,450),
-                (640,360),(568,320),(390,844),(320,568)]:
-        page.set_viewport_size({'width':w,'height':h})
-        assert page.evaluate("""() => {
-          const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
-          return fits(document.documentElement) && fits(menu) &&
-            canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#view,.controls,button:not([hidden])')].every(el=>{
-              const r=el.getBoundingClientRect()
-              return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight
-            })
-        }"""), (w,h)
+    for font in ('system-ui', '"DejaVu Sans",system-ui'):
+        style = page.add_style_tag(content=f'#pause-main .actions button{{font-family:{font}}}')
+        for w,h in [(1920,1080),(1366,768),(1280,720),(1024,600),(800,450),
+                    (640,360),(568,320),(390,844),(375,667),(320,568)]:
+            page.set_viewport_size({'width':w,'height':h})
+            assert page.evaluate("""() => {
+              const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
+              return fits(document.documentElement) && fits(menu) && fits(menu.querySelector("#pause-main .actions")) &&
+                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#view,.controls,button:not([hidden])')].every(el=>{
+                  const r=el.getBoundingClientRect()
+                  return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight
+                })
+            }"""), (font,w,h)
+        style.evaluate('el=>el.remove()')
     assert frozen == page.evaluate(state)
     page.click('#resume')
     page.wait_for_function('!menu.open')
@@ -100,4 +103,4 @@ with sync_playwright() as playwright:
     page.click('#start')
     assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && x===inlets[0].x+4')
     browser.close()
-    print('Pause, équipement d’essai, réglages audio, reprise et neuf formats OK')
+    print('Pause, équipement d’essai, réglages audio, reprise et dix formats OK')
