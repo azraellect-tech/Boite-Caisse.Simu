@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — La [feuille de route graphique](ROADMAP.md) prévoit d’abord de mesurer les performances de référence sous Windows (phase 0), puis de simplifier les palettes et les cartons dans le reflet du sol (phase 1.1).
+**Suite du projet** — La [feuille de route graphique](ROADMAP.md) est en essai local pour les phases 0 et 1.1. Les relevés Windows et la validation visuelle restent à faire.
 
 ## Reprendre dans un nouveau chat
 
@@ -395,6 +395,12 @@ Les deux niveaux conservent les repères de circulation, les codes-barres et le 
 
 La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
 
+#### Essai local 1.1 sur la v0.2.6
+
+En conduite avec éclairage immersif, **F8** alterne entre le reflet simplifié (par défaut) et le reflet original. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
+
+Le panneau indique la résolution du canevas, les charges actives en fin de parcours, les FPS moyens, les temps d’image médian, P95 et P99, ainsi que les médianes des appels, des triangles et de la durée JavaScript de `draw()`. Cette dernière peut inclure des attentes du pilote. Le temps GPU isolé reste à relever séparément.
+
 #### Éclairage immersif
 
 L’option apparaît sous **Graphismes** dans les options de l’accueil et de la pause. Elle s’applique aux trois vues principales. Chaque PC mémorise son choix. En mode Classique, le réglage est grisé et reprend sa valeur précédente au retour en PBR.
@@ -533,6 +539,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `readCareer`, `validCareer`, `saveCareer`, `writeCareer` | Lecture et vérification du format, écriture locale et reprise en mémoire si nécessaire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/matieres.js` | Matériaux PBR, génération des textures, éclairage indirect, géométries partagées et changement de niveau graphique |
+| `public/mesures.js` | Comparaison locale des reflets et mesure sur 60 secondes |
 | `public/eclairage.js` | Reflet du sol, bloom, diffusion volumétrique et composition de la vue principale |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
@@ -564,6 +571,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 Les surfaces du décor et des véhicules utilisent `MeshStandardMaterial`. Le verre et la peinture vernie utilisent `MeshPhysicalMaterial` pour l’indice de réfraction du verre et la couche de vernis. À l’activation du PBR, `PMREMGenerator` filtre une représentation fixe du hangar pour les différents degrés de rugosité. Toutes les caméras utilisent ce même éclairage indirect. Les rétroviseurs gardent leurs propres vues en direct. Les étiquettes, les écrans et les repères restent lisibles indépendamment de l’éclairage.
 
 Les petites pièces sont regroupées par matière et les palettes réutilisent les mêmes géométries. Chaque matériau PBR partage les couleurs éditables du matériau Classique. Les changements de rendu conservent la transparence de dépose et l’état du gyrophare. Classique libère les textures, les géométries supplémentaires et l’environnement filtré sur la carte graphique. Les modèles et les textures sources restent en mémoire centrale pour le prochain changement. La préférence locale `quai07.graphics` conserve les valeurs `classic` et `detailed` de la v0.2.4.
+
+**Essai du reflet du stock.** Pendant la passe du béton seulement, `prepareStockMirror` remplace chaque charge stable en travée par deux volumes réutilisés, avec les matériaux courants du bois et du carton. Le modèle complet reste visible à moins de 3,5 m de chaque chariot, en manipulation, en chute ou en transparence. La passe restaure la scène même en cas d’exception. La physique et le format des sauvegardes restent inchangés.
 
 **Éclairage immersif.** Le réglage local `quai07.immersive` conserve `on` ou `off`. Le rendu demande WebGL 2 et `EXT_color_buffer_float`. Une caméra symétrique par rapport à la surface du béton rend les silhouettes opaques avec leurs couleurs et leur émission, sans calculer une seconde fois les matériaux PBR. La texture du reflet est limitée à 640 × 480. Le matériau du béton utilise sa normale et sa rugosité pour la filtrer. La peinture au sol conserve son propre matériau.
 
@@ -829,3 +838,6 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La
 Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu avant de lire la version ou de cliquer sur le menu. Le test de pause attend que le navigateur ait dimensionné la zone de jeu avant de démarrer la simulation. Les scénarios longs de cadrage, de cabine et d’identification des colis gardent les mêmes dimensions de fenêtre et calculent l’image 3D à la moitié de la résolution dans le navigateur de test.
 
 **Après `48a69e8` · Feuille de route graphique** — La [version 1.0 de la feuille de route graphique](ROADMAP.md) remplace [« De cariste à patron »](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md). Le jeu reste en v0.2.6. Aucune phase graphique n’a encore été validée.
+
+
+**Essai local après `9e77418` · phases 0 et 1.1** — Comparaison F8, chronométrage F9 et simplification du reflet des palettes en travée. La vue générale de référence à 144 charges passe de 15 585 à 11 721 appels sous SwiftShader. Les mesures sur PC Windows restent attendues avant validation.

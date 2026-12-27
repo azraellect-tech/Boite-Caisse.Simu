@@ -53,6 +53,22 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
+### Relevé local des phases 0 et 1.1 en attente de validation
+
+La révision de référence est `9e77418`. Le script `python3 scripts/mesurer_reflets.py dossier` produit les captures du canevas et les compteurs par passe sous Chromium. Pour comparer à la référence, copier le même script dans le dossier `scripts` de la révision initiale. Ajouter `hd` après le dossier pour mesurer la vue générale à 144 charges avec les étiquettes complètes en 720p et 1080p.
+
+Le premier parcours utilise quatre rangées, un canevas de 1 229 × 576 ou 577 et des charges synthétiques dont les étiquettes supplémentaires sont vierges. Les mesures portent sur une image fixe par vue avec éclairage immersif sous SwiftShader Linux. Le deuxième véhicule est une réplique visuelle LAN.
+
+| Vue générale | Appels avant | Appels après | Triangles avant | Triangles après |
+|---|---:|---:|---:|---:|
+| 2 charges | 4 146 | 4 090 | 199 057 | 193 465 |
+| 72 charges | 9 816 | 7 800 | 724 337 | 523 025 |
+| 144 charges | 15 585 | 11 721 | 1 258 427 | 872 579 |
+
+À 144 charges, la passe du reflet passe de 5 560 à 1 696 appels. Six charges proches conservent leurs détails et 138 sont simplifiées. Le total baisse de 24,8 %. Le test complémentaire en 720p et 1080p avec étiquettes complètes donne les mêmes compteurs en vue générale. Sur les 17 paires de captures, les compteurs hors reflet restent identiques. Le cadrage et la scène diffèrent de l’audit initial.
+
+Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les reflets et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. Aucun jalon validé à ce stade.
+
 ## 5. Phase 1 — Optimisation du moteur
 
 ### 1.1 — Reflet simplifié du stock (premier chantier)

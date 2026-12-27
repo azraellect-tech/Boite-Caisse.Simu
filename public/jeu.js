@@ -710,6 +710,7 @@ function parcel() {
     box(p,u,.12,v,.16,.24,.16,material(0x98592c,'woodBlock')).userData.bevel=.006
   for(let i=-3;i<=3;i++)
     box(p,i*.2,.28,0,.192,.08,1.4,material(0xe4ac69,'wood'+((i+3)%3))).userData.bevel=.004
+  p.userData.mirrorDeck=p.children.at(-1)
   const carton=new THREE.Group()
   p.add(carton)
   p.userData.carton=carton
@@ -2930,8 +2931,43 @@ function renderDriver(aspect) {
   renderMainView(driver)
   if(!forkCameraScreen.hidden) renderForkCamera()
 }
+// Proxies réservés au miroir du béton. Les deux maillages partagent le cube
+// du jeu et empruntent les matériaux actifs, y compris après un changement PBR.
+const stockMirror=new THREE.Group()
+function prepareStockMirror(hidden) {
+  if(!essaiReflets.simplified) return
+  const near=(p,truck)=>Math.hypot(p.x-truck.x,p.z-truck.z)<3.5
+  const local={x,z}
+  let count=0
+  for(const p of pallets) {
+    if(!p.active || !p.model.visible || !p.bay || p.inbound || p.outbound ||
+       p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
+       p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
+       !p.box.visible || near(p,local) || (lanOther && near(p,lanOther))) continue
+    const carton=p.box.children[0],deck=p.model.userData.mirrorDeck
+    if(!carton.visible || !carton.material.visible || carton.material.transparent) continue
+    let pair=stockMirror.children[count++]
+    if(!pair) {
+      pair=new THREE.Group()
+      pair.matrixAutoUpdate=false
+      box(pair,0,.16,0,palletWidth,.32,palletWidth,deck.material)
+      box(pair,0,.84,0,1.27,1.04,1.27,carton.material)
+      stockMirror.add(pair)
+    }
+    pair.visible=true
+    pair.children[0].material=deck.material
+    pair.children[1].material=carton.material
+    p.model.updateMatrix()
+    pair.matrix.copy(p.model.matrix)
+    pair.matrixWorldNeedsUpdate=true
+    hidden.push(p.model)
+    p.model.visible=false
+  }
+  for(let i=count;i<stockMirror.children.length;i++) stockMirror.children[i].visible=false
+  if(count) scene.add(stockMirror)
+}
 function renderMainView(view) {
-  if(lighting.enabled) lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall)
+  if(lighting.enabled) lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror)
   else renderer.render(scene,view)
 }
 // Match the projection and drawing buffer to the actual play area.
@@ -6301,6 +6337,7 @@ function showScreen(id,focusId) {
   keys.clear()
   game.inert=true
   front.hidden=false
+  essaiReflets.stop()
   effects.mix()
   if(menu.open) {
     if(!pauseSettings.hidden) showPauseOptions(false)
@@ -6989,7 +7026,7 @@ function frame(now) {
     if(!front.hidden) return
   }
   if(careerMode && lanRole!=='guest' && (lanRole==='host' || !menu.open) && now>=nextSave) saveCareer()
-  if(dirty) draw()
+  if(!essaiReflets.measure(now) && dirty) draw()
   mixWarehouse()
   scheduleFrame()
 }

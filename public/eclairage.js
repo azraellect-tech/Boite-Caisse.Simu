@@ -86,7 +86,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     mirrorMaterial.uniformsNeedUpdate=true
   }
   const hidden=[]
-  function reflect(view) {
+  function reflect(view,prepareStock,stockMirror) {
     const lens=view.isPerspectiveCamera?perspective:ortho
     lens.matrixAutoUpdate=false
     lens.matrix.multiplyMatrices(plane,view.matrixWorld).multiply(mirrorY)
@@ -94,20 +94,22 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     lens.projectionMatrix.copy(view.projectionMatrix)
     lens.projectionMatrixInverse.copy(view.projectionMatrixInverse)
     const saved=scene.overrideMaterial,shadows=renderer.shadowMap.needsUpdate
-    scene.traverseVisible(o=>{
-      const m=o.material
-      // Ignore overlays, silhouettes for depth only and the slab itself.
-      if(m && (!o.isMesh || !m.color || !m.colorWrite || m.transparent || m===floor || m.userData.surface==='paint')) {
-        hidden.push(o)
-        o.visible=false
-      }
-    })
     try {
+      prepareStock(hidden)
+      scene.traverseVisible(o=>{
+        const m=o.material
+        // Ignore overlays, silhouettes for depth only and the slab itself.
+        if(m && (!o.isMesh || !m.color || !m.colorWrite || m.transparent || m===floor || m.userData.surface==='paint')) {
+          hidden.push(o)
+          o.visible=false
+        }
+      })
       renderer.shadowMap.needsUpdate=false
       scene.overrideMaterial=mirrorMaterial
       renderer.setRenderTarget(reflected)
       renderer.render(scene,lens)
     } finally {
+      stockMirror.removeFromParent()
       scene.overrideMaterial=saved
       renderer.shadowMap.needsUpdate=shadows
       for(const o of hidden) o.visible=true
@@ -303,11 +305,11 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     lamp.axis.setFromMatrixPosition(beam.target.matrixWorld).sub(lamp.origin).normalize()
     lamp.power.copy(beam.color).multiplyScalar(beam.intensity/10)
   }
-  function render(view,sun,beam,remote,north,south,wall) {
+  function render(view,sun,beam,remote,north,south,wall,prepareStock,stockMirror) {
     const {width,height}=renderer.domElement
     if(width!==size.x || height!==size.y) resize(width,height)
     view.updateWorldMatrix(true,false)
-    reflect(view)
+    reflect(view,prepareStock,stockMirror)
     try {
       mainPass.value=true
       renderer.setRenderTarget(frame)
