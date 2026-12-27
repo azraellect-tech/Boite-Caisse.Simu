@@ -2971,7 +2971,7 @@ function renderMainView(view) {
   else renderer.render(scene,view)
 }
 // Match the projection and drawing buffer to the actual play area.
-new ResizeObserver(([entry])=>{
+if(!benchmarkScene) new ResizeObserver(([entry])=>{
   const {width,height}=entry.contentRect
   if(!width || !height) return
   const density=Math.min(window.devicePixelRatio,1920/width,1440/height)
@@ -7053,5 +7053,5 @@ function stepFrame(activeMs) {
     advanceClock(activeMs)
   }
 }
-readCareer()
-showScreen('choices',suspended?'continue':'career')
+if(!benchmarkScene) readCareer()
+if(!benchmarkScene) showScreen('choices',suspended?'continue':'career')

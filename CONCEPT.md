@@ -395,7 +395,15 @@ Les deux niveaux conservent les repères de circulation, les codes-barres et le 
 
 La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
 
-#### Essai local 1.1 sur la v0.2.6
+#### Benchmark automatique sur la branche d’essai
+
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les six mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. Pour chaque stock (2, 72 et 144 palettes), le jeu enchaîne reflet original puis simplifié sans déplacer la caméra ni les charges. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir environ 6 min 30 s plus les chargements.
+
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision et la résolution.
+
+La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
+
+#### Essai manuel 1.1 sur la v0.2.6
 
 En conduite avec éclairage immersif, **F8** alterne entre le reflet simplifié (par défaut) et le reflet original. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
 
@@ -843,3 +851,6 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Essai local après `9e77418` · phases 0 et 1.1** — Comparaison F8, chronométrage F9 et simplification du reflet des palettes en travée. La vue générale de référence à 144 charges passe de 15 585 à 11 721 appels sous SwiftShader. Les mesures sur PC Windows restent attendues avant validation.
 
 **Suivi de l’essai 1.1** — Les onze scénarios qui intègrent les scripts directement dans le HTML chargent désormais `mesures.js` avant `jeu.js`, comme le portable Windows. Les fichiers du jeu restent identiques à ceux de `a36fb4e`.
+
+
+**Après `5fdc964` · Benchmark automatique** — Ajout du comparatif à six passages, du tableau et de l’export CSV au menu principal. La mesure manuelle F8/F9 reste disponible.

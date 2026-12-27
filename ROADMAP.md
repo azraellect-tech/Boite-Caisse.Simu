@@ -53,6 +53,10 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
+### Benchmark Windows des phases 0 et 1.1 en essai
+
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque reflet. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
 La révision de référence est `9e77418`. Le script `python3 scripts/mesurer_reflets.py dossier` produit les captures du canevas et les compteurs par passe sous Chromium. Pour comparer à la référence, copier le même script dans le dossier `scripts` de la révision initiale. Ajouter `hd` après le dossier pour mesurer la vue générale à 144 charges avec les étiquettes complètes en 720p et 1080p.
