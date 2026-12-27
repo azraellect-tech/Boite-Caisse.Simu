@@ -167,7 +167,7 @@ Les étapes 09.1 à 12 sont publiées. L’étape 13 est disponible dans la vers
 
 **Équipement d’essai en mode libre solo** — Équiper ou retirer les pièces depuis la pause dès le début du service. Recommencer avec la même configuration pour comparer la conduite. Activer la simulation de batterie pour comparer la capacité et la récupération au freinage.
 
-**Traction et moteurs de quai en essai** — Le chariot reste audible alors que les portes et les tapis fonctionnent. Comparer à l’écoute le roulage près de la réception, le pivot et le ralentissement avec le moteur standard et le moteur rapide. Suivre la traction des camions à la mise à quai et au départ, ainsi que celle des deux chariots en LAN.
+**Traction et moteurs de quai en essai** — Le son de traction devient un repère discret. Le gain de la transmission baisse de 80 % et celui de la tonalité aiguë de 90 %. Comparer à l’écoute le roulage près de la réception, le pivot et le ralentissement avec le moteur standard et le moteur rapide. Suivre la traction des camions à la mise à quai et au départ, ainsi que celle des deux chariots en LAN.
 
 ## 4. Donner un début et une fin à la campagne
 

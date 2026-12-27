@@ -5580,8 +5580,8 @@ function addTraction(channels,id,speed,point=null,powered=false) {
   const running=Math.min(1,speed/7.2)
   const effort=powered ? .10*running : 0
   const loudness=Math.pow(running,.40)
-  channels.push([id,'engine',.71*loudness+effort,.82+.18*speed,point],
-    [id+'-inverter','inverter',.18*loudness+effort,.93+.065*speed,point])
+  channels.push([id,'engine',.20*(.71*loudness+effort),.82+.18*speed,point],
+    [id+'-inverter','inverter',.10*(.18*loudness+effort),.93+.065*speed,point])
 }
 function liftSound(id,speed,mass,point=null) {
   return [id,'lift',Math.min(.50,Math.abs(speed)*.64),speed<0 ? .72 : 1+mass/4000,point]

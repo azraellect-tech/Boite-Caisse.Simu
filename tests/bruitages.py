@@ -39,14 +39,16 @@ with sync_playwright() as pw:
         meter.getFloatTimeDomainData(data)
         return Math.max(...data.map(Math.abs))
       }
-      window.soundPeak=()=>{
+      window.soundPeak=(min=0,max=Infinity)=>{
         const spectrum=new Float32Array(meter.frequencyBinCount)
         meter.getFloatFrequencyData(spectrum)
         const binWidth=meter.context.sampleRate/meter.fftSize
         const bassBins=Math.ceil(180/binWidth)
         const bass=Math.max(...spectrum.slice(0,bassBins))
-        const strength=Math.max(...spectrum)
-        return {frequency:spectrum.indexOf(strength)*binWidth,strength,bass}
+        const first=Math.ceil(min/binWidth)
+        const last=Math.min(spectrum.length,Math.floor(max/binWidth)+1)
+        const strength=Math.max(...spectrum.slice(first,last))
+        return {frequency:spectrum.indexOf(strength,first)*binWidth,strength,bass}
       }""")
     p.goto(url)
     ev = p.evaluate
@@ -88,7 +90,7 @@ with sync_playwright() as pw:
         assert ev("channels.filter(row=>row[2]>0).map(row=>row[1])") == ['engine', 'inverter']
         wait(f"""() => {{
           const {{frequency,strength,bass}}=soundPeak()
-          return frequency>{lower} && frequency<{upper} && strength>-58 && strength-bass>25
+          return frequency>{lower} && frequency<{upper} && strength>-69 && strength<-45 && strength-bass>22
         }}""")
     # At reception, measure the full mix at low speed with each dock motor running nearby.
     ev("x=inlets[0].x;z=inlets[0].z;velocity=.3;inlets[0].moving=true")
@@ -97,8 +99,8 @@ with sync_playwright() as pw:
         assert ev(f"active('{sound}')")
         p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
         wait("""() => {
-          const {frequency,strength,bass}=soundPeak()
-          return frequency>425 && frequency<480 && strength>-54 && strength-bass>24
+          const {strength,bass}=soundPeak(440,470)
+          return strength>-71 && strength<-53 && strength-bass>16
         }""")
     ev("inlets[0].moving=false;x=0;z=4;mixWarehouse()")
     top = ev("""() => {
@@ -198,5 +200,5 @@ with sync_playwright() as pw:
     p.reload()
     assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
     assert not errors, errors
-    print('Traction électrique audible près des quais, camions, accélération, ralentissement, recul, levage, chocs et volume OK')
+    print('Traction électrique atténuée, camions, accélération, ralentissement, recul, levage, chocs et volume OK')
     browser.close()
