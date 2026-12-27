@@ -119,6 +119,8 @@ Windows 1080p, révision `56f90dd`. À 144 palettes, le regroupement réduit les
 
 Contrôle des captures en cabine effectué. Les cartons éloignés trop pâles dans les rétroviseurs ont reçu une texture commune avec repère d’étiquette, sans appel de dessin supplémentaire.
 
+Le test Windows vérifie le démarrage du premier passage de la série de douze mesures avant de contrôler l’annulation.
+
 **Validation de phase :** réduction mesurée à 72 et 144 charges, pas de régression de lisibilité, de transparence de dépose, de zoom, de collisions ou de LAN.
 
 ## 6. Phase 2 — Ombres et contacts
