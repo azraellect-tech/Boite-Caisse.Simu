@@ -1,5 +1,7 @@
 # Quai 07 — De cariste à patron
 
+**Version validée · v0.2.0 après `5fac162`** — [Corrections de l’audit et vérifications à poursuivre](#7-corrections-de-laudit--v020). La version est affichée dans le menu, en conduite et en LAN. Le portable pour Windows 64 bits porte ce numéro dans son nom.
+
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
 **Publiées · 09.1 et 09.2** — Réserve, commandes sur quatre jours et achats dans la tablette.
@@ -175,17 +177,17 @@ Les chapitres décrivent la progression du joueur. Les numéros 01 à 13 décriv
 
 | Chapitre | Objectif de passage | Récompense |
 |---|---|---|
-| 1 · Les débuts | Terminer une commande et clôturer une journée. | Accès aux premières améliorations au bilan. |
+| 1 · Les débuts | Terminer une commande et clôturer une journée. | Débloquer l’achat du moteur de traction rapide au bilan. |
 | 2 · L’indépendance | Atteindre 10 000 € de trésorerie. | Remise de 1 000 € sur l’extension sud si elle reste à acheter. |
-| 3 · L’expansion | Signer les cinq contrats permanents. | Ouvrir le quai E03 sur le mur est. Les futures demandes de Galerie Vermeil et de Maison Aubépine y sont expédiées. |
-| 4 · La croissance | Atteindre cinq étoiles de réputation. | Débloquer l’offre de rachat. |
-| 5 · L’empire | Payer 250 000 € depuis le bilan de 18 h. | Devenir propriétaire, voir le bilan de carrière et le générique, puis continuer avec le stock et les contrats. Le loyer s’arrête le lendemain. |
+| 3 · L’expansion | Avoir signé les cinq contrats et achever une nouvelle commande sous contrat pendant le chapitre. | Ouvrir le quai E03 sur le mur est. Les futures demandes de Galerie Vermeil et de Maison Aubépine y sont expédiées. |
+| 4 · La croissance | Livrer à E03 et atteindre cinq étoiles de réputation. | Débloquer l’offre de rachat. |
+| 5 · L’empire | Payer 50 000 € depuis le bilan de 18 h. Deux acomptes facultatifs de 15 000 € réduisent chacun le loyer quotidien de 50 € dès le lendemain. | Devenir propriétaire, voir le bilan de carrière et le générique, puis continuer avec le stock et les contrats. Le loyer s’arrête le lendemain du rachat. |
 
 **Succès** — *Premier salaire* pour une journée clôturée avec une livraison conforme, *Au millimètre* pour dix palettes distinctes rangées sans choc, *Mains de velours* pour vingt palettes fragiles intactes expédiées au bon quai, *Tetris industriel* pour 90 % d’occupation, *Maître cariste* pour 500 livraisons, *Patron* pour un million d’euros de recettes de livraison et *Oups…* pour la première casse.
 
 **Suivi en jeu** — L’onglet **Campagne** et le bilan de 18 h présentent les objectifs et les succès. Le rappel dans le coin inférieur de la vue montre jusqu’à trois livraisons classées par échéance. **L** replie ou déplie la liste en vue extérieure et en cabine.
 
-**À valider** — Le rythme des passages de chapitre et le temps nécessaire au rachat de 250 000 € restent à mesurer en jouant une carrière complète.
+**Projection de la v0.2.0** — En livrant à temps, sans casse, avec les contrats signés dès que possible, sans équipement acheté ni acompte, les chapitres 3, 4 et 5 commencent aux jours 7, 8 et 9 avec toutes les primes de rangement. Le rachat est finançable au jour 31. Sans ces primes, les dates deviennent 10, 11, 13 et 42. Ces simulations comptables laissent de côté le temps de conduite et de manutention. Mesurer la durée réelle en solo et à deux.
 
 ## 5. Préserver la conduite à chaque étape
 
@@ -209,3 +211,15 @@ Au bilan de 18 h, la boutique sépare les améliorations propres à chaque chari
 **Accessoires du chariot en essai** — Vérifier le déport et l’inclinaison depuis les deux postes et à la reprise de la carrière. Comparer l’alignement en cabine avec la caméra et la batterie avant et après freinage.
 
 **À valider** — Jouer plusieurs journées sur deux PC Windows du même réseau, dont un achat simultané et une reprise après déconnexion pendant une manœuvre, puis comparer les deux chariots avec des peintures et des éclairages différents.
+
+## 7. Corrections de l’audit · v0.2.0
+
+| Points de l’audit | Changement en v0.2.0 | Vérification |
+|---|---|---|
+| 01 à 03 · Blocages | Redressement unique à 200 €, archivage et nouveau départ LAN, recharge à l’arrêt et en cas de levée interrompue, contrôle des deux chariots pendant les glissades et dégagements. | Repartir après une journée déficitaire, conserver le solo et les identifiants. Tester une borne hors tension et une allée occupée par l’autre pilote. |
+| 04 à 07 · Livraisons | Arrêt 20 minutes avant l’échéance et confirmation du saut. Horloge et physique à la même cadence. Calendrier et sons d’alerte synchronisés. | Rejouer le départ à 12 h 35 à 5, 30 et 60 images/s. Vérifier la commande du second pilote sur un calendrier déjà ouvert et le son d’une erreur de quai. |
+| 08 et 09 · Interface | Caméra de fourches et livraisons dans des zones distinctes. Statut LAN intégré au bandeau. | Contrôler les deux vues et le bouton Commandes de 640 × 420 à 1 920 × 1 080. |
+| 10 à 12 · Campagne | Récompense du premier chapitre, livraison sous contrat puis à E03, acomptes sur les murs. Réservation de remplacement après erreur ou casse avec conservation de la pénalité. | Terminer une commande après un nouvel arrivage, reprendre une partie avant et après le rachat et vérifier le loyer. |
+| 13 à 16 · Fiabilité | Validation avant écriture, copies et bilans de secours, export et restauration. Exécutable versionné, archive historique identifiée, tests avant diffusion et diagnostics en cas d’échec. Envoi des changements du journal LAN entre deux synchronisations complètes. | Restaurer une copie après corruption simulée, contrôler le contenu du portable et le trafic au repos. |
+
+**Contrôles de publication** — Vérifier l’ouverture du portable sur Windows et le lien direct de publication. Comparer les temps d’échange et la reprise d’une longue carrière sur deux PC du même réseau.

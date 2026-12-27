@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     evaluate('legacyRowC=true;syncEquipment();shift.stockDay=shift.flowDay=2;shift.supply.base=6;updateClock()')
     check_layout()
     assert evaluate("clockTime.textContent==='08:00' && closing===720000 && !shift.pending")
-    evaluate("frame(last+71999)")
+    evaluate("advanceClock(71999)")
     assert evaluate("clockTime.textContent==='08:59' && !inlets.some(d=>d.moving)")
     evaluate("frame(last+1)")
     assert evaluate("clockTime.textContent==='09:00' && shift.pending===1 && inlets.every(d=>d.moving) && skip.disabled")
@@ -67,6 +67,11 @@ with sync_playwright() as pw:
     page.wait_for_function('document.pointerLockElement===viewport', polling=20)
     evaluate("dispatchEvent(new KeyboardEvent('keydown',{key:'t',repeat:true}))")
     assert evaluate("clockTime.textContent==='09:00'")
+    assert evaluate("skipLabel.textContent==='Avancer à 10:40'")
+    page.keyboard.press('t')
+    assert evaluate("clockTime.textContent==='10:40'")  # 20 minutes before the first deadline
+    page.keyboard.press('t')
+    assert page.locator('#skip-warning').is_visible()
     page.keyboard.press('t')
     assert evaluate("""clockTime.textContent==='13:00' && shift.pending===3 &&
       document.pointerLockElement===viewport && wide===driverView &&
@@ -82,7 +87,7 @@ with sync_playwright() as pw:
         startShipment(d,p)
         dispatch(4.7)
       }
-      frame(last+closing-shift.elapsed-minuteMs)
+      advanceClock(closing-shift.elapsed-minuteMs)
     }""")
     assert evaluate("delivered===1 && clockTime.textContent==='17:59'")
     page.keyboard.press('Escape')
@@ -101,7 +106,7 @@ with sync_playwright() as pw:
     page.reload()
     choose('continue')
     assert evaluate('captureCareer()') == frozen
-    evaluate('frame(last+1199)')
+    evaluate('for(let i=0;i<5;i++) frame(last+200);frame(last+199)')
     assert evaluate("front.hidden && clockTime.textContent==='17:59'")
     evaluate('frame(last+1);frame(last+8000)')
     assert evaluate("!front.hidden && screenId==='complete' && shift.day===1 && delivered===1")

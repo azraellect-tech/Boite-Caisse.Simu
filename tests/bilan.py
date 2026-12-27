@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     assert page.locator('.posting').count()==5
     press('Escape')
     choose('shop')
-    assert page.locator('.catalog-item').count()==3 and '360 €' in value('#catalog')
+    assert page.locator('.catalog-item').count()==4 and '360 €' in value('#catalog')
     layout()
     press('Escape')
     assert evaluate("catalog.hidden && screenId==='complete'")

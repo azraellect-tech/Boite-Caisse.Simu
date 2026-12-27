@@ -129,6 +129,8 @@ with sync_playwright() as pw:
         if(day<5) document.querySelector('#next-day').click()
       }
       const record=captureCareer()
+      record.version=9
+      delete record.legacyRowC
       delete record.shift.freightDay
       localStorage.setItem(saveKey,JSON.stringify(record))
     }""")

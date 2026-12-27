@@ -199,7 +199,7 @@ with sync_playwright() as pw:
               const reduced=rise()
               clockAt(255)
               const full=rise()
-              fork.base=0;fork.carry=false;lift=0
+              fork.base=0;fork.carry=false;lift=0;liftSpeed=0
               return reduced>0 && reduced<full*.8
             }""")
         elif day == 11:

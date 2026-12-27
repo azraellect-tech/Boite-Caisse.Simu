@@ -1,9 +1,10 @@
 # Quai 07
 
-**[Télécharger Quai 07 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Windows-x64.exe)**
+**[Télécharger Quai 07 v0.2.0 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.0-Windows-x64.exe)**
 
-Double-cliquez sur l’exécutable pour jouer hors ligne. Conduisez votre chariot élévateur, stockez les palettes et préparez les livraisons.
+Double-cliquez sur `Quai-07-v0.2.0-Windows-x64.exe` pour jouer hors ligne. Le numéro en bas à droite du menu et dans le bandeau de conduite doit correspondre au nom du fichier. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
 
-- [Archive Windows de la première version Campagne](windows/Quai-07-Windows-x64.exe)
+- [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+- [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)
 - [Feuille de route](ROADMAP.md)

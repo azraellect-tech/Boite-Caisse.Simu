@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
+<meta name="quai-version" content="0.2.0">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -252,6 +253,9 @@ main[inert]{visibility:hidden}
 #clock{font:bold 20px ui-monospace,monospace;color:#ffbe47}
 #skip{font-size:12px;padding:7px 10px;color:#ffd483;background:#31291c;border-color:#785c2f}
 #skip:disabled{color:#92a1aa;background:#1a262c;border-color:#33444b;cursor:default;filter:none}
+#skip-warning{position:absolute;top:24%;left:50%;transform:translateX(-50%);z-index:5;
+ width:min(440px,92%);background:#292016f7;border:1px solid #ffc15b;color:#ffdc95;border-radius:8px;
+ padding:.8em 1em;text-align:center;font-size:clamp(12px,1vw,16px);pointer-events:none}
 #skip kbd{min-width:0;margin-left:.45em;padding:0 .32em;font-size:inherit;border-bottom-width:2px;color:inherit;background:#182630}
 @media(max-width:1380px){header:has(#shift:not([hidden])) #driver-help span{display:none}}
 @media(max-width:1060px){
@@ -259,7 +263,7 @@ main[inert]{visibility:hidden}
  header:has(#shift:not([hidden])) output{order:1;width:100%;white-space:normal}
 }
 @media(max-width:630px){
- header:has(#shift:not([hidden])) h1{display:none}
+ header:has(#shift:not([hidden])) h1{font-size:0;letter-spacing:0}
  #shift{gap:7px} #timepiece{gap:6px} #clock{font-size:16px}
  #day{font-size:10px} #skip{font-size:11px;padding:6px}
 }
@@ -741,12 +745,40 @@ main[inert]{visibility:hidden}
 #lan-feedback:empty{display:none}
 #lan-status,#lan-tag{position:absolute;background:#132c3be8;border:1px solid #538696;border-radius:5px;
  padding:.35em .6em;color:#d9f9ff;font:bold clamp(11px,1vw,14px) system-ui;pointer-events:none;z-index:1}
-#lan-status{top:2%;left:1.5%;max-width:70%}
+#lan-status{position:static;max-width:100%;font-size:11px;text-align:center;overflow-wrap:anywhere}
+header:has(#lan-status:not([hidden])){flex-wrap:wrap;row-gap:5px}
+header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:normal}
+@media(max-width:850px){#lan-status{order:3;flex:1 1 100%;padding:0;border:0;background:none}}
+.version{font-size:11px;letter-spacing:.04em;color:#a6c4ce;vertical-align:middle}
+#front>.version{position:absolute;bottom:1.6vh;right:2vw;padding:.28em .62em;background:#081823ed;border-radius:4px;
+ color:#ffe0a2;font-size:clamp(12px,1vw,16px);font-weight:bold;pointer-events:none}
+@media(max-width:740px){h1 .version{display:block;font-size:10px}}
+#view:has(#fork-camera-screen:not([hidden])) #delivery-hud{left:auto;right:1.5%;max-width:46%}
+#view:has(#fork-camera-screen:not([hidden])):has(#guide:not([hidden]),#parcel-info:not([hidden])) #delivery-hud{
+ left:33.5%;right:auto;width:33%;bottom:2.5%}
+#view:has(#fork-camera-screen:not([hidden])) #guide{left:auto;right:1.5%}
+@container (height < 395px){
+ #view:has(#fork-camera-screen:not([hidden])) .delivery-row:nth-child(n+2){display:none}
+}
+@container (width < 560px){
+ #view:has(#fork-camera-screen:not([hidden])) .delivery-row small:last-child{display:none}
+}
 #lan-tag{transform:translate(-50%,-100%);white-space:nowrap}
-#view:has(#inspection.left) #lan-status{left:auto;right:1.5%}
+
 #lan-market-note{min-height:1.35em;color:#ffcf74;font-size:.88em}
 #lan-market-note:empty{display:none}
 #tablet:has(#show-equipment:not([hidden])) .tablet-nav{flex-wrap:wrap}
+.settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lan,#settings{max-height:87dvh;overflow:auto;scrollbar-width:thin}
+#lan-saves{white-space:normal}
+#saves[open]{display:grid;gap:12px;width:min(560px,96vw)}
+#saves-list>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #53646b;padding:12px 0}
+#saves-list span{flex:auto}
+#saves-list small{display:block;color:#a8c9cd}
+#saves-list button{font-size:13px;padding:7px}
+#saves-note{font-size:14px;line-height:1.45}
+.crisis{border:1px solid #ea975f;background:#38271c}
+@media(max-height:760px){#front:has(#lan:not([hidden]),#settings:not([hidden])) .wordmark{display:none}}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -804,17 +836,19 @@ main[inert]{visibility:hidden}
 </svg>
 <main inert>
 <header>
-<h1>QUAI <b>07</b><span id="game-mode"></span></h1>
+<h1>QUAI <b>07</b> <small class="version"></small><span id="game-mode"></span></h1>
 <div id="shift" hidden>
   <div id="timepiece"><span id="day"></span><time id="clock"></time></div>
   <button id="skip" aria-keyshortcuts="T" title="T · Avancer le temps à l’arrêt, à vide et sans manœuvre en cours"><span id="skip-label"></span><kbd aria-hidden="true">T</kbd></button>
 </div>
 <span id="battery-meter" hidden>Batterie 100 %</span>
 <output></output>
+<div id="lan-status" hidden role="status"></div>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer</span></div>
 <button id="pause">Pause · Échap</button>
 </header>
 <div id="view">
+<div id="skip-warning" role="alert" hidden></div>
 <canvas width="1000" height="560" aria-label="Entrepôt en vue trois-quarts"></canvas>
 <button id="orders-toggle" aria-haspopup="dialog" hidden>
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
@@ -826,7 +860,7 @@ main[inert]{visibility:hidden}
   </button>
   <div id="delivery-rows"></div>
 </aside>
-<div id="lan-status" hidden role="status"></div><div id="lan-tag" hidden>Coéquipier</div>
+<div id="lan-tag" hidden>Coéquipier</div>
 <div id="task" hidden><b class="rack"></b><strong></strong><span></span></div>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
@@ -1010,6 +1044,7 @@ main[inert]{visibility:hidden}
   </div>
 </dialog>
 <section id="front" aria-label="Menu principal">
+  <span class="version"></span>
   <div class="front-body">
     <div class="wordmark">
       <svg viewBox="0 0 433 92" role="img" aria-label="Quai 07" fill="currentColor" fill-rule="evenodd">
@@ -1053,9 +1088,10 @@ main[inert]{visibility:hidden}
       </button>
     </nav>
     <section id="lan" class="sheet" hidden aria-labelledby="lan-title">
-      <h2 id="lan-title">Multijoueur LAN</h2>
+      <h2 id="lan-title">Multijoueur LAN <small class="version"></small></h2>
       <p>Deux joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu.</p>
       <button class="primary" id="lan-host-career">Héberger une carrière</button>
+      <button id="lan-saves">Sauvegardes et nouvelle carrière LAN</button>
       <button id="lan-host">Héberger un service libre</button>
       <form id="lan-form">
         <label for="lan-ip">Adresse IPv4 de l’hôte</label>
@@ -1086,7 +1122,8 @@ main[inert]{visibility:hidden}
         <label for="effects-volume">Volume des bruitages <b id="effects-percent">65 %</b></label>
         <input id="effects-volume" type="range" min="0" max="100" value="65">
       </div>
-      <button data-back class="primary">Retour</button>
+      <div class="settings-actions"><button id="solo-saves">Sauvegardes</button>
+      <button data-back class="primary">Retour</button></div>
     </section>
     <section id="complete" class="sheet" hidden aria-labelledby="result-title">
       <div class="report-heading">
@@ -1130,6 +1167,15 @@ main[inert]{visibility:hidden}
   <div id="shortcuts"><span><kbd>↑</kbd> <kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span id="back-hint" hidden><kbd>Échap</kbd> Retour</span></div>
 </section>
 
+<dialog id="saves" aria-labelledby="saves-title">
+  <h2 id="saves-title">Sauvegardes</h2>
+  <div id="saves-list"></div>
+  <p id="saves-note" role="status"></p>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+  <button id="import-save">Importer un fichier</button>
+  <button id="new-lan">Nouvelle carrière LAN</button>
+  <button id="close-saves" class="primary">Retour</button>
+</dialog>
 <div id="soundtrack" hidden data-menu="musique/menu.mp3" data-jeu="musique/jeu.mp3" data-bilan="musique/bilan.mp3"></div>
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>

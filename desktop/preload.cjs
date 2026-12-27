@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('quaiLan', {
+  version: process.argv.find(arg => arg.startsWith('--quai-version='))?.split('=')[1],
+  revision: process.argv.find(arg => arg.startsWith('--quai-revision='))?.split('=')[1],
+  ownsCareer: id => ipcRenderer.invoke('lan:owns-career', id),
   host: () => ipcRenderer.invoke('lan:host'),
   join: address => ipcRenderer.invoke('lan:join', address),
   leave: () => ipcRenderer.invoke('lan:leave'),

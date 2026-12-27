@@ -77,10 +77,10 @@ with sync_playwright() as pw:
     for key in ['Space','z','q','s','d','ArrowUp','f','v','i']:
         press(key)
     assert evaluate('captureCareer()') == before
-    evaluate('frame(last+minuteMs)')
+    evaluate('for(let i=0;i<6;i++) frame(last+200)')
     assert evaluate('shift.elapsed') == before['shift']['elapsed'] + 1200
     assert evaluate("tabletTime.textContent==='09:01' && !keys.size && !fork.base && !fork.carry")
-    assert evaluate("tablet.open && orderTab==='finance' && !menu.open")
+    assert evaluate("tablet.open && orderTab==='campaign' && !menu.open")
     choose('show-orders')
     press('Tab')
     check_pointer(True)

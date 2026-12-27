@@ -123,10 +123,10 @@ with sync_playwright() as pw:
     assert times == evaluate('exits.map(d=>d.time)')
     evaluate('run(1000); frame(last+50)')
     assert evaluate("delivered===2 && front.hidden && exits.every(d=>!d.load)")
-    for _ in range(evaluate("dayPlan(1).events.length-2")):
+    for _ in range(24):
+        if evaluate("shift.elapsed===closing"): break
         choose('skip')
         evaluate("run(640)")
-    choose('skip')
     assert evaluate("screenId==='complete' && !front.hidden && shift.elapsed===closing")
     check_layout()
     press('Enter')

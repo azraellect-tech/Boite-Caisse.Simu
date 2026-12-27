@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 7
+const revision = 8
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -110,7 +110,8 @@ function createLan(notify) {
             write(socket, { kind: 'welcome' })
             notify({ kind: 'connected', playerId: message.playerId })
           } else if (message?.kind === 'input' && validInput(message)) {
-            notify({ kind: 'input', keys: message.keys, actions: message.actions, paint: message.paint })
+            notify({ kind: 'input', keys: message.keys, actions: message.actions, paint: message.paint,
+              marketView: Number.isSafeInteger(message.marketView) ? message.marketView : 0 })
           } else if (message?.kind === 'command' && validCommand(message)) {
             notify(message)
           }

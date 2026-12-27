@@ -1,3 +1,9 @@
+const gameVersion=window.quaiLan?.version || document.querySelector('meta[name=quai-version]').content
+for(const label of document.querySelectorAll('.version')) label.textContent='v'+gameVersion
+if(window.quaiLan?.revision) {
+  for(const label of document.querySelectorAll('#front .version')) label.append(' · '+window.quaiLan.revision)
+}
+document.title='Quai 07 · v'+gameVersion
 const canvas = document.querySelector('canvas')
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
 
@@ -826,9 +832,10 @@ function batteryActive() {
 function batteryEmpty() {
   return batteryActive() && shift.energy<=0
 }
+const onCharger=(px,pz)=>Math.abs(px-chargeX)<1.9 && Math.abs(pz-chargeZ)<1.5
 function charging() {
-  return batteryActive() && Math.abs(x-chargeX)<1.9 && Math.abs(z-chargeZ)<1.5 &&
-    !keys.size && !velocity && !omega && lift===fork.target
+  return batteryActive() && onCharger(x,z) && !keys.size && !velocity && !omega &&
+    !liftSpeed && (lift===fork.target || (lift<fork.target && shift.energy<2))
 }
 function updateBattery(dt,previousLift) {
   if(!batteryActive()) return
@@ -1098,6 +1105,7 @@ function onExit(p,d) {
   return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
 }
 function reset(keepTrialEquipment=false) {
+  cancelSkipWarning()
   freeSerial=0
   if(!keepTrialEquipment) {
     purchases.clear()
@@ -1337,6 +1345,7 @@ function replenish() {
     if(!next) break
     if(careerMode) {
       shift.pending--
+      if(lanRole==='host') notifyLanBusiness()
       recycle(next)
     }
     const serial=careerMode?issuedCount(shift):++freeSerial
@@ -1383,6 +1392,7 @@ function unload(dt) {
       if(progress===1) {
         p.inbound=false
         p.active=true
+        if(lanRole==='host') notifyLanBusiness()
         if(activeEvent('damaged') && !shift.damagedReceipt && p.bill.received) {
           shift.damagedReceipt=p.bill.number
           p.damage=.42
@@ -1446,6 +1456,10 @@ function paintDeparture(d) {
   openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
   return {advance,distance,centering:phase(extendedAt,extendedAt+.76)}
 }
+function playSharedSound(kind,level,point) {
+  effects.play(kind,level,point)
+  if(lanRole==='host') queueLanSound(kind,level,point)
+}
 function dispatch(dt) {
   if(dt>0 && activeEvent('outage')) return
   for(const d of exits) {
@@ -1481,7 +1495,7 @@ function dispatch(dt) {
     if(t>=leavingAt && !p.shipped) {
       p.shipped=true
       delivered++
-      if(careerMode && p.bill?.dock===d.id) effects.play('confirm',.48,d)
+      if(careerMode && p.bill?.dock===d.id) playSharedSound('confirm',.48,d)
       recordOutcome(p,d.id)
     }
     if(p.shipped && distance>=9) p.active=false
@@ -1619,6 +1633,7 @@ function reassessSupport(p,base=tiers[p.tier]) {
 }
 function slide(dt) {
   const others=resting()
+  const other=opposingTruck()
   const parts=shapes(rect(x,z,heading))
   for(const p of others) {
     if(p.pushed) {p.pushed=false;reassessSupport(p);continue}
@@ -1631,10 +1646,11 @@ function slide(dt) {
     const before=footprint(p)
     const blockedByRack=rackContact(b,before)
     const atLimit=outside(b)
-    if(blockedByRack || atLimit || hits(parts,b,p.tier) ||
+    const hitPeer=other?.all.some(solid=>obstructs(b,solid,before))
+    if(blockedByRack || atLimit || hitPeer || hits(parts,b,p.tier) ||
       others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
       markImpact(p,speed)
-      effects.contact('palette '+p.id,blockedByRack?'metal':atLimit?'wall':'carton',speed,p.mass,p)
+      effects.contact('palette '+p.id,blockedByRack || hitPeer?'metal':atLimit?'wall':'carton',speed,p.mass,p)
       p.vx=p.vz=0
     } else {
       p.x=b.x
@@ -1914,7 +1930,7 @@ function stepLoose(dt) {
       const impact=warehouseFloors.some(touching) && state.base>.5
       if(impact || p.damage>=1) {
         if(!impact) {
-          effects.play('strap',.53,p)
+          playSharedSound('strap',.53,p)
           splitLoad(p)
         }
         state.broken=true
@@ -1979,6 +1995,10 @@ function support(tier,base=tiers[tier]) {
 function handle(step=0,render=true) {
   if(lanRole==='guest' && render) return queueLanFork(step)
   instruction=''
+  if(batteryEmpty() && (step>0 || (!step && !fork.carry))) {
+    if(render) update()
+    return
+  }
   if(!step) {
     // Space only changes the short stroke, even in the middle of a lift.
     fork.carry=!fork.carry
@@ -2010,7 +2030,7 @@ function lower(tier,base=tiers[tier]) {
     if(cargo.loose) cargo.loose.body.angularVelocity.y=-omega
     else {
       const surface=base===0?'floor':base===palletHeight?'carton':'rack'
-      effects.play(surface,clamp(.24+Math.abs(liftSpeed)*.30+cargo.mass/4300,.24,.85),cargo)
+      playSharedSound(surface,clamp(.24+Math.abs(liftSpeed)*.30+cargo.mass/4300,.24,.85),cargo)
       cargo.vx=cargo.vz=0
       noteCleanStorage(cargo)
     }
@@ -2159,7 +2179,7 @@ function rupture(p) {
   scene.attach(p.box)
   p.lost=true
   broken++
-  effects.play('strap',.6,p)
+  playSharedSound('strap',.6,p)
   recordOutcome(p,null)
   for(const band of p.box.children.slice(1,3)) band.visible=false
   const angle=heading+Math.atan2(roll.q+lean.q,pitch.q+nose.q)
@@ -2199,7 +2219,8 @@ function advanceLift(dt) {
   const target=fork.target
   const old=lift
   const gap=target-lift
-  if((gap>0 && batteryEmpty()) || (!fork.carry && mastTilt>0)) {
+  // On a flat battery, build a small reserve before resuming a stalled ascent.
+  if((gap>0 && (batteryEmpty() || (shift.energy<2 && charging()))) || (!fork.carry && mastTilt>0)) {
     liftSpeed=0
     return
   }
@@ -2373,7 +2394,13 @@ function update() {
     if(p.model.visible && lanRole!=='guest') pose(p)
   }
   const count=stockCount()
-  if(careerMode) campaign.peakStock=Math.max(campaign.peakStock,clamp(Math.floor(count/(bays.length*6)*100),0,100))
+  if(careerMode && lanRole!=='guest') {
+    const occupancy=clamp(Math.floor(count/(bays.length*6)*100),0,100)
+    if(occupancy>campaign.peakStock) {
+      campaign.peakStock=occupancy
+      if(lanRole==='host') notifyLanBusiness()
+    }
+  }
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
@@ -2388,9 +2415,9 @@ function update() {
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
   const hint=recoveryBill ? recoveryBill.ref+' · Reposer au sol dans l’allée ? R pour confirmer, I pour annuler.' :
-    instruction || (batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':
-      charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
-      charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':'') ||
+    instruction || (charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
+      charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':
+      batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':'') ||
     (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
     cargo?.damage>.05?cargoWarning(cargo):
     nearbyExit && !cargo?departureHint(nearbyExit):
@@ -3511,20 +3538,27 @@ function ordersOn(day,s=shift) {
   const ordinary=dayPlan(day,s).orders.map((_,i)=>orderInfo(first+i,s))
   return ordinary.filter(o=>!o.cancelled).concat(specialOrders(day,s)).sort((a,b)=>a.arrival-b.arrival)
 }
-function orderRefs(order) {
+// Keep the full attribution for invoices, even after a replacement.
+function orderHistory(order) {
   return order.dueDay?reservations.get(order.index) || []:
     Array.from({length:order.size},(_,i)=>order.first+i)
+}
+function orderRefs(order) {
+  const refs=orderHistory(order)
+  if(!order.dueDay) return refs
+  return refs.filter(n=>!outcomes.has(n) || outcomes.get(n).dock===order.dock)
 }
 function stockItems() {
   return pallets.filter(p=>p.active && !p.lost && !p.loose?.broken && !p.lanBroken && !p.shipped && p.bill?.received)
 }
 function reserveStock() {
-  const available=stockItems().filter(p=>!p.bill.code && !p.outbound && !p.destination)
+  const available=stockItems().filter(p=>!outcomes.has(p.bill.number) && !p.bill.code && !p.outbound && !p.destination)
     .sort((a,b)=>a.bill.number-b.bill.number)
   if(!available.length) return
   for(const [index,refs] of reservations) {
     const order=orderInfo(index)
-    if(refs.length===order.size) continue
+    let needed=order.size-orderRefs(order).length
+    if(needed<=0) continue
     for(const p of available) {
       if(p.bill.code || p.bill.goods!==order.goods) continue
       const n=p.bill.number
@@ -3534,7 +3568,8 @@ function reserveStock() {
       Object.assign(p.bill,{client:order.client,day:order.day,dueDay:order.dueDay,due:order.due,dock:order.dock,code:order.code})
       assignShipment(p,p.bill)
       if(selected===p) selected=null
-      if(refs.length===order.size) break
+      if(lanRole==='host') notifyLanBusiness()
+      if(--needed===0) break
     }
   }
 }
@@ -3580,10 +3615,11 @@ function updateClock() {
     document.querySelector('#day').textContent=day
     clockTime.textContent=label
     clockPanel.style.setProperty('--progress',shift.elapsed/closing*100+'%')
-    skipLabel.textContent='Avancer à '+clockLabel(nextEvent())
+    if(lanRole!=='guest') refreshSkipLabel()
     renderDeliveryHud()
   }
   const disabled=!canSkip()
+  if(disabled && skipWarning) cancelSkipWarning()
   if(skip.disabled!==disabled) skip.disabled=disabled
 }
 function advanceClock(ms) {
@@ -3627,9 +3663,9 @@ function advanceClock(ms) {
   if(Math.floor(before/minuteMs)!==Math.floor(shift.elapsed/minuteMs)) {
     const orders=dispatchList(shift.day)
     if(orders.some(o=>o.day===shift.day && before<o.arrival && o.arrival<=shift.elapsed))
-      effects.play('order',.68)
+      playSharedSound('order',.68)
     if(orders.some(o=>!isLate(o,shift.day,before) && isLate(o,shift.day,shift.elapsed) && unfinished(o)))
-      effects.play('late',.67)
+      playSharedSound('late',.67)
   }
   updateClock()
   if(shift.elapsed===closing) closeDay()
@@ -3643,8 +3679,10 @@ function closingOrders() {
   const indices=new Set(ordersOn(shift.day).map(o=>o.index))
   // Keep old, still unfilled requests visible even when no pallet was
   // available for them. Unrequested inventory is counted separately.
-  for(const [id,refs] of reservations)
-    if(refs.length<orderInfo(id).size) indices.add(id)
+  for(const id of reservations.keys()) {
+    const order=orderInfo(id)
+    if(orderRefs(order).length<order.size) indices.add(id)
+  }
   const remaining=new Set()
   for(const p of pallets) {
     if(!p.bill || outcomes.has(p.bill.number) || p.shipped || p.lost || p.loose?.broken) continue
@@ -3669,7 +3707,7 @@ function closingOrders() {
     const order=orderInfo(index)
     let valid=0,late=0
     const pending=[],failed=[],unknown=[]
-    for(const n of orderRefs(order)) {
+    for(const n of orderHistory(order)) {
       const line=orderLine(order,n)
       const event=outcomes.get(n)
       if(line.valid) {
@@ -3680,10 +3718,36 @@ function closingOrders() {
       else unknown.push(line.ref)
     }
     const waiting=order.size-orderRefs(order).length
-    if(waiting) pending.push(waiting+' en attente de stock')
+    if(waiting) pending.push(waiting+(failed.length?' à remplacer':' en attente de stock'))
     return {order,valid,late,pending,failed,unknown}
   })
   return {rows,queued,inTransit,carry}
+}
+function bankrupt(cash) {
+  const lastLot=shift.supply.lots.at(-1)
+  return shift.day>=shift.stockDay && cash<Math.min(...products.map(p=>p.price)) && !shift.pending &&
+    (!lastLot || lastLot.first+lastLot.qty-1<=issuedCount(shift)) &&
+    !pallets.some(p=>p.bill && (p.active || p.inbound || p.outbound) && !outcomes.has(p.bill.number))
+}
+function showBankruptcy(cash) {
+  if(!bankrupt(cash)) return
+  const report=document.querySelector('#report')
+  const help=campaign.rescue?'Aide déjà utilisée. Restaurez une sauvegarde ou démarrez une nouvelle carrière depuis le menu.':
+    lanRole==='guest'?'L’hôte peut demander une aide unique.':'Une aide unique rétablit la trésorerie à 200 €. Vos contrats et équipements restent acquis.'
+  report.insertAdjacentHTML('afterbegin',`
+    <div class="campaign-summary crisis"><div><b>Entreprise à l’arrêt · ${euros.format(cash)}</b>
+    <p>Aucun colis disponible ni attendu. ${help}</p></div>
+    ${!campaign.rescue && lanRole!=='guest'?'<button id="rescue">Redresser l’entreprise</button>':''}</div>`)
+  const button=report.querySelector('#rescue')
+  if(button) button.onclick=()=>{
+    if(lanRole==='guest' || campaign.rescue || screenId!=='complete' || shift.elapsed!==closing) return
+    const balance=statement(shift.day).cash
+    if(!bankrupt(balance) || !confirm('Utiliser l’aide unique de '+euros.format(200-balance)+' pour repartir avec 200 € ?')) return
+    campaign.rescue={day:shift.day,amount:200-balance}
+    writeCareer(captureCareer())
+    if(lanRole==='host') notifyLanBusiness()
+    renderReport()
+  }
 }
 function renderReport() {
   const {rows,queued,carry,inTransit}=closingOrders()
@@ -3741,7 +3805,7 @@ function renderReport() {
         ${shift.day<economyStart?'<small>Comptabilité à partir du prochain jour.</small>':
           money('Livraisons',sums.delivery)+money('Primes',sums.bonus)+money('Pénalités',sums.penalty)+
           money('Marchandises',sums.supplies)+money('Frais fixes',sums.expense)+money('Résultat net',net)+
-          (spent?money('Investissements',-spent)+money('Variation de trésorerie',net-spent):'')}
+          (spent?money(spent<0?'Aide au redressement':'Investissements',-spent)+money('Variation de trésorerie',net-spent):'')}
       </div>
     </div>`
   const current=chapters[campaign.chapter-1]
@@ -3751,6 +3815,7 @@ function renderReport() {
       <p>${campaign.acquiredDay?'Votre carrière se poursuit après le rachat.':current.goal}</p></div>
       <button id="open-campaign">${campaign.acquiredDay===shift.day?'Bilan de carrière':'Campagne et succès'}</button>
     </div>`+eventDescription(shift.day))
+  showBankruptcy(cash)
   document.querySelector('#open-campaign').onclick=()=>{
     if(campaign.acquiredDay===shift.day) showCareerEnding()
     else showCampaignPage()
@@ -3788,7 +3853,8 @@ function availableEquipment() {
     (item.id!=='rackc' || !legacyRowC))
 }
 function equipmentLocked(item) {
-  return item.id==='annex' && !legacyRowC && !purchases.has('rackc')
+  if(item.id==='traction' && campaign.chapter===1) return 'Après le premier chapitre'
+  return item.id==='annex' && !legacyRowC && !purchases.has('rackc')?'Après le rayonnage C':''
 }
 function equipmentBenefit(item) {
   return item.benefit || item.stat+' +'+Math.round((item.boost-1)*100)+' %'
@@ -3820,7 +3886,7 @@ function showCatalog(show,installed=null) {
       const short=price-cash
       const action=owned?`<span class="gain">✓ Installé · J${owned.day}</span>`:
         shift.day<economyStart?'<span>Disponible demain</span>':
-        equipmentLocked(item)?'<span>Après le rayonnage C</span>':
+        equipmentLocked(item)?'<span>'+equipmentLocked(item)+'</span>':
         short>0?`<span class="cost">Il manque ${euros.format(short)}</span>`:
         `<button id="buy-${item.id}" aria-label="Acheter · ${item.name}">Acheter</button>`
       return `<div class="catalog-item${owned?' installed':''}">${product(item)}
@@ -3878,10 +3944,47 @@ function closeDay() {
   showScreen('complete',lanRole==='guest'?'review-day':'next-day')
   if(lanRole==='host') finishLanShift()
 }
+let skipWarning=null
+function cancelSkipWarning() {
+  if(skipWarning) clearTimeout(skipWarning.timer)
+  skipWarning=null
+  document.querySelector('#skip-warning').hidden=true
+}
+function skipPlan() {
+  const target=nextEvent()
+  const atRisk=dispatchList(shift.day).filter(o=>unfinished(o) && (o.dueDay || o.day)===shift.day &&
+    !isLate(o,shift.day,shift.elapsed) && (clockLabel(target)>=o.due || target===closing))
+  atRisk.sort((a,b)=>priorityKey(a)-priorityKey(b))
+  if(atRisk.length) {
+    const [hour,minute]=atRisk[0].due.split(':').map(Number)
+    const stop=((hour-8)*60+minute-20)*minuteMs
+    if(stop>shift.elapsed) return {target:stop,atRisk:[],stopFor:atRisk[0]}
+  }
+  return {target,atRisk}
+}
+function refreshSkipLabel() {
+  const {target,stopFor,atRisk}=skipPlan()
+  skipLabel.textContent='Avancer à '+clockLabel(target)
+  skip.title=stopFor?'Arrêt 20 min avant la livraison de '+stopFor.client+' à '+stopFor.due:
+    atRisk.length?'Échéances menacées · '+atRisk.length+' · Confirmation nécessaire':'Prochain événement'
+}
 function advanceToNextEvent() {
   if(!careerMode || lanRole==='guest' || !front.hidden || menu.open || tablet.open || !canSkip()) return
   skip.blur()
-  advanceClock(nextEvent()-shift.elapsed)
+  const {target,atRisk}=skipPlan()
+  const signature=atRisk.map(o=>o.code).join(',')
+  const force=skipWarning?.target===target && skipWarning.signature===signature
+  cancelSkipWarning()
+  if(atRisk.length && !force) {
+    const first=atRisk[0]
+    const warning=document.querySelector('#skip-warning')
+    const count=atRisk.length===1?'1 échéance menacée':atRisk.length+' échéances menacées'
+    warning.textContent=first.client+' · '+first.due+' · '+count+'. Appuyez encore sur T ou cliquez à nouveau pour avancer à '+clockLabel(target)+'.'
+    warning.hidden=false
+    skipWarning={target,signature,timer:setTimeout(cancelSkipWarning,4500)}
+    return
+  }
+  advanceClock(target-shift.elapsed)
   if(front.hidden) {
     last=performance.now()
     saveCareer()
@@ -3983,12 +4086,14 @@ function recordOutcome(p,dock) {
   const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted,
     intact:!!dock && !p.hit && p.damage<.05}
   outcomes.set(event.number,event)
+  if(p.bill.code && p.bill.dock!==dock) reserveStock()
   tabletDirty=true
   if(lanRole==='host') notifyLanBusiness()
   const account=statement(shift.day)
   updateCash(account)
   advanceCampaign(account)
   renderDeliveryHud()
+  refreshSkipLabel()
   const issue=incidentText(event)
   if(issue) {
     instruction=incidentInstruction(event.number,issue)
@@ -4001,7 +4106,10 @@ let economyStart=1
 const expenses=[['Loyer',150],['Électricité',60],['Entretien du chariot',50]]
 const dailyCost=expenses.reduce((sum,[,amount])=>sum+amount,0)
 const ownsDepotBefore=day=>campaign.acquiredDay>0 && day>campaign.acquiredDay
-const currentExpenses=day=>ownsDepotBefore(day)?expenses.slice(1):expenses
+const instalment=15000,rentReduction=50
+const payments=()=>campaign.deposits || []
+const currentExpenses=day=>ownsDepotBefore(day)?expenses.slice(1):
+  [['Loyer',expenses[0][1]-rentReduction*payments().filter(d=>d<day).length],...expenses.slice(1)]
 const punctuality=100,safetyBonus=150
 const stars=n=>(n/100).toFixed(2).replace('.',',')
 const signedMoney=n=>(n>0?'+':'')+euros.format(n)
@@ -4013,6 +4121,8 @@ function statement(day) {
   // need to be replayed to calculate bonuses and cap changes in reputation.
   account.cash-=(day-economyStart)*dailyCost
   if(ownsDepotBefore(day)) account.cash+=(day-campaign.acquiredDay-1)*expenses[0][1]
+  for(const date of payments())
+    account.cash+=rentReduction*Math.max(0,Math.min(day-1,campaign.acquiredDay || day-1)-date)
   const groups=new Map()
   for(const event of outcomes.values()) {
     if(event.day<economyStart || event.day>day) continue
@@ -4088,27 +4198,31 @@ function statement(day) {
         change:0,xp:0,category:'equipment'})
     }
   }
-  if(campaign.acquiredDay && campaign.acquiredDay<=day) {
-    account.cash-=acquisitionPrice
-    if(campaign.acquiredDay===day) {
-      account.spent+=acquisitionPrice
-      account.entries.push({time:'18:00',label:'Rachat du dépôt',amount:-acquisitionPrice,
-        change:0,xp:0,category:'equipment'})
-    }
+  function capital(date,label,amount) {
+    if(!date || date>day) return
+    account.cash+=amount
+    if(date!==day) return
+    account.spent-=amount
+    account.entries.push({time:'18:00',label,amount,change:0,xp:0,category:'equipment'})
   }
+  if(campaign.rescue) capital(campaign.rescue.day,'Aide au redressement',campaign.rescue.amount)
+  for(const date of payments()) capital(date,'Acompte sur le dépôt',-instalment)
+  // Owners from 0.1.0 paid the previous full price. Preserve their historical ledger.
+  if(campaign.acquiredDay) capital(campaign.acquiredDay,'Rachat du dépôt',-(campaign.paidBalance ?? 250000))
   return account
 }
-const acquisitionPrice=250000,annexDiscount=1000
+const acquisitionPrice=50000,annexDiscount=1000
+const purchaseBalance=()=>acquisitionPrice-payments().length*instalment
 const chapters=[
   {name:'Les débuts',goal:'Terminer une commande et clôturer une journée',
-    reward:'Accès à la boutique de fin de journée'},
+    reward:'Moteur de traction rapide disponible à la boutique'},
   {name:'L’indépendance',goal:'Atteindre 10 000 € de trésorerie',
     reward:'1 000 € de remise sur l’annexe sud'},
-  {name:'L’expansion',goal:'Signer les cinq contrats permanents',
+  {name:'L’expansion',goal:'Signer les cinq contrats et terminer une nouvelle commande sous contrat dans ce chapitre',
     reward:'Ouverture du quai E03 sur le mur est'},
-  {name:'La croissance',goal:'Atteindre 5 étoiles de réputation',
+  {name:'La croissance',goal:'Livrer au quai E03 et atteindre 5 étoiles de réputation',
     reward:'Déblocage de l’offre de rachat'},
-  {name:'L’empire',goal:'Racheter le dépôt pour 250 000 € au bilan',
+  {name:'L’empire',goal:'Racheter le dépôt pour 50 000 € au bilan, en une fois ou par acomptes',
     reward:'Dépôt à votre nom, fin du loyer et poursuite de la carrière'}
 ]
 function newCampaign() {
@@ -4116,43 +4230,55 @@ function newCampaign() {
 }
 let campaign=newCampaign()
 function campaignMetrics(account=statement(shift.day)) {
-  let shipped=0,fragile=0,losses=0,worked=false,complete=0
+  let shipped=0,fragile=0,losses=0,worked=false,complete=0,contractsDone=0,east=false
   const byOrder=new Map()
   for(const event of outcomes.values()) {
     if(!event.dock) losses++
     const order=orderFor(event.number)
     if(!event.dock || event.dock!==order.dock) continue
     shipped++
+    if(event.dock==='E03') east=true
     if(event.intact && ['Élevée','Très élevée'].includes(order.fragility)) fragile++
     if(event.day<shift.day || shift.elapsed===closing) worked=true
     const count=(byOrder.get(order.index) || 0)+1
     byOrder.set(order.index,count)
-    if(count===order.size) complete++
+    if(count===order.size) {
+      complete++
+      if(order.slot!==undefined) contractsDone++
+    }
   }
   const contracts=shift.contracts?.filter(offer=>offer.accepted).length || 0
-  return {shipped,fragile,losses,worked,complete,contracts,...account}
+  return {shipped,fragile,losses,worked,complete,contracts,contractsDone,east,...account}
 }
 function advanceCampaign(account=statement(shift.day)) {
-  if(!careerMode) return
+  if(!careerMode || lanRole==='guest') return
   const previous=campaign.chapter
   if(campaign.chapter===1) {
     const {worked,complete}=campaignMetrics(account)
     if(worked && complete>0) campaign.chapter++
+  } else if(previous===2 && account.cash>=10000) {
+    campaign.chapter=3
+    campaign.contractTarget=campaignMetrics(account).contractsDone+1
+  } else if(previous===3) {
+    const metrics=campaignMetrics(account)
+    if(metrics.contracts===contractOffers.length && metrics.contractsDone>=(campaign.contractTarget ?? 1)) {
+      campaign.chapter=4
+      shift.campaignDockDay=shift.day+1
+      syncCampaignDock()
+      tabletDirty=true
+    }
+  } else if(previous===4 && account.rating>=500 && campaignMetrics(account).east) {
+    campaign.chapter=5
   }
-  if(campaign.chapter===2 && account.cash>=10000) campaign.chapter++
-  if(campaign.chapter===3 && shift.contracts?.filter(offer=>offer.accepted).length===contractOffers.length) {
-    campaign.chapter++
-    shift.campaignDockDay=shift.day+1
-    syncCampaignDock()
-    tabletDirty=true
-  }
-  if(campaign.chapter===4 && account.rating>=500) campaign.chapter++
   if(previous!==campaign.chapter) {
+    if(lanRole==='host') notifyLanBusiness()
     document.querySelector('#game-mode').textContent=chapters[campaign.chapter-1].name
     if(front.hidden && shift.elapsed<closing) {
       instruction='Chapitre '+campaign.chapter+' · '+chapters[campaign.chapter-1].name+' · Tab pour les objectifs.'
       effects.play('confirm',.55)
-      saveCareer()
+      // The guest's truck temporarily occupies the host's controls while simulating.
+      if(drivingGuestTruck) nextSave=0
+      else saveCareer()
     }
   }
 }
@@ -4162,7 +4288,10 @@ function equipmentPrice(item,state=campaign) {
 function noteCleanStorage(p) {
   if(careerMode && p.bill && p.bay && !p.hit && p.damage<.05 &&
     campaign.cleanStored.length<10 && !campaign.cleanStored.includes(p.bill.number))
+  {
     campaign.cleanStored.push(p.bill.number)
+    if(lanRole==='host') notifyLanBusiness()
+  }
 }
 function markImpact(p,speed) {
   if(p && speed>=.6) p.hit=true
@@ -4272,15 +4401,17 @@ function renderOrderLine(line) {
     ${line.incidentNumber?incidentAction(line.incidentNumber,line.ref):''}</div></div>`
 }
 function orderCard(order) {
-  const lines=orderRefs(order).map(n=>orderLine(order,n))
+  const lines=orderHistory(order).map(n=>orderLine(order,n))
   const forecast=order.dueDay && !reservations.has(order.index)
-  const missing=order.size-lines.length
+  const missing=order.size-orderRefs(order).length
+  const replaced=lines.length+missing>order.size
   const count=lines.filter(line=>line.valid).length
   const late=count<order.size && isLate(order,shift.day,shift.elapsed)
   const status=forecast?'Prévision':count===order.size?'Terminée':late?'Échéance dépassée':
+    replaced?(missing?'À remplacer':'Remplacement réservé'):
     lines.some(line=>line.issue)?'Incomplète':missing?'Stock insuffisant':
     !order.dueDay && shift.elapsed<order.arrival?'À venir':'En cours'
-  if(missing) lines.push({ref:'×'+missing,text:forecast?'À réserver':'En attente de stock'})
+  if(missing) lines.push({ref:'×'+missing,text:forecast?'À réserver':replaced?'Remplacement à prévoir · Boutique':'En attente de stock'})
   const product=productFor(order)
   const target=order.code===contractOrderFocus?' data-contract-target tabindex="-1"':''
   if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}"
@@ -4369,9 +4500,9 @@ function renderCampaign(panel) {
   const progress=[
     `${metrics.complete} commande(s) terminée(s)`,
     euros.format(metrics.cash)+' / 10 000 €',
-    `${metrics.contracts} / ${contractOffers.length} contrats`,
-    stars(metrics.rating)+' / 5 ★',
-    euros.format(metrics.cash)+' / '+euros.format(acquisitionPrice)
+    `${metrics.contracts} / ${contractOffers.length} contrats · ${metrics.contractsDone>=(campaign.contractTarget ?? 1)?'Commande livrée':'Commande à livrer'}`,
+    stars(metrics.rating)+' / 5 ★ · E03 '+(metrics.east?'livré':'à livrer'),
+    euros.format(acquisitionPrice-purchaseBalance())+' versés · Solde à payer '+euros.format(purchaseBalance())
   ]
   const html=`<div class="campaign-grid">
     <section><h3>Chapitres</h3><ol class="campaign-list">${chapters.map((step,i)=>{
@@ -4391,44 +4522,63 @@ function renderCampaign(panel) {
   if(panel.innerHTML!==html) panel.innerHTML=html
 }
 const campaignPurchase=document.querySelector('#campaign-purchase')
-let reviewingAcquisition=false
-function canAcquireDepot() {
-  return careerMode && shift.elapsed===closing && campaign.chapter===chapters.length &&
-    !campaign.acquiredDay && statement(shift.day).cash>=acquisitionPrice
+let reviewingAcquisition=null
+function mayPurchase() {
+  return careerMode && lanRole!=='guest' && shift.elapsed===closing &&
+    campaign.chapter===chapters.length && !campaign.acquiredDay
 }
 function showCampaignPage() {
-  reviewingAcquisition=false
+  reviewingAcquisition=null
   renderCampaign(document.querySelector('#campaign-content'))
   renderAcquisition()
   showScreen('campaign-page','campaign-title')
 }
 function renderAcquisition() {
-  campaignPurchase.innerHTML=''
-  if(campaign.acquiredDay || campaign.chapter!==chapters.length) return
-  const shortage=acquisitionPrice-statement(shift.day).cash
-  if(shortage>0) {
-    campaignPurchase.textContent='Offre de rachat · Il manque '+euros.format(shortage)+'.'
+  campaignPurchase.replaceChildren()
+  if(!mayPurchase()) return
+  const {cash}=statement(shift.day)
+  const balance=purchaseBalance()
+  const deposit=payments().length<2 && cash>=instalment
+  const summary=`<p>Trésorerie ${euros.format(cash)} · Reste à payer ${euros.format(balance)}</p>`
+  if(reviewingAcquisition) {
+    const partial=reviewingAcquisition==='deposit'
+    const amount=partial?instalment:balance
+    campaignPurchase.innerHTML=summary+`<p>${partial?'Verser un acompte':'Racheter le dépôt'} de ${euros.format(amount)} ?
+      ${partial?'Dès demain, le loyer baisse de 50 € par jour.':'Le loyer s’arrêtera demain.'}
+      Solde après paiement ${euros.format(cash-amount)}.</p>
+      <div class="campaign-actions"><button data-acquire="cancel">Annuler</button>
+      <button class="primary" data-acquire="confirm">Confirmer ${partial?'l’acompte':'le rachat'}</button></div>`
     return
   }
-  campaignPurchase.innerHTML=reviewingAcquisition?
-    `<p>Confirmer le rachat pour ${euros.format(acquisitionPrice)} ? Le loyer s’arrêtera demain.</p>
-    <div class="campaign-actions"><button data-acquire="cancel">Annuler</button>
-    <button class="primary" data-acquire="confirm">Confirmer le rachat</button></div>`:
-    `<button class="primary" data-acquire="review">Racheter le dépôt · ${euros.format(acquisitionPrice)}</button>`
+  campaignPurchase.innerHTML=summary+
+    (payments().length<2?`<p>Acomptes facultatifs · ${payments().length}/2 versés. Chacun réduit le loyer de 50 € par jour et le prix restant de 15 000 €.</p>`:'')+
+    `<div class="campaign-actions">
+    ${deposit?'<button data-acquire="deposit">Acompte · 15 000 €</button>':''}
+    ${cash>=balance?`<button class="primary" data-acquire="review">Racheter le dépôt · ${euros.format(balance)}</button>`:
+      `<p>Il manque ${euros.format(balance-cash)} pour devenir propriétaire.</p>`}</div>`
 }
 campaignPurchase.onclick=e=>{
   const action=e.target.closest('button')?.dataset.acquire
-  if(!action || screenId!=='campaign-page' || !canAcquireDepot()) return
+  if(!action || screenId!=='campaign-page' || !mayPurchase()) return
   if(action==='confirm' && reviewingAcquisition) {
-    reviewingAcquisition=false
-    campaign.acquiredDay=shift.day
+    const partial=reviewingAcquisition==='deposit'
+    reviewingAcquisition=null
+    // Recheck the shared account after a possible purchase by the other driver.
+    if(statement(shift.day).cash<(partial?instalment:purchaseBalance())) return renderAcquisition()
+    if(partial) {
+      if(payments().length>=2) return
+      campaign.deposits=[...payments(),shift.day]
+    } else {
+      campaign.acquiredDay=shift.day
+      campaign.paidBalance=purchaseBalance()
+    }
     writeCareer(captureCareer())
-    showCareerEnding()
-    return
-  }
-  reviewingAcquisition=action==='review'
+    if(lanRole==='host') notifyLanBusiness()
+    if(!partial) return showCareerEnding()
+    renderCampaign(document.querySelector('#campaign-content'))
+  } else reviewingAcquisition=action==='cancel'?null:action
   renderAcquisition()
-  campaignPurchase.querySelector('button').focus()
+  campaignPurchase.querySelector('button')?.focus()
 }
 function showCareerEnding() {
   const {shipped,cash,rating}=campaignMetrics()
@@ -4454,6 +4604,18 @@ calendar.onclick=e=>{
 function renderCalendar() {
   calendar.hidden=orderTab!=='orders' || orderDay<shift.stockDay
   if(calendar.hidden) return
+  // Keep the focus and scroll position of the open tablet on remote purchases.
+  if(calendar.childElementCount===4 && calendar.firstElementChild.dataset.day===String(shift.day)) {
+    for(const button of calendar.children) {
+      const day=Number(button.dataset.day)
+      button.setAttribute('aria-pressed',String(day===orderDay))
+      const [inbound,outbound]=button.querySelectorAll('span')
+      const a='↓ '+dailyLoads(dayPlan(day))+' ',b='↑ '+requested(ordersOn(day))+' '
+      if(inbound.firstChild.data!==a) inbound.firstChild.data=a
+      if(outbound.firstChild.data!==b) outbound.firstChild.data=b
+    }
+    return
+  }
   calendar.innerHTML=Array.from({length:4},(_,i)=>{
     const day=shift.day+i
     return `<button data-day="${day}" aria-pressed="${day===orderDay}">
@@ -4562,7 +4724,7 @@ function renderBasket() {
 function renderSupply(orders) {
   // A pallet is in transit until physically unloaded, including the dock queue.
   const inbound=pallets.filter(p=>p.inbound)
-  const available=stockItems().filter(p=>!p.bill.code && !p.outbound && !p.destination)
+  const available=stockItems().filter(p=>!outcomes.has(p.bill.number) && !p.bill.code && !p.outbound && !p.destination)
   const issued=issuedCount(shift)
   const due=products.map(()=>0)
   for(const lot of shift.supply.lots)
@@ -4775,7 +4937,7 @@ function renderOrders(live=false) {
   const currentOnly=['stock','shop','contracts','campaign','equipment'].includes(orderTab)
   if(currentOnly) orderDay=shift.day
   orderDay=Math.min(orderDay,lastOrderDay())
-  if(!live) renderCalendar()
+  renderCalendar()
   const issues=incidentsFor(orderDay)
   const orders=dispatchList(orderDay)
   const cards=orders.map(orderCard)
@@ -5024,7 +5186,15 @@ function validCareer(s) {
     s.shift.contracts.filter(c=>c?.accepted).length!==contractOffers.length)) return false
   if(s.campaign!==undefined) {
     if(!s.campaign) return false
-    const {chapter,acquiredDay,cleanStored,peakStock}=s.campaign
+    const {chapter,acquiredDay,cleanStored,peakStock,deposits=[],rescue,paidBalance,contractTarget}=s.campaign
+    const closedDate=d=>Number.isSafeInteger(d) && d>=s.economyStart &&
+      (d<s.shift.day || (d===s.shift.day && s.shift.elapsed===closing))
+    if(!Array.isArray(deposits) || deposits.length>2 ||
+       deposits.some((d,i)=>!closedDate(d) || chapter!==5 || d<deposits[i-1] || (acquiredDay && d>acquiredDay)) ||
+       (paidBalance!==undefined && (!acquiredDay || paidBalance!==acquisitionPrice-deposits.length*instalment)) ||
+       (acquiredDay && deposits.length && paidBalance===undefined) ||
+       (contractTarget!==undefined && (!Number.isSafeInteger(contractTarget) || contractTarget<1)) ||
+       (rescue!==undefined && (!rescue || !closedDate(rescue.day) || !Number.isSafeInteger(rescue.amount) || rescue.amount<=0))) return false
     if(![1,2,3,4,5].includes(chapter) || (chapter>=4)!==dockHasOpened(s.shift) ||
       !Number.isSafeInteger(acquiredDay) || acquiredDay<0 || acquiredDay>s.shift.day ||
       (acquiredDay>0 && (chapter!==5 || (acquiredDay===s.shift.day && s.shift.elapsed!==closing))) ||
@@ -5066,6 +5236,7 @@ function validCareer(s) {
   // Check that every opened call has one entry and every reserved load
   // belongs to the right customer and only one call, before rebuilding labels.
   const links=new Map()
+  const results=new Map(s.outcomes.map(event=>[event.number,event.dock]))
   if(!Array.isArray(s.reservations)) return false
   const first=beforeDay(s.shift.stockDay,s.shift).orders
   const currentPlan=dayPlan(s.shift.day,s.shift)
@@ -5105,7 +5276,7 @@ function validCareer(s) {
       ordinary++
     }
     const order=orderInfo(id,s.shift)
-    if(!order || refs.length>order.size) return false
+    if(!order || refs.filter(n=>!results.has(n) || results.get(n)===order.dock).length>order.size) return false
     if(id<0) {
       if(extra.has(id) || order.day>s.shift.day || (order.day===s.shift.day && order.arrival>s.shift.elapsed)) return false
       extra.add(id)
@@ -5262,8 +5433,12 @@ function readCareer() {
     return
   }
   if(savedText===null) return
+  suspended=parseCareer(savedText)
+  if(!suspended) storageIssue='Sauvegarde illisible'
+}
+function parseCareer(text) {
   try {
-    const data=JSON.parse(savedText)
+    const data=JSON.parse(text)
     // The old two-load mission becomes the first morning batch.
     if(data?.version===1 && data.pallets?.length===freeLoads &&
        data.delivered===data.pallets.filter(p=>p.shipped).length) {
@@ -5330,16 +5505,22 @@ function readCareer() {
       data.legacyRowC=true
       data.version=10
     }
-    if(validCareer(data)) {
-      suspended=data
-      return
-    }
+    if(validCareer(data)) return data
   } catch {}
-  storageIssue='Sauvegarde illisible'
+  return null
 }
 function writeCareer(data) {
   if(lanRole==='guest') return
   const key=currentSaveKey()
+  try {
+    if(!validCareer(data)) {
+      storageIssue='Sauvegarde refusée · données incohérentes'
+      return false
+    }
+  } catch {
+    storageIssue='Sauvegarde refusée · données incohérentes'
+    return false
+  }
   suspended=data
   try {
     // Don't overwrite progress made since opening this tab.
@@ -5347,11 +5528,21 @@ function writeCareer(data) {
       storageIssue='Autre onglet actif'
       return
     }
-    const text=data && JSON.stringify(data)
-    if(text===null) localStorage.removeItem(key)
-    else if(text!==savedText) localStorage.setItem(key,text)
-    savedText=text
+    const text=JSON.stringify(data)
+    if(text!==savedText) {
+      // Only rotate a known-good copy. Never replace a rescue slot with corrupt data.
+      if(savedText && parseCareer(savedText)) localStorage.setItem(key+'.previous',savedText)
+      localStorage.setItem(key,text)
+      savedText=text
+      if(data.shift.elapsed===closing) {
+        const prior=localStorage.getItem(key+'.closing')
+        const old=prior && parseCareer(prior)
+        if(old && old.shift.day!==data.shift.day) localStorage.setItem(key+'.yesterday',prior)
+        localStorage.setItem(key+'.closing',text)
+      }
+    }
     storageIssue=''
+    return true
   } catch {
     storageIssue='Stockage indisponible'
   }
@@ -5361,6 +5552,118 @@ function saveCareer() {
   writeCareer(captureCareer())
   nextSave=performance.now()+2000
   saveStatus.textContent=storageIssue?'Reprise dans cet onglet seulement':'Carrière sauvegardée'
+}
+// Recovery is only available from the main menu, outside a live session.
+const savesDialog=document.querySelector('#saves')
+const savesNote=document.querySelector('#saves-note')
+const saveSlots=[['','Partie actuelle'],['.previous','Copie précédente'],['.closing','Dernier bilan'],['.yesterday','Bilan précédent'],['.archive','Carrière archivée']]
+let managedKey=saveKey
+function archiveSolo() {
+  if(!savedText || !parseCareer(savedText)) return true
+  try {
+    if(localStorage.getItem(saveKey)!==savedText) throw Error()
+    localStorage.setItem(saveKey+'.archive',savedText)
+    return true
+  } catch {
+    alert('Impossible d’archiver la partie. La carrière existante est conservée.')
+    return false
+  }
+}
+function exportSave(text,day) {
+  const blob=new Blob([text],{type:'application/json'})
+  const link=document.createElement('a')
+  link.download='Quai-07-v'+gameVersion+(managedKey===lanSaveKey?'-LAN':'-Solo')+'-J'+day+'.json'
+  link.href=URL.createObjectURL(blob)
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function manageSaves(key) {
+  managedKey=key
+  const lan=key===lanSaveKey
+  document.querySelector('#saves-title').textContent='Sauvegardes · '+(lan?'LAN':'Solo')
+  document.querySelector('#new-lan').hidden=!lan
+  savesNote.textContent=lan?'La carrière et les équipements restent associés aux profils des pilotes.':'Restaurer conserve la partie actuelle dans la copie précédente.'
+  const list=document.querySelector('#saves-list')
+  list.replaceChildren()
+  try {
+    for(const [suffix,label] of saveSlots) {
+      const text=localStorage.getItem(key+suffix)
+      if(!text && suffix) continue
+      const data=text && parseCareer(text)
+      const row=document.createElement('div')
+      const title=document.createElement('span')
+      const detail=document.createElement('small')
+      title.textContent=label
+      detail.textContent=data?'Jour '+data.shift.day+' · '+clockLabel(data.shift.elapsed):text?'Copie illisible':'Aucune carrière'
+      title.append(detail)
+      row.append(title)
+      if(data) {
+        const download=document.createElement('button')
+        download.textContent='Exporter'
+        download.onclick=()=>exportSave(text,data.shift.day)
+        row.append(download)
+        if(suffix) {
+          const restore=document.createElement('button')
+          restore.textContent='Restaurer'
+          restore.dataset.restore=suffix
+          restore.onclick=()=>restoreSlot(text)
+          row.append(restore)
+        }
+      }
+      list.append(row)
+    }
+  } catch { savesNote.textContent='Stockage local indisponible.' }
+  if(!savesDialog.open) savesDialog.showModal()
+}
+async function restoreSlot(text) {
+  const data=parseCareer(text)
+  const key=managedKey,lan=key===lanSaveKey
+  if(!data || !!data.fleet!==lan) {
+    savesNote.textContent='Fichier illisible ou mode de jeu différent. Aucune modification.'
+    return
+  }
+  try {
+    if(lan && data.fleet.hostId && !await window.quaiLan.ownsCareer(data.fleet.hostId)) {
+      savesNote.textContent='Cette sauvegarde appartient à un autre profil hôte.'
+      return
+    }
+    if(!savesDialog.open || managedKey!==key || lanRole) return
+    if(!confirm('Restaurer le jour '+data.shift.day+' à '+clockLabel(data.shift.elapsed)+' et remplacer la partie actuelle ?')) return
+    const before=localStorage.getItem(key)
+    if(before && parseCareer(before)) localStorage.setItem(key+'.previous',before)
+    localStorage.setItem(key,JSON.stringify(data))
+    if(!lan) {
+      storageIssue=''
+      readCareer()
+    }
+    manageSaves(key)
+    savesNote.textContent='Partie restaurée. Choisissez '+(lan?'Héberger une carrière.':'Continuer dans le menu principal.')
+  } catch { savesNote.textContent='Restauration impossible. Vérifiez le stockage local.' }
+}
+document.querySelector('#solo-saves').onclick=()=>manageSaves(saveKey)
+document.querySelector('#lan-saves').onclick=()=>manageSaves(lanSaveKey)
+document.querySelector('#close-saves').onclick=()=>savesDialog.close()
+document.querySelector('#import-save').onclick=()=>document.querySelector('#import-file').click()
+document.querySelector('#import-file').onchange=async e=>{
+  const file=e.target.files[0],key=managedKey
+  e.target.value=''
+  if(!file) return
+  if(file.size>8*1024*1024) { savesNote.textContent='Fichier trop volumineux.';return }
+  try {
+    const text=await file.text()
+    if(savesDialog.open && managedKey===key) await restoreSlot(text)
+  } catch { savesNote.textContent='Lecture impossible.' }
+}
+document.querySelector('#new-lan').onclick=()=>{
+  if(managedKey!==lanSaveKey || lanRole || !savesDialog.open) return
+  try {
+    const text=localStorage.getItem(lanSaveKey)
+    if(text && !confirm('Recommencer au jour 1 ? La carrière LAN actuelle remplacera la dernière archive LAN si elle est lisible.')) return
+    if(text && parseCareer(text)) localStorage.setItem(lanSaveKey+'.archive',text)
+    localStorage.removeItem(lanSaveKey)
+    savesDialog.close()
+    document.querySelector('#lan-host-career').click()
+  } catch { savesNote.textContent='Impossible de créer une carrière LAN. Vérifiez le stockage local.' }
 }
 window.addEventListener('pagehide',saveCareer)
 document.addEventListener('visibilitychange',()=>{
@@ -5627,6 +5930,7 @@ function mixWarehouse() {
 
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
+  cancelSkipWarning()
   cancelAnimationFrame(animationFrame)
   clearTimeout(lanFrameTimer)
   screenId=id
@@ -5661,7 +5965,10 @@ function launch(career,restore=null) {
   careerMode=career
   clearBasket()
   reset()
-  if(restore) restoreCareer(restore)
+  if(restore) {
+    restoreCareer(restore)
+    if(career && lanRole!=='guest') reserveStock()
+  }
   if(lanRole==='host') resumeLanPeer()
   if(career) {
     const account=statement(shift.day)
@@ -5700,7 +6007,7 @@ function showPauseOptions(open) {
     pauseSettings.prepend(settingsControls)
     document.querySelector('#music-volume').focus()
   } else {
-    mainSettings.insertBefore(settingsControls,mainSettings.querySelector('[data-back]'))
+    mainSettings.insertBefore(settingsControls,mainSettings.querySelector('.settings-actions'))
     pauseOptions.focus()
   }
 }
@@ -5805,7 +6112,7 @@ function playGame() {
 }
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
-  if(careerMode && !confirm('Revenir au jour 1 et remplacer toute votre carrière ?')) return
+  if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
   reset(!careerMode && !lanRole)
   if(careerMode) updateCash()
   updateClock()
@@ -5838,7 +6145,7 @@ document.querySelector('#career').onclick=()=>{
   document.querySelector('#begin').textContent=replace?'Remplacer et démarrer':'Démarrer la carrière'
   showScreen('briefing',replace?'cancel-career':'begin')
 }
-document.querySelector('#begin').onclick=()=>launch(true)
+document.querySelector('#begin').onclick=()=>{if(archiveSolo()) launch(true)}
 continueCareer.onclick=()=>launch(true,suspended)
 document.querySelector('#start').onclick=()=>launch(false)
 document.querySelector('#options').onclick=()=>showScreen('settings')
@@ -5939,6 +6246,7 @@ function recoveryRow(p) {
 function recoverySpot(p,row) {
   const occupied=[
     ...shapes(rect(x,z,heading)).all,
+    ...(opposingTruck()?.all ?? []),
     ...pallets.filter(q=>q!==p && q.active).map(footprint),
     ...inlets.map(d=>d.area),
     ...exits.map(d=>rect(d.x,d.z,d.frame.a,exitWidth/2,exitDepth/2))
@@ -6146,7 +6454,7 @@ const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const forkAdjustKeys={j:'sideshift',k:'sideshift',h:'sideshift',u:'tilt',o:'tilt'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey) return
+  if(e.ctrlKey||e.altKey||e.metaKey || savesDialog.open) return
   if(!front.hidden && !tablet.open && !(screenId==='complete' && e.key==='Tab')) return navigateMenu(e)
   if(tablet.open) {
     if(e.target.matches?.('#stock-search,#stock-state') && !['Tab','Escape','PageUp','PageDown'].includes(e.key)) return
@@ -6172,6 +6480,7 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.key.toLowerCase()!=='t') cancelSkipWarning()
   if(e.key.toLowerCase()!=='r') cancelRecovery()
   if(e.key==='Tab' && careerMode && !menu.open) {
     e.preventDefault()
@@ -6282,15 +6591,33 @@ let last=performance.now(),remainder=0
 let lanFrameTimer
 function scheduleFrame() {
   // A hosted service keeps running even when its window is in the background.
-  if(lanRole) lanFrameTimer=setTimeout(()=>frame(performance.now()),16)
+  if(lanRole) {
+    clearTimeout(lanFrameTimer)
+    lanFrameTimer=setTimeout(()=>frame(performance.now()),16)
+  }
   else animationFrame=requestAnimationFrame(frame)
 }
 function frame(now) {
   if(!front.hidden) return
-  const elapsed=!lanRole && (menu.open || document.hidden)?0:Math.max(0,now-last)
-  const activeMs=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
-  const dt=Math.min(activeMs/1000,.1)
+  // Bound catch-up for both clocks. A slow GPU must not shorten a shift
+  // relative to the truck, batteries or conveyors.
+  const elapsed=!lanRole && (menu.open || document.hidden)?0:clamp(now-last,0,250)
   last=now
+  const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
+  const slices=Math.max(1,Math.ceil(duration/(1000/60)))
+  const until=shift.elapsed+duration
+  for(let i=0;i<slices;i++) {
+    const ms=careerMode && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
+    stepFrame(ms)
+    if(!front.hidden) return
+  }
+  if(careerMode && lanRole!=='guest' && !menu.open && now>=nextSave) saveCareer()
+  if(dirty) draw()
+  mixWarehouse()
+  scheduleFrame()
+}
+function stepFrame(activeMs) {
+  const dt=activeMs/1000
   if(lanRole==='guest') {
     if(wide===driverView && needsHeadUpdate()) {
       moveHead(dt,0)
@@ -6310,12 +6637,7 @@ function frame(now) {
   }
   if(careerMode && lanRole!=='guest' && activeMs>0) {
     advanceClock(activeMs)
-    if(!front.hidden) return
   }
-  if(careerMode && lanRole!=='guest' && !menu.open && now>=nextSave) saveCareer()
-  if(dirty) draw()
-  mixWarehouse()
-  scheduleFrame()
 }
 readCareer()
 showScreen('choices',suspended?'continue':'career')

@@ -52,7 +52,23 @@ let lanConnected=false,lanParked=null,lanHeartbeat=null,soloCareer=null
 let lanHostId=null,lanGuestId=null,lanConnectionId=null
 const inactiveGuests=new Map()
 const validPlayerId=id=>typeof id==='string' && id.length===36 && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)
-let marketLast=0,marketDirty=true,marketView='',lanSeq=0,lanPendingOrder=null,lanUpgrade=null
+let marketLast=0,marketDirty=true,marketView=0,lanSeq=0,lanPendingOrder=null,lanUpgrade=null
+let sentMarket=null,marketRevision=0,soundSerial=0,lastSound=0
+const soundEvents=[]
+const sharedSounds=new Set(['confirm','order','late','floor','rack','carton','strap'])
+function queueLanSound(kind,level,point) {
+  if(!lanPeer || !sharedSounds.has(kind)) return
+  soundEvents.push({id:++soundSerial,kind,level,x:point?.x,z:point?.z})
+}
+function playLanSounds(events) {
+  if(!Array.isArray(events)) return
+  for(const sound of events) {
+    if(!sound || !Number.isSafeInteger(sound.id) || sound.id<=lastSound ||
+       !sharedSounds.has(sound.kind) || !Number.isFinite(sound.level)) continue
+    lastSound=sound.id
+    effects.play(sound.kind,clamp(sound.level,0,1),Number.isFinite(sound.x) && Number.isFinite(sound.z)?sound:undefined)
+  }
+}
 const impactEvents=[],impactTimes=new Map()
 const lanMarketNote=document.querySelector('#lan-market-note')
 const lanUpgradePanel=document.querySelector('#equipment-tab')
@@ -196,28 +212,50 @@ function businessSnapshot() {
     handled:[...handledIncidents],purchases:serializeParts(purchases),guestPurchases:serializeParts(guestPurchases),
     priorGuestPurchases:guestPastPurchases.map(({id,price,day})=>({id,price,day}))}
 }
+// Purchases, outcomes and acknowledgements are append-only during a shift.
+// Send a complete baseline on join/day change, then only changed ledger rows.
+function nextLanMarket() {
+  const snapshot=businessSnapshot()
+  const base=sentMarket?.day===shift.day?sentMarket:null
+  sentMarket={day:shift.day,lots:shift.supply.lots.length,results:outcomes.size,handled:handledIncidents.size,
+    sizes:new Map(snapshot.reservations.map(([id,refs])=>[id,refs.length]))}
+  if(base) {
+    snapshot.deltaFrom=marketRevision
+    snapshot.calendar.supply={...shift.supply,lots:shift.supply.lots.slice(base.lots)}
+    snapshot.reservations=snapshot.reservations.filter(([id,refs])=>base.sizes.get(id)!==refs.length)
+    snapshot.outcomes=snapshot.outcomes.slice(base.results)
+    snapshot.handled=snapshot.handled.slice(base.handled)
+  }
+  snapshot.revision=++marketRevision
+  return snapshot
+}
 function applyLanBusiness(market,elapsed) {
   if(!market?.calendar || !Array.isArray(market.calendar.supply?.lots) ||
      !Array.isArray(market.reservations) || !Array.isArray(market.outcomes) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
-  const fingerprint=JSON.stringify(market)
-  if(fingerprint===marketView) return true
-  marketView=fingerprint
+  if(!Number.isSafeInteger(market.revision)) return false
+  if(market.deltaFrom!==undefined) {
+    if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
+    const supply=market.calendar.supply
+    supply.lots=shift.supply.lots.concat(supply.lots)
+  } else {
+    reservations.clear()
+    assigned.clear()
+    outcomes.clear()
+    handledIncidents.clear()
+  }
+  marketView=market.revision
   shift={...market.calendar,elapsed,energy:shift.energy}
   economyStart=market.economyStart
   legacyThrough=market.legacyThrough
   campaign=market.campaign
   legacyRowC=market.legacyRowC
-  reservations.clear()
-  assigned.clear()
   for(const [id,refs] of market.reservations) {
     reservations.set(id,refs)
     for(const n of refs) assigned.set(n,id)
   }
-  outcomes.clear()
   for(const event of market.outcomes) outcomes.set(event.number,event)
-  handledIncidents.clear()
   for(const n of market.handled) handledIncidents.add(n)
   readParts(market.purchases,purchases)
   readParts(market.guestPurchases,guestPurchases)
@@ -275,6 +313,7 @@ function doLanCommand(message) {
       else showCatalog(true)
     }
     if(tablet.open) renderOrders(true)
+    if(screenId==='campaign-page') renderAcquisition()
   }
   lanBridge.sendReceipt({id:message.id,ok,text})
 }
@@ -315,7 +354,7 @@ function renderLanEquipment(panel) {
           `<button data-upgrade="${item.id}" data-mode="confirm">Confirmer</button>
            <button data-upgrade="${item.id}" data-mode="cancel">Annuler</button>`:
           enabled?`<button data-upgrade="${item.id}" data-mode="review">Acheter</button>`:
-          locked?'<span>Après le rayonnage C</span>':cash<price?'<span>Budget insuffisant</span>':''}</div></div>`
+          locked?'<span>'+locked+'</span>':cash<price?'<span>Budget insuffisant</span>':''}</div></div>`
     }).join('')}`
   if(lanEquipmentMarkup!==html) {
     panel.innerHTML=html
@@ -466,6 +505,8 @@ function withLanPeer(action) {
 }
 function lanDriverBusy() {
   return lanHeld.length || lanActions.length || Math.abs(lanPeer.velocity)+Math.abs(lanPeer.omega)>.001 ||
+    (careerMode && onCharger(lanPeer.x,lanPeer.z) && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
+      !activeEvent('outage')) ||
     lanPeer.lift!==lanPeer.base+(lanPeer.carry?clearance:0) || lanPeer.cargo
 }
 function stepLanDriver(dt) {
@@ -485,6 +526,8 @@ function stepLanDriver(dt) {
 }
 function spawnLanPeer() {
   if(lanPeer || !lanConnectionId) return
+  sentMarket=null
+  soundEvents.length=0
   const energy=careerMode?selectGuest(lanConnectionId):undefined
   if(lanParked) {
     lanPeer=lanParked
@@ -559,7 +602,7 @@ function sendLanState() {
   if(!lanPeer) return
   alignForks()
   const time=performance.now()
-  const sendMarket=careerMode && (marketDirty || time-marketLast>=350)
+  const sendMarket=careerMode && (marketDirty || !sentMarket || sentMarket.day!==shift.day)
   if(sendMarket) {
     marketDirty=false
     marketLast=time
@@ -575,8 +618,8 @@ function sendLanState() {
       carton:detached?{position:p.box.position.toArray(),quaternion:p.box.quaternion.toArray()}:null}
   })
   lanBridge.sendState({host:networkTruck({...readLanTruck(),paint:currentTruckPaint()}),guest:networkTruck(lanPeer),
-    loads,delivered,broken,impacts:impactEvents.splice(0),
-    career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?businessSnapshot():null,
+    loads,delivered,broken,impacts:impactEvents.splice(0),sounds:soundEvents.splice(0),
+    career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
     inlets:inlets.map(d=>({time:d.time,moving:d.moving,load:idOf(d.load)})),
     exits:exits.map(d=>({time:d.time,load:idOf(d.load),length:d.length??0,startDepth:d.startDepth??0,
       path:d.load?[d.path.x,d.path.z,d.path.a,d.path.w,d.path.d]:null}))})
@@ -633,11 +676,10 @@ function applyLanWorld(state) {
       document.querySelector('#game-mode').textContent='Carrière LAN'
     }
     if(state.market && !applyLanBusiness(state.market,state.elapsed)) return
-    if(shift.day!==state.day || exits.length!==state.exits.length) return
+    if(marketView!==state.marketRevision || shift.day!==state.day || exits.length!==state.exits.length) return
     shift.elapsed=state.elapsed
   }
   while(pallets.length<state.loads.length) recycle(addPallet())
-  const wasDelivered=delivered
   delivered=state.delivered
   broken=state.broken
   state.loads.forEach((data,i)=>{
@@ -681,12 +723,13 @@ function applyLanWorld(state) {
   setLanTruck(decodeLanTruck(state.guest))
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
-  if(delivered>wasDelivered) effects.play('confirm',.48)
+  playLanSounds(state.sounds)
   playLanImpacts(state.impacts)
   if(careerMode) {
     if(shift.elapsed===closing && front.hidden) closeDay()
     else if(shift.elapsed<closing && !front.hidden) resumeLanPlay()
     updateClock()
+    if(marketView!==previousMarket) renderDeliveryHud()
     if(tablet.open && (tabletDirty || tabletTime.textContent!==clockTime.textContent)) renderOrders(true)
     if(!front.hidden && marketView!==previousMarket && !tablet.open) renderReport()
   }
@@ -708,7 +751,7 @@ function queueLanFork(action) {
   if(lanOther) sendLanInput()
 }
 function sendLanInput() {
-  lanBridge.sendInput({keys:lanMoves.filter(key=>keys.has(key)),actions:lanActions.splice(0),paint:currentTruckPaint()})
+  lanBridge.sendInput({marketView,keys:lanMoves.filter(key=>keys.has(key)),actions:lanActions.splice(0),paint:currentTruckPaint()})
 }
 function pumpLan(now) {
   if(now-lanLastPacket<33) return
@@ -728,9 +771,11 @@ function startLanGame(role,address,career=false) {
   lanLastPacket=0
   lanHeld=[]
   lanActions.length=0
-  marketLast=0
+  marketLast=marketRevision=lastSound=soundSerial=0
+  sentMarket=null
+  soundEvents.length=0
   marketDirty=true
-  marketView=''
+  marketView=0
   if(role==='host' && career) {
     soloCareer={suspended,savedText,storageIssue}
     suspended=null
@@ -783,6 +828,7 @@ function cancelLanJoin() {
   lanWaitingState=null
   lanBridge.leave()
   lanFeedback.textContent=''
+  document.querySelector('#lan-saves').disabled=false
   document.querySelector('#lan-host').disabled=false
   document.querySelector('#lan-host-career').disabled=false
   document.querySelector('#lan-join').disabled=false
@@ -801,7 +847,7 @@ async function startLan(role,career=false) {
   const address=document.querySelector('#lan-ip').value.trim()
   const attempt=++lanAttempt
   lanPending=role
-  host.disabled=careerHost.disabled=join.disabled=true
+  host.disabled=careerHost.disabled=join.disabled=document.querySelector('#lan-saves').disabled=true
   lanFeedback.textContent=role==='host'?'Ouverture du dépôt…':'Connexion au dépôt…'
   let result
   try {
@@ -811,7 +857,7 @@ async function startLan(role,career=false) {
   }
   if(attempt!==lanAttempt) return
   lanPending=null
-  host.disabled=careerHost.disabled=join.disabled=false
+  host.disabled=careerHost.disabled=join.disabled=document.querySelector('#lan-saves').disabled=false
   if(!result || result.error) {
     lanFeedback.textContent=result?.error || 'Connexion LAN indisponible.'
     return
@@ -847,6 +893,9 @@ if(lanBridge) {
       }
       else if(lanPending==='host') lanWaitingState=message.playerId
     } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
+      // A missed baseline (e.g. backpressure) is repaired by the next input heartbeat.
+      if(careerMode && message.marketView!==marketRevision && performance.now()-marketLast>500)
+        sentMarket=null
       lanHeld=message.keys
       lanActions.push(...message.actions.slice(0,6-lanActions.length))
       if(validTruckPaint(message.paint) && !message.paint.every((color,i)=>color===lanPeer.paint?.[i])) {

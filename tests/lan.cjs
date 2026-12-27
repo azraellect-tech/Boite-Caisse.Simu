@@ -196,6 +196,32 @@ async function testLan() {
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
     await joinGame(guest)
     await wait(guest,()=>careerMode && shift.day===1)
+    for(const page of [host,guest]) {
+      assert.ok(await page.evaluate(()=>{
+        const a=lanStatus.getBoundingClientRect(),b=ordersToggle.getBoundingClientRect()
+        return a.width>0 && b.width>0 && a.bottom<=b.top
+      }))
+    }
+    await host.evaluate(()=>{
+      Object.assign(lanPeer,{x:chargeX,z:chargeZ,velocity:0,omega:0,energy:40})
+    })
+    await wait(guest,()=>charging() && shift.energy>42 && shift.energy<80)
+    await host.evaluate(()=>{Object.assign(lanPeer,{x:4,z:3,energy:100})})
+    const baseline=await host.evaluate(()=>marketRevision)
+    await host.waitForTimeout(820)
+    assert.equal(await host.evaluate(()=>marketRevision),baseline)
+    // Simulate a missed packet. The next heartbeat must fetch a complete baseline.
+    await guest.evaluate(()=>{marketView=0})
+    await wait(guest,prior=>marketView>prior,baseline)
+    await guest.evaluate(()=>{
+      window.receivedLots=[]
+      const receive=applyLanBusiness
+      applyLanBusiness=(market,time)=>{
+        if(market.deltaFrom!==undefined) window.receivedLots.push(market.calendar.supply.lots.length)
+        return receive(market,time)
+      }
+    })
+    console.log('Recharge du second véhicule à l’arrêt, interface et journal au repos OK')
     await Promise.all([host,guest].map(page=>page.evaluate(()=>{
       openOrders()
       selectOrderTab('shop')
@@ -207,14 +233,17 @@ async function testLan() {
       checkout.click()
     })
     await wait(guest,()=>statement(shift.day).cash===60)
+    await host.evaluate(()=>selectOrderTab('orders'))
     await guest.evaluate(()=>{
       document.querySelector('#qty-PA').value=1
       document.querySelector('#qty-IM').value=1
       renderBasket()
       checkout.click()
     })
-    await wait(host,()=>shift.supply.lots.length===4 && statement(shift.day).cash===20)
+    await wait(host,()=>shift.supply.lots.length===4 && statement(shift.day).cash===20 &&
+      calendar.firstElementChild.textContent.includes('↓ 5'))
     await wait(guest,()=>statement(shift.day).cash===20 && lanMarketNote.textContent.includes('Commande confirmée'))
+    assert.deepEqual(await guest.evaluate(()=>window.receivedLots.filter(Boolean)),[2,2])
     await guest.evaluate(()=>{
       selectOrderTab('stock')
       window.heardLanImpact=false
@@ -381,8 +410,67 @@ async function testLan() {
     await guest.keyboard.up('h')
     console.log('Déport de l’invité visible et sauvegardé par l’hôte OK')
 
+    // A fresh career must be independent of the archive and the solo profile.
+    await host.evaluate(()=>closeLanGame())
+    await wait(guest,()=>lanRole===null)
+    await host.locator('#lan-saves').click()
+    // Electron uses native OS dialogs. Exercise both answers without requiring a display.
+    await host.evaluate(()=>{window.confirm=()=>false})
+    await host.locator('#new-lan').click()
+    assert.ok(await host.evaluate(()=>!lanRole && savesDialog.open && parseCareer(localStorage.getItem(lanSaveKey)).shift.day===2))
+    await host.evaluate(()=>{window.confirm=()=>true})
+    await host.locator('#new-lan').click()
+    await wait(host,()=>lanRole==='host' && shift.day===1 && front.hidden)
+    assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey+'.archive')).shift.day===2 &&
+      !localStorage.getItem(saveKey) && !purchases.size))
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && shift.day===1)
+    await Promise.all([host,guest].map(page=>page.evaluate(()=>{
+      window.auditSounds=[]
+      const play=effects.play
+      effects.play=(kind,...args)=>{window.auditSounds.push(kind);return play(kind,...args)}
+    })))
+    await host.evaluate(()=>{
+      buySupplies([1,0,0,0,0,0,0])
+      advanceClock(transit);unload(5)
+      const p=stockItems()[0]
+      Object.assign(p,{x:2,z:storageRows[0].z+.8,a:0,vx:0,vz:0})
+      Object.assign(lanPeer,{x:2,z:-4.1,heading:0,velocity:0,omega:0})
+      wide=1;viewLabel();update();draw();setInspection(true,p);update();draw()
+      window.observed=p
+    })
+    await host.keyboard.press('r')
+    await host.keyboard.press('r')
+    assert.ok(await host.evaluate(()=>instruction.includes('dégagée') &&
+      !opposingTruck().all.some(b=>overlaps(footprint(observed),b))))
+    assert.ok(await host.evaluate(()=>{
+      Object.assign(lanPeer,{x:2.05,z:0})
+      Object.assign(observed,{x:0,z:0,a:0,vx:1.75,vz:0})
+      for(let i=0;i<120;i++) slide(physicsStep)
+      return !overlaps(footprint(observed),opposingTruck().chassis) && !observed.vx
+    }))
+    await host.evaluate(()=>{
+      advanceClock(95*minuteMs-shift.elapsed)
+      const d=exits[1]
+      Object.assign(observed,{x:d.x,z:d.z})
+      startShipment(d,observed)
+      dispatch(13)
+      advanceClock(290*minuteMs-shift.elapsed)
+    })
+    await wait(guest,()=>outcomes.has(1) && window.auditSounds.includes('late'))
+    assert.ok(await guest.evaluate(()=>window.auditSounds.includes('order') && !window.auditSounds.includes('confirm') &&
+      incidentText(outcomes.get(1)).includes('Mauvais quai')))
+    await host.evaluate(()=>advanceClock(closing))
+    await wait(guest,()=>screenId==='complete')
+    await host.locator('#rescue').click()
+    await wait(guest,()=>statement(1).cash===200 && campaign.rescue?.day===1)
+    console.log('Nouvelle carrière LAN, archive, collisions, alertes et redressement partagé OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
+  } catch (error) {
+    if (process.env.RUNNER_TEMP) await Promise.allSettled([...sessions.keys()].map((page,i)=>
+      page.screenshot({path:join(process.env.RUNNER_TEMP,`quai-lan-${i}.png`),timeout:5000})))
+    throw error
   } finally {
     await Promise.allSettled([...apps].map(app => app.close()))
     await Promise.all([...profiles].map(profile => rm(profile, { recursive: true, force: true, maxRetries: 5 })))

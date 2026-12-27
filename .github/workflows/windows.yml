@@ -13,6 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install playwright
+      - run: python3 -m playwright install --with-deps chromium
+      - name: Exécuter tous les scénarios du jeu
+        run: |
+          browser=$(python3 -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')
+          ln -s "$browser" "$RUNNER_TEMP/chromium"
+          set -o pipefail
+          PATH="$RUNNER_TEMP:$PATH" python3 scripts/test_game.py | tee "$RUNNER_TEMP/scenarios.log"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Journal-scenarios
+          path: ${{ runner.temp }}/scenarios.log
+          retention-days: 7
+
   build:
     runs-on: windows-2022
     steps:
@@ -24,20 +46,46 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run build:windows
+      - run: npm run build:windows -- "-c.extraMetadata.quaiRevision=$($env:GITHUB_SHA.Substring(0,7))"
         env:
           ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
-      - run: npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"
-      - run: npm run test:lan -- "dist/win-unpacked/Quai 07.exe"
+      - run: npm run test:desktop -- "dist/win-unpacked/Quai 07.exe" | Tee-Object "$env:RUNNER_TEMP/desktop.log"
+      - run: npm run test:lan -- "dist/win-unpacked/Quai 07.exe" | Tee-Object "$env:RUNNER_TEMP/lan.log"
+      - name: Vérifier le lancement du portable distribué
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $path = (Resolve-Path "dist/Quai-07-v$version-Windows-x64.exe").Path
+          $profileDir = Join-Path $env:RUNNER_TEMP "quai-portable-test"
+          $portable = Start-Process -FilePath $path -ArgumentList "--user-data-dir=`"$profileDir`"" -PassThru
+          for ($i=0; $i -lt 90; $i++) {
+            Start-Sleep 1
+            $window = Get-Process -Name 'Quai 07' -ErrorAction SilentlyContinue |
+              Where-Object { $_.MainWindowTitle -eq "Quai 07 · v$version" } | Select-Object -First 1
+            if ($window) { break }
+            if ($portable.HasExited) { throw 'Fermeture prématurée du portable' }
+          }
+          if (-not $window) { throw 'Version du portable introuvable' }
+          $window.CloseMainWindow()
+          if (-not $portable.WaitForExit(30000)) { throw 'Fermeture du portable impossible' }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Diagnostics-Windows
+          path: |
+            ${{ runner.temp }}/desktop.log
+            ${{ runner.temp }}/lan.log
+            ${{ runner.temp }}/quai-*.png
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: Quai-07-Windows-x64
-          path: dist/Quai-07-Windows-x64.exe
+          path: dist/Quai-07-v*-Windows-x64.exe
           if-no-files-found: error
 
   release:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, gameplay]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -55,11 +103,16 @@ jobs:
           if [[ "$latest" != "$GITHUB_SHA" ]]; then
             exit 0
           fi
+          files=(Quai-07-v*-Windows-x64.exe)
+          [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
+          file="${files[0]}"
+          version=${file#Quai-07-v}
+          version=${version%-Windows-x64.exe}
           tag="windows-${GITHUB_SHA:0:7}"
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" Quai-07-Windows-x64.exe --clobber
+            gh release upload "$tag" "$file" --clobber
           else
-            gh release create "$tag" Quai-07-Windows-x64.exe \
-              --target "$GITHUB_SHA" --latest --title "Quai 07 · Windows ${GITHUB_SHA:0:7}" \
-              --notes "Version portable pour Windows 64 bits. Lancez Quai-07-Windows-x64.exe pour jouer hors ligne."
+            gh release create "$tag" "$file" \
+              --target "$GITHUB_SHA" --latest --title "Quai 07 · v$version · Windows ${GITHUB_SHA:0:7}" \
+              --notes "Version portable pour Windows 64 bits. Lancez $file pour jouer hors ligne."
           fi

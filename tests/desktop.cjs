@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { mkdtemp, rm } = require('node:fs/promises')
+const { mkdtemp, readFile, rm } = require('node:fs/promises')
 const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { _electron } = require('playwright')
@@ -22,6 +22,12 @@ async function testDesktop() {
     page.on('pageerror', error => errors.push(error.message))
     await page.locator('#career').waitFor()
     assert.equal(page.url(), 'quai07://jeu/')
+    const version='v'+require('../package.json').version
+    const revision=await page.evaluate(()=>window.quaiLan.revision)
+    if (executablePath && process.env.GITHUB_SHA) assert.equal(revision,process.env.GITHUB_SHA.slice(0,7))
+    assert.equal(await page.locator('#front > .version').innerText(),version+(revision?' · '+revision:''))
+    assert.equal(await page.title(),'Quai 07 · '+version)
+    assert.equal(await page.locator('meta[name=quai-version]').getAttribute('content'),version.slice(1))
     assert.equal(await page.evaluate(() => typeof require), 'undefined')
     assert.ok(await page.locator('#continue').isDisabled())
     assert.deepEqual(await page.evaluate(async () => {
@@ -44,6 +50,7 @@ async function testDesktop() {
     await page.keyboard.press('Escape')
     await page.locator('#career').click()
     await page.locator('#begin').click()
+    assert.equal(await page.locator('header .version').innerText(),version)
     await page.locator('#skip').click()
     await page.keyboard.press('Escape')
     const before = await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift)
@@ -64,6 +71,29 @@ async function testDesktop() {
     assert.ok(await page.locator('#pause-trial-equipment').isHidden())
     await page.locator('#quit').click()
     const savedCareer=await page.evaluate(()=>localStorage.getItem('quai07.career'))
+    await page.locator('#options').click()
+    await page.locator('#solo-saves').click()
+    const destination=join(profile,'career.json')
+    await desktop.evaluate(({ BrowserWindow },path)=>{
+      const win=BrowserWindow.getAllWindows()[0]
+      win.exported=new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve('Export de la sauvegarde bloqué'),15000)
+        win.webContents.session.once('will-download',(_,item)=>{
+          const name=item.getFilename()
+          item.setSavePath(path)
+          item.once('done',(_,state)=>{
+            clearTimeout(timer)
+            resolve([name,state])
+          })
+        })
+      })
+    },destination)
+    await page.locator('#saves-list button').first().click()
+    const exported=await desktop.evaluate(({ BrowserWindow })=>BrowserWindow.getAllWindows()[0].exported)
+    assert.deepEqual(exported,[`Quai-07-${version}-Solo-J1.json`,'completed'])
+    assert.equal(await readFile(destination,'utf8'),savedCareer)
+    await page.locator('#close-saves').click()
+    await page.keyboard.press('Escape')
     await page.locator('#start').click()
     assert.ok(await page.locator('#battery-meter').isHidden())
     await page.keyboard.press('Escape')
@@ -113,6 +143,10 @@ async function testDesktop() {
     await closed
     desktop = null
     console.log('Quai 07 · lancement, trois MP3, carrière, équipement d’essai, réglages et fermeture OK')
+  } catch (error) {
+    if (desktop && process.env.RUNNER_TEMP) await Promise.allSettled(desktop.windows().map((page,i)=>
+      page.screenshot({path:join(process.env.RUNNER_TEMP,`quai-desktop-${i}.png`),timeout:5000})))
+    throw error
   } finally {
     await desktop?.close()
     await rm(profile, { recursive: true, force: true, maxRetries: 5 })

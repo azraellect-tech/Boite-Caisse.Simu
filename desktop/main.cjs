@@ -4,6 +4,7 @@ const { pathToFileURL } = require('node:url')
 const { randomUUID } = require('node:crypto')
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs')
 const { createLan, isPlayerId } = require('./lan.cjs')
+const { quaiRevision } = require('../package.json')
 
 const scheme = 'quai07'
 const gameUrl = `${scheme}://jeu/`
@@ -79,6 +80,7 @@ if (!app.requestSingleInstanceLock()) {
     if (!result.error && fromGame(event)) game.webContents.setBackgroundThrottling(false)
     return result
   }
+  ipcMain.handle('lan:owns-career', (event, id) => fromGame(event) && isPlayerId(id) && id === lanPlayerId())
   ipcMain.handle('lan:host', event => beginLan(event, lan.host))
   ipcMain.handle('lan:join', (event, address) => {
     if (typeof address === 'string') return beginLan(event, playerId => lan.join(address, playerId))
@@ -111,6 +113,7 @@ if (!app.requestSingleInstanceLock()) {
       backgroundColor: '#14232e',
       webPreferences: {
         sandbox: true, contextIsolation: true, nodeIntegration: false,
+        additionalArguments: ['--quai-version=' + app.getVersion(), '--quai-revision=' + (quaiRevision || '')],
         preload: resolve(__dirname, 'preload.cjs')
       }
     })
