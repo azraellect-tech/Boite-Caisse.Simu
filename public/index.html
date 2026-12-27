@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.2.5">
+<meta name="quai-version" content="0.2.6">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -212,6 +212,7 @@ main[inert]{visibility:hidden}
 #settings-controls label{display:flex;justify-content:space-between;align-items:center;gap:6px}
 #settings-controls input{margin:0;accent-color:var(--gold,#ffb521);cursor:pointer}
 #settings-controls input[type=checkbox]{width:1.25rem;height:1.25rem}
+#settings-controls label:has(#lighting-option:disabled){color:#93a6b0}
 #settings-controls input[type=range]{width:100%}
 #settings-controls input:focus-visible{outline:2px solid white;outline-offset:3px}
 .quality{display:flex;align-items:center;font-size:clamp(14px,1.15vw,22px);color:#e3eaf0}
@@ -224,7 +225,8 @@ main[inert]{visibility:hidden}
 .quality input:checked+span{background:#ffbb40;color:#241e14;border-color:#ffc45a}
 .quality input:focus-visible+span{outline:2px solid white;outline-offset:2px;z-index:1}
 @media(max-height:500px){
- #pause-settings,#settings-controls{gap:4px}
+ #pause-settings,#settings-controls{gap:3px}
+ #settings-controls input[type=checkbox]{width:16px;height:16px}
  #settings-controls input[type=range]{height:12px}
  #pause-settings label,.quality{font-size:12px}
  .quality label span{padding:.15em .5em}
@@ -1168,6 +1170,7 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
           <label><input type="radio" name="graphics" value="classic"><span>Classique</span></label>
           <label><input type="radio" name="graphics" value="detailed" checked><span>Détaillé · PBR</span></label>
         </div>
+        <label id="lighting-label" title="Halos lumineux, reflets sur le béton et faisceaux dans l’air">Éclairage immersif <input id="lighting-option" type="checkbox" checked></label>
         <label for="music-volume">Volume de la musique <b id="music-percent">45 %</b></label>
         <input id="music-volume" type="range" min="0" max="100" value="45">
         <label>Couper la musique <input id="music-muted" type="checkbox"></label>
@@ -1232,6 +1235,7 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>
 <script src="matieres.js"></script>
+<script src="eclairage.js"></script>
 <script src="jeu.js"></script>
 <script src="lan.js"></script>
 </html>

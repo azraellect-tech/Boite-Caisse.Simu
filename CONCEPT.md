@@ -4,7 +4,7 @@
 
 **Version Windows publiée** — [Dernière publication de Quai 07](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
-**Version du jeu · v0.2.5** — Le rendu **Détaillé · PBR** est actif par défaut. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et du LAN.
 
@@ -395,6 +395,16 @@ Les deux niveaux conservent les repères de circulation, les codes-barres et le 
 
 La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
 
+#### Éclairage immersif
+
+L’option apparaît sous **Graphismes** dans les options de l’accueil et de la pause. Elle s’applique aux trois vues principales. Chaque PC mémorise son choix. En mode Classique, le réglage est grisé et reprend sa valeur précédente au retour en PBR.
+
+- Les plafonniers, les feux de quai et les gyrophares produisent un halo progressif de **bloom émissif**. Une coupure électrique atténue l’éclairage du dépôt.
+- Le **reflet planaire** suit le mouvement du chariot, des palettes et du décor sur le béton. L’angle de vue, le grain et l’usure du sol modifient sa netteté. Les lignes de circulation et les numéros restent au premier plan.
+- La **lumière volumétrique** rend visibles les rayons qui traversent les vitres hautes. Quand un chariot porte une charge, le faisceau de son gyrophare tourne avec lui et prend la couleur choisie par le joueur. La structure des fenêtres découpe les taches de soleil au sol. Avec les ombres dynamiques, les rayonnages et les charges peuvent intercepter la lumière du jour.
+
+Les rétroviseurs et la caméra des fourches gardent leurs propres images en direct. Les affichages de conduite et la tablette restent à l’écart du traitement de l’image.
+
 ### Gyrophare
 
 Dès que les fourches prennent le poids d’un colis, le gyrophare du toit s’allume et effectue un tour en 1,2 seconde. Son faisceau éclaire successivement les surfaces proches. En vue extérieure, le halo s’intensifie lorsque le réflecteur passe face à la caméra. En cabine, la lumière réfléchie du propre chariot est atténuée et son halo est masqué pour préserver la visibilité. En LAN, le coéquipier voit le faisceau et le halo du chariot qui transporte le colis, dans les couleurs choisies par son conducteur.
@@ -523,6 +533,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `readCareer`, `validCareer`, `saveCareer`, `writeCareer` | Lecture et vérification du format, écriture locale et reprise en mémoire si nécessaire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/matieres.js` | Matériaux PBR, génération des textures, éclairage indirect, géométries partagées et changement de niveau graphique |
+| `public/eclairage.js` | Reflet du sol, bloom, diffusion volumétrique et composition de la vue principale |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
 | `buildFinishes`, `material`, `panelBox`, `contactPatch` | Textures locales, matériaux, arêtes arrondies et ombres de contact |
@@ -553,6 +564,10 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 Les surfaces du décor et des véhicules utilisent `MeshStandardMaterial`. Le verre et la peinture vernie utilisent `MeshPhysicalMaterial` pour l’indice de réfraction du verre et la couche de vernis. À l’activation du PBR, `PMREMGenerator` filtre une représentation fixe du hangar pour les différents degrés de rugosité. Toutes les caméras utilisent ce même éclairage indirect. Les rétroviseurs gardent leurs propres vues en direct. Les étiquettes, les écrans et les repères restent lisibles indépendamment de l’éclairage.
 
 Les petites pièces sont regroupées par matière et les palettes réutilisent les mêmes géométries. Chaque matériau PBR partage les couleurs éditables du matériau Classique. Les changements de rendu conservent la transparence de dépose et l’état du gyrophare. Classique libère les textures, les géométries supplémentaires et l’environnement filtré sur la carte graphique. Les modèles et les textures sources restent en mémoire centrale pour le prochain changement. La préférence locale `quai07.graphics` conserve les valeurs `classic` et `detailed` de la v0.2.4.
+
+**Éclairage immersif.** Le réglage local `quai07.immersive` conserve `on` ou `off`. Le rendu demande WebGL 2 et `EXT_color_buffer_float`. Une caméra symétrique par rapport à la surface du béton rend les silhouettes opaques avec leurs couleurs et leur émission, sans calculer une seconde fois les matériaux PBR. La texture du reflet est limitée à 640 × 480. Le matériau du béton utilise sa normale et sa rugosité pour la filtrer. La peinture au sol conserve son propre matériau.
+
+La vue principale est calculée en HDR linéaire. Les zones très lumineuses alimentent trois niveaux de flou. La diffusion dans l’air est évaluée au tiers de la largeur et de la hauteur, le long de chaque rayon jusqu’à la première surface visible. Elle tient compte des extensions du hangar, de la direction du soleil, de la carte d’ombres si elle est active et des deux gyrophares en LAN. La composition tient compte de la profondeur pour préserver les contours du mât. La désactivation de l’option libère les cibles de rendu et les programmes associés.
 
 Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
@@ -599,11 +614,11 @@ npm ci
 npm start
 ```
 
-Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.5-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
+Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.6-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 31 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 32 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 `npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie la vue de départ de chaque joueur et l’indépendance des caméras, une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps. Il couvre aussi la recharge à l’arrêt, la resynchronisation du journal après une mise à jour manquée, les lots reçus à chaque achat, le calendrier, les collisions en glissade et au dégagement, les alertes sonores, l’archivage et le redressement. Il vérifie aussi le mode Porter à vide, la sauvegarde en pause, la sortie de l’hôte en premier et la récupération de la charge aux trois niveaux avant le retour de l’invité. Le test place aussi Q001 au-dessus d’E02, ferme la session dans les deux ordres, puis vérifie la reprise de la palette et son envoi volontaire à E01.
 
@@ -664,6 +679,7 @@ python3 tests/fourches.py
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Cabine** vérifie le démarrage au volant, le cycle des trois vues avec **V**, les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro. Avant de simuler la perte du pointeur, le test attend que Chromium et le jeu aient tous deux confirmé la capture.
 - **Matières** vérifie les deux menus, la mémorisation locale, les modèles PBR, les espaces de couleur, les canaux ORM, les reflets, le vernis et les nouvelles palettes. Deux cycles sur une scène fixe contrôlent les compteurs WebGL, le retour au rendu Classique et la conservation des données du jeu. Le test LAN vérifie que les deux PC peuvent afficher des niveaux différents tout en partageant les couleurs des chariots.
+- **Éclairage** lit les pixels des trois effets, vérifie la position de la caméra réfléchie, la résolution des images et le retour au PBR seul. Il couvre les deux menus, le changement de taille de la fenêtre et le rendu avec et sans ombres dynamiques. Un second chariot créé avec le code du LAN permet de vérifier la couleur de son faisceau puis son extinction au départ du partenaire.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
 - **Pause** vérifie le gel du jeu pendant les réglages, les volumes partagés et sauvegardés, le clavier, la reprise, la sortie et neuf dimensions d’écran.
 
@@ -807,3 +823,7 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La
 **v0.2.5 · Textures PBR** — Le réglage Détaillé passe au rendu à base physique pour le métal, le béton, le bois, le plastique, le verre et le carton. Le profil Classique reste disponible. L’éclairage indirect provient d’un environnement du hangar filtré à l’activation. Les miroirs restent en direct et le changement de rendu reste local à chaque joueur.
 
 **v0.2.5 · Vérification de la pause en cabine** — Chromium peut renseigner `pointerLockElement` avant la réception de `pointerlockchange`. Le scénario de cabine attend aussi la confirmation du jeu avant de libérer le pointeur. Le délai de trois secondes et les commandes du jeu restent inchangés.
+
+**v0.2.6 · Éclairage immersif** — Le rendu PBR gagne un bloom émissif, des reflets planaires sur la dalle et des faisceaux volumétriques pour les baies hautes et les gyrophares. Un réglage local permet de revenir au PBR de la v0.2.5. Le profil Classique, la géométrie des collisions et le format des sauvegardes sont conservés.
+
+Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu avant de lire la version ou de cliquer sur le menu. Le test de pause attend que le navigateur ait dimensionné la zone de jeu avant de démarrer la simulation. Les scénarios longs de cadrage, de cabine et d’identification des colis gardent les mêmes dimensions de fenêtre et calculent l’image 3D à la moitié de la résolution dans le navigateur de test.

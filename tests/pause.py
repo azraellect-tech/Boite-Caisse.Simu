@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / 'public'
 html = (root / 'index.html').read_text()
-for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'jeu.js'):
+for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'eclairage.js', 'jeu.js'):
     html = html.replace(f'<script src="{script}"></script>',
                         f'<script>{(root / script).read_text()}</script>')
 
@@ -16,11 +16,13 @@ with sync_playwright() as playwright:
     page.route(url, lambda route: route.fulfill(body=html, content_type='text/html; charset=utf-8'))
     page.route(url+'musique/**', lambda route: route.fulfill(path=root / route.request.url[len(url):]))
     page.goto(url)
+    # ResizeObserver sizes the play area behind the menu. Wait for it before
+    # compiling the PBR shaders so the first frame uses the correct viewport.
+    page.wait_for_function('canvas.clientWidth>0 && canvas.width===canvas.clientWidth', polling=50)
     page.evaluate("document.querySelector('#start').click()")
-    page.wait_for_function('canvas.width===canvas.clientWidth')
     press = page.keyboard.press
     page.evaluate('unload(5);x=inlets[0].x+2.8;handle();handle(1);handle(1);update()')
-    page.wait_for_function('cargo && lift>0.15 && lift<raised')
+    page.wait_for_function('canvas.width===canvas.clientWidth && cargo && lift>0.15 && lift<raised', polling=50)
     press('Escape')
     assert page.get_by_role('dialog', name='Pause').is_visible()
     state = 'JSON.stringify([x,z,heading,velocity,wide,guideEnabled,lift,fork.base,fork.carry,cargo?.damage,broken])'

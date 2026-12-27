@@ -5,13 +5,13 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / 'public'
 html = (root / 'index.html').read_text()
-for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'jeu.js'):
+for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'eclairage.js', 'jeu.js'):
     html = html.replace(f'<script src="{script}"></script>',
                         f'<script>{(root / script).read_text()}</script>')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
-    page = browser.new_page(viewport={'width': 1280, 'height': 720})
+    page = browser.new_page(viewport={'width': 1280, 'height': 720}, device_scale_factor=.5)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.evaluate('window.requestAnimationFrame=()=>0')

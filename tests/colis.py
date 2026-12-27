@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
-    page = browser.new_page(viewport={'width': 1280, 'height': 800})
+    page = browser.new_page(viewport={'width': 1280, 'height': 800}, device_scale_factor=.5)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))

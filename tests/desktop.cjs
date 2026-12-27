@@ -20,6 +20,9 @@ async function testDesktop() {
     let page = await desktop.firstWindow()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
+    // The menu markup can be visible while Electron is still loading the
+    // scripts that set the version and attach the controls.
+    await page.waitForURL('quai07://jeu/', { waitUntil: 'domcontentloaded' })
     await page.locator('#career').waitFor()
     assert.equal(page.url(), 'quai07://jeu/')
     const version='v'+require('../package.json').version
@@ -63,6 +66,7 @@ async function testDesktop() {
     desktop = await _electron.launch(options)
     page = await desktop.firstWindow()
     page.on('pageerror', error => errors.push(error.message))
+    await page.waitForURL('quai07://jeu/', { waitUntil: 'domcontentloaded' })
     await page.locator('#continue').waitFor()
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.music')).muted), true)
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift), before)

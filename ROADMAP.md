@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Version du jeu · v0.2.5** — [Textures PBR](#12-textures-pbr--v025). La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
+**Version du jeu · v0.2.6** — [Éclairage immersif](#13-éclairage-immersif--v026). La version s’affiche dans le menu, en conduite, dans le menu LAN et dans le nom du portable Windows 64 bits.
 
 **Étapes 01 à 08 validées et publiées** · La carrière permet de livrer, de clôturer une journée, d’équiper le chariot et de reprendre le lendemain.
 
@@ -317,3 +317,18 @@ La v0.2.2 relit l’export JSON de la v0.2.0. La v0.2.1 d’essai relit celui de
 **Publication Windows** — Les contrôles Windows du jeu en solo, du LAN et du démarrage du portable ont réussi. Deux exécutions sur GitHub ont révélé un problème de synchronisation dans le test de la cabine. Le test attend désormais la confirmation de la capture de la souris par le jeu avant de simuler sa perte. Les 25 cycles de reprise et de pause réalisés avec cette confirmation ont réussi.
 
 **À vérifier sous Windows** — Mesurer la fluidité en PBR sur un PC de jeu, en particulier lors de la première activation et en cabine avec les rétroviseurs.
+
+## 13. Éclairage immersif · v0.2.6
+
+- **Options.** Le rendu Détaillé · PBR active les effets sur les cartes compatibles. Chaque joueur peut les couper dans les options de l’accueil ou de la pause et conserver les matériaux PBR. Le mode Classique reste disponible.
+- **Bloom émissif.** Les plafonniers, les feux de quai et les gyrophares diffusent un halo. L’interface, les rétroviseurs et la caméra des fourches restent lisibles.
+- **Reflets planaires.** Le béton reflète en temps réel les formes et les couleurs du dépôt. Son grain et son usure modulent le reflet selon l’angle de vue.
+- **Lumière volumétrique.** Les rayons traversent les fenêtres hautes et suivent les ombres du dépôt. Les gyrophares des deux chariots projettent chacun un faisceau de la couleur choisie.
+
+**Contrôle visuel** — Les 17 captures couvrent notamment les vitres hautes et les quais depuis la cabine, la vue générale, la charge levée, l’approche du rayonnage, le passage derrière une rangée et les options de pause. Sur la scène de réception, les 1 382 × 658 pixels de la zone de jeu comparés à la v0.2.5 sont identiques en Classique et en PBR sans éclairage immersif.
+
+**Contrôle du rendu** — Le scénario `eclairage` lit les pixels du reflet, du bloom et de la lumière volumétrique. Il vérifie le changement de caméra, le redimensionnement, le retour aux compteurs de ressources du PBR et la couleur du faisceau d’un partenaire. Le test de pause attend que la zone de jeu soit dimensionnée avant de démarrer. Les tests Electron attendent le chargement des scripts du menu.
+
+**Vérifications de la v0.2.6** — Les 32 scénarios Chromium ont réussi, dont la pause après relance. Les deux archives du portable ont passé le contrôle d’intégrité. Le jeu Windows x64 embarque les 16 fichiers attendus, identiques aux sources. Les essais solo et LAN ont réussi sous Electron Linux à partir du contenu extrait. Le test solo a été relancé après correction de l’attente du menu. Les délais de la pause et du LAN ont été dépassés lors de l’exécution simultanée, puis les deux essais sont passés séparément.
+
+**À vérifier sous Windows** — Lancer le portable et comparer la fluidité avec et sans éclairage immersif, en cabine et en vue générale, avec plusieurs rangées chargées et les deux gyrophares en LAN.

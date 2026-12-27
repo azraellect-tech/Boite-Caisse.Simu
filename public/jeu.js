@@ -9,6 +9,7 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
+const lighting=createWarehouseLighting(renderer,scene)
 const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
 const sky=new THREE.HemisphereLight(0xe4efff,0xc0b4a9,1.66)
 scene.add(sky)
@@ -867,11 +868,12 @@ function updateBattery(dt,previousLift) {
 }
 const led=fitting('lighting',scene)
 const ledFill=new THREE.HemisphereLight(0xd2ecff,0xa99779,.65)
+const ledStrip=new THREE.MeshBasicMaterial({color:0xe5faff})
 led.add(ledFill)
 for(const [i,row] of storageRows.entries()) {
   const lights=i<2?led:fitting('lighting',i===2?northExtension:annex)
   for(const side of [-1,1])
-    box(lights,side*5,7.36,row.z+3,4,.09,.16,new THREE.MeshBasicMaterial({color:0xe5faff}))
+    box(lights,side*5,7.36,row.z+3,4,.09,.16,ledStrip)
 }
 function fitting(slot,parent) {
   const group=new THREE.Group()
@@ -2925,8 +2927,12 @@ function renderDriver(aspect) {
   renderer.setRenderTarget(null)
   interior.visible=cabMast.visible=true
   drawTruckHalos(driver)
-  renderer.render(scene,driver)
+  renderMainView(driver)
   if(!forkCameraScreen.hidden) renderForkCamera()
+}
+function renderMainView(view) {
+  if(lighting.enabled) lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall)
+  else renderer.render(scene,view)
 }
 // Match the projection and drawing buffer to the actual play area.
 new ResizeObserver(([entry])=>{
@@ -2937,6 +2943,8 @@ new ResizeObserver(([entry])=>{
   dirty=true
 }).observe(document.querySelector('#view'))
 function draw() {
+  const immersive=detailOption.checked && lightingOption.checked && lighting.supported
+  if(!immersive) lighting.disable()
   if(graphics.select(detailOption.checked,scene)) {
     // PBR already receives indirect light from the filtered warehouse.
     sky.intensity=graphics.detailed?1.33:1.66
@@ -2947,7 +2955,14 @@ function draw() {
     if(lanModel) graphics.update(lanModel.paintSurfaces)
   }
   const outage=activeEvent('outage')
-  sun.intensity=outage?.88:2.36
+  if(immersive && !lighting.enabled) lighting.enable(graphics.active(paving),new THREE.Vector2(compactNorth,south))
+  // The direction of the shafts and the cast shadows share this light.
+  if(immersive) sun.position.set(-21,19,3)
+  else sun.position.set(-13,31,-3)
+  sun.intensity=outage?.88:immersive?1.95:2.36
+  graphics.active(material(0xffffef)).emissiveIntensity=immersive?(outage?0:4.7):1
+  graphics.active(material(0xadd7ed,'glass')).emissiveIntensity=immersive?9:1
+  ledStrip.color.setHex(0xe5faff).multiplyScalar(immersive?(outage?.15:4):1)
   ledFill.intensity=outage?0:.65
   renderer.shadowMap.needsUpdate=true
   truckShadow.position.set(x,.037,z)
@@ -3028,7 +3043,7 @@ function renderExterior(aspect,halfHeight,cx,cz) {
   }
   placeCamera(focus,eye,aspect)
   drawTruckHalos(camera)
-  renderer.render(scene,camera)
+  renderMainView(camera)
 }
 const front=document.querySelector('#front')
 const game=document.querySelector('main')
@@ -3050,11 +3065,31 @@ const continueCareer=document.querySelector('#continue')
 const forkOption=document.querySelector('#fork-option')
 const detailOption=document.querySelector('input[value="detailed"]')
 const graphicsKey='quai07.graphics'
+const lightingOption=document.querySelector('#lighting-option')
+const lightingKey='quai07.immersive'
+let preferLighting=true
 try {
   if(localStorage.getItem(graphicsKey)==='classic') document.querySelector('input[value="classic"]').checked=true
+  preferLighting=localStorage.getItem(lightingKey)!=='off'
 } catch {}
+function syncLightingOption() {
+  lightingOption.disabled=!detailOption.checked || !lighting.supported
+  lightingOption.checked=!lightingOption.disabled && preferLighting
+  const label=document.querySelector('#lighting-label')
+  if(!lighting.supported) {
+    label.firstChild.textContent='Éclairage immersif indisponible '
+    label.title='Ce rendu demande WebGL 2 et les textures HDR.'
+  } else label.title=detailOption.checked?'Halos lumineux, reflets sur le béton et faisceaux dans l’air':'Disponible avec Détaillé · PBR'
+}
+syncLightingOption()
+lightingOption.onchange=()=>{
+  preferLighting=lightingOption.checked
+  try {localStorage.setItem(lightingKey,preferLighting?'on':'off')} catch {}
+  dirty=true
+}
 for(const option of document.querySelectorAll('input[name="graphics"]')) option.onchange=()=>{
   try {localStorage.setItem(graphicsKey,option.value)} catch {}
+  syncLightingOption()
   dirty=true
 }
 const sensitivity=document.querySelector('#sensitivity')

@@ -1,0 +1,347 @@
+// Enhanced PBR lighting. All targets are local to the main view. The mirror
+// cameras, inspection feed and UI never pass through the HDR compositor.
+function createWarehouseLighting(renderer,scene) {
+  const supported=renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')
+  let effects=null
+  return {
+    supported,get enabled(){return !!effects},
+    enable(floor,westWall){if(supported && !effects) effects=warehouseEffects(renderer,scene,floor,westWall)},
+    disable(){if(effects) {effects.dispose();effects=null}},
+    render(...args){effects.render(...args)}
+  }
+}
+
+function warehouseEffects(renderer,scene,floor,westWall) {
+  const gl=renderer.getContext()
+  // Only allocate multisampled HDR if it is renderable on this GPU.
+  const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)
+  const frame=new THREE.WebGLRenderTarget(1,1,{
+    type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(1,1),
+    samples:samples?.includes(2)?2:samples?.includes(4)?4:0
+  })
+  const reflected=new THREE.WebGLRenderTarget(1,1,{
+    type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
+  })
+  const buffer=()=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false})
+  const volume=buffer(),bloom=[buffer(),buffer(),buffer()]
+  const size=new THREE.Vector2(),invVP=new THREE.Matrix4()
+  const mainPass={value:false}
+  // Only the concrete shader sees this texture. Painted lines, pallet shadows
+  // and rack labels remain in front. Use the existing PBR normal and ORM.
+  const originalCompile=floor.onBeforeCompile
+  floor.onBeforeCompile=shader=>{
+    shader.uniforms.planar={value:reflected.texture}
+    shader.uniforms.frameSize={value:size}
+    shader.uniforms.onFloor=mainPass
+    shader.fragmentShader=`
+      uniform sampler2D planar;
+      uniform vec2 frameSize;
+      uniform bool onFloor;
+    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      if(onFloor){
+        vec2 uv=gl_FragCoord.xy/frameSize;
+        vec2 ripple=normal.xy-nonPerturbedNormal.xy;
+        uv.y=1.-uv.y;
+        uv+=vec2(ripple.x,-ripple.y)*.048;
+        float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        float weight=(.13+.37*pow(grazing,3.))*(1.36-roughnessFactor);
+        float blur=1.85*roughnessFactor+.52*grazing;
+        vec3 reflection=textureLod(planar,uv,blur).rgb;
+        outgoingLight=mix(outgoingLight,min(reflection,vec3(3.5)),weight);
+      }
+      #include <opaque_fragment>
+    `)
+  }
+  floor.needsUpdate=true
+
+  // Mirror the world-space camera about the upper face of the slab. The
+  // second flip preserves winding, and is undone in the floor UV above.
+  const mirrorY=new THREE.Matrix4().makeScale(1,-1,1)
+  const plane=new THREE.Matrix4().copy(mirrorY).setPosition(0,2*.004,0)
+  const perspective=new THREE.PerspectiveCamera(),ortho=new THREE.OrthographicCamera()
+  const tint=new THREE.Color(),emission=new THREE.Color()
+  // Low-resolution silhouettes use the live paint and emission of each
+  // object without shading the entire warehouse in PBR a second time.
+  const mirrorMaterial=new THREE.ShaderMaterial({
+    uniforms:{tint:{value:tint}},
+    vertexShader:`
+      varying float above;
+      void main(){
+        vec4 p=modelMatrix*vec4(position,1.);
+        above=p.y;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`
+      uniform vec3 tint;
+      varying float above;
+      void main(){
+        if(above<.043) discard;
+        gl_FragColor=vec4(tint,1.);
+      }`
+  })
+  mirrorMaterial.onBeforeRender=(renderer,scene,view,geometry,object)=>{
+    const m=object.material
+    tint.copy(m.color).multiplyScalar(.7)
+    if(m.emissive) tint.add(emission.copy(m.emissive).multiplyScalar(m.emissiveIntensity))
+    mirrorMaterial.uniformsNeedUpdate=true
+  }
+  const hidden=[]
+  function reflect(view) {
+    const lens=view.isPerspectiveCamera?perspective:ortho
+    lens.matrixAutoUpdate=false
+    lens.matrix.multiplyMatrices(plane,view.matrixWorld).multiply(mirrorY)
+    lens.matrixWorldNeedsUpdate=true
+    lens.projectionMatrix.copy(view.projectionMatrix)
+    lens.projectionMatrixInverse.copy(view.projectionMatrixInverse)
+    const saved=scene.overrideMaterial,shadows=renderer.shadowMap.needsUpdate
+    scene.traverseVisible(o=>{
+      const m=o.material
+      // Ignore overlays, silhouettes for depth only and the slab itself.
+      if(m && (!o.isMesh || !m.color || !m.colorWrite || m.transparent || m===floor || m.userData.surface==='paint')) {
+        hidden.push(o)
+        o.visible=false
+      }
+    })
+    try {
+      renderer.shadowMap.needsUpdate=false
+      scene.overrideMaterial=mirrorMaterial
+      renderer.setRenderTarget(reflected)
+      renderer.render(scene,lens)
+    } finally {
+      scene.overrideMaterial=saved
+      renderer.shadowMap.needsUpdate=shadows
+      for(const o of hidden) o.visible=true
+      hidden.length=0
+    }
+  }
+
+  const triangle=new THREE.BufferGeometry()
+  triangle.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
+  const screen=new THREE.Scene(),lens=new THREE.Camera()
+  function shader(uniforms,fragmentShader) {
+    return new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,
+      vertexShader:`
+        varying vec2 uv0;
+        void main(){
+          gl_Position=vec4(position,1.);
+          uv0=.5*position.xy+.5;
+        }`,
+      fragmentShader:'varying vec2 uv0;\n'+fragmentShader})
+  }
+  const tap={value:new THREE.Vector2()},input={value:frame.texture}
+  // Extract light in linear HDR, before the screen transfer function. Paper,
+  // painted markings and instruments within the display range cannot bloom.
+  const glow=shader({source:input,tap,extract:{value:true}},`
+    uniform sampler2D source;
+    uniform vec2 tap;
+    uniform bool extract;
+    vec3 sampleLight(vec2 offset){
+      vec3 c=texture2D(source,uv0+offset*tap).rgb;
+      float peak=max(c.r,max(c.g,c.b));
+      return extract ? min(c,vec3(6.))*smoothstep(1.16,2.1,peak) : c;
+    }
+    void main(){
+      vec3 c=sampleLight(vec2(0.))*4.;
+      c+=sampleLight(vec2(1.,1.))+sampleLight(vec2(-1.,1.));
+      c+=sampleLight(vec2(1.,-1.))+sampleLight(vec2(-1.,-1.));
+      gl_FragColor=vec4(c*.125,1.);
+    }`)
+
+  const direction=new THREE.Vector3()
+  const bounds=new THREE.Vector3()
+  const lamps=[0,1].map(()=>({
+    origin:new THREE.Vector3(),axis:new THREE.Vector3(),power:new THREE.Color()
+  }))
+  const depthUniforms={
+    depthTex:{value:frame.depthTexture},invVP:{value:invVP},
+    sunSlope:{value:direction},bounds:{value:bounds},westWall:{value:westWall},
+    shadeTex:{value:null},lightVP:{value:new THREE.Matrix4()},shadowed:{value:false},
+    exposure:{value:1},cab:{value:true}
+  }
+  // Back-project the depth buffer to the actual visible endpoint. The same
+  // calculation works with a perspective lens and both orthographic views.
+  const daylight=`
+    #include <packing>
+    uniform mat4 invVP,lightVP;
+    uniform sampler2D depthTex,shadeTex;
+    uniform vec3 bounds,sunSlope;
+    uniform vec2 westWall;
+    uniform bool shadowed,cab;
+    uniform float exposure;
+    const vec3 sunlight=vec3(1.,.794,.525);
+    vec3 world(float z){
+      vec4 p=invVP*vec4(uv0*2.-1.,z*2.-1.,1.);
+      return p.xyz/p.w;
+    }
+    float visibility(vec3 p){
+      if(!shadowed) return 1.;
+      vec3 s=(lightVP*vec4(p,1.)).xyz;
+      if(any(lessThan(s,vec3(0.))) || any(greaterThan(s,vec3(1.)))) return 1.;
+      return step(s.z-.0008,unpackRGBAToDepth(texture2D(shadeTex,s.xy)));
+    }
+    // Project towards the sun until the ray hits the west or south glazing.
+    // The dividers repeat once per half-bay, as in hallWindows().
+    float windowLight(vec3 p){
+      if(p.y<0. || p.y>7.1 || abs(p.x)>bounds.x || p.z<bounds.y || p.z>bounds.z) return 0.;
+      vec2 distanceToWall=vec2(-bounds.x-p.x,bounds.z-p.z)/sunSlope.xz;
+      float rise=min(distanceToWall.x,distanceToWall.y);
+      float h=p.y+rise;
+      if(abs(h-6.42)>.63) return 0.;
+      vec2 hit=p.xz+rise*sunSlope.xz;
+      float start=-bounds.x,end=bounds.x,u=hit.x;
+      if(distanceToWall.x<distanceToWall.y){
+        u=hit.y;
+        start=u<westWall.x?bounds.y:(u>westWall.y?westWall.y:westWall.x);
+        end=u<westWall.x?westWall.x:(u>westWall.y?bounds.z:westWall.y);
+      }
+      float span=end-start-.52;
+      if(span<1. || u<start+.26 || u>end-.26) return 0.;
+      float cell=2.*floor((end-start-.4)/2.8)*(u-start-.26)/span;
+      float panel=abs(fract(cell)-.5);
+      float mullion=1.-smoothstep(.392,.493,panel);
+      float band=1.-smoothstep(.445,.605,abs(h-6.42));
+      return band*mullion*(.62+.38*smoothstep(.002,.085,abs(h-6.39)))*visibility(p);
+    }
+  `
+  const scatter=shader({...depthUniforms,lamps:{value:lamps}},daylight+`
+    struct Beacon{vec3 origin;vec3 axis;vec3 power;};
+    uniform Beacon lamps[2];
+    vec3 cone(Beacon light,vec3 p){
+      vec3 d=p-light.origin;
+      float range=length(d);
+      float aim=dot(d,light.axis)/max(.01,range);
+      float beam=smoothstep(.891,.995,aim)*(1.-smoothstep(.8,7.6,range));
+      return light.power*beam/(.7+range*.63);
+    }
+    void main(){
+      float z=texture2D(depthTex,uv0).r;
+      if(z>=1.) {gl_FragColor=vec4(0.);return;}
+      vec3 start=world(0.);
+      vec3 ray=world(z)-start;
+      float distanceToEye=length(ray);
+      vec3 dir=ray/max(.001,distanceToEye);
+      // Restrict the integration segment to the volume of the warehouse.
+      // This excludes the empty space above the cutaway.
+      vec2 limits=(vec2(.01,7.1)-start.y)/(abs(dir.y)<.00001?.00001:dir.y);
+      float a=max(0.,min(limits.x,limits.y));
+      float b=min(distanceToEye,max(limits.x,limits.y));
+      float stride=max(0.,b-a)/20.;
+      float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+      float phase=max(0.,dot(dir,normalize(sunSlope)));
+      float light=0.;
+      vec3 flash=vec3(0.);
+      if(stride>0.){
+        for(int i=0;i<20;i++){
+          vec3 p=start+dir*(a+(float(i)+jitter)*stride);
+          light+=windowLight(p);
+          if(any(greaterThan(lamps[0].power,vec3(0.)))) flash+=cone(lamps[0],p);
+          if(any(greaterThan(lamps[1].power,vec3(0.)))) flash+=cone(lamps[1],p);
+        }
+      }
+      float density=cab?.063+.075*phase*phase:.021;
+      vec3 dust=light*sunlight*density*exposure+flash*.17;
+      gl_FragColor=vec4(dust*stride,distanceToEye);
+    }`)
+  const composite=shader({...depthUniforms,sceneTex:{value:frame.texture},shafts:{value:volume.texture},
+    nearGlow:{value:bloom[0].texture},midGlow:{value:bloom[1].texture},farGlow:{value:bloom[2].texture},
+    pixel:{value:new THREE.Vector2()}},daylight+`
+    uniform sampler2D sceneTex,shafts,nearGlow,midGlow,farGlow;
+    uniform vec2 pixel;
+    vec3 soft(sampler2D source){
+      vec2 stepUV=.78/vec2(textureSize(source,0));
+      vec2 flip=stepUV*vec2(-1.,1.);
+      return (texture2D(source,uv0+stepUV).rgb+texture2D(source,uv0-stepUV).rgb+
+        texture2D(source,uv0+flip).rgb+texture2D(source,uv0-flip).rgb)*.25;
+    }
+    // Weight the low-resolution volume by distance. The mast and dashboard
+    // should stay sharp even directly in front of a bright shaft of light.
+    vec3 integrate(float distanceToEye){
+      vec4 sum=vec4(0.);
+      for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
+        vec4 v=texture2D(shafts,uv0+vec2(float(i),float(j))*pixel);
+        float w=1./(1.+abs(v.a-distanceToEye)*4.);
+        sum+=vec4(v.rgb,1.)*w;
+      }
+      return sum.rgb/max(2.,sum.a);
+    }
+    void main(){
+      vec3 base=texture2D(sceneTex,uv0).rgb;
+      float z=texture2D(depthTex,uv0).r;
+      vec3 p=world(z);
+      float d=length(p-world(0.));
+      vec3 col=base;
+      if(z<1.){
+        float sun=windowLight(p)*exposure*(cab?1.:.64);
+        col+=sun*sunlight*(base*.89+.025);
+        if(cab) col=mix(col,vec3(.39,.53,.61),min(.18,max(0.,d-3.)*.006));
+        col+=integrate(d)*smoothstep(.8,2.,d)*(1.-min(col,vec3(1.)));
+      }
+      col+=soft(nearGlow)*.103+soft(midGlow)*.115+soft(farGlow)*.105;
+      gl_FragColor=vec4(col,1.);
+      #include <colorspace_fragment>
+    }`)
+  const screenMesh=new THREE.Mesh(triangle,composite)
+  screenMesh.frustumCulled=false
+  screen.add(screenMesh)
+  function pass(material,target) {
+    screenMesh.material=material
+    renderer.setRenderTarget(target)
+    renderer.render(screen,lens)
+  }
+  function resize(w,h) {
+    size.set(w,h)
+    frame.setSize(w,h)
+    const scaled=(target,f)=>target.setSize(Math.ceil(w*f),Math.ceil(h*f))
+    scaled(reflected,Math.min(.5,640/w,480/h))
+    scaled(volume,1/3)
+    composite.uniforms.pixel.value.set(1/volume.width,1/volume.height)
+    bloom.forEach((target,i)=>scaled(target,1/(4<<i)))
+  }
+  function updateBeacon(lamp,beam) {
+    if(!beam?.intensity) {lamp.power.setScalar(0);return}
+    lamp.origin.setFromMatrixPosition(beam.matrixWorld)
+    lamp.axis.setFromMatrixPosition(beam.target.matrixWorld).sub(lamp.origin).normalize()
+    lamp.power.copy(beam.color).multiplyScalar(beam.intensity/10)
+  }
+  function render(view,sun,beam,remote,north,south,wall) {
+    const {width,height}=renderer.domElement
+    if(width!==size.x || height!==size.y) resize(width,height)
+    view.updateWorldMatrix(true,false)
+    reflect(view)
+    try {
+      mainPass.value=true
+      renderer.setRenderTarget(frame)
+      renderer.render(scene,view)
+    } finally {
+      mainPass.value=false
+      renderer.setRenderTarget(null)
+    }
+    invVP.multiplyMatrices(view.matrixWorld,view.projectionMatrixInverse)
+    direction.subVectors(sun.position,sun.target.position)
+    direction.divideScalar(direction.y)
+    bounds.set(wall,north,south)
+    depthUniforms.cab.value=!!view.isPerspectiveCamera
+    depthUniforms.exposure.value=sun.intensity/1.95
+    depthUniforms.shadowed.value=!!(renderer.shadowMap.enabled && sun.shadow.map)
+    depthUniforms.shadeTex.value=sun.shadow.map?.texture || null
+    depthUniforms.lightVP.value=sun.shadow.matrix
+    updateBeacon(lamps[0],beam)
+    updateBeacon(lamps[1],remote)
+    pass(scatter,volume)
+    let source=frame
+    for(const target of bloom) {
+      input.value=source.texture
+      glow.uniforms.extract.value=source===frame
+      tap.value.set(1.14/source.width,1.14/source.height)
+      pass(glow,target)
+      source=target
+    }
+    pass(composite,null)
+  }
+  function dispose() {
+    floor.onBeforeCompile=originalCompile
+    floor.needsUpdate=true
+    for(const resource of [frame,reflected,volume,...bloom,triangle,mirrorMaterial,glow,scatter,composite]) resource.dispose()
+  }
+  return {render,dispose}
+}

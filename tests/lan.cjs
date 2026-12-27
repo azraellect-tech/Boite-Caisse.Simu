@@ -28,6 +28,7 @@ async function testLan() {
     sessions.set(page,{app,profile})
     page.on('pageerror', error => { errors.push(error.message); if (errors.length===1) console.error(error.stack) })
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(680,460))
+    await page.waitForURL('quai07://jeu/', { waitUntil: 'domcontentloaded' })
     await page.locator('#lan-menu').click()
     // The test observes the simulation and scene objects directly. Avoid
     // saturating the software GPU while two windows exchange LAN updates.

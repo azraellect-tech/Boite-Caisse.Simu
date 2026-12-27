@@ -5,13 +5,15 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / 'public'
 html = (root / 'index.html').read_text()
-for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'jeu.js'):
+for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'eclairage.js', 'jeu.js'):
     html = html.replace(f'<script src="{script}"></script>',
                         f'<script>{(root / script).read_text()}</script>')
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which('chromium'))
-    page = browser.new_page(viewport={'width': 1150, 'height': 810})
+    # Keep the projection and CSS layout, rasterise the long manoeuvre at half
+    # resolution so software WebGL can run every transition with HDR enabled.
+    page = browser.new_page(viewport={'width': 1150, 'height': 810}, device_scale_factor=.5)
     page.on('console', lambda msg: print(msg.text) if msg.type == 'log' else None)
     page.evaluate('window.requestAnimationFrame = () => 0')
     page.set_content(html)
