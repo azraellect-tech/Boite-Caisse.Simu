@@ -91,7 +91,7 @@ Sur le PC de Martin en 1080p, révision `676fca2`, la série à 144 palettes pas
 
 ### 1.2 — LOD dynamiques · en essai
 
-F10 compare le rendu 1.1 à trois niveaux de détail en vue générale, avec des reflets identiques. Les CSV incluent les nombres de palettes proches, intermédiaires et lointaines. Compléter par des approches en cabine, des changements de zoom et des prises dans les deux modes avec F8. Vérifier les étiquettes, les transitions, les ombres et les ouvertures avant validation.
+Les captures et compteurs de cinq vues sont regroupés dans l’archive GitHub Actions `Quai-07-Comparaison-LOD`. F10 compare le rendu 1.1 à trois niveaux de détail en vue générale, avec des reflets identiques. Les CSV incluent les nombres de palettes proches, intermédiaires et lointaines. Compléter par des approches en cabine, des changements de zoom et des prises dans les deux modes avec F8. Vérifier les étiquettes, les transitions, les ombres et les ouvertures avant validation.
 
 - [ ] Créer trois représentations : proche (détails complets), intermédiaire (petites pièces simulées par textures), lointaine (silhouettes simplifiées).
 - [ ] Sélectionner selon la taille projetée et la caméra, y compris les vues orthographiques ; prévoir une hystérésis.

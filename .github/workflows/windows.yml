@@ -13,6 +13,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  comparaison:
+    if: github.ref == 'refs/heads/essai-reflets-1.1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install playwright
+      - run: python3 -m playwright install --with-deps chromium
+      - name: Comparer les vues à stock identique
+        run: |
+          browser=$(python3 -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')
+          ln -s "$browser" "$RUNNER_TEMP/chromium"
+          PATH="$RUNNER_TEMP:$PATH" python3 scripts/comparer_lod.py "$RUNNER_TEMP/comparaison"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quai-07-Comparaison-LOD
+          path: ${{ runner.temp }}/comparaison
+          if-no-files-found: error
+
   gameplay:
     runs-on: ubuntu-latest
     steps:

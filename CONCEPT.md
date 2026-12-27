@@ -858,3 +858,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `5fdc964` · Benchmark automatique** — Ajout du comparatif à six passages, du tableau et de l’export CSV au menu principal. La mesure manuelle F8/F9 reste disponible.
 
 **Après `676fca2` · Phase 1.2 en essai** — Martin valide la phase 1.1. Le benchmark et la touche F8 comparent désormais le détail complet aux LOD dynamiques sur la même base de reflets simplifiés. Le workflow de la branche d’essai lance les contrôles Windows à chaque envoi sur cette branche. La publication officielle reste réservée à main.
+
+**Contrôle visuel de la phase 1.2** — Le script `scripts/comparer_lod.py` produit dix captures 1080p et un CSV sur la branche d’essai. Il compare le détail complet et les LOD en vue générale, en cabine, en approche, en hauteur et derrière un rayonnage. Les compteurs de la passe du reflet doivent rester identiques dans chaque paire.
