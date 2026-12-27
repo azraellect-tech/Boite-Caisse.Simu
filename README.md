@@ -13,4 +13,4 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)
-- [Feuille de route](ROADMAP.md)
+- [Feuille de route graphique](ROADMAP.md)

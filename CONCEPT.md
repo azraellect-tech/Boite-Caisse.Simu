@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — La [feuille de route](ROADMAP.md) suit la validation de la campagne et du LAN.
+**Suite du projet** — La [feuille de route graphique](ROADMAP.md) prévoit d’abord de mesurer les performances de référence sous Windows (phase 0), puis de simplifier les palettes et les cartons dans le reflet du sol (phase 1.1).
 
 ## Reprendre dans un nouveau chat
 
@@ -601,7 +601,7 @@ Les lectures et les imports vérifient tout le journal. Pendant le service, le j
 
 Dès que le journal atteint 256 lots achetés ou 256 résultats, le format local 11 remplace les noms répétés des champs par des colonnes ordonnées dans chaque ligne du journal. Chaque copie contient tout le nécessaire pour la reprendre. Le jeu rétablit les champs avant de vérifier les données. Le bouton **Exporter** crée un fichier JSON au format 10 avec ses champs nommés. Pour revenir à la v0.2.0, exporter la carrière depuis la v0.2.2 puis importer ce fichier dans la v0.2.0, qui ne lit pas le format compact.
 
-**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 176 palettes simultanées, avec 72 places en rayon au départ et 144 après les deux agrandissements. Au-delà de la capacité physique, les arrivages restent dans la file. La campagne et le projet de coopération LAN figurent dans la [feuille de route](ROADMAP.md).
+**Portée du prototype.** La simulation combine une conduite et des appuis calculés par le jeu avec des corps rigides pour les dépôts instables. Le chariot peut pencher. Un renversement complet du véhicule n’est pas implémenté. Le jeu propose un service libre et des journées de carrière successives. Les modèles des palettes sont réutilisés après expédition. Le jeu peut gérer jusqu’à 176 palettes simultanées, avec 72 places en rayon au départ et 144 après les deux agrandissements. Au-delà de la capacité physique, les arrivages restent dans la file. Ce guide détaille aussi la [campagne et ses récompenses](#campagne-et-récompenses) et le [multijoueur LAN](#multijoueur-lan).
 
 ## 7. Lancer, vérifier et partager
 
@@ -827,3 +827,5 @@ Chaque push validé sur `main` lance **Quai 07 Windows** dans GitHub Actions. La
 **v0.2.6 · Éclairage immersif** — Le rendu PBR gagne un bloom émissif, des reflets planaires sur la dalle et des faisceaux volumétriques pour les baies hautes et les gyrophares. Un réglage local permet de revenir au PBR de la v0.2.5. Le profil Classique, la géométrie des collisions et le format des sauvegardes sont conservés.
 
 Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu avant de lire la version ou de cliquer sur le menu. Le test de pause attend que le navigateur ait dimensionné la zone de jeu avant de démarrer la simulation. Les scénarios longs de cadrage, de cabine et d’identification des colis gardent les mêmes dimensions de fenêtre et calculent l’image 3D à la moitié de la résolution dans le navigateur de test.
+
+**Après `48a69e8` · Feuille de route graphique** — La [version 1.0 de la feuille de route graphique](ROADMAP.md) remplace [« De cariste à patron »](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md). Le jeu reste en v0.2.6. Aucune phase graphique n’a encore été validée.
