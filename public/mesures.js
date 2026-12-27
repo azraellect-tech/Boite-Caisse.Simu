@@ -1,13 +1,13 @@
-// Instrumentation de l'essai 1.3. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l'essai 1.4. Aucune préférence ni sauvegarde modifiée.
 const essaiReflets=(()=>{
-  let grouped=true,run=null
+  let secondary=true,run=null
   const panel=document.createElement('output')
   panel.hidden=true
   panel.style.cssText='position:fixed;bottom:8%;left:50%;transform:translateX(-50%);z-index:9999;background:#071821ed;color:white;font:14px/1.5 monospace;padding:8px 14px;border:1px solid #ffc060;border-radius:6px;pointer-events:none;white-space:pre;text-align:center'
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Essai 1.3 · '+(grouped?'Stock instancié':'Stock individuel')+' · F8 basculer · F9 mesurer / fermer\n'+message
+    panel.textContent='Essai 1.4 · '+(secondary?'Ombres et rétros 1.4':'Ombres et rétros 1.3')+' · F8 basculer · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -27,7 +27,7 @@ const essaiReflets=(()=>{
       return show('Reprendre la conduite avec Éclairage immersif activé.')
     }
     if(e.key==='F8') {
-      grouped=!grouped
+      secondary=!secondary
       dirty=true
       show('F9 pour lancer une mesure de 60 s')
     } else {
@@ -94,8 +94,11 @@ const essaiReflets=(()=>{
     renderer.setSize(height*16/9,height,false)
     canvas.addEventListener('webglcontextlost',()=>parent.document.querySelector('#bench-close').click())
   }
-  function stage(n,optimized) {
-    grouped=optimized
+  function stage(n,optimized,cab) {
+    wide=cab?driverView:1
+    x=cab?bays[2].x:0
+    z=cab?bays[2].z+5:warehouseSouth()-3
+    secondary=optimized
     if(!optimized) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
@@ -114,9 +117,9 @@ const essaiReflets=(()=>{
   }
   function summary(r) {
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
-      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock]
+      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear]
   }
-  return {get grouped(){return grouped},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
+  return {get secondary(){return secondary},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
 })()
 
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
@@ -138,7 +141,7 @@ if(!benchmarkScene) {
   }
   function openBench() {
     if(front.hidden || screenId!=='choices' || lanRole || ui.open) return
-    if(!rows.length) status.textContent='6 min 30 s · Garde la fenêtre au premier plan. Échap pour annuler.'
+    if(!rows.length) status.textContent='13 min · Garde la fenêtre au premier plan. Échap pour annuler.'
     ui.showModal()
   }
   openButton.onclick=openBench
@@ -167,24 +170,25 @@ if(!benchmarkScene) {
     body.replaceChildren()
     for(const row of rows) {
       const tr=body.insertRow()
-      row.slice(0,9).forEach((v,i)=>{
+      const cells=[row[13],...row.slice(0,9)]
+      cells.forEach((v,i)=>{
         tr.insertCell().textContent=typeof v==='string'?v:v.toLocaleString('fr-FR',{maximumFractionDigits:2})
       })
     }
     const percent=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+' %'
     const delta=(i,col)=>percent(100*(rows[i+1][col]/rows[i][col]-1))
-    status.textContent=height*16/9+' × '+height+' · '+rows[5][12]+'/144 regroupées · FPS '+delta(4,2)+
-      ' · Appels '+delta(4,6)+' · Triangles '+delta(4,7)
+    status.textContent=height*16/9+' × '+height+' · '+'144 palettes · Appels en cabine '+delta(10,6)+
+      ' · Appels en vue générale '+delta(4,6)
     get('note').hidden=true
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Stock','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
-    a.download='Quai-07-Benchmark-Stock-1.3-'+height+'p.csv'
+    a.download='Quai-07-Benchmark-Vues-1.4-'+height+'p.csv'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
@@ -209,10 +213,10 @@ if(!benchmarkScene) {
         engine.prepare(height)
         function next() {
           const index=rows.length
-          if(index===6) return results()
-          const count=sizes[Math.floor(index/2)],optimized=index%2===1
-          const label=optimized?'Groupé':'Individuel'
-          engine.stage(count,optimized)
+          if(index===12) return results()
+          const cab=index>=6,count=sizes[Math.floor(index%6/2)],optimized=index%2===1
+          const label=optimized?'1.4':'1.3'
+          engine.stage(count,optimized,cab)
           const r={times:[],calls:[],triangles:[],cpu:[]}
           let start,second=-1
           function tick(now) {
@@ -226,7 +230,7 @@ if(!benchmarkScene) {
               if(Math.floor(total/1000)!==second) {
                 second=Math.floor(total/1000)
                 progress.value=index*65+second
-                status.textContent=(index+1)+'/6 · '+count+' palettes · '+label+' · '+
+                status.textContent=(index+1)+'/12 · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · '+
                   (warm?'Chauffe':'Mesure')+' · '+Math.max(0,Math.ceil(((warm?warmup:duration)-elapsed)/1000))+' s'
               }
               if(!warm && elapsed>=duration) {

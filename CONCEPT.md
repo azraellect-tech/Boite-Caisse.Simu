@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les phases 1.1 et 1.2 de la [feuille de route graphique](ROADMAP.md). La branche d’essai compare le regroupement du stock à la phase 1.2.
+**Suite du projet** — Martin a validé les phases 1.1 à 1.3 de la [feuille de route graphique](ROADMAP.md). La phase 1.4 est en essai sur les ombres et les rétroviseurs.
 
 ## Reprendre dans un nouveau chat
 
@@ -397,15 +397,15 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les six mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. Pour chaque stock (2, 72 et 144 palettes), le jeu conserve les LOD dynamiques et le reflet simplifié et compare le stock individuel au stock groupé sans déplacer la caméra ni les charges. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir environ 6 min 30 s plus les chargements.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les douze mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) est rendu en mode 1.3 puis 1.4 avec les mêmes LOD, regroupements et reflets du sol. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir 13 minutes plus les chargements.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue et Mode identifient chaque paire. Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les compteurs de passes du CSV correspondent à la dernière image de chaque scène fixe.
 
 La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
 
-#### Essai manuel 1.3 sur la v0.2.6
+#### Essai manuel 1.4 sur la v0.2.6
 
-En conduite avec éclairage immersif, **F8** alterne entre le stock groupé (par défaut) et le stock individuel. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
+En conduite avec éclairage immersif, **F8** alterne entre les silhouettes simplifiées des ombres et rétroviseurs (1.4 par défaut) et leur rendu précédent (1.3). **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
 
 Le panneau indique la résolution du canevas, les charges actives en fin de parcours, les FPS moyens, les temps d’image médian, P95 et P99, ainsi que les médianes des appels, des triangles et de la durée JavaScript de `draw()`. Cette dernière peut inclure des attentes du pilote. Le temps GPU isolé reste à relever séparément.
 
@@ -862,3 +862,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Contrôle visuel de la phase 1.2** — Le script `scripts/comparer_lod.py` produit dix captures 1080p et un CSV sur la branche d’essai. Il compare le détail complet et les LOD en vue générale, en cabine, en approche, en hauteur et derrière un rayonnage. Les compteurs de la passe du reflet doivent rester identiques dans chaque paire.
 
 **Phase 1.3 en essai** — Après validation de la phase 1.2, les éléments fixes des rayonnages sont regroupés par rangée et matériau. Dès deux palettes stables de détail intermédiaire ou lointain dans une travée, le moteur partage leurs géométries et réunit leurs étiquettes dans un atlas. Les reflets reprennent les matrices et couleurs par instance. Les charges proches, manipulées, en mouvement, endommagées ou transparentes restent individuelles. Les objets de simulation conservent leurs identifiants. F8 et F10 comparent les deux rendus à LOD identiques. Le script `scripts/comparer_lod.py` compare désormais les phases 1.2 et 1.3 sur cinq vues.
+
+**Après `56f90dd` · phase 1.4 en essai** — Martin valide le regroupement du stock. Les ombres et les deux rétroviseurs utilisent des silhouettes instanciées par rangée pour les palettes stables éloignées. Le cache conserve les matrices et les couleurs inchangées. Les neuf pieds et les ouvertures sont conservés. Les deux rétroviseurs restent actualisés à chaque image de conduite et réutilisent les groupes de rayonnages. Les charges proches des chariots, manipulées, abîmées, transparentes ou en mouvement gardent leur rendu courant. La caméra des fourches et la physique restent inchangées. Le benchmark et les captures comparent les modes 1.3 et 1.4.

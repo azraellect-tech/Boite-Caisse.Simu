@@ -2913,6 +2913,107 @@ function renderForkCamera() {
   renderer.setScissorTest(false)
   renderer.setViewport(0,0,canvas.width,canvas.height)
 }
+// Les deux rétroviseurs partagent les mêmes silhouettes et la même carte
+// d'ombres. En extérieur, seule la passe d'ombres emprunte ces silhouettes.
+const secondaryRows=new Map()
+const secondaryStats={shadows:0,rear:0}
+function secondaryRow(row) {
+  let batch=secondaryRows.get(row)
+  if(batch) return batch
+  const parts=new THREE.Group()
+  detailParts(parts,'secondary-pallet',bar=>{
+    for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
+      bar(u,.12,v,.16,.24,.16,0xffffff)
+    bar(0,.28,0,palletWidth,.08,palletWidth,0xffffff)
+  })
+  const group=new THREE.Group()
+  for(const geometry of [parts.children[0].geometry,cube]) {
+    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshLambertMaterial(),row.bays.length*6)
+    mesh.castShadow=mesh.receiveShadow=true
+    group.add(mesh)
+  }
+  batch={group,items:[],slots:[]}
+  secondaryRows.set(row,batch)
+  return batch
+}
+function eligibleStock(p) {
+  return !p.hit && !p.lanMoving && !(p.damage>0) && p.bill &&
+    !p.surfaces.some(m=>m.transparent || !m.visible) && p.box.children.slice(0,4).every(o=>o.visible)
+}
+function prepareSecondary() {
+  for(const batch of secondaryRows.values()) batch.items.length=0
+  for(const p of pallets) {
+    if(!stableStock(p) || p===placement.load || p===selected || !eligibleStock(p)) continue
+    const {items}=secondaryRow(p.bay.row)
+    if(items.length<p.bay.row.bays.length*6) items.push(p)
+  }
+}
+function withSilhouettes(render) {
+  const hidden=[]
+  try {
+    if(stockInstances.parent && stockInstances.visible) {
+      hidden.push(stockInstances)
+      stockInstances.visible=false
+    }
+    for(const {group,items,slots} of secondaryRows.values()) {
+      if(!items.length) continue
+      const [deck,body]=group.children
+      let dirty=deck.count!==items.length
+      items.forEach((p,i)=>{
+        if(p.model.visible) {
+          hidden.push(p.model)
+          p.model.visible=false
+        }
+        p.model.updateMatrix()
+        const wood=p.model.userData.mirrorDeck.material.color,carton=p.box.children[0].material.color
+        const slot=slots[i]
+        if(slot && slot.pose.equals(p.model.matrix) && slot.wood.equals(wood) && slot.carton.equals(carton)) return
+        dirty=true
+        const saved=slots[i]??={pose:new THREE.Matrix4(),wood:new THREE.Color(),carton:new THREE.Color()}
+        saved.pose.copy(p.model.matrix)
+        saved.wood.copy(wood)
+        saved.carton.copy(carton)
+        deck.setMatrixAt(i,p.model.matrix)
+        deck.setColorAt(i,wood)
+        mirrorTransform.multiplyMatrices(p.model.matrix,boxReflection)
+        body.setMatrixAt(i,mirrorTransform)
+        body.setColorAt(i,carton)
+      })
+      if(dirty) for(const mesh of group.children) {
+        mesh.count=items.length
+        mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+        mesh.computeBoundingSphere()
+      }
+      scene.add(group)
+      group.updateMatrixWorld(true)
+    }
+    return render()
+  } finally {
+    for(const {group} of secondaryRows.values()) group.removeFromParent()
+    for(const node of hidden) node.visible=true
+  }
+}
+// Three r160 appelle ce crochet avant les couleurs, après la mise à jour
+// des matrices. Ne jamais modifier les objets de la passe principale.
+const renderShadowMap=renderer.shadowMap.render.bind(renderer.shadowMap)
+renderer.shadowMap.render=(lights,world,eye)=>{
+  const map=renderer.shadowMap
+  const pass=()=>renderShadowMap(lights,world,eye)
+  if(world!==scene || !map.enabled || !map.needsUpdate) return pass()
+  const before=renderer.info.render.calls
+  if(essaiReflets.secondary && eye===camera) withSilhouettes(pass)
+  else pass()
+  secondaryStats.shadows+=renderer.info.render.calls-before
+}
+function renderRearViews() {
+  const before=renderer.info.render.calls,shadows=secondaryStats.shadows
+  for(const {lens,target} of mirrors) {
+    renderer.setRenderTarget(target)
+    drawTruckHalos(lens)
+    renderer.render(scene,lens)
+  }
+  secondaryStats.rear=renderer.info.render.calls-before-(secondaryStats.shadows-shadows)
+}
 function renderDriver(aspect) {
   driver.aspect=aspect
   driver.fov=Math.max(72,THREE.MathUtils.radToDeg(2*Math.atan(1.18/Math.max(.63,aspect))))
@@ -2922,13 +3023,13 @@ function renderDriver(aspect) {
   for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
   updateDial()
   interior.visible=cabMast.visible=false
-  for(const {lens,target} of mirrors) {
-    renderer.setRenderTarget(target)
-    drawTruckHalos(lens)
-    renderer.render(scene,lens)
+  try {
+    if(essaiReflets.secondary) withRackGroups(()=>withSilhouettes(renderRearViews))
+    else renderRearViews()
+  } finally {
+    renderer.setRenderTarget(null)
+    interior.visible=cabMast.visible=true
   }
-  renderer.setRenderTarget(null)
-  interior.visible=cabMast.visible=true
   drawTruckHalos(driver)
   renderMainView(driver)
   if(!forkCameraScreen.hidden) renderForkCamera()
@@ -3157,12 +3258,10 @@ function withRackGroups(render) {
 }
 function withStockBatches(changed,render) {
   groupedStock=0
-  if(!essaiReflets.grouped) return render()
   for(const batch of stockBatches.values()) batch.current.length=0
   for(const shape of changed) {
     const p=shape.p
-    if(p.hit || p.lanMoving || p.damage>0 || !p.bill || p.surfaces.some(m=>m.transparent || !m.visible) ||
-       p.box.children.slice(0,4).some(o=>!o.visible)) continue
+    if(!eligibleStock(p)) continue
     let batch=stockBatches.get(p.bay)
     if(!batch) {
       batch=bayBatch()
@@ -3358,6 +3457,8 @@ function draw() {
   northHall.visible=northExtension.visible
   annexHall.visible=annex.visible
   lightBeacon(seated)
+  secondaryStats.rear=secondaryStats.shadows=0
+  if(essaiReflets.secondary && (seated || renderer.shadowMap.enabled)) prepareSecondary()
   if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()

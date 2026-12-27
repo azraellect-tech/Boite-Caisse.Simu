@@ -81,6 +81,20 @@ with sync_playwright() as pw:
           throw Error('Sortie du lot')
       }
       check(2)
+      function silhouettes(n) {
+        prepareSecondary()
+        const {group,items}=secondaryRows.get(bay.row)
+        if(items.length!==n) throw Error('Effectif secondaire')
+        try {
+          withSilhouettes(()=>{
+            if(!group.parent || b.model.visible || (a.model.visible!==(n===1))) throw Error('Visibilité')
+            throw Error('interruption')
+          })
+        } catch(e) {if(e.message!=='interruption') throw e}
+        if(group.parent || !a.model.visible || !b.model.visible) throw Error('Restauration des silhouettes')
+        return group.children[0].instanceMatrix.version
+      }
+      if(silhouettes(2)!==silhouettes(2)) throw Error('Cache secondaire')
       const batch=stockBatches.get(bay)
       if(batch.meshes.get('ticket').count!==10 || batch.meshes.get('reflection').count!==4)
         throw Error('Étiquettes ou reflet incomplet')
@@ -100,10 +114,11 @@ with sync_playwright() as pw:
         const previous=a[field]
         a[field]=true
         check(0)
+        silhouettes(1)
         a[field]=previous
       }
       fade(a.surfaces,.5);check(0);fade(a.surfaces,1)
-      cargo=a;check(0);cargo=null
+      cargo=a;check(0);silhouettes(1);cargo=null
       selected=a;check(0);selected=null
       a.model.position.x+=.2
       check(2)
@@ -113,9 +128,9 @@ with sync_playwright() as pw:
       check(2)
     }""")
     page.keyboard.press('F8')
-    assert ev('!essaiReflets.grouped')
+    assert ev('!essaiReflets.secondary')
     page.keyboard.press('F8')
-    assert ev('essaiReflets.grouped')
+    assert ev('essaiReflets.secondary')
     page.keyboard.press('F9')
     # Horloge simulée uniquement pour vérifier le panneau et la remise à zéro.
     assert ev('essaiReflets.measure(100) && essaiReflets.measure(60100)')

@@ -36,30 +36,30 @@ with sync_playwright() as pw:
     page.click('#open-bench')
     page.select_option('#bench-size','720')
     page.click('#bench-start')
-    page.wait_for_selector('#bench-report',timeout=150000)
+    page.wait_for_selector('#bench-report',timeout=300000)
     assert page.evaluate('testSize') == [1280,720]
     assert page.evaluate('pallets.length===freeLoads && JSON.stringify(localStorage)===beforeTest')
     with page.expect_download() as save:
         page.click('#bench-export')
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
-    assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']
-    assert [r['Stock'] for r in rows]==['Individuel','Groupé']*3
-    for i,r in enumerate(rows):
-        counts=[int(r[k]) for k in ('Proches','Intermédiaires','Lointaines')]
-        assert sum(counts)==int(r['Palettes'])
-        if i%2==0:
-            assert int(r['Regroupées'])==0
-        else:
-            assert counts==[int(rows[i-1][k]) for k in ('Proches','Intermédiaires','Lointaines')]
-            assert int(r['Regroupées'])>0
-    assert int(rows[5]['Lointaines'])>0
-    # Le frustum élimine une travée entière ou la conserve, ombres comprises.
-    assert int(rows[5]['Triangles'])<=1.03*int(rows[4]['Triangles'])
-    assert int(rows[5]['Appels'])<.8*int(rows[4]['Appels'])
+    assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']*2
+    assert [r['Mode'] for r in rows]==['1.3','1.4']*6
+    assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
+    for before,after in zip(rows[::2],rows[1::2]):
+        assert sum(int(after[k]) for k in ('Proches','Intermédiaires','Lointaines'))==int(after['Palettes'])
+        for key in ('Proches','Intermédiaires','Lointaines','Regroupées'):
+            assert after[key]==before[key]
+        for r in (before,after):
+            assert (int(r['Appels rétros'])>0)==(r['Vue']=='Cabine')
+        if after['Palettes']!='2':
+            assert 0<int(after['Appels ombres'])<int(before['Appels ombres'])
+            assert int(after['Appels'])<int(before['Appels'])
+            if after['Vue']=='Cabine':
+                assert int(after['Appels rétros'])<int(before['Appels rétros'])
     page.keyboard.press('Escape')
     page.click('#start')
     assert page.evaluate('!front.hidden') is False
     assert not errors,errors
     browser.close()
-    print('Six mesures, CSV, annulation et isolation du stock et des sauvegardes OK')
+    print('Douze mesures, CSV, annulation et isolation du stock et des sauvegardes OK')

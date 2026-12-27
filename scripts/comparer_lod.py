@@ -12,8 +12,8 @@ out.mkdir(parents=True, exist_ok=True)
 url = 'http://quai.test/'
 with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-sig', newline='') as report:
     writer = csv.writer(report, delimiter=';')
-    writer.writerow(['Vue', 'Stock', 'Appels', 'Triangles', 'Reflet appels', 'Reflet triangles',
-                     'Proches', 'Intermédiaires', 'Lointaines'])
+    writer.writerow(['Vue', 'Mode', 'Appels', 'Triangles', 'Reflet appels', 'Reflet triangles',
+                     'Proches', 'Intermédiaires', 'Lointaines','Appels ombres','Appels rétros'])
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width':1280, 'height':720})
     page.route(url+'**', lambda r: r.fulfill(path=root/(r.request.url[len(url):] or 'index.html')))
@@ -51,14 +51,14 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
         lift=view==='hauteur'?tiers[2]:0
         wide=view==='generale'?1:view==='cabine'?driverView:0
         update()
-        if(essaiReflets.grouped!==enabled)
+        if(essaiReflets.secondary!==enabled)
           window.dispatchEvent(new KeyboardEvent('keydown',{key:'F8'}))
-        if(essaiReflets.grouped!==enabled) throw Error('Bascule du regroupement')
+        if(essaiReflets.secondary!==enabled) throw Error('Bascule des vues secondaires')
         renderer.info.reset()
         window.reflection=null
         draw()
         const {calls,triangles}=renderer.info.render
-        return {stats:[calls,triangles,...window.reflection,...stockCounts],
+        return {stats:[calls,triangles,...window.reflection,...stockCounts,secondaryStats.shadows,secondaryStats.rear],
           png:canvas.toDataURL().split(',')[1]}
       }
       wide=1
@@ -68,7 +68,7 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
     }""")
     for view in ('generale','cabine','approche','hauteur','derriere'):
         for enabled in (False,True):
-            mode = 'groupe' if enabled else 'individuel'
+            mode = '1.4' if enabled else '1.3'
             result = page.evaluate('args=>captureStock(...args)',[view,enabled])
             stats = result['stats']
             writer.writerow([view,mode,*stats])
@@ -77,8 +77,10 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
             if not enabled:
                 baseline=stats
             else:
-                assert stats[4:]==baseline[4:], 'LOD différents'
-                if view=='generale':
-                    assert stats[0]<baseline[0] and stats[1]<=1.03*baseline[1] and stats[2]<baseline[2]
+                assert stats[2:7]==baseline[2:7], 'LOD différents'
+                if view in ('generale','cabine'):
+                    assert stats[0]<baseline[0] and 0<stats[7]<baseline[7]
+                if view=='cabine':
+                    assert 0<stats[8]<baseline[8]
     assert not errors,errors
     browser.close()
