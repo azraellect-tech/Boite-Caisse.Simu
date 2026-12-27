@@ -702,6 +702,7 @@ function applyLanWorld(state) {
       p.lanIdentity=identity
       assignShipment(p,data.number?shipment(data.number,masses[i%masses.length],careerMode):null)
     }
+    p.lanMoving=p.x!==data.x || p.z!==data.z || p.a!==data.a || p.tier!==data.tier
     Object.assign(p,pick(data,['x','z','a','tier','damage']),{
       active:!!data.active,inbound:!!data.inbound,lost:!!data.lost,shipped:!!data.shipped,
       bay:byId(bays,data.bay),tiedBay:byId(bays,data.tiedBay),destination:byId(exits,data.destination),

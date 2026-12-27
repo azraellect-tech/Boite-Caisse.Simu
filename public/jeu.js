@@ -2005,7 +2005,7 @@ function recycle(p) {
   removeBody(p)
   p.bill=null
   p.lanIdentity=null
-  p.lanLoose=p.lanBroken=false
+  p.lanMoving=p.lanLoose=p.lanBroken=false
   Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tiedBay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,hit:false,lost:false})
   p.model.add(p.box)
   p.box.position.set(0,.84,0)
@@ -3000,14 +3000,195 @@ function stockShapes(p) {
     if(part.userData.detail) trim.push(part)
     for(const child of part.children) if(child.userData.detail) trim.push(child)
   }
-  return {frame,legs,slats,top,trim,hidden:[],history:[],body:p.box.children[0]}
+  return {p,frame,legs,slats,top,trim,hidden:[],history:[],body:p.box.children[0]}
+}
+// Les lots ne vivent dans la scène que pendant la vue principale. Un lot
+// conserve au plus six palettes de la même travée et leurs identités.
+const stockBatches=new Map()
+const stockInstances=new THREE.Group(),mirrorInstances=new THREE.Group()
+let groupedStock=0
+function bayBatch() {
+  const main=new THREE.Group(),mirror=new THREE.Group()
+  stockInstances.add(main)
+  mirrorInstances.add(mirror)
+  const sheet=document.createElement('canvas')
+  // 3 × 2 impressions, avec marge pour le filtrage des mipmaps.
+  sheet.width=3*400
+  sheet.height=2*272
+  const atlas=new THREE.CanvasTexture(sheet)
+  atlas.colorSpace=THREE.SRGBColorSpace
+  atlas.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+  const ink=new THREE.MeshBasicMaterial({map:atlas})
+  ink.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec2 ticketOffset;\n'+shader.vertexShader.replace(
+      '#include <uv_vertex>',
+      '#include <uv_vertex>\n vMapUv = ticketOffset + vMapUv * vec2(384.0/1200.0,256.0/544.0);')
+  }
+  const label=ticketShape.clone()
+  label.setAttribute('ticketOffset',new THREE.InstancedBufferAttribute(new Float32Array(60),2))
+  const batch={main,mirror,atlas,ink,label,current:[],slots:[],meshes:new Map()}
+  return batch
+}
+function batchPart(batch,key,geometry,source,matrix,capacity=6,shadow=true) {
+  let mesh=batch.meshes.get(key)
+  if(!mesh) {
+    const m=key==='ticket'?batch.ink:source.clone()
+    m.color.setHex(0xffffff)
+    mesh=new THREE.InstancedMesh(geometry,m,capacity)
+    mesh.count=0
+    mesh.castShadow=mesh.receiveShadow=shadow
+    batch.meshes.set(key,mesh)
+    const group=key==='reflection'?batch.mirror:batch.main
+    group.add(mesh)
+  }
+  const index=mesh.count++
+  mesh.setMatrixAt(index,matrix)
+  if(key!=='ticket') mesh.setColorAt(index,source.color)
+  return index
+}
+const deckReflection=new THREE.Matrix4().makeScale(1.4,.32,1.4).setPosition(0,.16,0)
+const boxReflection=new THREE.Matrix4().makeScale(1.27,1.04,1.27).setPosition(0,.84,0)
+const mirrorTransform=new THREE.Matrix4()
+function updateBayBatch(batch) {
+  const {slots,current,main,mirror,meshes,atlas,label}=batch
+  const use=current.length>1
+  main.visible=mirror.visible=use
+  if(!use) return
+  const style=graphics.detailed?'pbr':'classic'
+  let dirty=slots.length!==current.length || batch.style!==style
+  for(let i=0;i<current.length;i++) {
+    const shape=current[i],p=shape.p,old=slots[i]
+    p.model.updateMatrix()
+    if(!old || old.p!==p || old.version!==p.ticket.version || old.middle!==shape.slats.visible ||
+       !old.matrix.equals(p.model.matrix)) dirty=true
+  }
+  if(!dirty) return
+  batch.style=style
+  for(const mesh of meshes.values()) mesh.count=0
+  for(let i=0;i<current.length;i++) {
+    const {p,legs,slats,top,body}=current[i]
+    const slot=slots[i]??={matrix:new THREE.Matrix4()}
+    const u=i%3*400+8,v=Math.floor(i/3)*272+8
+    if(slot.p!==p || slot.version!==p.ticket.version) {
+      const ctx=atlas.image.getContext('2d')
+      ctx.fillStyle='#fffcf0'
+      ctx.fillRect(u-8,v-8,400,272)
+      ctx.drawImage(p.ticket.image,u,v)
+      atlas.needsUpdate=true
+    }
+    slot.p=p
+    slot.version=p.ticket.version
+    slot.middle=slats.visible
+    slot.matrix.copy(p.model.matrix)
+    p.model.updateMatrixWorld(true)
+    const put=(key,node,n=6)=>batchPart(batch,style+key,node.geometry,node.material,node.matrixWorld,n)
+    put('feet',legs)
+    if(slats.visible) put('boards',slats)
+    else put('deck',top)
+    put('box',body)
+    put('band',p.box.children[1],12)
+    put('band',p.box.children[2],12)
+    put('lid',p.box.children[3])
+    for(const node of p.box.children) if(node.geometry===ticketShape) {
+      const index=batchPart(batch,'ticket',label,node.material,node.matrixWorld,30,false)
+      label.attributes.ticketOffset.setXY(index,u/1200,1-(v+256)/544)
+    }
+    for(const [local,m] of [[deckReflection,p.model.userData.mirrorDeck.material],[boxReflection,body.material]]) {
+      mirrorTransform.multiplyMatrices(p.model.matrix,local)
+      batchPart(batch,'reflection',cube,m,mirrorTransform,12,false)
+    }
+  }
+  slots.length=current.length
+  label.attributes.ticketOffset.needsUpdate=true
+  for(const mesh of meshes.values()) {
+    mesh.visible=mesh.count>0
+    if(!mesh.visible) continue
+    mesh.instanceMatrix.needsUpdate=true
+    if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true
+    mesh.computeBoundingSphere()
+  }
+}
+// Les montants, traverses et repères fixes partagent leur matériau par
+// rangée. En coupe transparente, conserver le tri individuel d'origine.
+function rackGroups(row) {
+  if(row.instanceGroups) return row.instanceGroups
+  const byMaterial=new Map()
+  for(const node of row.frame.children) {
+    if(node.geometry!==cube || node.children.length || node.userData.bevel) continue
+    if(!byMaterial.has(node.material)) byMaterial.set(node.material,[])
+    byMaterial.get(node.material).push(node)
+  }
+  row.instanceGroups=[]
+  for(const [m,nodes] of byMaterial) {
+    if(nodes.length<2) continue
+    const mesh=new THREE.InstancedMesh(cube,m,nodes.length)
+    mesh.castShadow=nodes[0].castShadow
+    mesh.receiveShadow=nodes[0].receiveShadow
+    nodes.forEach((node,i)=>{
+      node.updateMatrix()
+      mesh.setMatrixAt(i,node.matrix)
+    })
+    mesh.computeBoundingSphere()
+    row.instanceGroups.push({mesh,nodes})
+  }
+  return row.instanceGroups
+}
+function withRackGroups(render) {
+  const active=[]
+  try {
+    for(const row of rows) {
+      if(!row.frame.visible || row.alpha!==1) continue
+      for(const group of rackGroups(row)) {
+        const {nodes,mesh}=group
+        mesh.material=nodes[0].material
+        if(mesh.material.transparent || nodes.some(n=>!n.visible || n.material!==mesh.material)) continue
+        active.push(group)
+        for(const node of nodes) node.visible=false
+        row.frame.add(mesh)
+      }
+    }
+    return render()
+  } finally {
+    for(const {nodes,mesh} of active) {
+      mesh.removeFromParent()
+      for(const node of nodes) node.visible=true
+    }
+  }
+}
+function withStockBatches(changed,render) {
+  groupedStock=0
+  if(!essaiReflets.grouped) return render()
+  for(const batch of stockBatches.values()) batch.current.length=0
+  for(const shape of changed) {
+    const p=shape.p
+    if(p.hit || p.lanMoving || p.damage>0 || !p.bill || p.surfaces.some(m=>m.transparent || !m.visible) ||
+       p.box.children.slice(0,4).some(o=>!o.visible)) continue
+    let batch=stockBatches.get(p.bay)
+    if(!batch) {
+      batch=bayBatch()
+      stockBatches.set(p.bay,batch)
+    }
+    if(batch.current.length<6) batch.current.push(shape)
+  }
+  try {
+    for(const batch of stockBatches.values()) {
+      updateBayBatch(batch)
+      if(!batch.main.visible) continue
+      for(const {p} of batch.current) {
+        p.model.visible=false
+        groupedStock++
+      }
+    }
+    if(groupedStock) scene.add(stockInstances)
+    return withRackGroups(render)
+  } finally {
+    stockInstances.removeFromParent()
+    mirrorInstances.removeFromParent()
+    for(const {p} of changed) p.model.visible=true
+  }
 }
 function withStockLevels(view,render) {
   stockCounts.fill(0)
-  if(!essaiReflets.lod) {
-    stockCounts[0]=pallets.filter(p=>p.active && p.model.visible).length
-    return render()
-  }
   view.updateWorldMatrix(true,false)
   const changed=[]
   try {
@@ -3042,7 +3223,7 @@ function withStockLevels(view,render) {
       stockCounts[0]--
       stockCounts[level]++
     }
-    return render()
+    return withStockBatches(changed,render)
   } finally {
     for(const shape of changed) {
       shape.frame.removeFromParent()
@@ -3085,7 +3266,12 @@ function prepareStockMirror(hidden) {
     p.model.visible=false
   }
   for(let i=count;i<stockMirror.children.length;i++) stockMirror.children[i].visible=false
-  if(count) scene.add(stockMirror)
+  if(stockInstances.parent) {
+    hidden.push(stockInstances)
+    stockInstances.visible=false
+    stockMirror.add(mirrorInstances)
+  }
+  if(count || stockInstances.parent) scene.add(stockMirror)
 }
 function renderMainView(view) {
   return withStockLevels(view,()=>renderStockView(view))

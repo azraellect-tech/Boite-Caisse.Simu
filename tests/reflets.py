@@ -64,10 +64,58 @@ with sync_playwright() as pw:
       finally {renderer.render=render;renderer.setRenderTarget(null)}
       if(!p.model.visible || stockMirror.parent || scene.overrideMaterial) throw Error('Nettoyage')
     }""")
+    ev("""()=>{
+      const [a,b]=pallets,bay=bays[0]
+      for(const [i,p] of [a,b].entries()) {
+        recycle(p)
+        Object.assign(p,{active:true,bay,x:bay.x+(i?.84:-.84),z:bay.z,tier:1,a:.05})
+        assignShipment(p,shipment(i+1,p.mass,false))
+      }
+      update()
+      function check(count) {
+        withStockLevels(camera,()=>{
+          if(groupedStock!==count) throw Error('Effectif '+groupedStock+' attendu '+count)
+          if(count && (a.model.visible || b.model.visible)) throw Error('Double rendu')
+        })
+        if(!a.model.visible || !b.model.visible || stockInstances.parent || mirrorInstances.parent)
+          throw Error('Sortie du lot')
+      }
+      check(2)
+      const batch=stockBatches.get(bay)
+      if(batch.meshes.get('ticket').count!==10 || batch.meshes.get('reflection').count!==4)
+        throw Error('Étiquettes ou reflet incomplet')
+      const first=batch.atlas.version
+      check(2)
+      if(batch.atlas.version!==first) throw Error('Atlas réécrit sans changement')
+      assignShipment(a,shipment(8,a.mass,false))
+      check(2)
+      if(batch.atlas.version===first || batch.slots[0].version!==a.ticket.version)
+        throw Error('Étiquette périmée')
+      const color=new THREE.Color()
+      batch.meshes.get('pbrband').getColorAt(0,color)
+      if(!color.equals(a.box.children[1].material.color) &&
+         color.clone().sub(a.box.children[1].material.color).toArray().some(v=>Math.abs(v)>1e-5))
+        throw Error('Couleur de sangle')
+      for(const field of ['pushed','fall','loose','lanBroken','lanLoose','lost','outbound','vx','hit','damage','lanMoving']) {
+        const previous=a[field]
+        a[field]=true
+        check(0)
+        a[field]=previous
+      }
+      fade(a.surfaces,.5);check(0);fade(a.surfaces,1)
+      cargo=a;check(0);cargo=null
+      selected=a;check(0);selected=null
+      a.model.position.x+=.2
+      check(2)
+      if(!batch.slots[0].matrix.equals(a.model.matrix)) throw Error('Position périmée')
+      try {withStockLevels(camera,()=>{throw Error('interruption')})}
+      catch(e) {if(e.message!=='interruption') throw e}
+      check(2)
+    }""")
     page.keyboard.press('F8')
-    assert ev('!essaiReflets.lod')
+    assert ev('!essaiReflets.grouped')
     page.keyboard.press('F8')
-    assert ev('essaiReflets.lod')
+    assert ev('essaiReflets.grouped')
     page.keyboard.press('F9')
     # Horloge simulée uniquement pour vérifier le panneau et la remise à zéro.
     assert ev('essaiReflets.measure(100) && essaiReflets.measure(60100)')

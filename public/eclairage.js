@@ -65,18 +65,29 @@ function warehouseEffects(renderer,scene,floor,westWall) {
   const mirrorMaterial=new THREE.ShaderMaterial({
     uniforms:{tint:{value:tint}},
     vertexShader:`
+      uniform vec3 tint;
       varying float above;
+      varying vec3 reflectedColor;
       void main(){
-        vec4 p=modelMatrix*vec4(position,1.);
+        vec4 p=vec4(position,1.);
+        #ifdef USE_INSTANCING
+          p=instanceMatrix*p;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          reflectedColor=instanceColor*.7;
+        #else
+          reflectedColor=tint;
+        #endif
+        p=modelMatrix*p;
         above=p.y;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`
-      uniform vec3 tint;
       varying float above;
+      varying vec3 reflectedColor;
       void main(){
         if(above<.043) discard;
-        gl_FragColor=vec4(tint,1.);
+        gl_FragColor=vec4(reflectedColor,1.);
       }`
   })
   mirrorMaterial.onBeforeRender=(renderer,scene,view,geometry,object)=>{

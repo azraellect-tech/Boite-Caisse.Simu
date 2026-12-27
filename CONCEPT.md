@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — La [feuille de route graphique](ROADMAP.md) passe aux niveaux de détail dynamiques. Martin a validé les reflets simplifiés de la phase 1.1 sur la branche d’essai.
+**Suite du projet** — Martin a validé les phases 1.1 et 1.2 de la [feuille de route graphique](ROADMAP.md). La branche d’essai compare le regroupement du stock à la phase 1.2.
 
 ## Reprendre dans un nouveau chat
 
@@ -397,15 +397,15 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les six mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. Pour chaque stock (2, 72 et 144 palettes), le jeu conserve le reflet simplifié et compare le détail complet aux LOD dynamiques sans déplacer la caméra ni les charges. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir environ 6 min 30 s plus les chargements.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les six mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. Pour chaque stock (2, 72 et 144 palettes), le jeu conserve les LOD dynamiques et le reflet simplifié et compare le stock individuel au stock groupé sans déplacer la caméra ni les charges. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir environ 6 min 30 s plus les chargements.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation.
 
 La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
 
-#### Essai manuel 1.2 sur la v0.2.6
+#### Essai manuel 1.3 sur la v0.2.6
 
-En conduite avec éclairage immersif, **F8** alterne entre les LOD dynamiques (par défaut) et le détail complet. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
+En conduite avec éclairage immersif, **F8** alterne entre le stock groupé (par défaut) et le stock individuel. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
 
 Le panneau indique la résolution du canevas, les charges actives en fin de parcours, les FPS moyens, les temps d’image médian, P95 et P99, ainsi que les médianes des appels, des triangles et de la durée JavaScript de `draw()`. Cette dernière peut inclure des attentes du pilote. Le temps GPU isolé reste à relever séparément.
 
@@ -860,3 +860,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `676fca2` · Phase 1.2 en essai** — Martin valide la phase 1.1. Le benchmark et la touche F8 comparent désormais le détail complet aux LOD dynamiques sur la même base de reflets simplifiés. Le workflow de la branche d’essai lance les contrôles Windows à chaque envoi sur cette branche. La publication officielle reste réservée à main.
 
 **Contrôle visuel de la phase 1.2** — Le script `scripts/comparer_lod.py` produit dix captures 1080p et un CSV sur la branche d’essai. Il compare le détail complet et les LOD en vue générale, en cabine, en approche, en hauteur et derrière un rayonnage. Les compteurs de la passe du reflet doivent rester identiques dans chaque paire.
+
+**Phase 1.3 en essai** — Après validation de la phase 1.2, les éléments fixes des rayonnages sont regroupés par rangée et matériau. Dès deux palettes stables de détail intermédiaire ou lointain dans une travée, le moteur partage leurs géométries et réunit leurs étiquettes dans un atlas. Les reflets reprennent les matrices et couleurs par instance. Les charges proches, manipulées, en mouvement, endommagées ou transparentes restent individuelles. Les objets de simulation conservent leurs identifiants. F8 et F10 comparent les deux rendus à LOD identiques. Le script `scripts/comparer_lod.py` compare désormais les phases 1.2 et 1.3 sur cinq vues.

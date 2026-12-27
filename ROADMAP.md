@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Statut :** phase 1.1 validée par Martin, phase 1.2 en essai.
+**Phases 1.1 et 1.2 validées par Martin. Phase 1.3 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -31,7 +31,7 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | Phase | Priorité | Chantier | État |
 |---|---|---|---|
 | 0 | P0 | Référence Windows et instrumentation | À faire |
-| 1 | P1 | Optimisation du moteur | 1.1 validée, 1.2 en essai |
+| 1 | P1 | Optimisation du moteur | 1.1 et 1.2 validées, 1.3 en essai |
 | 2 | P1 | Ombres et contacts | À faire |
 | 3 | P2 | Rendu filmique | À faire |
 | 4 | P2 | Matériaux PBR | À faire |
@@ -55,7 +55,7 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 ### Benchmark Windows des phases 0 et 1.1 en essai
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque mode de détail. Le reflet reste simplifié. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque mode de rendu du stock. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -73,7 +73,7 @@ Le premier parcours utilise quatre rangées, un canevas de 1 229 × 576 ou 577 e
 
 Les tests Windows de la révision `a36fb4e` ont réussi, y compris le LAN et le démarrage du portable. Les scénarios HTML autonomes ont été corrigés pour inclure le module de mesure.
 
-Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les niveaux dynamiques et le détail complet et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
+Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner le stock individuel et le stock groupé et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
 
 ## 5. Phase 1 — Optimisation du moteur
 
@@ -89,20 +89,24 @@ Sur le PC de Martin en 1080p, révision `676fca2`, la série à 144 palettes pas
 
 **Validation :** viser au moins 20 % d'appels de dessin en moins sur la vue générale immersive pleine (144 palettes). Estimation maximale à visibilité égale : 4 032 appels économisés, soit 26,1 % du total ; ce n'est pas un gain FPS garanti. Vérifier l'alignement des reflets et mesurer les temps d'image Windows.
 
-### 1.2 — LOD dynamiques · en essai
+### 1.2 — LOD dynamiques · validée par Martin
 
-Les captures et compteurs de cinq vues sont regroupés dans l’archive GitHub Actions `Quai-07-Comparaison-LOD`. F10 compare le rendu 1.1 à trois niveaux de détail en vue générale, avec des reflets identiques. Les CSV incluent les nombres de palettes proches, intermédiaires et lointaines. Compléter par des approches en cabine, des changements de zoom et des prises dans les deux modes avec F8. Vérifier les étiquettes, les transitions, les ombres et les ouvertures avant validation.
+Windows 1080p, révision `56c3a0c`. À 144 palettes, les LOD font passer la moyenne de 46,575 à 59,451 FPS et le P99 de 33,5 à 16,9 ms. Les appels passent de 11 721 à 7 215, les triangles de 872 579 à 277 211 et draw() de 20,8 à 14,6 ms. Six palettes restent proches et 138 sont lointaines. À 2 et 72 palettes, les deux modes restent proches de 60 FPS.
 
-- [ ] Créer trois représentations : proche (détails complets), intermédiaire (petites pièces simulées par textures), lointaine (silhouettes simplifiées).
-- [ ] Sélectionner selon la taille projetée et la caméra, y compris les vues orthographiques ; prévoir une hystérésis.
-- [ ] Préserver les ouvertures, étiquettes utiles, lames et charges manipulées ; éviter les bascules visibles.
+- [x] Créer trois représentations : proche (détails complets), intermédiaire (petites pièces simulées par textures), lointaine (silhouettes simplifiées).
+- [x] Sélectionner selon la taille projetée et la caméra, y compris les vues orthographiques ; prévoir une hystérésis.
+- [x] Préserver les ouvertures, étiquettes utiles, lames et charges manipulées ; éviter les bascules visibles.
 
-### 1.3 — Instanciation et regroupement
+### 1.3 — Instanciation et regroupement · en essai
 
-- [ ] Utiliser `InstancedMesh` par travée/rangée pour les charges stables ; sortir du lot les charges portées, poussées, accidentées ou transparentes.
-- [ ] Adapter le shader de reflet aux matrices et couleurs par instance.
-- [ ] Regrouper les éléments fixes et étudier un atlas d'étiquettes, sans perdre les références personnalisées.
-- [ ] Maintenir le tri spatial, les identifiants et les transitions entre représentations.
+- [x] Utiliser `InstancedMesh` par travée/rangée pour les charges stables ; sortir du lot les charges portées, poussées, accidentées ou transparentes.
+- [x] Adapter le shader de reflet aux matrices et couleurs par instance.
+- [x] Regrouper les éléments fixes et étudier un atlas d'étiquettes, sans perdre les références personnalisées.
+- [x] Maintenir le tri spatial, les identifiants et les transitions entre représentations.
+
+F10 compare le stock individuel (1.2) et groupé (1.3). L’archive GitHub Actions `Quai-07-Comparaison-Stock-1.3` contient les dix captures et les compteurs de cinq vues. En rendu logiciel 1080p, la vue générale à 144 palettes passe de 7 215 à 2 900 appels et de 277 211 à 277 889 triangles. Le moteur peut dessiner une travée partiellement visible en entier. En cabine, les appels passent de 10 072 à 8 333.
+
+- [ ] Mesurer les temps d’image Windows et vérifier en conduite les étiquettes, les reflets, les prises et les transitions de détail avec F8.
 
 ### 1.4 — Vues secondaires et ressources
 
@@ -212,7 +216,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> La phase 1.1 est validée. Mesurer les gains de la phase 1.2 sur la branche d’essai, vérifier les transitions en conduite et attendre la validation de Martin avant de passer à la phase 1.3 ou de publier.
+> Mesurer les gains de la phase 1.3 sur la branche d’essai et attendre la validation de Martin avant de passer à la phase 1.4 ou de publier.
 
 ## Références
 
