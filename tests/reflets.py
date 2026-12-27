@@ -128,14 +128,51 @@ with sync_playwright() as pw:
       check(2)
     }""")
     page.keyboard.press('F8')
-    assert ev('!essaiReflets.secondary')
+    assert ev('!essaiReflets.contacts')
     page.keyboard.press('F8')
-    assert ev('essaiReflets.secondary')
+    assert ev('essaiReflets.contacts')
     page.keyboard.press('F9')
     # Horloge simulée uniquement pour vérifier le panneau et la remise à zéro.
     assert ev('essaiReflets.measure(100) && essaiReflets.measure(60100)')
     assert 'P99' in page.locator('output[data-result]').inner_text()
     page.keyboard.press('F9')
     assert ev('renderer.info.autoReset && !essaiReflets.measure(60200)')
+    ev("""()=>{
+      for(const size of [2,3,4,2]) {
+        syncWarehouse(size)
+        for(const immersive of [true,false]) {
+          fitSun(immersive,true)
+          sun.updateMatrixWorld()
+          sun.target.updateMatrixWorld()
+          sun.shadow.updateMatrices(sun)
+          if(shadowCoverage()[0]!==size*6) throw Error('Couverture '+size)
+          const axis=sun.position.clone().sub(sun.target.position).normalize()
+          const old=immersive?new THREE.Vector3(-21,19,15):new THREE.Vector3(-13,31,9)
+          if(axis.distanceTo(old.normalize())>1e-6) throw Error('Direction du soleil')
+        }
+      }
+      fitSun(true,false)
+      if(sun.target.position.z!==-12 || sun.shadow.camera.left!==-26) throw Error('Retour 1.4')
+      const row=rows[0],p=pallets[0]
+      row.alpha=1
+      row.frame.visible=true
+      for(const item of pallets) item.model.visible=item===p
+      p.model.rotation.set(0,0,0)
+      function check(y,z,count) {
+        p.model.position.set(0,ground+y,z)
+        contactBatch.update(true)
+        const [feet,wheels]=contactBatch.counts()
+        if(feet!==count || wheels!==4) throw Error('Contacts '+[feet,wheels,count])
+      }
+      check(0,0,9)
+      check(.32,0,0)
+      check(tiers[1],0,0)
+      check(tiers[1],row.z,9)
+      check(tiers[2],row.z+.75,6)
+      row.frame.visible=false
+      check(tiers[2],row.z,0)
+      contactBatch.update(false)
+      if(contactBatch.mesh.visible || truckShadow.material.opacity!==.95) throw Error('Contacts 1.4')
+    }""")
     browser.close()
     print('Reflets, exclusions, restauration et commandes de mesure OK')

@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1.1 à 1.3 validées par Martin. Phase 1.4 en essai.**
+**Phases 1.1 à 1.4 validées par Martin. Phase 2 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -31,8 +31,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | Phase | Priorité | Chantier | État |
 |---|---|---|---|
 | 0 | P0 | Référence Windows et instrumentation | À faire |
-| 1 | P1 | Optimisation du moteur | 1.1 à 1.3 validées, 1.4 en essai |
-| 2 | P1 | Ombres et contacts | À faire |
+| 1 | P1 | Optimisation du moteur | Validée par Martin |
+| 2 | P1 | Ombres et contacts | En essai |
 | 3 | P2 | Rendu filmique | À faire |
 | 4 | P2 | Matériaux PBR | À faire |
 | 5 | P2 | Éclairage indirect et reflets | À faire |
@@ -53,9 +53,9 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows des vues secondaires
+### Benchmark Windows des ombres et contacts
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque mode (1.3 et 1.4), soit 13 minutes pour les douze passages. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque mode (1.4 et 2.0), soit 13 minutes pour les douze passages. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -73,7 +73,7 @@ Le premier parcours utilise quatre rangées, un canevas de 1 229 × 576 ou 577 e
 
 Les tests Windows de la révision `a36fb4e` ont réussi, y compris le LAN et le démarrage du portable. Les scénarios HTML autonomes ont été corrigés pour inclure le module de mesure.
 
-Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les modes 1.3 et 1.4 et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
+Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les modes 1.4 et 2.0 et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
 
 ## 5. Phase 1 — Optimisation du moteur
 
@@ -108,12 +108,14 @@ Sur la révision `56f90dd`, F10 compare le stock individuel (1.2) et groupé (1.
 
 Windows 1080p, révision `56f90dd`. À 144 palettes, le regroupement réduit les appels de 7 215 à 2 900 et draw() de 13,1 à 7,7 ms. Le mode groupé atteint 59,934 FPS et un P99 de 16,9 ms sur les trois stocks.
 
-### 1.4 — Vues secondaires et ressources · en essai
+### 1.4 — Vues secondaires et ressources · validée par Martin
 
 - [x] Simplifier les silhouettes d'ombre et les modèles dans les rétroviseurs ; préserver la visibilité des obstacles et partenaires.
 - [x] Conserver les deux mises à jour par image en cabine, y compris en marche arrière.
 - [x] Réutiliser les groupes fixes des rayonnages et mettre en cache matrices et couleurs par rangée. Aucune mesure ne justifie pour l’instant de modifier la résolution des effets, le chargement des shaders ou la compression des textures.
-- [ ] Confirmer les gains Windows et la visibilité des obstacles et du partenaire en conduite.
+- [x] Confirmer les gains Windows en cabine à 72 et 144 palettes.
+
+Windows 1080p, révision `876653b`. En cabine à 144 palettes, de 51,336 à 59,901 FPS, P99 de 33,5 à 16,8 ms et draw() de 18,6 à 10,7 ms. À 72 palettes, draw() passe de 11,9 à 9,7 ms. En vue générale à 144 palettes, draw() augmente de 8 à 8,3 ms et le P99 reste à 16,9 ms.
 
 À 144 palettes en 1080p logiciel, les appels totaux passent de 2 900 à 2 788 en vue générale et de 8 333 à 2 853 en cabine. En cabine, les ombres passent de 3 955 à 494 appels et les rétroviseurs de 2 512 à 493 hors ombres. L’archive `Quai-07-Comparaison-Vues-1.4` contient les cinq paires de captures et le CSV.
 
@@ -123,12 +125,18 @@ Le test Windows vérifie le démarrage du premier passage de la série de douze 
 
 **Validation de phase :** réduction mesurée à 72 et 144 charges, pas de régression de lisibilité, de transparence de dépose, de zoom, de collisions ou de LAN.
 
-## 6. Phase 2 — Ombres et contacts
+## 6. Phase 2 — Ombres et contacts · en essai
 
-- [ ] Recentrer et dimensionner la caméra solaire selon les extensions, les limites utiles et les hauteurs de levée ; corriger la rangée D avant d'augmenter la résolution.
-- [ ] Affiner les contacts des pneus et des neuf pieds de palette ; supprimer les ombres dans le vide.
-- [ ] Calibrer les ombres douces et les biais ; éviter les fuites lumineuses et les objets flottants.
-- [ ] Précalculer l'occlusion des assemblages fixes dans les UV ou couleurs de sommets, sans doubler les ombres.
+- [x] Recentrer et dimensionner la caméra solaire selon les extensions, les limites utiles et les hauteurs de levée ; corriger la rangée D avant d'augmenter la résolution.
+- [x] Affiner les contacts des pneus et des neuf pieds de palette ; supprimer les ombres dans le vide.
+- [x] Calibrer les ombres douces et les biais ; éviter les fuites lumineuses et les objets flottants.
+- [x] Précalculer l'occlusion des assemblages fixes dans les UV ou couleurs de sommets, sans doubler les ombres.
+
+La phase 2 ajuste la projection solaire sur deux à quatre rangées à résolution constante. Le filtre PCF doux conserve sa taille en texels. Les biais varient selon le volume projeté. Les contacts instanciés s’arrêtent au bord du support. L’occlusion précalculée utilise les UV secondaires des tablettes opaques.
+
+En 1080p logiciel, 24 travées sur 24 sont entièrement couvertes contre 22 en phase 1.4, dont 6 sur 6 au lieu de 4 sur 6 en D. À 144 palettes, les appels passent de 2 788 à 2 647 en vue générale et de 2 853 à 2 700 en cabine. Les triangles passent respectivement de 274 301 à 276 637 et de 283 657 à 291 165. L’archive `Quai-07-Comparaison-Ombres-2.0` contient six paires de captures et le CSV.
+
+- [ ] Mesurer les temps d’image sous Windows et contrôler visuellement D06, le braquage, les ouvertures et les prises en hauteur, y compris en LAN.
 
 **Validation :** couverture des points utiles, contacts crédibles et ouvertures de palettes toujours lisibles.
 
@@ -223,7 +231,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Vérifier les résultats Windows et la conduite de la phase 1.4 sur la branche d’essai. Attendre la validation de Martin avant la phase 2 ou une publication.
+> Vérifier les résultats Windows et la conduite de la phase 2 sur la branche d’essai. Attendre la validation de Martin avant la phase 3 ou une publication.
 
 ## Références
 

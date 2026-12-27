@@ -1251,9 +1251,9 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
 <div id="soundtrack" hidden data-menu="musique/menu.mp3" data-jeu="musique/jeu.mp3" data-bilan="musique/bilan.mp3"></div>
 <button id="open-bench">Benchmark · F10</button>
 <dialog id="bench" aria-labelledby="bench-title">
-  <div class="bench-row"><strong>QUAI 07　/　ESSAI 1.4</strong><button id="bench-close">Fermer · Échap</button></div>
-  <h2 id="bench-title">Ombres et rétroviseurs</h2>
-  <p id="bench-note">Vue générale puis cabine · 2, 72 et 144 palettes · éclairage immersif et ombres activés. LOD et reflets simplifiés identiques. Stock groupé dans les deux modes. Chaque paire compare la phase 1.3 aux silhouettes simplifiées de la phase 1.4. La carrière reste intacte.</p>
+  <div class="bench-row"><strong>QUAI 07　/　ESSAI 2.0</strong><button id="bench-close">Fermer · Échap</button></div>
+  <h2 id="bench-title">Ombres et contacts</h2>
+  <p id="bench-note">Vue générale puis cabine · 2, 72 et 144 palettes · éclairage immersif et ombres activés. LOD et reflets simplifiés identiques. Stock groupé dans les deux modes. Chaque paire compare la phase 1.4 au nouveau cadrage solaire et aux contacts de la phase 2. La carrière reste intacte.</p>
   <div id="bench-config" class="bench-row">
     <select aria-label="Résolution du benchmark" id="bench-size"><option value="1080">1 920 × 1 080</option><option value="720">1 280 × 720</option></select>
     <button class="primary" id="bench-start">Lancer les 12 mesures</button>
@@ -1263,7 +1263,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
   <p id="bench-status" role="status"></p>
   <div id="bench-report" hidden>
     <div style="overflow:auto"><table><thead><tr><th>Vue</th><th>Palettes</th><th>Mode</th><th>FPS</th><th>Médiane</th><th>P95</th><th>P99</th><th>Appels</th><th>Triangles</th><th>JS</th></tr></thead><tbody></tbody></table></div>
-    <p>Le CSV indique aussi les appels des ombres et des rétroviseurs, les palettes regroupées et les effectifs par niveau de détail. Temps en ms par image. P95 et P99 indiquent les ralentissements. JS mesure la durée de draw().</p>
+    <p>Le CSV indique les travées couvertes, les contacts des pieds et pneus, les appels des ombres et des rétroviseurs, les palettes regroupées et les effectifs par niveau de détail. Temps en ms par image. P95 et P99 indiquent les ralentissements. JS mesure la durée de draw().</p>
     <button id="bench-export">Exporter en CSV</button>
   </div>
 </dialog>

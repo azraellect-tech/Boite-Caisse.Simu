@@ -1,13 +1,13 @@
-// Instrumentation de l'essai 1.4. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l'essai 2.0. Aucune préférence ni sauvegarde modifiée.
 const essaiReflets=(()=>{
-  let secondary=true,run=null
+  let contacts=true,run=null
   const panel=document.createElement('output')
   panel.hidden=true
   panel.style.cssText='position:fixed;bottom:8%;left:50%;transform:translateX(-50%);z-index:9999;background:#071821ed;color:white;font:14px/1.5 monospace;padding:8px 14px;border:1px solid #ffc060;border-radius:6px;pointer-events:none;white-space:pre;text-align:center'
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Essai 1.4 · '+(secondary?'Ombres et rétros 1.4':'Ombres et rétros 1.3')+' · F8 basculer · F9 mesurer / fermer\n'+message
+    panel.textContent='Essai 2.0 · '+(contacts?'Ombres et contacts 2.0':'Ombres et contacts 1.4')+' · F8 basculer · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -27,7 +27,7 @@ const essaiReflets=(()=>{
       return show('Reprendre la conduite avec Éclairage immersif activé.')
     }
     if(e.key==='F8') {
-      secondary=!secondary
+      contacts=!contacts
       dirty=true
       show('F9 pour lancer une mesure de 60 s')
     } else {
@@ -98,7 +98,7 @@ const essaiReflets=(()=>{
     wide=cab?driverView:1
     x=cab?bays[2].x:0
     z=cab?bays[2].z+5:warehouseSouth()-3
-    secondary=optimized
+    contacts=optimized
     if(!optimized) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
@@ -117,9 +117,9 @@ const essaiReflets=(()=>{
   }
   function summary(r) {
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
-      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear]
+      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts()]
   }
-  return {get secondary(){return secondary},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
+  return {get contacts(){return contacts},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
 })()
 
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
@@ -177,18 +177,18 @@ if(!benchmarkScene) {
     }
     const percent=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+' %'
     const delta=(i,col)=>percent(100*(rows[i+1][col]/rows[i][col]-1))
-    status.textContent=height*16/9+' × '+height+' · '+'144 palettes · Appels en cabine '+delta(10,6)+
-      ' · Appels en vue générale '+delta(4,6)
+    status.textContent=height*16/9+' × '+height+' · '+'Rangée D '+rows[4][17]+' → '+rows[5][17]+'/6 · JS cabine '+delta(10,8)+
+      ' · JS générale '+delta(4,8)+' (144 palettes)'
     get('note').hidden=true
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
-    a.download='Quai-07-Benchmark-Vues-1.4-'+height+'p.csv'
+    a.download='Quai-07-Benchmark-Ombres-2.0-'+height+'p.csv'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
@@ -215,7 +215,7 @@ if(!benchmarkScene) {
           const index=rows.length
           if(index===12) return results()
           const cab=index>=6,count=sizes[Math.floor(index%6/2)],optimized=index%2===1
-          const label=optimized?'1.4':'1.3'
+          const label=optimized?'2.0':'1.4'
           engine.stage(count,optimized,cab)
           const r={times:[],calls:[],triangles:[],cpu:[]}
           let start,second=-1

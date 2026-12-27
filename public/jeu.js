@@ -3012,7 +3012,7 @@ renderer.shadowMap.render=(lights,world,eye)=>{
   const pass=()=>renderShadowMap(lights,world,eye)
   if(world!==scene || !map.enabled || !map.needsUpdate) return pass()
   const before=renderer.info.render.calls
-  if(essaiReflets.secondary && eye===camera) withSilhouettes(pass)
+  if(eye===camera) withSilhouettes(pass)
   else pass()
   secondaryStats.shadows+=renderer.info.render.calls-before
 }
@@ -3035,8 +3035,7 @@ function renderDriver(aspect) {
   updateDial()
   interior.visible=cabMast.visible=false
   try {
-    if(essaiReflets.secondary) withRackGroups(()=>withSilhouettes(renderRearViews))
-    else renderRearViews()
+    withRackGroups(()=>withSilhouettes(renderRearViews))
   } finally {
     renderer.setRenderTarget(null)
     interior.visible=cabMast.visible=true
@@ -3254,6 +3253,9 @@ function withRackGroups(render) {
         const {nodes,mesh}=group
         mesh.material=nodes[0].material
         if(mesh.material.transparent || nodes.some(n=>!n.visible || n.material!==mesh.material)) continue
+        mesh.geometry=cube
+        if(essaiReflets.contacts && nodes[0].scale.x===spacing && nodes[0].scale.y===deck)
+          shadeShelf(mesh)
         active.push(group)
         for(const node of nodes) node.visible=false
         row.frame.add(mesh)
@@ -3383,6 +3385,195 @@ function prepareStockMirror(hidden) {
   }
   if(count || stockInstances.parent) scene.add(stockMirror)
 }
+// Même direction lumineuse pour les deux essais. Ajuster le volume une
+// seule fois par configuration, indépendamment du déplacement du chariot.
+let solarKey=''
+const solarHeight=Math.max(5.8,ground+raised+palletHeight+.6)
+function fitSun(immersive,enhanced) {
+  const end=warehouseSouth(),key=[north,end,immersive,enhanced].join('/')
+  if(key===solarKey) return
+  solarKey=key
+  const cam=sun.shadow.camera
+  sun.target.position.set(0,0,-12)
+  if(immersive) sun.position.set(-21,19,3)
+  else sun.position.set(-13,31,-3)
+  Object.assign(cam,{left:-26,right:26,bottom:-26,top:26,near:1,far:65})
+  sun.shadow.normalBias=.026
+  sun.shadow.bias=-.00015
+  if(enhanced) {
+    const direction=sun.position.clone().sub(sun.target.position).normalize()
+    sun.target.position.set(0,solarHeight/2,(north+end)/2)
+    sun.position.copy(sun.target.position).addScaledVector(direction,56)
+    cam.position.copy(sun.position)
+    cam.lookAt(sun.target.position)
+    cam.updateMatrixWorld()
+    const bounds=new THREE.Box3()
+    for(const u of [-sideWall,sideWall]) for(const v of [north,end]) for(const h of [0,solarHeight])
+      bounds.expandByPoint(new THREE.Vector3(u,h,v).applyMatrix4(cam.matrixWorldInverse))
+    const {min,max}=bounds
+    Object.assign(cam,{left:min.x-.4,right:max.x+.4,bottom:min.y-.4,top:max.y+.4,
+      near:Math.max(1,-max.z-2),far:-min.z+2})
+    // Filtre PCF doux conservé. Adapter le biais à la largeur d'un texel
+    // et à la plage de profondeur pour éviter de décoller les pieds.
+    const texel=Math.max(cam.right-cam.left,cam.top-cam.bottom)/sun.shadow.mapSize.x
+    sun.shadow.normalBias=.72*texel
+    sun.shadow.bias=-.24*texel/(cam.far-cam.near)
+  }
+  cam.updateProjectionMatrix()
+}
+function shadowCoverage() {
+  const point=new THREE.Vector3()
+  let covered=0,annexCount=0
+  for(const bay of bays) {
+    let full=true
+    for(const dx of [-spacing/2,spacing/2]) for(const dz of [-halfDepth,halfDepth]) for(const y of [0,solarHeight]) {
+      point.set(bay.x+dx,y,bay.z+dz).applyMatrix4(sun.shadow.matrix)
+      if(Math.min(point.x,point.y,point.z)<0 || Math.max(point.x,point.y,point.z)>1) full=false
+    }
+    if(full) {
+      covered++
+      if(bay.row===storageRows[3]) annexCount++
+    }
+  }
+  return [covered,annexCount]
+}
+
+// Occlusion locale au raccord des tablettes avec les montants et la
+// traverse arrière. Une géométrie partagée, sans passe d'ombre en plus.
+const shelfAO=cube.clone()
+const shelfMaterials=new WeakMap(),jointMaps=new Map()
+{
+  const {uv,normal}=shelfAO.attributes
+  const joint=uv.clone()
+  for(let i=0;i<joint.count;i++) if(normal.getY(i)<.99) joint.setXY(i,.5,.5)
+  shelfAO.setAttribute('uv1',joint)
+}
+function jointMap(original) {
+  if(jointMaps.has(original)) return jointMaps.get(original)
+  const canvas=document.createElement('canvas')
+  canvas.width=256
+  canvas.height=128
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,256,128)
+  if(original) ctx.drawImage(original.image,0,0,256,128)
+  const image=ctx.getImageData(0,0,256,128)
+  for(let y=0;y<128;y++) for(let x=0;x<256;x++) {
+    const edge=Math.min(x,255-x)
+    const corner=Math.hypot(edge,Math.min(y,127-y))
+    const occlusion=.27*Math.exp(-y/6)+.42*Math.exp(-corner/9)
+    image.data[4*(y*256+x)]*=1-occlusion
+  }
+  ctx.putImageData(image,0,0)
+  const map=new THREE.CanvasTexture(canvas)
+  map.channel=1
+  jointMaps.set(original,map)
+  return map
+}
+function shadeShelf(mesh) {
+  const source=mesh.material
+  if(!shelfMaterials.has(source)) {
+    const shaded=source.clone()
+    shaded.aoMap=jointMap(source.aoMap)
+    shelfMaterials.set(source,shaded)
+  }
+  mesh.material=shelfMaterials.get(source)
+  mesh.geometry=shelfAO
+}
+
+// Un appel par vue pour les empreintes des deux véhicules et du stock.
+// Le fragment est coupé au bord du support même si le pied le dépasse.
+const contactBatch=(()=>{
+  const capacity=poolLimit*9+8
+  const geometry=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)
+  const limits=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4)
+  geometry.setAttribute('support',limits)
+  const ink=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      attribute vec4 support;
+      varying vec4 bounds;
+      varying vec2 localPos,worldXZ;
+      varying float strength;
+      void main(){
+        vec4 p=instanceMatrix*vec4(position,1.);
+        worldXZ=p.xz;
+        bounds=support;
+        strength=instanceColor.r;
+        localPos=uv*2.-1.;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec4 bounds;
+      varying vec2 localPos,worldXZ;
+      varying float strength;
+      void main(){
+        if(any(lessThan(worldXZ,bounds.xy)) || any(greaterThan(worldXZ,bounds.zw))) discard;
+        vec2 d=abs(localPos);
+        float r=length(d*d);
+        gl_FragColor=vec4(.002,.004,.008,strength*(1.-smoothstep(.06,.98,r)));
+        #include <colorspace_fragment>
+      }`
+  })
+  const mesh=new THREE.InstancedMesh(geometry,ink,capacity)
+  mesh.frustumCulled=false
+  mesh.visible=false
+  mesh.count=0
+  scene.add(mesh)
+  const transform=new THREE.Matrix4(),shade=new THREE.Color(),point=new THREE.Vector3()
+  let feet=0,wheels=0
+  function stamp(x,y,z,angle,w,d,opacity,row) {
+    const i=mesh.count++,edge=row?rowHalfWidth:sideWall
+    limits.setXYZW(i,-edge,row?row.z-halfDepth:north,edge,row?row.z+halfDepth:warehouseSouth())
+    transform.makeRotationY(angle).scale(scale.set(w,1,d)).setPosition(x,y,z)
+    mesh.setMatrixAt(i,transform)
+    mesh.setColorAt(i,shade.setScalar(opacity))
+  }
+  const scale=new THREE.Vector3()
+  function vehicle(list) {
+    for(const {knuckle} of list) {
+      knuckle.updateWorldMatrix(true,false)
+      const m=knuckle.matrixWorld.elements
+      const fade=1-THREE.MathUtils.smoothstep(m[13]-tyreRadius,.02,.15)
+      if(!fade) continue
+      stamp(m[12],.039,m[14],Math.atan2(-m[2],m[0]),.51,.39,.82*fade,null)
+      wheels++
+    }
+  }
+  function update(enabled) {
+    mesh.visible=enabled
+    mesh.count=feet=wheels=0
+    truckShadow.material.opacity=enabled?.57:.95
+    if(!enabled) return
+    vehicle(tyres)
+    if(lanModel?.truck.visible) vehicle(lanModel.wheels)
+    for(const p of pallets) {
+      p.shade.visible=false
+      if(!p.active || !p.model.visible || p.outbound || p.loose || p.lanLoose || p.lost) continue
+      p.model.updateMatrix()
+      const m=p.model.matrix.elements,angle=Math.atan2(-m[2],m[0])
+      for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) {
+        point.set(i*.61,0,j*.61).applyMatrix4(p.model.matrix)
+        const tier=Math.round((point.y-ground)/pitchHeight)
+        if(tier<0 || tier>=tiers.length) continue
+        const base=ground+tiers[tier],gap=point.y-base
+        if(gap<-.025 || gap>=.22) continue
+        let row=null
+        if(tier) {
+          row=rows.find(r=>r.frame.visible && r.alpha>.5 && Math.abs(r.z-point.z)<=halfDepth)
+          if(!row || Math.abs(point.x)>rowHalfWidth) continue
+        }
+        const fade=1-THREE.MathUtils.smoothstep(gap,0,.22)
+        stamp(point.x,base+.003,point.z,angle,.35,.35,.74*fade*(row?row.alpha:1),row)
+        feet++
+      }
+    }
+    limits.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+    if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true
+    mesh.visible=mesh.count>0
+  }
+  return {update,mesh,counts:()=>[feet,wheels]}
+})()
 function renderMainView(view) {
   return withStockLevels(view,()=>renderStockView(view))
 }
@@ -3413,8 +3604,7 @@ function draw() {
   const outage=activeEvent('outage')
   if(immersive && !lighting.enabled) lighting.enable(graphics.active(paving),new THREE.Vector2(compactNorth,south))
   // The direction of the shafts and the cast shadows share this light.
-  if(immersive) sun.position.set(-21,19,3)
-  else sun.position.set(-13,31,-3)
+  fitSun(immersive,essaiReflets.contacts)
   sun.intensity=outage?.88:immersive?1.95:2.36
   graphics.active(material(0xffffef)).emissiveIntensity=immersive?(outage?0:4.7):1
   graphics.active(material(0xadd7ed,'glass')).emissiveIntensity=immersive?9:1
@@ -3448,7 +3638,8 @@ function draw() {
     const row=p.bay?.row || (p.tier && rows.find(r=>overlaps(r.bounds,footprint(p))))
     if(row) p.model.visible=row.alpha>.5
   }
-  for(const p of pallets) {
+  contactBatch.update(essaiReflets.contacts)
+  if(!essaiReflets.contacts) for(const p of pallets) {
     const {position}=p.model
     const base=ground+(p!==cargo?tiers[p.tier]:0)
     p.shade.visible=p.model.visible && !p.outbound && !p.loose && position.y<base+.48
@@ -3469,7 +3660,7 @@ function draw() {
   annexHall.visible=annex.visible
   lightBeacon(seated)
   secondaryStats.rear=secondaryStats.shadows=0
-  if(essaiReflets.secondary && (seated || renderer.shadowMap.enabled)) prepareSecondary()
+  if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()

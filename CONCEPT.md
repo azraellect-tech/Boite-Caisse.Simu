@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les phases 1.1 à 1.3 de la [feuille de route graphique](ROADMAP.md). La phase 1.4 est en essai sur les ombres et les rétroviseurs.
+**Suite du projet** — Martin a validé les phases 1.1 à 1.4 de la [feuille de route graphique](ROADMAP.md). La phase 2 est en essai sur les ombres et les contacts.
 
 ## Reprendre dans un nouveau chat
 
@@ -393,19 +393,19 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 Les deux niveaux conservent les repères de circulation, les codes-barres et le sens de manutention. Les portes, les convoyeurs et les camions reprennent les finitions métalliques des quais.
 
-La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles.
+La lumière chaude et la lumière d’appoint froide font ressortir les volumes. Les ombres portées suivent les mouvements des véhicules, des fourches et des charges. Une ombre de contact sous le chariot et au pied des palettes aide à apprécier le décollement de la charge. La vue de dépose conserve ses transparences et les lames restent visibles. En phase 2, le cadrage solaire couvre le dépôt agrandi jusqu’en haut des racks. Les empreintes suivent le braquage des pneus et la position des neuf pieds de chaque palette. Elles s’atténuent à la levée et s’arrêtent au bord des tablettes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les douze mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) est rendu en mode 1.3 puis 1.4 avec les mêmes LOD, regroupements et reflets du sol. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir 13 minutes plus les chargements.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les douze mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) est rendu en mode 1.4 puis 2.0 avec les mêmes LOD, regroupements et reflets du sol. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir 13 minutes plus les chargements.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue et Mode identifient chaque paire. Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les compteurs de passes du CSV correspondent à la dernière image de chaque scène fixe.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue et Mode identifient chaque paire. Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les compteurs de passes du CSV correspondent à la dernière image de chaque scène fixe. La couverture compte les travées dont les huit coins du volume utile sont dans la carte solaire, avec un décompte séparé pour D. Les deux colonnes de contacts comptent les empreintes individuelles préparées avant visibilité caméra. Le zéro en 1.4 correspond à l’ancien rendu par ombre globale.
 
 La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
 
-#### Essai manuel 1.4 sur la v0.2.6
+#### Essai manuel 2.0 sur la v0.2.6
 
-En conduite avec éclairage immersif, **F8** alterne entre les silhouettes simplifiées des ombres et rétroviseurs (1.4 par défaut) et leur rendu précédent (1.3). **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
+En conduite avec éclairage immersif, **F8** alterne entre le nouveau rendu des ombres et contacts (2.0 par défaut) et le mode 1.4. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
 
 Le panneau indique la résolution du canevas, les charges actives en fin de parcours, les FPS moyens, les temps d’image médian, P95 et P99, ainsi que les médianes des appels, des triangles et de la durée JavaScript de `draw()`. Cette dernière peut inclure des attentes du pilote. Le temps GPU isolé reste à relever séparément.
 
@@ -868,3 +868,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Correction des rétroviseurs 1.4** — Une texture partagée de 128 × 128 pixels restitue le carton et le contraste des étiquettes sur les silhouettes éloignées, sans référence fictive. Les charges proches conservent leurs étiquettes complètes.
 
 **Contrôle Windows de la phase 1.4** — Le test Electron attend le premier des douze passages en vue générale, avec deux palettes en mode 1.3, puis vérifie l’annulation sans modifier la carrière.
+
+**Après `876653b` · phase 2 en essai** — Martin valide la phase 1.4. Cadrage solaire selon les extensions et la hauteur utile, même direction lumineuse et même carte 2 048 × 2 048. Biais adaptés à la taille des texels et à la profondeur, filtre PCF doux conservé. Un lot de contacts couvre les pneus locaux et LAN et les pieds des palettes reposant sur le sol ou une tablette. Une texture d’occlusion précalculée dans un second jeu d’UV renforce les raccords des tablettes opaques avec les montants et la traverse arrière. F10 compare douze passages à stock et caméras identiques. Les captures automatiques incluent D06.

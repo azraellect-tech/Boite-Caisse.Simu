@@ -32,7 +32,7 @@ jobs:
           PATH="$RUNNER_TEMP:$PATH" python3 scripts/comparer_lod.py "$RUNNER_TEMP/comparaison"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quai-07-Comparaison-Vues-1.4
+          name: Quai-07-Comparaison-Ombres-2.0
           path: ${{ runner.temp }}/comparaison
           if-no-files-found: error
 

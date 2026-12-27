@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
     assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']*2
-    assert [r['Mode'] for r in rows]==['1.3','1.4']*6
+    assert [r['Mode'] for r in rows]==['1.4','2.0']*6
     assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
     for before,after in zip(rows[::2],rows[1::2]):
         assert sum(int(after[k]) for k in ('Proches','Intermédiaires','Lointaines'))==int(after['Palettes'])
@@ -52,11 +52,10 @@ with sync_playwright() as pw:
             assert after[key]==before[key]
         for r in (before,after):
             assert (int(r['Appels rétros'])>0)==(r['Vue']=='Cabine')
-        if after['Palettes']!='2':
-            assert 0<int(after['Appels ombres'])<int(before['Appels ombres'])
-            assert int(after['Appels'])<int(before['Appels'])
-            if after['Vue']=='Cabine':
-                assert int(after['Appels rétros'])<int(before['Appels rétros'])
+            assert int(r['Appels ombres'])>0
+        assert int(after['Travées couvertes'])==24 and int(after['Travées D couvertes'])==6
+        assert int(after['Contacts pneus'])==4 and int(after['Contacts pieds'])==9*int(after['Palettes'])
+        assert int(before['Contacts pieds'])==int(before['Contacts pneus'])==0
     page.keyboard.press('Escape')
     page.click('#start')
     assert page.evaluate('!front.hidden') is False
