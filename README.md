@@ -1,8 +1,18 @@
 # Quai 07
 
-**[Télécharger Quai 07 v0.2.7 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.7-Windows-x64.exe)**
+**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.8-Windows-x64.exe)**
 
-Double-cliquez sur `Quai-07-v0.2.7-Windows-x64.exe` pour jouer hors ligne. Le numéro en bas à droite du menu et dans le bandeau de conduite doit correspondre au nom du fichier. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
+Double-cliquez sur `Quai-07-v0.2.8-Windows-x64.exe` pour jouer hors ligne. Vérifiez la version et la révision en bas à droite du menu. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
+
+## Nouveautés sonores de la v0.2.8
+
+- **Chariot.** Le moteur électrique est plus grave et plus discret. Relâchez l’accélérateur pour entendre le roulement des pneus. La pompe hydraulique réagit au poids de la charge et au sens du mouvement.
+- **Manutention.** Les fourches produisent un choc mat sur le bois, un claquement sur le carton et une vibration métallique sur l’acier. Le bois et l’acier ont chacun six variantes, réparties entre trois intensités. La dépose au sol, la pose sur un rayon et la chute ont chacune leur son.
+- **Départs E01 et E02.** Les camions diesel passent au ralenti pendant le chargement et reprennent des tours au départ. Leur position et celle du chariot déterminent la direction et le volume du moteur. Le camion d’E03 reste électrique.
+
+Dans **Options → Volume des bruitages**, réglez les effets indépendamment de la musique. Le réglage initial est de **65 %**. Le jeu conserve vos préférences et vos sauvegardes. [Détails des bruitages](CONCEPT.md#bruitages)
+
+## Conduite et graphismes
 
 Les parties commencent en cabine, en solo et en LAN. Appuyez sur **V** pour passer au suivi trois-quarts, à la vue générale, puis revenir en cabine.
 
@@ -14,8 +24,11 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 **Éclairage immersif** ajoute un halo autour des sources lumineuses, des reflets en temps réel sur le béton et des rayons de lumière dans les allées. L’option est active par défaut avec **Détaillé · PBR** sur les PC compatibles. Vous pouvez la désactiver dans les options.
 
+## Téléchargements et documentation
+
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
-- [Copie du portable v0.2.7 dans le dépôt](windows/Quai-07-v0.2.7-Windows-x64.exe) · révision [`0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0d65e8d7dca190885f8205535c16e591ac44fc50) · Git LFS
+- [Archive graphique v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) · révision [`0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0d65e8d7dca190885f8205535c16e591ac44fc50) · Git LFS
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)
-- [Feuille de route graphique](ROADMAP.md)
+- [Feuille de route de la carrière · De cariste à patron](ROADMAP.md)
+- [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)

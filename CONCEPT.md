@@ -2,11 +2,13 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**Version Windows publiée** — [Dernière publication de Quai 07](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.8-Windows-x64.exe)**
 
-**Version du jeu · v0.2.7** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.2.8** — Les [bruitages](#bruitages) du chariot, des impacts et des départs E01 et E02 sont intégrés dans le jeu. Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
+**Avancement** — Les étapes 01 à 13 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont publiées. La mise à jour sonore est intégrée à `main`. L’aide au premier investissement reste une proposition pour l’étape 14.
+
+**Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
 ## Reprendre dans un nouveau chat
 
@@ -14,7 +16,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Les essais graphiques se font exclusivement sur `essai-reflets-1.1`. La publication officielle reste sur `main`. Dans le cloud d’origine, la branche locale s’appelle `work`. Vérifier l’état réel avec `git status -sb` et `git log -5 --oneline` avant de reprendre. Le fichier Markdown transmet la conception et les décisions. Le dépôt contient le jeu et les tests.
+La publication officielle part de `main`. Les branches `essai-reflets-1.1` et `essai-bruitages` conservent les essais graphiques et sonores. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -52,11 +54,28 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 
 ### Bruitages
 
-- **Chariots.** Tous les chariots utilisent le même son de traction électrique discret, en carrière, en mode libre et en LAN. Le sifflement de la transmission suit la vitesse des roues et se mêle à une légère tonalité aiguë à l’accélération. Les deux s’estompent à l’arrêt complet. La tonalité suit la vitesse en avant, en arrière et lors d’un pivot sur place. En LAN, le moteur et la pompe électrique du second chariot sont spatialisés. La pompe a une tonalité plus basse à la descente des fourches. Un avertisseur retentit en recul.
-- **Manutention.** Les contacts avec les cartons, le métal des rayonnages et les parois ont des timbres distincts. La vitesse relative et la masse modulent leur niveau. La rupture des sangles, les chutes et les dépôts au sol ou sur un rayonnage ont chacun leur bruitage.
-- **Quais.** Les portes et les tapis émettent un bruit électrique discret pendant leur mouvement. Un tapis arrêté en attente du retrait des fourches reste silencieux. Les camions émettent un son de traction électrique à la mise à quai et au départ. Le volume et la position stéréo des effets dépendent de la distance et de la direction par rapport au chariot.
+- **Traction.** Le moteur et les roues ont chacun leur boucle. Le ronronnement électrique monte de 110 à 290 Hz selon la vitesse. Il diminue quand le conducteur relâche l’accélérateur. Le roulement suit la vitesse en marche avant, en marche arrière et en pivot. Les deux s’éteignent à l’arrêt. L’avertisseur de recul garde son réglage.
+- **Fourches.** La pompe se fait davantage entendre en levant une charge lourde. Le retour hydraulique est plus grave et plus discret à la descente. En LAN, on entend la traction, le roulement et la pompe du second chariot dans sa direction.
+- **Contacts.** Le point touché détermine le son, même si les particules sont désactivées. Un pied ou une planche donne un coup de bois mat, le colis produit un bruit de carton et le montant un choc d’acier. Les deux lames frappant ensemble produisent un seul son centré entre elles. La stéréo suit le regard en cabine et la caméra en vue extérieure.
+- **Force des chocs.** Le bois et l’acier disposent chacun de trois intensités avec deux prises alternées par intensité. La vitesse relative est pondérée par la racine carrée de la masse rapportée à 740 kg. Les seuils de vitesse équivalente sont 1,6 et 4,2 m/s. Le volume varie aussi à l’intérieur de chaque plage. Un choc important prolonge la vibration de l’acier. Le bois reste bref. La dépose au sol, la pose sur un rayon et la chute d’une palette ont des sons distincts.
+- **Camions E01 et E02.** À chaque arrivée, le diesel monte en régime pour la marche arrière puis se stabilise au ralenti. Il tourne encore pendant le retrait des fourches, le chargement et la fermeture de la remorque. Il reprend des tours au départ puis s’éloigne. Les deux moteurs ont des régimes légèrement différents. E03 garde sa traction électrique.
+- **Écoute depuis le chariot.** La source sonore suit la cabine du camion. En s’éloignant, on entend moins le claquement des injecteurs et le volume baisse. La vitesse relative du chariot et du camion modifie légèrement la hauteur du son par effet Doppler. La direction stéréo suit la vue du joueur.
+- **Mécanismes des quais.** Les portes et les tapis d’E01 et E02 sont plus discrets pour laisser entendre le ralenti. Si les fourches bloquent le tapis, il reste silencieux. Lors d’une coupure de courant, les équipements électriques s’arrêtent et les camions diesel déjà présents passent au ralenti.
 - **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
-- **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les effets sont synthétisés dans le navigateur et fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
+- **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les sons fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
+- **Banque sonore.** Les 20 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
+
+#### Répartition des 20 échantillons
+
+| Sons | Nombre | Identifiants dans la banque |
+|---|---:|---|
+| Moteur électrique, pneus et pompe | 3 | `engine`, `rolling`, `lift` |
+| Chocs sur l’acier | 6 | `steel0` à `steel5` |
+| Chocs sur le bois | 6 | `wood0` à `wood5` |
+| Dépose au sol, pose sur un rayon et chute | 3 | `floor`, `rack`, `drop` |
+| Diesel au ralenti et en charge | 2 | `dieselIdle`, `dieselPull` |
+
+Le bruit du carton, l’avertisseur de recul et les signaux de la tablette sont synthétisés en jeu. Ils s’ajoutent aux 20 échantillons.
 
 ### Journées de carrière
 
@@ -607,6 +626,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 |---|---|
 | `public/musique/` | MP3 originaux fournis par le créateur du jeu, renommés `menu.mp3`, `jeu.mp3` et `bilan.mp3` |
 | `musicLoops`, `prepareLoop`, `setupMusic` | Points de boucle en secondes à recalibrer si les pistes changent, raccord stéréo, fondus et préférences |
+| `public/sons.js` et [`scripts/sons.py`](scripts/sons.py) | Banque PCM intégrée au jeu et conversion des échantillons vers et depuis le format WAV |
+| `setupEffects`, `mixWarehouse`, `addTruckSound` | Lecture et mixage des sons de l’entrepôt, stéréo, distance et régime des moteurs |
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
@@ -724,7 +745,7 @@ npm ci
 npm start
 ```
 
-Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.7-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
+Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.8-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
 
@@ -782,7 +803,7 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 - **Profils** vérifie le premier démarrage, la récupération des réglages précédents, les choix manuels, les niveaux MSAA disponibles, les quatre profils, les références Ultra et l’export sans écriture sur la carrière. Le test LAN vérifie aussi qu’un changement chez l’hôte laisse le profil de l’invité intact.
 - **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
-- **Bruitages** vérifie le signal émis par Chromium, les différentes phases du chariot et des quais, les chocs, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Le test accepte aussi le chemin du ZIP autonome.
+- **Bruitages** mesure dans Chromium la fréquence et le niveau du moteur à trois vitesses, puis vérifie la pompe, les douze variantes d’impact, les contacts légers sans particules, la stéréo, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Pour E01 et E02, le test suit les deux camions de l’approche au départ, avec attente, distance, effet Doppler, coupure et reprise. Il vérifie aussi la traction électrique à E03. Le test accepte aussi le chemin du ZIP autonome.
 - **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
@@ -812,11 +833,15 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
+**Version officielle.** [Télécharger le portable Windows x64 de la v0.2.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.8-Windows-x64.exe). Vérifier que le menu affiche `v0.2.8` et les sept caractères de la révision indiquée dans la [publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest).
+
+**Archives des essais.** Sur `essai-bruitages`, [télécharger le portable Windows x64 pour les essais sonores](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-bruitages/windows/Quai-07-v0.2.7-Diesel-b2da172-Windows-x64.exe). Le menu doit afficher `v0.2.7 · b2da172`. Le fichier est conservé dans `windows` avec Git LFS. Son empreinte SHA-256 est `2249c20fa59fac865121308c1bd6d631acf521c72e3ba5253e864c68e529aec2`.
+
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
-Le dossier [`windows`](windows) conserve deux portables avec Git LFS. Le [fichier v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) est la copie exacte de la [publication Windows `0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0d65e8d/Quai-07-v0.2.7-Windows-x64.exe). Le numéro de révision dans le menu et le CSV correspond au commit qui a servi à la compilation. L’[archive historique Campagne](windows/Archive-Campagne-423bc28-Windows-x64.exe) reste disponible.
+Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [fichier v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) est la copie exacte de la [publication Windows `0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0d65e8d/Quai-07-v0.2.7-Windows-x64.exe). Le numéro de révision dans le menu et le CSV correspond au commit qui a servi à la compilation. L’[archive historique Campagne](windows/Archive-Campagne-423bc28-Windows-x64.exe) reste disponible.
 
 Sur GitHub, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.7-Windows-x64.exe"`. L’empreinte SHA-256 du portable v0.2.7 est `cf334a2fff048ea9e798fc0efc45bcd811b0ab8ff4092765a7f2d5079f200c4f`.
 
@@ -957,7 +982,7 @@ Les mises à jour du jeu sur `main` lancent **Quai 07 Windows** dans GitHub Acti
 
 Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu avant de lire la version ou de cliquer sur le menu. Le test de pause attend que le navigateur ait dimensionné la zone de jeu avant de démarrer la simulation. Les scénarios longs de cadrage, de cabine et d’identification des colis gardent les mêmes dimensions de fenêtre et calculent l’image 3D à la moitié de la résolution dans le navigateur de test.
 
-**Après `48a69e8` · Feuille de route graphique** — La [version 1.0 de la feuille de route graphique](ROADMAP.md) remplace [« De cariste à patron »](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md). Le jeu reste en v0.2.6. Aucune phase graphique n’a encore été validée.
+**Après `48a69e8` · Feuille de route graphique** — La [version 1.0 de la feuille de route graphique](ROADMAP-GRAPHIQUE.md) remplace [« De cariste à patron »](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md). Le jeu reste en v0.2.6. Aucune phase graphique n’a encore été validée.
 
 
 **Essai local après `9e77418` · phases 0 et 1.1** — Comparaison F8, chronométrage F9 et simplification du reflet des palettes en travée. La vue générale de référence à 144 charges passe de 15 585 à 11 721 appels sous SwiftShader. Les mesures sur PC Windows restent attendues avant validation.
@@ -1010,3 +1035,13 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **v0.2.7 · Intégration de la version graphique sur `main`** — Martin valide le correctif 8.1 et demande la diffusion du portable Windows avec les sources et tous les outils de test. La version reprend le jeu de `eef9d50`, les quatre profils, les comparaisons F2 à F10, les mesures CSV et le moteur de phase 0 hors ligne. En 1080p avec LED et 144 palettes, la levée atteint 59,867 FPS au bilan court. Le contrôle visuel des fourches est validé. La stabilité sur plusieurs heures et le LAN entre deux PC restent à confirmer en utilisation réelle.
 
 **Publication Windows `0d65e8d`** — Le [contrôle GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52300725875) a validé les 43 scénarios, les tests Electron en solo et en LAN sur un même poste et le démarrage du portable. L’archivage sur `main` ajoute le fichier publié et sa documentation sans modifier le jeu ni ses outils de test.
+
+**Après `d32db47` · Retour à la carrière** — À la demande de Martin, `ROADMAP.md` reprend le suivi des étapes de jeu, de la gestion du dépôt et du multijoueur. La feuille graphique complète est conservée dans `ROADMAP-GRAPHIQUE.md`. L’examen du premier investissement et du réapprovisionnement s’appuie sur la v0.2.7. Les règles du jeu, les sauvegardes et les outils de test restent inchangés.
+
+**Après `0c853db` · Essai de bruitages sur la v0.2.7** — La traction électrique et le roulement remplacent les deux sifflements continus. La pompe suit la charge et la direction du mouvement. Les contacts physiques des fourches pilotent aussi le choix entre bois, carton, acier et paroi, en solo et en LAN. Les déposes et la chute d’une palette utilisent des sons dédiés. Comparaison Web Audio à 5 m/s, accélérateur maintenu et bruitages à 65 % sur une seconde de vitesse stabilisée, sans musique ni autres effets. La traction seule passe de −36,9 à −48,1 dBFS RMS et sa fréquence dominante de 894 à 235 Hz. Ces mesures numériques restent à compléter par une écoute en conduite sur Windows.
+
+**Après `cb7543e` · Diesel aux départs E01 et E02** — Deux nouvelles boucles de ralenti et de moteur en charge suivent la manœuvre de chaque camion. Les portes et les convoyeurs de ces deux quais sont moins forts et plus graves. Lors de l’essai Web Audio à 65 % de bruitages, le ralenti seul baisse d’environ 8 dB lorsque le chariot recule de 14 m dans l’allée, puis revient à son niveau initial. La conduite, la durée de l’expédition, les sauvegardes et le protocole LAN restent inchangés.
+
+**`b2da172` · Portable d’essai sonore** — L’exécutable de cette révision est archivé sur `essai-bruitages` uniquement. Les six scénarios ciblés et les contrôles du jeu extrait du portable ont réussi sous Linux. L’écoute en situation sous Windows reste à valider.
+
+**v0.2.8 · Intégration des bruitages sur `main`** — La version officielle réunit la traction, le roulement, l’hydraulique et les chocs de `cb7543e` avec les camions diesel de `b2da172`. Les 20 échantillons de l’essai sont repris à l’identique. Le portable d’essai reste sur sa branche. Les règles de carrière, les sauvegardes, le protocole LAN et les outils graphiques de la v0.2.7 sont conservés.

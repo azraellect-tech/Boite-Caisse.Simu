@@ -92,7 +92,7 @@ function playLanImpacts(events) {
     if(Array.isArray(sound.contacts)) for(const hit of sound.contacts.slice(0,2)) {
       particles.hit(sound.kind,sound.speed,hit)
     }
-    effects.play(sound.kind,clamp(.19*sound.speed*Math.sqrt(sound.mass/740),.04,.89),sound)
+    playImpact(impactSound(sound.kind,sound,sound.contacts),sound.speed,sound.mass)
   }
 }
 function finishLanShift() {
