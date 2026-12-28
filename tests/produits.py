@@ -33,8 +33,8 @@ with sync_playwright() as pw:
     click('begin')
     assert ev('!dayPlan(1).times.length && nextEvent()===95*minuteMs')
     shop()
-    assert page.locator('.shortage').all_text_contents()==['1','1','2','1','0','0','0']
-    assert ev('new Set(products.map(p=>p.color)).size===7')
+    assert page.locator('.shortage').all_text_contents()==['1','1','2','1','0','0','0']+['0']*8
+    assert ev('new Set(products.map(p=>p.color)).size===15')
     for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
         page.set_viewport_size({'width':w,'height':h})
         assert ev("""[tablet,document.querySelector('#order-content'),...productRows,
@@ -56,8 +56,8 @@ with sync_playwright() as pw:
     click('buy-products')
     assert ev("""statement(1).cash===20 && statement(1).net===-180 &&
         shift.supply.lots.length===4 && dayPlan(1).times.length===5 && nextEvent()===11*minuteMs""")
-    assert page.locator('.transit').all_text_contents()==['1','1','2','1','0','0','0']
-    assert page.locator('.shortage').all_text_contents()==['0']*7
+    assert page.locator('.transit').all_text_contents()==['1','1','2','1','0','0','0']+['0']*8
+    assert page.locator('.shortage').all_text_contents()==['0']*15
     click('show-finance')
     assert 'Achat · 2 × Informatique' in page.locator('#finance').inner_text()
     assert ev("""() => {
@@ -73,15 +73,15 @@ with sync_playwright() as pw:
     assert ev("""shift.pending===3 && stockItems().length===2 && !assigned.size &&
       stockItems().every(p=>p.box.children[1].material.color.getHexString()===productFor(p.bill).color.slice(1))""")
     shop()
-    assert page.locator('.free').all_text_contents()==['1','1','0','0','0','0','0']
-    assert page.locator('.transit').all_text_contents()==['0','0','2','1','0','0','0']
+    assert page.locator('.free').all_text_contents()==['1','1','0','0','0','0','0']+['0']*8
+    assert page.locator('.transit').all_text_contents()==['0','0','2','1','0','0','0']+['0']*8
     ev("""() => {
       const p=pallets[0],bay=bays.at(-1)
       Object.assign(p,{bay,x:bay.x,z:bay.z,stored:true})
       advanceClock(95*minuteMs-shift.elapsed)
     }""")
     assert ev("assigned.get(1)===0 && pallets[0].sorted && pallets[0].bill.dock==='E01'")
-    assert page.locator('.shortage').all_text_contents()==['0']*7
+    assert page.locator('.shortage').all_text_contents()==['0']*15
     ev('replenish();unload(5);advanceClock(214*minuteMs-shift.elapsed)')
     assert ev("assigned.get(3)===2 && assigned.get(2)===1 && statement(1).cash===20")
     ev('advanceClock(595*minuteMs-shift.elapsed)')

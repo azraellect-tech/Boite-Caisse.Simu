@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont intégrées à `main`. L’[essai 17.1](#journées-variées--essai-171) sur `essai-journees-17-1` fait varier le programme de travail, ajoute des offres ponctuelles et des arrivages groupés. La suite de l’étape 17 est planifiée dans la feuille de route.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées de la 17.1](#journées-variées--essai-171). Les [marchandises spéciales de la 17.2](#marchandises-spéciales--essai-172) sont en essai. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -110,6 +110,31 @@ Une nouvelle carrière commence la série par une journée régulière ou souten
 | Salon Pixel | Informatique intacte, départ sous 170 minutes | 45 € |
 
 **Groupage.** À 8 h 10, les six palettes rejoignent la file de réception sans débit. Avec deux tapis libres, deux arrivent aussitôt et quatre attendent. Le budget de la veille et le calcul **À acheter** du jour tiennent déjà compte du lot. Les références sont attribuées par ordre de réception, reports compris. Transit du Port attend six départs à 45 € la palette avant la fin de la minute de 14 h 10, au quai indiqué.
+
+### Marchandises spéciales · Essai 17.2
+
+**Essai immédiat.** Depuis l’accueil, appuyez sur **F1** ou cliquez sur **Marchandises spéciales**. Choisissez une carte pour recevoir une unité sur **D01**. La fiche **I** rappelle la masse et la précaution à prendre. Après la dépose, reculez pour libérer le tapis. Le jeu indique si le quai était le bon. **F1** permet de choisir une autre charge ou de recommencer. **Échap** ferme le sélecteur. Choisir une carte réinitialise le service libre en cours, y compris pour le second pilote. La carrière reste intacte.
+
+**Carrière.** Dans **Tab → Commandes**, sélectionnez une date puis **Choisir ce lot** avant l’ouverture de la commande concernée. Le choix définitif remplace une seule ligne par une unité spéciale. Le code, l’heure d’ouverture et l’échéance sont conservés. Une offre ponctuelle de la 17.1 peut être acceptée en parallèle. Sans intervention, les commandes habituelles restent en place. Le choix n’effectue aucun achat. Consultez **Boutique → Marchandises spéciales** et vérifiez la quantité à acheter. Un produit acheté à l’avance attend en réserve jusqu’à son affectation.
+
+La rotation suit l’ordre du tableau et se répète toutes les huit journées. Pour une nouvelle carrière, la première date est J5, visible dès J2. Pour une ancienne carrière, la rotation commence au premier jour du calendrier varié. Les prix et recettes sont par unité livrée dans les temps.
+
+| Code | Marchandise | Masse | Achat | Recette | Quai | Manœuvre |
+|---|---|---:|---:|---:|---|---|
+| TU | Tuyaux longs | 890 kg | 70 € | 275 € | E01 | Les extrémités débordent sur 2,52 m au total. Visez le plateau en bois, puis surveillez les montants en virage. |
+| BO | Bobine de câble | 1 080 kg | 110 € | 340 € | E02 | Freinez en douceur. La bobine roule entre ses cales. |
+| FU | Fûts cerclés | 960 kg | 85 € | 285 € | E01 | Évitez les changements d’appui rapides. Les fûts oscillent ensemble. |
+| CI | Citerne | 1 230 kg | 125 € | 395 € | E02 | Après un freinage, attendez que le liquide se stabilise avant de tourner. |
+| VI | Vitrage vertical | 780 kg | 140 € | 445 € | E01 | Gardez le mât bas. Le centre de gravité est haut et les à-coups fragilisent la charge. |
+| MA | Machine décentrée | 1 290 kg | 150 € | 440 € | E02 | Le moteur décale la masse de 20 cm. Visez le repère jaune entre les lames. |
+| PD | Palette double | 1 340 kg | 130 € | 460 € | E01 | Largeur de 2,34 m. Prenez au centre en solo ou utilisez les deux repères pour le tandem. |
+| SA | Sacs de vrac | 830 kg | 55 € | 225 € | E02 | Les rangs du haut glissent davantage lors d’une accélération. |
+
+**Palette double à deux.** Ouvrez **Multijoueur LAN → Héberger un service libre**. Une fois le deuxième pilote connecté, l’hôte choisit **F1 → Palette double**. Les deux chariots sont alignés face à D01. Avancez droit en vitesse lente, lames à plat et au sol. En carrière, placez-vous côte à côte du même côté de la charge, chaque pilote en face d’un repère jaune. Remettez les réglages latéraux et l’inclinaison au neutre si nécessaire. Engagez complètement les lames, puis appuyez chacun sur **Espace**. Le premier pilote peut attendre le second.
+
+L’hôte conduit les deux chariots à vitesse réduite et la charge reste basse. Un seul **Espace** de l’un ou l’autre pilote suffit pour déposer les deux côtés. Reculez tous les deux pour dégager le tapis. À la déconnexion de l’invité, la charge est reposée sans appeler de camion. Une sauvegarde de carrière en cours de tandem reprend également au sol, sans séparer la palette double en deux références.
+
+**Simulation.** La bobine reste sur son berceau. Un mouvement amorti déplace le centre de masse et anime le chargement pour les fûts, la bobine, les sacs et le liquide. Le ballottement est une approximation physique. Les volumes de collision suivent l’encombrement extérieur de chaque famille, avec des appuis distincts sous le plateau. Les charges spéciales gardent leur silhouette en rayon. Les anciens journaux d’achats conservent les sept premiers indices.
 
 ### Étiquettes et fiche du colis
 
@@ -339,7 +364,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.1 utilise le protocole LAN 11** sur les deux postes. La version publiée sur `main` utilise le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.2 utilise le protocole LAN 12**. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -828,9 +853,11 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 48 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 49 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
+
+Pour la 17.2, `python3 scripts/test_game.py marchandises planning produits investissements` vérifie les huit charges, les mouvements, les prix, les substitutions, les prévisions financières et la reprise. `npm run test:lan` ajoute l’essai F1 avec deux applications, le pilotage commun, la dépose par l’invité et le choix d’un lot spécial avant reconnexion.
 
 Pour la 17.1, `python3 scripts/test_game.py planning rythme` contrôle le tirage sur 1 008 journées, la migration, les décisions, le versement, les files et la progression jusqu’au rachat. Le test LAN vérifie aussi qu’une mission acceptée par l’invité reste identique après reconnexion.
 
@@ -1189,3 +1216,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `0e808f9` · Étape 17.1 en essai** — La branche `essai-journees-17-1` introduit les profils de journée, les offres ponctuelles, le groupage et les imprévus espacés. Les prévisions de l’ancienne partie sont conservées sur quatre jours. Le protocole LAN 11 partage le calendrier et les décisions. La simulation du tirage 171 atteint le rachat à J43 en solo et à deux après 745 expéditions, sans accepter les offres ponctuelles. La [roadmap](ROADMAP.md) ordonne les sept volets de diversification.
 
 **Portable d’essai 17.1 · `2a284b2`** — L’[archive Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe) contient les fichiers de cette révision. Vingt scénarios ciblés sont passés au cours du développement, dont deux carrières simulées jusqu’au rachat. Les contrôles Electron sur le code extrait du portable ont réussi sous Linux en solo et avec deux instances LAN. L’invité accepte l’offre du jour 5 et les deux pilotes retrouvent la même commande après reconnexion. La conduite sur deux PC Windows et le démarrage natif restent à vérifier.
+
+**Après `c5a6eda` · Étape 17.2 en essai** — La 17.1 est validée. La branche commune `essai-journees-17-1` accueille huit marchandises, le choix d’un lot dans le calendrier, le sélecteur F1, le portage en tandem et le protocole LAN 12. L’essai couvre l’achat, la réception, la prise, la conduite, la livraison et la reprise des charges spéciales. Le test du planning conserve la mission de J5 lors du choix des tuyaux et contrôle les deux versements.

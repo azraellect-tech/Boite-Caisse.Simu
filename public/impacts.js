@@ -71,11 +71,12 @@ const impactContacts=(()=>{
     if(height<=.32 || solid.w<.635) return 'wood'
     // Le carton est en retrait de 65 mm par rapport à la planche.
     const dx=point.x-solid.x,dz=point.z-solid.z
+    const reach=freight.bodyDepth(solid)/2
     const {x,z}=offset(solid,clamp(dx*solid.c+dz*solid.s,-.635,.635),
-      clamp(dz*solid.c-dx*solid.s,-.635,.635))
+      clamp(dz*solid.c-dx*solid.s,-reach,reach))
     point.x=x
     point.z=z
-    return 'cardboard'
+    return solid.special?.surface || 'cardboard'
   }
   function truck(parts,previous,{other,pallets,vertical=0}={}) {
     const candidates=[]

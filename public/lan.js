@@ -251,7 +251,7 @@ function applyLanBusiness(market,elapsed) {
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
   if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
-     !planning.valid(market.calendar)) return false
+     !planning.valid(market.calendar) || !freight.valid(market.calendar)) return false
   if(market.deltaFrom!==undefined) {
     if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
     const supply=market.calendar.supply
@@ -302,6 +302,10 @@ function doLanCommand(message) {
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
+    case 'special':
+      ok=freight.accept(message.date)
+      text=ok?'Lot spécial choisi pour le jour '+message.date+'.':'Cette offre est déjà traitée ou expirée.'
+      break
     case 'mission':
       ok=planning.decide(message.date,message.accepted)
       text=ok?'Choix enregistré pour le jour '+message.date+'.':'La mission est déjà traitée ou son délai est dépassé.'
@@ -604,6 +608,10 @@ function spawnLanPeer() {
   lanPeer={x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
     beaconAngle:0,energy:energy ?? (partInventory('battery',true).has('battery')?150:100),instruction:''}
+  // F1 starts both drivers on the two marked approaches. Never reposition
+  // a truck when joining an ongoing service or restoring a career.
+  if(freight.trial?.sku==='PD' && !careerMode && z===-.79 && x===inlets[0].x+4 &&
+     inlets[0].time===0 && inlets[0].load) Object.assign(lanPeer,{x,z:.79,heading})
   lanOther=lanPeer
   paintLanTruck(lanPeer)
   updateLanStatus()
@@ -612,6 +620,7 @@ function spawnLanPeer() {
   sendLanState()
 }
 function dropDisconnectedLoad() {
+  tandem.disconnect()
   lanPhysics.disconnect()
   lanHeld=[]
   lanActions.length=0
@@ -666,6 +675,7 @@ function changedLanLoads(total,full) {
     const detached=p.box.parent===scene
     const broken=!!(p.fall?.landed || p.loose?.broken)
     if(!full && prev && number===prev.number && assignment===sentAssignments[i] &&
+       (!p.motion || p.motion.every((v,k)=>prev.motion?.[k]===v)) &&
        p.x===prev.x && p.z===prev.z && p.a===prev.a && p.tier===prev.tier && p.damage===prev.damage &&
        p.active===prev.active && p.inbound===prev.inbound && p.shipped===prev.shipped &&
        p.lost===prev.lost && p.sorted===prev.sorted && !!p.loose===prev.loose && broken===prev.broken &&
@@ -673,6 +683,7 @@ function changedLanLoads(total,full) {
        sameLanTransform(p.model,prev) && detached===!!prev.carton && (!detached || sameLanTransform(p.box,prev.carton))) continue
     if(p.active || p.inbound) pose(p)
     const data={slot:i,number,x:p.x,z:p.z,a:p.a,tier:p.tier,damage:p.damage,
+      ...(p.motion?{motion:[...p.motion]}:{}),
       active:p.active,inbound:p.inbound,shipped:p.shipped,lost:p.lost,sorted:p.sorted,loose:!!p.loose,
       bay:idOf(p.bay),tiedBay:idOf(p.tiedBay),destination:idOf(p.destination),broken,
       position:p.model.position.toArray(),quaternion:p.model.quaternion.toArray(),
@@ -721,6 +732,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
+    trial:freight.trial?.sku,result:freight.result,tandem:tandem.active,
     loads,delivered,broken,impacts:impactEvents.splice(0),sounds:soundEvents.splice(0),
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
     inlets:inlets.map(d=>({time:d.time,moving:d.moving,load:idOf(d.load)})),
@@ -755,12 +767,14 @@ function decodeLanTruck(state) {
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}
 }
 function validLanLoad(p) {
-  return p && Number.isInteger(p.number) && p.number>=0 && Number.isSafeInteger(p.number) &&
+  return p && freight.validMotion(p.motion) && Number.isInteger(p.number) && p.number>=0 && Number.isSafeInteger(p.number) &&
     [0,1,2].includes(p.tier) && [p.x,p.z,p.a,p.damage].every(Number.isFinite) &&
     finiteVector(p.position,3) && finiteVector(p.quaternion,4) &&
     (p.carton===null || p.carton && finiteVector(p.carton.position,3) && finiteVector(p.carton.quaternion,4))
 }
 function validLanWorld(state) {
+  if(state?.trial!=null && (state.career || !freight.bySku(state.trial))) return false
+  if(state?.result!=null && (!state.trial || !['E01','E02'].includes(state.result))) return false
   if(!state || typeof state.career!=='boolean' || !Number.isSafeInteger(state.day) || state.day<1 ||
      !Number.isFinite(state.elapsed) || state.elapsed<0 || state.elapsed>closing ||
      !Number.isFinite(state.time) || !Number.isSafeInteger(state.sequence) || state.sequence<1 ||
@@ -815,6 +829,9 @@ function applyLanWorld(state) {
     shift.elapsed=state.elapsed
   }
   while(pallets.length<state.total) recycle(addPallet())
+  freight.trial=state.trial
+  freight.result=state.result
+  tandem.remote=!!state.tandem
   for(let i=state.total;i<receivedLoads.length;i++) recycle(pallets[i])
   receivedLoads.length=state.total
   delivered=state.delivered
@@ -825,11 +842,12 @@ function applyLanWorld(state) {
     const i=data.slot
     receivedLoads[i]=data
     const p=pallets[i]
-    const identity=data.number+':'+(assigned.get(data.number) ?? '')
+    const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')
     if(p.lanIdentity!==identity) {
       p.lanIdentity=identity
       assignShipment(p,data.number?shipment(data.number,masses[i%masses.length],careerMode):null)
     }
+    freight.restore(p,data.motion)
     p.lanMoving=!!state.base && (p.x!==data.x || p.z!==data.z || p.a!==data.a || p.tier!==data.tier)
     if(p.lanMoving) movingLoads.add(p)
     Object.assign(p,pick(data,['x','z','a','tier','damage']),{
@@ -1066,6 +1084,7 @@ function startLanGame(role,address,career=false) {
   updateLanStatus()
 }
 function resetLanControls() {
+  tandem.reset()
   lanPhysics.reset()
   clearInterval(lanHeartbeat)
   lanHeartbeat=null

@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1 est en essai sur `essai-journees-17-1`.**
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1 est validée et 17.2 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -14,8 +14,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 | Ordre | Étape | Ce que fera le joueur |
 |---|---|---|
-| **17.1** | **Journées variées · en essai** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
-| 17.2 | Marchandises spéciales | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
+| **17.1** | **Journées variées · validée** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
+| **17.2** | **Marchandises spéciales · en essai** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | 17.3 | Missions de manutention | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
 | 17.4 | Semi-remorques | Mettre en place le pont de quai, entrer dans la remorque, décharger et charger en tenant compte de l’ordre des livraisons et de la répartition des masses. Vérifier les manœuvres en solo et en LAN. |
 | 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
@@ -33,7 +33,17 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] [Tester le calendrier](tests/planning.py) sur 1 008 journées et contrôler les achats, les primes, les décisions et la reprise avec quatre palettes en file.
 - [x] Rééquilibrer la part des commandes informatiques sans modifier les prix. Avec le tirage 171, la [simulation](tests/rythme.py) sans missions facultatives atteint le rachat au jour 43 après 745 expéditions en solo comme en LAN. La date de rachat dépend du tirage et des choix de conduite.
 - [x] Compiler le portable Windows de `2a284b2`, comparer son contenu aux sources, puis contrôler le jeu extrait sous Electron en solo et en LAN sur un même poste. L’offre de J5 acceptée par l’invité est conservée après redémarrage.
-- [ ] En conduite, comparer le premier service avec mission, le groupage du lendemain et la journée calme suivante. Contrôler le temps pour vider D01 et D02, l’intérêt des primes et la lisibilité en cabine. Refaire un choix à deux et se reconnecter.
+- [x] Validation de l’étape 17.1 par le créateur.
+
+### Étape 17.2 · Marchandises spéciales
+
+[Guide des huit marchandises](CONCEPT.md#marchandises-spéciales--essai-172) · **F1** depuis l’accueil ou en mode libre. La carrière se joue aussi avec les seules commandes habituelles.
+
+- [x] Créer huit charges reconnaissables en 3D, avec leurs étiquettes, masses, consignes, dimensions et réactions aux manœuvres. Ajuster les collisions, le guide des lames, les impacts et les prises.
+- [x] Ajouter les huit produits à la boutique, à la réserve et aux livraisons. Proposer une substitution facultative chaque jour de la série 17.1. Conserver les missions, groupages, contrats et horaires existants.
+- [x] Permettre le transport de la palette double en solo au centre ou à deux, côte à côte, en position basse. Synchroniser la décision et la charge unique avec le protocole LAN 12. Sécuriser la dépose en cas de coupure.
+- [x] [Tester les huit prises et les expéditions](tests/marchandises.py), les efforts de conduite, la reprise, les deux commandes de dépose et la déconnexion. [Contrôler la substitution](tests/planning.py) sur 1 008 journées et le paiement avec une mission en parallèle.
+- [ ] En conduite sur Windows, comparer le freinage des tuyaux et de la citerne, la prise de la machine, le vitrage en hauteur et le levage de la palette double sur deux postes. Valider le rythme et les tarifs avant de passer à 17.3.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

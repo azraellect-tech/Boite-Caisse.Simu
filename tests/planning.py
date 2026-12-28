@@ -65,6 +65,15 @@ with sync_playwright() as pw:
             check(new Set(block.map(i=>i.name)).size===4,'Profils')
           }
           const orders=ordersOn(d,s)
+          const offer=freight.alternative(d,s)
+          const changed=ordersOn(d,{...s,specials:[d]})
+          const picked=changed.find(o=>o.special)
+          check(offer && changed.length===orders.length && changed.filter(o=>o.special).length===1 &&
+            picked.size===1 && picked.sku===freight.list[(d-5)%8].sku &&
+            picked.index===beforeDay(d,s).orders+offer.slot &&
+            changed.every((o,i)=>o.special?!o.cancelled && !o.mission && (!info.group || offer.slot>0) &&
+              o.code===orders[i].code && o.arrival===orders[i].arrival && o.due===orders[i].due:
+              JSON.stringify(o)===JSON.stringify(orders[i])),'Remplacement isolé J'+d)
           check(orders.every(o=>o.arrival<closing && o.size>0 && o.day===d && o.dock && o.rate),'Commande')
           const volume=info.orders.reduce((n,row)=>n+row[2],0)
           const [low,high]={Calme:[10,12],Régulière:[14,15],Soutenue:[16,18],Groupage:[19,21]}[info.name]
@@ -119,6 +128,9 @@ with sync_playwright() as pw:
     p.locator('[data-mission="yes"]').dispatch_event('click')
     assert ev("""planning.choice(5)===true && !planning.decide(5,false) && !storageIssue &&
       !dayPlan(5).events.includes(opening()-45*minuteMs) && supplyNeeds(dispatchList(5)).cost===cost""")
+    p.locator('[data-special="5"]').dispatch_event('click')
+    assert ev("""shift.specials?.includes(5) && !freight.accept(5) &&
+      supplyNeeds(dispatchList(5)).rows[7].missing===1 && !storageIssue""")
     forecast = ev('[5,6,7,8].map(d=>ordersOn(d))')
     p.reload()
     p.locator('#continue').dispatch_event('click')
@@ -128,6 +140,9 @@ with sync_playwright() as pw:
       check(order && planning.choice(5),'Décision')
       work()
       const entries=statement(5).entries.filter(e=>e.label.includes('Mission ·'))
+      const special=ordersOn(5).find(o=>o.special)
+      check(special.sku==='TU' && statement(5).entries.some(e=>e.label.includes(special.client) &&
+        e.amount===special.rate),'Paiement spécial')
       check(entries.length===order.size && entries.every(e=>e.amount===order.mission.bonus),'Règlement')
       const cash=statement(5).cash,budget=tomorrowBudget(cash)
       check(!bankrupt(0),'Arrivage garanti le lendemain')
@@ -139,6 +154,8 @@ with sync_playwright() as pw:
       advanceClock(transit)
       check(shift.pending===4 && inlets.every(d=>d.load) && validCareer(captureCareer()),'Tapis')
       for(const mutate of [
+        s=>s.specials.push(5),
+        s=>s.specials.push(10),
         s=>s.planning.choices.push({day:5,accepted:false}),
         s=>s.planning.choices.push({day:6,accepted:true}),
         s=>s.planning.seed=-1,

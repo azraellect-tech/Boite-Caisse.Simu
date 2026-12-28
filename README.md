@@ -1,5 +1,15 @@
 # Quai 07
 
+## Essai 17.2 · Marchandises spéciales
+
+La branche `essai-journees-17-1` regroupe les nouveautés jusqu’à la fin de leur développement. La 17.1 est validée et reste disponible ci-dessous. Avant tout essai de carrière, exportez votre partie dans **Options → Sauvegardes**.
+
+- **F1** depuis l’accueil ou le mode libre donne accès aux huit charges, une par essai sur D01. **I** affiche la consigne de manutention.
+- **En LAN**, lancez la même révision 17.2 sur les deux postes (protocole 12). L’hôte choisit **F1 → Palette double** après la connexion du partenaire. Engagez les lames côte à côte et appuyez chacun sur **Espace**. L’hôte conduit. Chaque pilote peut déposer.
+- **En carrière**, ouvrez **Tab → Commandes → Jour 5** dès J2. Choisissez le lot de tuyaux avant son ouverture, puis prévoyez l’achat dans la boutique. Une autre marchandise est proposée chaque jour.
+
+[Manœuvres, prix et rotation des lots](CONCEPT.md#marchandises-spéciales--essai-172) · [Feuille de route](ROADMAP.md#étape-172--marchandises-spéciales)
+
 ## Essai 17.1 · Journées variées
 
 **[Télécharger le portable d’essai Windows x64 · 2a284b2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe)**
