@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 7.2 validées par Martin. Validation finale en cours, correctif 8.1 à l’essai avec Ultra par défaut.**
+**v0.2.7 sur `main` · Correctif 8.1 validé par Martin. Bilan 1080p terminé sur le PC de référence. Ultra reste le profil initial.**
 
 ## 1. Ambition et périmètre
 
@@ -30,7 +30,7 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 
 | Phase | Priorité | Chantier | État |
 |---|---|---|---|
-| 0 | P0 | Référence Windows et instrumentation | À faire |
+| 0 | P0 | Référence Windows et instrumentation | Référence 1080p disponible |
 | 1 | P1 | Optimisation du moteur | Validée par Martin |
 | 2 | P1 | Ombres et contacts | Validée par Martin |
 | 3 | P2 | Rendu filmique | Validée par Martin |
@@ -38,16 +38,18 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 5 | P2 | Éclairage indirect et reflets | Validée par Martin |
 | 6 | P2 | Modèles 3D et glTF | Validée par Martin |
 | 7 | P3 | Effets et profils graphiques | 7.1 et 7.2 validées par Martin |
-| 8 | P3 | Validation finale | Correctif 8.1 en essai |
+| 8 | P3 | Validation finale | Bilan 1080p effectué, 8.1 validée. Essais en conditions réelles à poursuivre |
 | 9 | P4 | Réévaluation des technologies reportées | Conditionnelle |
 
 Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phases 0 et 9 sont des jalons de mesure et de décision.
 
 ## 4. Phase 0 — Référence Windows
 
-- [ ] Définir un PC de référence et, si possible, une configuration à GPU intégré.
-- [ ] Relever CPU, GPU, pilote, RAM, résolution réelle et réglages.
-- [ ] Instrumenter appels, triangles, temps CPU/GPU par passe si disponibles, médiane et centiles 95/99 des temps d'image.
+- [x] Définir le PC de référence Windows avec un Core i7-12700KF, une RTX 4070 Ti et 32 Gio.
+- [ ] Tester aussi sur un PC à GPU intégré.
+- [x] Relever CPU, GPU, RAM, résolution réelle et réglages.
+- [ ] Compléter la version du pilote, absente du CSV.
+- [x] Relever appels, triangles, temps JS, temps GPU global, médiane et centiles 95/99 des temps d’image. Les compteurs des fourches incluent le temps JS de la vignette.
 - [ ] Comparer 720p et 1080p, démarrage à froid et trois parcours de 60 secondes après chauffe.
 - [ ] Capturer les mêmes vues avec 2, 72 et 144 charges, cabine, suivi, générale, caméra des fourches et deux chariots LAN.
 
@@ -55,9 +57,9 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 ### Benchmark Windows de la phase 8
 
-**F10 au menu principal** propose d’abord la comparaison 8.0 / 8.1 de la caméra des fourches. **Bilan complet** lance un bilan avec le moteur de phase 0 et Ultra, puis cinq parcours en Ultra. Les comparaisons de profils, les effets de la 7.1 et les tests des phases 3 à 6 restent disponibles. Le [guide F10](CONCEPT.md#benchmark-automatique-sur-la-branche-dessai) précise les scénarios, les durées et les colonnes du CSV.
+**F10 au menu principal** propose d’abord la comparaison 8.0 / 8.1 de la caméra des fourches. **Bilan complet** lance un bilan avec le moteur de phase 0 et Ultra, puis cinq parcours en Ultra. Les comparaisons de profils, les effets de la 7.1 et les tests des phases 3 à 6 restent disponibles. Le [guide F10](CONCEPT.md#benchmark-automatique) précise les scénarios, les durées et les colonnes du CSV.
 
-Pour le bilan général, commencer en 1080p avec 144 palettes seules, rampes « Sans puis avec », 15 s et un passage. Compter 18 mesures en 6 min hors chargements. Pour confirmer les écarts, comparer les vues fixes à 2, 72 et 144 charges, en 1080p puis 720p. Répéter trois fois les parcours sensibles sur 60 s avec les profils fixes. Conserver le matériel et le pilote dans le relevé. Le chronométrage GPU couvre le rendu complet de l’image.
+Le protocole court retenu pour le bilan utilise le 1080p avec 2, 72 et 144 palettes, rampes « Avec », 15 s et un passage. Compter 27 mesures en 9 min hors chargements. La fenêtre doit rester visible. Les répétitions et le 720p restent disponibles pour un diagnostic ciblé. Le chronométrage GPU couvre le rendu complet de l’image.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -265,13 +267,14 @@ Point de retour `4f082f9`. Essai sur `essai-reflets-1.1`. Martin demande Ultra p
 
 ## 12. Phase 8 — Validation finale
 
-Point de retour `4f108da`. Essai sur `essai-reflets-1.1`. Ultra reste le profil initial. Les quatre profils et les réglages individuels restent accessibles dans les options, indépendamment de la carrière.
+Point de retour `4f108da`. La v0.2.7 intègre sur `main` les travaux validés sur `essai-reflets-1.1`. Ultra reste le profil initial. Les quatre profils et les réglages individuels restent accessibles dans les options, indépendamment de la carrière.
 
 - [x] Embarquer la référence `9e77418` hors ligne et comparer les vues générale et cabine avec Ultra à stock identique, avec MSAA demandé et effectif.
 - [x] Ajouter les parcours de prise et levée en cabine, de dépose en suivi avec vue arrière, de demi-tour dans l’annexe, de coupure à E03 et de deux chariots avec gyrophares. Le deuxième véhicule est simulé localement.
 - [x] Permettre le choix d’un parcours et des profils, le passage de 1080p à 720p, trois répétitions, un export commun avec le matériel disponible, les images lentes et les temps de préparation.
 - [x] Automatiser les captures du stock et des parcours et vérifier les changements de caméra, de charge, d’éclairage et de gyrophares. Les compteurs de la référence en vue générale reproduisent les trois valeurs de phase 0, dont 15 585 appels et 1 258 427 triangles pour 144 palettes.
-- [ ] Relever les temps d’image sur Windows pour les trois stocks et comparer les captures avec la phase 0. Documenter les compromis et la configuration recommandée.
+- [x] Relever les temps d’image sur Windows pour les trois stocks et documenter les résultats et le profil recommandé sur ce PC.
+- [ ] Compléter la comparaison visuelle des captures avec la phase 0.
 - [ ] Vérifier en conduite les ombres du mât en rotation, les LED, E03, l’annexe, les entrées de fourches sans choc, les effets sur chaque matière, les extensions et les caméras.
 - [ ] Vérifier deux postes LAN avec des profils différents, les deux gyrophares et la lisibilité du partenaire. Le test TCP automatisé sur une seule machine couvre les échanges entre deux instances.
 - [ ] Confirmer la distribution Windows hors ligne, le démarrage à froid avec extraction du portable, les sauvegardes et la stabilité en jeu prolongé.
@@ -285,7 +288,7 @@ Point de retour `94b903a` sur `essai-reflets-1.1`. La caméra des fourches redes
 - [x] Conserver les groupes, les étiquettes et les transformations de la cabine pendant le dessin de la caméra. Préserver la zone de prise, les charges mobiles, la résolution et le rafraîchissement à chaque image.
 - [x] Comparer les rendus 8.0 et 8.1 caméra active sur le même trajet en Ultra. Exporter le coût de la vignette séparément et la part des images au-delà de 20 ms.
 - [x] Automatiser les captures aux mêmes instants et la vérification des compteurs de la cabine, des ombres et des rétroviseurs.
-- [ ] Confirmer les FPS, le P95, les images lentes et la lisibilité en prise basse et haute sur le PC de référence. Commencer par les quatre mesures proposées en 1 min 20 hors chargements. Si besoin, confirmer par trois passages de 60 s.
+- [x] Confirmer les FPS, le P95, les images lentes et la lisibilité des fourches sur le PC de référence. Martin a validé le contrôle visuel et le correctif 8.1.
 
 **Contrôle local de la 8.1** — Six paires d’images en 1080p avec 144 palettes, Ultra, MSAA ×4, sans rampes. Les deux images de référence à 2 s et à 7,5 s sont identiques aux captures de `94b903a`. Aucun pixel différent hors de la vignette sur les six paires. Les appels de la caméra baissent de 72,9 à 78,9 %, ceux de l’image entière de 41,2 à 47,4 %. Les appels des ombres et des rétroviseurs sont inchangés. Le nombre d’appels ne donne pas les FPS du PC Windows.
 
@@ -295,13 +298,29 @@ Point de retour `94b903a` sur `essai-reflets-1.1`. La caméra des fourches redes
 | Levée haute à 7,5 s | 3 389 → 918 | 5 208 → 2 737 |
 | Retour à 12,1 s | 2 949 → 636 | 5 613 → 3 300 |
 
+### Bilan Windows sur `eef9d50` et intégration dans la v0.2.7
+
+Les quatre mesures F10 de la caméra en Ultra à 144 palettes donnent 50,744 → 59,668 FPS sans LED et 50,211 → 59,734 FPS avec LED. Dans les deux cas, le P95 passe de 33,4 à 16,8 ms. Le total des intervalles de plus de 20 ms passe de 284 sur 1 516 à 7 sur 1 793.
+
+Le bilan complet en 1080p avec LED comprend 6 mesures de référence (MSAA ×2) et 21 en Ultra (×4), sur un passage de 15 s par configuration. Voici les FPS sur les vues fixes et la levée.
+
+| Palettes | Générale, phase 0 → Ultra | Cabine, phase 0 → Ultra | Levée en Ultra |
+|---|---:|---:|---:|
+| 2 | 59,935 → 59,401 | 59,934 → 59,934 | 59,867 |
+| 72 | 59,068 → 59,934 | 57,270 → 59,934 | 59,934 |
+| 144 | 37,051 → 59,934 | 36,760 → 59,934 | 59,867 |
+
+Ultra est recommandé sur le PC de référence. Sur les 21 mesures Ultra, la moyenne des FPS atteint 59,899. Le P95 reste inférieur ou égal à 16,9 ms. Sur 18 887 intervalles, 11 dépassent 20 ms dont 8 sur la vue générale à 2 palettes. La levée à 144 palettes en compte un sur 898. Ce bilan court ne mesure ni l’endurance sur plusieurs heures ni les conditions d’un LAN sur deux PC.
+
+Martin demande l’intégration des sources et du portable Windows x64 dans `main`. Les outils de test et l’ensemble des réglages restent disponibles. La révision graphique d’essai reste `eef9d50`.
+
 ## 13. Phase 9 — Technologies reportées
 
 SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas prioritaires. Réexaminer uniquement si une limite résiduelle mesurée justifie un prototype séparé. Le displacement et le parallax restent des outils locaux, jamais une obligation générale. Comparer à scène équivalente, avec 144 charges, rétroviseurs, dépose et LAN.
 
 ## 14. Règles de travail pour le chat de développement
 
-1. Vérifier la révision actuelle et rapprocher l'état réel de cette roadmap avant de commencer ; ne pas supposer que la v0.2.6 est toujours la dernière version.
+1. Vérifier la révision actuelle et rapprocher l’état réel de cette roadmap avant de commencer.
 2. Travailler sur un sous-chantier à la fois, sans lancer les suivants sans accord de Martin.
 3. Conserver un point de retour et préparer une version de test. Ne pas publier définitivement sans validation explicite.
 4. Pour chaque livraison : décrire les fichiers modifiés, décisions, mesures avant/après, captures comparables, tests, régressions éventuelles, limites et prochaine étape.
@@ -310,7 +329,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Les phases 1 à 7.2 sont validées. Le correctif 8.1 de la caméra des fourches est en essai sur `essai-reflets-1.1` avec Ultra par défaut. Recueillir le comparatif F10 et le contrôle visuel de Martin avant de conclure la phase 8. Aucune publication officielle demandée.
+> Repartir de `main` pour la v0.2.7. Conserver tous les outils de test à la demande de Martin, y compris les comparateurs, le benchmark F10, la référence de phase 0 et les exports CSV. Le bilan 1080p et le contrôle visuel des fourches sont acquis. Les essais sur deux PC et la stabilité en jeu prolongé restent à documenter.
 
 
 
