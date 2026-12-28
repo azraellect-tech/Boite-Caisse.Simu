@@ -18,4 +18,5 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 - [Copie du portable v0.2.7 dans le dépôt](windows/Quai-07-v0.2.7-Windows-x64.exe) · révision [`0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0d65e8d7dca190885f8205535c16e591ac44fc50) · Git LFS
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)
-- [Feuille de route graphique](ROADMAP.md)
+- [Feuille de route de la carrière · De cariste à patron](ROADMAP.md)
+- [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)

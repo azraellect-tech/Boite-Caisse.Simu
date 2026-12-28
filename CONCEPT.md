@@ -6,7 +6,9 @@
 
 **Version du jeu · v0.2.7** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
+**Travail en cours** — Reprise de la [feuille de route « De cariste à patron »](ROADMAP.md). Les étapes 01 à 13 sont publiées. Le premier sujet proposé concerne les choix du joueur entre achat d’équipement et financement des livraisons du lendemain.
+
+**Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
 ## Reprendre dans un nouveau chat
 
@@ -957,7 +959,7 @@ Les mises à jour du jeu sur `main` lancent **Quai 07 Windows** dans GitHub Acti
 
 Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu avant de lire la version ou de cliquer sur le menu. Le test de pause attend que le navigateur ait dimensionné la zone de jeu avant de démarrer la simulation. Les scénarios longs de cadrage, de cabine et d’identification des colis gardent les mêmes dimensions de fenêtre et calculent l’image 3D à la moitié de la résolution dans le navigateur de test.
 
-**Après `48a69e8` · Feuille de route graphique** — La [version 1.0 de la feuille de route graphique](ROADMAP.md) remplace [« De cariste à patron »](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md). Le jeu reste en v0.2.6. Aucune phase graphique n’a encore été validée.
+**Après `48a69e8` · Feuille de route graphique** — La [version 1.0 de la feuille de route graphique](ROADMAP-GRAPHIQUE.md) remplace [« De cariste à patron »](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md). Le jeu reste en v0.2.6. Aucune phase graphique n’a encore été validée.
 
 
 **Essai local après `9e77418` · phases 0 et 1.1** — Comparaison F8, chronométrage F9 et simplification du reflet des palettes en travée. La vue générale de référence à 144 charges passe de 15 585 à 11 721 appels sous SwiftShader. Les mesures sur PC Windows restent attendues avant validation.
@@ -1010,3 +1012,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **v0.2.7 · Intégration de la version graphique sur `main`** — Martin valide le correctif 8.1 et demande la diffusion du portable Windows avec les sources et tous les outils de test. La version reprend le jeu de `eef9d50`, les quatre profils, les comparaisons F2 à F10, les mesures CSV et le moteur de phase 0 hors ligne. En 1080p avec LED et 144 palettes, la levée atteint 59,867 FPS au bilan court. Le contrôle visuel des fourches est validé. La stabilité sur plusieurs heures et le LAN entre deux PC restent à confirmer en utilisation réelle.
 
 **Publication Windows `0d65e8d`** — Le [contrôle GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52300725875) a validé les 43 scénarios, les tests Electron en solo et en LAN sur un même poste et le démarrage du portable. L’archivage sur `main` ajoute le fichier publié et sa documentation sans modifier le jeu ni ses outils de test.
+
+**Après `d32db47` · Retour à la carrière** — À la demande de Martin, `ROADMAP.md` reprend le suivi des étapes de jeu, de la gestion du dépôt et du multijoueur. La feuille graphique complète est conservée dans `ROADMAP-GRAPHIQUE.md`. L’examen du premier investissement et du réapprovisionnement s’appuie sur la v0.2.7. Les règles du jeu, les sauvegardes et les outils de test restent inchangés.
