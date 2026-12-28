@@ -12,7 +12,7 @@ out.mkdir(parents=True, exist_ok=True)
 url = 'http://quai.test/'
 with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-sig', newline='') as report:
     writer = csv.writer(report, delimiter=';')
-    writer.writerow(['Vue', 'Éclairage', 'Appels', 'Triangles', 'Reflet appels', 'Reflet triangles',
+    writer.writerow(['Vue', 'Modèles', 'Appels', 'Triangles', 'Reflet appels', 'Reflet triangles',
                      'Proches', 'Intermédiaires', 'Lointaines','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus'])
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width':1280, 'height':720})
@@ -21,6 +21,7 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
     errors=[]
     page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
     page.goto(url)
+    assert page.evaluate('workshop.ready'), 'Fichier GLB indisponible'
     page.click('#start')
     page.wait_for_function('canvas.width===canvas.clientWidth', polling=50)
     page.evaluate("""()=>{
@@ -45,15 +46,19 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
       window.captureStock=(view,mode)=>{
         renderer.setSize(1920,1080,false)
         careerMode=false
-        resetDriver()
         const bay=bays[view==='rangee-D'?23:2]
         const ledTest=['rampes','coupure'].includes(view)
         for(const group of upgradedPart.lighting) group.visible=ledTest
         x=view==='generale'?0:bay.x
         z=view==='generale'?warehouseSouth()-3:bay.z+(view==='derriere'?-4:5)
         heading=-Math.PI/2
-        lift=view==='hauteur'?tiers[2]:0
+        lift=view==='hauteur'?tiers[2]:view==='fourches'?1.16:view==='glissieres'?raised:0
+        resetDriver()
         wide=view==='generale'?1:view==='cabine'?driverView:0
+        if(['commandes','fourches','glissieres'].includes(view)) {
+          wide=driverView
+          head.tilt=view==='commandes'?-.71:view==='fourches'?-.28:.61
+        }
         if(ledTest || view==='allee') {
           x=-6
           z=-11
@@ -70,8 +75,9 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
         }
         if(view.endsWith('E03')) {
           x=11
-          z=-10
-          Object.assign(head,{turn:1.22,tilt:.255,side:.34})
+          z=sideDockZ
+          heading=0
+          Object.assign(head,{tilt:-.065,side:.21})
           wide=driverView
           reliefDock.portal.visible=view==='depart-E03'
           reliefWall.visible=!reliefDock.portal.visible
@@ -82,13 +88,13 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
           Object.assign(shift,{stockDay:1,operationsDay:7,day:11,elapsed:280*minuteMs})
           if(!activeEvent('outage')) throw Error('Coupure non simulée')
         }
-        if(film.light!==mode)
-          window.dispatchEvent(new KeyboardEvent('keydown',{key:'F5',cancelable:true}))
-        if(film.light!==mode) throw Error('Bascule de l’éclairage')
+        if(film.models!==mode)
+          window.dispatchEvent(new KeyboardEvent('keydown',{key:'F4',cancelable:true}))
+        if(film.models!==mode) throw Error('Bascule des modèles')
         renderer.info.reset()
         window.reflection=null
         draw()
-        if(film.name!=='AgX' || !graphics.enhanced || indirect.enabled!==(mode==='5')) throw Error('Matériaux indisponibles')
+        if(film.name!=='AgX' || !graphics.enhanced || !indirect.enabled || workshop.active!==(mode==='6')) throw Error('Matériaux indisponibles')
         const {calls,triangles}=renderer.info.render
         return {stats:[calls,triangles,...window.reflection,...stockCounts,secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts()],
           png:canvas.toDataURL().split(',')[1]}
@@ -99,21 +105,22 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
       if(!lighting.enabled) throw Error('Éclairage immersif indisponible')
     }""")
     for view in ('generale','cabine','approche','hauteur','derriere','rangee-D',
-                 'allee','rampes','coupure','plafond','paroi-E03','depart-E03'):
+                 'commandes','fourches','glissieres','allee','rampes','coupure','plafond','paroi-E03','depart-E03'):
         images=set()
-        for mode in ('4','5'):
+        for mode in ('5','6'):
             result = page.evaluate('args=>captureStock(...args)',[view,mode])
             stats = result['stats']
             writer.writerow([view,mode,*stats])
             print(view,mode,*stats,flush=True)
             (out/f'{view}-{mode}.png').write_bytes(base64.b64decode(result['png']))
             images.add(result['png'])
-            if mode=='4':
+            if mode=='5':
                 baseline=stats
             else:
-                assert stats==baseline, 'Scène différente'
+                assert stats[4:7]==baseline[4:7] and stats[9:]==baseline[9:], 'Stock ou contacts différents'
+                assert stats[0:2]!=baseline[0:2], 'Aucune différence géométrique'
                 assert stats[9:11]==[24,6] and stats[12]==4,stats
-                assert stats[7]>0 and (stats[8]>0)==(view in ('cabine','allee','rampes','coupure','plafond','paroi-E03','depart-E03'))
+                assert stats[7]>0 and (stats[8]>0)==(view in ('cabine','commandes','fourches','glissieres','allee','rampes','coupure','plafond','paroi-E03','depart-E03'))
                 if view in ('generale','cabine'):
                     assert stats[11]==144*9
         assert len(images)==2,view

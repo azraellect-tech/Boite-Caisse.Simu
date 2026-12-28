@@ -47,14 +47,21 @@ with sync_playwright() as pw:
     assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']*2
     assert [r['Mode'] for r in rows]==['AgX']*12
     assert [r['Matériaux'] for r in rows]==['4']*12
-    assert [r['Éclairage'] for r in rows]==['4','5']*6
+    assert [r['Éclairage'] for r in rows]==['5']*12
+    assert [r['Modèles'] for r in rows]==['5','6']*6
     assert all(r['Rampes LED']=='Oui' for r in rows)
-    assert 'Eclairage-5' in save.value.suggested_filename
+    assert 'Modeles-6' in save.value.suggested_filename
     assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
     for i,r in enumerate(rows):
         before=rows[i-i%2]
-        for key in ('Proches','Intermédiaires','Lointaines','Regroupées','MSAA','Triangles','Appels'):
+        for key in ('Proches','Intermédiaires','Lointaines','Regroupées','MSAA'):
             assert r[key]==before[key]
+        for key in ('Appels','Triangles'):
+            diff=100*(int(r[key])/int(before[key])-1)
+            assert abs(float(r['Écart '+key.lower()+' %'].replace(',','.'))-diff)<.001
+        if i%2:
+            assert r['Triangles']!=before['Triangles']
+            assert int(r['Appels'])<int(before['Appels'])
         assert int(r['Travées couvertes'])==24 and int(r['Travées D couvertes'])==6
         assert int(r['Contacts pneus'])==4 and int(r['Contacts pieds'])==9*int(r['Palettes'])
         assert (int(r['Appels rétros'])>0)==(r['Vue']=='Cabine')

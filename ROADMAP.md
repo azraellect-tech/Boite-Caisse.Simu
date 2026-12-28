@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 4 validées par Martin. Phase 5 en essai.**
+**Phases 1 à 5 validées par Martin. Phase 6 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -35,8 +35,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 2 | P1 | Ombres et contacts | Validée par Martin |
 | 3 | P2 | Rendu filmique | Validée par Martin |
 | 4 | P2 | Matériaux PBR | Validée par Martin |
-| 5 | P2 | Éclairage indirect et reflets | En essai |
-| 6 | P2 | Modèles 3D et glTF | À faire |
+| 5 | P2 | Éclairage indirect et reflets | Validée par Martin |
+| 6 | P2 | Modèles 3D et glTF | En essai |
 | 7 | P3 | Effets avancés | À faire |
 | 8 | P3 | Profils et validation finale | À faire |
 | 9 | P4 | Réévaluation des technologies reportées | Conditionnelle |
@@ -53,9 +53,9 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows de l’éclairage, des matériaux et du rendu filmique
+### Benchmark Windows des modèles, de l’éclairage, des matériaux et du rendu filmique
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. La série par défaut compare l’éclairage uniforme de phase 4 au mode localisé de phase 5 sous AgX, avec les matériaux enrichis et le même MSAA. Les douze passages demandent 4 min ou 13 min hors chargements. Cocher Rampes LED pour une seconde série avec cet équipement dans les deux modes. Le CSV indique l’éclairage, la présence des rampes et les variations des FPS et du temps JS par scène. Si le pilote le permet, il indique aussi le temps GPU médian d’une image, son écart relatif et le nombre de mesures valides. La comparaison des matériaux 3 et 4 reste accessible sous éclairage uniforme. Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un autre protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. La série par défaut compare les modèles d’origine (5) aux modèles GLB (6) sous AgX, avec les matériaux enrichis, l’éclairage localisé et le même MSAA. Les douze passages demandent 4 min ou 13 min hors chargements. Cocher Rampes LED pour une seconde série avec cet équipement dans les deux modes. Le CSV indique les modèles, l’éclairage, la présence des rampes et les variations des FPS, du temps JS, des appels et des triangles par scène. Si le pilote le permet, il indique aussi le temps GPU médian d’une image, son écart relatif et le nombre de mesures valides. Les comparaisons Éclairage 4 / 5 et Matériaux 3 / 4 gardent les modèles d’origine. Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un autre protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -195,7 +195,9 @@ La référence de retour est `c253bc7`. **F5** alterne les deux éclairages en c
 - [x] Mélanger progressivement les sondes d’allée, de quai et d’annexe en fonction de la position des surfaces réfléchissantes.
 - [x] Conserver le reflet planaire optimisé pour le béton. Les sondes du décor statique ne demandent aucune capture cubique pendant le jeu.
 
-**Contrôle local** — À 144 palettes sous Chromium en 1080p, les deux modes dessinent 2 647 appels et 276 637 triangles en vue générale, puis 2 699 appels et 291 153 triangles en cabine. Le coût de calcul par pixel peut varier malgré ces compteurs identiques. Les mesures de fluidité sur PC Windows restent à recueillir.
+**Contrôle local** — À 144 palettes sous Chromium en 1080p, les deux modes dessinent 2 647 appels et 276 637 triangles en vue générale, puis 2 699 appels et 291 153 triangles en cabine. Le coût de calcul par pixel peut varier malgré ces compteurs identiques. Les mesures Windows de Martin complètent ces compteurs.
+
+**Validation de Martin sur `827849c`** — En 1080p, AgX, matériaux enrichis et MSAA ×4, deux séries de douze passages de 15 s avec et sans rampes LED. De 59,934 à 59,935 FPS, P95 de 16,8 ms et P99 de 16,8 à 16,9 ms. En cabine à 144 palettes sous éclairage localisé, draw() prend 10,3 ms sans rampes et 11,4 ms avec rampes. Les médianes GPU atteignent respectivement 4,545 et 4,498 ms. Les écarts GPU observés à deux palettes varient selon la série et la caméra.
 
 **Contrôle visuel** — L’artefact `Quai-07-Comparaison-Eclairage-5` réunit douze paires 1080p et un CSV. Comparer notamment l’allée avant et après l’achat des rampes, la coupure, l’annexe, le plafond et le bardage d’E03. Vérifier en déplacement les reflets du chariot à l’approche du quai et au passage dans l’annexe.
 
@@ -203,12 +205,18 @@ La référence de retour est `c253bc7`. **F5** alterne les deux éclairages en c
 
 ## 10. Phase 6 — Modèles 3D et glTF/GLB
 
-- [ ] Intégrer un GLTFLoader compatible Three.js r160, empaqueté localement, sans seconde version du moteur.
-- [ ] Tester un premier sous-ensemble de cabine créé dans Blender ; respecter unités en mètres, pivots, animations, couleurs personnalisables et collisions existantes.
-- [ ] Prioriser mât, fourches, tablier, glissières, vérins, chaînes, flexibles, raccords, soudures, commandes et tableau de bord.
-- [ ] Améliorer ensuite rayonnages, quais, protections, portes, luminaires et accessoires industriels.
-- [ ] Utiliser biseaux ciblés, normales lissées/pondérées et silhouettes crédibles ; réserver la petite visserie aux gros plans ou textures.
-- [ ] Prévoir des LOD pour les nouveaux actifs et vérifier leurs licences.
+La référence de retour est `827849c`. **F4** alterne les modèles d’origine et les modèles GLB à caméra fixe. Le choix reste disponible par PC dans Options → Rendu +. Le mode Détaillé propose les modèles GLB sur la branche d’essai, avec AgX, matériaux enrichis et éclairage localisé par défaut.
+
+- [x] Intégrer GLTFLoader r160 au moteur existant et fournir le GLB hors ligne.
+- [x] Construire dans Blender le volant, le boîtier de l’écran, les commandes et les pièces de levage. Conserver les unités en mètres, les pivots, la peinture personnalisable et les collisions.
+- [x] Modéliser les profils du mât, les glissières, vérins, chaînes, flexibles, raccords, soudures, tablier et fourches.
+- [x] Compléter les protections et lisses des racks, les guides de quai, les poignées des portes de départ, le boîtier d’arrêt et les suspensions des luminaires.
+- [x] Appliquer des biseaux ciblés et des normales pondérées. Réserver les petits détails aux vues proches.
+- [x] Produire les variantes simplifiées, vérifier les pivots du chariot LAN et [consigner les sources et licences](public/modeles/SOURCES.md).
+
+**Contrôle local en 1080p avec 144 palettes** — Sous Chromium, en vue générale, les appels passent de 2 647 à 2 581 et les triangles de 276 637 à 254 573. En cabine, les appels passent de 2 699 à 2 627 et les triangles de 291 153 à 298 185. Les mesures de temps de rendu sur le PC Windows de Martin restent attendues.
+
+**Vérification visuelle** — L’artefact `Quai-07-Comparaison-Modeles-6` contient quinze paires de captures 1080p et un CSV. Examiner en priorité les commandes, les pointes des lames, le mât en hauteur, les protections des montants et la porte E03. En mouvement, contrôler le déport, le calage, la prise et le dégagement des fourches.
 
 **Validation :** amélioration visible en cabine et à hauteur des fourches, animations et précision de conduite inchangées, budget graphique mesuré.
 
@@ -253,7 +261,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 5 en essai avec AgX et matériaux enrichis par défaut. Attendre les mesures Windows et la validation de Martin avant la phase 6 ou une publication officielle. Conserver les réglages graphiques locaux en version finale.
+> Phase 6 en essai sous AgX avec matériaux enrichis et éclairage localisé par défaut. Attendre les mesures Windows et la validation de Martin avant la phase 7 ou une publication officielle. Conserver les réglages graphiques locaux en version finale.
 
 ## Références
 

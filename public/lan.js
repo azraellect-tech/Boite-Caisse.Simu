@@ -406,7 +406,7 @@ function setLanTruck(state) {
 function makeLanTruck() {
   const materials=new Map(),parts=new Map()
   function copy(source) {
-    if(source===interior || source===cabMast || source===beam.target || source.isCamera || source.isLight) return null
+    if(source.userData.glb || source===interior || source===cabMast || source===beam.target || source.isCamera || source.isLight) return null
     const node=source.clone(false)
     parts.set(source,node)
     if(node.isMesh) {
@@ -414,7 +414,7 @@ function makeLanTruck() {
       if(!materials.has(base)) materials.set(base,base.clone())
       node.material=graphics.active(materials.get(base))
       node.material.opacity=1
-      if(outerCab.includes(source)) node.visible=true
+      if(outerCab.includes(source) || standardSlides.includes(source)) node.visible=true
     }
     for(const child of source.children) {
       const clone=copy(child)

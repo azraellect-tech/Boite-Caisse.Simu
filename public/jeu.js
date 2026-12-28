@@ -413,13 +413,13 @@ function buildRow(letter,z,parent=scene) {
   const edge=parseInt(rackMark.slice(1),16)
   const frame=new THREE.Group()
   parent.add(frame)
-  const row={frame,z,bays:[],posts:[],bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
+  const row={frame,z,bays:[],posts:[],guards:[],bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
   for(let i=0;i<=6;i++) {
     const x=(i-3)*spacing
     for(const side of [-1,1]) {
       const rail=z+side*(halfDepth-.055)
       box(frame,x,2.9,rail,.11,5.8,.11,0x244864)
-      box(parent,x,.24,rail,postWidth,.48,postWidth,material(yellow,'guard'))
+      row.guards.push(box(parent,x,.24,rail,postWidth,.48,postWidth,material(yellow,'guard')))
       row.posts.push(rect(x,rail,0,postWidth/2,postWidth/2))
     }
     for(let j=0;j<3;j++)
@@ -995,14 +995,15 @@ shell(-.36,.812,0,.54,.205,.68,.076,rubber)
 shell(-.58,1.129,0,.15,.65,.66,.07,rubber).rotation.z=.085
 shell(-.611,1.444,0,.14,.17,.43,.045,rubber)
 for(let i=0;i<5;i++) body(-1.216,.882+i*.038,0,.015,.022,.508,rubber)
+const standardLift=[],standardSlides=[]
 const outerCab=[shell(.39,.84,0,.37,.295,1.068,.052,framePaint),
   shell(.32,1.033,.224,.19,.205,.355,.028,rubber)]
 outerCab[1].rotation.z=-.35
 const decal=new THREE.MeshPhongMaterial({map:finish.badge})
 for(const s of [-1,1]) {
   for(const x of [-.67,.56]) body(x,1.29,s*.51,.085,1.42,.085,rubber)
-  box(mastFrame,.98,1.16,s*.44,.13,2.26,.12,framePaint)
-  box(mastFrame,1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac)
+  standardLift.push(box(mastFrame,.98,1.16,s*.44,.13,2.26,.12,framePaint))
+  standardLift.push(box(mastFrame,1.047,1.16,s*.44,.009,2.24,.058,0x91a1ac))
   const blade=box(forks,.68,-.04,s*.305,1.36,.08,.115,material(0x8294a0,'blade'))
   Object.assign(blade.userData,{blade:true,bevel:.009})
   shell(-1.201,.983,s*.406,.062,.141,.196,.03,rubber)
@@ -1105,12 +1106,12 @@ for(const side of [-1,1]) {
   for(const h of [.12,.94,1.07])
     part(hydraulic,.84,h,side*.42,0xb8deee,new THREE.CylinderGeometry(.069,.069,.055,20))
   part(hydraulic,.84,1.65,side*.42,0xc1cfdd,new THREE.CylinderGeometry(.027,.027,1.12,16))
-  outerCab.push(box(middleMast,.96,1.14,side*.33,.105,2.24,.105,0x556b7c))
-  outerCab.push(box(mast,.96,1.14,side*.23,.095,2.24,.095,0x899aa4))
-  box(forks,-.025,.22,side*.305,.09,.58,.115,steel)
+  standardSlides.push(box(middleMast,.96,1.14,side*.33,.105,2.24,.105,0x556b7c))
+  standardSlides.push(box(mast,.96,1.14,side*.23,.095,2.24,.095,0x899aa4))
+  standardLift.push(box(forks,-.025,.22,side*.305,.09,.58,.115,steel))
 }
 box(mast,.97,2.22,0,.12,.10,.78,steel)
-box(forks,-.055,.23,0,.10,.13,1.04,steel)
+standardLift.push(box(forks,-.055,.23,0,.10,.13,1.04,steel))
 const sideCarriage=fitting('sideshift',forks)
 box(sideCarriage,-.105,.307,0,.072,.062,1.12,0x597789)
 box(sideCarriage,-.113,.352,0,.067,.041,.86,0xb7d3dd)
@@ -2621,11 +2622,13 @@ const cabParts=[]
 truck.traverse(mesh=>{
   if(mesh.isMesh && !mesh.userData.blade) cabParts.push(mesh)
 })
-for(const mesh of cabParts) {
+for(const mesh of cabParts) addCabDepth(mesh)
+function addCabDepth(mesh) {
   const depth=new THREE.Mesh(mesh.geometry,cabDepth)
   depth.userData.depthPass=true
   mesh.add(depth)
   depth.renderOrder=2
+  depth.layers.mask=mesh.layers.mask
   mesh.renderOrder=3
 }
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
@@ -2881,11 +2884,13 @@ screen.colorSpace=THREE.SRGBColorSpace
 const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.305,.143),new THREE.MeshBasicMaterial({map:screen}))
 lcd.position.z=.029
 cluster.add(lcd)
+const basicLevers=new THREE.Group()
+interior.add(basicLevers)
 for(let i=0;i<2;i++) {
   const z=.454+i*.065
-  cockpit(.225,1.025,z,.085,.17,.055,steel).userData.bevel=.008
-  cockpit(.225,1.165,z,.018,.17,.018,silver)
-  part(interior,.225,1.244,z,material(i?rubber:yellowTrim,'resin'),new THREE.SphereGeometry(.034,16,12))
+  box(basicLevers,.225,1.025,z,.085,.17,.055,steel).userData.bevel=.008
+  box(basicLevers,.225,1.165,z,.018,.17,.018,silver)
+  part(basicLevers,.225,1.244,z,material(i?rubber:yellowTrim,'resin'),new THREE.SphereGeometry(.034,16,12))
 }
 let dialState=''
 function updateDial() {
@@ -2939,12 +2944,15 @@ const mirrors=[-1,1].map(side=>{
   cockpit(.583,1.71,side*.586,.05,.034,.18,steel)
   return {lens,target,mount}
 })
-cabinHardware(interior,cluster,mirrors)
+cabinHardware(basicLevers,cluster,mirrors)
 const forkCameraScreen=document.querySelector('#fork-camera-screen')
 const forkCamera=new THREE.PerspectiveCamera(76,1,.04,35)
 forkCamera.position.set(.16,.235,0)
 forkCamera.rotation.set(-.19,-Math.PI/2,0,'YXZ')
 forks.add(forkCamera)
+// Standalone builds of the original game can run without the GLB catalogue.
+const workshop=typeof createModelKit==='function' && typeof GLTFLoader==='function' &&
+  location.protocol!=='about:' && location.search!=='?sondes' ? createModelKit():null
 function renderForkCamera() {
   const width=Math.round(canvas.width*.30),height=Math.round(canvas.height*.27)
   const left=Math.round(canvas.width*.02),bottom=Math.round(canvas.height*.03)
@@ -3072,7 +3080,8 @@ function renderDriver(aspect) {
     withRackGroups(()=>withSilhouettes(renderRearViews))
   } finally {
     renderer.setRenderTarget(null)
-    interior.visible=cabMast.visible=true
+    interior.visible=true
+    cabMast.visible=!workshop?.active
   }
   drawTruckHalos(driver)
   renderMainView(driver)
@@ -3705,9 +3714,12 @@ function draw() {
   }
   const seated=wide===driverView
   for(const mesh of outerCab) mesh.visible=!seated
+  for(const mesh of standardSlides) mesh.visible=!seated
+  workshop?.update(film.models==='6')
   for(const blade of tines) blade.material=graphics.active(seated?darkSteel:bladeFinish)
   for(const stripe of stripes) stripe.visible=seated
-  interior.visible=cabMast.visible=hall.visible=seated
+  interior.visible=hall.visible=seated
+  cabMast.visible=seated && !workshop?.active
   forkCameraScreen.hidden=!seated || !forkCameraEnabled || !partInventory('forkcam').has('forkcam')
   southWall.position.z=warehouseSouth()
   backHall.visible=seated
@@ -3779,6 +3791,7 @@ try {
 // Préférences propres au poste, indépendantes de la carrière et du LAN.
 const film=(()=>{
   const dialog=document.querySelector('#film-dialog')
+  const models=document.querySelector('#film-models')
   const quality=document.querySelector('#film-materials')
   const light=document.querySelector('#film-light')
   const tone=document.querySelector('#film-tone'),aa=document.querySelector('#film-aa')
@@ -3791,7 +3804,7 @@ const film=(()=>{
     option.disabled=option.value!=='auto' && !lighting.levels.includes(Number(option.value))
   aa.options[0].textContent='Auto · '+(lighting.autoSamples?'×'+lighting.autoSamples:'sans')
   function sync() {
-    quality.disabled=!detailOption.checked
+    models.disabled=quality.disabled=!detailOption.checked
     const off=!lightingOption.checked
     for(const input of [tone,aa,glow,light]) input.disabled=off
     document.querySelector('#film-off').hidden=!off
@@ -3803,13 +3816,13 @@ const film=(()=>{
     if(benchmarkScene) return
     try {
       localStorage.setItem('quai07.display',JSON.stringify({
-        light:light.value,materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
+        models:models.value,light:light.value,materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
       }))
     } catch {}
   }
   if(!benchmarkScene) try {
     const pref=JSON.parse(localStorage.getItem('quai07.display')||'{}')
-    for(const [input,key] of [[light,'light'],[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
+    for(const [input,key] of [[models,'models'],[light,'light'],[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
       if([...input.options].some(o=>!o.disabled && o.value===pref[key])) input.value=pref[key]
     if(typeof pref.contact==='boolean') contact.checked=pref.contact
     if(typeof pref.shadows==='boolean') renderer.shadowMap.enabled=shadows.checked=pref.shadows
@@ -3820,19 +3833,26 @@ const film=(()=>{
     hint.hidden=true
     dirty=true
   }
-  for(const input of [light,quality,tone,aa,glow,contact,shadows]) input.onchange=()=>{
+  for(const input of [models,light,quality,tone,aa,glow,contact,shadows]) input.onchange=()=>{
     compare(false)
     save()
   }
   document.querySelector('#film-open').onclick=()=>{sync();dialog.showModal()}
   dialog.onkeydown=e=>e.stopPropagation()
   window.addEventListener('keydown',e=>{
-    if(!['F5','F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
+    if(e.altKey || !['F4','F5','F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
     e.preventDefault()
     if(essaiReflets.measuring) return
     essaiReflets.stop()
     clearTimeout(hideHint)
-    if(e.key==='F6' && detailOption.checked) {
+    if(e.key==='F4' && detailOption.checked) {
+      compare(false)
+      if(workshop && !models.options[1].disabled) {
+        models.value=models.value==='6'?'5':'6'
+        save()
+        hint.textContent='Modèles 3D · '+models.selectedOptions[0].textContent+'　 F4 changer'
+      } else hint.textContent='Modèles GLB indisponibles · Modèles d’origine actifs'
+    } else if(e.key==='F6' && detailOption.checked) {
       compare(false)
       quality.value=quality.value==='4'?'3':'4'
       save()
@@ -3855,6 +3875,7 @@ const film=(()=>{
   })
   return {
     sync,compare,dialog,names,
+    get models(){return models.value},
     get light(){return light.value},
     get materials(){return quality.value},
     get contacts(){return contact.checked},
@@ -3862,8 +3883,9 @@ const film=(()=>{
     get name(){return tone.value},
     get samples(){return aa.value==='auto'?lighting.autoSamples:Number(aa.value)},
     get glow(){return Number(glow.value)},
-    test(index,samples,materials,phase) {
+    test(index,samples,materials,phase,version) {
       if(!benchmarkScene) return
+      models.value=version
       light.value=phase
       quality.value=materials
       tone.selectedIndex=index

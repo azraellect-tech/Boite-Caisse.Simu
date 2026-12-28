@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les [phases 1 à 4](ROADMAP.md). La phase 5 est en essai sur `essai-reflets-1.1`. Les réglages par défaut sont AgX, matériaux enrichis et éclairage localisé. Options → Rendu + conserve les autres choix et respecte les préférences enregistrées sur le PC.
+**Suite du projet** — Martin a validé les [phases 1 à 5](ROADMAP.md). La phase 6 est en essai sur `essai-reflets-1.1`, avec les modèles GLB du chariot et du dépôt. Le jeu propose AgX, les matériaux enrichis et l’éclairage localisé par défaut. Options → Rendu + conserve les autres choix et respecte les préférences enregistrées sur le PC.
 
 ## Reprendre dans un nouveau chat
 
@@ -381,6 +381,7 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 **Options → Rendu +** reste disponible à l’accueil et en pause, y compris pour la version finale. Chaque PC conserve ses choix dans `quai07.display`. Les ombres dynamiques et les contacts détaillés se règlent séparément. Désactiver les contacts détaillés rétablit le cadrage et les ombres de contact de la phase 1.4. Les réglages HDR demandent le mode Détaillé · PBR avec éclairage immersif.
 
+- **Modèles 3D** propose Origine (phase 5) et Détaillés GLB (phase 6, par défaut sur la branche d’essai). En conduite, **F4** alterne et mémorise les deux versions à position identique. Ce réglage fonctionne en mode Détaillé · PBR avec ou sans éclairage immersif. Le mode Classique garde les modèles d’origine. Chacun choisit les modèles affichés sur son PC en LAN.
 - **Matériaux PBR** propose Standard (phase 3) et Enrichis (phase 4, par défaut sur la branche d’essai). **F6** alterne et mémorise ces deux choix en conduite, même sans éclairage immersif. Le béton et les planches utilisent des [textures locales CC0](public/pbr/SOURCES.md). Les trois dalles partagent les mêmes coordonnées au sol. Les finitions sont calculées au premier usage et ne modifient ni les dimensions ni les collisions.
 - **Éclairage indirect** propose Uniforme (phase 4) et Localisé (phase 5, par défaut en mode immersif). En conduite, **F5** alterne et mémorise les deux versions. Observer le pied des racks, les nappes sous les luminaires, le chrome et la peinture de la cabine. Dans le mode localisé, les rampes LED achetées éclairent l’allée correspondante. Une coupure éteint les nappes électriques et conserve le jour des baies hautes.
 - **Rendu HDR** propose AgX en l’absence de préférence enregistrée. Un choix existant sur le PC reste prioritaire. ACES et AgX modifient la présentation des couleurs, à exposition fixe 1. La courbe choisie s’applique une seule fois après la composition HDR et avant le passage en sRGB. Les textes HTML et la caméra des fourches restent indépendants. Les rétroviseurs gardent leur flux direct et leur surface participe au rendu final de la cabine.
@@ -409,11 +410,11 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10** et choisir 720p ou 1080p. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) garde la même caméra et les mêmes charges pour chaque comparaison. Par défaut, **Éclairage 4 / 5** compare Uniforme puis Localisé avec AgX, matériaux enrichis et MSAA identiques. Cocher **Rampes LED** pour équiper les deux versions. Après 5 s de chauffe par passage, les douze mesures de 15 ou 60 s prennent respectivement 4 ou 13 min hors chargements.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10** et choisir 720p ou 1080p. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) garde la même caméra et les mêmes charges pour chaque comparaison. Par défaut, **Modèles 5 / 6** compare Origine puis Détaillés GLB avec AgX, matériaux enrichis, éclairage localisé et MSAA identiques. La série attend le chargement du GLB et signale son absence avant toute mesure. Cocher **Rampes LED** pour équiper les deux versions. Après 5 s de chauffe par passage, les douze mesures de 15 ou 60 s prennent respectivement 4 ou 13 min hors chargements.
 
-Les trois autres comparaisons restent disponibles. Matériaux 3 / 4 conserve AgX et l’éclairage uniforme. Actuel / ACES / AgX utilise le MSAA du PC et comporte 18 passages (6 min ou 19 min 30 s). MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Les quatre séries imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux dans la scène de mesure.
+Les quatre autres comparaisons restent disponibles. Éclairage 4 / 5 compare Uniforme et Localisé sous AgX avec les matériaux enrichis. Matériaux 3 / 4 conserve AgX et l’éclairage uniforme. Ces deux séries utilisent les modèles d’origine. Actuel / ACES / AgX utilise le MSAA du PC et comporte 18 passages (6 min ou 19 min 30 s). MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Les cinq séries imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux dans la scène de mesure.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue, Mode, Matériaux, Éclairage, Rampes LED et MSAA identifient chaque passage. Le CSV indique la durée et les variations des FPS et de draw() en pourcentage par rapport au premier mode de chaque scène. Une baisse du temps JS ou GPU indique un gain.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue, Mode, Modèles, Matériaux, Éclairage, Rampes LED et MSAA identifient chaque passage. Le CSV indique la durée et les variations des FPS, de draw(), des appels de dessin et des triangles en pourcentage par rapport au premier mode de chaque scène. Une baisse du temps JS ou GPU indique un gain.
 
 Si le pilote propose `EXT_disjoint_timer_query_webgl2`, le test chronomètre le travail GPU de draw() au plus une image sur six. La lecture est asynchrone. Les résultats perturbés ou encore en attente en fin de passage sont écartés. Le CSV donne la médiane en ms, son écart relatif et le nombre de mesures GPU. Sans mesure valide, le tableau affiche un tiret et le CSV laisse les temps et écarts GPU vides.
 
@@ -565,6 +566,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `readCareer`, `validCareer`, `saveCareer`, `writeCareer` | Lecture et vérification du format, écriture locale et reprise en mémoire si nécessaire |
 | `public/jeu.js` | Scène, événements clavier, état du service, simulation et rendu |
 | `public/matieres.js` | Matériaux PBR, génération des textures, éclairage indirect, géométries partagées et changement de niveau graphique |
+| `public/modeles.js` et [public/modeles](public/modeles/SOURCES.md) | Chargement local du GLB, pivots, finitions, choix des modèles et niveaux de détail |
+| `scripts/modeles_blender.py` | Construction des pièces et export reproductible du GLB dans Blender |
 | `public/mesures.js` | Mesure F9, séries F10, requêtes GPU et export CSV |
 | `public/eclairage.js` | Éclairage localisé, sondes HDR, reflet du sol, bloom, diffusion volumétrique et composition de la vue principale |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
@@ -599,6 +602,10 @@ Les surfaces du décor et des véhicules utilisent `MeshStandardMaterial`. Le ve
 Une carte de 256 × 416 texels commune aux modules sépare le jour, les plafonniers, les rampes LED et l’abri des rayonnages. Elle est précalculée à la première utilisation de chaque plan à deux, trois ou quatre rangées. Des UV dédiées raccordent les trois dalles. Les objets mobiles et le stock instancié échantillonnent la carte à leur position dans le dépôt. Les changements de courant et d’équipement ne demandent aucun recalcul de cette carte. Les rétroviseurs gardent leurs propres vues en direct. Les étiquettes, les écrans et les repères restent lisibles indépendamment de l’éclairage.
 
 Les petites pièces sont regroupées par matière et les palettes réutilisent les mêmes géométries. Chaque matériau PBR partage les couleurs éditables du matériau Classique. Les changements de rendu conservent la transparence de dépose et l’état du gyrophare. Classique libère les textures, les géométries supplémentaires et l’environnement filtré sur la carte graphique. Les modèles et les textures sources restent en mémoire centrale pour le prochain changement. La préférence locale `quai07.graphics` conserve les valeurs `classic` et `detailed` de la v0.2.4.
+
+**Modèles 3D en essai.** Le [chargeur local](public/modeles/SOURCES.md) utilise le même Three.js r160 que le jeu. Les pièces GLB remplacent les pièces d’origine sur les pivots du volant, du mât, des glissières et des fourches. La course des vérins suit l’étage intermédiaire. Les tiges chromées, les flexibles et les chaînes dégagent l’axe de visée. L’écran du tableau de bord et les deux miroirs restent animés en direct. Les deux lames mesurent toujours 1,36 × 0,08 × 0,115 m, avec un dessus horizontal et une pointe affinée par-dessous. La cabine peut s’effacer à la dépose et les lames restent opaques.
+
+La vue générale et le chariot LAN situé à plus de huit mètres utilisent les variantes simplifiées. Les sabots des rayonnages, agrafes et habillages de luminaires sont instanciés à proximité. Les poignées suivent les portes de départ. Le reflet du béton et les rétroviseurs omettent les petites pièces. Si le GLB est illisible, la version d’origine reste jouable. Aucun fichier de carrière ni message réseau ne contient ces maillages.
 
 **Niveaux de détail du stock en essai.** La vue principale estime la largeur en pixels à partir de la projection et de la profondeur en cabine ou du zoom en vue orthographique. Les seuils de retour sont distincts (42/54 et 122/150 pixels). Les neuf pieds, les passages de fourches, les étiquettes et les sangles sont conservés. Le niveau intermédiaire suggère les clous par texture sur sept planches. À distance, le dessus devient un plateau. Une charge sélectionnée ou en dépose, un colis en mouvement ou un chariot à moins de 3,5 m imposent le détail complet. Les formes temporaires sont retirées après le rendu, y compris sur erreur. Le réseau, les collisions, les sauvegardes et les caméras secondaires ne changent pas.
 
@@ -693,8 +700,12 @@ python3 tests/pause.py
 python3 tests/camera.py
 python3 tests/cabine.py
 python3 tests/fourches.py
+python3 tests/modeles.py
+python3 tests/benchmark.py
 ```
 
+- **Modèles** vérifie le chargement local, les six hauteurs, le déport, l’inclinaison, le changement de modèle, le partage des pivots, la prise et la dépose, la peinture LAN et le repli en cas de fichier illisible.
+- **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
 - **Bruitages** vérifie le signal émis par Chromium, les différentes phases du chariot et des quais, les chocs, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Le test accepte aussi le chemin du ZIP autonome.
 - **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
@@ -726,7 +737,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Eclairage-5** réunit les 24 captures 1080p et les compteurs. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
+Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Modeles-6** réunit les 30 captures 1080p et les compteurs. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -905,3 +916,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `834dde0` · correctif de la phase 4 en essai** — Martin signale des traces au plafond, sur les parois et en cabine ainsi qu’un rectangle clignotant près d’E02. Séparation des peintures et des protections exposées, suppression des marques arbitraires et du chevauchement de bardage à E03. Les captures comparatives incluent maintenant le plafond et les deux états du quai. Les mesures de 15 s concernent la révision précédente.
 
 **Après `c253bc7` · phase 4 validée, phase 5 en essai** — Martin valide le correctif des matériaux. Ajout des nappes lumineuses, de la modulation des rebonds sous les racks et des sondes locales avec et sans courant. F5 mémorise l’éclairage sur le PC. F10 compare les phases 4 et 5 sous AgX avec les matériaux enrichis et indique le temps GPU quand il est disponible. La validation visuelle et les mesures Windows de la phase 5 restent attendues.
+
+**Après `827849c` · phase 5 validée, phase 6 en essai** — Martin valide l’éclairage localisé après ses deux séries de mesures Windows, avec et sans rampes LED. Ajout du premier ensemble de modèles Blender, du choix F4 et de la comparaison F10 sous AgX avec les matériaux enrichis et l’éclairage localisé. La validation visuelle des modèles et les mesures de fluidité Windows restent attendues.
