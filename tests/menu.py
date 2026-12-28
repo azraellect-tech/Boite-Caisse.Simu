@@ -1,16 +1,12 @@
 """Parcours du menu, de la mission et du mode libre sur une seule page."""
-from pathlib import Path
 from base64 import b64encode
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import root, standalone_html
 
-root = Path(__file__).resolve().parents[1] / 'public'
-html = (root / 'index.html').read_text()
+html = standalone_html()
 cover = b64encode((root / 'accueil.webp').read_bytes()).decode()
 html = html.replace('url(accueil.webp)', f'url(data:image/webp;base64,{cover})')
-for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'impacts.js', 'effets.js', 'eclairage.js', 'mesures.js', 'sons.js', 'jeu.js'):
-    html = html.replace(f'<script src="{script}"></script>',
-                        f'<script>{(root / script).read_text()}</script>')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))

@@ -98,6 +98,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 
 - [x] Partager le calcul entre le bilan et la boutique de marchandises. Inclure les reports, les contrats signés, les réservations, le stock libre et les arrivages sans compter deux fois une palette.
 - [x] Suggérer le premier lot abordable et préciser le client, le numéro et l’ouverture de la commande. Laisser le choix du panier et de l’ordre des départs.
+- [x] Charger les scripts de la page réelle dans les onze scénarios autonomes pour inclure la carrière et ses futures dépendances.
 - [x] [Rejouer les deux budgets](tests/investissements.py) jusqu’à 45 livraisons au soir du jour 4. Contrôler aussi les seuils de 14, 15, 25 et 340 €.
 - [x] Après une casse, une réservation, des reports et une signature, reprendre au soir du jour 2. Les six palettes libres ou en route laissent 17 palettes à acheter pour 610 €. La boutique du jour 3 retrouve le même détail.
 - [x] [Contrôler sur deux instances LAN](tests/lan.cjs) la prévision des deux pilotes, l’achat de l’invité et le retrait de la confirmation devenue trop chère chez l’hôte.

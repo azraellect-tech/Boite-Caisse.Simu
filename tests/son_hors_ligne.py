@@ -1,23 +1,20 @@
 """Lecture du HTML autonome, sans fetch, avec geste obligatoire ou lecteur natif."""
 from base64 import b64encode
-from pathlib import Path
 from shutil import which
 from sys import argv
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
+from standalone import root, standalone_html
 
-root = Path(__file__).resolve().parents[1] / 'public'
 if len(argv)>1:
     with ZipFile(argv[1]) as archive:
         assert not archive.testzip()
         html = archive.read('Quai-07/JOUER.html').decode()
 else:
-    html = (root/'index.html').read_text()
+    html = standalone_html()
     for name in ('menu','jeu','bilan'):
         path = f'musique/{name}.mp3'
         html = html.replace(path, 'data:audio/mpeg;base64,'+b64encode((root/path).read_bytes()).decode())
-    for name in ('three.min.js','cannon.min.js','matieres.js','impacts.js', 'effets.js', 'eclairage.js','mesures.js','sons.js', 'jeu.js'):
-        html = html.replace(f'<script src="{name}"></script>', '<script>'+(root/name).read_text()+'</script>')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))

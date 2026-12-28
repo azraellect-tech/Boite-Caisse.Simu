@@ -1,13 +1,9 @@
 """Run from the checkout with Python, Playwright and Chromium."""
-from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import standalone_html
 
-root = Path(__file__).resolve().parents[1] / 'public'
-html = (root / 'index.html').read_text()
-for script in ('three.min.js', 'cannon.min.js', 'matieres.js', 'impacts.js', 'effets.js', 'eclairage.js', 'mesures.js', 'sons.js', 'jeu.js'):
-    html = html.replace(f'<script src="{script}"></script>',
-                        f'<script>{(root / script).read_text()}</script>')
+html = standalone_html()
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which('chromium'))
