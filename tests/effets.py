@@ -59,8 +59,13 @@ with sync_playwright() as pw:
     p.keyboard.press('F3')
     assert ev('capture()')[0]==[2,181,102]
     p.keyboard.press('F2')
-    assert ev('capture()')[0] is None
+    assert ev("handlingView.open && film.fx.ao==='gtao'")
     p.keyboard.press('F2')
+    assert ev("!handlingView.open && film.fx.ao==='gtao'")
+    p.keyboard.press('Shift+F2')
+    assert not ev('handlingView.open')
+    assert ev('capture()')[0] is None
+    p.keyboard.press('Shift+F2')
     assert ev('capture()')[0]==[1,181,102]
     ev("""()=>{
       placement.progress=.7
@@ -81,4 +86,4 @@ with sync_playwright() as pw:
       return !lighting.enabled && !guardWear.value && !beam.castShadow}""")
     assert not errors,errors
     browser.close()
-    print('SSAO / GTAO, demi-résolution, dépose, F2 / F3, particules, gyro LAN et repli OK')
+    print('SSAO / GTAO, demi-résolution, dépose, missions F2, Maj + F2 / F3, particules, gyro LAN et repli OK')

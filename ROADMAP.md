@@ -57,6 +57,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Séparer les charges du client du stock acheté. Contrôler les positions, les étages, les retraits des lames, les relevés et le paiement unique. Permettre le remplacement après casse et la reprise le lendemain.
 - [x] Afficher un plan dans le sélecteur F2, des repères colorés en 3D, la distance et l’étape en cours. Partager la mission en LAN avec le protocole 13.
 - [x] Contrôler les [sept scénarios libres](tests/manutention.py), le [calendrier et la reprise en carrière](tests/planning.py).
+- [x] Séparer le raccourci des missions (**F2**) de celui de l’occlusion (**Maj + F2**) et [tester les deux en conduite](tests/effets.py).
 - [ ] Valider le ressenti en conduite, le niveau de difficulté, les montants et la coopération sur deux PC Windows. L’étape suivante est la 17.4, consacrée aux semi-remorques.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

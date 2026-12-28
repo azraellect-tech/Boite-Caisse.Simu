@@ -77,7 +77,7 @@ const handlingView=(()=>{
         select((selected+(e.key==='ArrowDown'?1:6))%7)
         list.children[selected].focus()
       }
-    } else if(e.key==='F2' && !e.repeat) {
+    } else if(e.key==='F2' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       e.stopImmediatePropagation()
       show()

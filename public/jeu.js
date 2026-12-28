@@ -4135,6 +4135,7 @@ const film=(()=>{
   document.querySelector('#film-open').onclick=()=>{sync();dialog.showModal()}
   dialog.onkeydown=e=>e.stopPropagation()
   window.addEventListener('keydown',e=>{
+    if(e.key==='F2' && !e.shiftKey) return
     if(e.altKey || !['F2','F3','F4','F5','F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
     e.preventDefault()
     if(essaiReflets.measuring) return
@@ -4157,7 +4158,7 @@ const film=(()=>{
       compare(false)
       if(e.key==='F2') {
         setFX({...fx,ao:({off:'ssao',ssao:'gtao',gtao:'off'})[fx.ao]})
-        hint.textContent='Occlusion · '+document.querySelector('#film-ao').selectedOptions[0].textContent+'　 F2 changer'
+        hint.textContent='Occlusion · '+document.querySelector('#film-ao').selectedOptions[0].textContent+'　 Maj + F2 changer'
       } else {
         setFX(preset.value==='base'?previous:phase7.base)
         hint.textContent='Effets · '+preset.selectedOptions[0].textContent+'　 F3 comparer'

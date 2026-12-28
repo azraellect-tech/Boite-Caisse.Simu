@@ -452,6 +452,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 |---|---|
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
 | **F2** | Choisir une mission de manutention depuis l’accueil ou le mode libre |
+| **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
 | **E** | Relever une référence, reconstituer une charge, demander son remplacement ou valider la mission |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer à gauche / à droite |
@@ -529,7 +530,7 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 Les trois profils fixes utilisent Détaillé · PBR, AgX, GLB, éclairage immersif, diffusion à 20 pas, halos normaux, ombres dynamiques, contacts détaillés, impacts et usure. Si le MSAA demandé est indisponible, le jeu choisit le niveau pris en charge immédiatement inférieur, jusqu’à Sans. Le panneau Rendu + et F10 signalent cette adaptation.
 
-**Personnalisé** rappelle les derniers réglages manuels, même après un détour par un profil fixe. Sans réglage antérieur il prend pour point de départ le profil en cours. Modifier une option graphique ou changer le rendu avec F2 à F6 ou F8 enregistre la combinaison comme Personnalisé. La comparaison F7 reste temporaire.
+**Personnalisé** rappelle les derniers réglages manuels, même après un détour par un profil fixe. Sans réglage antérieur il prend pour point de départ le profil en cours. Modifier une option graphique ou changer le rendu avec Maj + F2, F3 à F6 ou F8 enregistre la combinaison comme Personnalisé. La comparaison F7 reste temporaire.
 
 **Options → Graphismes** s’applique aux trois caméras, en mode libre et en carrière. En LAN, chacun choisit le rendu des deux chariots sur son PC. Ce choix reste indépendant de la sauvegarde et du réglage des ombres.
 
@@ -537,7 +538,7 @@ Les trois profils fixes utilisent Détaillé · PBR, AgX, GLB, éclairage immers
 
 **Groupe d’effets de la 7.1** — Dans le panneau de droite de Rendu +, le préréglage Phase 6 rétablit les volumes en 20 pas sans les effets avancés. « Tout · GTAO » active les cinq options et GTAO à 20 pas. Les méthodes SSAO et GTAO sont mutuellement exclusives. Une combinaison manuelle devient « Personnalisé ». Chaque effet demande le rendu immersif. Le test F10 utilise ses propres choix et laisse les réglages de conduite intacts.
 
-- **F2** fait défiler Sans, SSAO et GTAO. Les deux occlusions s’appuient sur la profondeur de la vue principale, les normales reconstruites et un filtre qui suit les contours. Elles s’effacent pendant la transparence de dépose. Le tableau de bord, les références et les fourches doivent rester lisibles.
+- **Maj + F2** fait défiler Sans, SSAO et GTAO. Les deux occlusions s’appuient sur la profondeur de la vue principale, les normales reconstruites et un filtre qui suit les contours. Elles s’effacent pendant la transparence de dépose. Le tableau de bord, les références et les fourches doivent rester lisibles.
 - **F3** compare la phase 6 à la dernière combinaison d’effets choisie dans la session. À défaut F3 utilise « Tout · GTAO ». Les quatre réglages de base, les ombres et le MSAA restent inchangés.
 - **Poussières** anime des grains sous les lampes et le long de la lumière des baies. Une coupure laisse les grains éclairés par le jour. Les bruitages peuvent être coupés sans désactiver les effets visuels.
 - **Particules d’impact** utilise le premier contact du mouvement tenté, avant que le chariot soit arrêté. Chaque lame peut toucher par sa pointe ou son flanc. Deux contacts simultanés peuvent produire deux salves. Au levage, le choc vient du dessus ou du dessous de la tablette. Une insertion libre entre les pieds de la palette reste sans effet.
@@ -1253,3 +1254,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Portable d’essai 17.2 · `baa5ef6`** — Le [portable Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Marchandises-17-2-baa5ef6-Windows-x64.exe) conserve les essais de la 17.1 et ajoute l’accès aux huit charges par F1. Les 25 scénarios ciblés ont réussi au cours du développement, après correction et reprise des cas en échec. La comparaison des sources et du contenu extrait est conforme. Les tests Electron effectués sous Linux sur le jeu extrait ont réussi en solo et avec deux instances LAN. Les deux pilotes ont transporté la palette double et retrouvé leur choix de marchandises après reconnexion en carrière. Il reste à vérifier le lancement natif sous Windows et les manœuvres sur deux PC distincts.
 
 **Après `673f84e` · Étape 17.3 en essai** — Le créateur a validé la 17.2. Sur `essai-journees-17-1`, les sept missions de manutention sont disponibles en solo et en LAN. F2 donne accès aux essais libres. La carrière propose une alternative aux commandes ordinaires ou aux charges spéciales. Chaque mission est suivie jusqu’au règlement, y compris après un changement de journée. Le protocole LAN passe à 13.
+
+**Après `f569897` · Raccourcis de la 17.3** — Le sélecteur de missions interceptait la touche de comparaison de l’occlusion. En conduite, Maj + F2 change désormais l’occlusion. Le test graphique contrôle aussi que F2 ouvre et ferme les missions en mode libre sans modifier le rendu.
