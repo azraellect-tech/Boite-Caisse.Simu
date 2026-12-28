@@ -291,6 +291,48 @@ async function testLan() {
     await host.keyboard.up('z')
     console.log('Traction électrique locale et spatialisée sur les deux postes OK')
 
+    // Both clients must see the same consignment ride up with the chassis
+    // and stay on its original forks after setting the truck back down.
+    await wait(host,()=>pallets.some(p=>p.active && p.bill && p.mass===940))
+    for(const swap of [false,true]) {
+      const [carrier,rider]=swap?[guest,host]:[host,guest]
+      const ref=await host.evaluate(swap=>{
+        const p=pallets.find(p=>p.active && p.bill && p.mass===940)
+        const a={x:0,z:0,heading:0,velocity:0,omega:0},b={...a,x:1.98,z:.05,heading:Math.PI/2}
+        Object.assign(p,{x:b.x,z:b.z+2,a:b.heading})
+        setLanTruck({...readLanTruck(),...(swap?b:a)})
+        Object.assign(lanPeer,swap?a:b)
+        paintLanTruck(lanPeer)
+        update()
+        sendLanState()
+        return p.bill.ref
+      },swap)
+      await wait(guest,swap=>x===(swap?0:1.98) && !cargo && !lanOther.cargo,swap)
+      await rider.keyboard.press('Space')
+      await wait(rider,ref=>cargo?.bill.ref===ref && lift===clearance,ref)
+      await wait(carrier,ref=>lanOther.cargo?.bill.ref===ref && lanPhysics.hint(readLanTruck(),lanOther).includes('Espace'),ref)
+      await carrier.keyboard.press('Space')
+      await wait(rider,ref=>truckPose?.phase==='carried' && truckPose.y>.18 &&
+        cargo?.bill.ref===ref && cargo.model.position.y>.29,ref)
+      await wait(carrier,ref=>carryingTruck && lanOther.cargo?.bill.ref===ref && lanOther.cargo.model.position.y>.29,ref)
+      await carrier.keyboard.down('Shift')
+      await carrier.keyboard.down('z')
+      await wait(rider,()=>x>2.42 && truckPose?.phase==='carried')
+      await carrier.keyboard.up('z')
+      await carrier.keyboard.up('Shift')
+      await wait(carrier,()=>velocity===0)
+      await rider.keyboard.press('ArrowUp')
+      await wait(carrier,ref=>lanOther.cargo?.bill.ref===ref && lanOther.cargo.model.position.y>tiers[1]+.2,ref)
+      await rider.keyboard.press('ArrowDown')
+      await wait(rider,()=>lift===clearance && !!truckPose)
+      await carrier.keyboard.press('Space')
+      await wait(carrier,ref=>!carryingTruck && !lift && lanOther.cargo?.bill.ref===ref,ref)
+      await wait(rider,ref=>!truckPose && cargo?.bill.ref===ref && !cargo.damage && !cargo.loose,ref)
+      await rider.keyboard.press('Space')
+      await wait(host,()=>!cargo && !lanPeer.cargo && !lift && !lanPeer.lift)
+    }
+    console.log('Chariot chargé de 940 kg, trajet, levée du colis et dépose dans les deux sens OK')
+
     // Arrange a routine pickup and then verify the controls and physics
     // through the real LAN connection in both Electron processes.
     await wait(host, () => pallets.some(p => p.active && p.bill))
@@ -298,6 +340,7 @@ async function testLan() {
       const p = pallets.find(p => p.active && p.bill)
       x = 0
       z = 2
+      heading=Math.PI
       Object.assign(lanPeer,{x:p.x+2,z:p.z,heading:Math.PI,velocity:0,omega:0})
       return p.id
     })

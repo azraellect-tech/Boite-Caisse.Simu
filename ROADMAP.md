@@ -15,7 +15,10 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 - [x] Envoyer uniquement le stock modifié après la synchronisation initiale. Limiter les états en attente et reconstruire le dépôt si une mise à jour manque.
 - [x] Contrôler deux achats concurrents de 140 € avec 200 € en caisse, le rejet des répétitions et le solde commun à 60 €. Vérifier les équipements individuels et la reprise avec un autre invité.
 - [x] Vérifier la déconnexion des deux côtés pendant la manutention au-dessus d’E02, la conservation de la référence et la reprise sans départ involontaire.
-- [ ] Confirmer sur deux PC Windows la fluidité en cabine et pendant une journée de carrière. Rouler ensemble, lever une charge, se pousser, ouvrir la tablette pendant que l’autre pilote circule et observer les sauvegardes. Contrôler la caisse et une expédition au retour de l’invité.
+- [x] Corriger le portage d’un chariot chargé. Vérifier la prise latérale des deux côtés, le maintien à l’arrêt, le trajet, le mouvement du mât et le retour sur les roues avec le colis. Conserver la chute séparée si les lames sont trop peu engagées.
+- [ ] Confirmer sur deux PC Windows la fluidité en cabine et pendant une journée de carrière. Rouler ensemble, soulever le partenaire avec sa palette, inverser les rôles, se pousser, ouvrir la tablette pendant que l’autre pilote circule et observer les sauvegardes. Contrôler la caisse et une expédition au retour de l’invité.
+
+**Correctif du portage chargé.** Sur `86cb357`, dans le même essai de prise latérale à l’arrêt avec le colis à 1,79 m du centre du chariot, le basculement se déclenchait après 1,48 s avec 940 kg et 0,86 s avec 1 300 kg. Le [scénario des chariots](tests/chariots.py) vérifie désormais six secondes de maintien avant de rouler avec le partenaire et son colis. Le [scénario LAN](tests/lan.cjs) contrôle la même référence de 940 kg sur les deux postes jusqu’à la dépose.
 
 Le [test de synchronisation](tests/synchro.py) compare 180 envois par taille de stock pendant le déplacement des deux chariots. Les palettes sont immobiles. Les tailles incluent le message JSON et le saut de ligne, hors premier état complet et en-têtes TCP/IP. La baisse mesure le trafic réseau, indépendamment des performances du GPU.
 

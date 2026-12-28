@@ -146,6 +146,61 @@ with sync_playwright() as pw:
       check(!lanPeer.cargo && !lanPeer.truckPose && box.active && !box.loose && !box.damage,'dépose chariot chargé')
       recycle(box)
 
+      // Approach between the wheels from either side. An unloaded test or a
+      // short hold alone misses the delayed overturning of the heavier loads.
+      const originalMass=box.mass
+      for(const [mass,reach] of [[740,2.1],[850,1.79],[940,1.79],[940,2],[1020,1.79],[1300,1.79],[1300,2.2]]) {
+        for(const swap of [false,true]) {
+          const sign=swap?-1:1
+          start(3.2,sign*.05,sign*Math.PI/2)
+          Object.assign(box,{active:true,x:3.2,z:sign*(.05+reach),a:lanPeer.heading,tier:0,mass})
+          if(swap) {
+            setLanTruck(lanPeer)
+            Object.assign(lanPeer,{x:0,z:0,heading:0})
+          }
+          const carrier=()=>swap?lanPeer:readLanTruck(),rider=()=>swap?readLanTruck():lanPeer
+          const control=(guest,action)=>guest?lanActions.push(action):handle(action,false)
+          const drive=on=>{
+            if(swap) lanHeld=on?['shift','z']:[]
+            else if(on) {keys.add('shift');keys.add('z')}
+            else keys.clear()
+          }
+          control(!swap,0)
+          run(120)
+          check(rider().cargo===box,'prise de la palette '+mass)
+          drive(true);run(215);drive(false);run(60)
+          check(lanPhysics.hint(carrier(),rider()).includes('Espace'),'guide chariot chargé '+mass)
+          control(swap,0)
+          run(720)
+          check(rider().truckPose?.phase==='carried' && rider().cargo===box,'basculement à l’arrêt '+mass)
+          const origin=rider().x
+          drive(true);run(175);drive(false);run(80)
+          check(rider().x>origin+.8 && rider().cargo===box && carrier().carryingTruck,'trajet chargé '+mass)
+          control(!swap,1);run(300)
+          update()
+          check(rider().lift===tiers[1]+clearance && box.model.position.y>tiers[1]+.2,'levée en l’air '+mass)
+          control(!swap,-1);run(215)
+          control(swap,0);run(120)
+          check(!rider().truckPose && !carrier().carryingTruck && rider().cargo===box &&
+            !box.loose && !box.lost && !box.damage,'colis perdu en reposant le chariot '+mass)
+          control(!swap,0);run(80)
+          check(!rider().cargo && box.active && !box.loose,'dépose volontaire du colis '+mass)
+          recycle(box)
+        }
+      }
+
+      // A load does not clamp the partner onto the fork tips.
+      start(2.61,.05,Math.PI/2)
+      Object.assign(box,{active:true,x:2.61,z:1.84,a:lanPeer.heading,tier:0,mass:1300})
+      lanActions.push(0);run(100)
+      check(lanPeer.cargo===box && lanPhysics.hint(readLanTruck(),lanPeer).includes('instable'),'alerte prise courte chargée')
+      handle(0,false);run(115)
+      check(lanPhysics.falling() && !lanPeer.cargo && box.loose,'chute séparée de la charge')
+      run(500)
+      check(!lanPeer.truckPose && !carryingTruck && !lanPhysics.busy(),'redressement chariot chargé')
+      recycle(box)
+      box.mass=originalMass
+
       // A low obstacle stops the descent, but not withdrawal.
       start(2,.05,Math.PI/2)
       handle(0,false);handle(1,false);run(230)
@@ -218,9 +273,38 @@ with sync_playwright() as pw:
         check(!parked.truckPose && !lanPhysics.busy() && parked.x===spot.x && parked.z===spot.z,
           'position de secours incohérente')
       }
+
+      // Real career references must keep a single owner on save. When the
+      // guest leaves, only a pallet on the guest's own forks is set down.
+      buySupplies([2,0,0,0,0,0,0])
+      advanceClock(transit)
+      unload(5)
+      const freight=pallets.find(p=>p.active && p.mass===940)
+      for(const swap of [false,true]) {
+        start(2,.05,Math.PI/2)
+        Object.assign(freight,{x:2,z:2.05,a:Math.PI/2})
+        if(swap) {
+          setLanTruck(lanPeer)
+          Object.assign(lanPeer,{x:0,z:0,heading:0})
+          handle(0,false)
+        } else lanActions.push(0)
+        run(120)
+        if(swap) lanActions.push(0,1)
+        else {handle(0,false);handle(1,false)}
+        run(420)
+        const saved=captureCareer()
+        check(validCareer(saved) && (swap?saved.cargo:saved.fleet.guest.load)?.id===freight.id,
+          'propriétaire de la palette en sauvegarde')
+        check((swap?truckPose:lanPeer.truckPose)?.y>1.8 && (swap?cargo:lanPeer.cargo)===freight,
+          'perte de la palette pendant la sauvegarde')
+        releaseLanPeer()
+        check(!truckPose && !carryingTruck && (swap?cargo===freight:resting().includes(freight)) &&
+          !outcomes.size && !storageIssue && validCareer(captureCareer()),'coupure pendant le portage chargé')
+      }
       return distances
     }""")
     assert not errors, errors
     print('Chocs à 0,75 / 2 / 5 m/s, déplacement après 56 pas', [round(d, 3) for d in results])
+    print('Portage chargé des deux côtés, maintien 6 s, trajet, mât, dépose et chute séparée OK')
     print('Poussée, lames, portage, commandes, stock, chute, redressement, sauvegarde et déconnexion OK')
     browser.close()
