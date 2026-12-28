@@ -2,7 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger la dernière version de Quai 07 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)**
+**[Télécharger Quai 07 v0.2.10 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe)**
 
 **Version du jeu · v0.2.10** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -863,7 +863,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**Version v0.2.10.** Ouvrir la [dernière publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) et télécharger `Quai-07-v0.2.10-Windows-x64.exe`. Utiliser le même fichier pour les deux pilotes.
+**Version officielle.** [Télécharger le portable Windows x64 de la v0.2.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe). Vérifier que le menu affiche `v0.2.10 · 4247569` sur les deux PC. Les sept caractères correspondent à la révision utilisée pour la [publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-4247569).
 
 **Version précédente.** [Télécharger la v0.2.9 · 0b6bd25](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0b6bd25/Quai-07-v0.2.9-Windows-x64.exe).
 
@@ -877,7 +877,9 @@ Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
-Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [portable v0.2.9](windows/Quai-07-v0.2.9-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `51f781c368e2729f10a44811ed14880dd8261b3eb71a4d34062a638a6265f322`.
+Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [portable v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `520b33563847b471257bba8443977f73f89e453eb0780546560e90de580be0b5`.
+
+Le [portable v0.2.9](windows/Quai-07-v0.2.9-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `51f781c368e2729f10a44811ed14880dd8261b3eb71a4d34062a638a6265f322`.
 
 Le [portable v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `05332b440747100bf4cb67e68a1c47160d5d831f14589f7ac2e90eceaaa971bc`.
 
@@ -885,7 +887,7 @@ Le [portable v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) est identique au fi
 
 L’empreinte SHA-256 du portable v0.2.7 est `cf334a2fff048ea9e798fc0efc45bcd811b0ab8ff4092765a7f2d5079f200c4f`.
 
-Pour récupérer la v0.2.9 dans le dépôt, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.9-Windows-x64.exe"`. Sous PowerShell, exécuter `Get-FileHash -Algorithm SHA256 .\windows\Quai-07-v0.2.9-Windows-x64.exe` à la racine du dépôt pour vérifier le fichier.
+Pour récupérer la v0.2.10 dans le dépôt, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.10-Windows-x64.exe"`. Sous PowerShell, exécuter `Get-FileHash -Algorithm SHA256 .\windows\Quai-07-v0.2.10-Windows-x64.exe` à la racine du dépôt pour vérifier le fichier.
 
 Les mises à jour du jeu sur `main` lancent **Quai 07 Windows** dans GitHub Actions. La publication attend les scénarios Chromium, les tests Electron solo et LAN sur Windows ainsi que le lancement du portable avec contrôle de la version dans le titre. En cas d’échec, GitHub signale le scénario Python et la ligne concernée dans les annotations du contrôle. Les journaux et les captures disponibles des fenêtres Electron restent dans les artefacts pendant sept jours. En cas de succès, l’exécutable est joint à une publication GitHub identifiée par le commit. Le déclenchement manuel reste disponible dans Actions.
 
@@ -1103,3 +1105,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `86cb357` · Portage d’un chariot chargé** — Une prise latérale centrée pouvait basculer à l’arrêt sous le poids d’un colis en avant du mât. Le guide de prise et la simulation utilisent désormais la profondeur d’appui de chaque lame pour appliquer la même compensation. La masse du colis intervient aussi dans la conduite du porteur. Une prise trop courte peut toujours faire tomber séparément la palette et le chariot. Le protocole LAN 10 et les sauvegardes restent inchangés.
 
 **v0.2.10 · Étape 16 sur `main`** — La version réunit la synchronisation de `86cb357` et le portage des chariots chargés de `1a223b3`. Le porteur déplace les deux chariots et chaque pilote commande son propre mât. La partie en réseau nécessite le protocole 10 sur les deux postes. Le format de sauvegarde et les outils de test sont conservés.
+
+**Publication Windows `4247569`** — [GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52354105412) a validé les 45 scénarios du jeu, les essais Electron solo et LAN sur un même poste et le démarrage du portable sous Windows. Le [fichier publié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe) et la [copie sur `main`](windows/Quai-07-v0.2.10-Windows-x64.exe) ont la même empreinte SHA-256. Les fichiers du jeu extraits du portable correspondent à la révision `4247569`.

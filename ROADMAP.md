@@ -39,6 +39,8 @@ Le [test à deux instances](tests/lan.cjs) utilise une connexion TCP locale. Ave
 
 Les intervalles habituels diminuent dans les deux séries. Le pic à 165,1 ms justifie de contrôler les saccades en conditions réelles. Un autre scénario rejoue 21 600 messages sur douze minutes simulées avec 144 emplacements et un retard variable. Le [guide LAN](CONCEPT.md#multijoueur-lan) décrit les conditions de reprise et les commandes.
 
+**Publication Windows.** La [v0.2.10 · 4247569](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-4247569) a passé les [45 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52354105412). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.10-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe).
+
 ## v0.2.9 · Poussée et portage des chariots en LAN
 
 Martin a validé l’essai `74231a9`. La v0.2.9 intègre cette physique en service libre et en carrière LAN. Les deux joueurs doivent utiliser la même version. Le [guide de manœuvre](CONCEPT.md#pousser-et-soulever-un-autre-chariot) détaille les commandes et la dépose.
