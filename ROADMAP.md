@@ -19,6 +19,8 @@ Martin a validé l’essai `74231a9`. La v0.2.9 intègre cette physique en servi
 
 Le [scénario des chariots](tests/chariots.py) mesure le déplacement à 56 pas de simulation, soit environ 0,47 s après le début du choc. À vide, face à un partenaire à l’arrêt, le déplacement obtenu est de 3,9 cm à 0,75 m/s, de 34,6 cm à 2 m/s et de 1,16 m à 5 m/s. Le [test LAN](tests/lan.cjs) utilise deux instances Electron reliées en TCP sur un même poste.
 
+**Publication Windows.** La [v0.2.9 · 0b6bd25](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-0b6bd25) a passé les [44 scénarios du jeu, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52332850058). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.9-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0b6bd25/Quai-07-v0.2.9-Windows-x64.exe).
+
 ## v0.2.8 · Sons du chariot, des palettes et des camions
 
 Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2da172` sont intégrés dans `main`. Les 20 échantillons sont embarqués dans le portable Windows. Les tarifs, la progression, les sauvegardes et le protocole LAN restent inchangés.
