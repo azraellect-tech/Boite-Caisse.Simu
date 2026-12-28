@@ -1,13 +1,13 @@
-// Instrumentation de l'essai 2.0. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l'essai 3. Aucune préférence ni sauvegarde modifiée.
 const essaiReflets=(()=>{
-  let contacts=true,run=null
+  let run=null
   const panel=document.createElement('output')
   panel.hidden=true
   panel.style.cssText='position:fixed;bottom:8%;left:50%;transform:translateX(-50%);z-index:9999;background:#071821ed;color:white;font:14px/1.5 monospace;padding:8px 14px;border:1px solid #ffc060;border-radius:6px;pointer-events:none;white-space:pre;text-align:center'
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Essai 2.0 · '+(contacts?'Ombres et contacts 2.0':'Ombres et contacts 1.4')+' · F8 basculer · F9 mesurer / fermer\n'+message
+    panel.textContent='Essai 3 · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -15,9 +15,9 @@ const essaiReflets=(()=>{
     panel.hidden=true
   }
   window.addEventListener('keydown',e=>{
-    if(!['F8','F9'].includes(e.key) || e.repeat || !front.hidden) return
+    if(e.key!=='F9' || e.repeat || !front.hidden || film.dialog.open) return
     e.preventDefault()
-    if(run || (e.key==='F9' && panel.dataset.result)) {
+    if(run || panel.dataset.result) {
       delete panel.dataset.result
       return stop()
     }
@@ -26,14 +26,9 @@ const essaiReflets=(()=>{
       panel.dataset.result='1'
       return show('Reprendre la conduite avec Éclairage immersif activé.')
     }
-    if(e.key==='F8') {
-      contacts=!contacts
-      dirty=true
-      show('F9 pour lancer une mesure de 60 s')
-    } else {
-      run={times:[],calls:[],triangles:[],cpu:[],view:wide,width:canvas.width,height:canvas.height}
-      show('Préparation…')
-    }
+    film.compare(false)
+    run={times:[],calls:[],triangles:[],cpu:[],view:wide,width:canvas.width,height:canvas.height}
+    show('Préparation…')
   })
   function median(values,q=.5) {
     values.sort((a,b)=>a-b)
@@ -94,12 +89,12 @@ const essaiReflets=(()=>{
     renderer.setSize(height*16/9,height,false)
     canvas.addEventListener('webglcontextlost',()=>parent.document.querySelector('#bench-close').click())
   }
-  function stage(n,optimized,cab) {
+  function stage(n,first,cab,mode,samples) {
     wide=cab?driverView:1
     x=cab?bays[2].x:0
     z=cab?bays[2].z+5:warehouseSouth()-3
-    contacts=optimized
-    if(!optimized) {
+    film.test(mode,samples)
+    if(first) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
         recycle(p)
@@ -117,9 +112,9 @@ const essaiReflets=(()=>{
   }
   function summary(r) {
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
-      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts()]
+      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts(),film.samples]
   }
-  return {get contacts(){return contacts},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
+  return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
 })()
 
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
@@ -128,7 +123,22 @@ if(!benchmarkScene) {
   const get=id=>document.getElementById('bench-'+id)
   const openButton=document.getElementById('open-bench')
   const stage=get('stage'),status=get('status'),progress=get('progress')
-  const sizes=[2,72,144],warmup=5000,duration=60000
+  const sizes=[2,72,144],warmup=5000
+  let duration,variants
+  function plan() {
+    const msaa=get('test').value==='aa'
+    variants=msaa?lighting.levels.map(samples=>({samples,mode:film.names.indexOf(film.name)})):
+      film.names.map((name,mode)=>({mode,samples:film.samples}))
+    duration=Number(get('duration').value)*1000
+    const count=variants.length*6
+    progress.max=count*(warmup+duration)/1000
+    get('start').disabled=variants.length<2
+    get('start').textContent='Lancer les '+count+' mesures'
+    const fixed=msaa?film.name:'MSAA '+(film.samples?'×'+film.samples:'désactivé')
+    status.textContent=variants.length<2?'Ce PC ne propose pas de MSAA HDR.':
+      fixed+' · '+Math.floor(progress.max/60)+' min '+progress.max%60+' s · Garde la fenêtre au premier plan. Échap pour annuler.'
+  }
+  for(const key of ['test','duration']) get(key).onchange=plan
   let frameId,child,rows=[],height
   function cleanup() {
     cancelAnimationFrame(frameId)
@@ -141,7 +151,7 @@ if(!benchmarkScene) {
   }
   function openBench() {
     if(front.hidden || screenId!=='choices' || lanRole || ui.open) return
-    if(!rows.length) status.textContent='13 min · Garde la fenêtre au premier plan. Échap pour annuler.'
+    plan()
     ui.showModal()
   }
   openButton.onclick=openBench
@@ -170,30 +180,32 @@ if(!benchmarkScene) {
     body.replaceChildren()
     for(const row of rows) {
       const tr=body.insertRow()
-      const cells=[row[13],...row.slice(0,9)]
+      const cells=[row[13],row[0],row[1],row[20]?'×'+row[20]:'Sans',...row.slice(2,9)]
       cells.forEach((v,i)=>{
         tr.insertCell().textContent=typeof v==='string'?v:v.toLocaleString('fr-FR',{maximumFractionDigits:2})
       })
     }
     const percent=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+' %'
-    const delta=(i,col)=>percent(100*(rows[i+1][col]/rows[i][col]-1))
-    status.textContent=height*16/9+' × '+height+' · '+'Rangée D '+rows[4][17]+' → '+rows[5][17]+'/6 · JS cabine '+delta(10,8)+
-      ' · JS générale '+delta(4,8)+' (144 palettes)'
+    const last=rows.slice(-variants.length)
+    status.textContent='Cabine · 144 palettes · Écart JS par rapport à '+last[0][1]+' (MSAA '+last[0][20]+') · '+
+      last.slice(1).map(row=>row[1]+' (MSAA '+row[20]+') '+percent(row[23])).join(' · ')
     get('note').hidden=true
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
-    a.download='Quai-07-Benchmark-Ombres-2.0-'+height+'p.csv'
+    const type=rows[0][1]===rows[1][1]?'MSAA':'Filmique'
+    a.download='Quai-07-Benchmark-'+type+'-3-'+height+'p-'+rows[0][21]+'s.csv'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
   get('start').onclick=()=>{
     if(child) return
+    plan()
     height=Number(get('size').value)
     rows=[]
     ui.scrollTop=0
@@ -213,10 +225,11 @@ if(!benchmarkScene) {
         engine.prepare(height)
         function next() {
           const index=rows.length
-          if(index===12) return results()
-          const cab=index>=6,count=sizes[Math.floor(index%6/2)],optimized=index%2===1
-          const label=optimized?'2.0':'1.4'
-          engine.stage(count,optimized,cab)
+          const group=Math.floor(index/variants.length),step=index%variants.length
+          if(group===6) return results()
+          const cab=group>=3,count=sizes[group%3]
+          const {mode,samples}=variants[step],label=film.names[mode]
+          engine.stage(count,step===0,cab,mode,samples)
           const r={times:[],calls:[],triangles:[],cpu:[]}
           let start,second=-1
           function tick(now) {
@@ -229,12 +242,16 @@ if(!benchmarkScene) {
               const total=warm?elapsed:warmup+elapsed
               if(Math.floor(total/1000)!==second) {
                 second=Math.floor(total/1000)
-                progress.value=index*65+second
-                status.textContent=(index+1)+'/12 · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · '+
+                progress.value=index*(duration+warmup)/1000+second
+                status.textContent=(index+1)+'/'+(6*variants.length)+' · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · MSAA '+samples+' · '+
                   (warm?'Chauffe':'Mesure')+' · '+Math.max(0,Math.ceil(((warm?warmup:duration)-elapsed)/1000))+' s'
               }
               if(!warm && elapsed>=duration) {
-                rows.push([count,label,...engine.summary(r)])
+                const row=[count,label,...engine.summary(r),duration/1000]
+                const reference=step?rows[index-step]:row
+                const delta=col=>reference[col]?100*(row[col]/reference[col]-1):0
+                row.push(delta(2),delta(8))
+                rows.push(row)
                 return next()
               }
               frameId=requestAnimationFrame(tick)

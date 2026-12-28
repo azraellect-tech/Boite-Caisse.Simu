@@ -3254,7 +3254,7 @@ function withRackGroups(render) {
         mesh.material=nodes[0].material
         if(mesh.material.transparent || nodes.some(n=>!n.visible || n.material!==mesh.material)) continue
         mesh.geometry=cube
-        if(essaiReflets.contacts && nodes[0].scale.x===spacing && nodes[0].scale.y===deck)
+        if(film.contacts && nodes[0].scale.x===spacing && nodes[0].scale.y===deck)
           shadeShelf(mesh)
         active.push(group)
         for(const node of nodes) node.visible=false
@@ -3607,8 +3607,9 @@ function draw() {
   }
   const outage=activeEvent('outage')
   if(immersive && !lighting.enabled) lighting.enable(graphics.active(paving),new THREE.Vector2(compactNorth,south))
+  if(immersive) lighting.configure(film.mode,film.samples,film.glow)
   // The direction of the shafts and the cast shadows share this light.
-  fitSun(immersive,essaiReflets.contacts)
+  fitSun(immersive,film.contacts)
   sun.intensity=outage?.88:immersive?1.95:2.36
   graphics.active(material(0xffffef)).emissiveIntensity=immersive?(outage?0:4.7):1
   graphics.active(material(0xadd7ed,'glass')).emissiveIntensity=immersive?9:1
@@ -3642,8 +3643,8 @@ function draw() {
     const row=p.bay?.row || (p.tier && rows.find(r=>overlaps(r.bounds,footprint(p))))
     if(row) p.model.visible=row.alpha>.5
   }
-  contactBatch.update(essaiReflets.contacts)
-  if(!essaiReflets.contacts) for(const p of pallets) {
+  contactBatch.update(film.contacts)
+  if(!film.contacts) for(const p of pallets) {
     const {position}=p.model
     const base=ground+(p!==cargo?tiers[p.tier]:0)
     p.shade.visible=p.model.visible && !p.outbound && !p.loose && position.y<base+.48
@@ -3725,9 +3726,90 @@ try {
   if(localStorage.getItem(graphicsKey)==='classic') document.querySelector('input[value="classic"]').checked=true
   preferLighting=localStorage.getItem(lightingKey)!=='off'
 } catch {}
+// Préférences propres au poste, indépendantes de la carrière et du LAN.
+const film=(()=>{
+  const dialog=document.querySelector('#film-dialog')
+  const tone=document.querySelector('#film-tone'),aa=document.querySelector('#film-aa')
+  const glow=document.querySelector('#film-glow'),contact=document.querySelector('#film-contact')
+  const shadows=document.querySelector('#shadow-option')
+  const names=['Actuel','ACES','AgX']
+  let split=false,hideHint
+  const hint=document.querySelector('#film-hint')
+  for(const option of aa.options)
+    option.disabled=option.value!=='auto' && !lighting.levels.includes(Number(option.value))
+  aa.options[0].textContent='Auto · '+(lighting.autoSamples?'×'+lighting.autoSamples:'sans')
+  function sync() {
+    const off=!lightingOption.checked
+    for(const input of [tone,aa,glow]) input.disabled=off
+    document.querySelector('#film-off').hidden=!off
+    if(off) compare(false)
+  }
+  function save() {
+    renderer.shadowMap.enabled=shadows.checked
+    dirty=true
+    if(benchmarkScene) return
+    try {
+      localStorage.setItem('quai07.display',JSON.stringify({
+        tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
+      }))
+    } catch {}
+  }
+  if(!benchmarkScene) try {
+    const pref=JSON.parse(localStorage.getItem('quai07.display')||'{}')
+    for(const [input,key] of [[tone,'tone'],[aa,'aa'],[glow,'glow']])
+      if([...input.options].some(o=>!o.disabled && o.value===pref[key])) input.value=pref[key]
+    if(typeof pref.contact==='boolean') contact.checked=pref.contact
+    if(typeof pref.shadows==='boolean') renderer.shadowMap.enabled=shadows.checked=pref.shadows
+  } catch {}
+  function compare(active) {
+    split=active
+    document.querySelector('#film-strip').hidden=!split
+    hint.hidden=true
+    dirty=true
+  }
+  for(const input of [tone,aa,glow,contact,shadows]) input.onchange=()=>{
+    compare(false)
+    save()
+  }
+  document.querySelector('#film-open').onclick=()=>{sync();dialog.showModal()}
+  dialog.onkeydown=e=>e.stopPropagation()
+  window.addEventListener('keydown',e=>{
+    if(!['F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
+    e.preventDefault()
+    if(essaiReflets.measuring) return
+    essaiReflets.stop()
+    clearTimeout(hideHint)
+    if(!lighting.enabled) hint.textContent='Active Détaillé · PBR et Éclairage immersif dans les options.'
+    else if(e.key==='F7') return compare(!split)
+    else {
+      compare(false)
+      tone.selectedIndex=(tone.selectedIndex+1)%names.length
+      save()
+      hint.textContent='Rendu mémorisé · '+tone.value+'　 F7 comparer　 F8 suivant'
+    }
+    hint.hidden=false
+    hideHint=setTimeout(()=>hint.hidden=true,3200)
+  })
+  return {
+    sync,compare,dialog,names,
+    get contacts(){return contact.checked},
+    get mode(){return split?3:tone.selectedIndex},
+    get name(){return tone.value},
+    get samples(){return aa.value==='auto'?lighting.autoSamples:Number(aa.value)},
+    get glow(){return Number(glow.value)},
+    test(index,samples) {
+      if(!benchmarkScene) return
+      tone.selectedIndex=index
+      aa.value=String(samples)
+      glow.value='1'
+      contact.checked=true
+    }
+  }
+})()
 function syncLightingOption() {
   lightingOption.disabled=!detailOption.checked || !lighting.supported
   lightingOption.checked=!lightingOption.disabled && preferLighting
+  film.sync()
   const label=document.querySelector('#lighting-label')
   if(!lighting.supported) {
     label.firstChild.textContent='Éclairage immersif indisponible '
@@ -3737,6 +3819,7 @@ function syncLightingOption() {
 syncLightingOption()
 lightingOption.onchange=()=>{
   preferLighting=lightingOption.checked
+  film.sync()
   try {localStorage.setItem(lightingKey,preferLighting?'on':'off')} catch {}
   dirty=true
 }
@@ -6954,6 +7037,7 @@ function showScreen(id,focusId) {
   keys.clear()
   game.inert=true
   front.hidden=false
+  film.compare(false)
   essaiReflets.stop()
   effects.mix()
   if(menu.open) {
@@ -7176,10 +7260,6 @@ document.querySelector('#exit').onclick=()=>{
 }
 forkOption.onchange=()=>{
   guideEnabled=forkOption.checked
-  dirty=true
-}
-document.querySelector('#shadow-option').onchange=event=>{
-  renderer.shadowMap.enabled=event.target.checked
   dirty=true
 }
 sensitivity.oninput=()=>document.querySelector('#percent').textContent=sensitivity.value+' %'

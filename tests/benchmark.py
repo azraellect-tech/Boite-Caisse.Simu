@@ -43,22 +43,22 @@ with sync_playwright() as pw:
         page.click('#bench-export')
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
-    assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']*2
-    assert [r['Mode'] for r in rows]==['1.4','2.0']*6
-    assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
-    for before,after in zip(rows[::2],rows[1::2]):
-        assert sum(int(after[k]) for k in ('Proches','Intermédiaires','Lointaines'))==int(after['Palettes'])
-        for key in ('Proches','Intermédiaires','Lointaines','Regroupées'):
-            assert after[key]==before[key]
-        for r in (before,after):
-            assert (int(r['Appels rétros'])>0)==(r['Vue']=='Cabine')
-            assert int(r['Appels ombres'])>0
-        assert int(after['Travées couvertes'])==24 and int(after['Travées D couvertes'])==6
-        assert int(after['Contacts pneus'])==4 and int(after['Contacts pieds'])==9*int(after['Palettes'])
-        assert int(before['Contacts pieds'])==int(before['Contacts pneus'])==0
+    assert [r['Palettes'] for r in rows]==['2']*3+['72']*3+['144']*3+['2']*3+['72']*3+['144']*3
+    assert [r['Mode'] for r in rows]==['Actuel','ACES','AgX']*6
+    assert [r['Vue'] for r in rows]==['Générale']*9+['Cabine']*9
+    for i,r in enumerate(rows):
+        before=rows[i-i%3]
+        for key in ('Proches','Intermédiaires','Lointaines','Regroupées','MSAA','Triangles','Appels'):
+            assert r[key]==before[key]
+        assert int(r['Travées couvertes'])==24 and int(r['Travées D couvertes'])==6
+        assert int(r['Contacts pneus'])==4 and int(r['Contacts pieds'])==9*int(r['Palettes'])
+        assert (int(r['Appels rétros'])>0)==(r['Vue']=='Cabine')
+        assert int(r['Appels ombres'])>0
+        if not i%3:
+            assert r['Écart FPS %']==r['Écart JS %']=='0'
     page.keyboard.press('Escape')
     page.click('#start')
     assert page.evaluate('!front.hidden') is False
     assert not errors,errors
     browser.close()
-    print('Douze mesures, CSV, annulation et isolation du stock et des sauvegardes OK')
+    print('Dix-huit mesures, CSV, annulation et isolation du stock et des sauvegardes OK')

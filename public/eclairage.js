@@ -2,22 +2,26 @@
 // cameras, inspection feed and UI never pass through the HDR compositor.
 function createWarehouseLighting(renderer,scene) {
   const supported=renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')
+  const gl=renderer.getContext()
+  // Le tampon HDR et sa profondeur doivent accepter le même nombre de prises.
+  const formats=supported?[gl.RGBA16F,gl.DEPTH_COMPONENT24].map(format=>
+    gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)):[]
+  const levels=[0,...[2,4].filter(n=>supported && formats.every(a=>a?.includes(n)))]
+  const autoSamples=levels[1]??0
   let effects=null
   return {
-    supported,get enabled(){return !!effects},
+    levels,autoSamples,supported,get enabled(){return !!effects},
     enable(floor,westWall){if(supported && !effects) effects=warehouseEffects(renderer,scene,floor,westWall)},
     disable(){if(effects) {effects.dispose();effects=null}},
+    configure(...args){effects.configure(...args)},
     render(...args){effects.render(...args)}
   }
 }
 
 function warehouseEffects(renderer,scene,floor,westWall) {
-  const gl=renderer.getContext()
-  // Only allocate multisampled HDR if it is renderable on this GPU.
-  const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)
   const frame=new THREE.WebGLRenderTarget(1,1,{
     type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(1,1),
-    samples:samples?.includes(2)?2:samples?.includes(4)?4:0
+    samples:0
   })
   const reflected=new THREE.WebGLRenderTarget(1,1,{
     type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
@@ -255,9 +259,13 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       vec3 dust=light*sunlight*density*exposure+flash*.17;
       gl_FragColor=vec4(dust*stride,distanceToEye);
     }`)
-  const composite=shader({...depthUniforms,sceneTex:{value:frame.texture},shafts:{value:volume.texture},
+  const curve={value:0},halo={value:1}
+  const composite=shader({...depthUniforms,curve,halo,toneMappingExposure:{value:1},sceneTex:{value:frame.texture},shafts:{value:volume.texture},
     nearGlow:{value:bloom[0].texture},midGlow:{value:bloom[1].texture},farGlow:{value:bloom[2].texture},
     pixel:{value:new THREE.Vector2()}},daylight+`
+    #include <tonemapping_pars_fragment>
+    uniform int curve;
+    uniform float halo;
     uniform sampler2D sceneTex,shafts,nearGlow,midGlow,farGlow;
     uniform vec2 pixel;
     vec3 soft(sampler2D source){
@@ -289,10 +297,24 @@ function warehouseEffects(renderer,scene,floor,westWall) {
         if(cab) col=mix(col,vec3(.39,.53,.61),min(.18,max(0.,d-3.)*.006));
         col+=integrate(d)*smoothstep(.8,2.,d)*(1.-min(col,vec3(1.)));
       }
-      col+=soft(nearGlow)*.103+soft(midGlow)*.115+soft(farGlow)*.105;
+      if(halo>0.) col+=halo*(soft(nearGlow)*.103+soft(midGlow)*.115+soft(farGlow)*.105);
+      // Une seule courbe sur la composition HDR linéaire, avant le transfert sRGB.
+      int mode=curve==3?int(uv0.x*3.):curve;
+      if(mode==1) col=ACESFilmicToneMapping(max(col,vec3(0.)));
+      else if(mode==2) col=AgXToneMapping(max(col,vec3(0.)));
+      if(curve==3 && abs(fract(uv0.x*3.+.5)-.5)<1.5/float(textureSize(sceneTex,0).x)) col=vec3(.8);
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`)
+  composite.toneMapped=false
+  function configure(mode,samples,bloomStrength) {
+    curve.value=mode
+    halo.value=bloomStrength
+    if(frame.samples!==samples) {
+      frame.dispose()
+      frame.samples=samples
+    }
+  }
   const screenMesh=new THREE.Mesh(triangle,composite)
   screenMesh.frustumCulled=false
   screen.add(screenMesh)
@@ -342,7 +364,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     updateBeacon(lamps[1],remote)
     pass(scatter,volume)
     let source=frame
-    for(const target of bloom) {
+    if(halo.value>0) for(const target of bloom) {
       input.value=source.texture
       glow.uniforms.extract.value=source===frame
       tap.value.set(1.14/source.width,1.14/source.height)
@@ -356,5 +378,5 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     floor.needsUpdate=true
     for(const resource of [frame,reflected,volume,...bloom,triangle,mirrorMaterial,glow,scatter,composite]) resource.dispose()
   }
-  return {render,dispose}
+  return {render,configure,dispose}
 }

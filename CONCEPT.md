@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les phases 1.1 à 1.4 de la [feuille de route graphique](ROADMAP.md). La phase 2 est en essai sur les ombres et les contacts.
+**Suite du projet** — Martin a validé les optimisations de la phase 1 et les ombres de la phase 2. La [phase 3](ROADMAP.md) compare le rendu actuel à ACES et AgX sur la branche d’essai.
 
 ## Reprendre dans un nouveau chat
 
@@ -379,6 +379,12 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 **Options → Graphismes** s’applique aux trois caméras, en mode libre et en carrière. En LAN, chacun choisit le rendu des deux chariots sur son PC. Ce choix reste indépendant de la sauvegarde et du réglage des ombres.
 
+**Options → Rendu +** reste disponible à l’accueil et en pause, y compris pour la version finale. Chaque PC conserve ses choix dans `quai07.display`. Les ombres dynamiques et les contacts détaillés se règlent séparément. Désactiver les contacts détaillés rétablit le cadrage et les ombres de contact de la phase 1.4. Les réglages HDR demandent le mode Détaillé · PBR avec éclairage immersif.
+
+- **Rendu HDR** conserve Actuel au premier lancement. ACES et AgX modifient la présentation des couleurs, à exposition fixe 1. La courbe choisie s’applique une seule fois après la composition HDR et avant le passage en sRGB. Les textes HTML et la caméra des fourches restent indépendants. Les rétroviseurs gardent leur flux direct et leur surface participe au rendu final de la cabine.
+- **Anticrénelage MSAA** propose Sans, ×2 ou ×4 si les tampons HDR et de profondeur les acceptent. Auto préfère ×2, puis ×4, puis Sans. Pour alléger le rendu, sélectionner Sans.
+- **Halos lumineux** propose Normaux, Discrets (intensité divisée par deux) ou Désactivés (les trois passes de bloom sont évitées).
+
 - **Classique** conserve les textures et les formes de la v0.2.3. Choisir ce niveau si la conduite manque de fluidité.
 - **Détaillé · PBR** utilise un rendu à base physique. Le relief et la rugosité font varier les reflets selon la lumière et le point de vue. Les dimensions des appuis et des collisions restent identiques. Les ouvertures des palettes, les repères de prise, les couleurs des produits et les peintures personnalisées restent lisibles.
 
@@ -397,15 +403,15 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**, choisir 720p ou 1080p puis lancer les douze mesures. Le rendu utilise la résolution choisie même si l’aperçu est réduit. Le dépôt possède quatre rangées, un chariot fixe et des colis étiquetés. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) est rendu en mode 1.4 puis 2.0 avec les mêmes LOD, regroupements et reflets du sol. Chaque passage comprend cinq secondes de chauffe et une minute de relevé. Prévoir 13 minutes plus les chargements.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10** et choisir 720p ou 1080p. En vue générale puis en cabine, chaque stock (2, 72 et 144 palettes) garde la même caméra et les mêmes charges pour chaque comparaison. La série Actuel / ACES / AgX utilise le MSAA choisi sur ce PC. Elle comporte 18 passages avec cinq secondes de chauffe et 15 ou 60 secondes de mesure, soit 6 min ou 19 min 30 s plus les chargements. La série MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Les deux séries imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux dans la scène de mesure.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue et Mode identifient chaque paire. Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les compteurs de passes du CSV correspondent à la dernière image de chaque scène fixe. La couverture compte les travées dont les huit coins du volume utile sont dans la carte solaire, avec un décompte séparé pour D. Les deux colonnes de contacts comptent les empreintes individuelles préparées avant visibilité caméra. Le zéro en 1.4 correspond à l’ancien rendu par ombre globale.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue, Mode et MSAA identifient chaque passage. Le CSV indique la durée et les variations des FPS et de draw() en pourcentage par rapport au premier mode de chaque scène. Une variation négative du temps JS indique un gain. Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les compteurs de passes du CSV correspondent à la dernière image de chaque scène fixe. La couverture compte les travées dont les huit coins du volume utile sont dans la carte solaire, avec un décompte séparé pour D. Les deux colonnes de contacts comptent les empreintes individuelles préparées avant visibilité caméra.
 
 La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
 
-#### Essai manuel 2.0 sur la v0.2.6
+#### Comparateur interactif et essai manuel de la phase 3
 
-En conduite avec éclairage immersif, **F8** alterne entre le nouveau rendu des ombres et contacts (2.0 par défaut) et le mode 1.4. **F9** mesure 60 secondes en continu, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette. Les réglages de l’essai restent en mémoire uniquement.
+En conduite avec éclairage immersif, **F7** partage la vue en trois bandes verticales (Actuel, ACES, AgX). Une nouvelle pression rétablit le rendu choisi. **F8** passe au choix suivant en plein écran et le mémorise sur le PC. **F9** mesure 60 secondes en plein écran, même à l’arrêt. Une nouvelle pression annule ou ferme le résultat. Garder la même vue et la même taille de fenêtre, sans ouvrir la pause ni la tablette.
 
 Le panneau indique la résolution du canevas, les charges actives en fin de parcours, les FPS moyens, les temps d’image médian, P95 et P99, ainsi que les médianes des appels, des triangles et de la durée JavaScript de `draw()`. Cette dernière peut inclure des attentes du pilote. Le temps GPU isolé reste à relever séparément.
 
@@ -872,3 +878,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `876653b` · phase 2 en essai** — Martin valide la phase 1.4. Cadrage solaire selon les extensions et la hauteur utile, même direction lumineuse et même carte 2 048 × 2 048. Biais adaptés à la taille des texels et à la profondeur, filtre PCF doux conservé. Un lot de contacts couvre les pneus locaux et LAN et les pieds des palettes reposant sur le sol ou une tablette. Une texture d’occlusion précalculée dans un second jeu d’UV renforce les raccords des tablettes opaques avec les montants et la traverse arrière. F10 compare douze passages à stock et caméras identiques. Les captures automatiques incluent D06.
 
 **Phase 2 · changement de niveau graphique** — Au retour au mode classique, les textures GPU d’occlusion et les matériaux dérivés des tablettes sont libérés avec leurs sources PBR. Le canevas reste disponible pour la prochaine activation.
+
+**Après `04dad46` · phase 3 en essai** — Martin valide les ombres. Ajout du comparateur interactif, des réglages graphiques locaux à conserver dans le jeu final et des séries F10 par courbe ou par niveau de MSAA. La comparaison automatisée produit trois captures 1080p de chacune des six vues et un CSV.

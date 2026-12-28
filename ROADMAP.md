@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1.1 à 1.4 validées par Martin. Phase 2 en essai.**
+**Phases 1 et 2 validées par Martin. Phase 3 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -32,8 +32,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 |---|---|---|---|
 | 0 | P0 | Référence Windows et instrumentation | À faire |
 | 1 | P1 | Optimisation du moteur | Validée par Martin |
-| 2 | P1 | Ombres et contacts | En essai |
-| 3 | P2 | Rendu filmique | À faire |
+| 2 | P1 | Ombres et contacts | Validée par Martin |
+| 3 | P2 | Rendu filmique | En essai |
 | 4 | P2 | Matériaux PBR | À faire |
 | 5 | P2 | Éclairage indirect et reflets | À faire |
 | 6 | P2 | Modèles 3D et glTF | À faire |
@@ -53,9 +53,9 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows des ombres et contacts
+### Benchmark Windows du rendu filmique
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 60 secondes de mesure pour chaque mode (1.4 et 2.0), soit 13 minutes pour les douze passages. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque paire. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un second protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -73,7 +73,7 @@ Le premier parcours utilise quatre rangées, un canevas de 1 229 × 576 ou 577 e
 
 Les tests Windows de la révision `a36fb4e` ont réussi, y compris le LAN et le démarrage du portable. Les scénarios HTML autonomes ont été corrigés pour inclure le module de mesure.
 
-Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F8** pour alterner les modes 1.4 et 2.0 et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
+Sur Windows, relever la configuration décrite en phase 0, comparer le démarrage à froid puis trois parcours identiques par réglage après chauffe. En conduite immersive, utiliser **F7** pour le comparateur en trois bandes, **F8** pour parcourir Actuel, ACES et AgX et **F9** pour lancer 60 secondes de mesure. Photographier ou capturer le panneau à la fin, puis le fermer avec **F9**. Noter la résolution de rendu affichée. Les temps par passe GPU, la mémoire vidéo, les résultats matériels et les essais sur deux PC restent à recueillir. La première série 1080p est consignée ci-dessous.
 
 ## 5. Phase 1 — Optimisation du moteur
 
@@ -121,11 +121,11 @@ Windows 1080p, révision `876653b`. En cabine à 144 palettes, de 51,336 à 59,9
 
 Contrôle des captures en cabine effectué. Les cartons éloignés trop pâles dans les rétroviseurs ont reçu une texture commune avec repère d’étiquette, sans appel de dessin supplémentaire.
 
-Le test Windows vérifie le démarrage du premier passage de la série de douze mesures avant de contrôler l’annulation.
+Sur la phase 1.4, le test Windows vérifiait le démarrage du premier passage de la série de douze mesures avant de contrôler l’annulation.
 
 **Validation de phase :** réduction mesurée à 72 et 144 charges, pas de régression de lisibilité, de transparence de dépose, de zoom, de collisions ou de LAN.
 
-## 6. Phase 2 — Ombres et contacts · en essai
+## 6. Phase 2 — Ombres et contacts · validée par Martin
 
 - [x] Recentrer et dimensionner la caméra solaire selon les extensions, les limites utiles et les hauteurs de levée ; corriger la rangée D avant d'augmenter la résolution.
 - [x] Affiner les contacts des pneus et des neuf pieds de palette ; supprimer les ombres dans le vide.
@@ -137,17 +137,22 @@ La phase 2 ajuste la projection solaire sur deux à quatre rangées à résoluti
 En 1080p logiciel, 24 travées sur 24 sont entièrement couvertes contre 22 en phase 1.4, dont 6 sur 6 au lieu de 4 sur 6 en D. À 144 palettes, les appels passent de 2 788 à 2 647 en vue générale et de 2 853 à 2 700 en cabine. Les triangles passent respectivement de 274 301 à 276 637 et de 283 657 à 291 165. L’archive `Quai-07-Comparaison-Ombres-2.0` contient six paires de captures et le CSV.
 
 - [x] Libérer les ressources GPU des tablettes au retour au mode classique.
-- [ ] Mesurer les temps d’image sous Windows et contrôler visuellement D06, le braquage, les ouvertures et les prises en hauteur, y compris en LAN.
+- [x] Mesurer les temps d’image sous Windows et recueillir le contrôle visuel des ombres de Martin.
+
+Windows 1080p, révision `04dad46`. Les douze passages présentent une médiane de 16,7 ms, un P95 de 16,8 ms et un P99 de 16,9 ms. À 144 palettes, la phase 2 atteint 59,917 FPS et 8,8 ms de draw() en vue générale et 59,934 FPS et 11,1 ms en cabine. Les 24 travées sont couvertes, dont les six de D.
 
 **Validation :** couverture des points utiles, contacts crédibles et ouvertures de palettes toujours lisibles.
 
-## 7. Phase 3 — Rendu filmique
+## 7. Phase 3 — Rendu filmique · en essai
 
-- [ ] Comparer ACES et AgX sur captures identiques ; choisir avec Martin.
-- [ ] Appliquer la courbe une seule fois après composition HDR et avant conversion sRGB ; éviter toute double conversion.
-- [ ] Régler une exposition fixe reproductible, les intensités et le bloom ; limiter les halos parasites.
-- [ ] Comparer MSAA 0/2/4 et, si nécessaire, FXAA/SMAA.
+- [x] Produire les comparaisons Actuel, ACES et AgX à caméra et stock identiques.
+- [ ] Recueillir le choix de Martin pour le réglage par défaut. Actuel reste sélectionné en attendant.
+- [x] Appliquer la courbe une seule fois après composition HDR et avant conversion sRGB ; éviter toute double conversion.
+- [x] Régler une exposition fixe reproductible, les intensités et le bloom ; limiter les halos parasites.
+- [x] Proposer une comparaison MSAA Sans, ×2 et ×4 selon les niveaux HDR disponibles sur le poste.
 - [ ] Préserver les couleurs métier, les étiquettes, les cadrans, les miroirs et la caméra des fourches.
+
+F7 compare les trois courbes sur la même image et F8 sélectionne le rendu en plein écran. L’archive `Quai-07-Comparaison-Filmique-3` contient les 18 captures et les compteurs. En rendu logiciel, les trois modes conservent 2 647 appels en vue générale et 2 700 en cabine à 144 palettes. Mesurer le coût en temps d’image sur Windows avant de choisir.
 
 **Validation :** hautes lumières nuancées, contraste naturel, aucune perte de lisibilité. Pas de flou cinématographique gênant en conduite.
 
@@ -205,6 +210,8 @@ Associer textures procédurales et textures photographiques PBR sous licences co
 
 ## 12. Phase 8 — Profils graphiques et validation finale
 
+Les réglages par PC font partie de la version finale à la demande de Martin. Dès la phase 3, conserver dans les options de l’accueil et de la pause les choix de courbe, de MSAA, de halos, d’ombres et de contacts. Les futurs profils doivent laisser ces réglages modifiables indépendamment de la carrière et du partenaire LAN.
+
 | Profil | Cible fonctionnelle |
 |---|---|
 | Classique | Matériaux simples, LOD, contacts, ombres allégées |
@@ -232,7 +239,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Vérifier les résultats Windows et la conduite de la phase 2 sur la branche d’essai. Attendre la validation de Martin avant la phase 3 ou une publication.
+> Comparer les résultats Windows et la lisibilité des trois rendus. Attendre la validation de Martin avant la phase 4 ou la publication. Conserver les réglages graphiques locaux en version finale.
 
 ## Références
 

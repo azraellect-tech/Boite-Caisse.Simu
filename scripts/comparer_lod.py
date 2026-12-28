@@ -1,4 +1,4 @@
-"""Captures 1080p par paire, sans avancer le temps de simulation."""
+"""Captures 1080p par triplet, sans avancer le temps de simulation."""
 from pathlib import Path
 from shutil import which
 from sys import argv
@@ -42,7 +42,7 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
         }
       }
       renderer.info.autoReset=false
-      window.captureStock=(view,enabled)=>{
+      window.captureStock=(view,mode)=>{
         renderer.setSize(1920,1080,false)
         const bay=bays[view==='rangee-D'?23:2]
         x=view==='generale'?0:bay.x
@@ -51,9 +51,9 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
         lift=view==='hauteur'?tiers[2]:0
         wide=view==='generale'?1:view==='cabine'?driverView:0
         update()
-        if(essaiReflets.contacts!==enabled)
+        if(film.name!==mode)
           window.dispatchEvent(new KeyboardEvent('keydown',{key:'F8'}))
-        if(essaiReflets.contacts!==enabled) throw Error('Bascule des ombres')
+        if(film.name!==mode) throw Error('Bascule du rendu')
         renderer.info.reset()
         window.reflection=null
         draw()
@@ -67,20 +67,22 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
       if(!lighting.enabled) throw Error('Éclairage immersif indisponible')
     }""")
     for view in ('generale','cabine','approche','hauteur','derriere','rangee-D'):
-        for enabled in (False,True):
-            mode = '2.0' if enabled else '1.4'
-            result = page.evaluate('args=>captureStock(...args)',[view,enabled])
+        images=set()
+        for mode in ('Actuel','ACES','AgX'):
+            result = page.evaluate('args=>captureStock(...args)',[view,mode])
             stats = result['stats']
             writer.writerow([view,mode,*stats])
             print(view,mode,*stats,flush=True)
             (out/f'{view}-{mode}.png').write_bytes(base64.b64decode(result['png']))
-            if not enabled:
+            images.add(result['png'])
+            if mode=='Actuel':
                 baseline=stats
             else:
-                assert stats[2:7]==baseline[2:7], 'LOD différents'
+                assert stats==baseline, 'Scène différente'
                 assert stats[9:11]==[24,6] and stats[12]==4,stats
                 assert stats[7]>0 and (stats[8]>0)==(view=='cabine')
                 if view in ('generale','cabine'):
                     assert stats[11]==144*9
+        assert len(images)==3,view
     assert not errors,errors
     browser.close()
