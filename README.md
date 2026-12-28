@@ -1,14 +1,16 @@
 # Quai 07
 
-**[Télécharger Quai 07 v0.2.9 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0b6bd25/Quai-07-v0.2.9-Windows-x64.exe)**
+**[Télécharger la dernière version de Quai 07 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)**
 
-Double-cliquez sur `Quai-07-v0.2.9-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, vérifiez que le menu affiche **v0.2.9 · 0b6bd25** sur les deux PC. Le protocole LAN 9 de cette édition est incompatible avec celui de la v0.2.8 officielle.
+Double-cliquez sur `Quai-07-v0.2.10-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, utilisez le même portable sur les deux PC et vérifiez que le menu affiche la même révision. La v0.2.10 utilise le protocole LAN 10, incompatible avec la v0.2.9 officielle. Les sauvegardes restent utilisables.
+
+La [synchronisation LAN de l’étape 16](ROADMAP.md#étape-16--carrière-partagée-et-synchronisation-lan) transmet les commandes dès qu’elles changent. L’hôte envoie les modifications du stock et l’invité lisse le mouvement des chariots et de leurs charges.
 
 ## Poussée et portage des chariots en LAN
 
 En service libre et en carrière LAN, vous pouvez [pousser et soulever le chariot de votre partenaire](CONCEPT.md#pousser-et-soulever-un-autre-chariot). La force du choc dépend de la vitesse de rapprochement, de la masse et du point de contact. Les fourches se croisent à des hauteurs différentes.
 
-Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol. Centrez les deux lames entre les essieux de votre partenaire et appuyez sur **Espace**. Le pilote soulevé peut toujours accélérer, braquer et manœuvrer son mât. Si le chariot bascule, il se redresse automatiquement.
+Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol. Centrez les deux lames entre les essieux de votre partenaire. S’il porte une palette, avancez jusqu’à l’indication **Chariot chargé**. Appuyez sur **Espace** pour soulever le chariot. Le pilote soulevé peut toujours accélérer, braquer et manœuvrer son mât. Si le chariot bascule, il se redresse automatiquement.
 
 ## Bruitages
 
@@ -33,7 +35,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 ## Téléchargements et documentation
 
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
-- [Copie du portable v0.2.9 dans le dépôt](windows/Quai-07-v0.2.9-Windows-x64.exe) · révision [`0b6bd25`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6bd252c83f992960caaa0930aff43b1d6acbce) · Git LFS
+- [Archive des chariots en LAN v0.2.9](windows/Quai-07-v0.2.9-Windows-x64.exe) · révision [`0b6bd25`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6bd252c83f992960caaa0930aff43b1d6acbce) · Git LFS
 - [Archive sonore v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) · révision [`986295d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/986295de032a6c04f178a62fe79b4c5d63e52e65) · Git LFS
 - [Archive graphique v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) · révision [`0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0d65e8d7dca190885f8205535c16e591ac44fc50) · Git LFS
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)

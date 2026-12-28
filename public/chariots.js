@@ -1,7 +1,7 @@
 // The host owns the two vehicles. Resolve a pair once per physics tick,
 // after BOTH drivers' controls, independently of the order of LAN packets.
 const lanPhysics=(()=>{
-  const belly=.20, centre={x:-.12,y:.79,z:0}
+  const belly=.20, bellyHalfWidth=.355, centre={x:-.12,y:.79,z:0}
   const drift=[{},{}]
   let link=null
   const clearSlide=i=>Object.assign(drift[i],{x:0,z:0,time:0})
@@ -41,7 +41,7 @@ const lanPhysics=(()=>{
       list.push(b)
       return b
     }
-    add(-.12,.41,0,2.12,.42,.71,'belly')
+    add(centre.x,.41,0,2.12,.42,2*bellyHalfWidth,'belly')
     add(-.09,.69,0,2.18,.102,1.22)
     add(-.86,.914,0,.71,.472,1.22)
     add(-1.192,.735,0,.126,.22,1.16)
@@ -229,33 +229,52 @@ const lanPhysics=(()=>{
   // Clip each actual tine rectangle against the underside of the frame.
   // Coordinates of the support edges stay in the carrier's reference frame.
   function supportPatch(driver,rider) {
-    const t=frame(driver),under=offset(frame(rider),-.12,0,1.06,.355)
+    const t=frame(driver),under=offset(frame(rider),centre.x,0,1.06,bellyHalfWidth)
     const points=[]
+    const middle=(under.x-t.x)*t.c+(under.z-t.z)*t.s
+    let depth=Infinity
     for(const blade of parts(driver).blades) {
-      if(!overlaps(blade,under)) continue
+      if(!overlaps(blade,under)) {depth=0;continue}
+      let start=Infinity,end=-Infinity
+      const reach=(blade.x-t.x)*t.c+(blade.z-t.z)*t.s
+      const side=(blade.z-t.z)*t.c-(blade.x-t.x)*t.s-driver.sideShift
       for(const [u,v] of clippedFootprint(under,blade)) {
-        points.push([u+pivotX+.68,v+(blade.z-t.z)*t.c-(blade.x-t.x)*t.s-driver.sideShift])
+        points.push([u+reach,v+side])
+        start=Math.min(start,u+reach)
+        end=Math.max(end,u+reach)
       }
+      // Both blades must straddle the centre of the underbody. If one
+      // misses, its empty interval disables the counterbalance assist.
+      depth=Math.min(depth,middle-start,end-middle)
     }
     if(!points.length) return null
     const us=points.map(p=>p[0]),vs=points.map(p=>p[1])
     const dx=rider.x-driver.x,dz=rider.z-driver.z
     return {u:dx*t.c+dz*t.s,v:dz*t.c-dx*t.s-driver.sideShift,angle:rider.heading-driver.heading,
+      assist:THREE.MathUtils.smoothstep(depth,0,bellyHalfWidth/2),
       back:Math.min(...us),front:Math.max(...us),left:Math.min(...vs),right:Math.max(...vs)}
   }
-  function centreOfMass(patch,rider) {
+  function balancePoint(patch,rider) {
+    const load=rider.cargo
     const w=1-truckMass/mass(rider)
-    return offset(rect(patch.u,patch.v,patch.angle),centre.x*(1-w)+(rider.cargo?.u||0)*w,
-      ((rider.cargo?.v||0)+rider.sideShift)*w)
+    // With a centred grip, compensate the static overhang past the front
+    // axle. Keep the full payload mass, height, lateral offset and inertia.
+    // A shallow or single-tine pickup gets the full overturning moment.
+    const reach=load?forkReach(load.u,rider.lift,rider.mastTilt):0
+    const arm=reach-patch.assist*Math.max(0,reach-frontAxle)
+    return offset(rect(patch.u,patch.v,patch.angle),centre.x*(1-w)+arm*w,
+      ((load?.v||0)+rider.sideShift)*w)
   }
   function hint(driver,rider) {
     if(driver.cargo || driver.lift>belly-pivotY || rider.truckPose ||
        Math.hypot(driver.x-rider.x,driver.z-rider.z)>3.6) return ''
     const patch=supportPatch(driver,rider)
     if(!patch || collision({...driver,lift:belly-pivotY},rider)) return ''
-    const cg=centreOfMass(patch,rider)
-    return cg.x<patch.back || cg.x>patch.front || cg.z<patch.left || cg.z>patch.right?
-      'Prise instable · Centrez les deux lames sous le châssis.':
+    const cg=balancePoint(patch,rider)
+    if(cg.x<patch.back || cg.x>patch.front || cg.z<patch.left || cg.z>patch.right)
+      return 'Prise instable · Centrez les deux lames sous le châssis.'
+    return rider.cargo && !rider.cargo.lost?
+      'Chariot chargé · Espace pour soulever le coéquipier. Roulez doucement.':
       'Fourches sous le chariot · Espace pour soulever le coéquipier.'
   }
   function pickup(pair,old) {
@@ -307,7 +326,7 @@ const lanPhysics=(()=>{
     link.yaw+=(clamp((driver.omega-before.omega)/dt,-10,10)-link.yaw)*(-Math.expm1(-dt/.085))
     const spin=driver.omega
     const w=1-truckMass/mass(rider)
-    const cg=centreOfMass(link,rider)
+    const cg=balancePoint(link,rider)
     const height=centre.y-belly+Math.max(0,rider.lift-.65)*.065+w*(rider.lift+.65)
     const g=gravity+clamp((driver.liftSpeed-before.liftSpeed)/dt,-3.2,3.2)
     const side=cg.z+driver.sideShift
@@ -559,5 +578,5 @@ const lanPhysics=(()=>{
     commit(pair,false)
   }
   reset()
-  return {beforeStep,resolve,coasting,falling,afterWorld,busy,reset,disconnect,parkSnapshot,hint}
+  return {beforeStep,resolve,coasting,falling,afterWorld,busy,reset,disconnect,parkSnapshot,hint,mass}
 })()

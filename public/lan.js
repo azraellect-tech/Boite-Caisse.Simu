@@ -4,7 +4,12 @@ const lanStatus=document.querySelector('#lan-status')
 const lanTag=document.querySelector('#lan-tag')
 const lanMoves=['z','q','s','d','shift','j','k','h','u','o']
 const lanActions=[]
-let lanHeld=[],lanLastPacket=0,lanAddress='',lanAttempt=0,lanPending=null,lanWaitingState=null
+let lanHeld=[],lanAddress='',lanAttempt=0,lanPending=null,lanWaitingState=null
+const lanPeriod=1000/30
+let nextLanTick=0,lastInput=0,lastKeys='',inputChanged=false
+let sentFrame=0,ackFrame=0,fullFrame=0,seenFrame=0,repairFrame=0
+let lastReceipt=null
+const sentLoads=[],sentAssignments=[],receivedLoads=[],movingLoads=new Set()
 const hostTruckPaint=['#ffb113','#304052','#ffb113','#ca5906','#ff9508']
 const guestTruckPaint=['#35add2','#304052','#35add2','#ca5906','#ff9508']
 const truckPaintKey='quai07.truckPaint'
@@ -284,12 +289,18 @@ function requestLanOrder(data) {
   const id=++lanSeq
   lanPendingOrder={id,...data}
   lanMarketNote.textContent='Envoi à l’hôte…'
-  lanBridge.sendCommand({id,...data})
+  lanBridge.sendCommand({id,...data,day:shift.day})
 }
 function doLanCommand(message) {
   if(!careerMode || !lanConnected) return
+  // One pending order per guest, ordered delivery. A replay must not debit twice.
+  if(lastReceipt && message.id<=lastReceipt.id) {
+    if(message.id===lastReceipt.id) lanBridge.sendReceipt(lastReceipt)
+    return
+  }
   let ok=false,text=''
-  switch(message.action) {
+  if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
+  else switch(message.action) {
     case 'supplies': {
       const receipt=buySupplies(message.qty)
       ok=!!receipt
@@ -307,7 +318,7 @@ function doLanCommand(message) {
       break
     case 'upgrade': {
       const item=equipment.find(candidate=>candidate.id===message.item)
-      ok=!!item && message.day===shift.day && installEquipment(item,true)
+      ok=!!item && installEquipment(item,true)
       if(ok) writeCareer(captureCareer())
       text=ok?'Installation terminée · '+item.name:
         'Achat refusé. Vérifiez le solde, le matériel installé et le bilan de 18 h.'
@@ -326,7 +337,8 @@ function doLanCommand(message) {
     if(tablet.open) renderOrders(true)
     if(screenId==='campaign-page') renderAcquisition()
   }
-  lanBridge.sendReceipt({id:message.id,ok,text})
+  lastReceipt={id:message.id,ok,text}
+  lanBridge.sendReceipt(lastReceipt)
 }
 function showLanReceipt(message) {
   if(message.id!==lanPendingOrder?.id) return
@@ -475,7 +487,8 @@ function paintLanTruck(state,isGuest=lanRole==='host') {
     }
   })
   syncLanTruckEquipment(isGuest)
-  model.updateMatrixWorld(true)
+  // Only the fork anchors are needed between two renders (physics runs at 120 Hz).
+  tines.updateWorldMatrix(true,false)
 }
 function syncLanTruckEquipment(isGuest) {
   for(const id of personalEquipment) for(const group of fittings[id] || upgradedPart[id]) {
@@ -546,6 +559,10 @@ function finishLanDriver(dt,before) {
 function spawnLanPeer() {
   if(lanPeer || !lanConnectionId) return
   sentMarket=null
+  fullFrame=0
+  ackFrame=sentFrame
+  lastInput=performance.now()
+  inputChanged=false
   soundEvents.length=0
   let energy=careerMode?selectGuest(lanConnectionId):undefined
   const here=shapes(rect(x,z,heading)).all
@@ -623,31 +640,82 @@ function networkTruck(state) {
   const {cargo,...vehicle}=state
   return {...vehicle,load:cargo?{id:cargo.id,...pick(cargo,contacts),withdrawing:!!cargo.withdrawing}:null}
 }
-function sendLanState() {
+// Fixed slots survive recycling. Compare cheap scalars first and include world
+// transforms for carried loads, loose bodies and cartons separated by a fall.
+function sameLanTransform(model,data) {
+  const pos=model.position,q=model.quaternion
+  return pos.x===data.position[0] && pos.y===data.position[1] && pos.z===data.position[2] &&
+    q.x===data.quaternion[0] && q.y===data.quaternion[1] && q.z===data.quaternion[2] && q.w===data.quaternion[3]
+}
+function changedLanLoads(total,full) {
+  const changes=[]
+  for(let i=0;i<total;i++) {
+    const p=pallets[i],prev=sentLoads[i],number=p.bill?.number ?? 0
+    const assignment=assigned.get(number)
+    const detached=p.box.parent===scene
+    const broken=!!(p.fall?.landed || p.loose?.broken)
+    if(!full && prev && number===prev.number && assignment===sentAssignments[i] &&
+       p.x===prev.x && p.z===prev.z && p.a===prev.a && p.tier===prev.tier && p.damage===prev.damage &&
+       p.active===prev.active && p.inbound===prev.inbound && p.shipped===prev.shipped &&
+       p.lost===prev.lost && p.sorted===prev.sorted && !!p.loose===prev.loose && broken===prev.broken &&
+       idOf(p.bay)===prev.bay && idOf(p.tiedBay)===prev.tiedBay && idOf(p.destination)===prev.destination &&
+       sameLanTransform(p.model,prev) && detached===!!prev.carton && (!detached || sameLanTransform(p.box,prev.carton))) continue
+    if(p.active || p.inbound) pose(p)
+    const data={slot:i,number,x:p.x,z:p.z,a:p.a,tier:p.tier,damage:p.damage,
+      active:p.active,inbound:p.inbound,shipped:p.shipped,lost:p.lost,sorted:p.sorted,loose:!!p.loose,
+      bay:idOf(p.bay),tiedBay:idOf(p.tiedBay),destination:idOf(p.destination),broken,
+      position:p.model.position.toArray(),quaternion:p.model.quaternion.toArray(),
+      carton:detached?{position:p.box.position.toArray(),quaternion:p.box.quaternion.toArray()}:null}
+    sentLoads[i]=data
+    sentAssignments[i]=assignment
+    changes.push(data)
+  }
+  sentLoads.length=sentAssignments.length=total
+  return changes
+}
+let lastWorld=null
+function stationaryTruck(a,b) {
+  return !a.truckPose && !b.truckPose && !a.load && !b.load &&
+    vehicleNumbers.every(key=>a[key]===b[key]) && a.sideShift===b.sideShift && a.mastTilt===b.mastTilt &&
+    a.carry===b.carry && a.instruction===b.instruction && a.paint===b.paint &&
+    a.spins.every((spin,i)=>spin===b.spins[i]) && a.axes.every(([q],i)=>q===b.axes[i][0])
+}
+function sendLanState(periodic=false,time=performance.now()) {
   if(!lanPeer) return
-  alignForks()
-  const time=performance.now()
-  const sendMarket=careerMode && (marketDirty || !sentMarket || sentMarket.day!==shift.day)
+  // An immediate send (join, transaction) can precede the next pose pass.
+  if(!periodic && cargo) {
+    alignForks()
+    pose(cargo)
+  }
+  if(!periodic && lanPeer.cargo) {
+    paintLanTruck(lanPeer)
+    pose(lanPeer.cargo)
+  }
+  const total=careerMode?pallets.length:freeLoads
+  const full=!fullFrame || total<sentLoads.length || (careerMode && (!sentMarket || sentMarket.day!==shift.day))
+  const sendMarket=careerMode && (marketDirty || full)
+  const host=networkTruck({...readLanTruck(),paint:currentTruckPaint()}),guest=networkTruck(lanPeer)
+  const loads=changedLanLoads(total,full)
+  // Idle clocks need only a heartbeat. Always send the final position after a stop.
+  if(periodic && !full && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
+     time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
+     stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
+     inlets.every((d,i)=>!d.moving && !lastWorld.inlets[i].moving && d.time===lastWorld.inlets[i].time) &&
+     exits.every((d,i)=>!d.load && !lastWorld.exits[i].load)) return
   if(sendMarket) {
+    if(full) sentMarket=null
     marketDirty=false
     marketLast=time
   }
-  const loads=(careerMode?pallets:pallets.slice(0,freeLoads)).map(p=>{
-    if(p.active || p.inbound) pose(p)
-    const detached=p.box.parent===scene
-    return {number:p.bill?.number ?? 0,x:p.x,z:p.z,a:p.a,tier:p.tier,damage:p.damage,
-      active:p.active,inbound:p.inbound,shipped:p.shipped,lost:p.lost,sorted:p.sorted,loose:!!p.loose,
-      bay:idOf(p.bay),tiedBay:idOf(p.tiedBay),
-      destination:idOf(p.destination),broken:!!(p.fall?.landed || p.loose?.broken),
-      position:p.model.position.toArray(),quaternion:p.model.quaternion.toArray(),
-      carton:detached?{position:p.box.position.toArray(),quaternion:p.box.quaternion.toArray()}:null}
-  })
-  lanBridge.sendState({host:networkTruck({...readLanTruck(),paint:currentTruckPaint()}),guest:networkTruck(lanPeer),
+  const base=full?0:sentFrame
+  if(full) fullFrame=sentFrame+1
+  lastWorld={sequence:++sentFrame,base,total,time,host,guest,
     loads,delivered,broken,impacts:impactEvents.splice(0),sounds:soundEvents.splice(0),
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
     inlets:inlets.map(d=>({time:d.time,moving:d.moving,load:idOf(d.load)})),
     exits:exits.map(d=>({time:d.time,load:idOf(d.load),length:d.length??0,startDepth:d.startDepth??0,
-      path:d.load?[d.path.x,d.path.z,d.path.a,d.path.w,d.path.d]:null}))})
+      path:d.load?[d.path.x,d.path.z,d.path.a,d.path.w,d.path.d]:null}))}
+  lanBridge.sendState(lastWorld)
 }
 const finiteVector=(data,count)=>Array.isArray(data) && data.length===count && data.every(Number.isFinite)
 const vehicleNumbers=['x','z','heading','velocity','omega','lift','liftSpeed','bend','yawTransfer','steeringInput','base','beaconAngle','energy']
@@ -684,45 +752,72 @@ function validLanLoad(p) {
 function validLanWorld(state) {
   if(!state || typeof state.career!=='boolean' || !Number.isSafeInteger(state.day) || state.day<1 ||
      !Number.isFinite(state.elapsed) || state.elapsed<0 || state.elapsed>closing ||
-     !Array.isArray(state.loads) || state.loads.length<freeLoads ||
-     state.loads.length>(state.career?poolLimit:freeLoads)) return false
-  const count=state.loads.length
+     !Number.isFinite(state.time) || !Number.isSafeInteger(state.sequence) || state.sequence<1 ||
+     !(state.base===0 || state.base===state.sequence-1) ||
+     !Number.isInteger(state.total) || state.total<freeLoads || state.total>(state.career?poolLimit:freeLoads) ||
+     !Array.isArray(state.loads) || state.loads.length>state.total ||
+     (!state.base && state.loads.length!==state.total)) return false
+  const count=state.total
+  let slot=-1,known=state.base?receivedLoads.length:0
+  for(const p of state.loads) {
+    if(!validLanLoad(p) || !Number.isInteger(p.slot) || p.slot<=slot || p.slot>=count || p.slot>known) return false
+    slot=p.slot
+    if(slot===known) known++
+  }
+  if(known!==count) return false
   const docks=(list,min,max)=>Array.isArray(list) && list.length>=min && list.length<=max &&
     list.every(d=>d && Number.isFinite(d.time) && d.time>=0 && lanId(d.load,count))
   return validLanTruck(state.host,count) && validLanTruck(state.guest,count) &&
     !(state.host.truckPose && state.guest.truckPose) &&
     !!state.host.carryingTruck===(state.guest.truckPose?.phase==='carried') &&
     !!state.guest.carryingTruck===(state.host.truckPose?.phase==='carried') &&
-    (!state.host.load || state.host.load.id!==state.guest.load?.id) && state.loads.every(validLanLoad) &&
+    (!state.host.load || state.host.load.id!==state.guest.load?.id) &&
     docks(state.inlets,inlets.length,inlets.length) && docks(state.exits,2,3) &&
     state.exits.every(d=>[d.length,d.startDepth].every(Number.isFinite) && (d.load===null || finiteVector(d.path,5))) &&
     Number.isSafeInteger(state.delivered) && state.delivered>=0 &&
     Number.isSafeInteger(state.broken) && state.broken>=0
 }
+function requestLanRepair(state) {
+  if(Number.isSafeInteger(state?.sequence) && state.sequence>Math.max(seenFrame,repairFrame)) {
+    repairFrame=state.sequence
+    sendLanInput()
+  }
+}
 function applyLanWorld(state) {
-  if(!validLanWorld(state)) return
+  if(state?.sequence<=seenFrame) return
+  if((state?.base && (repairFrame || state.base!==seenFrame)) || !validLanWorld(state))
+    return requestLanRepair(state)
   const previousMarket=marketView
   if(state.career) {
+    if((!state.base && (!state.market || state.market.deltaFrom!==undefined)) ||
+       (state.market?.revision ?? marketView)!==state.marketRevision ||
+       (state.market?.calendar?.day ?? shift.day)!==state.day) return requestLanRepair(state)
     if(!careerMode) {
-      if(!state.market) return
       launch(true)
       document.querySelector('#game-mode').textContent='Carrière LAN'
     }
-    if(state.market && !applyLanBusiness(state.market,state.elapsed)) return
-    if(marketView!==state.marketRevision || shift.day!==state.day || exits.length!==state.exits.length) return
+    if(state.market && !applyLanBusiness(state.market,state.elapsed)) return requestLanRepair(state)
+    if(exits.length!==state.exits.length) return requestLanRepair(state)
     shift.elapsed=state.elapsed
   }
-  while(pallets.length<state.loads.length) recycle(addPallet())
+  while(pallets.length<state.total) recycle(addPallet())
+  for(let i=state.total;i<receivedLoads.length;i++) recycle(pallets[i])
+  receivedLoads.length=state.total
   delivered=state.delivered
   broken=state.broken
-  state.loads.forEach((data,i)=>{
+  for(const p of movingLoads) p.lanMoving=false
+  movingLoads.clear()
+  for(const data of state.loads) {
+    const i=data.slot
+    receivedLoads[i]=data
     const p=pallets[i]
     const identity=data.number+':'+(assigned.get(data.number) ?? '')
     if(p.lanIdentity!==identity) {
       p.lanIdentity=identity
       assignShipment(p,data.number?shipment(data.number,masses[i%masses.length],careerMode):null)
     }
-    p.lanMoving=p.x!==data.x || p.z!==data.z || p.a!==data.a || p.tier!==data.tier
+    p.lanMoving=!!state.base && (p.x!==data.x || p.z!==data.z || p.a!==data.a || p.tier!==data.tier)
+    if(p.lanMoving) movingLoads.add(p)
     Object.assign(p,pick(data,['x','z','a','tier','damage']),{
       active:!!data.active,inbound:!!data.inbound,lost:!!data.lost,shipped:!!data.shipped,
       bay:byId(bays,data.bay),tiedBay:byId(bays,data.tiedBay),destination:byId(exits,data.destination),
@@ -741,7 +836,7 @@ function applyLanWorld(state) {
     }
     p.box.visible=!p.lost || !!data.carton
     for(const band of p.box.children.slice(1,3)) band.visible=!p.lost && !p.lanBroken
-  })
+  }
   state.inlets.forEach((data,i)=>{
     const dock=inlets[i]
     Object.assign(dock,{time:data.time,moving:!!data.moving,load:byId(pallets,data.load)})
@@ -749,14 +844,20 @@ function applyLanWorld(state) {
   })
   state.exits.forEach((data,i)=>{
     const dock=exits[i]
+    if(dock.load && dock.load.id!==data.load) dock.load.outbound=null
     if(data.load===null) return resetExit(dock)
     Object.assign(dock,{...data,load:byId(pallets,data.load),path:rect(...data.path)})
     dock.load.outbound=dock
     paintDeparture(dock)
   })
-  setLanTruck(decodeLanTruck(state.guest))
+  const guest=decodeLanTruck(state.guest)
+  setLanTruck(guest)
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
+  seenFrame=state.sequence
+  repairFrame=0
+  rememberLanFrame(state,guest,lanOther)
+  if(!state.base) sendLanInput()
   playLanSounds(state.sounds)
   playLanImpacts(state.impacts)
   if(careerMode) {
@@ -769,6 +870,94 @@ function applyLanWorld(state) {
   }
   update()
   updateLanStatus()
+}
+// Display both vehicles on one short timeline. Never predict a collision, an
+// order or a drop on the guest. The latest host state stays authoritative.
+const lanFrames=[]
+let lanClockOffset=0,lanDisplayTime=0
+function rememberLanFrame(state,guest,host) {
+  const previous=lanFrames.at(-1)
+  const offset=performance.now()-state.time
+  const discontinuity=(a,b)=>a.cargo!==b.cargo || a.truckPose?.phase!==b.truckPose?.phase ||
+    Math.hypot(a.x-b.x,a.z-b.z)>1.5
+  if(!state.base || !previous || state.time<=previous.time || state.time-previous.time>120 ||
+     discontinuity(host,previous.host) || discontinuity(guest,previous.guest)) {
+    lanFrames.length=0
+    lanClockOffset=offset
+    lanDisplayTime=state.time
+  } else {
+    // Follow slow clock drift without transferring individual delivery hiccups
+    // to the camera. Clocks on the two PCs need not have the same origin.
+    lanClockOffset=Math.min(offset,lanClockOffset+.05)
+  }
+  lanFrames.push({time:state.time,guest,host,loads:state.loads.length?receivedLoads.slice():previous.loads,
+    changed:state.loads})
+  if(lanFrames.length>5) lanFrames.shift()
+}
+const lanRotation=new THREE.Quaternion()
+function blendLanTruck(a,b,t) {
+  const out={...b}
+  for(const key of ['x','z','lift','sideShift','mastTilt','bend','steeringInput'])
+    out[key]=a[key]+(b[key]-a[key])*t
+  for(const key of ['heading','beaconAngle']) {
+    const d=b[key]-a[key]
+    out[key]=a[key]+Math.atan2(Math.sin(d),Math.cos(d))*t
+  }
+  out.axes=b.axes.map(([q,v],i)=>[a.axes[i][0]+(q-a.axes[i][0])*t,v])
+  out.spins=b.spins.map((spin,i)=>a.spins[i]+(spin-a.spins[i])*t)
+  if(b.truckPose) {
+    const {q,y}=a.truckPose
+    out.truckPose={phase:b.truckPose.phase,y:y+(b.truckPose.y-y)*t,
+      q:lanRotation.fromArray(q).slerp(new THREE.Quaternion().fromArray(b.truckPose.q),t).toArray()}
+  }
+  return out
+}
+function blendLanModel(model,a,b,t) {
+  const [x,y,z]=a.position
+  model.position.set(x+(b.position[0]-x)*t,y+(b.position[1]-y)*t,z+(b.position[2]-z)*t)
+  model.quaternion.fromArray(a.quaternion).slerp(lanRotation.fromArray(b.quaternion),t)
+}
+function displayLanTrucks(guest,host) {
+  setLanTruck(guest)
+  alignForks()
+  lanOther=host
+  paintLanTruck(host)
+}
+function drawLanFrame(now) {
+  const latest=lanFrames.at(-1)
+  if(!latest) return draw()
+  lanDisplayTime=Math.max(lanDisplayTime,Math.min(latest.time,now-lanClockOffset-lanPeriod-4))
+  while(lanFrames.length>1 && lanFrames[1].time<=lanDisplayTime) lanFrames.shift()
+  if(lanFrames.length===1) return draw()
+  const [a,b]=lanFrames
+  const t=clamp((lanDisplayTime-a.time)/(b.time-a.time),0,1)
+  // Include loads whose first movement is queued after this display interval.
+  const slots=new Set()
+  for(let i=1;i<lanFrames.length;i++) for(const data of lanFrames[i].changed) slots.add(data.slot)
+  try {
+    displayLanTrucks(blendLanTruck(a.guest,b.guest,t),blendLanTruck(a.host,b.host,t))
+    for(const slot of slots) {
+      const from=a.loads[slot],to=b.loads[slot],current=receivedLoads[slot],p=pallets[slot]
+      if(!from || from.number!==current.number || to.number!==current.number ||
+         from.active!==current.active || from.inbound!==current.inbound || from.tier!==current.tier ||
+         Math.hypot(from.x-to.x,from.z-to.z)>1.5) continue
+      blendLanModel(p.model,from,to,t)
+      if(from.carton && to.carton && current.carton) blendLanModel(p.box,from.carton,to.carton,t)
+    }
+    draw()
+  } finally {
+    displayLanTrucks(latest.guest,latest.host)
+    for(const slot of slots) {
+      const data=receivedLoads[slot],p=pallets[slot]
+      p.model.position.fromArray(data.position)
+      p.model.quaternion.fromArray(data.quaternion)
+      if(data.carton) {
+        p.box.position.fromArray(data.carton.position)
+        p.box.quaternion.fromArray(data.carton.quaternion)
+      }
+    }
+    dirty=true
+  }
 }
 function resumeLanPlay() {
   if(tablet.open) closeOrders()
@@ -785,13 +974,37 @@ function queueLanFork(action) {
   if(lanOther) sendLanInput()
 }
 function sendLanInput() {
-  lanBridge.sendInput({marketView,keys:lanMoves.filter(key=>keys.has(key)),actions:lanActions.splice(0),paint:currentTruckPaint()})
+  const held=lanMoves.filter(key=>keys.has(key))
+  lastKeys=held.join()
+  lastInput=performance.now()
+  lanBridge.sendInput({marketView,view:seenFrame,repair:repairFrame,keys:held,actions:lanActions.splice(0),paint:currentTruckPaint()})
+}
+function flushLanKeys() {
+  if(lanRole==='guest' && lanOther && lanMoves.filter(key=>keys.has(key)).join()!==lastKeys) sendLanInput()
+}
+// Registered after the game's listeners so releases, focus loss and opening
+// a menu clear the remote throttle immediately, even between two frames.
+for(const name of ['keydown','keyup','blur','click']) window.addEventListener(name,flushLanKeys)
+function expireLanKeys(now) {
+  if(now-lastInput>500 && (lanHeld.length || lanActions.length)) {
+    lanHeld=[]
+    lanActions.length=0
+  }
 }
 function pumpLan(now) {
-  if(now-lanLastPacket<33) return
-  lanLastPacket=now
-  if(lanRole==='host') sendLanState()
-  else sendLanInput()
+  if(lanRole==='guest') {
+    if(now-lastInput>=48) sendLanInput()
+    else flushLanKeys()
+    return
+  }
+  if(!lanPeer) return
+  expireLanKeys(now)
+  // Back pressure applies before computing deltas or consuming one-shot sounds.
+  // Once acknowledged, send the newest simulation, never a queue of old poses.
+  if(sentFrame-ackFrame>=3 || (!inputChanged && now+1<nextLanTick)) return
+  nextLanTick=inputChanged || now-nextLanTick>=lanPeriod?now+lanPeriod:nextLanTick+lanPeriod
+  sendLanState(!inputChanged,now)
+  inputChanged=false
 }
 function updateLanStatus() {
   const label=lanRole==='guest'?'LAN · Invité · 2/2':
@@ -802,7 +1015,9 @@ function startLanGame(role,address,career=false) {
   lanRole=role
   paintLocalTruck(currentTruckPaint())
   lanAddress=address
-  lanLastPacket=0
+  nextLanTick=lastInput=sentFrame=ackFrame=fullFrame=seenFrame=repairFrame=0
+  lastKeys=''
+  lastReceipt=lastWorld=null
   lanHeld=[]
   lanActions.length=0
   marketLast=marketRevision=lastSound=soundSerial=0
@@ -827,7 +1042,10 @@ function startLanGame(role,address,career=false) {
     }
   }
   launch(career,career?suspended:null)
-  lanHeartbeat=setInterval(()=>pumpLan(performance.now()),33)
+  // Keep acknowledging while the report is open or a guest frame is delayed.
+  lanHeartbeat=setInterval(()=>{
+    if(lanRole==='guest' || !front.hidden) pumpLan(performance.now())
+  },50)
   document.querySelector('#game-mode').textContent=career?'Carrière LAN':'Coop LAN'
   document.querySelector('#restart').hidden=true
   lanStatus.hidden=false
@@ -837,6 +1055,9 @@ function resetLanControls() {
   lanPhysics.reset()
   clearInterval(lanHeartbeat)
   lanHeartbeat=null
+  receivedLoads.length=sentLoads.length=sentAssignments.length=lanFrames.length=0
+  movingLoads.clear()
+  lastWorld=lastReceipt=null
   lanConnected=false
   lanHostId=lanGuestId=lanConnectionId=null
   inactiveGuests.clear()
@@ -925,20 +1146,27 @@ if(lanBridge) {
   lanBridge.receive(message=>{
     if(message.kind==='connected' && validPlayerId(message.playerId)) {
       if(lanRole==='host') {
+        lastReceipt=null
         lanConnectionId=message.playerId
         lanConnected=true
         spawnLanPeer()
       }
       else if(lanPending==='host') lanWaitingState=message.playerId
     } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
-      // A missed baseline (e.g. backpressure) is repaired by the next input heartbeat.
-      if(careerMode && message.marketView!==marketRevision && performance.now()-marketLast>500)
-        sentMarket=null
+      lastInput=performance.now()
+      if(message.view<=sentFrame) ackFrame=Math.max(ackFrame,message.view)
+      if(message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true
       lanHeld=message.keys
-      lanActions.push(...message.actions.slice(0,6-lanActions.length))
+      lanActions.push(...message.actions.slice(0,12-lanActions.length))
       if(validTruckPaint(message.paint) && !message.paint.every((color,i)=>color===lanPeer.paint?.[i])) {
         lanPeer.paint=message.paint
         paintLanTruck(lanPeer)
+        inputChanged=true
+      }
+      if((message.repair && message.repair>=fullFrame && message.repair<=sentFrame) ||
+         (careerMode && message.marketView!==marketRevision && lastInput-marketLast>500 && message.view===sentFrame)) {
+        fullFrame=0
+        sendLanState()
       }
     } else if(message.kind==='command' && lanRole==='host' && lanPeer) {
       doLanCommand(message)
