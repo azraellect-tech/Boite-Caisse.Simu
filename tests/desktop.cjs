@@ -83,31 +83,44 @@ async function testDesktop() {
     await page.locator('#continue').click()
     await page.locator('#shift:not([hidden])').waitFor()
     assert.ok(await page.evaluate(()=>wide===driverView && driving()))
+    async function readExport(button,name) {
+      const destination=join(profile,name)
+      await desktop.evaluate(({ BrowserWindow },path)=>{
+        const win=BrowserWindow.getAllWindows()[0]
+        win.exported=new Promise(resolve=>{
+          const timer=setTimeout(()=>resolve('Export bloqué'),15000)
+          win.webContents.session.once('will-download',(_,item)=>{
+            const name=item.getFilename()
+            item.setSavePath(path)
+            item.once('done',(_,state)=>{
+              clearTimeout(timer)
+              resolve([name,state])
+            })
+          })
+        })
+      },destination)
+      await button.click()
+      const exported=await desktop.evaluate(({ BrowserWindow })=>BrowserWindow.getAllWindows()[0].exported)
+      assert.deepEqual(exported,[name,'completed'])
+      return readFile(destination,'utf8')
+    }
+    await page.keyboard.press('Tab')
+    await page.locator('#show-campaign').click()
+    const csv=await readExport(page.locator('#campaign-tab [data-export-pace]'),'Quai-07-Progression-Solo-J1.csv')
+    const rows=csv.trim().split(/\r?\n/)
+    assert.equal(rows.length,5)
+    assert.ok(rows.slice(1).every(row=>row.startsWith(`${version.slice(1)};${revision || ''};Solo;Complet;`)))
+    assert.ok(rows.at(-1).includes(';Rachat du dépôt;En cours;'))
+    await page.locator('#close-tablet').click()
+    console.log('Tablette, export CSV solo et quatre jalons OK')
     await page.keyboard.press('Escape')
     assert.ok(await page.locator('#pause-trial-equipment').isHidden())
     await page.locator('#quit').click()
     const savedCareer=await page.evaluate(()=>localStorage.getItem('quai07.career'))
     await page.locator('#options').click()
     await page.locator('#solo-saves').click()
-    const destination=join(profile,'career.json')
-    await desktop.evaluate(({ BrowserWindow },path)=>{
-      const win=BrowserWindow.getAllWindows()[0]
-      win.exported=new Promise(resolve=>{
-        const timer=setTimeout(()=>resolve('Export de la sauvegarde bloqué'),15000)
-        win.webContents.session.once('will-download',(_,item)=>{
-          const name=item.getFilename()
-          item.setSavePath(path)
-          item.once('done',(_,state)=>{
-            clearTimeout(timer)
-            resolve([name,state])
-          })
-        })
-      })
-    },destination)
-    await page.locator('#saves-list button').first().click()
-    const exported=await desktop.evaluate(({ BrowserWindow })=>BrowserWindow.getAllWindows()[0].exported)
-    assert.deepEqual(exported,[`Quai-07-${version}-Solo-J1.json`,'completed'])
-    assert.equal(await readFile(destination,'utf8'),savedCareer)
+    const json=await readExport(page.locator('#saves-list button').first(),`Quai-07-${version}-Solo-J1.json`)
+    assert.equal(json,savedCareer)
     await page.locator('#close-saves').click()
     await page.keyboard.press('Escape')
     await page.locator('#start').click()

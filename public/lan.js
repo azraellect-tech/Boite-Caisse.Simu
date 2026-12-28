@@ -250,7 +250,7 @@ function applyLanBusiness(market,elapsed) {
      !Array.isArray(market.reservations) || !Array.isArray(market.outcomes) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
-  if(!Number.isSafeInteger(market.revision)) return false
+  if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day)) return false
   if(market.deltaFrom!==undefined) {
     if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
     const supply=market.calendar.supply
@@ -328,14 +328,12 @@ function doLanCommand(message) {
   if(ok) {
     notifyLanBusiness()
     sendLanState()
-    if(shift.elapsed===closing && screenId==='complete' && !tablet.open) {
-      // Refresh a visible budget or a purchase confirmation after a teammate spends.
-      if(catalog.hidden) renderReport()
-      else if(selection && canBuy(selection)) reviewPurchase(selection)
-      else showCatalog(true)
-    }
+    refreshSharedReport()
     if(tablet.open) renderOrders(true)
-    if(screenId==='campaign-page') renderAcquisition()
+    if(screenId==='campaign-page') {
+      renderCampaign(document.querySelector('#campaign-content'))
+      renderAcquisition()
+    }
   }
   lastReceipt={id:message.id,ok,text}
   lanBridge.sendReceipt(lastReceipt)
@@ -373,11 +371,15 @@ function renderLanEquipment(panel) {
       return `<div class="catalog-item${installed?' installed':''}">${product(item)}
         <div class="offer"><small>${personalEquipment.has(item.id)?'Votre chariot':'Dépôt partagé'}</small>
         <b>${euros.format(installed?.price ?? price)}</b>
-        ${installed?'<span class="gain">Installé</span>':confirming?
-          `<button data-upgrade="${item.id}" data-mode="confirm">Confirmer</button>
-           <button data-upgrade="${item.id}" data-mode="cancel">Annuler</button>`:
+        ${installed?'<span class="gain">Installé</span>':confirming?'':
           enabled?`<button data-upgrade="${item.id}" data-mode="review">Acheter</button>`:
-          locked?'<span>'+locked+'</span>':cash<price?'<span>Budget insuffisant</span>':''}</div></div>`
+          locked?'<span>'+locked+'</span>':cash<price?'<span>Budget insuffisant</span>':''}</div>
+        ${confirming?`<div class="lan-review">
+          ${budgetPreview(cash-price)}
+          <div class="purchase-actions">
+            <button data-upgrade="${item.id}" data-mode="cancel">Annuler</button>
+            <button data-upgrade="${item.id}" data-mode="confirm">Confirmer</button>
+          </div></div>`:''}</div>`
     }).join('')}`
   if(lanEquipmentMarkup!==html) {
     panel.innerHTML=html
@@ -403,6 +405,10 @@ lanUpgradePanel.onclick=e=>{
     lanUpgrade=null
   } else lanUpgrade=button.dataset.mode==='review'?item.id:null
   renderLanEquipment(lanUpgradePanel)
+  if(lanUpgrade) {
+    lanUpgradePanel.querySelector('[data-mode="cancel"]')?.focus({preventScroll:true})
+    lanUpgradePanel.querySelector('.lan-review')?.closest('.catalog-item').scrollIntoView({block:'nearest'})
+  }
 }
 
 function readLanTruck() {
@@ -798,6 +804,9 @@ function applyLanWorld(state) {
     }
     if(state.market && !applyLanBusiness(state.market,state.elapsed)) return requestLanRepair(state)
     if(exits.length!==state.exits.length) return requestLanRepair(state)
+    // Clock jumps and milestones arrive with the ledger. Between them both
+    // pilots are connected and already receive the authoritative shift time.
+    if(!state.market) careerPace.tick(state.elapsed-shift.elapsed,true)
     shift.elapsed=state.elapsed
   }
   while(pallets.length<state.total) recycle(addPallet())

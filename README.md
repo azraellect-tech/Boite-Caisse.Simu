@@ -6,6 +6,10 @@ Double-cliquez sur `Quai-07-v0.2.10-Windows-x64.exe` pour jouer hors ligne. Pour
 
 La [synchronisation LAN de l’étape 16](ROADMAP.md#étape-16--carrière-partagée-et-synchronisation-lan) transmet les commandes dès qu’elles changent. L’hôte envoie les modifications du stock et l’invité lisse le mouvement des chariots et de leurs charges.
 
+## Essai des étapes 14 et 15
+
+Sur `essai-carriere-14-15`, ouvrez **Boutique → Acheter** au bilan de 18 h pour connaître le budget de marchandises du lendemain et le premier lot accessible. **Tab → Campagne → Exporter en CSV** permet de comparer quatre jalons en solo et en LAN. Pour un suivi complet, commencez au jour 1 dans chaque mode. [Guide des essais](ROADMAP.md#étape-14--préparer-la-journée-suivante)
+
 ## Poussée et portage des chariots en LAN
 
 En service libre et en carrière LAN, vous pouvez [pousser et soulever le chariot de votre partenaire](CONCEPT.md#pousser-et-soulever-un-autre-chariot). La force du choc dépend de la vitesse de rapprochement, de la masse et du point de contact. Les fourches se croisent à des hauteurs différentes.

@@ -4802,9 +4802,13 @@ function updateClock() {
   if(disabled && skipWarning) cancelSkipWarning()
   if(skip.disabled!==disabled) skip.disabled=disabled
 }
-function advanceClock(ms) {
+function advanceClock(ms,skipTime=false) {
   const before=shift.elapsed
   shift.elapsed=Math.min(closing,before+ms)
+  if(careerMode && lanRole!=='guest') {
+    if(!skipTime) careerPace.tick(shift.elapsed-before,lanRole==='host' && lanPeer)
+    else if(lanRole==='host') notifyLanBusiness()
+  }
   // issuedCount uses the final clock time. Queue all crossed arrivals
   // before numbering any new load, including during a long frame.
   const plan=dayPlan(shift.day)
@@ -5014,12 +5018,21 @@ function canBuy(item) {
     shift.elapsed===closing && shift.day>=economyStart && !purchases.has(item.id) &&
     availableEquipment().includes(item) && !equipmentLocked(item) && statement(shift.day).cash>=equipmentPrice(item)
 }
+// Either pilot can spend while the other has a confirmation open, even
+// behind the financial tablet. Recheck the price and cash before returning.
+function refreshSharedReport() {
+  if(screenId!=='complete' || tablet.open || shift.elapsed!==closing) return
+  if(catalog.hidden) renderReport()
+  else if(selection && canBuy(selection)) reviewPurchase(selection)
+  else showCatalog(true)
+}
 function installEquipment(item,guest=false) {
   const inventory=partInventory(item.id,guest)
   if(!careerMode || shift.elapsed!==closing || shift.day<economyStart || inventory.has(item.id) ||
     !availableEquipment().includes(item) || equipmentLocked(item) ||
     statement(shift.day).cash<equipmentPrice(item)) return false
   inventory.set(item.id,{...item,price:equipmentPrice(item),day:shift.day})
+  careerPace.mark('equipment')
   if(item.id==='battery') {
     if(guest) chargeGuestBattery()
     else shift.energy=batteryCapacity()
@@ -5083,6 +5096,7 @@ function showCatalog(show,installed=null) {
 function reviewPurchase(item) {
   if(!canBuy(item)) return
   selection=item
+  document.querySelector('#report-body').scrollTop=0
   const {cash}=statement(shift.day)
   const price=equipmentPrice(item)
   catalog.innerHTML=`
@@ -5090,8 +5104,8 @@ function reviewPurchase(item) {
     <div class="receipt">
       <div class="report-row">Trésorerie<b>${euros.format(cash)}</b></div>
       <div class="report-row">Achat et installation<b class="cost">${signedMoney(-price)}</b></div>
-      <div class="report-row">Solde après achat<b class="gain">${euros.format(cash-price)}</b></div>
     </div>
+    ${budgetPreview(cash-price)}
     <div class="purchase-actions">
       <button id="cancel-purchase">Annuler</button>
       <button class="primary" id="confirm-purchase">Confirmer l’achat</button>
@@ -5106,7 +5120,7 @@ function reviewPurchase(item) {
     renderReport()
     showCatalog(true,item)
   }
-  document.querySelector('#cancel-purchase').focus()
+  document.querySelector('#cancel-purchase').focus({preventScroll:true})
 }
 function cancelPurchase() {
   const id=selection.id
@@ -5167,7 +5181,7 @@ function advanceToNextEvent() {
     skipWarning={target,signature,timer:setTimeout(cancelSkipWarning,4500)}
     return
   }
-  advanceClock(target-shift.elapsed)
+  advanceClock(target-shift.elapsed,true)
   if(front.hidden) {
     last=performance.now()
     saveCareer()
@@ -5432,7 +5446,7 @@ const chapters=[
     reward:'Dépôt à votre nom, fin du loyer et poursuite de la carrière'}
 ]
 function newCampaign() {
-  return {chapter:1,acquiredDay:0,cleanStored:[],peakStock:0}
+  return {chapter:1,acquiredDay:0,cleanStored:[],peakStock:0,pace:careerPace.fresh()}
 }
 let campaign=newCampaign()
 let campaignProgress=null
@@ -5465,6 +5479,7 @@ function campaignMetrics(account=statement(shift.day)) {
 }
 function advanceCampaign(account=statement(shift.day)) {
   if(!careerMode || lanRole==='guest') return
+  if(account.cash>=10000) careerPace.mark('cash')
   const previous=campaign.chapter
   if(campaign.chapter===1) {
     const {worked,complete}=campaignMetrics(account)
@@ -5476,6 +5491,7 @@ function advanceCampaign(account=statement(shift.day)) {
     const metrics=campaignMetrics(account)
     if(metrics.contracts===contractOffers.length && metrics.contractsDone>=(campaign.contractTarget ?? 1)) {
       campaign.chapter=4
+      careerPace.mark('dock')
       shift.campaignDockDay=shift.day+1
       syncCampaignDock()
       tabletDirty=true
@@ -5729,6 +5745,7 @@ function toggleDeliveryHud() {
   renderDeliveryHud()
 }
 deliveryToggle.onclick=toggleDeliveryHud
+const campaignPages=new WeakMap()
 function renderCampaign(panel) {
   const metrics=campaignMetrics()
   const progress=[
@@ -5738,7 +5755,7 @@ function renderCampaign(panel) {
     stars(metrics.rating)+' / 5 ★ · E03 '+(metrics.east?'livré':'à livrer'),
     euros.format(acquisitionPrice-purchaseBalance())+' versés · Solde à payer '+euros.format(purchaseBalance())
   ]
-  const html=`<div class="campaign-grid">
+  const html=careerPace.markup()+`<div class="campaign-grid">
     <section><h3>Chapitres</h3><ol class="campaign-list">${chapters.map((step,i)=>{
       const current=i+1===campaign.chapter && !campaign.acquiredDay
       const complete=i+1<campaign.chapter || !!campaign.acquiredDay
@@ -5753,7 +5770,11 @@ function renderCampaign(panel) {
       return `<li class="campaign-award" data-unlocked="${won}"><b>${award.name}</b><small>${award.label}</small>
         ${won?'<span class="campaign-away">Débloqué</span>':`<span>${format(value)} / ${format(award.target)}</span>`}</li>`
     }).join('')}</ul></section></div>`
-  if(panel.innerHTML!==html) panel.innerHTML=html
+  if(campaignPages.get(panel)!==html) {
+    panel.innerHTML=html
+    campaignPages.set(panel,html)
+  }
+  careerPace.refresh(panel)
 }
 const campaignPurchase=document.querySelector('#campaign-purchase')
 let reviewingAcquisition=null
@@ -5763,6 +5784,7 @@ function mayPurchase() {
 }
 function showCampaignPage() {
   reviewingAcquisition=null
+  careerPace.compare()
   renderCampaign(document.querySelector('#campaign-content'))
   renderAcquisition()
   showScreen('campaign-page','campaign-title')
@@ -5805,6 +5827,7 @@ campaignPurchase.onclick=e=>{
     } else {
       campaign.acquiredDay=shift.day
       campaign.paidBalance=purchaseBalance()
+      careerPace.mark('depot')
     }
     writeCareer(captureCareer())
     if(lanRole==='host') notifyLanBusiness()
@@ -5816,14 +5839,17 @@ campaignPurchase.onclick=e=>{
 }
 function showCareerEnding() {
   const {shipped,cash,rating}=campaignMetrics()
+  const signed=campaign.pace?.marks.depot
   document.querySelector('#career-totals').innerHTML=`
     <div><small>Rachat</small><b>Jour ${campaign.acquiredDay}</b></div>
+    ${signed?`<div><small>${campaign.pace.partial?'Depuis la reprise':'Durée de service'}</small><b>${careerPace.duration(signed.ms)}</b></div>`:''}
     <div><small>Livraisons conformes</small><b>${shipped}</b></div>
     <div><small>Trésorerie</small><b>${euros.format(cash)}</b></div>
     <div><small>Réputation</small><b>${stars(rating)} ★</b></div>`
   showScreen('career-ending','keep-driving')
 }
 document.querySelector('#back-campaign').onclick=closeDay
+document.querySelector('#ending-pace').onclick=showCampaignPage
 document.querySelector('#ending-report').onclick=closeDay
 document.querySelector('#keep-driving').onclick=()=>{
   if(screenId!=='career-ending' || !campaign.acquiredDay) return
@@ -5956,25 +5982,9 @@ function renderBasket() {
   })
 }
 function renderSupply(orders) {
-  // A pallet is in transit until physically unloaded, including the dock queue.
-  const inbound=pallets.filter(p=>p.inbound)
-  const available=stockItems().filter(p=>!outcomes.has(p.bill.number) && !p.bill.code && !p.outbound && !p.destination)
-  const issued=issuedCount(shift)
-  const due=products.map(()=>0)
-  for(const lot of shift.supply.lots)
-    due[lot.product]+=clamp(lot.first+lot.qty-1-issued,0,lot.qty)
-  for(let n=issued+1;n<=shift.supply.base;n++) {
-    const receipt=receiptFor(n)
-    if(receipt) due[receipt.owner]++
-  }
+  const {rows}=supplyNeeds(orders)
   productRows.forEach((row,i)=>{
-    const goods=products[i].goods
-    const matches=p=>p.bill.goods===goods
-    const free=available.filter(matches).length
-    const pending=due[i]+inbound.filter(matches).filter(p=>!p.bill.dock).length
-    const requested=orders.filter(o=>o.dueDay && o.goods===goods)
-      .reduce((n,o)=>n+o.size-orderRefs(o).length,0)
-    const missing=Math.max(0,requested-free-pending)
+    const {free,pending,missing}=rows[i]
     row.querySelector('.free').textContent=free
     row.querySelector('.transit').textContent=pending
     const shortage=row.querySelector('.shortage')
@@ -6246,6 +6256,7 @@ function renderOrders(live=false) {
 function openOrders() {
   cancelRecovery()
   if(!careerMode || (!front.hidden && screenId!=='complete') || menu.open || tablet.open) return
+  lanUpgrade=null
   keys.clear()
   saveCareer()
   orderDay=shift.day
@@ -6265,6 +6276,7 @@ function closeOrders() {
   tablet.close()
   effects.play('click',.45)
   if(!front.hidden) {
+    if(lanRole) refreshSharedReport()
     document.querySelector('#review-day').focus()
     return
   }
@@ -6280,6 +6292,8 @@ function changeOrderDay(step) {
 }
 function selectOrderTab(name,contractCode=null) {
   if(name!==orderTab) effects.play('click',.52)
+  if(name!=='equipment') lanUpgrade=null
+  if(name==='campaign') careerPace.compare()
   orderTab=name
   contractOrderFocus=contractCode
   renderOrders()
@@ -6457,7 +6471,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
     !s.campaign || s.campaign.chapter<4 || !Array.isArray(s.shift.contracts) ||
     s.shift.contracts.filter(c=>c?.accepted).length!==contractOffers.length)) return false
   if(s.campaign!==undefined) {
-    if(!s.campaign) return false
+    if(!s.campaign || !careerPace.valid(s.campaign.pace,s.shift.day)) return false
     const {chapter,acquiredDay,cleanStored,peakStock,deposits=[],rescue,paidBalance,contractTarget}=s.campaign
     const closedDate=d=>Number.isSafeInteger(d) && d>=s.economyStart &&
       (d<s.shift.day || (d===s.shift.day && s.shift.elapsed===closing))
@@ -6716,6 +6730,7 @@ function restoreCareer(s,view=s.wide) {
   cargo=byId(pallets,s.cargo?.id)
   if(cargo) Object.assign(cargo,pick(s.cargo,contacts),{withdrawing:s.cargo.withdrawing})
   if(lanRole==='host' && s.fleet) restoreLanFleet(s.fleet)
+  if(!s.campaign?.pace) careerPace.resumeOldCareer()
   tyres.forEach((t,i)=>t.rim.rotation.z=s.spins[i])
   animateWheels(0,0,0,0)
   beacon.rotation.y=s.angle

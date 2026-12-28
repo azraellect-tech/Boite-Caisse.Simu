@@ -534,6 +534,27 @@ main[inert]{visibility:hidden}
 #complete .offer button{display:block;margin:.45em 0 0 auto;padding:.54em 2em;background:#ffc04a;color:#191d1f;border-color:#ffc04a}
 #complete .offer button:focus-visible,#complete .purchase-actions button:focus-visible{outline:2px solid white;outline-offset:3px}
 .receipt{padding:.3em 1.1em;background:#172734;border-radius:9px}
+.receipt .report-row:last-child{padding-bottom:.62em;font-size:.94em;font-weight:400}
+.tomorrow{--signal:#86e2bd;display:grid;gap:.65em;border-radius:9px;padding:1em 1.15em;
+ background:#132c36;border:1px solid #33565f;line-height:1.35;font-variant-numeric:tabular-nums}
+.tomorrow[data-short=true]{--signal:#ffc356}
+.budget-head,.budget-line,.budget-detail,.first-lot{display:flex;align-items:baseline;gap:.3em .8em;flex-wrap:wrap}
+.budget-head,.budget-line{justify-content:space-between}
+.budget-head>b{font-size:.77em;letter-spacing:.1em;text-transform:uppercase;color:#b1ccdb}
+.tomorrow span{display:inline;margin:0;color:#d7e5ea;font-size:.94em}
+.tomorrow b{color:#f4faff}
+.budget-head span b{margin-left:.3em;color:#93e5c4;font-size:1.2em}
+.budget-line span{color:var(--signal);font-weight:650}
+.budget-track{border-radius:8px;overflow:hidden;height:6px;background:#38515e}
+.budget-track div{height:100%;background:var(--signal)}
+.budget-detail{gap:.4em;font-size:.9em}
+.budget-detail span:not(:last-child){padding:.13em .48em;background:#243f4b;border-radius:4px;font-weight:650}
+.budget-detail span:last-child,.first-lot span{color:#b4cad5;margin-left:auto}
+.first-lot{border-top:1px solid #345360;padding-top:.7em}
+.first-lot b{color:#ffe0a2}
+.lan-review{grid-column:1/-1;min-width:0}
+.lan-review .purchase-actions{margin-top:.65em}
+.lan-review [data-mode=confirm]{background:#ffbf47;color:#122231;font-weight:bold}
 @media(max-width:650px){
  .catalog-item{grid-template-columns:5.5em minmax(0,1fr);gap:.6em}
  .product-art svg{height:4.7em}
@@ -738,6 +759,38 @@ main[inert]{visibility:hidden}
 #campaign-page,#career-ending{max-height:94dvh;overflow:auto;scrollbar-width:thin;border-radius:10px}
 #campaign-page{grid-template-rows:auto minmax(0,1fr) auto auto}
 #campaign-content{min-height:0;overflow:auto;scrollbar-width:thin}
+.pace{min-width:0;margin-bottom:1em;padding:1em;border-radius:10px;border:1px solid #3c5965;
+ background:linear-gradient(115deg,#182f3d,#122331);font-variant-numeric:tabular-nums}
+.pace-top,.pace-current{display:flex;align-items:center;justify-content:space-between;gap:.45em;flex-wrap:wrap}
+.pace-top h3{margin:0;font-size:1.12em;color:#f5fbff}
+.pace-top h3::before{content:"";display:inline-block;width:1.35em;height:.72em;margin-right:.55em;
+ background:repeating-linear-gradient(115deg,#ffbc41 0 3px,transparent 3px 6px)}
+.pace .pace-top button{padding:.44em .85em;border:1px solid #4d7486;background:#203d4e;color:#e3f7ff;
+ font-size:.86em;border-radius:6px;min-width:0}
+.pace .pace-top button:hover{background:#31586d}
+.pace table{border-collapse:collapse;width:100%;margin:.65em 0;table-layout:fixed;font-size:.94em}
+.pace th,.pace td{padding:.42em .15em;text-align:right;border-bottom:1px solid #33505f}
+.pace th:first-child{text-align:left;width:36%}
+.pace thead{color:#aac4d0;font-size:.88em}
+.pace tbody th{font-weight:550;padding-left:1.28em;position:relative}
+.pace tbody th::before{content:"";position:absolute;left:0;top:calc(50% - .3em);height:.52em;width:.52em;
+ border-radius:50%;border:1px solid #77909e}
+.pace [data-reached=true] th::before{background:#87e8cb;border-color:#87e8cb}
+.pace td small{display:block;color:#a8c3ce;font-size:.82em}
+.pace-current{color:#9fe0f8;font-size:.93em;font-weight:650;justify-content:flex-start;column-gap:1.35em}
+.pace-empty,.pace-note{color:#afc4ce;font-size:.86em}
+.pace-note{margin-top:.45em;line-height:1.35}
+.pace-fast{color:#8de4c8}
+.pace-slow{color:#ffcb78}
+@media(max-width:600px){
+ .pace{padding:.65em;font-size:13px}
+ .pace table{font-size:clamp(10px,2.7vw,12px)}
+ .pace th:first-child{width:32%;overflow-wrap:anywhere}
+ .pace td small{font-size:.88em}
+ .pace tbody th{padding-left:0}
+ .pace tbody th::before{display:none}
+ .pace [data-reached=true] th{color:#89dfbf}
+}
 .campaign-summary,.campaign-step,.campaign-award{padding:.68em .9em;border-radius:7px;background:#192b38;
  border:1px solid #3c5161}
 .campaign-summary{display:flex;justify-content:space-between;align-items:center;gap:.6em;flex-wrap:wrap;margin-bottom:.75em}
@@ -1301,6 +1354,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
       <div id="career-totals" class="campaign-result-grid"></div>
       <p>Quai 07 · Fin de campagne<br>Rendu 3D avec Three.js · Physique avec cannon-es</p>
       <button id="keep-driving" class="primary">Continuer dans mon dépôt</button>
+      <button id="ending-pace">Comparer les temps de carrière</button>
       <button id="ending-report">Retour au bilan</button>
     </section>
     <section id="farewell" class="sheet" hidden aria-labelledby="farewell-title">
@@ -1441,6 +1495,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
 <script src="validation.js"></script>
 <script src="mesures.js"></script>
 <script src="sons.js"></script>
+<script src="carriere.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="lan.js"></script>
