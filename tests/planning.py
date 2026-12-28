@@ -66,6 +66,10 @@ with sync_playwright() as pw:
           }
           const orders=ordersOn(d,s)
           const offer=freight.alternative(d,s)
+          const task=handling.idFor(d,s)
+          const alt=ordersOn(d,{...s,jobs:[{day:d,id:task}]})
+          check(task===(d-5)%7 && alt.length===orders.length-1 && JSON.stringify(alt)===
+            JSON.stringify(orders.filter(o=>o.index!==beforeDay(d,s).orders+offer.slot)),'Manutention J'+d)
           const changed=ordersOn(d,{...s,specials:[d]})
           const picked=changed.find(o=>o.special)
           check(offer && changed.length===orders.length && changed.filter(o=>o.special).length===1 &&
@@ -119,6 +123,55 @@ with sync_playwright() as pw:
       window.cost=supplyNeeds(dispatchList(5)).cost
       check(shift.elapsed===0 && dayPlan(5).events.includes(opening()-45*minuteMs),'Alerte')
     }""")
+    p.locator('[data-start-job="5"]').dispatch_event('click')
+    ev("""()=>{
+      const j=handling.current(),slot=freight.alternative(5)
+      check(j?.id===0 && !handling.begin(5) && !freight.accept(5) && !handling.begin(6) &&
+        !document.querySelector('[data-special]') && !storageIssue,'Choix exclusif')
+      check(ordersOn(5).length===ordinary.length-1 && !dayPlan(5).openings.includes(slot.at) &&
+        !stockItems().length && pallets.filter(handling.taskLoad).length===2,'Stock client')
+      closeOrders()
+      check(planning.decide(5,true),'Mission ponctuelle conservée')
+      const before=captureCareer()
+      for(const mutate of [
+        s=>s.shift.specials=[5],s=>s.shift.jobs.push(s.shift.jobs[0]),s=>s.shift.jobs[0].id=1,
+        s=>s.shift.jobs[0].done=8,s=>s.shift.jobs[0].start=slot.at,
+        s=>s.pallets.find(handling.taskLoad).bill.mass=2,
+        s=>s.pallets.find(handling.taskLoad).bill.number=-8,
+        s=>s.pallets.find(handling.taskLoad).bill.received=5
+      ]) {
+        const data=structuredClone(before)
+        mutate(data)
+        check(!validCareer(data),'Import incohérent '+mutate)
+      }
+      const first=pallets.find(handling.taskLoad),target=handling.plan(j).to[0]
+      Object.assign(first,{x:target.x,z:target.z})
+      locateStock(first)
+      advanceClock(closing)
+      check(validCareer(captureCareer()) && !storageIssue && screenId==='complete','Clôture en mission')
+      nextDay()
+      check(shift.day===6 && !handling.eligible(6) && !storageIssue,'Report J6')
+      const save=parseCareer(savedText)
+      check(save && save.shift.jobs.length===1,'Relecture')
+      launch(true,save)
+      const driver=readLanTruck(),job=handling.current()
+      check(handling.progress(job,driver).count===1 && !handling.act(5,driver),'Avancement conservé')
+      const other=pallets.find(p=>p.bill?.number===-2),t=handling.plan(job).to[1]
+      Object.assign(other,{x:t.x,z:t.z})
+      locateStock(other)
+      const cash=statement(6).cash,xp=statement(6).xp
+      check(handling.act(5,driver) && !handling.act(5,driver),'Clôture unique')
+      check(statement(6).cash-cash===205 && statement(6).xp-xp===10 && !storageIssue,'Rémunération')
+      launch(true,parseCareer(savedText))
+      check(statement(6).cash-cash===205 && !handling.current() && !pallets.some(handling.taskLoad) &&
+        handling.begin(6) && validCareer(captureCareer()),'Nouvelle mission après paiement')
+      launch(true,morning)
+      advanceClock(slot.at)
+      check(!handling.begin(5) && JSON.stringify(ordersOn(5))===JSON.stringify(ordinary),'Offre expirée')
+      launch(true,morning)
+      openOrders()
+    }""")
+    print('Manutention, report au lendemain, contrôle des imports et paiement unique OK')
     p.locator('[data-mission="no"]').dispatch_event('click')
     assert ev("""planning.choice(5)===false && !planning.decide(5,true) &&
       JSON.stringify(ordinary)===JSON.stringify(ordersOn(5)) && !storageIssue""")
@@ -129,7 +182,7 @@ with sync_playwright() as pw:
     assert ev("""planning.choice(5)===true && !planning.decide(5,false) && !storageIssue &&
       !dayPlan(5).events.includes(opening()-45*minuteMs) && supplyNeeds(dispatchList(5)).cost===cost""")
     p.locator('[data-special="5"]').dispatch_event('click')
-    assert ev("""shift.specials?.includes(5) && !freight.accept(5) &&
+    assert ev("""shift.specials?.includes(5) && !freight.accept(5) && !handling.begin(5) &&
       supplyNeeds(dispatchList(5)).rows[7].missing===1 && !storageIssue""")
     forecast = ev('[5,6,7,8].map(d=>ordersOn(d))')
     p.reload()

@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées de la 17.1](#journées-variées--essai-171). Les [marchandises spéciales de la 17.2](#marchandises-spéciales--essai-172) sont en essai. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées de la 17.1](#journées-variées--essai-171). Les [marchandises spéciales de la 17.2](#marchandises-spéciales--essai-172) sont également validées. Les [missions de manutention de la 17.3](#missions-de-manutention--essai-173) sont en essai. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -135,6 +135,28 @@ La rotation suit l’ordre du tableau et se répète toutes les huit journées. 
 L’hôte conduit les deux chariots à vitesse réduite et la charge reste basse. Un seul **Espace** de l’un ou l’autre pilote suffit pour déposer les deux côtés. Reculez tous les deux pour dégager le tapis. À la déconnexion de l’invité, la charge est reposée sans appeler de camion. Une sauvegarde de carrière en cours de tandem reprend également au sol, sans séparer la palette double en deux références.
 
 **Simulation.** La bobine reste sur son berceau. Un mouvement amorti déplace le centre de masse et anime le chargement pour les fûts, la bobine, les sacs et le liquide. Le ballottement est une approximation physique. Les volumes de collision suivent l’encombrement extérieur de chaque famille, avec des appuis distincts sous le plateau. Les charges spéciales gardent leur silhouette en rayon. Les anciens journaux d’achats conservent les sept premiers indices.
+
+### Missions de manutention · Essai 17.3
+
+**Essai immédiat.** Appuyez sur **F2** à l’accueil ou en mode libre. Cliquez sur une mission ou parcourez la liste avec ↑ et ↓, consultez le plan puis cliquez sur **Démarrer la mission**. En LAN, l’hôte effectue ce choix après connexion du partenaire. Une nouvelle sélection relance le service libre pour les deux pilotes. L’essai laisse la carrière intacte.
+
+**En carrière.** Dès la première journée variée (J5 sur une nouvelle partie), ouvrez **Tab → Commandes** le matin. La tablette présente les prévisions des trois prochains jours. **Prendre la mission** est disponible le jour même avant l’ouverture de la commande concernée. Le client fournit les charges et les reprend à la validation. Le calendrier alterne les sept activités dans l’ordre du tableau et change les emplacements à chaque cycle. Les départs, créneaux, missions ponctuelles et contrats des autres clients sont conservés. Une mission peut continuer le lendemain, y compris après le rachat du dépôt.
+
+**Choix du créneau.** Conservez la commande prévue en laissant passer l’offre ou choisissez **Prendre la mission** ou **Choisir ce lot**. Ces deux choix sont exclusifs et définitifs pour ce créneau. Un lot spécial réservé à l’avance est prioritaire. Une seule mission de manutention peut rester ouverte. Si les emplacements de départ sont tous occupés, le dépôt conserve les commandes prévues. Dégagez les accès avant de réessayer.
+
+| Activité | Travail à réaliser | Forfait |
+|---|---|---:|
+| Libérer une rangée | Ranger M01 et M02 entièrement en B. Vider toute la rangée A, y compris les autres palettes et les étages. | 205 € |
+| Réorganiser le dépôt | Ranger M01 au premier étage et M02 au sol dans les travées signalées. | 245 € |
+| Sauver un chargement | Reprendre la verrerie de travers avec 48 % de sangles et la déposer dans le cadre « Contrôle ». | 145 € |
+| Reconstituer une palette | Réunir les deux demi-lots de 540 kg sur leurs repères. Appuyer sur E pour les regrouper puis ranger les 1 080 kg en rayon. | 285 € |
+| Déplacer une machine | Prendre la machine décentrée et aligner l’axe avec les flèches du socle, à environ 15° près. | 185 € |
+| Faire un inventaire | À vide et à l’arrêt, faire face à chaque référence à moins de 5 m et appuyer sur E. Chaque pilote peut faire ses propres relevés. | 115 € |
+| Préparer une commande mixte | Réunir informatique et textile dans la zone de préparation en respectant les emplacements de M01 et M02. | 225 € |
+
+**En conduite.** La flèche donne la direction et la distance du prochain point. Les cadres jaunes indiquent les déposes et passent au vert quand elles sont conformes. Après avoir déposé les charges, dégagez les lames des deux chariots, immobilisez-vous à vide puis appuyez sur **E**. La validation verse le forfait et 10 XP une seule fois à l’entreprise. La ligne apparaît dans **Finances**, parmi les primes. Un relevé peut être fait par chaque joueur et ne compte qu’une fois. Après une casse, dégagez les fourches et la position d’origine, attendez la disparition des débris puis appuyez sur **E** pour obtenir une charge de remplacement.
+
+Les références **M01 à M03** sont réservées au travail interne. Elles ne déclenchent aucun départ par camion et restent hors des achats, des ventes, des réservations et des succès de rangement. Le champ facultatif `shift.jobs` conserve les dates, les emplacements, les relevés, les casses, le regroupement et la fin du travail. Le forfait est recalculé à la lecture. Exportez votre partie avant l’essai pour la conserver sur une ancienne version.
 
 ### Étiquettes et fiche du colis
 
@@ -364,7 +386,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.2 utilise le protocole LAN 12**. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.3 utilise le protocole LAN 13** pour partager les missions et les relevés. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -428,6 +450,9 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 
 | Commande | Effet |
 |---|---|
+| **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
+| **F2** | Choisir une mission de manutention depuis l’accueil ou le mode libre |
+| **E** | Relever une référence, reconstituer une charge, demander son remplacement ou valider la mission |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer à gauche / à droite |
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
@@ -728,6 +753,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
+| `public/manutention.js` et `public/missions.js` | Règles des missions, choix du créneau, charges internes, sélecteur F2, plan et guidage |
+| `public/marchandises.js`, `public/charges-3d.js`, `public/essais-charges.js` et `public/tandem.js` | Charges spéciales, modèles, essais F1 et portage à deux |
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
@@ -853,9 +880,11 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 49 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 50 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
+
+Pour la 17.3, `python3 scripts/test_game.py manutention planning` vérifie les sept missions, la reconstitution, les erreurs de placement, l’inventaire, la reprise et le versement unique. `npm run test:lan` ajoute les relevés partagés, l’assemblage par l’invité et une mission de carrière avec reconnexion.
 
 Pour la 17.2, `python3 scripts/test_game.py marchandises planning produits investissements` vérifie les huit charges, les mouvements, les prix, les substitutions, les prévisions financières et la reprise. `npm run test:lan` ajoute l’essai F1 avec deux applications, le pilotage commun, la dépose par l’invité et le choix d’un lot spécial avant reconnexion.
 
@@ -1222,3 +1251,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `c5a6eda` · Étape 17.2 en essai** — La 17.1 est validée. La branche commune `essai-journees-17-1` accueille huit marchandises, le choix d’un lot dans le calendrier, le sélecteur F1, le portage en tandem et le protocole LAN 12. L’essai couvre l’achat, la réception, la prise, la conduite, la livraison et la reprise des charges spéciales. Le test du planning conserve la mission de J5 lors du choix des tuyaux et contrôle les deux versements.
 
 **Portable d’essai 17.2 · `baa5ef6`** — Le [portable Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Marchandises-17-2-baa5ef6-Windows-x64.exe) conserve les essais de la 17.1 et ajoute l’accès aux huit charges par F1. Les 25 scénarios ciblés ont réussi au cours du développement, après correction et reprise des cas en échec. La comparaison des sources et du contenu extrait est conforme. Les tests Electron effectués sous Linux sur le jeu extrait ont réussi en solo et avec deux instances LAN. Les deux pilotes ont transporté la palette double et retrouvé leur choix de marchandises après reconnexion en carrière. Il reste à vérifier le lancement natif sous Windows et les manœuvres sur deux PC distincts.
+
+**Après `673f84e` · Étape 17.3 en essai** — Le créateur a validé la 17.2. Sur `essai-journees-17-1`, les sept missions de manutention sont disponibles en solo et en LAN. F2 donne accès aux essais libres. La carrière propose une alternative aux commandes ordinaires ou aux charges spéciales. Chaque mission est suivie jusqu’au règlement, y compris après un changement de journée. Le protocole LAN passe à 13.

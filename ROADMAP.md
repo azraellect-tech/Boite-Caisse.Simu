@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1 est validée et 17.2 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1 et 17.2 sont validées. La 17.3 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -15,8 +15,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | Ordre | Étape | Ce que fera le joueur |
 |---|---|---|
 | **17.1** | **Journées variées · validée** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
-| **17.2** | **Marchandises spéciales · en essai** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
-| 17.3 | Missions de manutention | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
+| **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
+| **17.3** | **Missions de manutention · en essai** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
 | 17.4 | Semi-remorques | Mettre en place le pont de quai, entrer dans la remorque, décharger et charger en tenant compte de l’ordre des livraisons et de la répartition des masses. Vérifier les manœuvres en solo et en LAN. |
 | 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
@@ -46,7 +46,18 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Permettre le transport de la palette double en solo au centre ou à deux, côte à côte, en position basse. Synchroniser la décision et la charge unique avec le protocole LAN 12. Sécuriser la dépose en cas de coupure.
 - [x] [Tester les huit prises et les expéditions](tests/marchandises.py), les efforts de conduite, la reprise, les deux commandes de dépose et la déconnexion. [Contrôler la substitution](tests/planning.py) sur 1 008 journées et le paiement avec une mission en parallèle.
 - [x] Compiler le portable Windows x64 `baa5ef6` et comparer les fichiers extraits aux sources. Contrôler sous Electron Linux la reprise solo, le levage en tandem et la conservation du lot et de la mission après reconnexion LAN.
-- [ ] En conduite sur Windows, comparer le freinage des tuyaux et de la citerne, la prise de la machine, le vitrage en hauteur et le levage de la palette double sur deux postes. Valider le rythme et les tarifs avant de passer à 17.3.
+- [x] Validation de l’étape 17.2 par le créateur.
+
+### Étape 17.3 · Missions de manutention
+
+[Guide des sept activités](CONCEPT.md#missions-de-manutention--essai-173) · **F2** en mode libre · **Tab → Commandes** en carrière.
+
+- [x] Libérer la rangée A, réorganiser deux emplacements, récupérer la verrerie accidentée, regrouper deux demi-lots, déplacer la machine, faire un inventaire et préparer un lot mixte.
+- [x] Proposer une mission le matin dès le premier jour du calendrier varié. Conserver la commande habituelle sans intervention. Le premier choix entre manutention et marchandise spéciale remplace une seule commande.
+- [x] Séparer les charges du client du stock acheté. Contrôler les positions, les étages, les retraits des lames, les relevés et le paiement unique. Permettre le remplacement après casse et la reprise le lendemain.
+- [x] Afficher un plan dans le sélecteur F2, des repères colorés en 3D, la distance et l’étape en cours. Partager la mission en LAN avec le protocole 13.
+- [x] Contrôler les [sept scénarios libres](tests/manutention.py), le [calendrier et la reprise en carrière](tests/planning.py).
+- [ ] Valider le ressenti en conduite, le niveau de difficulté, les montants et la coopération sur deux PC Windows. L’étape suivante est la 17.4, consacrée aux semi-remorques.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

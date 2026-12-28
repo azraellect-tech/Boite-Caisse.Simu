@@ -41,7 +41,7 @@ const freight=(()=>{
   }
   function available(date) {
     if(!careerMode || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+3 ||
-       shift.elapsed>=closing || shift.specials?.includes(date)) return false
+       shift.elapsed>=closing || shift.specials?.includes(date) || handling.byDay(date)) return false
     const offer=alternative(date)
     return !!offer && (date>shift.day || shift.elapsed<offer.at)
   }
@@ -56,6 +56,7 @@ const freight=(()=>{
     return true
   }
   function offerCard(date) {
+    if(handling.byDay(date)) return ''
     const offer=alternative(date)
     if(!offer) return ''
     const {item,qty,owner,slot,at}=offer

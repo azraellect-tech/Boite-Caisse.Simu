@@ -692,6 +692,9 @@ function attachTickets(carton) {
 function assignShipment(p,bill) {
   p.bill=bill
   freight.setup(p,productFor(bill))
+  handling.collar(p,bill?.half)
+  p.box.scale.y=bill?.half ? .52 : 1
+  if(p.box.parent===p.model) p.box.position.y=bill?.half ? .5904 : .84
   if(!bill) return
   p.mass=bill.mass
   for(const band of p.box.children.slice(1,3)) {
@@ -706,7 +709,14 @@ function assignShipment(p,bill) {
   ctx.fillRect(0,0,384,68)
   ctx.fillStyle=dark
   ctx.font='900 62px sans-serif'
-  ctx.fillText(productFor(bill).sku+' · '+(bill.dock || 'STOCK'),12,56,228)
+  const route=handling.taskLoad(p)?(bill.half?'½ LOT':bill.incident?'SOS':'MISSION'):bill.dock || 'STOCK'
+  if(!p.special) for(const side of p.box.children) {
+    if(side.geometry!==ticketShape || side.rotation.x) continue
+    const w=side.position.x ? .92 : .67
+    side.scale.x=bill.half?w*.66:w
+    side.scale.y=(side.position.x ? .61 : .45)*(bill.half?1.26:1)
+  }
+  ctx.fillText(productFor(bill).sku+' · '+route,12,56,228)
   ctx.font='bold 30px sans-serif'
   ctx.textAlign='right'
   ctx.fillText(bill.mass+' kg',370,45)
@@ -721,7 +731,16 @@ function assignShipment(p,bill) {
     ctx.fillText('N° '+bill.code,370,240,185)
     ctx.textAlign='left'
   }
-  for(let i=0;i<(bill.code?22:48);i++) {
+  if(bill.incident) {
+    ctx.fillStyle='#ffae22'
+    ctx.fillRect(0,204,384,52)
+    ctx.fillStyle=dark
+    ctx.font='900 30px sans-serif'
+    ctx.textAlign='center'
+    ctx.fillText('⚠  VERRE  /  FRAGILE',192,242)
+    ctx.textAlign='left'
+  }
+  for(let i=0;!bill.incident && i<(bill.code?22:48);i++) {
     const w=2+(bill.ref.charCodeAt(i%bill.ref.length)+i)%5
     ctx.fillRect(16+i*7.4,206,w,36)
   }
@@ -1172,7 +1191,7 @@ function onExit(p,d) {
 function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
-function reset(keepTrialEquipment=false) {
+function reset(keepTrialEquipment=false,exercise=null) {
   tandem.reset()
   truckPose=null
   carryingTruck=false
@@ -1233,6 +1252,7 @@ function reset(keepTrialEquipment=false) {
     Object.assign(inlet,{time:0,load:null,moving:false})
     conveyor(inlet,0,0)
   }
+  handling.practice(exercise)
   replenish()
   unload(0)
   update()
@@ -1353,7 +1373,7 @@ function locateStock(p,matches=baysFor(footprint(p))) {
   if(p.bay) p.stored=true
 }
 const bayLabel=p=>p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id
-const stockCount=()=>pallets.filter(p=>p.active && p!==cargo && p.bay).length
+const stockCount=()=>pallets.filter(p=>p.active && p!==cargo && p.bay && !handling.taskLoad(p)).length
 function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
 }
@@ -1433,6 +1453,7 @@ function hits(parts,b,tier=0,previous,report,height=lift,base=0) {
 // A dock reserves a single pallet until it reaches the pickup position.
 // Only the exposed area is locked while the conveyor is extending.
 function replenish() {
+  if(shift.exercise) return
   if(!careerMode && freight.trial && freeSerial) return
   if(careerMode && (!shift.pending || activeEvent('outage'))) return
   const parts=shapes(rect(x,z,heading))
@@ -2094,12 +2115,14 @@ function recycle(p) {
   const shape=stockLevels.get(p)
   if(shape) shape.history.length=0
   removeBody(p)
+  handling.collar(p,false)
   if(p.special) freight.setup(p,null)
   p.bill=null
   p.lanIdentity=null
   p.lanMoving=p.lanLoose=p.lanBroken=false
   Object.assign(p,{x:0,z:0,a:0,inbound:false,outbound:null,destination:null,bay:null,tiedBay:null,tier:0,vx:0,vz:0,pushed:false,active:false,stored:false,shipped:false,fall:null,damage:0,hit:false,lost:false})
   p.model.add(p.box)
+  p.box.scale.y=1
   p.box.position.set(0,.84,0)
   p.box.rotation.set(0,0,0)
   p.box.visible=true
@@ -2181,7 +2204,7 @@ function lower(tier,base=tiers[tier],{requestShipment=true}={}) {
       noteCleanStorage(cargo)
     }
     cargo.destination=null
-    if(requestShipment && tier===0) {
+    if(requestShipment && tier===0 && !handling.taskLoad(cargo)) {
       const d=exits.find(d=>onExit(cargo,d))
       if(d && !d.load && !dockWaiting(d)) startShipment(d,cargo)
       else if(d) cargo.destination=d
@@ -2282,7 +2305,7 @@ function strain(p,tilt,dt,acceleration=0) {
   // Smooth movements below the limit are safe. Braking and cornering
   // loads above it add damage even on level forks.
   const shock=glass?Math.max(0,acceleration-3.4)*.36:0
-  p.damage=clamp(p.damage+(stress+shock)*dt,0,1)
+  p.damage=clamp(p.damage+(stress+shock)*dt,p.bill?.incident ? .52 : 0,1)
 }
 function setChassisPose(model,px,pz,angle,roll,pitch,air) {
   if(air) {
@@ -2594,7 +2617,7 @@ function update() {
   const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
-  const status=kmh+' km/h    ·    '+(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count+
+  const status=kmh+' km/h    ·    '+(shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
     '    ·    Cassés '+broken+'    ·    '+(carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
@@ -2602,13 +2625,14 @@ function update() {
   const tier=tierFor(fork.base)
   updateForkMeters(tier,target)
   updateTask()
+  const jobHint=handlingView.update()
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
   const hint=recoveryBill ? recoveryBill.ref+' · Reposer au sol dans l’allée ? R pour confirmer, I pour annuler.' :
     (truckPose?.phase==='carried'?'Chariot soulevé · Les roues tournent à vide. Les fourches restent commandables.':
       truckPose?'Chariot en chute · Redressement automatique.':
       carryingTruck?'Chariot sur les fourches · Roulez doucement. Reposez-le au sol en mode Déposer.':'') ||
-    freight.hint() || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
+    jobHint || freight.hint() || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
     instruction || (charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
       charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':
       batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':'') ||
@@ -3560,7 +3584,7 @@ function withStockLevels(view,render) {
   }
 }
 function stableStock(p) {
-  if(p.special) return false
+  if(p.special || handling.taskLoad(p)) return false
   if(!p.active || !p.model.visible || !p.bay || p.inbound || p.outbound ||
      p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
      p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
@@ -4659,7 +4683,8 @@ function dayPlan(day,s=shift) {
     const orders=info?.orders || plan.orders
     const event=operationsEvent(day,s)
     const regular=event?.id==='cancel'?orders.slice(0,-1):orders
-    const openings=[...regular.map(([at])=>at*minuteMs),...specialOrders(day,s).map(o=>o.arrival)]
+    const openings=[...regular.filter((_,i)=>!handling.replaced(day,i,s)).map(([at])=>at*minuteMs),
+      ...specialOrders(day,s).map(o=>o.arrival)]
     const notices=event?[event.at*minuteMs,event.until*minuteMs]:[]
     if(info?.mission && planning.choice(day,s)===undefined) notices.push((orders[2][0]-45)*minuteMs)
     const events=[...times,...openings,...notices].sort((a,b)=>a-b)
@@ -4744,7 +4769,7 @@ function orderInfo(index,s=shift) {
     const slot=index-beforeDay(day,s).orders
     const info=planning.day(day,s)
     if(info) {
-      if(slot>=info.orders.length) return {index,day,cancelled:true}
+      if(slot>=info.orders.length || handling.replaced(day,slot,s)) return {index,day,cancelled:true}
       const [at,owner,size,deadline]=info.orders[slot]
       const client=clients[owner] || products[owner]
       const cancelled=slot===info.orders.length-1 && operationsEvent(day,s)?.id==='cancel'
@@ -4939,7 +4964,7 @@ function closingOrders() {
   }
   const remaining=new Set()
   for(const p of pallets) {
-    if(!p.bill || outcomes.has(p.bill.number) || p.shipped || p.lost || p.loose?.broken) continue
+    if(!p.bill || handling.taskLoad(p) || outcomes.has(p.bill.number) || p.shipped || p.lost || p.loose?.broken) continue
     if(p.active || p.inbound) {
       remaining.add(p.bill.number)
       indices.add(orderIndex(p.bill.number))
@@ -5277,7 +5302,8 @@ document.querySelector('#next-day').onclick=()=>{
   const {day,pending,flowDay,stockDay,freightDay}=shift
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:planning.nextSupply(day+1,shift)
   launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
-    planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,
+    planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
+    contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,
     ...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
 }
 
@@ -5363,6 +5389,7 @@ function incidentInstruction(number,issue) {
   return `Q${String(number).padStart(3,'0')} · ${issue} · Tab pour les détails`
 }
 function recordOutcome(p,dock) {
+  if(handling.taskLoad(p)) return handling.lost(p)
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
   const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted,
     intact:!!dock && !p.hit && p.damage<.05}
@@ -5492,6 +5519,19 @@ function statement(day) {
         amount,change:0,xp:0,category:'supplies'})
     }
   }
+  // The host records completion once. Rebuild the fee from the catalog,
+  // including days with no deliveries and cached long careers.
+  for(const job of shift.jobs || []) {
+    if(!job.done || job.done>day) continue
+    const {pay,name}=handling.definition(job)
+    account.cash+=pay
+    account.xp+=10
+    if(job.done===day) {
+      account.net+=pay
+      account.entries.push({time:clockLabel(job.time),label:'Manutention · '+name,amount:pay,
+        change:0,xp:10,category:'bonus'})
+    }
+  }
   account.entries.sort((a,b)=>a.time.localeCompare(b.time))
   // Equipment is an investment. Keep it separate from the operating result.
   const investments=[...purchases.values(),...guestPurchases.values(),...guestPastPurchases]
@@ -5602,7 +5642,7 @@ function equipmentPrice(item,state=campaign) {
   return item.price-(item.id==='annex' && state?.chapter>=3?annexDiscount:0)
 }
 function noteCleanStorage(p) {
-  if(careerMode && p.bill && p.bay && !p.hit && p.damage<.05 &&
+  if(careerMode && p.bill && !handling.taskLoad(p) && p.bay && !p.hit && p.damage<.05 &&
     campaign.cleanStored.length<10 && !campaign.cleanStored.includes(p.bill.number))
   {
     campaign.cleanStored.push(p.bill.number)
@@ -5786,7 +5826,7 @@ function dispatchList(day) {
   const orders=ordersOn(day)
   if(day!==shift.day || day<shift.stockDay) return orders
   // Older requests keep their own opening day and deadline.
-  const legacyIds=new Set(pallets.filter(p=>p.bill && !p.bill.received && (p.active || p.inbound) &&
+  const legacyIds=new Set(pallets.filter(p=>p.bill && !handling.taskLoad(p) && !p.bill.received && (p.active || p.inbound) &&
     !outcomes.has(p.bill.number)).map(p=>orderIndex(p.bill.number)))
   for(const id of legacyIds) orders.push(orderInfo(id))
   orders.push(...outstandingOrders())
@@ -6293,6 +6333,7 @@ function renderOrders(live=false) {
   orderDay=Math.min(orderDay,lastOrderDay())
   renderCalendar()
   freightUi.render()
+  handlingView.renderOffer()
   const issues=incidentsFor(orderDay)
   const orders=dispatchList(orderDay)
   const cards=orders.map(orderCard)
@@ -6613,7 +6654,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   if(s.shift.damagedReceipt!=null && (!Number.isSafeInteger(s.shift.damagedReceipt) ||
     s.shift.damagedReceipt<1 || s.shift.damagedReceipt>issuedCount(s.shift))) return false
   if(!Number.isSafeInteger(s.shift.freightDay) || s.shift.freightDay<1 || !planning.valid(s.shift) ||
-     !freight.valid(s.shift) || !validSupply(s.shift)) return false
+     !freight.valid(s.shift) || !handling.valid(s.shift) || !handling.validLoads(s) || !validSupply(s.shift)) return false
   if(!Array.isArray(s.purchases) || s.purchases.length>equipment.length ||
     new Set(s.purchases.map(p=>p.id)).size!==s.purchases.length ||
     s.purchases.some(p=>!equipment.some(item=>item.id===p.id && (item.price===p.price || equipmentPrice(item,s.campaign ?? null)===p.price)) ||
@@ -6653,7 +6694,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   const cancelledNow=operation?.id==='cancel' &&
     currentPlan.orders.at(-1)[0]*minuteMs<=s.shift.elapsed
   const count=s.shift.day<s.shift.stockDay?0:beforeDay(s.shift.day,s.shift).orders-first+
-    currentPlan.orders.filter(([t])=>t*minuteMs<=s.shift.elapsed).length-prior.missing-prior.cancel-Number(cancelledNow)
+    currentPlan.orders.filter(([t])=>t*minuteMs<=s.shift.elapsed).length-prior.missing-prior.cancel-Number(cancelledNow)-handling.removed(s.shift)
   const decisions=s.shift.contracts===undefined?[]:s.shift.contracts
   if(!Array.isArray(decisions)) return false
   const lastDecision=new Map()
@@ -6696,6 +6737,9 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
     if(!freight.validMotion(p.motion)) return false
     if(bill===null) {
       if(p.active || p.inbound || p.shipped || f || l) return false
+    } else if(handling.taskLoad(p)) {
+      if(!Number.isSafeInteger(bill.number) || seen.has(bill.number)) return false
+      seen.add(bill.number)
     } else {
       const n=bill.number
       if(!Number.isSafeInteger(n) || n<1 || n>issued || seen.has(n)) return false
@@ -7628,14 +7672,14 @@ function showScreen(id,focusId) {
   const target=focus || panel.querySelector('button:enabled,input')
   target.focus()
 }
-function launch(career,restore=null,view=driverView,trial=null) {
+function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   // The guest opens a free scene while waiting for the host's first snapshot.
   // Switching to the shared career must replace that loop, not start a second one.
   cancelAnimationFrame(animationFrame)
   clearTimeout(lanFrameTimer)
   careerMode=career
   freight.trial=career?null:trial
-  reset()
+  reset(false,career?null:exercise)
   if(restore) {
     restoreCareer(restore,view)
     if(career && lanRole!=='guest') reserveStock()
@@ -7787,7 +7831,7 @@ function playGame() {
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
-  reset(!careerMode && !lanRole)
+  reset(!careerMode && !lanRole,shift.exercise?.id)
   if(careerMode) updateCash()
   updateGameMode()
   updateClock()
@@ -8034,9 +8078,9 @@ function updateInspection() {
   if(selected!==p || pin.textContent!==b.ref) {
     selected=p
     const color=productFor(b).color
-    const handling=document.querySelector('#freight-hint')
-    handling.hidden=!p.special
-    handling.textContent=p.special?.handling || ''
+    const handlingHint=document.querySelector('#freight-hint')
+    handlingHint.hidden=!p.special && !handling.taskLoad(p)
+    handlingHint.textContent=p.special?.handling || (b.half?'Demi-lot · Regroupez les deux lots à l’atelier.':'Charge confiée par le client.')
     inspection.style.setProperty('--route',color)
     pin.style.setProperty('--route',color)
     pin.textContent=b.ref
@@ -8044,6 +8088,7 @@ function updateInspection() {
       goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
       deadline:!b.dock?'Aucune demande':b.day?'J'+(b.dueDay || b.day)+' · '+b.due:'Mode libre'}
+    if(handling.taskLoad(p)) Object.assign(fields,{dock:'Mission',client:b.client,deadline:'Manutention interne'})
     for(const [id,value] of Object.entries(fields)) document.getElementById(id).textContent=value
   }
   const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
@@ -8084,7 +8129,8 @@ canvas.addEventListener('click',event=>{
 })
 
 const viewport=document.querySelector('#view')
-const driving=()=>front.hidden && wide===driverView && !menu.open && !tablet.open && !document.querySelector('#freight-dialog').open
+const driving=()=>front.hidden && wide===driverView && !menu.open && !tablet.open &&
+  !document.querySelector('#freight-dialog').open && !document.querySelector('#job-dialog').open
 let pointerState='free'
 async function lockDriverPointer() {
   if(pointerState==='releasing' || document.pointerLockElement===viewport || !viewport.requestPointerLock) return
@@ -8202,6 +8248,11 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(k==='e' && handling.current()) {
+    e.preventDefault()
+    if(!e.repeat) handlingView.interact()
+    return
+  }
   if(forkAdjustKeys[k]) {
     if(partInventory(forkAdjustKeys[k]).has(forkAdjustKeys[k])) {
       e.preventDefault()
@@ -8305,7 +8356,7 @@ function frame(now,simulationOnly=false) {
   if(lanRole==='host' && lanPeer) expireLanKeys(performance.now())
   // Bound catch-up for both clocks. A slow GPU must not shorten a shift
   // relative to the truck, batteries or conveyors.
-  const elapsed=!lanRole && (menu.open || freightUi.open || document.hidden)?0:clamp(now-last,0,250)
+  const elapsed=!lanRole && (menu.open || freightUi.open || handlingView.open || document.hidden)?0:clamp(now-last,0,250)
   last=now
   const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   particles.advance(duration/1000)

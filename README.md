@@ -1,10 +1,20 @@
 # Quai 07
 
+## Essai 17.3 · Missions de manutention
+
+**F2 → Choisir une mission → Démarrer la mission** permet de tester les sept activités à l’accueil ou en mode libre, sans importer de sauvegarde. En LAN, utilisez la même édition 17.3 sur les deux postes (protocole 13). L’hôte ouvre F2 après la connexion du partenaire.
+
+- La flèche indique la prochaine prise ou dépose. Retirez les lames et appuyez sur **E** à l’arrêt et à vide pour valider. Cette touche sert aussi à relever les étiquettes et à reconstituer la palette.
+- En carrière, à partir de J5, ouvrez **Tab → Commandes → Prendre la mission** le matin avant l’heure indiquée. Chaque mission remplace une commande et exclut le lot spécial du même créneau. Le client fournit les charges.
+- Exportez votre carrière dans **Options → Sauvegardes** avant de tester. La sauvegarde reste commune aux versions de Quai 07.
+
+[Guide et tarifs des sept missions](CONCEPT.md#missions-de-manutention--essai-173) · [Roadmap](ROADMAP.md#étape-173--missions-de-manutention)
+
 ## Essai 17.2 · Marchandises spéciales
 
 **[Télécharger le portable Windows x64 · v0.2.11 · baa5ef6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Marchandises-17-2-baa5ef6-Windows-x64.exe)** · Portable non signé · 135,7 Mo
 
-La branche `essai-journees-17-1` regroupe les nouveautés jusqu’à la fin de leur développement. La 17.1 est validée et reste disponible ci-dessous. Avant tout essai de carrière, exportez votre partie dans **Options → Sauvegardes**.
+La branche `essai-journees-17-1` regroupe les nouveautés jusqu’à la fin de leur développement. Les étapes 17.1 et 17.2 sont validées. Leurs portables restent disponibles. Avant tout essai de carrière, exportez votre partie dans **Options → Sauvegardes**.
 
 - **F1** depuis l’accueil ou le mode libre donne accès aux huit charges, une par essai sur D01. **I** affiche la consigne de manutention.
 - **En LAN**, lancez la même révision 17.2 sur les deux postes (protocole 12). L’hôte choisit **F1 → Palette double** après la connexion du partenaire. Engagez les lames côte à côte et appuyez chacun sur **Espace**. L’hôte conduit. Chaque pilote peut déposer.

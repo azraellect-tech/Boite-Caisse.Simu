@@ -1,0 +1,280 @@
+// Customer-owned loads have negative numbers. They never enter the purchase,
+// dispatch or storage ledgers. A job replaces exactly one regular call.
+const handling=(()=>{
+  const catalog=[
+    {name:'Libérer une rangée',pay:205,kind:'clear',goods:['FO','PA'],
+      brief:'Rangez M01 et M02 en B. Videz toute la rangée A, y compris les étages.'},
+    {name:'Réorganiser le dépôt',pay:245,kind:'sort',goods:['TE','IM'],
+      brief:'Respectez les deux adresses de rangement. M01 va au premier étage, M02 au sol.'},
+    {name:'Sauver un chargement',pay:145,kind:'recover',goods:['VE'],
+      brief:'Reprenez la verrerie de travers. Rejoignez la zone de contrôle sans secouer le lot.'},
+    {name:'Reconstituer une palette',pay:285,kind:'repack',goods:['FO','FO'],
+      brief:'Posez les deux demi-lots sur les repères de l’atelier. Regroupez-les avec E puis rangez la palette complète.'},
+    {name:'Déplacer une machine',pay:185,kind:'machine',goods:['MA'],
+      brief:'Visez le repère jaune du moteur. Posez la machine dans le cadre, axe parallèle aux flèches.'},
+    {name:'Faire un inventaire',pay:115,kind:'count',goods:['PA','TE','IN'],
+      brief:'À l’arrêt et à vide, faites face à chaque référence à moins de 5 m. Appuyez sur E pour la relever.'},
+    {name:'Préparer une commande mixte',pay:225,kind:'mix',goods:['IN','TE'],
+      brief:'Réunissez informatique et textile dans la zone de préparation. Une référence par emplacement, puis E pour valider.'}
+  ]
+  const ref=i=>'M0'+(i+1)
+  const definition=j=>catalog[j.id]
+  const byDay=(day,s=shift)=>s.jobs?.find(j=>j.day===day)
+  const latest=(s=shift)=>s.exercise || s.jobs?.at(-1)
+  function current(s=shift) {
+    const j=latest(s)
+    return j && !j.done?j:null
+  }
+  const idFor=(day,s)=>(day-planning.start(s))%catalog.length
+  const size=j=>j.packed?1:definition(j).goods.length
+  const unit=i=>pallets.find(p=>p.bill?.number===-i-1)
+  const carrying=p=>p && (p===cargo || p===lanOther?.cargo)
+  const stable=p=>p?.active && !carrying(p) && !p.lost && !p.fall && !p.loose && !p.lanLoose &&
+    !p.lanBroken && !p.pushed && !p.vx && !p.vz
+  const scanBit=(j,i)=>!!(j.scans & (1<<i))
+  const taskLoad=p=>p?.bill?.number<0
+  // Stackable collars keep the full support height above each half load.
+  // Remove them when both lots are packed or the slot returns to the pool.
+  function collar(p,visible) {
+    if(!visible) {
+      p.collar?.removeFromParent()
+      return
+    }
+    if(!p.collar) {
+      const frame=p.collar=new THREE.Group()
+      const edge=material(0x397985,'paint'),wood=material(0xc89154,'woodBlock')
+      for(const s of [-1,1]) {
+        for(const t of [-1,1]) box(frame,.665*s,.841,.665*t,.065,1.04,.065,edge)
+        box(frame,.665*s,1.315,0,.066,.094,1.26,wood)
+        box(frame,0,1.315,.665*s,1.26,.094,.066,wood)
+      }
+      frame.traverse(configureShadows)
+      graphics.apply(frame)
+    }
+    p.model.add(p.collar)
+  }
+  // Six arrangements leave room to book a mission in an already stocked
+  // depot. An existing pallet is never moved to make room for a client.
+  function plan(j) {
+    const offset=j.layout
+    const place=(r,c,tier=0)=>{
+      const bay=storageRows[r].bays[(c+offset)%6]
+      return {x:bay.x,z:bay.z,bay,tier,a:-Math.PI/2,label:bay.id+(tier?' · 1er':' · sol')}
+    }
+    const pad=(x,z,label,a=-Math.PI/2)=>({x,z,label,a,tier:0})
+    const sign=offset%2?-1:1,dx=Math.floor(offset/2)*2
+    const stage=pad(sign*(-7+dx),2.6,'Départ',Math.PI)
+    const pair=[place(0,2),place(0,3)]
+    const pads=label=>[pad(-1.65,4.7,label+' 1'),pad(1.65,4.7,label+' 2')]
+    switch(definition(j).kind) {
+      case 'clear': return {from:pair,to:[place(1,2),place(1,3)]}
+      case 'sort': return {from:pair,to:[place(0,4,1),place(0,1)]}
+      case 'recover':
+        return {from:[{...stage,a:-Math.PI*.79,label:'Incident'}],to:[pad(6,-1.8,'Contrôle')]}
+      case 'repack': return {from:pair,to:j.packed?[place(0,4)]:pads('Atelier')}
+      case 'machine': return {from:[stage],to:[pad(sign*7,-2.4,'Socle',0)]}
+      case 'count': return {from:[pair[0],place(0,4,1),place(1,3)],to:[]}
+      case 'mix': return {from:[pair[0],place(0,3,1)],to:pads('Lot')}
+    }
+  }
+  function bill(j,i) {
+    const task=definition(j)
+    const product=products.find(item=>item.sku===task.goods[i])
+    const {goods,fragility,value}=product
+    const mass=task.kind==='repack'?(j.packed?1080:540):product.mass || [720,680,820][i]
+    return {number:-1-i,ref:ref(i),goods,fragility,value,mass,client:task.name,dock:null,
+      day:j.day,due:null,half:task.kind==='repack' && !j.packed,incident:task.kind==='recover'}
+  }
+  function empty(site) {
+    const b=rect(site.x,site.z,site.a,.78,.78)
+    const occupied=parts=>parts?.all.some(s=>overlaps(s,b))
+    return !outside(b) && !rackContact(b) && !occupied(shapes(rect(x,z,heading))) && !occupied(opposingTruck()) &&
+      !pallets.some(p=>(p.active || p.inbound || p.fall) && overlaps(footprint(p),b))
+  }
+  const usable=p=>!p.active && !p.inbound && !p.outbound && !p.fall && !p.loose
+  function placeUnit(j,i,site) {
+    const p=pallets.find(usable) || addPallet()
+    recycle(p)
+    assignShipment(p,bill(j,i))
+    Object.assign(p,{x:site.x,z:site.z,a:site.a,tier:site.tier,active:true})
+    if(p.bill.incident) p.damage=.52
+    locateStock(p)
+    return p
+  }
+  function create(day,id,layout) {
+    return {day,id,layout,scans:0,missing:0,packed:false}
+  }
+  function practice(id) {
+    if(id==null) return
+    const j=shift.exercise=create(shift.day,id,0)
+    const {from}=plan(j)
+    from.forEach((site,i)=>placeUnit(j,i,site))
+    const first=from[0]
+    heading=definition(j).kind==='recover'?Math.PI:first.a
+    x=first.x-4.1*Math.cos(heading)
+    z=first.z-4.1*Math.sin(heading)
+    if(definition(j).kind==='machine') z+=.14
+  }
+  function eligible(day) {
+    return day===shift.day && !current() && freight.available(day)
+  }
+  function begin(day) {
+    if(lanRole==='guest' || !eligible(day)) return false
+    const id=idFor(day,shift)
+    if(poolLimit-pallets.length+pallets.filter(usable).length<catalog[id].goods.length) return false
+    for(let n=0;n<6;n++) {
+      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/catalog.length))%6)
+      const {from}=plan(j)
+      if(!from.every(empty)) continue
+      j.start=shift.elapsed
+      ;(shift.jobs??=[]).push(j)
+      from.forEach((site,i)=>placeUnit(j,i,site))
+      schedules.delete(shift.supply)
+      refreshSkipLabel()
+      renderDeliveryHud()
+      changed()
+      return true
+    }
+    return false
+  }
+  function changed() {
+    tabletDirty=true
+    if(lanRole==='host') notifyLanBusiness()
+    if(careerMode) {
+      updateCash()
+      saveCareer()
+    }
+    update()
+  }
+  function replaced(day,slot,s) {
+    return byDay(day,s) && freight.alternative(day,s)?.slot===slot
+  }
+  function removed(s) {
+    return s.jobs?.filter(j=>j.day<s.day || s.elapsed>=freight.alternative(j.day,s).at).length || 0
+  }
+  function lost(p) {
+    const j=current()
+    if(!j || !taskLoad(p)) return
+    const bit=1<<(-1-p.bill.number)
+    j.missing|=bit
+    j.scans&=~bit
+    if(lanRole==='host') notifyLanBusiness()
+    tabletDirty=true
+  }
+  function inPlace(j,i,p,target) {
+    if(definition(j).kind==='count') return scanBit(j,i)
+    if(!stable(p)) return false
+    if(definition(j).kind==='clear') return p.bay?.row===rows[1] && fullyInside(footprint(p),p.bay)
+    if(p.tier!==target.tier) return false
+    if(target.bay) return fullyInside(footprint(p),target.bay)
+    const reach=.70*(Math.abs(Math.cos(p.a))+Math.abs(Math.sin(p.a)))
+    return Math.max(Math.abs(p.x-target.x),Math.abs(p.z-target.z))+reach<=1.26 &&
+      (definition(j).kind!=='machine' || Math.abs(Math.sin(p.a-target.a))<.26)
+  }
+  function aimed(driver,p) {
+    if(!stable(p) || driver.cargo) return false
+    const dx=p.x-driver.x,dz=p.z-driver.z,d=Math.hypot(dx,dz)
+    return d<=5 && d>.2 && dx*Math.cos(driver.heading)+dz*Math.sin(driver.heading)>.87*d
+  }
+  function progress(j,driver) {
+    const {from,to}=plan(j),kind=definition(j).kind
+    const items=from.slice(0,size(j)).map((site,i)=>{
+      const p=unit(i),target=to[i]
+      return {i,p,site,target,done:inPlace(j,i,p,target)}
+    })
+    const pending=items.filter(it=>!it.done)
+    const first=pending.find(it=>it.p===driver.cargo) ||
+      (kind==='count' && pending.find(it=>aimed(driver,it.p))) ||
+      pending.find(it=>it.p && !carrying(it.p)) || pending[0]
+    const extra=kind==='clear' && pallets.find(p=>p.active && !taskLoad(p) && !p.lost && !p.outbound &&
+      overlaps(footprint(p),rows[0].bounds))
+    const blocked=items.some(({p})=>p && (carrying(p) || !stable(p)))
+    const inserted=parts=>parts?.blades.some(b=>items.some(({p})=>p && overlaps(b,footprint(p))))
+    const unsafe=blocked || inserted(shapes(rect(x,z,heading))) || inserted(opposingTruck())
+    const ready=!pending.length && !extra && !unsafe && !j.missing
+    return {items,first,extra,ready,unsafe,count:items.length-pending.length}
+  }
+  function act(day,driver) {
+    const j=current()
+    if(lanRole==='guest' || !j || day!==j.day || (careerMode && shift.elapsed>=closing) ||
+      Math.abs(driver.velocity)>.05 || Math.abs(driver.omega)>.04 || driver.truckPose || driver.cargo) return false
+    const {items,first,ready}=progress(j,driver)
+    const task=definition(j)
+    if(j.missing) {
+      const lost=items.find(it=>j.missing & (1<<it.i))
+      if(!lost || lost.p || !empty(lost.site) || (!pallets.some(usable) && pallets.length===poolLimit)) return false
+      placeUnit(j,lost.i,lost.site)
+      j.missing&=~(1<<lost.i)
+    } else if(task.kind==='count') {
+      if(first) {
+        if(!aimed(driver,first.p)) return false
+        j.scans|=1<<first.i
+        if(progress(j,driver).ready) finish(j,items)
+      } else if(ready) finish(j,items)
+      else return false
+    } else if(!ready) return false
+    else if(task.kind==='repack' && !j.packed) {
+      j.packed=true
+      recycle(items[1].p)
+      assignShipment(items[0].p,bill(j,0))
+      // The reference is unchanged but the mass and the carton both change.
+      if(lanRole==='host') fullFrame=0
+    } else finish(j,items)
+    playSharedSound('confirm',.57,driver)
+    changed()
+    return true
+  }
+  function finish(j,items) {
+    for(const {p} of items) recycle(p)
+    j.done=shift.day
+    j.time=shift.elapsed
+    if(careerMode) advanceCampaign(statement(shift.day))
+  }
+  function validJob(j) {
+    if(!j || !Number.isInteger(j.id) || !catalog[j.id] || !Number.isSafeInteger(j.day) || j.day<1 ||
+      !Number.isInteger(j.layout) || j.layout<0 || j.layout>5 || typeof j.packed!=='boolean' ||
+      (j.packed && definition(j).kind!=='repack')) return false
+    const mask=(1<<size(j))-1
+    return [j.missing,j.scans].every(n=>Number.isInteger(n) && n>=0 && n<=mask) &&
+      !(j.scans & j.missing) && (definition(j).kind==='count' || !j.scans) &&
+      (j.done===undefined || (Number.isSafeInteger(j.done) && j.done>=j.day && !j.missing &&
+        Number.isFinite(j.time) && j.time>=0 && j.time<closing &&
+        (definition(j).kind!=='count' || j.scans===mask) && (definition(j).kind!=='repack' || j.packed)))
+  }
+  function valid(s,elapsed=s.elapsed) {
+    if(s.exercise!==undefined) return false
+    if(s.jobs===undefined) return true
+    if(!Array.isArray(s.jobs) || s.jobs.length>s.day) return false
+    let previous=null
+    for(const j of s.jobs) {
+      if(!validJob(j) || j.day>s.day || (previous && (!previous.done || j.day<=previous.day ||
+        j.day<previous.done || (j.day===previous.done && j.start<previous.time))) ||
+        j.id!==idFor(j.day,s) || s.specials?.includes(j.day)) return false
+      const offer=freight.alternative(j.day,s)
+      if(!offer || !Number.isFinite(j.start) || j.start<0 || j.start>=offer.at ||
+        (j.day===s.day && j.start>elapsed) || (j.done && (j.done>s.day ||
+        j.done===j.day && j.time<j.start || j.done===s.day && j.time>elapsed))) return false
+      previous=j
+    }
+    return true
+  }
+  function validLoads(s) {
+    const j=current(s.shift)
+    const loads=s.pallets.filter(taskLoad)
+    if(!j) return !loads.length
+    if(loads.some(p=>p.bill.number < -size(j) || p.destination || p.shipped || p.inbound ||
+      s.exits.some(d=>d.load===p.id))) return false
+    for(let i=0;i<size(j);i++) {
+      const p=loads.find(p=>p.bill.number===-1-i)
+      const missing=!!(j.missing & (1<<i))
+      if(!p) {if(!missing) return false;continue}
+      const expected=bill(j,i)
+      if(!Object.keys(expected).every(key=>p.bill[key]===expected[key]) ||
+        p.bill.code!==undefined || p.bill.received!==undefined ||
+        !!(p.lost || p.loose?.broken || p.fall)!==missing || !missing && !p.active) return false
+    }
+    return true
+  }
+  return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,
+    eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads}
+})()

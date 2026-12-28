@@ -251,7 +251,8 @@ function applyLanBusiness(market,elapsed) {
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
   if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
-     !planning.valid(market.calendar) || !freight.valid(market.calendar)) return false
+     !planning.valid(market.calendar) || !freight.valid(market.calendar) ||
+     !handling.valid(market.calendar,elapsed)) return false
   if(market.deltaFrom!==undefined) {
     if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
     const supply=market.calendar.supply
@@ -293,7 +294,7 @@ function requestLanOrder(data) {
   lanBridge.sendCommand({id,...data,day:shift.day})
 }
 function doLanCommand(message) {
-  if(!careerMode || !lanConnected) return
+  if((!careerMode && message.action!=='jobStep') || !lanConnected) return
   // One pending order per guest, ordered delivery. A replay must not debit twice.
   if(lastReceipt && message.id<=lastReceipt.id) {
     if(message.id===lastReceipt.id) lanBridge.sendReceipt(lastReceipt)
@@ -302,6 +303,14 @@ function doLanCommand(message) {
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
+    case 'job':
+      ok=message.task===handling.idFor(message.date,shift) && handling.begin(message.date)
+      text=ok?'Mission lancée. Les charges sont en place.':'Offre indisponible ou zone occupée.'
+      break
+    case 'jobStep':
+      ok=message.task===handling.current()?.id && handling.act(message.date,lanPeer)
+      text=ok?'Étape validée.':'Arrêtez le chariot et vérifiez les consignes.'
+      break
     case 'special':
       ok=freight.accept(message.date)
       text=ok?'Lot spécial choisi pour le jour '+message.date+'.':'Cette offre est déjà traitée ou expirée.'
@@ -732,6 +741,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
+    exercise:shift.exercise,
     trial:freight.trial?.sku,result:freight.result,tandem:tandem.active,
     loads,delivered,broken,impacts:impactEvents.splice(0),sounds:soundEvents.splice(0),
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
@@ -766,13 +776,15 @@ function decodeLanTruck(state) {
     truckPose:state.truckPose??null,carryingTruck:!!state.carryingTruck,
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}
 }
-function validLanLoad(p) {
-  return p && freight.validMotion(p.motion) && Number.isInteger(p.number) && p.number>=0 && Number.isSafeInteger(p.number) &&
+function validLanLoad(p,job) {
+  return p && freight.validMotion(p.motion) && Number.isSafeInteger(p.number) &&
+    (p.number>=0 || !!job && p.number>=-handling.size(job)) &&
     [0,1,2].includes(p.tier) && [p.x,p.z,p.a,p.damage].every(Number.isFinite) &&
     finiteVector(p.position,3) && finiteVector(p.quaternion,4) &&
     (p.carton===null || p.carton && finiteVector(p.carton.position,3) && finiteVector(p.carton.quaternion,4))
 }
 function validLanWorld(state) {
+  if(state?.exercise!=null && (state.career || state.trial || !handling.validJob(state.exercise))) return false
   if(state?.trial!=null && (state.career || !freight.bySku(state.trial))) return false
   if(state?.result!=null && (!state.trial || !['E01','E02'].includes(state.result))) return false
   if(!state || typeof state.career!=='boolean' || !Number.isSafeInteger(state.day) || state.day<1 ||
@@ -783,9 +795,14 @@ function validLanWorld(state) {
      !Array.isArray(state.loads) || state.loads.length>state.total ||
      (!state.base && state.loads.length!==state.total)) return false
   const count=state.total
+  if(state.market && (!state.market.calendar ||
+    (state.market.calendar.jobs!==undefined && !Array.isArray(state.market.calendar.jobs)))) return false
+  const activeJob=state.career?(state.market?handling.current(state.market.calendar):handling.current()):
+    (state.exercise?.done?null:state.exercise)
+  if(activeJob && !handling.validJob(activeJob)) return false
   let slot=-1,known=state.base?receivedLoads.length:0
   for(const p of state.loads) {
-    if(!validLanLoad(p) || !Number.isInteger(p.slot) || p.slot<=slot || p.slot>=count || p.slot>known) return false
+    if(!validLanLoad(p,activeJob) || !Number.isInteger(p.slot) || p.slot<=slot || p.slot>=count || p.slot>known) return false
     slot=p.slot
     if(slot===known) known++
   }
@@ -829,6 +846,8 @@ function applyLanWorld(state) {
     shift.elapsed=state.elapsed
   }
   while(pallets.length<state.total) recycle(addPallet())
+  if(!state.career) shift.exercise=state.exercise
+  const job=handling.current()
   freight.trial=state.trial
   freight.result=state.result
   tandem.remote=!!state.tandem
@@ -842,10 +861,12 @@ function applyLanWorld(state) {
     const i=data.slot
     receivedLoads[i]=data
     const p=pallets[i]
-    const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')
+    const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')+
+      (data.number<0?':'+job.day+':'+job.id+':'+job.packed:'')
     if(p.lanIdentity!==identity) {
       p.lanIdentity=identity
-      assignShipment(p,data.number?shipment(data.number,masses[i%masses.length],careerMode):null)
+      assignShipment(p,data.number<0?handling.bill(job,-1-data.number):
+        data.number?shipment(data.number,masses[i%masses.length],careerMode):null)
     }
     freight.restore(p,data.motion)
     p.lanMoving=!!state.base && (p.x!==data.x || p.z!==data.z || p.a!==data.a || p.tier!==data.tier)
@@ -863,7 +884,7 @@ function applyLanWorld(state) {
       p.box.quaternion.fromArray(data.carton.quaternion)
     } else if(p.box.parent!==p.model) {
       p.model.add(p.box)
-      p.box.position.set(0,.84,0)
+      p.box.position.set(0,p.bill?.half ? .5904 : .84,0)
       p.box.rotation.set(0,0,0)
     }
     p.box.visible=!p.lost || !!data.carton

@@ -408,6 +408,39 @@ async function testLan() {
     await wait(guest,()=>!tandem.remote && !lanOther.cargo && !cargo && !lift)
     assert.ok(await guest.evaluate(()=>pallets[0].active && !broken && !delivered))
     console.log('F1 partagé, attente du partenaire, levage, trajet et dépose en tandem OK')
+    await host.keyboard.press('F2')
+    await host.locator('[data-job="5"]').click()
+    await host.locator('#job-start').click()
+    await wait(guest,()=>shift.exercise?.id===5 && pallets.filter(handling.taskLoad).length===3)
+    await host.keyboard.press('e')
+    await wait(guest,()=>shift.exercise.scans===1)
+    for(const n of [1,2]) {
+      await host.evaluate(n=>{
+        const p=pallets[n]
+        Object.assign(lanPeer,{x:p.x,z:p.z+3.8,heading:-Math.PI/2})
+        paintLanTruck(lanPeer)
+        sendLanState()
+      },n)
+      await wait(guest,n=>Math.abs(x-pallets[n].x)<.1,n)
+      await guest.keyboard.press('e')
+      await wait(host,n=>shift.exercise.scans===(2<<n)-1,n)
+      await wait(guest,n=>!lanPendingOrder && shift.exercise.scans===(2<<n)-1,n)
+    }
+    await wait(guest,()=>shift.exercise.done && !pallets.some(handling.taskLoad))
+    await host.keyboard.press('F2')
+    await host.locator('[data-job="3"]').click()
+    await host.locator('#job-start').click()
+    await wait(guest,()=>shift.exercise?.id===3 && pallets[0].mass===540 && pallets[1].bill?.half)
+    await host.evaluate(()=>{
+      const {to}=handling.plan(shift.exercise)
+      to.forEach(({x,z},i)=>Object.assign(pallets[i],{x,z,bay:null}))
+      update()
+      sendLanState()
+    })
+    await guest.keyboard.press('e')
+    await wait(guest,()=>shift.exercise.packed && pallets[0].mass===1080 &&
+      pallets[0].box.scale.y===1 && !pallets[1].bill)
+    console.log('F2 partagé, inventaire à deux et palette reconstituée par l’invité OK')
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
@@ -882,6 +915,39 @@ async function testLan() {
     await wait(guest,()=>outcomes.size===1 && outcomes.get(1).dock==='E01' && !exits[0].load && delivered===1)
     console.log('Déconnexion pendant le chargement autorisé, expédition et recette uniques après reconnexion OK')
     console.log('Coupure au-dessus de E02 dans les deux sens, aucune pénalité, reprise et dépose volontaire à E01 OK')
+    // Keep the existing fleet and real purchases. Open the intervening
+    // unserved calls to exercise the first optional handling job at J5.
+    await host.evaluate(()=>{
+      for(let d=1;d<5;d++) for(const order of ordersOn(d))
+        if(!reservations.has(order.index)) reservations.set(order.index,[])
+      shift.day=5
+      shift.elapsed=0
+      shift.planning.seed=171
+      notifyLanBusiness()
+      sendLanState()
+    })
+    await wait(guest,()=>shift.day===5)
+    await guest.evaluate(()=>{openOrders();selectOrderTab('orders')})
+    await guest.locator('[data-start-job="5"]').click()
+    await wait(host,()=>handling.current()?.day===5 && !!parseCareer(savedText)?.shift.jobs)
+    await wait(guest,()=>!lanPendingOrder && handling.current()?.day===5 && pallets.filter(handling.taskLoad).length===2)
+    const balance=await guest.evaluate(()=>{closeOrders();return statement(5).cash})
+    await guest.keyboard.press('Escape')
+    await guest.locator('#quit').click()
+    await wait(host,()=>!lanPeer)
+    await joinGame(guest)
+    await wait(guest,()=>handling.current()?.day===5 && pallets.some(handling.taskLoad))
+    await host.evaluate(()=>{
+      const {to}=handling.plan(handling.current())
+      to.forEach(({x,z,bay},i)=>Object.assign(pallets.find(p=>p.bill?.number===-i-1),{x,z,bay}))
+      update()
+      sendLanState()
+    })
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,c=>handling.latest()?.done===5 &&
+      statement(5).cash===c+205 && !pallets.some(handling.taskLoad),balance)
+    assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[0].done))
+    console.log('Mission de manutention choisie et terminée par l’invité, reconnexion et paiement unique OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } catch (error) {

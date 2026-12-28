@@ -1,0 +1,246 @@
+// F2 shares the same job rules, placements and controls as the career.
+const handlingView=(()=>{
+  const $=id=>document.getElementById(id)
+  const dialog=$('job-dialog'),list=$('job-list'),offer=$('job-offer')
+  const hud=$('job-hud'),needle=$('job-arrow')
+  let selected=0
+  const icons=[
+    'M3 5h18v14H3zM9 5v14m6-14v14M3 12h18',
+    'M3 8h17l-4-4m4 12H3l4 4',
+    'M12 3 2 20h20L12 3Zm0 6v4m0 3v.2',
+    'M12 3 2 8l10 5 10-5-10-5ZM2 8v9l10 5 10-5V8m-10 5v9M7 6l10 5',
+    'M4 17V8h14v9H4Zm0-6H2v4h2m14-4h4v4h-4M7 6V4h7v4M2 20h19M8 11v3m3-3v3m3-3v3',
+    'M7 3H3v4m14-4h4v4M3 17v4h4m10 0h4v-4M7 8v8m3-8v8m4-8v8m3-8v8',
+    'M2 11h8v8H2zm12-5h8v13h-8zM1 22h22M6 11v3m12-8v4'
+  ]
+  list.innerHTML=handling.catalog.map((t,i)=>`<button data-job="${i}"><b>0${i+1}</b>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"
+      stroke-linecap="round" aria-hidden="true"><path d="${icons[i]}"/></svg>${t.name}</button>`).join('')
+  function select(index) {
+    selected=index
+    const task=handling.catalog[index]
+    for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.job===index))
+    const {from,to}=handling.plan({id:index,layout:0})
+    const px=x=>220+x*15,py=z=>139+z*6.2
+    const mint='#87edd5',gold='#ffbf47'
+    const text=(x,y,t,color='#94aeba')=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700">${t}</text>`
+    let map=`<defs><pattern id="grid-points" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r=".9" fill="#264051"/></pattern></defs>
+      <rect width="440" height="216" fill="url(#grid-points)"/>
+      <path d="M37 9H403V189H37Z" stroke="#516578" fill="none"/>
+      <path d="M39 59H400 M39 142H400" stroke="#40596a" stroke-dasharray="6 6"/>`
+    for(const [i,row] of storageRows.slice(0,2).entries()) {
+      map+=text(21,py(row.z)+4,i?'B':'A','#d2e0eb')
+      for(const b of row.bays) map+=`<rect x="${px(b.x)-27}" y="${py(b.z)-12}" width="54" height="24" rx="3" fill="#192f3e" stroke="#355367"/>`+
+        text(px(b.x),py(b.z)+4,b.id)
+    }
+    const point=(p,i,color)=>{
+      const x=px(p.x),y=py(p.z)
+      return `<rect x="${x-22}" y="${y-11}" width="44" height="22" rx="3" fill="${color}"/>`+
+        text(x,y+4,handling.ref(i),'#0a1a21')
+    }
+    for(const [i,p] of from.entries()) {
+      const t=to[i]
+      if(t) {
+        const mid=(py(t.z)+py(p.z))/2+(p.z===t.z?30:0)
+        map+=`<path d="M${px(p.x)} ${py(p.z)}V${mid}H${px(t.x)}V${py(t.z)}" fill="none" stroke="${gold}" stroke-width="2" stroke-dasharray="4 4"/>`+point(t,i,gold)
+      }
+      map+=point(p,i,mint)
+    }
+    $('job-map').innerHTML=map+text(119,208,to.length?'■  Prise':'■  À relever',mint)+
+      text(320,208,to.length?'■  Dépose':'3 références',gold)
+    $('job-summary').innerHTML=`<small>${from.length} ${from.length===1?'CHARGE':'CHARGES'}  ·  SOLO OU LAN</small>
+      <h3>${task.name}</h3><p>${task.brief}</p>`
+  }
+  list.onclick=e=>{
+    const button=e.target.closest('button')
+    if(button) select(+button.dataset.job)
+  }
+  function show() {
+    if(lanRole==='guest' || menu.open || tablet.open || document.querySelector('dialog[open]') ||
+      (front.hidden?careerMode:screenId!=='choices') || benchmarkScene) return
+    keys.clear()
+    select(shift.exercise?.id ?? selected)
+    $('job-note').textContent=front.hidden?'Démarrer relance le service libre'+(lanPeer?' pour les deux pilotes.':'.'):
+      'Votre carrière reste intacte. En LAN, l’hôte choisit la mission après la connexion du deuxième pilote.'
+    dialog.showModal()
+    syncDriverPointer()
+  }
+  $('open-jobs').onclick=show
+  $('close-jobs').onclick=()=>dialog.close()
+  dialog.onclose=()=>{last=performance.now();syncDriverPointer()}
+  window.addEventListener('keydown',e=>{
+    if(dialog.open) {
+      e.stopImmediatePropagation()
+      if(e.key==='F2' && !e.repeat) {e.preventDefault();dialog.close()}
+      else if(['ArrowUp','ArrowDown'].includes(e.key)) {
+        e.preventDefault()
+        select((selected+(e.key==='ArrowDown'?1:6))%7)
+        list.children[selected].focus()
+      }
+    } else if(e.key==='F2' && !e.repeat) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      show()
+    }
+  },true)
+  $('job-start').onclick=()=>{
+    if(!dialog.open || lanRole==='guest' || front.hidden && careerMode) return
+    dialog.close()
+    if(lanRole==='host') {
+      fullFrame=0
+      lanHeld=[]
+      lanActions.length=0
+    }
+    launch(false,null,driverView,null,selected)
+  }
+  function card(day) {
+    const j=handling.byDay(day) || (day===shift.day && handling.current())
+    if(!j && (!freight.available(day) || handling.current())) return ''
+    const task=j?handling.definition(j):handling.catalog[handling.idFor(day,shift)]
+    const slot=freight.alternative(day)
+    const details=j?(j.done?`Terminée à ${clockLabel(j.time)} le jour ${j.done} · +10 XP`:
+      `En cours depuis J${j.day} · E pour agir à l’arrêt. La mission peut se poursuivre demain.`):
+      `À choisir le jour ${day} avant ${clockLabel(slot.at)} · Cette mission remplace ${slot.qty} × ${products[slot.owner].goods} et exclut le lot spécial. Charges fournies par le client.`
+    return `<div class="job-terms"><div><strong>Manutention · ${task.name} · ${euros.format(task.pay)}</strong>
+      <p>${task.brief}</p><small>${details}</small></div>
+      ${handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`
+  }
+  let previous=''
+  function renderOffer() {
+    const html=calendar.hidden?'':card(orderDay)
+    offer.hidden=!html
+    if(previous!==html) {
+      offer.innerHTML=html
+      previous=html
+    }
+  }
+  offer.onclick=e=>{
+    const date=Number(e.target.closest('[data-start-job]')?.dataset.startJob)
+    if(!tablet.open || orderTab!=='orders' || date!==orderDay || !handling.eligible(date)) return
+    if(lanRole==='guest') return requestLanOrder({action:'job',date,task:handling.idFor(date,shift)})
+    if(handling.begin(date)) {
+      effects.play('confirm',.63)
+      renderOrders(true)
+    } else offer.querySelector('small').textContent='Zone occupée. Dégagez les emplacements de départ et les accès avant de réessayer.'
+  }
+  function interact() {
+    const j=handling.current()
+    if(!j) return
+    if(lanRole==='guest') return requestLanOrder({action:'jobStep',date:j.day,task:j.id})
+    if(!handling.act(j.day,readLanTruck())) {
+      message.textContent='Arrêtez le chariot à vide et vérifiez les consignes de la mission.'
+    }
+  }
+  // Three reusable painted floor plates. Only redraw their textures when
+  // a destination, its stage or its acceptance state changes.
+  const plates=[]
+  function mark(index,site,title,color,axis=false) {
+    if(!plates[index]) {
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=256
+      const map=new THREE.CanvasTexture(canvas)
+      map.colorSpace=THREE.SRGBColorSpace
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+        new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}))
+      mesh.rotation.x=-Math.PI/2
+      scene.add(mesh)
+      plates.push(mesh)
+    }
+    const mesh=plates[index]
+    mesh.visible=true
+    mesh.position.set(site.x,ground+tiers[site.tier]+.02,site.z)
+    mesh.scale.set(site.bay?3.5:2.52,site.bay?2:2.52,1)
+    const key=title+color+axis
+    if(mesh.name===key) return
+    mesh.name=key
+    const map=mesh.material.map,ctx=map.image.getContext('2d')
+    ctx.clearRect(0,0,256,256)
+    ctx.fillStyle=color+'26'
+    ctx.fillRect(0,0,256,256)
+    ctx.strokeStyle=color
+    ctx.lineWidth=7
+    ctx.strokeRect(4,4,248,248)
+    ctx.save()
+    ctx.translate(128,128)
+    ctx.textAlign='center'
+    ctx.fillStyle=color
+    ctx.font='bold 22px system-ui'
+    for(let n=0;n<2;n++) {
+      ctx.fillText(title,0,108,222)
+      if(axis) {
+        ctx.beginPath()
+        ctx.moveTo(-100,-56);ctx.lineTo(100,-56)
+        ctx.moveTo(76,-73);ctx.lineTo(100,-56);ctx.lineTo(76,-39)
+        ctx.stroke()
+      }
+      ctx.rotate(Math.PI)
+    }
+    ctx.restore()
+    map.needsUpdate=true
+  }
+  function display(title,detail,point,ok=false) {
+    hud.hidden=false
+    hud.toggleAttribute('data-ok',ok)
+    const angle=point?Math.atan2(point.z-z,point.x-x)-heading:0
+    const distance=point?' · '+Math.round(Math.hypot(point.x-x,point.z-z))+' m':''
+    needle.style.transform=`rotate(${angle}rad)`
+    const lines={'job-name':title,'job-step':detail+distance,'job-arrow':ok?'✓':point?'↑':'E'}
+    for(const [id,value] of Object.entries(lines)) if($(id).textContent!==value) $(id).textContent=value
+  }
+  function update() {
+    const j=handling.latest()
+    for(const mesh of plates) mesh.visible=false
+    if(!j || j.done && !shift.exercise && (j.done!==shift.day || shift.elapsed-j.time>7000)) {
+      hud.hidden=true
+      return ''
+    }
+    const {name,kind,pay,brief}=handling.definition(j)
+    if(j.done) {
+      display(name,shift.exercise?'Mission réussie':'Terminée · +'+euros.format(pay)+' · +10 XP',null,true)
+      return shift.exercise?(lanRole==='guest'?'Mission réussie avec votre partenaire.':'Mission réussie · F2 pour en choisir une autre.'):''
+    }
+    const driver={x,z,heading,cargo}
+    const {items,first,extra,ready,unsafe,count}=handling.progress(j,driver)
+    const title=name+' · '+count+'/'+items.length
+    for(const {i,target,done} of items) {
+      if(!target) continue
+      mark(i,target,handling.ref(i)+' · '+target.label.toUpperCase(),done?'#67f6c0':'#ffb937',kind==='machine')
+    }
+    if(kind==='recover' && !items[0].done) mark(1,items[0].site,'INCIDENT','#ff714d')
+    const work=handling.taskLoad(cargo)
+    const idle=!work && cargo || truckPose || carryingTruck || cargo?.lost || cargo?.damage>.65 || instruction
+    if(j.missing) {
+      const missing=items.find(it=>j.missing & (1<<it.i))
+      display(title,missing.p?'Casse · dégagez les lames':'E · Remplacer '+handling.ref(missing.i),missing.site)
+      return idle?'':'Dégagez le point de départ. E à vide pour recevoir le remplacement.'
+    }
+    if(!first) {
+      const pack=kind==='repack' && !j.packed
+      if(extra) display(title,'Sortir '+extra.bill.ref+' de A',extra)
+      else if(unsafe) display(title,'Dégagez les fourches',null)
+      else display(title,pack?'E · Regrouper les demi-lots':'E · Valider la mission',null)
+      if(idle) return ''
+      if(!ready) return extra?'Videz aussi les autres emplacements de la rangée A.':'Reposez les charges et retirez les fourches avant de valider.'
+      return 'À l’arrêt et à vide, appuyez sur E pour '+(pack?'reconstituer la palette.':'terminer la mission.')
+    }
+    const {i,p,site,target}=first
+    const ref=handling.ref(i)
+    let detail,point
+    if(work && cargo===p) {
+      point=target
+      detail=kind==='count'?'Reposer '+ref:ref+' → '+(kind==='clear'?'Rangée B':target.label)
+    } else {
+      point=p || site
+      const loc=p?.bay?p.bay.id+(p.tier?' · '+tierName[p.tier]:''):p?.bill.incident?'Incident':'Sol'
+      detail=kind==='count' && handling.aimed(driver,p)?'E · Relever '+ref:
+        (p===lanOther?.cargo?'Coéquipier · ':kind==='count'?'Relever ':'Prendre ')+ref+' · '+loc
+    }
+    display(title,detail,point)
+    if(idle) return ''
+    if(work && exits.some(d=>onExit(cargo,d))) return 'Charge de mission · Aucun départ par camion.'
+    if(kind==='machine' && work) return 'Alignez le moteur avec les flèches du socle. Abaissez la machine avant la dépose.'
+    if(j.packed) return 'Palette reconstituée · Rangez M01 en '+target.label+'.'
+    return brief
+  }
+  return {update,renderOffer,interact,get open(){return dialog.open}}
+})()

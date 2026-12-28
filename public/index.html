@@ -934,6 +934,44 @@ body:has(#front[hidden],#choices[hidden]) #open-freight,.bench-scene #open-freig
 @media(max-width:460px){#freight-grid button{padding:9px}#freight-grid strong{font-size:14px}
  #freight-grid small{font-size:12px}#freight-grid span{font-size:11px}}
 body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{display:none}
+#open-jobs{position:fixed;right:3vw;bottom:calc(10vh + 8em);color:#aff4e2;background:#102633f5;border-color:#56ac9f;z-index:4}
+body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{display:none}
+#job-dialog{width:min(94vw,940px);max-height:92dvh;background:#101e29;color:#e9f4f8;
+ padding:clamp(14px,2.1vw,30px);border:1px solid #53707e;border-radius:16px;scrollbar-width:thin}
+#job-dialog::backdrop{background:#04121bd4;backdrop-filter:blur(6px)}
+.job-layout{display:grid;grid-template-columns: minmax(0,39fr) minmax(0,61fr);gap:clamp(10px,2vw,24px);margin-top:20px}
+#job-list{display:flex;flex-direction:column;gap:6px}
+#job-list button{display:flex;align-items:center;text-align:left;gap:12px;flex:1;min-width:0;white-space:normal;
+ line-height:1.2;font-size:clamp(13px,1.3vw,16px);background:#142936;color:#e5f0f3;border:1px solid #334956;padding:12px}
+#job-list button[aria-pressed=true]{color:white;border-color:#73dbc4;background:#1a3e45}
+#job-list button:hover{border-color:#9fe0d4}
+#job-list b{font:bold 14px monospace;color:#91aaaF}
+#job-list [aria-pressed=true] b,#job-summary small{color:#8defd5}
+#job-list svg{width:26px;height:26px;flex:none;color:#b9d1da}
+#job-list [aria-pressed=true] svg{color:#81e7cd}
+#job-detail{display:flex;flex-direction:column;gap:12px}
+#job-map{display:block;width:100%;max-height:29vh;min-height:136px;background:#0b1821;border:1px solid #324c5d;border-radius:10px}
+#job-summary h3{margin:.16em 0;font-size:clamp(17px,2vw,22px);color:white}
+#job-summary p,.job-terms p{margin:.38em 0;color:#ccdae2;line-height:1.4;font-size:14px}
+#job-detail>button{margin-top:auto;white-space:normal}
+#job-note{font-size:13px;color:#acc3d0;margin:13px 0 0}
+.job-terms{background:#132f39;border-left:3px solid #72dfc4;display:flex;gap:12px;align-items:center;
+ justify-content:space-between;margin-bottom:1em;padding:12px;flex-wrap:wrap;border-radius:5px}
+.job-terms>div{flex:1 1 270px}.job-terms strong{color:#91ebd4}.job-terms small{color:#bfd1da}
+#job-hud{position:absolute;pointer-events:none;top:2%;left:50%;transform:translateX(-50%);border-radius:8px;
+ color:#e7f2f5;border:1px solid #659292;background:#0d202eef;max-width:45%;width:max-content;
+ display:flex;align-items:center;padding:8px 13px;gap:12px;line-height:1.32;font-size:clamp(12px,1vw,15px)}
+#job-hud strong{color:#89edd3;display:block;font-size:.95em}
+#job-arrow{display:inline-block;font-size:24px;color:#ffbe47;line-height:1}
+#job-hud[data-ok] #job-arrow{color:#89edd3}
+@container (width < 920px){#job-hud{top:auto;bottom:3%;max-width:38%;padding:6px 9px;gap:6px;font-size:11px}}
+@container (width < 550px){#job-hud{max-width:60%;left:34%}#view:has(#job-hud:not([hidden])) #delivery-rows{display:none}}
+@media(max-width:800px){#open-jobs{font-size:13px;padding:8px;bottom:calc(10vh + 9em)}}
+@media(max-width:670px){#open-jobs{top:2vh;left:calc(4vw + 13.6em);right:auto;bottom:auto;font-size:12px;padding:5px}
+ #open-jobs span{display:none}.job-layout{grid-template-columns:1fr;margin-top:12px}
+ #job-list{display:grid;grid-template-columns:1fr 1fr}#job-list button{font-size:12px;padding:8px;gap:6px}
+ #job-list svg{display:none}#job-list b{font-size:11px}#job-map{height:142px}
+ #job-summary p{font-size:13px}}
 @media(max-width:670px){#open-bench{top:2vh;left:4vw;right:auto;bottom:auto;font-size:12px;padding:5px}}
 #bench{width:min(920px,96vw);padding:clamp(12px,2.4vh,24px);font:15px/1.45 system-ui;color:#e5f1f5;background:#102330}
 #bench h2{margin:.45em 0;font-size:clamp(20px,3vh,30px)}
@@ -1102,6 +1140,8 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
 </aside>
 <div id="lan-tag" hidden>Coéquipier</div>
 <div id="task" hidden><b class="rack"></b><strong></strong><span></span></div>
+<aside id="job-hud" hidden><b id="job-arrow" aria-hidden="true">↑</b>
+  <div><strong id="job-name"></strong><span id="job-step"></span></div></aside>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
   <button id="inspect" aria-controls="parcel-info" aria-expanded="false">
@@ -1254,6 +1294,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
     <div id="calendar" aria-label="Prévisions sur quatre jours" hidden></div>
     <section id="service-plan" aria-label="Programme du jour" aria-live="polite" hidden></section>
     <section id="freight-offer" aria-label="Marchandise spéciale" aria-live="polite" hidden></section>
+    <section id="job-offer" aria-label="Mission de manutention" aria-live="polite" hidden></section>
     <div id="contracts" hidden></div>
     <div id="lan-market-note" role="status"></div>
     <div id="campaign-tab" hidden></div>
@@ -1469,6 +1510,21 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
   </form>
 </dialog>
 <button id="open-bench">Benchmark · F10</button>
+<button id="open-jobs" aria-label="Missions de manutention · F2"><span>Missions de manutention · </span>F2</button>
+<dialog id="job-dialog" aria-labelledby="job-heading">
+  <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
+    <h2 id="job-heading">Missions de manutention</h2></div>
+    <button id="close-jobs" aria-label="Fermer">×</button></div>
+  <div class="job-layout">
+    <div id="job-list" role="group" aria-label="Choisir une mission"></div>
+    <div id="job-detail">
+      <svg id="job-map" role="img" aria-label="Plan de la mission" viewBox="0 0 440 216"></svg>
+      <div id="job-summary" aria-live="polite"></div>
+      <button id="job-start" class="primary">Démarrer la mission</button>
+    </div>
+  </div>
+  <p id="job-note"></p>
+</dialog>
 <button id="open-freight" aria-label="Marchandises spéciales · F1"><span>Marchandises spéciales · </span>F1</button>
 <dialog id="freight-dialog" aria-labelledby="freight-heading">
   <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
@@ -1560,6 +1616,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
 <script src="mesures.js"></script>
 <script src="sons.js"></script>
 <script src="marchandises.js"></script>
+<script src="manutention.js"></script>
 <script src="charges-3d.js"></script>
 <script src="tandem.js"></script>
 <script src="planning.js"></script>
@@ -1568,4 +1625,5 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
 <script src="chariots.js"></script>
 <script src="lan.js"></script>
 <script src="essais-charges.js"></script>
+<script src="missions.js"></script>
 </html>
