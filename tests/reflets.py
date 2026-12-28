@@ -127,6 +127,9 @@ with sync_playwright() as pw:
       catch(e) {if(e.message!=='interruption') throw e}
       check(2)
     }""")
+    assert ev("film.name==='AgX'")
+    page.keyboard.press('F8')
+    assert ev("film.name==='Actuel'")
     page.keyboard.press('F8')
     assert ev("film.name==='ACES' && film.contacts")
     page.keyboard.press('F8')

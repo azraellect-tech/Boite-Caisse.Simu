@@ -15,6 +15,13 @@ with sync_playwright() as pw:
     page.add_init_script('window.requestAnimationFrame=()=>0')
     page.goto(url)
     ev=page.evaluate
+    assert ev('film.name')=='AgX'
+    for mode in ('Actuel','ACES'):
+        page.click('#options')
+        page.click('#film-open')
+        page.select_option('#film-tone',mode)
+        page.reload()
+        assert ev('film.name')==mode
     page.click('#options')
     page.click('#film-open')
     page.select_option('#film-tone','AgX')

@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 et 2 validées par Martin. Phase 3 en essai.**
+**Phases 1 à 3 validées par Martin.**
 
 ## 1. Ambition et périmètre
 
@@ -33,7 +33,7 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 0 | P0 | Référence Windows et instrumentation | À faire |
 | 1 | P1 | Optimisation du moteur | Validée par Martin |
 | 2 | P1 | Ombres et contacts | Validée par Martin |
-| 3 | P2 | Rendu filmique | En essai |
+| 3 | P2 | Rendu filmique | Validée par Martin |
 | 4 | P2 | Matériaux PBR | À faire |
 | 5 | P2 | Éclairage indirect et reflets | À faire |
 | 6 | P2 | Modèles 3D et glTF | À faire |
@@ -143,16 +143,18 @@ Windows 1080p, révision `04dad46`. Les douze passages présentent une médiane 
 
 **Validation :** couverture des points utiles, contacts crédibles et ouvertures de palettes toujours lisibles.
 
-## 7. Phase 3 — Rendu filmique · en essai
+## 7. Phase 3 — Rendu filmique · validée par Martin
 
 - [x] Produire les comparaisons Actuel, ACES et AgX à caméra et stock identiques.
-- [ ] Recueillir le choix de Martin pour le réglage par défaut. Actuel reste sélectionné en attendant.
+- [x] Adopter AgX par défaut et conserver Actuel et ACES au choix du joueur, sans écraser ses préférences.
 - [x] Appliquer la courbe une seule fois après composition HDR et avant conversion sRGB ; éviter toute double conversion.
 - [x] Régler une exposition fixe reproductible, les intensités et le bloom ; limiter les halos parasites.
 - [x] Proposer une comparaison MSAA Sans, ×2 et ×4 selon les niveaux HDR disponibles sur le poste.
-- [ ] Préserver les couleurs métier, les étiquettes, les cadrans, les miroirs et la caméra des fourches.
+- [x] Préserver les couleurs métier, les étiquettes, les cadrans, les miroirs et la caméra des fourches.
 
-F7 compare les trois courbes sur la même image et F8 sélectionne le rendu en plein écran. L’archive `Quai-07-Comparaison-Filmique-3` contient les 18 captures et les compteurs. En rendu logiciel, les trois modes conservent 2 647 appels en vue générale et 2 700 en cabine à 144 palettes. Mesurer le coût en temps d’image sur Windows avant de choisir.
+F7 compare les trois courbes sur la même image et F8 sélectionne le rendu en plein écran. L’archive `Quai-07-Comparaison-Filmique-3` contient les 18 captures et les compteurs. En rendu logiciel, les trois modes conservent 2 647 appels en vue générale et 2 700 en cabine à 144 palettes.
+
+Windows 1080p, révision `b267089`, MSAA ×4, 60 s par passage. AgX atteint 59,934 FPS sur les six scènes. À 144 palettes, les trois modes atteignent 59,934 FPS. En vue générale, draw() prend 8,9 ms avec Actuel, 8,8 ms avec ACES et 8,6 ms avec AgX. En cabine, les temps respectifs sont de 11,0, 11,1 et 11,1 ms. Le P99 d’AgX est de 16,8 ms dans ces deux vues. Ces mesures ne permettent pas de départager les coûts GPU ni les niveaux de MSAA.
 
 **Validation :** hautes lumières nuancées, contraste naturel, aucune perte de lisibilité. Pas de flou cinématographique gênant en conduite.
 
@@ -239,7 +241,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Comparer les résultats Windows et la lisibilité des trois rendus. Attendre la validation de Martin avant la phase 4 ou la publication. Conserver les réglages graphiques locaux en version finale.
+> Phase 3 validée avec AgX par défaut. Attendre la demande de Martin avant de lancer la phase 4 ou de publier. Conserver les réglages graphiques locaux en version finale.
 
 ## Références
 

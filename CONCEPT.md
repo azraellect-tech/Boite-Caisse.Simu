@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les optimisations de la phase 1 et les ombres de la phase 2. La [phase 3](ROADMAP.md) compare le rendu actuel à ACES et AgX sur la branche d’essai.
+**Suite du projet** — Martin a validé les [phases 1 à 3](ROADMAP.md). AgX est le rendu HDR par défaut. Actuel et ACES restent disponibles dans Options → Rendu +.
 
 ## Reprendre dans un nouveau chat
 
@@ -381,7 +381,7 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 **Options → Rendu +** reste disponible à l’accueil et en pause, y compris pour la version finale. Chaque PC conserve ses choix dans `quai07.display`. Les ombres dynamiques et les contacts détaillés se règlent séparément. Désactiver les contacts détaillés rétablit le cadrage et les ombres de contact de la phase 1.4. Les réglages HDR demandent le mode Détaillé · PBR avec éclairage immersif.
 
-- **Rendu HDR** conserve Actuel au premier lancement. ACES et AgX modifient la présentation des couleurs, à exposition fixe 1. La courbe choisie s’applique une seule fois après la composition HDR et avant le passage en sRGB. Les textes HTML et la caméra des fourches restent indépendants. Les rétroviseurs gardent leur flux direct et leur surface participe au rendu final de la cabine.
+- **Rendu HDR** propose AgX en l’absence de préférence enregistrée. Un choix existant sur le PC reste prioritaire. ACES et AgX modifient la présentation des couleurs, à exposition fixe 1. La courbe choisie s’applique une seule fois après la composition HDR et avant le passage en sRGB. Les textes HTML et la caméra des fourches restent indépendants. Les rétroviseurs gardent leur flux direct et leur surface participe au rendu final de la cabine.
 - **Anticrénelage MSAA** propose Sans, ×2 ou ×4 si les tampons HDR et de profondeur les acceptent. Auto préfère ×2, puis ×4, puis Sans. Pour alléger le rendu, sélectionner Sans.
 - **Halos lumineux** propose Normaux, Discrets (intensité divisée par deux) ou Désactivés (les trois passes de bloom sont évitées).
 
@@ -880,3 +880,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Phase 2 · changement de niveau graphique** — Au retour au mode classique, les textures GPU d’occlusion et les matériaux dérivés des tablettes sont libérés avec leurs sources PBR. Le canevas reste disponible pour la prochaine activation.
 
 **Après `04dad46` · phase 3 en essai** — Martin valide les ombres. Ajout du comparateur interactif, des réglages graphiques locaux à conserver dans le jeu final et des séries F10 par courbe ou par niveau de MSAA. La comparaison automatisée produit trois captures 1080p de chacune des six vues et un CSV.
+
+**Après `b267089` · phase 3 validée** — Martin choisit AgX par défaut. Conservation des trois rendus, du comparateur F7, de la sélection F8 et des réglages par PC pour la version finale. Le benchmark garde Actuel comme référence.
