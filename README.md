@@ -1,5 +1,9 @@
 # Quai 07
 
+**[Télécharger l’essai des bruitages · Windows x64 · b2da172](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-bruitages/windows/Quai-07-v0.2.7-Diesel-b2da172-Windows-x64.exe)**
+
+Pour tester le chariot, les impacts et les camions diesel aux quais E01 et E02, vérifiez que le menu affiche `v0.2.7 · b2da172`. Les [consignes d’écoute](ROADMAP.md#essai-prioritaire--sons-du-chariot-des-palettes-et-des-camions) décrivent les manœuvres à essayer.
+
 **[Télécharger Quai 07 v0.2.7 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.7-Windows-x64.exe)**
 
 Double-cliquez sur `Quai-07-v0.2.7-Windows-x64.exe` pour jouer hors ligne. Le numéro en bas à droite du menu et dans le bandeau de conduite doit correspondre au nom du fichier. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.

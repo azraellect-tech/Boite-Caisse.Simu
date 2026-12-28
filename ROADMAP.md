@@ -8,7 +8,7 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 
 ## Essai prioritaire · Sons du chariot, des palettes et des camions
 
-Sur la branche locale `essai-bruitages`, les [bruitages du chariot](CONCEPT.md#bruitages) sont en cours de validation. Les tarifs et la progression de la carrière restent inchangés.
+Sur la branche `essai-bruitages`, les [bruitages du chariot](CONCEPT.md#bruitages) sont en cours de validation. [Télécharger le portable Windows x64 de l’essai `b2da172`](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-bruitages/windows/Quai-07-v0.2.7-Diesel-b2da172-Windows-x64.exe). Les tarifs et la progression de la carrière restent inchangés.
 
 - [x] Adoucir le moteur électrique. À 5 m/s, la fréquence dominante passe de 894 à 235 Hz et la traction baisse d’environ 11 dB, à réglage identique.
 - [x] Séparer le roulement de la traction et adapter la pompe à la montée en charge et à la descente.

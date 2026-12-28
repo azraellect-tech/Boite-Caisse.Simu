@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.7** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Travail en cours** — Les étapes 01 à 13 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont publiées. L’essai local sur les bruitages du chariot et de la manutention est prioritaire. L’aide au premier investissement reste une proposition.
+**Travail en cours** — Les étapes 01 à 13 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont publiées. L’essai sur les bruitages du chariot, de la manutention et des camions sur `essai-bruitages` est prioritaire. L’aide au premier investissement reste une proposition.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -819,11 +819,13 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
+Sur `essai-bruitages`, [télécharger le portable Windows x64 pour les essais sonores](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-bruitages/windows/Quai-07-v0.2.7-Diesel-b2da172-Windows-x64.exe). Le menu doit afficher `v0.2.7 · b2da172`. Le fichier est conservé dans `windows` avec Git LFS. Son empreinte SHA-256 est `2249c20fa59fac865121308c1bd6d631acf521c72e3ba5253e864c68e529aec2`.
+
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
-Le dossier [`windows`](windows) conserve deux portables avec Git LFS. Le [fichier v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) est la copie exacte de la [publication Windows `0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0d65e8d/Quai-07-v0.2.7-Windows-x64.exe). Le numéro de révision dans le menu et le CSV correspond au commit qui a servi à la compilation. L’[archive historique Campagne](windows/Archive-Campagne-423bc28-Windows-x64.exe) reste disponible.
+Le dossier [`windows`](windows) conserve les portables avec Git LFS. Le [fichier v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) est la copie exacte de la [publication Windows `0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0d65e8d/Quai-07-v0.2.7-Windows-x64.exe). Le numéro de révision dans le menu et le CSV correspond au commit qui a servi à la compilation. L’[archive historique Campagne](windows/Archive-Campagne-423bc28-Windows-x64.exe) reste disponible.
 
 Sur GitHub, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.7-Windows-x64.exe"`. L’empreinte SHA-256 du portable v0.2.7 est `cf334a2fff048ea9e798fc0efc45bcd811b0ab8ff4092765a7f2d5079f200c4f`.
 
@@ -1023,3 +1025,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `0c853db` · Essai de bruitages sur la v0.2.7** — La traction électrique et le roulement remplacent les deux sifflements continus. La pompe suit la charge et la direction du mouvement. Les contacts physiques des fourches pilotent aussi le choix entre bois, carton, acier et paroi, en solo et en LAN. Les déposes et la chute d’une palette utilisent des sons dédiés. Comparaison Web Audio à 5 m/s, accélérateur maintenu et bruitages à 65 % sur une seconde de vitesse stabilisée, sans musique ni autres effets. La traction seule passe de −36,9 à −48,1 dBFS RMS et sa fréquence dominante de 894 à 235 Hz. Ces mesures numériques restent à compléter par une écoute en conduite sur Windows.
 
 **Après `cb7543e` · Diesel aux départs E01 et E02** — Deux nouvelles boucles de ralenti et de moteur en charge suivent la manœuvre de chaque camion. Les portes et les convoyeurs de ces deux quais sont moins forts et plus graves. Lors de l’essai Web Audio à 65 % de bruitages, le ralenti seul baisse d’environ 8 dB lorsque le chariot recule de 14 m dans l’allée, puis revient à son niveau initial. La conduite, la durée de l’expédition, les sauvegardes et le protocole LAN restent inchangés.
+
+**`b2da172` · Portable d’essai sonore** — L’exécutable de cette révision est archivé sur `essai-bruitages` uniquement. Les six scénarios ciblés et les contrôles du jeu extrait du portable ont réussi sous Linux. L’écoute en situation sous Windows reste à valider.
