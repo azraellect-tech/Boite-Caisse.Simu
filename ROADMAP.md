@@ -1,10 +1,23 @@
 # Quai 07 — De cariste à patron
 
-**Feuille de route de la carrière et de la conduite · v0.2.8**
+**Feuille de route de la carrière et de la conduite · v0.2.9**
 
 Les étapes **01 à 13** sont publiées. La campagne se poursuit après le rachat du dépôt. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) s’arrêtait à l’étape 13. La suite proposée ci-dessous reste à décider.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
+
+## v0.2.9 · Poussée et portage des chariots en LAN
+
+Martin a validé l’essai `74231a9`. La v0.2.9 intègre cette physique en service libre et en carrière LAN. Les deux joueurs doivent utiliser la même version. Le [guide de manœuvre](CONCEPT.md#pousser-et-soulever-un-autre-chariot) détaille les commandes et la dépose.
+
+- [x] Transmettre une impulsion selon la vitesse de rapprochement, la masse et le point de contact. Permettre aussi une poussée continue et le dégagement contre un mur.
+- [x] Distinguer les roues, la caisse, les montants, le tablier et les deux lames. Autoriser les croisements à des hauteurs différentes et les passages libres sous le châssis.
+- [x] Permettre à chaque pilote de porter l’autre et de le reposer. Laisser le pilote soulevé accélérer, braquer et manœuvrer ses fourches.
+- [x] Calculer le basculement selon les surfaces d’appui, la charge et la conduite. Simuler la chute dans le monde physique des palettes puis redresser le véhicule à un emplacement dégagé.
+- [x] Synchroniser la hauteur et l’orientation des chariots par le protocole 9. Sécuriser la sauvegarde, la reprise et la déconnexion en cours de manœuvre.
+- [x] Valider l’essai des chariots et intégrer les changements dans `main` en conservant la branche d’essai.
+
+Le [scénario des chariots](tests/chariots.py) mesure le déplacement à 56 pas de simulation, soit environ 0,47 s après le début du choc. À vide, face à un partenaire à l’arrêt, le déplacement obtenu est de 3,9 cm à 0,75 m/s, de 34,6 cm à 2 m/s et de 1,16 m à 5 m/s. Le [test LAN](tests/lan.cjs) utilise deux instances Electron reliées en TCP sur un même poste.
 
 ## v0.2.8 · Sons du chariot, des palettes et des camions
 
@@ -72,7 +85,7 @@ Les essais LAN automatisés utilisent deux instances sur le même poste. Les ess
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités présentes dans la v0.2.8 |
+| Étape | Fonctionnalités présentes dans la v0.2.9 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, horaires de 8 h à 18 h et avance du temps. |
 | 04 et 05 | Identification des colis, tablette des commandes, calendrier, échéances et signalement des incidents. |

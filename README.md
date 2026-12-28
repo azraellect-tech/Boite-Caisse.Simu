@@ -1,10 +1,16 @@
 # Quai 07
 
-**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe)**
+**[Télécharger Quai 07 v0.2.9 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.9-Windows-x64.exe)**
 
-Double-cliquez sur `Quai-07-v0.2.8-Windows-x64.exe` pour jouer hors ligne. Le menu doit afficher **v0.2.8 · 986295d** en bas à droite. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
+Double-cliquez sur `Quai-07-v0.2.9-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, utilisez la même version sur les deux PC. Le protocole LAN 9 de cette édition est incompatible avec celui de la v0.2.8 officielle.
 
-## Nouveautés sonores de la v0.2.8
+## Poussée et portage des chariots en LAN
+
+En service libre et en carrière LAN, vous pouvez [pousser et soulever le chariot de votre partenaire](CONCEPT.md#pousser-et-soulever-un-autre-chariot). La force du choc dépend de la vitesse de rapprochement, de la masse et du point de contact. Les fourches se croisent à des hauteurs différentes.
+
+Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol. Centrez les deux lames entre les essieux de votre partenaire et appuyez sur **Espace**. Le pilote soulevé peut toujours accélérer, braquer et manœuvrer son mât. Si le chariot bascule, il se redresse automatiquement.
+
+## Bruitages
 
 - **Chariot.** Le moteur électrique est plus grave et plus discret. Relâchez l’accélérateur pour entendre le roulement des pneus. La pompe hydraulique réagit au poids de la charge et au sens du mouvement.
 - **Manutention.** Les fourches produisent un choc mat sur le bois, un claquement sur le carton et une vibration métallique sur l’acier. Le bois et l’acier ont chacun six variantes, réparties entre trois intensités. La dépose au sol, la pose sur un rayon et la chute ont chacune leur son.
@@ -27,7 +33,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 ## Téléchargements et documentation
 
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
-- [Copie du portable v0.2.8 dans le dépôt](windows/Quai-07-v0.2.8-Windows-x64.exe) · révision [`986295d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/986295de032a6c04f178a62fe79b4c5d63e52e65) · Git LFS
+- [Archive sonore v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) · révision [`986295d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/986295de032a6c04f178a62fe79b4c5d63e52e65) · Git LFS
 - [Archive graphique v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) · révision [`0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0d65e8d7dca190885f8205535c16e591ac44fc50) · Git LFS
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)

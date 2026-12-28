@@ -132,6 +132,70 @@ async function testLan() {
       })
     })
 
+    // Use real input packets in both directions. The pilot on top can
+    // run the wheels and mast without driving off the other vehicle.
+    for (const swap of [false,true]) {
+      const [carrier,rider]=swap?[guest,host]:[host,guest]
+      await host.evaluate(swap=>{
+        const a={x:0,z:0,heading:0},b={x:1.98,z:.05,heading:Math.PI/2}
+        window.parkedPair=[readLanTruck(),{...lanPeer}]
+        setLanTruck({...readLanTruck(),...(swap?b:a)})
+        Object.assign(lanPeer,swap?a:b)
+        paintLanTruck(lanPeer)
+        update()
+        sendLanState()
+      },swap)
+      await wait(rider,()=>x===1.98)
+      await carrier.keyboard.press('Space')
+      await wait(rider,()=>truckPose?.phase==='carried' && truck.position.y>.18)
+      await wait(carrier,()=>carryingTruck && lanModel.truck.position.y>.18)
+      const spin=await rider.evaluate(()=>tyres[0].rim.rotation.z)
+      await rider.keyboard.down('z')
+      await rider.keyboard.down('q')
+      await rider.keyboard.press('ArrowUp')
+      await wait(rider,prev=>velocity>.2 && steeringInput<-.3 && lift>.2 && tyres[0].rim.rotation.z!==prev,spin)
+      await wait(carrier,()=>lanOther.steeringInput<-.3 && lanOther.lift>.15)
+      assert.ok(await rider.evaluate(()=>Math.abs(x-1.98)<.01 && Math.abs(z-.05)<.01 && heading===Math.PI/2))
+      await rider.keyboard.up('q')
+      await rider.keyboard.up('z')
+      await rider.keyboard.press('ArrowDown')
+      await wait(rider,()=>lift===0 && !steeringInput && !velocity)
+      await carrier.keyboard.down('z')
+      await wait(rider,()=>x>2.12 && truckPose?.phase==='carried')
+      await carrier.keyboard.up('z')
+      await wait(carrier,()=>velocity===0)
+      await carrier.keyboard.press('Space')
+      await wait(rider,()=>!truckPose && truck.position.y===0)
+      await wait(carrier,()=>!carryingTruck && !lift)
+      // Move the load to one tine, using the same two pilots. Check that
+      // the orientation travels over TCP in both directions as well.
+      await host.evaluate(swap=>{
+        const a={x:0,z:0,heading:0},b={x:2.43,z:.57,heading:0}
+        setLanTruck({...readLanTruck(),...(swap?b:a)})
+        Object.assign(lanPeer,swap?a:b)
+        paintLanTruck(lanPeer)
+        update()
+        sendLanState()
+      },swap)
+      await wait(rider,()=>x===2.43)
+      await carrier.keyboard.press('Space')
+      await carrier.keyboard.press('ArrowUp')
+      await Promise.all([
+        wait(rider,()=>truckPose?.phase==='fall' && Math.abs(truck.quaternion.x)>.15),
+        wait(carrier,()=>lanOther.truckPose?.phase==='fall' && Math.abs(lanModel.truck.quaternion.x)>.15)
+      ])
+      await wait(rider,()=>truckPose?.phase==='right')
+      await wait(rider,()=>!truckPose && truck.position.y===0 && Math.abs(truck.quaternion.x)<.001)
+      await wait(carrier,()=>!lanOther.truckPose && !carryingTruck)
+      await host.evaluate(()=>{
+        setLanTruck(parkedPair[0])
+        lanPeer=lanOther=parkedPair[1]
+        paintLanTruck(lanPeer)
+        update()
+        sendLanState()
+      })
+    }
+    console.log('Portage réciproque, roues et fourches en l’air, dépose, chute et redressement synchronisés OK')
     const hostX = await host.evaluate(() => x)
     const guestX = await guest.evaluate(() => x)
     await Promise.all([host,guest].map(page=>page.evaluate(() => {
@@ -273,15 +337,18 @@ async function testLan() {
         return play(kind,...args)
       }
     })
-    const blocked=await host.evaluate(()=>{
+    const pushed=await host.evaluate(()=>{
       closeOrders()
       x=0
       z=3
       heading=0
-      Object.assign(lanPeer,{x:4,z:3,heading:0,velocity:0,omega:0})
-      return !move(.9,0,0,.2)
+      velocity=3.6
+      Object.assign(lanPeer,{x:2.32,z:3,heading:0,velocity:0,omega:0})
+      simulate(physicsStep)
+      return velocity>0 && velocity<3.6 && lanPeer.velocity>0 && lanPeer.x>2.32 &&
+        Math.abs(velocity+lanPeer.velocity-3.55)<.001
     })
-    assert.ok(blocked)
+    assert.ok(pushed,'Le choc doit déplacer le second chariot et ralentir le premier')
     await wait(guest,()=>window.heardLanImpact)
     await host.evaluate(()=>{
       advanceClock(nextEvent()-shift.elapsed)

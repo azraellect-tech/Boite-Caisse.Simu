@@ -1,0 +1,563 @@
+// The host owns the two vehicles. Resolve a pair once per physics tick,
+// after BOTH drivers' controls, independently of the order of LAN packets.
+const lanPhysics=(()=>{
+  const belly=.20, centre={x:-.12,y:.79,z:0}
+  const drift=[{},{}]
+  let link=null
+  const clearSlide=i=>Object.assign(drift[i],{x:0,z:0,time:0})
+  const mass=s=>truckMass+(s.cargo?(s.cargo.lost?30:s.cargo.mass):0)
+  const frame=s=>rect(s.x,s.z,s.heading)
+  const parts=s=>shapes(frame(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
+  const pose=(phase,y,q)=>({phase,y,q:q.toArray()})
+  const vector=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
+  const rotation=(heading,roll=0,pitch=0)=>
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(roll,-heading,-pitch,'YXZ'))
+  const beforeStep=()=>[readLanTruck(),{...lanPeer}]
+  const coasting=guest=>drift[guest?1:0].time>0
+  const busy=()=>!!link || drift.some(d=>d.x || d.z)
+  const falling=()=>!!link?.body
+  function commit(pair,repaint=true) {
+    setLanTruck(pair[0])
+    lanPeer=lanOther=pair[1]
+    if(repaint) paintLanTruck(lanPeer)
+  }
+  function updateLoad(s) {
+    if(!s.cargo) return
+    const {x,z,a}=parts(s).load
+    Object.assign(s.cargo,{x,z,a})
+  }
+
+  // Local dimensions in metres from the model in jeu.js. Keep the spaces
+  // between the wheels, the uprights, and the two blades completely open.
+  // The wheel chord is evaluated at the height of the actual contact.
+  function volumes(s) {
+    const t=frame(s),list=[],y=s.truckPose?.y||0
+    function add(u,h,v,w,height,d,kind='body',angle=0) {
+      const p=offset(t,u,v)
+      const b=rect(p.x,p.z,t.a+angle,w/2,d/2)
+      b.low=y+h-height/2
+      b.high=y+h+height/2
+      b.kind=kind
+      list.push(b)
+      return b
+    }
+    add(-.12,.41,0,2.12,.42,.71,'belly')
+    add(-.09,.69,0,2.18,.102,1.22)
+    add(-.86,.914,0,.71,.472,1.22)
+    add(-1.192,.735,0,.126,.22,1.16)
+    add(-.36,.812,0,.54,.205,.68)
+    add(-.58,1.129,0,.15,.65,.66)
+    add(-.611,1.444,0,.14,.17,.43)
+    add(.39,.84,0,.37,.295,1.068)
+    add(.32,1.033,.224,.19,.205,.355)
+    add(0,2,0,1.54,.14,1.24)
+    add(-.59,2.19,.44,.215,.24,.215)
+    const raisedBy=Math.max(0,s.lift-1.44)
+    const tilt=s.mastTilt
+    const rail=(u,h,v,w,height,d)=>{
+      const reach=forkReach(u,h-pivotY,tilt)
+      add(reach,pivotY+(h-pivotY)*Math.cos(tilt)+(u-pivotX)*Math.sin(tilt),
+        v,w,height,d,'mast')
+    }
+    for(const side of [-1,1]) {
+      for(const axle of [frontAxle,rearAxle]) {
+        const tan=s.steeringInput*.86
+        const steering=axle===rearAxle?-Math.atan2(wheelbase*tan,wheelbase-side*halfTrack*tan):0
+        add(axle,.343,side*halfTrack,.66,.66,.27,'wheel',steering)
+        add(axle,.712,side*.51,.76,.092,.341)
+      }
+      add(-.055,.459,side*.485,.511,.27,.25)
+      add(-.055,.301,side*.52,.51,.069,.271)
+      for(const u of [-.67,.56]) add(u,1.29,side*.51,.085,1.42,.085)
+      rail(.98,1.16,side*.44,.13,2.26,.12)
+      rail(.96,1.14+raisedBy/2,side*.33,.105,2.24,.105)
+      rail(.96,1.14+raisedBy,side*.23,.095,2.24,.095)
+      rail(pivotX-.025,pivotY+s.lift+.22,side*.305+s.sideShift,.09,.58,.115)
+      const blade=add(forkReach(pivotX+.68,s.lift,tilt),
+        pivotY+s.lift*Math.cos(tilt)+.68*Math.sin(tilt-s.bend)-.04,
+        side*.305+s.sideShift,1.36*Math.cos(tilt),.08,.115,'blade')
+      blade.part=side<0?0:1
+    }
+    for(const h of [.4,1.15,2.2]) rail(.99,h,0,.14,.12,1.02)
+    rail(.97,2.22+raisedBy,0,.12,.10,.78)
+    rail(pivotX-.055,pivotY+s.lift+.23,s.sideShift,.10,.13,1.04)
+    if(s.cargo) {
+      const b=parts(s).load
+      Object.assign(b,{low:y+Math.max(ground,s.lift-.05),kind:'load'})
+      b.high=b.low+(s.cargo.lost ? .32 : palletHeight)
+      list.push(b)
+    }
+    return list
+  }
+  function chord(b,low,high) {
+    if(b.kind!=='wheel') return b
+    const h=(b.high+b.low)/2
+    const dy=h-clamp(h,low,high)
+    return {...b,w:Math.sqrt(Math.max(0,tyreRadius**2-dy**2))}
+  }
+  function manifold(a,b) {
+    const low=Math.max(a.low,b.low),high=Math.min(a.high,b.high)
+    if(high<=low+1e-6) return null
+    a=chord(a,low,high)
+    b=chord(b,low,high)
+    if(!overlaps(a,b)) return null
+    const extent=(p,u,v)=>p.w*Math.abs(u*p.c+v*p.s)+p.d*Math.abs(v*p.c-u*p.s)
+    let depth=Infinity,nx,nz
+    for(const {c,s} of [a,b]) for(const [u,v] of [[c,s],[-s,c]]) {
+      const delta=(b.x-a.x)*u+(b.z-a.z)*v
+      const d=extent(a,u,v)+extent(b,u,v)-Math.abs(delta)
+      if(d<depth) {
+        depth=d
+        nx=delta<0?-u:u
+        nz=delta<0?-v:v
+      }
+    }
+    if(depth<=1e-7) return null
+    const patch=clippedFootprint(a,b)
+    if(!patch.length) return null
+    let x=0,z=0
+    for(const [u,v] of patch) {x+=u;z+=v}
+    const point=offset(b,x/patch.length,z/patch.length)
+    const load=a.kind==='load'?a:b.kind==='load'?b:null
+    const y=(low+high)/2
+    return {depth,nx,nz,ny:0,x:point.x,z:point.z,y,
+      part:a.part??b.part??2,surface:!load?'metal':y-load.low<=.32?'wood':'cardboard'}
+  }
+  function collision(a,b) {
+    if(Math.hypot(a.x-b.x,a.z-b.z)>6) return null
+    const av=volumes(a),bv=volumes(b)
+    let hit=null
+    for(const p of av) for(const q of bv) {
+      if(Math.abs(p.x-q.x)>p.w+p.d+q.w+q.d || Math.abs(p.z-q.z)>p.w+p.d+q.w+q.d) continue
+      const h=manifold(p,q)
+      if(!h) continue
+      if(!hit || h.depth>hit.depth+1e-5) hit={...h,points:[h]}
+      else if(Math.abs(hit.depth-h.depth)<1e-5 && hit.nx*h.nx+hit.nz*h.nz>.999) {
+        const n=hit.points.push(h)
+        hit.x+=(h.x-hit.x)/n
+        hit.z+=(h.z-hit.z)/n
+      }
+    }
+    return hit
+  }
+  // Corrections and inertial slides cannot bypass a post or transfer a
+  // truck into a pallet. Allow withdrawal from an existing shallow overlap.
+  function clearAt(candidate,old=null) {
+    const next=parts(candidate),prev=old && parts(old)
+    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b)||rackContact(b,prev?.all[i]))) return false
+    const base=candidate.truckPose?.y||0
+    const height=base+candidate.lift
+    if(intersectsDeck(next,height,null,candidate.mastTilt)) return false
+    // A previous 2D overlap with stock below the vehicle cannot justify
+    // descending through the top of a carton.
+    const vertical=base!==(old?.truckPose?.y||0) || candidate.lift!==old?.lift
+    return !pallets.some(p=>(p.active||p.inbound) && p!==candidate.cargo &&
+      hits(next,footprint(p),p.tier,vertical?null:prev,null,height,base))
+  }
+  function shiftBy(s,dx,dz) {
+    if(!dx && !dz) return true
+    const next={...s,x:s.x+dx,z:s.z+dz}
+    if(!clearAt(next,s)) return false
+    s.x=next.x
+    s.z=next.z
+    updateLoad(s)
+    return true
+  }
+  function driftStep(s,i,dt) {
+    const d=drift[i]
+    d.time=Math.max(0,d.time-dt)
+    const speed=Math.hypot(d.x,d.z)
+    if(!speed) return
+    if(!shiftBy(s,d.x*dt,d.z*dt)) {clearSlide(i);return}
+    const f=Math.max(0,1-2.25*dt/speed)
+    d.x*=f
+    d.z*=f
+  }
+  function rollback(s,old) {
+    Object.assign(s,{x:old.x,z:old.z,heading:old.heading,velocity:0,omega:0})
+    updateLoad(s)
+  }
+  function undoFork(s,old) {
+    Object.assign(s,{lift:old.lift,liftSpeed:0,sideShift:old.sideShift,mastTilt:old.mastTilt})
+    updateLoad(s)
+  }
+  function collide(pair,old,h) {
+    // Impulse at the contact patch. A glancing impact retains the
+    // tangential velocity. An off-centre impact also induces yaw.
+    const terms=pair.map((s,i)=>{
+      const t=frame(s),m=mass(s)
+      const arm=(h.x-s.x)*h.nz-(h.z-s.z)*h.nx
+      const forward=h.nx*t.c+h.nz*t.s
+      const normal=s.velocity*forward+drift[i].x*h.nx+drift[i].z*h.nz+s.omega*arm
+      const inertia=m*(.78+(s.cargo?.mass||0)/truckMass*2)
+      return {arm,forward,normal,inertia,m,t}
+    })
+    const speed=terms[0].normal-terms[1].normal
+    if(speed>0) {
+      const impulse=(speed>1?1.17:1)*speed/terms.reduce((sum,k)=>sum+1/k.m+k.arm*k.arm/k.inertia,0)
+      for(const [i,s] of pair.entries()) {
+        const {arm,forward,normal,inertia,m,t}=terms[i]
+        const sign=i===0?-1:1,delta=sign*impulse/m
+        s.velocity+=delta*forward
+        drift[i].x+=delta*(h.nx-forward*t.c)
+        drift[i].z+=delta*(h.nz-forward*t.s)
+        if(normal*sign>=-1e-4 || !s.velocity || Math.sign(s.velocity)!==Math.sign(old[i].velocity)) drift[i].time=.4
+        s.omega=clamp(s.omega+sign*impulse*arm/inertia,-2.8,2.8)
+        markImpact(s.cargo,speed)
+      }
+      effects.contact('chariots entre eux','metal',speed,truckMass,h,()=>h.points.slice(0,2))
+    }
+    for(let n=0;n<5 && h;n++) {
+      const [a,b]=pair
+      const share=mass(b)/(mass(a)+mass(b))
+      const step=Math.min(.09,h.depth+.00001)
+      const dx=h.nx*step,dz=h.nz*step
+      const first=shiftBy(a,-dx*share,-dz*share)
+      const second=shiftBy(b,dx*(first?1-share:1),dz*(first?1-share:1))
+      if(!second && first) shiftBy(a,-dx*(1-share),-dz*(1-share))
+      h=collision(a,b)
+    }
+    if(h) {
+      // Only a genuinely wedged pair can exhaust the available travel.
+      for(const [i,s] of pair.entries()) {
+        rollback(s,old[i])
+        clearSlide(i)
+      }
+    }
+  }
+
+  // Clip each actual tine rectangle against the underside of the frame.
+  // Coordinates of the support edges stay in the carrier's reference frame.
+  function supportPatch(driver,rider) {
+    const t=frame(driver),under=offset(frame(rider),-.12,0,1.06,.355)
+    const points=[]
+    for(const blade of parts(driver).blades) {
+      if(!overlaps(blade,under)) continue
+      for(const [u,v] of clippedFootprint(under,blade)) {
+        points.push([u+pivotX+.68,v+(blade.z-t.z)*t.c-(blade.x-t.x)*t.s-driver.sideShift])
+      }
+    }
+    if(!points.length) return null
+    const us=points.map(p=>p[0]),vs=points.map(p=>p[1])
+    const dx=rider.x-driver.x,dz=rider.z-driver.z
+    return {u:dx*t.c+dz*t.s,v:dz*t.c-dx*t.s-driver.sideShift,angle:rider.heading-driver.heading,
+      back:Math.min(...us),front:Math.max(...us),left:Math.min(...vs),right:Math.max(...vs)}
+  }
+  function centreOfMass(patch,rider) {
+    const w=1-truckMass/mass(rider)
+    return offset(rect(patch.u,patch.v,patch.angle),centre.x*(1-w)+(rider.cargo?.u||0)*w,
+      ((rider.cargo?.v||0)+rider.sideShift)*w)
+  }
+  function hint(driver,rider) {
+    if(driver.cargo || driver.lift>belly-pivotY || rider.truckPose ||
+       Math.hypot(driver.x-rider.x,driver.z-rider.z)>3.6) return ''
+    const patch=supportPatch(driver,rider)
+    if(!patch || collision({...driver,lift:belly-pivotY},rider)) return ''
+    const cg=centreOfMass(patch,rider)
+    return cg.x<patch.back || cg.x>patch.front || cg.z<patch.left || cg.z>patch.right?
+      'Prise instable · Centrez les deux lames sous le châssis.':
+      'Fourches sous le chariot · Espace pour soulever le coéquipier.'
+  }
+  function pickup(pair,old) {
+    for(const [i,s] of pair.entries()) {
+      if(s.cargo || s.lift<=old[i].lift || s.lift+pivotY<belly || old[i].lift+pivotY>belly+1e-6) continue
+      const rider=pair[1-i]
+      const patch=supportPatch(s,rider)
+      if(!patch) continue
+      // An insertion which would already hit a tyre or the mast at the
+      // support plane cannot magically turn into a pickup.
+      if(collision({...s,lift:belly-pivotY},rider)) continue
+      link={i,...patch,pitch:{q:0,v:0},roll:{q:0,v:0},yaw:0,
+        vx:0,vz:0,vy:0}
+      clearSlide(1-i)
+      s.carryingTruck=true
+      rider.omega=0
+      rider.velocity=0
+      return
+    }
+  }
+  function placeOnFork(driver,rider) {
+    const {u,v,angle,pitch,roll,back,front,left,right}=link
+    const ax=pitch.q>0?front:pitch.q<0?back:u
+    const az=roll.q>0?right:roll.q<0?left:v
+    const base=rotation(driver.heading)
+    const tilt=rotation(0,roll.q,pitch.q)
+    const local=vector(u-ax,-belly,v-az).applyQuaternion(tilt)
+    local.add(vector(ax,driver.lift+pivotY,az+driver.sideShift)).applyQuaternion(base)
+    rider.x=driver.x+local.x
+    rider.z=driver.z+local.z
+    rider.heading=driver.heading+angle
+    rider.truckPose=pose('carried',local.y,base.multiply(tilt).multiply(rotation(angle)))
+    updateLoad(rider)
+  }
+  function carry(pair,old,dt) {
+    const {i,back,front,left,right,pitch,roll}=link
+    const driver=pair[i],rider=pair[1-i]
+    const before=old[i],passenger=old[1-i]
+    const h=driver.lift+pivotY-belly
+    if(h<=0 && driver.lift<before.lift) {
+      placeOnFork(driver,rider)
+      // The tines are still between the wheels. A clean set-down must
+      // preserve the exact position until the carrier reverses out.
+      const spot={...rider,truckPose:null}
+      finish(pair,clearAt(spot) && !collision(spot,driver)?spot:findSpot(rider,driver))
+      return
+    }
+    const a=clamp((driver.velocity-before.velocity)/dt,-12,12)
+    link.yaw+=(clamp((driver.omega-before.omega)/dt,-10,10)-link.yaw)*(-Math.expm1(-dt/.085))
+    const spin=driver.omega
+    const w=1-truckMass/mass(rider)
+    const cg=centreOfMass(link,rider)
+    const height=centre.y-belly+Math.max(0,rider.lift-.65)*.065+w*(rider.lift+.65)
+    const g=gravity+clamp((driver.liftSpeed-before.liftSpeed)/dt,-3.2,3.2)
+    const side=cg.z+driver.sideShift
+    const ax=spin*spin*cg.x+link.yaw*side-a
+    const az=spin*spin*side-link.yaw*cg.x-spin*driver.velocity
+    const m=mass(rider)
+    // Same edge torque integrator as for pallets, using truck inertia.
+    tip(pitch,cg.x,height,back,front,.57*m,m,g,ax,.72,dt)
+    tip(roll,cg.z,height,left,right,.49*m,m,g,az,.72,dt)
+    placeOnFork(driver,rider)
+    // The carried load may project well beyond the carrier on either
+    // side. Block a swept corner at a wall, rack, pallet or roof.
+    if(!clearAt(rider,passenger)) {
+      // Stop an obstructed lift first. Still allow the driver to back
+      // away while the height control is calling for a lower position.
+      undoFork(rider,passenger)
+      undoFork(driver,before)
+      placeOnFork(driver,rider)
+      if(!clearAt(rider,passenger)) {
+        rollback(driver,before)
+        clearSlide(i)
+        placeOnFork(driver,rider)
+      }
+    }
+    const top=rider.truckPose.y+Math.max(2.32,2.27+rider.lift-1.44,
+      rider.cargo?rider.lift+ground-slack+palletHeight:0)
+    if(top>7.50) { // underside of the roof beams
+      if(driver.lift>before.lift) undoFork(driver,before)
+      if(rider.lift>passenger.lift) undoFork(rider,passenger)
+      placeOnFork(driver,rider)
+    }
+    link.vx=clamp((rider.x-passenger.x)/dt,-9,9)
+    link.vz=clamp((rider.z-passenger.z)/dt,-9,9)
+    link.vy=clamp((rider.truckPose.y-(passenger.truckPose?.y||0))/dt,-2,2)
+    const tilt=Math.hypot(pitch.q,roll.q)
+    const onGround=tilt>.025 && rider.truckPose.y<.85*tilt
+    if(tilt>.27 || onGround) release(pair)
+  }
+
+  // A real six-degree-of-freedom rigid body takes over at loss of support.
+  // Use the pallet world, including the other fork, floor, shelves and stock.
+  function dropCargo(rider) {
+    const p=rider.cargo
+    if(!p) return
+    rider.cargo=null
+    if(p.lost) {p.active=false;return}
+    const q=new THREE.Quaternion().fromArray(rider.truckPose.q)
+    const base=vector(p.u,rider.lift-.05,p.v+rider.sideShift).applyQuaternion(q)
+      .add(vector(rider.x,rider.truckPose.y,rider.z))
+    p.x=base.x
+    p.z=base.z
+    p.vx=link.vx
+    p.vz=link.vz
+    p.tier=0
+    freePallet(p,0)
+    const body=p.loose.body
+    q.multiply(rotation(p.angle))
+    body.quaternion.copy(q)
+    body.position.copy(vector(p.cg.x,p.cg.height,p.cg.z).applyQuaternion(q).add(base))
+    body.velocity.y=link.vy
+    body.aabbNeedsUpdate=true
+  }
+  function release(pair) {
+    const {i,pitch,roll}=link,driver=pair[i],rider=pair[1-i]
+    driver.carryingTruck=false
+    dropCargo(rider)
+    const q=new THREE.Quaternion().fromArray(rider.truckPose.q)
+    const body=new CANNON.Body({mass:truckMass})
+    const parts=volumes({...rider,x:0,z:0,heading:0,truckPose:null})
+    for(const b of parts) {
+      const turn=body.quaternion.clone()
+      turn.setFromAxisAngle(vec(0,1,0),-b.a)
+      body.addShape(solid(b.w*2,b.high-b.low,b.d*2),
+        vec(b.x-centre.x,(b.low+b.high)/2-centre.y,b.z),turn)
+    }
+    body.position.copy(vector(centre.x,centre.y,0).applyQuaternion(q)
+      .add(vector(rider.x,rider.truckPose.y,rider.z)))
+    body.quaternion.copy(q)
+    body.velocity.set(link.vx,link.vy,link.vz)
+    body.angularVelocity.copy(vector(roll.v,-driver.omega,-pitch.v).applyQuaternion(rotation(driver.heading)))
+    body.angularDamping=.28
+    body.linearDamping=.12
+    body.addEventListener('collide',event=>{
+      const speed=Math.abs(event.contact.getImpactVelocityAlongNormal())
+      if(speed>.4) effects.contact('retombée chariot','metal',speed,truckMass,body.position)
+    })
+    // Disable the matching stationary proxies while the body is dynamic.
+    const proxies=i===0?lanModel.colliders:{cab,carriage}
+    for(const b of Object.values(proxies)) b.collisionFilterMask=0
+    const walls=[obstacle(2*sideWall,10,.4,0,5,north),obstacle(2*sideWall,10,.4,0,5,warehouseSouth()),
+      ...[-1,1].map(sign=>obstacle(.4,10,warehouseSouth()-north,sideWall*sign,5,(north+warehouseSouth())/2)),
+      obstacle(2*housing.w,5,2*housing.d,housing.x,2.5,housing.z)]
+    world.addBody(body)
+    Object.assign(link,{body,proxies,walls,age:0,rest:0,parts})
+    rider.truckPose.phase='fall'
+  }
+  function clearBody() {
+    if(!link?.body) return
+    world.removeBody(link.body)
+    for(const wall of link.walls) world.removeBody(wall)
+    for(const b of Object.values(link.proxies)) b.collisionFilterMask=-1
+    link.body=null
+  }
+  function afterWorld(dt) {
+    const {body,i}=link,pair=beforeStep(),rider=pair[1-i]
+    const q=new THREE.Quaternion().copy(body.quaternion).normalize()
+    const root=vector(-centre.x,-centre.y,0).applyQuaternion(q).add(body.position)
+    const forward=vector(1,0,0).applyQuaternion(q)
+    if(Math.hypot(forward.x,forward.z)>.15) rider.heading=Math.atan2(forward.z,forward.x)
+    rider.x=root.x
+    rider.z=root.z
+    rider.truckPose=pose('fall',root.y,q)
+    link.age+=dt
+    const supported=world.contacts.some(c=>c.bi===body||c.bj===body)
+    link.rest=supported && body.velocity.length()<.45 && body.angularVelocity.length()<.65?link.rest+dt:0
+    if(link.rest>.27 || link.age>2.65 || root.y<-.6) {
+      clearBody()
+      link.recovery={x:root.x,y:root.y,z:root.z,q,t:0,goal:findSpot(rider,pair[i])}
+      rider.truckPose.phase='right'
+    }
+    commit(pair)
+  }
+
+  // Prefer the actual landing point. When it is obstructed, search nearby
+  // free floor in expanding rings. Leave room to back out as well.
+  function safe(spot,driver) {
+    // During recovery, keep the full vertical path clear, including
+    // raised forks which could otherwise pass through the upright cab.
+    const occupied=parts(driver).all
+    if(!clearAt(spot) || parts(spot).all.some(b=>occupied.some(p=>overlaps(b,p)))) return false
+    const t=frame(spot)
+    return [-.22,.22].some(d=>{
+      const next={...spot,x:t.x+t.c*d,z:t.z+t.s*d}
+      return clearAt(next,spot) && !collision(next,driver)
+    })
+  }
+  function findSpot(rider,driver) {
+    const start={...rider,truckPose:null,velocity:0,omega:0,steeringInput:0}
+    if(safe(start,driver)) return start
+    for(let ring=1;ring<=22;ring++) {
+      const n=8*Math.min(ring,6)
+      const away=Math.atan2(start.z-driver.z,start.x-driver.x)
+      for(let j=0;j<n;j++) {
+        const a=away+j*tau/n
+        const candidate={...start,x:start.x+ring*.24*Math.cos(a),z:start.z+ring*.24*Math.sin(a)}
+        if(safe(candidate,driver)) return candidate
+      }
+    }
+    // A long mast can land behind a row. Check every aisle and orient the
+    // vehicle along it if the original yaw would enclose the driver.
+    for(const angle of [start.heading,0,Math.PI,Math.PI/2,-Math.PI/2]) {
+      for(let z=north+1;z<warehouseSouth();z++)
+        for(let x=-sideWall+1;x<sideWall;x++) {
+          const candidate={...start,x,z,heading:angle}
+          if(safe(candidate,driver)) return candidate
+        }
+    }
+    return start
+  }
+  function floorHeight(boxes,q) {
+    // Minimum support point along the world vertical, in body space.
+    const up=vector(0,1,0).applyQuaternion(q.clone().invert())
+    let y=0
+    for(const b of boxes) {
+      const extent=Math.abs(up.x*b.c+up.z*b.s)*b.w+Math.abs(up.z*b.c-up.x*b.s)*b.d
+      y=Math.max(y,extent-up.x*b.x-up.z*b.z-up.y*(up.y>0?b.low:b.high))
+    }
+    return y
+  }
+  function right(pair,dt) {
+    const {recovery:r,i}=link,driver=pair[i],rider=pair[1-i]
+    r.t=Math.min(1,r.t+dt/.78)
+    const t=THREE.MathUtils.smoothstep(r.t,0,1)
+    const q=r.q.clone().slerp(rotation(r.goal.heading),t)
+    rider.x=THREE.MathUtils.lerp(r.x,r.goal.x,t)
+    rider.z=THREE.MathUtils.lerp(r.z,r.goal.z,t)
+    const y=Math.max(floorHeight(link.parts,q),r.y*(1-t))
+    rider.truckPose=pose('right',y,q)
+    if(r.t>=1) finish(pair,safe(r.goal,driver)?r.goal:findSpot(rider,driver))
+  }
+  function finish(pair,spot) {
+    const driver=pair[link.i],rider=pair[1-link.i]
+    driver.carryingTruck=false
+    Object.assign(rider,{x:spot.x,z:spot.z,heading:spot.heading,truckPose:null,velocity:0,omega:0,
+      steeringInput:spot.steeringInput})
+    updateLoad(rider)
+    clearSlide(1-link.i)
+    clearBody()
+    link=null
+  }
+  function reset() {
+    clearBody()
+    link=null
+    clearSlide(0)
+    clearSlide(1)
+    carryingTruck=false
+    truckPose=null
+  }
+  function disconnect() {
+    if(link) {
+      const pair=beforeStep()
+      finish(pair,findSpot(pair[1-link.i],pair[link.i]))
+      commit(pair)
+    }
+    reset()
+  }
+  function parkSnapshot(data) {
+    // Saving is read-only. Reopening a career never depends on the other
+    // player reconnecting or on reconstructing a transient Cannon contact.
+    if(!link) return
+    const {i}=link,pair=beforeStep()
+    const spot=findSpot(pair[1-i],pair[i])
+    const guest=data.fleet.guest
+    const saved=i===0?guest:data
+    guest.carryingTruck=false
+    guest.truckPose=null
+    Object.assign(saved,{x:spot.x,z:spot.z,heading:spot.heading,velocity:0,omega:0,steeringInput:0})
+    if(spot.cargo) {
+      const b=parts(spot).load
+      Object.assign(byId(data.pallets,spot.cargo.id),{x:b.x,z:b.z,a:b.a})
+    }
+  }
+  function resolve(old,dt) {
+    const pair=beforeStep()
+    for(const [i,s] of pair.entries()) if(!s.truckPose) driftStep(s,i,dt)
+    if(!link && Math.hypot(pair[0].x-pair[1].x,pair[0].z-pair[1].z)<4) pickup(pair,old)
+    if(link) {
+      if(link.recovery) right(pair,dt)
+      else if(!link.body) carry(pair,old,dt)
+    } else {
+      let h=collision(...pair)
+      // A vertical blade-to-blade collision is a hydraulic stop. It must
+      // never become a horizontal kick from the overlap of the two decks.
+      if(h) {
+        const adjusted=pair.filter((s,i)=>s.lift!==old[i].lift ||
+          s.sideShift!==old[i].sideShift || s.mastTilt!==old[i].mastTilt)
+        if(adjusted.length) {
+          const previous=pair.map((s,i)=>({...s,lift:old[i].lift,
+            sideShift:old[i].sideShift,mastTilt:old[i].mastTilt}))
+          if(!collision(...previous)) {
+            // Both pilots can change height in the very same tick.
+            for(const [i,s] of pair.entries()) if(adjusted.includes(s)) undoFork(s,old[i])
+            h=null
+          }
+        }
+      }
+      if(h) collide(pair,old,h)
+    }
+    commit(pair,false)
+  }
+  reset()
+  return {beforeStep,resolve,coasting,falling,afterWorld,busy,reset,disconnect,parkSnapshot,hint}
+})()
