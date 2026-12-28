@@ -6,7 +6,7 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-0d65e8d) · [Feuille de route graphique conservée séparément](ROADMAP-GRAPHIQUE.md)
 
-## Essai prioritaire · Sons du chariot et des palettes
+## Essai prioritaire · Sons du chariot, des palettes et des camions
 
 Sur la branche locale `essai-bruitages`, les [bruitages du chariot](CONCEPT.md#bruitages) sont en cours de validation. Les tarifs et la progression de la carrière restent inchangés.
 
@@ -14,6 +14,8 @@ Sur la branche locale `essai-bruitages`, les [bruitages du chariot](CONCEPT.md#b
 - [x] Séparer le roulement de la traction et adapter la pompe à la montée en charge et à la descente.
 - [x] Distinguer le bois des pieds et des planches, le carton des colis et l’acier des rayonnages. Prévoir deux prises par intensité pour les chocs légers, moyens et forts sur le bois et le métal.
 - [x] Reproduire le matériau et la force du contact à distance, même si l’hôte coupe ses particules. Garder la musique et le réglage de volume indépendants.
+- [x] Sonoriser les poids lourds d’E01 et E02 avec un diesel qui ralentit à la mise à quai et reprend des tours au départ. Faire varier le son selon la distance et la vitesse relative des véhicules. Conserver la motorisation électrique du chariot et d’E03.
+- [ ] En mode libre, déposer une palette à E01 et laisser les fourches engagées quelques secondes. Écouter le ralenti puis dégager le tapis. Refaire la manœuvre à E02 et s’éloigner pendant le chargement. Vérifier que le moteur reste audible sans masquer les fourches.
 - [ ] Écouter en cabine sous Windows, d’abord sans musique à 65 % de bruitages. Accélérer, relâcher, lever et abaisser une charge. En mode libre, comparer une approche lente avec Maj et deux approches plus rapides sur un montant. Toucher ensuite le pied de palette puis le colis. Vérifier le confort avec la musique habituelle.
 
 ## Proposition pour la suite · Préparer la journée suivante

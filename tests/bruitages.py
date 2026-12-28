@@ -23,8 +23,13 @@ with sync_playwright() as pw:
       const BaseAudioContext=AudioContext
       window.contexts=[]
       window.attacks=[]
+      window.diesels=[]
       window.AudioContext=class extends BaseAudioContext {
         constructor() {super();contexts.push(this)}
+        createBiquadFilter() {
+          window.dieselFilter=super.createBiquadFilter()
+          return dieselFilter
+        }
         createStereoPanner() {
           window.lastPanner=super.createStereoPanner()
           return lastPanner
@@ -33,6 +38,10 @@ with sync_playwright() as pw:
           const voice=super.createBufferSource(),start=voice.start.bind(voice)
           voice.start=(...args)=>{
             if(!voice.loop) attacks.push(voice.buffer)
+            if(window.dieselFilter) {
+              diesels.push({voice,pan:lastPanner,filter:dieselFilter})
+              window.dieselFilter=null
+            }
             start(...args)
           }
           return voice
@@ -65,6 +74,9 @@ with sync_playwright() as pw:
     ev = p.evaluate
     def wait(expr):
         p.wait_for_function(expr,polling=40,timeout=10000)
+    def settle():
+        target = ev('meter.context.currentTime+.65')
+        p.wait_for_function('t=>meter.context.currentTime>=t', arg=target, polling=40)
     p.locator('#start').click()
     wait("contexts.length===2 && contexts[1].state==='running'")
     ev("""() => {
@@ -100,8 +112,7 @@ with sync_playwright() as pw:
     for speed, lower, upper in [(0.3, 100, 140), (5, 215, 255), (7.2, 270, 310)]:
         ev(f'velocity={speed};mixWarehouse()')
         assert ev("channels.filter(row=>row[2]>0).map(row=>row[1])") == ['engine', 'rolling']
-        settled_at = ev('meter.context.currentTime+.65')
-        p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
+        settle()
         wait(f"""() => {{
           const {{frequency,strength}}=soundPeak()
           return frequency>{lower} && frequency<{upper} && strength>-81 && strength<-54 &&
@@ -110,9 +121,9 @@ with sync_playwright() as pw:
     # At reception, measure the full mix at low speed with each dock motor running nearby.
     ev("x=inlets[0].x;z=inlets[0].z;velocity=.3;inlets[0].moving=true")
     for phase, sound in [(0.4, 'door'), (1.3, 'belt')]:
-        settled_at = ev(f'inlets[0].time={phase};mixWarehouse();meter.context.currentTime+.65')
+        ev(f'inlets[0].time={phase};mixWarehouse()')
         assert ev(f"active('{sound}')")
-        p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
+        settle()
         wait("""() => {
           const {strength}=soundPeak(100,140)
           return strength>-81 && strength<-62 && soundPeak().strength>strength+10
@@ -186,23 +197,74 @@ with sync_playwright() as pw:
     assert ev("events.some(e=>e[0]==='floor') && events.some(e=>e[0]==='rack') && events.some(e=>e[0]==='drop')")
     ev("""() => {
       reset();run(600)
-      const exit=exits[0],p=pallets[0]
-      Object.assign(p,{x:exit.x,z:exit.z})
-      x=0;z=3
-      startShipment(exit,p);mixWarehouse()
+      window.truckSounds=d=>channels.filter(([id,,level])=>id.startsWith(d.id+'-truck') && level>0).map(row=>row[1])
+      window.ship=(d,p)=>{
+        Object.assign(p,{x:d.x,z:d.z})
+        startShipment(d,p)
+      }
+      const exit=exits[0]
+      x=exit.x;z=exit.z+2;heading=-Math.PI/2
+      wide=driverView;driver.matrixWorld.identity()
+      ship(exit,pallets[0]);mixWarehouse()
     }""")
     assert ev("channels.some(c=>c[0]===exits[0].id+'door' && c[2]>0)")
-    truck_sounds = "channels.filter(([id,,level])=>id.startsWith(exits[0].id+'-truck') && level>0).map(row=>row[1])"
-    assert ev(truck_sounds) == []
+    assert ev('truckSounds(exits[0])') == []
     ev('dispatch(2);mixWarehouse()')
-    assert ev(truck_sounds) == ['engine', 'rolling']
-    ev('dispatch(2.5);mixWarehouse()')
+    assert ev('truckSounds(exits[0])') == ['dieselIdle', 'dieselPull']
+    assert ev("channels.find(c=>c[0]==='E01-truck')[4].vz>0")
+    # The forks still block the conveyor. The idling truck must remain audible.
+    ev('dispatch(8);dispatch(5);mixWarehouse()')
+    assert ev("exits[0].time===dockedAt && !active('belt')")
+    assert ev('truckSounds(exits[0])') == ['dieselIdle']
+    settle()
+    near = ev('[peak(),diesels[0].filter.frequency.value,diesels[0].voice.playbackRate.value]')
+    assert .006 < near[0] < .05 and ev('soundPeak().frequency<200'), near
+    ev('z+=18;x+=9;mixWarehouse()')
+    settle()
+    far = ev('[peak(),diesels[0].filter.frequency.value,diesels[0].pan.pan.value]')
+    assert 0 < far[0] < near[0]*.6 and far[1] < near[1]*.5 and far[2] < -.1, (near,far)
+    ev('velocity=5;mixWarehouse()')
+    settle()
+    assert ev('diesels[0].voice.playbackRate.value') > near[2]+.008
+    ev('velocity=0;dispatch(4.5-dockedAt);mixWarehouse()')
     assert ev("channels.some(c=>c[0]===exits[0].id+'belt' && c[2]>0)")
-    assert ev(truck_sounds) == []
+    assert ev('truckSounds(exits[0])') == ['dieselIdle']
     ev('dispatch(leavingAt+1-4.5);mixWarehouse()')
-    assert ev(truck_sounds) == ['engine', 'rolling']
+    assert ev('truckSounds(exits[0])') == ['dieselIdle', 'dieselPull']
+    assert ev("channels.find(c=>c[0]==='E01-truck')[4].vz<0")
     ev('dispatch(goneAt-leavingAt);mixWarehouse()')
-    assert ev(truck_sounds) == []
+    assert ev('truckSounds(exits[0])') == []
+    ev("""() => {
+      reset();run(600);x=0;z=3
+      for(const [i,d] of baseExits.entries()) ship(d,pallets[i])
+      dispatch(2);mixWarehouse()
+    }""")
+    assert ev('baseExits.map(truckSounds)') == [['dieselIdle', 'dieselPull']]*2
+    assert ev("""() => {
+      const [a,b]=channels.filter(c=>c[1]==='dieselIdle')
+      return a[3]!==b[3] && a[4].x<0 && b[4].x>0
+    }""")
+    # A power cut freezes the truck in the yard. The engine can still idle.
+    assert ev("""() => {
+      const event=activeEvent
+      try {
+        activeEvent=name=>name==='outage'
+        dispatch(1);mixWarehouse()
+        return baseExits.every(d=>d.time===2 && truckSounds(d).join()==='dieselIdle') &&
+          !active('belt') && !active('door')
+      } finally { activeEvent=event }
+    }""")
+    ev('dispatch(2);mixWarehouse()')
+    assert ev('baseExits.map(truckSounds)') == [['dieselIdle']]*2
+    ev('pauseGame()')
+    wait('peak()<.0001')
+    ev('playGame();mixWarehouse()')
+    wait('peak()>.002')
+    ev('reset();run(600);syncCampaignDock(true);ship(reliefDock,pallets[0]);dispatch(2);mixWarehouse()')
+    assert ev('truckSounds(reliefDock)') == ['engine', 'rolling']
+    assert ev("!active('dieselIdle') && !active('dieselPull')")
+    ev('syncCampaignDock(false)')
+    print('Diesel E01/E02, attente, chargement, distance, effet Doppler, départ, pause et E03 OK')
     ev('launch(true)')
     assert ev("""() => {
       velocity=1

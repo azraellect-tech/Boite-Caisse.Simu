@@ -7201,26 +7201,32 @@ function setupEffects() {
     const m=(wide===driverView?driver:camera).matrixWorld.elements
     // Project on the listener's right, including a glance to the side in the cab.
     const pan=.8*(dx*m[0]+dz*m[2])/Math.max(2.4,distance)
-    return {level:1/(1+(distance/10)**1.55),pan}
+    return {level:1/(1+(distance/10)**1.55),pan,dx,dz,distance}
   }
   function voice(name,loop) {
     const source=context.createBufferSource(),gain=context.createGain()
     const pan=context.createStereoPanner?.()
+    const filter=name==='dieselIdle' || name==='dieselPull' ? context.createBiquadFilter() : null
     source.buffer=sample(name)
     source.loop=loop
     gain.gain.value=0
-    source.connect(gain)
+    if(filter) {
+      filter.type='lowpass'
+      filter.Q.value=-3
+      source.connect(filter).connect(gain)
+    } else source.connect(gain)
     if(pan) {
       gain.connect(pan)
       pan.connect(bus)
     } else gain.connect(bus)
     source.onended=()=>{
       source.disconnect()
+      filter?.disconnect()
       gain.disconnect()
       pan?.disconnect()
       shots.delete(source)
     }
-    return {source,gain,pan}
+    return {source,gain,pan,filter}
   }
   function play(name,amount=1,point=null,strength=0) {
     if(context?.state!=='running' || !volume() || document.hidden || shots.size>=16) return
@@ -7276,14 +7282,29 @@ function setupEffects() {
       }
       const position=spatial(point)
       const level=amount*position.level
+      let pitch=rate
+      if(current.filter) {
+        // The cab moves and so does the listener. Only their relative
+        // velocity along the line of sight affects the Doppler shift.
+        const {dx,dz,distance}=position
+        const vx=velocity*Math.cos(heading)-point.vx
+        const vz=velocity*Math.sin(heading)-point.vz
+        const closing=(vx*dx+vz*dz)/Math.max(1,distance)
+        pitch*=343/(343-clamp(closing,-18,18))
+        const cutoff=340+6100/(1+(distance/10)**2.2)
+        if(current.cutoff===undefined || Math.abs(current.cutoff-cutoff)>20) {
+          current.filter.frequency.setTargetAtTime(cutoff,now,.08)
+          current.cutoff=cutoff
+        }
+      }
       // Send automation only when the target changes to keep each loop smooth.
       if(current.level===undefined || Math.abs(current.level-level)>.0005) {
         current.gain.gain.setTargetAtTime(level,now,.065)
         current.level=level
       }
-      if(current.rate===undefined || Math.abs(current.rate-rate)>.008) {
-        current.source.playbackRate.setTargetAtTime(rate,now,.10)
-        current.rate=rate
+      if(current.rate===undefined || Math.abs(current.rate-pitch)>(current.filter ? .001 : .008)) {
+        current.source.playbackRate.setTargetAtTime(pitch,now,.10)
+        current.rate=pitch
       }
       if(current.pan && (current.azimuth===undefined || Math.abs(current.azimuth-position.pan)>.012)) {
         current.pan.pan.setTargetAtTime(position.pan,now,.075)
@@ -7318,7 +7339,36 @@ function liftSound(id,speed,mass,point=null) {
   return [id,'lift',level*Math.sqrt(flow),rate,point]
 }
 
-// Docks use the same phase durations as the animations and go quiet when blocked.
+function addTruckSound(channels,d,diesel,stopped) {
+  const t=d.time
+  if(t<=1 || t>=goneAt) return
+  const approaching=t<dockedAt
+  const duration=approaching?dockedAt-1:goneAt-leavingAt
+  const progress=clamp((t-(approaching?1:leavingAt))/duration,0,1)
+  // Signed derivative of paintDeparture's 12 m move, along the dock axis.
+  const speed=stopped ? 0 : (approaching?1:-1)*72*progress*(1-progress)/duration*multiplier('conveyor')
+  const cab=offset(d.frame,0,d.vehicle.position.z-5.95)
+  const id=d.id+'-truck'
+  if(!diesel) {
+    if(speed) addTraction(channels,id,Math.abs(speed),cab)
+    return
+  }
+  cab.vx=-d.frame.s*speed
+  cab.vz=d.frame.c*speed
+  const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
+  // Reverse in gently, idle throughout loading and rev before pulling away.
+  // Fade into the yard while still under power, rather than idling again.
+  const effort=stopped ? 0 : approaching ?
+    .68*phase(1,1.58)*(1-phase(1.86,dockedAt)) :
+    phase(leavingAt-.20,leavingAt+.65)*(1-.18*phase(leavingAt+1.25,goneAt))
+  const fade=phase(1,1.38)*(1-phase(goneAt-.87,goneAt))
+  const rate=(d.id==='E01' ? .97 : 1.015)*(1+.81*effort)
+  // Match the pulse rates of both samples (33 Hz at idle, 58 Hz under load).
+  channels.push([id,'dieselIdle',fade*(.225-.055*effort),rate,cab],
+    [id+'-pull','dieselPull',fade*.405*effort,rate/1.74,cab])
+}
+
+// Conveyor motion stops when blocked. A diesel already in the yard idles.
 function mixWarehouse() {
   if(!front.hidden || menu.open || document.hidden) return effects.mix()
   const channels=[
@@ -7331,27 +7381,23 @@ function mixWarehouse() {
     addTraction(channels,'peer-engine',Math.hypot(peer.velocity,halfTrack*peer.omega),peer)
     channels.push(liftSound('peer-lift',peer.liftSpeed,peer.cargo?.mass || 0,peer))
   }
-  if(activeEvent('outage')) return effects.mix(channels)
+  const outage=activeEvent('outage')
   for(const d of inlets) {
-    if(!d.moving) continue
+    if(outage || !d.moving) continue
     const door=d.time<.85 || d.time>4.05
     channels.push([d.id+'door','door',door ? .33 : 0,1,d])
     channels.push([d.id+'belt','belt',d.time>.7 && d.time<4.05 ? .30 : 0,1,d])
   }
   for(const d of exits) {
     if(!d.load) continue
+    const diesel=baseExits.includes(d)
+    addTruckSound(channels,d,diesel,outage)
+    if(outage) continue
     const door=d.time<1 || d.time>goneAt || (d.time>=stowedAt && d.time<sealedAt)
-    channels.push([d.id+'door','door',door ? .33 : 0,.90,d])
-    channels.push([d.id+'belt','belt',d.time>dockedAt && d.time<stowedAt ? .30 : 0,1.08,d])
-    const approaching=d.time<dockedAt
-    const duration=approaching?dockedAt-1:goneAt-leavingAt
-    const progress=(d.time-(approaching?1:leavingAt))/duration
-    if(progress>0 && progress<1) {
-      // The derivative of the truck's 12 m smoothstep movement.
-      const speed=72*progress*(1-progress)/duration*multiplier('conveyor')
-      const cab=offset(d.frame,0,d.vehicle.position.z-5.95)
-      addTraction(channels,d.id+'-truck',speed,cab)
-    }
+    const belt=d.time>dockedAt && d.time<stowedAt
+    // Keep the tonal whine of the dock mechanisms below the diesel at idle.
+    if(door) channels.push([d.id+'door','door',diesel ? .06 : .33,diesel ? .36 : .90,d])
+    if(belt) channels.push([d.id+'belt','belt',diesel ? .045 : .30,diesel ? .48 : 1.08,d])
   }
   effects.mix(channels)
 }
