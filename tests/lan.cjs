@@ -551,6 +551,13 @@ async function testLan() {
     await guest.locator('[data-contract="0"][data-decision="sign"]').click()
     await wait(host,()=>shift.contracts.length===1 && shift.contracts[0].accepted)
     await wait(guest,()=>shift.contracts.length===1 && document.querySelector('#contracts').textContent.includes('Signé'))
+    await guest.evaluate(()=>{selectOrderTab('orders');changeOrderDay(3)})
+    await guest.locator('[data-mission="yes"][data-date="5"]').click()
+    await wait(host,()=>planning.choice(5)===true)
+    await wait(guest,()=>planning.choice(5)===true)
+    const dayFive=await host.evaluate(()=>ordersOn(5))
+    assert.ok(dayFive.some(order=>order.mission))
+    assert.deepEqual(await guest.evaluate(()=>ordersOn(5)),dayFive)
     const hostProfile=sessions.get(host).profile
     const guestProfile=sessions.get(guest).profile
     const hostId=await localIdentity(hostProfile)
@@ -574,6 +581,8 @@ async function testLan() {
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
     await joinGame(guest)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
+    for(const page of [host,guest]) assert.deepEqual(await page.evaluate(()=>ordersOn(5)),dayFive)
+    console.log('Mission du jour 5 acceptée par l’invité et conservée après reconnexion OK')
     for(const page of [host,guest])
       assert.deepEqual(await page.evaluate(()=>campaign.pace.marks.equipment),firstUpgrade)
     for(const page of [host,guest]) assert.ok(await page.evaluate(()=>wide===driverView && driving()))

@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     print('Inventaire acheté, annexe et palette restaurées, recherche et recharge OK')
 
     # A separate career lets the clock run through every event without prior stock.
-    evaluate('launch(true)')
+    evaluate('launch(true);shift.planning.from=15')  # Fixed historical weekly event order.
     for day in range(1, 14):
         assert evaluate('shift.day') == day
         if day == 7:

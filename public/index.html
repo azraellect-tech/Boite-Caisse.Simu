@@ -623,6 +623,20 @@ main[inert]{visibility:hidden}
 #calendar [aria-pressed=true] strong{color:#ffc04a}
 #calendar span{font-size:.86em;font-weight:650}
 #calendar small{font-size:.91em;font-weight:450}
+#calendar em{width:100%;font:600 .85em/1.2 system-ui;color:#91dfce;overflow-wrap:anywhere}
+#calendar em:empty{display:none}
+#service-plan,.mission-head,.mission-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.45em .85em}
+#service-plan{padding:.8em 1em;margin-bottom:1em;background:#142e36;border:1px solid #33565f;
+ border-left:3px solid #81dbc0;border-radius:7px;line-height:1.4;justify-content:space-between}
+#service-plan>div:first-child{flex:1 1 25em}
+#service-plan strong{color:#f3faff}
+#service-plan p{margin:.22em 0;color:#daebef;font-size:.95em}
+#service-plan small{color:#b4cbd2;font-size:.87em}
+#service-plan b,#order-list .mission-pay{color:#91e7c8}
+.mission-actions{gap:.5em}
+.mission-actions button{padding:.62em .95em}
+.mission-actions button:not(.primary){background:#233745}
+@media(max-width:450px){#calendar em{font-size:.77em}}
 .forecast{background:#14232e;border-style:dashed}
 .forecast .progress small{color:#ffc374}
 #contracts{display:grid;gap:.8em}
@@ -1200,6 +1214,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
   <div id="order-content">
     <div id="operation-notice" hidden></div>
     <div id="calendar" aria-label="Prévisions sur quatre jours" hidden></div>
+    <section id="service-plan" aria-label="Programme du jour" aria-live="polite" hidden></section>
     <div id="contracts" hidden></div>
     <div id="lan-market-note" role="status"></div>
     <div id="campaign-tab" hidden></div>
@@ -1495,6 +1510,7 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
 <script src="validation.js"></script>
 <script src="mesures.js"></script>
 <script src="sons.js"></script>
+<script src="planning.js"></script>
 <script src="carriere.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>

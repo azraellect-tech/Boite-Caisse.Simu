@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont intégrées à `main`. Les étapes 14 et 15 réunissent le [budget du lendemain](#boutique-des-équipements) et la [comparaison des temps de carrière](#temps-de-service). Les règles économiques sont inchangées.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont intégrées à `main`. L’[essai 17.1](#journées-variées--essai-171) sur `essai-journees-17-1` fait varier le programme de travail, ajoute des offres ponctuelles et des arrivages groupés. La suite de l’étape 17 est planifiée dans la feuille de route.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -80,12 +80,36 @@ Le bruit du carton, l’avertisseur de recul et les signaux de la tablette sont 
 ### Journées de carrière
 
 - **8 h.** Le dépôt ouvre. Le bandeau affiche le jour, l’heure et une barre de progression. Une minute de jeu dure 1,2 seconde réelle. Une journée complète dure donc 12 minutes hors pause. L’horloge avance même à l’arrêt et se fige en pause, au menu, lorsque la page est masquée et à la fermeture du jeu.
-- **Réception.** Le joueur commande ses marchandises dans **Tab → Boutique**. Chaque colis acheté occupe une palette. Les lots arrivent dix minutes de jeu après validation, soit douze secondes réelles hors pause. Une commande à 17 h 55 arrive donc le lendemain à 8 h 05. Les quais D01 et D02 alternent quand ils sont disponibles. Si les deux sont occupés, **En attente** compte les palettes en file. Libérer les tapis pour recevoir la suite du panier. En carrière, il faut acheter les produits pour les faire venir.
-- **Sorties.** Les demandes clients restent indépendantes des achats. Elles portent sur une à trois palettes, se chevauchent et peuvent avoir une échéance le lendemain. Les quatre premiers jours comptent respectivement 5, 11, 13 et 16 colis demandés. À partir du quatrième jour, quatre journées types se répètent avec 16 colis demandés par jour. Le joueur choisit le volume de sa réserve.
+- **Réception.** Le joueur commande ses marchandises dans **Tab → Boutique**. Chaque colis acheté occupe une palette. Les lots arrivent dix minutes de jeu après validation, soit douze secondes réelles hors pause. Une commande à 17 h 55 arrive donc le lendemain à 8 h 05. Les quais D01 et D02 alternent quand ils sont disponibles. Si les deux sont occupés, **En attente** compte les palettes en file. Libérer les tapis pour recevoir la suite du panier. Le groupage de Transit du Port est fourni par le client.
+- **Sorties.** Les quatre premiers jours comptent respectivement 5, 11, 13 et 16 colis demandés hors contrats récurrents. Les demandes se chevauchent et peuvent avoir une échéance le lendemain. Le joueur choisit le volume de sa réserve.
 - **Avancer à.** À l’arrêt et à vide, une fois les manœuvres terminées, cliquer ou appuyer sur **T**, y compris en cabine. Si le saut entre dans les 20 dernières minutes avant une échéance ou la dépasse, le bouton propose d’abord un arrêt au début de cette période. Ainsi, pour la commande 0042 de 12 h 45, le saut de 11 h 34 s’arrête à 12 h 25, même si le prochain événement est à 12 h 42. Dans ce dernier intervalle, une alerte précise le client, l’heure et le nombre d’échéances menacées. Appuyer de nouveau sur **T** ou cliquer dans les 4,5 secondes pour forcer le saut. En LAN, l’hôte contrôle cette avance. Les deux chariots doivent être à l’arrêt et sans charge. Les fourches immobiles en mode Porter à vide sont autorisées pour chaque pilote.
 - **Ralentissements.** Les quais, la conduite et l’horloge traitent la même durée par image, plafonnée à 250 ms. Un gel prolongé ralentit ainsi tout le service. Le camion continue d’être payé à son départ effectif.
 - **18 h.** Le jeu fige la scène et enregistre la clôture. L’écran **Bilan de la journée** affiche les commandes, les incidents, les reports et les résultats financiers. Le bouton **Détail financier** ou **Tab** ouvre le relevé après déduction des frais. On peut enchaîner sur le jour suivant ou revenir au menu. La reprise d’une sauvegarde à 18 h affiche de nouveau cet écran.
 - **Le lendemain à 8 h.** Les compteurs d’expéditions et de casses repartent à zéro. Le chariot, les fourches, les charges et les camions reprennent à la position exacte de la veille. Les colis en attente restent dans la file. Une expédition est attribuée au jour où le camion repart avec le colis, même si le chargement a commencé la veille.
+
+### Journées variées · Essai 17.1
+
+Dans **Tab → Commandes**, choisissez un des quatre jours visibles. Dès J2, le calendrier d’une nouvelle carrière donne accès à l’offre de J5. Au bilan, **Voir les commandes** permet de consulter le lendemain. Le service reste fermé jusqu’au prochain jour.
+
+| Profil | Demandes de base | Palettes de base | Particularité |
+|---|---:|---:|---|
+| Calme | 4 | 10 à 12 | Des créneaux plus espacés pour ranger les réserves. |
+| Régulière | 5 | 14 à 15 | Une offre facultative sur le troisième lot ordinaire. |
+| Soutenue | 6 | 16 à 18 | Une offre facultative et davantage de départs. |
+| Groupage | 6 | 19 à 21 | Six palettes fournies par Transit du Port, comprises dans le total. |
+
+Une nouvelle carrière commence la série par une journée régulière ou soutenue en J5, un groupage en J6 puis une journée calme en J7. Chaque bloc de quatre comporte une fois chaque profil. L’ordre varie ensuite sans répéter le profil de la veille. Les horaires, les produits et les quantités varient aussi. Les contrats, une urgence ou une annulation peuvent modifier les totaux affichés.
+
+**Mission facultative.** En service, choisissez **Accepter** ou **Refuser** avant l’ouverture de la commande, y compris depuis un jour antérieur. Le premier choix est définitif. Le refus ou l’expiration maintient la demande habituelle sans pénalité. L’acceptation conserve le produit, le volume, la référence et le tarif de base. Vérifiez le nouveau client, le quai et le délai. Si l’offre est encore ouverte, **T** prévoit un arrêt 45 minutes de jeu avant la décision.
+
+| Clients | Condition en plus du bon quai et du départ à temps | Prime par palette |
+|---|---|---:|
+| Festival Lumen, Clinique du Lac | Départ express dans les 95 minutes de jeu suivant l’ouverture | 40 € |
+| Hôtel des Rives, Archives du Canal | Palette en rayon à l’ouverture, départ sous 170 minutes | 35 € |
+| Musée du Port | Verrerie intacte, départ sous 170 minutes | 55 € |
+| Salon Pixel | Informatique intacte, départ sous 170 minutes | 45 € |
+
+**Groupage.** À 8 h 10, les six palettes rejoignent la file de réception sans débit. Avec deux tapis libres, deux arrivent aussitôt et quatre attendent. Le budget de la veille et le calcul **À acheter** du jour tiennent déjà compte du lot. Les références sont attribuées par ordre de réception, reports compris. Transit du Port attend six départs à 45 € la palette avant la fin de la minute de 14 h 10, au quai indiqué.
 
 ### Étiquettes et fiche du colis
 
@@ -133,7 +157,7 @@ Pendant la consultation, le clavier et la souris commandent la tablette. Le char
 
 **Exemple sur quatre jours.** À 8 h le premier jour, acheter 1 FO, 1 PA, 2 IN et 1 IM coûte 180 €. Les deux premiers colis arrivent sur les tapis à 8 h 10. Les trois suivants attendent de la place. Le joueur peut ensuite préparer trois textiles pour Maison Lenoir avant sa demande du jour 4 à 8 h 35. S’il en a quatre en réserve, le plus récent reste disponible.
 
-**Nouvelles commandes.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Ces deux demandes remplacent la première commande ordinaire de leurs jours respectifs dans le cycle de quatre jours. La tablette affiche la masse, les précautions et la rémunération avant l’achat. Dans une partie reprise après la quatrième journée, les nouvelles demandes commencent au plus tôt le lendemain.
+**Nouvelles commandes.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Le groupage occupe le premier créneau quand il est prévu. La tablette affiche la masse, les précautions et la rémunération avant l’achat.
 
 ### Campagne et récompenses
 
@@ -188,9 +212,9 @@ Chaque fiche indique le produit et le nombre de palettes à préparer, le quai d
 
 ### Imprévus pendant le service
 
-À partir du jour 7, le planning et le bilan indiquent l’imprévu du jour. Dans les carrières antérieures, les imprévus démarrent au plus tôt le lendemain de la première reprise. Les sept événements reviennent ensuite dans le même ordre.
+À partir du jour 7, les sept imprévus sont tirés dans un ordre différent à chaque série de 21 jours. Un événement survient au premier ou au deuxième jour de chaque tranche de trois jours. Il y a toujours au moins une journée libre entre deux événements. Le calendrier et le bilan indiquent l’horaire. Les anciennes prévisions restent valables pendant la transition.
 
-| Jour du premier cycle | Événement | Effet |
+| Ancien calendrier | Événement | Effet |
 |---|---|---|
 | 7 | Commande urgente | Une palette de papeterie à expédier à E02 avant 12 h 35. |
 | 8 | Camion en retard | Dépôts acceptés à E02, chargement reporté de 9 h 40 à 11 h 10. |
@@ -207,15 +231,17 @@ La carrière commence avec **200 €**, une réputation de **3 étoiles sur 5** 
 | Événement | Trésorerie | Réputation | Expérience |
 |---|---:|---:|---:|
 | Colis standard à l’heure | +50 € | +0,05 étoile | +10 XP |
-| Technova à l’heure | +180 € | +0,05 étoile | +10 XP |
-| Retard au bon quai | 80 % du tarif, soit 40 € ou 144 € | −0,10 étoile | +5 XP |
+| Informatique à l’heure | +180 € | +0,05 étoile | +10 XP |
+| Transit du Port à l’heure | +45 € | +0,05 étoile | +10 XP |
+| Prime de mission par palette conforme | +35 à +55 € | 0 | 0 XP |
+| Retard au bon quai | 80 % du tarif de base | −0,10 étoile | +5 XP |
 | Erreur de quai ou départ sans commande | −50 € | −0,20 étoile | 0 XP |
 | Casse | −100 € | −0,30 étoile | 0 XP |
 
 Le départ du camion déclenche le paiement ou la pénalité de quai. La casse est enregistrée dès la rupture. Chaque référence produit un seul de ces résultats. La réputation est limitée à l’intervalle de 0 à 5 étoiles. Les charges peuvent rendre la trésorerie négative. Le joueur peut encore livrer ses réserves, mais il doit disposer du montant de ses achats pour se réapprovisionner. Si la trésorerie ne suffit plus à acheter le produit le moins cher et qu’il ne reste aucune palette en stock, en route ou à expédier, le bilan signale l’arrêt de l’entreprise. **Redresser l’entreprise** permet une fois par carrière de ramener le solde à 200 € après confirmation, en solo ou par l’hôte LAN. Les équipements et les contrats sont conservés. Une sauvegarde antérieure ou une nouvelle carrière restent possibles depuis le menu.
 
 - **Rangement.** Chaque colis qui compte en stock dans une travée au moment de la réservation rapporte **25 €** de plus si le camion repart à temps au bon quai. Les trois niveaux conviennent. Un colis gardé au sol peut être livré au tarif normal après réservation.
-- **Ponctualité.** Chaque commande Technova livrée entièrement à temps à E02 rapporte **100 €** au dernier départ, même si les départs ont lieu sur deux jours.
+- **Ponctualité.** Chaque commande prioritaire d’informatique livrée entièrement à temps au quai demandé rapporte **100 €** au dernier départ, même si les départs ont lieu sur deux jours. Les primes de mission se cumulent avec les primes habituelles.
 - **Sans casse.** À 18 h, le joueur reçoit **150 €** s’il a livré au moins un colis au bon quai et n’a rien cassé ce jour-là. Une journée sans activité ne donne aucune prime.
 - **Charges.** À 18 h, même sans expédition, le jeu déduit 60 € d’électricité, 50 € d’entretien et un loyer initial de 150 €. Il passe à 100 € puis à 50 € après les acomptes et cesse après le rachat. Le résultat du jour inclut les gains, les primes, les achats de marchandises, les frais et les pénalités. Les achats de matériel apparaissent séparément.
 - **Exemple.** Le premier jour, cinq départs à temps, cinq rangements primés et aucune casse rapportent 510 € de recettes, 475 € de primes et 50 XP. Après les 180 € de marchandises et les 260 € de charges, le bénéfice est de 545 €. Avec les 200 € de départ, le lendemain commence avec **745 € et 3,25 étoiles**.
@@ -278,6 +304,8 @@ Le déport et le mât se règlent en maintenant les touches. Leur mouvement tien
 
 ### Sauvegarde automatique de la carrière
 
+L’essai utilise les emplacements habituels. **Exporter la partie avant l’essai** pour pouvoir la reprendre dans l’édition publiée. Le champ `shift.planning` conserve la graine du calendrier, le premier jour du nouveau programme et les choix des missions. Une ancienne partie garde le jour de reprise et les trois dates suivantes. La nouvelle série commence quatre jours après la reprise, au plus tôt après les quatre jours d’apprentissage. Recharger une partie conserve les mêmes prévisions, les lots fournis et les décisions.
+
 La carrière solo et la carrière LAN de l’hôte disposent chacune de leur propre emplacement local. Le jeu enregistre la carrière au démarrage, toutes les deux secondes pendant la partie, à la pause, au retour au menu et lorsque la page devient invisible ou se ferme. **Échap** permet de vérifier la mention « Carrière sauvegardée ». En LAN, le service et les sauvegardes continuent pendant la pause individuelle de l’hôte. Le menu indique l’heure de jeu de la dernière sauvegarde réussie. **Continuer** restitue la scène sans faire avancer le temps écoulé hors jeu.
 
 Le champ facultatif `campaign.pace` conserve le temps de service et les premiers franchissements. Lors de la reprise d’une ancienne carrière, les jalons déjà acquis portent la mention **Acquis avant le suivi**. Les durées suivantes commencent à la reprise et restent signalées comme partielles.
@@ -311,7 +339,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. La v0.2.11 conserve le protocole LAN 10 de la v0.2.10. Utiliser la v0.2.11 sur les deux postes pour partager les jalons et les prévisions. Les sauvegardes existantes restent utilisables.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.1 utilise le protocole LAN 11** sur les deux postes. La version publiée sur `main` utilise le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -675,6 +703,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
+| `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
 | `public/lan.js` | Pilotage des deux chariots chez l’hôte, états partagés, affichage de l’invité et gestion des reconnexions |
@@ -799,9 +828,11 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 47 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 48 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
-Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
+Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
+
+Pour la 17.1, `python3 scripts/test_game.py planning rythme` contrôle le tirage sur 1 008 journées, la migration, les décisions, le versement, les files et la progression jusqu’au rachat. Le test LAN vérifie aussi qu’une mission acceptée par l’invité reste identique après reconnexion.
 
 Pour les étapes 14 et 15, utiliser `python3 scripts/test_game.py investissements rythme`. Le [premier scénario](tests/investissements.py) contrôle deux achats de pneus au jour 1, les livraisons jusqu’au jour 4 et la cohérence du budget après une reprise. Le [second](tests/rythme.py) simule deux carrières jusqu’au rachat et vérifie les quatre temps, les pauses, les sauts, l’export, la comparaison et les anciennes sauvegardes. Les tests Electron vérifient le téléchargement CSV dans l’application et, sur deux instances, la mise à jour des confirmations et la conservation du premier achat après reconnexion.
 
@@ -830,6 +861,7 @@ python3 tests/bilan.py
 python3 tests/boutique.py
 python3 tests/investissements.py
 python3 tests/rythme.py
+python3 tests/planning.py
 python3 tests/progression.py
 python3 tests/campagne.py
 python3 tests/consolidation.py
@@ -1151,3 +1183,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **v0.2.11 · Contrôles sur page autonome** — Onze scénarios conservaient une liste de scripts antérieure à l’ajout de `carriere.js` et échouaient à l’initialisation. Ils lisent désormais la même liste que la page du jeu. Les assertions sont conservées. Les fichiers distribués du jeu restent ceux de `f7d3355`.
 
 **Publication Windows `e86aa35`** — [GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52373832885) a validé les 47 scénarios du jeu, les essais Electron solo et LAN sur un même poste et le démarrage du portable sous Windows. Le [fichier publié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe) et la [copie sur `main`](windows/Quai-07-v0.2.11-Windows-x64.exe) ont la même empreinte SHA-256. Les fichiers du jeu extraits du portable correspondent à la révision `e86aa35`.
+
+**Après `0e808f9` · Étape 17.1 en essai** — La branche `essai-journees-17-1` introduit les profils de journée, les offres ponctuelles, le groupage et les imprévus espacés. Les prévisions de l’ancienne partie sont conservées sur quatre jours. Le protocole LAN 11 partage le calendrier et les décisions. La simulation du tirage 171 atteint le rachat à J43 en solo et à deux après 745 expéditions, sans accepter les offres ponctuelles. La [roadmap](ROADMAP.md) ordonne les sept volets de diversification.

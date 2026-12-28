@@ -1,5 +1,13 @@
 # Quai 07
 
+## Essai 17.1 · Journées variées
+
+Sur `essai-journees-17-1`, ouvrez **Tab → Commandes → Jour 5** dès le deuxième jour d’une nouvelle carrière. Une mission peut remplacer la commande prévue pour le même lot. Le jour 6, six palettes fournies par le client arrivent à 8 h 10. Le jour 7 est plus calme. Les prévisions déjà affichées dans une ancienne partie sont conservées.
+
+Avant l’essai, exportez votre carrière dans **Options → Sauvegardes**. Pour jouer à deux, utilisez la même édition d’essai sur les deux postes (protocole LAN 11). [Règles et primes](CONCEPT.md#journées-variées--essai-171) · [Ordre des prochaines étapes](ROADMAP.md#étape-17--diversifier-la-carrière)
+
+## Version publiée sur `main`
+
 **[Télécharger Quai 07 v0.2.11 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe)**
 
 Double-cliquez sur `Quai-07-v0.2.11-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, utilisez le même portable sur les deux PC et vérifiez que le menu affiche **v0.2.11 · e86aa35** sur les deux PC. La v0.2.11 conserve le protocole LAN 10 et les sauvegardes existantes.

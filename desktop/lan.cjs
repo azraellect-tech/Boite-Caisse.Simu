@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 10
+const revision = 11
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -70,6 +70,9 @@ function validCommand(message) {
   if (!message || !Number.isSafeInteger(message.id) || message.id < 1 ||
       !Number.isSafeInteger(message.day) || message.day < 1) return false
   switch (message.action) {
+    case 'mission':
+      return Number.isSafeInteger(message.date) && message.date>=message.day && message.date<=message.day+3 &&
+        typeof message.accepted==='boolean'
     case 'supplies':
       return Array.isArray(message.qty) && message.qty.length === 7 &&
         message.qty.every(qty => Number.isInteger(qty) && qty >= 0 && qty <= 99)

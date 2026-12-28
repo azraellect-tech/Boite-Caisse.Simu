@@ -2,11 +2,35 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. La suite concerne la carrière après le rachat du dépôt.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1 est en essai sur `essai-journees-17-1`.**
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
 **Publication Windows.** La [v0.2.11 · e86aa35](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35) a passé les [47 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52373832885). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.11-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe).
+
+## Étape 17 · Diversifier la carrière
+
+L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat et restent disponibles ensuite. Chaque activité doit pouvoir remplacer une partie du travail habituel. On garde le service de douze minutes, le choix du joueur et la possibilité de progresser seul.
+
+| Ordre | Étape | Ce que fera le joueur |
+|---|---|---|
+| **17.1** | **Journées variées · en essai** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
+| 17.2 | Marchandises spéciales | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
+| 17.3 | Missions de manutention | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
+| 17.4 | Semi-remorques | Mettre en place le pont de quai, entrer dans la remorque, décharger et charger en tenant compte de l’ordre des livraisons et de la répartition des masses. Vérifier les manœuvres en solo et en LAN. |
+| 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
+| 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
+| 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+
+### Étape 17.1 · Journées variées
+
+- [x] Conserver les jours 1 à 4 et les quatre dates déjà annoncées lors de la reprise d’une ancienne carrière. Varier ensuite les produits, quantités, créneaux et échéances. Afficher les profils dans **Tab → Commandes** et le lendemain au bilan.
+- [x] Alterner les services calmes, réguliers, soutenus et les groupages. Le client fournit six palettes en une fois. Tenir compte des tapis occupés, de la réserve, de la file et du budget.
+- [x] Proposer six clients ponctuels et trois conditions de prime. Accepter remplace une demande pour le même lot. Refuser ou laisser expirer conserve la demande habituelle sans frais.
+- [x] Espacer les sept imprévus, conserver les prévisions au rechargement et partager le premier choix accepté par l’hôte en LAN.
+- [x] [Tester le calendrier](tests/planning.py) sur 1 008 journées et contrôler les achats, les primes, les décisions et la reprise avec quatre palettes en file.
+- [x] Rééquilibrer la part des commandes informatiques sans modifier les prix. Avec le tirage 171, la [simulation](tests/rythme.py) sans missions facultatives atteint le rachat au jour 43 après 745 expéditions en solo comme en LAN. La date de rachat dépend du tirage et des choix de conduite.
+- [ ] En conduite, comparer le premier service avec mission, le groupage du lendemain et la journée calme suivante. Contrôler le temps pour vider D01 et D02, l’intérêt des primes et la lisibilité en cabine. Refaire un choix à deux et se reconnecter.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
@@ -111,17 +135,17 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 - [x] Dans **Tab → Campagne**, au bilan et après le rachat, afficher le jour, l’heure et le temps de service pour la première amélioration, les 10 000 € en caisse, l’ouverture d’E03 et le paiement final du dépôt.
 - [x] Comparer la carrière en cours à l’autre sauvegarde locale. L’hôte mesure une seule durée pour l’entreprise et distingue le temps avec un partenaire. Écarter les sauts avec T, la pause solo et les bilans. Conserver les jalons à la reprise.
 - [x] Proposer **Exporter en CSV** à tout moment. Une ancienne carrière sans chronomètre garde ses acquis avec un suivi partiel, sans reconstituer les durées passées.
-- [x] [Simuler deux carrières](tests/rythme.py) sur le même calendrier, jusqu’au rachat au jour 42 après 736 expéditions chacune. Les manœuvres et le temps sont simulés. Un saut volontaire de 108 secondes en LAN donne l’écart attendu aux quatre jalons. Ce contrôle vérifie le chronomètre.
+- [x] [Simuler deux carrières](tests/rythme.py) sur le même calendrier. Dans la v0.2.11 publiée, le rachat intervenait au jour 42 après 736 expéditions chacune. Les manœuvres et le temps sont simulés. Un saut volontaire de 108 secondes en LAN donne l’écart attendu aux quatre jalons. Ce contrôle vérifie le chronomètre.
 - [ ] Comparer des parties jouées en solo et à deux depuis le jour 1 avant de décider d’un éventuel ajustement. Les prix, primes, salaires et récompenses restent inchangés.
 
-## Suite du travail hors graphismes
+## Essais en conduite et suite après l’étape 17
 
 | Étape | Sujet | Ce qu’il faut établir |
 |---|---|---|
 | 14 | Premiers investissements · v0.2.11 | Essayer l’achat des pneus au jour 1 et vérifier l’utilité de la suggestion au jour 2. |
 | 15 | Progression de la carrière · v0.2.11 | Exporter les quatre temps en solo et en LAN. Repérer les étapes où l’attente est excessive. |
 | 16 | Carrière partagée · publiée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
-| 17 | Après le rachat | Décider de la suite pour le propriétaire. L’ancienne feuille évoquait le matériel industriel et les marchandises de luxe comme exemples de tarifs. Ces deux familles restent des pistes à étudier. |
+| Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.
 

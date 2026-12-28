@@ -1,7 +1,9 @@
 // The shop and the overnight estimate must account for the same physical
 // pallets. An issued number leaves the queue before it reaches the floor.
-function supplyNeeds(orders) {
+function supplyNeeds(orders,forecastDay=shift.day) {
   const rows=products.map(item=>({item,free:0,pending:0,missing:0}))
+  const group=forecastDay>shift.day && planning.day(forecastDay)?.group
+  if(group) rows[group.product].pending+=group.qty
   const issued=issuedCount(shift)
   for(const lot of shift.supply.lots)
     rows[lot.product].pending+=clamp(lot.first+lot.qty-1-issued,0,lot.qty)
@@ -48,7 +50,7 @@ function tomorrowBudget(balance) {
     if(orderRefs(order).length<order.size) carry.push(order)
   }
   const tomorrow=ordersOn(shift.day+1)
-  const plan=supplyNeeds(carry.concat(tomorrow))
+  const plan=supplyNeeds(carry.concat(tomorrow),shift.day+1)
   const first=plan.gaps.find(g=>g.item.price<=balance)
   const start=first && Math.min(first.qty,Math.floor(balance/first.item.price),99)
   return {...plan,balance,shortage:Math.max(0,plan.cost-balance),
@@ -56,6 +58,7 @@ function tomorrowBudget(balance) {
 }
 
 function budgetPreview(balance) {
+  const group=planning.day(shift.day+1)?.group
   const {cost,count,covered,shortage,suggestion,rows}=tomorrowBudget(balance)
   const percent=cost?clamp(Math.round(100*balance/cost),0,100):100
   const label=count===1?'palette':'palettes'
@@ -77,6 +80,7 @@ function budgetPreview(balance) {
         (cost?'Après les marchandises · '+euros.format(balance-cost):'Besoins couverts')}</span></div>
     <div class="budget-track" aria-hidden="true"><div style="width:${percent}%"></div></div>
     <div class="budget-detail">${detail}<span>Reports inclus · ${covered?'Déjà en réserve ou en route · '+covered:'Réserve et arrivages pris en compte'}</span></div>
+    ${group?`<span>Transit du Port fournit ${group.qty} × ${products[group.product].goods} à ${clockLabel(transit)}. Lot déjà déduit.</span>`:''}
     ${advice}
   </section>`
 }

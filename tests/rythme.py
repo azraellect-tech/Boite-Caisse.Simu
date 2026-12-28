@@ -80,6 +80,7 @@ with sync_playwright() as pw:
             lanHostId='a356ab90-be23-4321-8000-772d951a0111'
           }
           launch(true)
+          shift.planning.seed=171  // Identical draws for solo and host.
           if(online) {
             advanceClock(5*minuteMs)
             lanConnectionId='a356ab90-be23-4321-8000-772d951a0222'

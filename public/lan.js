@@ -250,7 +250,8 @@ function applyLanBusiness(market,elapsed) {
      !Array.isArray(market.reservations) || !Array.isArray(market.outcomes) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
-  if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day)) return false
+  if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
+     !planning.valid(market.calendar)) return false
   if(market.deltaFrom!==undefined) {
     if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
     const supply=market.calendar.supply
@@ -301,6 +302,10 @@ function doLanCommand(message) {
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
+    case 'mission':
+      ok=planning.decide(message.date,message.accepted)
+      text=ok?'Choix enregistré pour le jour '+message.date+'.':'La mission est déjà traitée ou son délai est dépassé.'
+      break
     case 'supplies': {
       const receipt=buySupplies(message.qty)
       ok=!!receipt

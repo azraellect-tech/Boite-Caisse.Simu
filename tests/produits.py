@@ -124,6 +124,7 @@ with sync_playwright() as pw:
     ev("""() => {
       launch(true)
       shift.freightDay=999
+      shift.planning.from=9
       for(let day=1;day<=5;day++) {
         advanceClock(closing)
         if(day<5) document.querySelector('#next-day').click()
@@ -132,6 +133,7 @@ with sync_playwright() as pw:
       record.version=9
       delete record.legacyRowC
       delete record.shift.freightDay
+      delete record.shift.planning
       localStorage.setItem(saveKey,JSON.stringify(record))
     }""")
     page.reload()

@@ -78,7 +78,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
-    evaluate('shift.freightDay=9;shift.operationsDay=9')  # Keep the original routes for this eight-day legacy stock fixture.
+    evaluate('shift.freightDay=9;shift.operationsDay=9;shift.planning.from=9')  # Original eight-day legacy stock fixture.
     page.keyboard.press('Tab')
     assert page.locator('#calendar button').count()==4
     assert page.locator('.forecast').count()==5
@@ -151,7 +151,7 @@ with sync_playwright() as pw:
           validCareer(captureCareer())"""), day
     print('Huit jours, prévisions, priorités, quantités partielles, stocks de J1 à J4 et reprise OK')
     # Buy only the daily shortages with the actual starting budget.
-    evaluate('launch(true)')
+    evaluate('launch(true);shift.planning.from=7')  # Legacy checkout quantities through J6.
     for day,volume in enumerate([5,11,13,16,16,16],start=1):
         if day>1:
             choose('next-day')
