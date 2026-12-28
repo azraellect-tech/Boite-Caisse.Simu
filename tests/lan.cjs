@@ -137,15 +137,15 @@ async function testLan() {
     await Promise.all([host,guest].map(page=>page.evaluate(() => {
       const mix=effects.mix
       effects.mix=(channels=[])=>{
-        window.tractionChannels=channels.filter(([,type,level])=>['engine','inverter'].includes(type) && level>0)
+        window.tractionChannels=channels.filter(([,type,level])=>['engine','rolling'].includes(type) && level>0)
         mix(channels)
       }
     })))
     const hearsTraction=key=>{
       const row=window.tractionChannels?.find(([id])=>id===key)
-      const inverter=window.tractionChannels?.find(([id])=>id===key+'-inverter')
+      const rolling=window.tractionChannels?.find(([id])=>id===key+'-rolling')
       const source=key==='engine'?null:lanOther
-      return row?.[3]>.82 && row[4]===source && inverter?.[4]===source
+      return row?.[3]>.92 && row[4]===source && rolling?.[3]>.70 && rolling[4]===source
     }
     await guest.keyboard.down('z')
     await wait(guest, start => x > start + .12, guestX)

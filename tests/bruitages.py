@@ -22,8 +22,21 @@ with sync_playwright() as pw:
       localStorage.setItem('quai07.music','{"muted":true,"volume":45}')
       const BaseAudioContext=AudioContext
       window.contexts=[]
+      window.attacks=[]
       window.AudioContext=class extends BaseAudioContext {
         constructor() {super();contexts.push(this)}
+        createStereoPanner() {
+          window.lastPanner=super.createStereoPanner()
+          return lastPanner
+        }
+        createBufferSource() {
+          const voice=super.createBufferSource(),start=voice.start.bind(voice)
+          voice.start=(...args)=>{
+            if(!voice.loop) attacks.push(voice.buffer)
+            start(...args)
+          }
+          return voice
+        }
         createDynamicsCompressor() {
           const compressor=super.createDynamicsCompressor()
           window.meter=this.createAnalyser()
@@ -43,12 +56,10 @@ with sync_playwright() as pw:
         const spectrum=new Float32Array(meter.frequencyBinCount)
         meter.getFloatFrequencyData(spectrum)
         const binWidth=meter.context.sampleRate/meter.fftSize
-        const bassBins=Math.ceil(180/binWidth)
-        const bass=Math.max(...spectrum.slice(0,bassBins))
         const first=Math.ceil(min/binWidth)
         const last=Math.min(spectrum.length,Math.floor(max/binWidth)+1)
         const strength=Math.max(...spectrum.slice(first,last))
-        return {frequency:spectrum.indexOf(strength,first)*binWidth,strength,bass}
+        return {frequency:spectrum.indexOf(strength,first)*binWidth,strength}
       }""")
     p.goto(url)
     ev = p.evaluate
@@ -58,11 +69,12 @@ with sync_playwright() as pw:
     wait("contexts.length===2 && contexts[1].state==='running'")
     ev("""() => {
       window.events=[]
+      window.contacts=[]
       window.channels=[]
       const api={...effects}
       effects.mix=(list=[])=>{channels=list;api.mix(list)}
       effects.play=(...args)=>{events.push(args);api.play(...args)}
-      effects.contact=(...args)=>{events.push(args.slice(1));api.contact(...args)}
+      effects.contact=(...args)=>{contacts.push(args.slice(1));api.contact(...args)}
       window.run=(steps)=>{for(let i=0;i<steps;i++) simulate(physicsStep);mixWarehouse()}
       window.active=name=>channels.some(([,type,level])=>type===name && level>0)
       window.motor=()=>channels.find(row=>row[0]==='engine').slice(2,4)
@@ -85,22 +97,25 @@ with sync_playwright() as pw:
     assert ev('motor()') == idle
     wait('peak()<.0001')
     # Listen to the running mix with only traction active and check the rendered signal.
-    for speed, lower, upper in [(0.3, 425, 480), (5, 860, 925)]:
+    for speed, lower, upper in [(0.3, 100, 140), (5, 215, 255), (7.2, 270, 310)]:
         ev(f'velocity={speed};mixWarehouse()')
-        assert ev("channels.filter(row=>row[2]>0).map(row=>row[1])") == ['engine', 'inverter']
+        assert ev("channels.filter(row=>row[2]>0).map(row=>row[1])") == ['engine', 'rolling']
+        settled_at = ev('meter.context.currentTime+.65')
+        p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
         wait(f"""() => {{
-          const {{frequency,strength,bass}}=soundPeak()
-          return frequency>{lower} && frequency<{upper} && strength>-69 && strength<-45 && strength-bass>22
+          const {{frequency,strength}}=soundPeak()
+          return frequency>{lower} && frequency<{upper} && strength>-81 && strength<-54 &&
+            strength-soundPeak(1050).strength>10 && peak()<.022
         }}""")
     # At reception, measure the full mix at low speed with each dock motor running nearby.
     ev("x=inlets[0].x;z=inlets[0].z;velocity=.3;inlets[0].moving=true")
     for phase, sound in [(0.4, 'door'), (1.3, 'belt')]:
-        settled_at = ev(f'inlets[0].time={phase};mixWarehouse();meter.context.currentTime+.35')
+        settled_at = ev(f'inlets[0].time={phase};mixWarehouse();meter.context.currentTime+.65')
         assert ev(f"active('{sound}')")
         p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
         wait("""() => {
-          const {strength,bass}=soundPeak(440,470)
-          return strength>-71 && strength<-53 && strength-bass>16
+          const {strength}=soundPeak(100,140)
+          return strength>-81 && strength<-62 && soundPeak().strength>strength+10
         }""")
     ev("inlets[0].moving=false;x=0;z=4;mixWarehouse()")
     top = ev("""() => {
@@ -120,6 +135,14 @@ with sync_playwright() as pw:
     assert ev("active('reverse') && active('engine')")
     ev('reset();run(600);handle(1);run(20)')
     assert ev("active('lift')")
+    assert ev("""() => {
+      const up=liftSound('lift',.73,740),down=liftSound('lift',-.73,740)
+      const empty=liftSound('lift',.73,0)
+      return down[2]<empty[2] && empty[2]<up[2] && down[3]<up[3] && up[2]<.14
+    }""")
+    settled_at = ev('meter.context.currentTime+.55')
+    p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
+    wait('soundPeak().frequency<500 && peak()>.003 && peak()<.05')
     ev('pauseGame();mixWarehouse()')
     wait("!channels.length && peak()<.0001")
     ev("playGame();mixWarehouse()")
@@ -130,14 +153,15 @@ with sync_playwright() as pw:
       velocity=1
       keys.add('z');run(1);keys.clear()
     }""")
-    soft = ev("events.filter(e=>e[0]==='carton').at(-1)[1]")
+    soft = ev("contacts.filter(e=>e[0]==='carton').at(-1)[1]")
+    assert ev("events.some(e=>e[0]==='wood')")
     ev("""() => {
       reset();run(600)
       x=inlets[0].x+3.091;z=.305
       velocity=3
       keys.add('z');run(1);keys.clear()
     }""")
-    assert ev("events.filter(e=>e[0]==='carton').at(-1)[1]") > soft
+    assert ev("contacts.filter(e=>e[0]==='carton').at(-1)[1]") > soft
     ev("""() => {
       reset();run(600)
       x=sideWall-2.7;z=4;heading=0;velocity=3
@@ -171,12 +195,12 @@ with sync_playwright() as pw:
     truck_sounds = "channels.filter(([id,,level])=>id.startsWith(exits[0].id+'-truck') && level>0).map(row=>row[1])"
     assert ev(truck_sounds) == []
     ev('dispatch(2);mixWarehouse()')
-    assert ev(truck_sounds) == ['engine', 'inverter']
+    assert ev(truck_sounds) == ['engine', 'rolling']
     ev('dispatch(2.5);mixWarehouse()')
     assert ev("channels.some(c=>c[0]===exits[0].id+'belt' && c[2]>0)")
     assert ev(truck_sounds) == []
     ev('dispatch(leavingAt+1-4.5);mixWarehouse()')
-    assert ev(truck_sounds) == ['engine', 'inverter']
+    assert ev(truck_sounds) == ['engine', 'rolling']
     ev('dispatch(goneAt-leavingAt);mixWarehouse()')
     assert ev(truck_sounds) == []
     ev('launch(true)')
@@ -185,7 +209,7 @@ with sync_playwright() as pw:
       return viewCycle.every(view=>{
         wide=view
         mixWarehouse()
-        return active('engine') && active('inverter')
+        return active('engine') && active('rolling')
       })
     }""")
     ev('velocity=0;wide=0;openOrders();selectOrderTab("shop");closeOrders()')
@@ -194,11 +218,69 @@ with sync_playwright() as pw:
     assert ev("events.filter(e=>e[0]==='order').length===1 && !events.some(e=>e[0]==='late')")
     ev('advanceClock(191*minuteMs);advanceClock(minuteMs)')
     assert ev("events.filter(e=>e[0]==='order').length===2 && events.filter(e=>e[0]==='late').length===1")
+    # Check the buffers actually submitted to Web Audio, even below the
+    # particle threshold. One material per contact, one sound for two tines.
+    ev("effects.mix();document.querySelector('#film-preset').value='base';document.querySelector('#film-preset').onchange()")
+    wait('peak()<.0001')
+    ev("""() => {
+      events.length=attacks.length=0
+      const location=surface=>[-.305,.305].map((dx,i)=>({
+        x:x+dx,z:z+1.5,y:.15,nx:0,ny:0,nz:-1,part:i+1,surface
+      }))
+      const hit=(key,surface,v,mass)=>effects.contact(key,'carton',v,mass,{x,z},()=>location(surface))
+      hit('silence','metal',.1,2800)
+      for(const surface of ['metal','wood']) {
+        for(const [i,speed] of [.45,1.3,3].entries()) {
+          for(let j=0;j<2;j++) {
+            const key=surface+i+j
+            hit(key,surface,speed,2800)
+            hit(key,surface,speed,2800)
+          }
+        }
+      }
+      if(events.length!==12 || attacks.length!==12 || new Set(attacks).size!==12)
+        throw Error('Variantes manquantes ou doublon '+[events.length,attacks.length])
+      for(const [i,buffer] of attacks.entries()) {
+        const [kind,level,point]=events[i]
+        if(kind!==(i<6?'metal':'wood') || Math.abs(point.x-x)>.001 || point.z!==z+1.5)
+          throw Error('Matière ou position incorrecte')
+        if(i%6>=2 && level<=events[i-2][1]) throw Error('Dynamique insuffisante')
+        const data=buffer.getChannelData(0)
+        const peak=data.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
+        if(buffer.sampleRate!==24000 || peak<.35 || peak>.95 || Math.abs(data.at(-1))>.001)
+          throw Error('Prise muette, saturée ou tronquée')
+        if(i>=6 && buffer.duration>.33) throw Error('Résonance du bois')
+        if(i<6 && i>=2 && buffer.duration<=attacks[i-2].duration) throw Error('Résonance de l’acier')
+      }
+      // Same speed, less mass. The small impact should use the first pair.
+      hit('léger','metal',1.3,430)
+      if(!attacks.slice(0,2).includes(attacks.at(-1))) throw Error('Masse ignorée')
+      hit('colis','cardboard',1,740)
+      if(events.at(-1)[0]!=='carton') throw Error('Carton confondu avec la palette')
+      playLanImpacts([{kind:'carton',x,z,speed:.45,mass:740,contacts:location('wood')}])
+      if(events.at(-1)[0]!=='wood' || !attacks.slice(6,8).includes(attacks.at(-1)))
+        throw Error('Son distant incorrect')
+    }""")
+    # Let the longest reverberation finish before reusing the 16 voices.
+    settled_at = ev('meter.context.currentTime+1.1')
+    p.wait_for_function('t=>meter.context.currentTime>=t', arg=settled_at, polling=40)
+    assert ev("""() => {
+      const direction=driver.matrixWorld.clone()
+      wide=driverView
+      function pan(key,angle) {
+        driver.matrixWorld.makeRotationY(angle)
+        effects.contact(key,'metal',.45,2800,{x,z},()=>[{x:x+.305,z:z+2,surface:'metal'}])
+        return lastPanner.pan.value
+      }
+      const right=pan('droite',0),left=pan('gauche',Math.PI)
+      driver.matrixWorld.copy(direction)
+      return right>.09 && left<-.09
+    }""")
     ev("mixWarehouse();document.querySelector('#effects-volume').value=0;document.querySelector('#effects-volume').oninput()")
     wait("peak()<.0001")
     assert ev("localStorage.getItem('quai07.effects')==='0' && JSON.parse(localStorage.getItem('quai07.music')).volume===45")
     p.reload()
     assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
     assert not errors, errors
-    print('Traction électrique atténuée, camions, accélération, ralentissement, recul, levage, chocs et volume OK')
+    print('Traction, roulement, camions, recul, levage, 12 impacts acier et bois, carton, LAN et volume OK')
     browser.close()

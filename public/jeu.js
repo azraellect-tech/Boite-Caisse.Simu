@@ -7060,21 +7060,9 @@ document.addEventListener('visibilitychange',()=>{
   last=performance.now()
 })
 
-// Synthesize the warehouse sounds locally so the single-file game works offline.
+// The short UI signals and warehouse mechanisms remain procedural.
+// Traction, wheel noise, pallet handling and impacts use the local PCM bank.
 const warehouseSounds={
-  engine:[2,true,t=>{
-    const shaft=tau*520*t
-    const gears=tau*807*t
-    return .40*Math.sin(shaft)+.12*Math.sin(gears+.16*Math.sin(shaft))+.08*Math.sin(2*shaft)
-  }],
-  inverter:[2,true,t=>{
-    const carrier=tau*1710*t
-    return .24*Math.sin(carrier+.22*Math.sin(tau*185*t))+.08*Math.sin(tau*1370*t)
-  }],
-  lift:[2,true,(t,n,low)=>{
-    const pump=tau*712*t
-    return .24*Math.sin(pump)+.13*Math.sin(2*pump)+.07*(n-low)
-  }],
   door:[2,true,(t,n,low)=>{
     const guides=.10+.04*Math.sin(tau*19*t)
     return .19*Math.sin(tau*660*t)+.06*Math.sin(tau*1320*t)+guides*(n-low)
@@ -7085,20 +7073,10 @@ const warehouseSounds={
   }],
   reverse:[1.25,true,t=>t<.22?
     .32*Math.sin(tau*1090*t)*Math.min(1,t/.014,(.22-t)/.03):0],
-  metal:[.46,false,(t,n,low)=>Math.exp(-t*47)*(.55*n+.30*low)+
-    Math.exp(-t*11)*(.18*Math.sin(tau*285*t)+.16*Math.sin(tau*677*t)+.12*Math.sin(tau*1274*t))],
   wall:[.43,false,(t,n,low)=>Math.exp(-t*19)*(.42*low+.12*n+.40*Math.sin(tau*59*t))+
     .12*Math.exp(-t*29)*Math.sin(tau*187*t)],
   carton:[.32,false,(t,n,low)=>Math.exp(-t*25)*(.48*low+.15*n+.23*Math.sin(tau*94*t))+
     .10*Math.exp(-t*58)*Math.sin(tau*318*t)],
-  floor:[.27,false,(t,n,low)=>Math.exp(-t*28)*(.32*low+.18*n+.35*Math.sin(tau*89*t))],
-  rack:[.43,false,(t,n,low)=>Math.exp(-t*29)*(.44*low+.19*n+.16*Math.sin(tau*109*t))+
-    Math.exp(-t*13)*(.13*Math.sin(tau*359*t)+.095*Math.sin(tau*821*t))],
-  drop:[.51,false,(t,n,low)=>{
-    const bounce=t-.085
-    return Math.exp(-t*18)*(.62*low+.24*n+.43*Math.sin(tau*53*t))+
-      (bounce>0?.23*Math.exp(-bounce*22)*(low+.6*Math.sin(tau*77*bounce)):0)
-  }],
   strap:[.26,false,(t,n,low)=>Math.exp(-t*32)*(.64*n+.26*low+.12*Math.sin(tau*434*t))],
   click:[.09,false,(t,n)=>Math.exp(-t*59)*(.19*n+.36*Math.sin(tau*920*t))],
   open:[.16,false,t=>Math.exp(-t*24)*(.32*Math.sin(tau*(690*t+740*t*t))+.08*Math.sin(tau*1390*t))],
@@ -7112,6 +7090,29 @@ const warehouseSounds={
 }
 const tau=2*Math.PI
 
+// Resolve the same physical contact on the host and guest. Keep the special
+// sounds for a load landing on concrete, including its second impact.
+function impactSound(kind,point,contacts) {
+  const hit=contacts?.[0]
+  if(!hit || !Number.isFinite(hit.x) || !Number.isFinite(hit.z)) return {kind,point}
+  if(hit.surface==='wood') kind='wood'
+  else if(hit.surface==='cardboard') kind='carton'
+  else if(hit.surface==='metal') kind='metal'
+  else if(hit.surface==='mineral' && kind!=='drop' && kind!=='floor') kind='wall'
+  const other=contacts[1]
+  // Two tines striking at once make one sound, centred between them.
+  point=other && other.surface===hit.surface && Number.isFinite(other.x) && Number.isFinite(other.z)?
+    {x:(hit.x+other.x)/2,z:(hit.z+other.z)/2}:hit
+  return {kind,point}
+}
+function playImpact({kind,point},speed,mass) {
+  // Equivalent speed at 740 kg, proportional to the square root of kinetic energy.
+  const strength=speed*Math.sqrt(mass/740)
+  const level=kind==='metal' || kind==='wood' ? clamp(.055+.085*strength,.07,.63) :
+    clamp(.19*strength,.04,.89)
+  effects.play(kind,level,point,strength)
+}
+
 function setupEffects() {
   const slider=document.querySelector('#effects-volume')
   const label=document.querySelector('#effects-percent')
@@ -7121,7 +7122,7 @@ function setupEffects() {
     if(saved!==null && /^\d{1,3}$/.test(saved) && Number(saved)<=100) slider.value=saved
   } catch {}
   let context,bus
-  const samples=new Map(),loops=new Map(),impacts=new Map()
+  const samples=new Map(),loops=new Map(),impacts=new Map(),variants=new Map()
   const shots=new Set()
   const volume=()=>.68*slider.valueAsNumber/100
   function adjust() {
@@ -7155,6 +7156,19 @@ function setupEffects() {
   }
   function sample(name) {
     if(samples.has(name)) return samples.get(name)
+    if(warehousePCM[name]) {
+      // Little-endian PCM. Decode only once per sound, synchronously even in
+      // the single-file edition, without an extra request on first contact.
+      const bytes=atob(warehousePCM[name])
+      const buffer=context.createBuffer(1,bytes.length/2,24000)
+      const channel=buffer.getChannelData(0)
+      for(let i=0;i<channel.length;i++) {
+        const value=bytes.charCodeAt(2*i) | (bytes.charCodeAt(2*i+1)<<8)
+        channel[i]=(value>=32768?value-65536:value)/32768
+      }
+      samples.set(name,buffer)
+      return buffer
+    }
     const [duration,loop,signal]=warehouseSounds[name]
     const rate=context.sampleRate
     const length=Math.ceil(duration*rate)
@@ -7184,8 +7198,10 @@ function setupEffects() {
     const listener=drivingGuestTruck?lanOther:null
     const dx=point.x-(listener?.x ?? x),dz=point.z-(listener?.z ?? z)
     const distance=Math.hypot(dx,dz)
-    const m=camera.matrixWorld.elements
-    return {level:1/(1+(distance/10)**1.55),pan:clamp((dx*m[0]+dz*m[2])/11,-.8,.8)}
+    const m=(wide===driverView?driver:camera).matrixWorld.elements
+    // Project on the listener's right, including a glance to the side in the cab.
+    const pan=.8*(dx*m[0]+dz*m[2])/Math.max(2.4,distance)
+    return {level:1/(1+(distance/10)**1.55),pan}
   }
   function voice(name,loop) {
     const source=context.createBufferSource(),gain=context.createGain()
@@ -7206,26 +7222,43 @@ function setupEffects() {
     }
     return {source,gain,pan}
   }
-  function play(name,amount=1,point=null) {
+  function play(name,amount=1,point=null,strength=0) {
     if(context?.state!=='running' || !volume() || document.hidden || shots.size>=16) return
-    const {source,gain,pan}=voice(name,false)
+    let take=name
+    if(name==='metal' || name==='wood') {
+      const material=name==='metal'?'steel':'wood'
+      const pair=strength<1.6?0:strength<4.2?2:4
+      const key=material+pair
+      const side=variants.get(key) ?? Math.floor(Math.random()*2)
+      variants.set(key,1-side)
+      take=material+(pair+side)
+    }
+    const {source,gain,pan}=voice(take,false)
     const position=spatial(point)
     if(pan) pan.pan.value=position.pan
     gain.gain.value=amount*position.level
-    source.playbackRate.value=.93+.14*Math.random()
+    const variation=take===name ? .07 : .032
+    source.playbackRate.value=1+variation*(2*Math.random()-1)
     shots.add(source)
     source.start()
   }
   function contact(key,name,speed,mass,point,locate) {
+    if(speed<.23) return
     const remote=lanRole==='host' && lanConnected
-    const contacts=locate && speed>.62 && (remote || lighting.enabled && film.fx.impacts)?locate():[]
-    for(const hit of contacts) particles.hit(key,speed,hit)
+    const audible=context?.state==='running' && volume() && !document.hidden
+    const visible=speed>.62 && lighting.enabled && film.fx.impacts
+    if(!remote && !audible && !visible) return
+    const contacts=locate?.() ?? []
+    if(visible) for(const hit of contacts) particles.hit(key,speed,hit)
     if(remote) queueLanImpact(key,name,speed,mass,point,contacts)
-    if(context?.state!=='running' || speed<.23 || !volume() || document.hidden) return
-    const now=context.currentTime,last=impacts.get(key) ?? -Infinity
+    if(!audible) return
+    const sound=impactSound(name,point,contacts)
+    const id=key+'/'+sound.kind
+    const now=context.currentTime,last=impacts.get(id) ?? -Infinity
     if(now-last<.18) return
-    impacts.set(key,now)
-    play(name,clamp(.19*speed*Math.sqrt(mass/740),.04,.89),point)
+    if(impacts.size>=128) impacts.delete(impacts.keys().next().value)
+    impacts.set(id,now)
+    playImpact(sound,speed,mass)
   }
   function mix(channels=[]) {
     if(context?.state!=='running') return
@@ -7244,7 +7277,7 @@ function setupEffects() {
       const position=spatial(point)
       const level=amount*position.level
       // Send automation only when the target changes to keep each loop smooth.
-      if(current.level===undefined || Math.abs(current.level-level)>.002) {
+      if(current.level===undefined || Math.abs(current.level-level)>.0005) {
         current.gain.gain.setTargetAtTime(level,now,.065)
         current.level=level
       }
@@ -7270,13 +7303,19 @@ const effects=setupEffects()
 
 function addTraction(channels,id,speed,point=null,powered=false) {
   const running=Math.min(1,speed/7.2)
-  const effort=powered ? .10*running : 0
   const loudness=Math.pow(running,.40)
-  channels.push([id,'engine',.20*(.71*loudness+effort),.82+.18*speed,point],
-    [id+'-inverter','inverter',.10*(.18*loudness+effort),.93+.065*speed,point])
+  // The drive rises from 110 to 290 Hz. Tyres stay audible when coasting
+  // and follow wheel speed more slowly than the motor.
+  channels.push([id,'engine',.045*loudness+(powered ? .011*running : 0),.92+1.5*running,point],
+    [id+'-rolling','rolling',.030*Math.sqrt(running),.70+.55*running,point])
 }
 function liftSound(id,speed,mass,point=null) {
-  return [id,'lift',Math.min(.50,Math.abs(speed)*.64),speed<0 ? .72 : 1+mass/4000,point]
+  // The return flow is quieter than the pump working against a load.
+  const flow=Math.min(1,Math.abs(speed))
+  const effort=clamp(mass/1300,0,1)
+  const level=speed<0 ? .068 : .108+.023*effort
+  const rate=speed<0 ? .77+.12*flow : 1.10+.18*flow+.14*effort
+  return [id,'lift',level*Math.sqrt(flow),rate,point]
 }
 
 // Docks use the same phase durations as the animations and go quiet when blocked.

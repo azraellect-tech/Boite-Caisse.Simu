@@ -6,7 +6,17 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-0d65e8d) · [Feuille de route graphique conservée séparément](ROADMAP-GRAPHIQUE.md)
 
-## Reprise proposée · Préparer la journée suivante
+## Essai prioritaire · Sons du chariot et des palettes
+
+Sur la branche locale `essai-bruitages`, les [bruitages du chariot](CONCEPT.md#bruitages) sont en cours de validation. Les tarifs et la progression de la carrière restent inchangés.
+
+- [x] Adoucir le moteur électrique. À 5 m/s, la fréquence dominante passe de 894 à 235 Hz et la traction baisse d’environ 11 dB, à réglage identique.
+- [x] Séparer le roulement de la traction et adapter la pompe à la montée en charge et à la descente.
+- [x] Distinguer le bois des pieds et des planches, le carton des colis et l’acier des rayonnages. Prévoir deux prises par intensité pour les chocs légers, moyens et forts sur le bois et le métal.
+- [x] Reproduire le matériau et la force du contact à distance, même si l’hôte coupe ses particules. Garder la musique et le réglage de volume indépendants.
+- [ ] Écouter en cabine sous Windows, d’abord sans musique à 65 % de bruitages. Accélérer, relâcher, lever et abaisser une charge. En mode libre, comparer une approche lente avec Maj et deux approches plus rapides sur un montant. Toucher ensuite le pied de palette puis le colis. Vérifier le confort avec la musique habituelle.
+
+## Proposition pour la suite · Préparer la journée suivante
 
 **Première décision à examiner** — À 18 h, le joueur peut acheter une amélioration. Peut-il encore financer les commandes du lendemain ? La boutique lui indique le solde après l’achat. Pour connaître le coût des marchandises à prévoir, il doit rapprocher lui-même le calendrier, le stock et les prix.
 
