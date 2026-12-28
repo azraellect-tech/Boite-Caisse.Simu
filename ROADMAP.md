@@ -37,12 +37,15 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.2 · Marchandises spéciales
 
+**[Télécharger le portable Windows x64 · v0.2.11 · baa5ef6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Marchandises-17-2-baa5ef6-Windows-x64.exe)** · Utiliser la même révision sur les deux PC en LAN.
+
 [Guide des huit marchandises](CONCEPT.md#marchandises-spéciales--essai-172) · **F1** depuis l’accueil ou en mode libre. La carrière se joue aussi avec les seules commandes habituelles.
 
 - [x] Créer huit charges reconnaissables en 3D, avec leurs étiquettes, masses, consignes, dimensions et réactions aux manœuvres. Ajuster les collisions, le guide des lames, les impacts et les prises.
 - [x] Ajouter les huit produits à la boutique, à la réserve et aux livraisons. Proposer une substitution facultative chaque jour de la série 17.1. Conserver les missions, groupages, contrats et horaires existants.
 - [x] Permettre le transport de la palette double en solo au centre ou à deux, côte à côte, en position basse. Synchroniser la décision et la charge unique avec le protocole LAN 12. Sécuriser la dépose en cas de coupure.
 - [x] [Tester les huit prises et les expéditions](tests/marchandises.py), les efforts de conduite, la reprise, les deux commandes de dépose et la déconnexion. [Contrôler la substitution](tests/planning.py) sur 1 008 journées et le paiement avec une mission en parallèle.
+- [x] Compiler le portable Windows x64 `baa5ef6` et comparer les fichiers extraits aux sources. Contrôler sous Electron Linux la reprise solo, le levage en tandem et la conservation du lot et de la mission après reconnexion LAN.
 - [ ] En conduite sur Windows, comparer le freinage des tuyaux et de la citerne, la prise de la machine, le vitrage en hauteur et le levage de la palette double sur deux postes. Valider le rythme et les tarifs avant de passer à 17.3.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

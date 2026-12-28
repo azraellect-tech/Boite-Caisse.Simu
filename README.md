@@ -2,6 +2,8 @@
 
 ## Essai 17.2 · Marchandises spéciales
 
+**[Télécharger le portable Windows x64 · v0.2.11 · baa5ef6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Marchandises-17-2-baa5ef6-Windows-x64.exe)** · Portable non signé · 135,7 Mo
+
 La branche `essai-journees-17-1` regroupe les nouveautés jusqu’à la fin de leur développement. La 17.1 est validée et reste disponible ci-dessous. Avant tout essai de carrière, exportez votre partie dans **Options → Sauvegardes**.
 
 - **F1** depuis l’accueil ou le mode libre donne accès aux huit charges, une par essai sur D01. **I** affiche la consigne de manutention.
