@@ -1,12 +1,12 @@
 # Quai 07
 
-**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe)**
+**[Télécharger l’essai des chariots en LAN pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-chariots-lan/windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe)**
 
-Double-cliquez sur `Quai-07-v0.2.8-Windows-x64.exe` pour jouer hors ligne. Le menu doit afficher **v0.2.8 · 986295d** en bas à droite. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
+Lancez le même portable sur les deux PC et vérifiez que le menu affiche **v0.2.8 · 74231a9** en bas à droite.
 
 ## Essai multijoueur de la branche `essai-chariots-lan`
 
-Le [portage et les poussées entre chariots](CONCEPT.md#pousser-et-soulever-un-autre-chariot) nécessitent la même révision d’essai sur les deux PC. Le téléchargement officiel ci-dessus reste la version sonore `986295d`.
+Le [portage et les poussées entre chariots](CONCEPT.md#pousser-et-soulever-un-autre-chariot) utilisent le protocole LAN 9. La [version officielle v0.2.8 · 986295d](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe) utilise encore le protocole 8.
 
 Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol. Centrez les deux lames entre les essieux de votre partenaire et appuyez sur **Espace**. Le pilote soulevé peut toujours accélérer, braquer et manœuvrer son mât. Si le chariot bascule, il se redresse automatiquement.
 

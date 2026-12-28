@@ -2,7 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe)**
+**[Télécharger l’essai des chariots en LAN · Windows 64 bits · 74231a9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-chariots-lan/windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe)**
+
+[Télécharger la version officielle v0.2.8 pour Windows 64 bits · 986295d](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe)
 
 **Version du jeu · v0.2.8** — Les [bruitages](#bruitages) du chariot, des impacts et des départs E01 et E02 sont intégrés dans le jeu. Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -850,6 +852,8 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
+**Essai des chariots en LAN.** [Télécharger le portable Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-chariots-lan/windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe) de la branche `essai-chariots-lan`. Le menu doit afficher `v0.2.8 · 74231a9` sur les deux PC. Le [fichier archivé dans le dépôt](windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe) pèse 135 683 529 octets. Son empreinte SHA-256 est `9277265c8a8ae5a674e2b97aa8d6a20d87e369526cd709495facbe04d4a123c1`.
+
 **Version officielle.** [Télécharger le portable Windows x64 de la v0.2.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe). Vérifier que le menu affiche `v0.2.8 · 986295d`. Les sept caractères correspondent à la révision utilisée pour la [publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-986295d).
 
 **Archives des essais.** Sur `essai-bruitages`, [télécharger le portable Windows x64 pour les essais sonores](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-bruitages/windows/Quai-07-v0.2.7-Diesel-b2da172-Windows-x64.exe). Le menu doit afficher `v0.2.7 · b2da172`. Le fichier est conservé dans `windows` avec Git LFS. Son empreinte SHA-256 est `2249c20fa59fac865121308c1bd6d631acf521c72e3ba5253e864c68e529aec2`.
@@ -1070,3 +1074,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Publication Windows `986295d`** — [GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52318177784) a validé les 43 scénarios, les tests Electron en solo et en LAN sur un même poste et le démarrage du portable sous Windows. Le téléchargement officiel a été vérifié par SHA-256. Le contrôle des fichiers extraits a retrouvé les 20 échantillons à l’identique et confirmé les déclenchements audio. Le commit d’archivage ajoute le fichier et la documentation sans modifier le jeu.
 
 **Après `831193f` · Essai des chariots en LAN** — La branche `essai-chariots-lan` ajoute les poussées selon la vitesse relative, les passages entre les lames et sous le châssis, le transport du partenaire avec commandes à vide, la perte d’équilibre et le retour sur les roues. Les deux postes utilisent le protocole 9. La sauvegarde reste compatible avec les carrières existantes. Les essais sur deux PC Windows distincts restent à faire.
+
+**Portable d’essai `74231a9`** — L’exécutable Windows est archivé dans `windows` avec Git LFS sur `essai-chariots-lan`. Les fichiers du jeu extraits du portable correspondent à la révision `74231a9`. Les tests Electron en solo et en LAN ont réussi sous Linux avec deux instances sur le même poste pour le LAN.

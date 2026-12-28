@@ -8,7 +8,7 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 
 ## En essai · Poussée et portage des chariots en LAN
 
-Sur `essai-chariots-lan`, les deux joueurs utilisent le même exécutable de test. Le [guide de manœuvre](CONCEPT.md#pousser-et-soulever-un-autre-chariot) détaille les commandes et la dépose. Le service libre et la carrière LAN partagent la même physique.
+Sur `essai-chariots-lan`, les deux joueurs utilisent le [portable Windows x64 de l’essai · v0.2.8 · 74231a9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-chariots-lan/windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe). Le [guide de manœuvre](CONCEPT.md#pousser-et-soulever-un-autre-chariot) détaille les commandes et la dépose. Le service libre et la carrière LAN partagent la même physique.
 
 - [x] Transmettre une impulsion selon la vitesse de rapprochement, la masse et le point de contact. Permettre aussi une poussée continue et le dégagement contre un mur.
 - [x] Distinguer les roues, la caisse, les montants, le tablier et les deux lames. Autoriser les croisements à des hauteurs différentes et les passages libres sous le châssis.
