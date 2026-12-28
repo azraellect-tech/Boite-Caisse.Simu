@@ -11,6 +11,7 @@ const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
 const lighting=createWarehouseLighting(renderer,scene)
 const indirect=createIndirectLighting()
+const particles=createAirEffects(scene)
 const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
 const sky=new THREE.HemisphereLight(0xe4efff,0xc0b4a9,1.66)
 scene.add(sky)
@@ -1035,6 +1036,10 @@ part(beacon,0,-.076,0,rubber,new THREE.CylinderGeometry(.102,.102,.016,32))
 function makeBeaconEffects(rotor) {
   const beam=new THREE.SpotLight(0xff9508,0,7.6,.47,.86,.35)
   beam.target.position.set(0,-.56,1)
+  beam.shadow.mapSize.set(256,256)
+  beam.shadow.camera.near=.23
+  beam.shadow.bias=-.0006
+  beam.shadow.normalBias=.018
   rotor.add(beam,beam.target)
   // Keep the halo out of the truck's depth prepass.
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1052,7 +1057,7 @@ function animateBeacon(dt) {
   beacon.rotation.y=cargo && !cargo.lost ? (beacon.rotation.y+dt*turn/1.2)%turn : 0
 }
 function lightBeacon(seated) {
-  const loaded=!!cargo && !cargo.lost
+  const loaded=(!!cargo && !cargo.lost) || (benchmarkScene && essaiReflets.beacon)
   // Zero intensity keeps the light count constant when picking up a pallet.
   beam.intensity=loaded?(seated?3.5:10):0
   halo.visible=loaded && !seated
@@ -1165,6 +1170,7 @@ function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function reset(keepTrialEquipment=false) {
+  particles.reset()
   cancelSkipWarning()
   clearBasket()
   freeSerial=0
@@ -1881,7 +1887,11 @@ function listenToLoad(p,body) {
     const sound=warehouseFloors.includes(target)?(speed>1.45?'drop':'floor'):
       (target.mass>0 || neighbours.includes(target)?'carton':'metal')
     markImpact(p,speed)
-    effects.contact('palette '+p.id,sound,speed,body.mass,p)
+    // Le point physique est relatif au centre du corps concerné. Le
+    // son garde son origine et la poussière part de la surface touchée.
+    const impact=event.contact
+    const radius=impact.bi===body?impact.ri:impact.rj
+    effects.contact('palette '+p.id,sound,speed,body.mass,p,body.position.vadd(radius))
   })
 }
 function freePallet(p,base) {
@@ -3640,8 +3650,11 @@ function renderMainView(view) {
   return withStockLevels(view,()=>renderStockView(view))
 }
 function renderStockView(view) {
-  if(lighting.enabled) lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror)
-  else renderer.render(scene,view)
+  if(!lighting.enabled) return renderer.render(scene,view)
+  particles.begin(film.fx,activeEvent('outage'))
+  try {
+    lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror)
+  } finally {particles.end()}
 }
 // Match the projection and drawing buffer to the actual play area.
 if(!benchmarkScene) new ResizeObserver(([entry])=>{
@@ -3666,7 +3679,8 @@ function draw() {
   const outage=activeEvent('outage')
   indirect.configure(immersive && film.light==='5',outage)
   if(immersive && !lighting.enabled) lighting.enable(graphics.active(paving),new THREE.Vector2(compactNorth,south))
-  if(immersive) lighting.configure(film.mode,film.samples,film.glow)
+  guardWear.value=immersive && film.fx.wear
+  if(immersive) lighting.configure(film.mode,film.samples,film.glow,film.fx)
   // The direction of the shafts and the cast shadows share this light.
   fitSun(immersive,film.contacts)
   sun.intensity=outage?.88:immersive?1.95:2.36
@@ -3726,6 +3740,9 @@ function draw() {
   northHall.visible=northExtension.visible
   annexHall.visible=annex.visible
   lightBeacon(seated)
+  for(const light of [beam,lanModel?.beam]) if(light) {
+    light.castShadow=immersive && film.fx.beacons && renderer.shadowMap.enabled && light.intensity>0
+  }
   secondaryStats.rear=secondaryStats.shadows=0
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(seated) renderDriver(aspect)
@@ -3803,10 +3820,44 @@ const film=(()=>{
   for(const option of aa.options)
     option.disabled=option.value!=='auto' && !lighting.levels.includes(Number(option.value))
   aa.options[0].textContent='Auto · '+(lighting.autoSamples?'×'+lighting.autoSamples:'sans')
+  const preset=document.querySelector('#film-preset'),info=document.querySelector('#film-info')
+  const controls=Object.keys(phase7.base).map(key=>[key,document.querySelector('#film-'+key)])
+  for(const [id,title] of Object.entries(phase7.labels)) preset.add(new Option(title,id))
+  let fx=phase7.preset('base'),previous=phase7.preset('all')
+  function setFX(values) {
+    fx=phase7.preset('base')
+    for(const [key,input] of controls) {
+      const v=values?.[key]
+      if(input.type==='checkbox') input.checked=fx[key]=v===true
+      else {
+        if([...input.options].some(o=>o.value===String(v))) fx[key]=key==='steps'?Number(v):v
+        input.value=fx[key]
+      }
+    }
+    preset.value=Object.keys(phase7.labels).find(id=>{
+      const standard=phase7.preset(id)
+      return controls.every(([key])=>fx[key]===standard[key])
+    }) || 'custom'
+    if(preset.value!=='base') previous=fx
+    syncInfo()
+  }
+  function syncInfo() {
+    const warnings=[]
+    if(fx.beacons && !shadows.checked) warnings.push('Active les ombres dynamiques pour les gyrophares.')
+    info.textContent=warnings.join(' ') || 'La phase 6 garde 20 pas sans effets supplémentaires. Tout associe GTAO, 20 pas et les cinq effets.'
+  }
+  preset.onchange=()=>{setFX(phase7.preset(preset.value));compare(false);save()}
+  for(const [key,input] of controls) input.onchange=()=>{
+    setFX({...fx,[key]:input.type==='checkbox'?input.checked:input.value})
+    compare(false)
+    save()
+  }
+  setFX(fx)
   function sync() {
     models.disabled=quality.disabled=!detailOption.checked
     const off=!lightingOption.checked
-    for(const input of [tone,aa,glow,light]) input.disabled=off
+    for(const input of [tone,aa,glow,light,preset,...controls.map(c=>c[1])]) input.disabled=off
+    syncInfo()
     document.querySelector('#film-off').hidden=!off
     if(off) compare(false)
   }
@@ -3816,7 +3867,7 @@ const film=(()=>{
     if(benchmarkScene) return
     try {
       localStorage.setItem('quai07.display',JSON.stringify({
-        models:models.value,light:light.value,materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
+        fx,models:models.value,light:light.value,materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
       }))
     } catch {}
   }
@@ -3824,6 +3875,7 @@ const film=(()=>{
     const pref=JSON.parse(localStorage.getItem('quai07.display')||'{}')
     for(const [input,key] of [[models,'models'],[light,'light'],[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
       if([...input.options].some(o=>!o.disabled && o.value===pref[key])) input.value=pref[key]
+    setFX(pref.fx)
     if(typeof pref.contact==='boolean') contact.checked=pref.contact
     if(typeof pref.shadows==='boolean') renderer.shadowMap.enabled=shadows.checked=pref.shadows
   } catch {}
@@ -3840,7 +3892,7 @@ const film=(()=>{
   document.querySelector('#film-open').onclick=()=>{sync();dialog.showModal()}
   dialog.onkeydown=e=>e.stopPropagation()
   window.addEventListener('keydown',e=>{
-    if(e.altKey || !['F4','F5','F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
+    if(e.altKey || !['F2','F3','F4','F5','F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
     e.preventDefault()
     if(essaiReflets.measuring) return
     essaiReflets.stop()
@@ -3858,7 +3910,17 @@ const film=(()=>{
       save()
       hint.textContent='Matériaux · '+quality.selectedOptions[0].textContent+'　 F6 changer'
     } else if(!lighting.enabled) hint.textContent='Active Détaillé · PBR et Éclairage immersif dans les options.'
-    else if(e.key==='F5') {
+    else if(e.key==='F2' || e.key==='F3') {
+      compare(false)
+      if(e.key==='F2') {
+        setFX({...fx,ao:({off:'ssao',ssao:'gtao',gtao:'off'})[fx.ao]})
+        hint.textContent='Occlusion · '+document.querySelector('#film-ao').selectedOptions[0].textContent+'　 F2 changer'
+      } else {
+        setFX(preset.value==='base'?previous:phase7.base)
+        hint.textContent='Effets · '+preset.selectedOptions[0].textContent+'　 F3 comparer'
+      }
+      save()
+    } else if(e.key==='F5') {
       compare(false)
       light.value=light.value==='5'?'4':'5'
       save()
@@ -3875,6 +3937,7 @@ const film=(()=>{
   })
   return {
     sync,compare,dialog,names,
+    get fx(){return fx},
     get models(){return models.value},
     get light(){return light.value},
     get materials(){return quality.value},
@@ -3883,8 +3946,9 @@ const film=(()=>{
     get name(){return tone.value},
     get samples(){return aa.value==='auto'?lighting.autoSamples:Number(aa.value)},
     get glow(){return Number(glow.value)},
-    test(index,samples,materials,phase,version) {
+    test(index,samples,materials,phase,version,profile='base') {
       if(!benchmarkScene) return
+      setFX(phase7.preset(profile))
       models.value=version
       light.value=phase
       quality.value=materials
@@ -7018,7 +7082,8 @@ function setupEffects() {
     shots.add(source)
     source.start()
   }
-  function contact(key,name,speed,mass,point) {
+  function contact(key,name,speed,mass,point,impact=point) {
+    particles.hit(key,speed,impact)
     if(lanRole==='host') queueLanImpact(key,name,speed,mass,point)
     if(context?.state!=='running' || speed<.23 || !volume() || document.hidden) return
     const now=context.currentTime,last=impacts.get(key) ?? -Infinity
@@ -7804,6 +7869,7 @@ function frame(now) {
   const elapsed=!lanRole && (menu.open || document.hidden)?0:clamp(now-last,0,250)
   last=now
   const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
+  particles.advance(duration/1000)
   const slices=Math.max(1,Math.ceil(duration/(1000/60)))
   const until=shift.elapsed+duration
   for(let i=0;i<slices;i++) {

@@ -35,7 +35,8 @@ with sync_playwright() as pw:
     page.wait_for_selector('#bench iframe',state='detached')
     page.click('#open-bench')
     page.select_option('#bench-size','720')
-    page.check('#bench-led')
+    page.select_option('#bench-test','models')
+    page.select_option('#bench-led','on')
     page.click('#bench-start')
     page.wait_for_selector('#bench-report',timeout=300000)
     assert page.evaluate('testSize') == [1280,720]
@@ -50,7 +51,7 @@ with sync_playwright() as pw:
     assert [r['Éclairage'] for r in rows]==['5']*12
     assert [r['Modèles'] for r in rows]==['5','6']*6
     assert all(r['Rampes LED']=='Oui' for r in rows)
-    assert 'Modeles-6' in save.value.suggested_filename
+    assert 'Modeles-7.1' in save.value.suggested_filename
     assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
     for i,r in enumerate(rows):
         before=rows[i-i%2]

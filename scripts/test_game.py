@@ -22,7 +22,9 @@ def run(script):
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                text=True, start_new_session=True)
     try:
-        log, _ = process.communicate(timeout=240)
+        # 24 passages avec plusieurs programmes WebGL sur le GPU logiciel.
+        limit = 480 if script.stem == 'serie_effets' else 240
+        log, _ = process.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
         if os.name == 'posix':
             os.killpg(process.pid, signal.SIGKILL)

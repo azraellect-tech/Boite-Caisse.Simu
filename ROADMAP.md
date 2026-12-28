@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 5 validées par Martin. Phase 6 en essai.**
+**Phases 1 à 6 validées par Martin. Phase 7.1 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -36,8 +36,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 3 | P2 | Rendu filmique | Validée par Martin |
 | 4 | P2 | Matériaux PBR | Validée par Martin |
 | 5 | P2 | Éclairage indirect et reflets | Validée par Martin |
-| 6 | P2 | Modèles 3D et glTF | En essai |
-| 7 | P3 | Effets avancés | À faire |
+| 6 | P2 | Modèles 3D et glTF | Validée par Martin |
+| 7 | P3 | Effets avancés | Essai groupé 7.1 |
 | 8 | P3 | Profils et validation finale | À faire |
 | 9 | P4 | Réévaluation des technologies reportées | Conditionnelle |
 
@@ -53,9 +53,11 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows des modèles, de l’éclairage, des matériaux et du rendu filmique
+### Benchmark Windows des effets dans l’essai 7.1
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. La série par défaut compare les modèles d’origine (5) aux modèles GLB (6) sous AgX, avec les matériaux enrichis, l’éclairage localisé et le même MSAA. Les douze passages demandent 4 min ou 13 min hors chargements. Cocher Rampes LED pour une seconde série avec cet équipement dans les deux modes. Le CSV indique les modèles, l’éclairage, la présence des rampes et les variations des FPS, du temps JS, des appels et des triangles par scène. Si le pilote le permet, il indique aussi le temps GPU médian d’une image, son écart relatif et le nombre de mesures valides. Les comparaisons Éclairage 4 / 5 et Matériaux 3 / 4 gardent les modèles d’origine. Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un autre protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** compare par défaut Sans / SSAO / GTAO. Choisir une comparaison individuelle, tous les effets réunis ou la série complète. Chaque groupe conserve la même vue, les mêmes charges, les mêmes rampes et le même MSAA. La série complète mutualise les références de la phase 6 et isole les effets un par un. Les comparaisons des phases 3 à 6 restent disponibles. Le [guide F10](CONCEPT.md#benchmark-automatique-sur-la-branche-dessai) précise les scénarios, les durées et les colonnes du CSV.
+
+Pour une première passe, sélectionner 1080p, 144 palettes seules et 15 s. Pour une validation, comparer 720p et 1080p avec les trois stocks, en cabine et en vue générale, puis contrôler la lisibilité en mouvement. Confirmer les écarts sur plusieurs séries longues avec le matériel et le pilote indiqués. Le temps GPU, si disponible, porte sur l’image entière.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -214,19 +216,28 @@ La référence de retour est `827849c`. **F4** alterne les modèles d’origine 
 - [x] Appliquer des biseaux ciblés et des normales pondérées. Réserver les petits détails aux vues proches.
 - [x] Produire les variantes simplifiées, vérifier les pivots du chariot LAN et [consigner les sources et licences](public/modeles/SOURCES.md).
 
-**Contrôle local en 1080p avec 144 palettes** — Sous Chromium, en vue générale, les appels passent de 2 647 à 2 581 et les triangles de 276 637 à 254 573. En cabine, les appels passent de 2 699 à 2 627 et les triangles de 291 153 à 298 185. Les mesures de temps de rendu sur le PC Windows de Martin restent attendues.
+**Contrôle local en 1080p avec 144 palettes** — Sous Chromium, en vue générale, les appels passent de 2 647 à 2 581 et les triangles de 276 637 à 254 573. En cabine, les appels passent de 2 699 à 2 627 et les triangles de 291 153 à 298 185. Les mesures Windows de Martin complètent ces compteurs.
 
 **Vérification visuelle** — L’artefact `Quai-07-Comparaison-Modeles-6` contient quinze paires de captures 1080p et un CSV. Examiner en priorité les commandes, les pointes des lames, le mât en hauteur, les protections des montants et la porte E03. En mouvement, contrôler le déport, le calage, la prise et le dégagement des fourches.
 
 **Validation :** amélioration visible en cabine et à hauteur des fourches, animations et précision de conduite inchangées, budget graphique mesuré.
 
+**Validation de Martin sur `847b978`** — En 1080p, AgX, enrichis, localisé et MSAA ×4, deux séries de douze passages de 15 s avec et sans rampes LED. Les modèles GLB maintiennent 59,867 à 59,934 FPS pour les trois stocks et les deux vues. À 144 palettes en cabine, 59,867 FPS, P95 de 16,8 ms et P99 de 16,9 ms avec les deux configurations. Temps médians GPU de 12,080 ms sans rampes et 12,037 ms avec rampes. Les nouveaux modèles sont conservés par défaut.
+
 ## 11. Phase 7 — Effets avancés
 
-- [ ] Tester GTAO ou SSAO à demi-résolution, avec profondeur/normales, filtrage et traitement spécifique de la dépose transparente.
-- [ ] Ajouter poussières discrètes dans les faisceaux et particules d'impact locales, plafonnées et réutilisées.
-- [ ] Ajuster la diffusion volumétrique (par exemple comparer 12 et 20 pas), la densité près des quais et l'occultation des gyrophares.
-- [ ] Ajouter des masques d'usure par instance sans multiplier les shaders.
-- [ ] N'adopter chaque effet qu'après comparaison visuelle en mouvement et mesure de son coût.
+### 7.1 · Essai groupé demandé par Martin
+
+Point de retour `847b978`. Tous les effets sont disponibles dans le même exécutable d’essai, désactivés à l’ouverture sauf préférence locale explicite. AgX, matériaux enrichis, éclairage localisé et GLB restent les valeurs par défaut. Les cases ci-dessous suivent l’intégration pour essai. La validation visuelle et le choix des options à conserver restent à faire.
+
+- [x] Prototyper SSAO et GTAO sur la profondeur résolue de la vue principale, à demi-résolution, avec normales reconstruites, filtre bilatéral et atténuation en dépose transparente.
+- [x] Ajouter les grains de poussière en lumière électrique et naturelle, les salves locales d’impact et leurs lots réutilisables de 4 608 et 128 points.
+- [x] Comparer les volumes à 20 et 12 pas, la brume des quais et l’occultation des faisceaux des deux gyrophares avec des cartes locales de 256 × 256.
+- [x] Différencier les marques de contact sur les protections basses au moyen d’un masque partagé et d’une graine par fixation.
+- [x] Intégrer les comparaisons individuelles et combinées à F10. Mesurer les deux états des rampes en une seule série et exporter un CSV.
+- [ ] Comparer en conduite et sur PC Windows avant d’adopter chaque effet. Vérifier les ombres du mât en rotation, les LED, E03, l’annexe, les coupures, les entrées de fourches, les déposes et les gyrophares des deux postes LAN.
+
+**Premiers compteurs locaux en 1080p** — Avec 144 palettes sans rampes, chaque type d’occlusion ajoute deux appels et deux triangles à l’image. Le total passe de 2 581 à 2 583 appels en vue générale et de 2 627 à 2 629 en cabine. Le coût en calcul par pixel reste à mesurer sur le PC de référence. L’artefact `Quai-07-Comparaison-Effets-7.1` donne les captures et compteurs à pose fixe.
 
 **Validation :** atmosphère crédible, pas de scintillement gênant, pas de perte de contraste des références, fourches et partenaires.
 
@@ -261,7 +272,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 6 en essai sous AgX avec matériaux enrichis et éclairage localisé par défaut. Attendre les mesures Windows et la validation de Martin avant la phase 7 ou une publication officielle. Conserver les réglages graphiques locaux en version finale.
+> Phase 6 validée. Essai 7.1 sur `essai-reflets-1.1`. Attendre les mesures et la validation de Martin pour chaque effet de phase 7. Conserver les réglages graphiques locaux. Aucune publication officielle demandée.
 
 ## Références
 

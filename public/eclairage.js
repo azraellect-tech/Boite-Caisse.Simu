@@ -165,6 +165,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       gl_FragColor=vec4(c*.125,1.);
     }`)
 
+  const occlusion=createScreenOcclusion(shader,buffer,{value:frame.depthTexture})
   const direction=new THREE.Vector3()
   const bounds=new THREE.Vector3()
   const lamps=[0,1].map(()=>({
@@ -221,7 +222,35 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       return band*mullion*(.62+.38*smoothstep(.002,.085,abs(h-6.39)))*visibility(p);
     }
   `
-  const scatter=shader({...depthUniforms,lamps:{value:lamps}},daylight+`
+  const steps={value:20},ports={value:false},sideOpen={value:false}
+  const beaconShadows=[0,1].map(()=>({
+    matrix:{value:new THREE.Matrix4()},texture:{value:null},active:{value:false}
+  }))
+  const scatter=shader({...depthUniforms,lamps:{value:lamps},steps,ports,sideOpen,
+    dockXY:{value:new THREE.Vector3(aisleX,inlets[0].x,sideDockZ)},
+    lampVP0:beaconShadows[0].matrix,lampVP1:beaconShadows[1].matrix,
+    lamp0:beaconShadows[0].texture,lamp1:beaconShadows[1].texture,
+    cast0:beaconShadows[0].active,cast1:beaconShadows[1].active
+  },daylight+`
+    uniform int steps;
+    uniform bool ports,sideOpen,cast0,cast1;
+    uniform vec3 dockXY;
+    uniform mat4 lampVP0,lampVP1;
+    uniform sampler2D lamp0,lamp1;
+    float occluder(vec3 p,mat4 transform,sampler2D depths){
+      vec4 v=transform*vec4(p,1.);
+      if(v.w<=0.) return 0.;
+      vec3 u=v.xyz/v.w;
+      if(any(lessThan(u,vec3(0.))) || any(greaterThan(u,vec3(1.)))) return 0.;
+      float z=unpackRGBAToDepth(texture2D(depths,u.xy));
+      return smoothstep(-.0015,.0002,z-u.z);
+    }
+    float port(vec3 p) {
+      float d=distance(vec2(abs(p.x),p.z),vec2(dockXY.x,bounds.y));
+      d=min(d,distance(vec2(p.x,abs(p.z-2.2)),vec2(dockXY.y,2.2)));
+      if(sideOpen) d=min(d,distance(p.xz,vec2(bounds.x,dockXY.z)));
+      return (1.-smoothstep(.75,5.25,d))*(1.-smoothstep(1.6,4.2,p.y));
+    }
     struct Beacon{vec3 origin;vec3 axis;vec3 power;};
     uniform Beacon lamps[2];
     vec3 cone(Beacon light,vec3 p){
@@ -243,27 +272,37 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       vec2 limits=(vec2(.01,7.1)-start.y)/(abs(dir.y)<.00001?.00001:dir.y);
       float a=max(0.,min(limits.x,limits.y));
       float b=min(distanceToEye,max(limits.x,limits.y));
-      float stride=max(0.,b-a)/20.;
+      float stride=max(0.,b-a)/float(steps);
       float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
       float phase=max(0.,dot(dir,normalize(sunSlope)));
-      float light=0.;
+      float light=0.,mist=0.;
       vec3 flash=vec3(0.);
       if(stride>0.){
-        for(int i=0;i<20;i++){
+        for(int i=0;i<steps;i++){
           vec3 p=start+dir*(a+(float(i)+jitter)*stride);
-          light+=windowLight(p);
-          if(any(greaterThan(lamps[0].power,vec3(0.)))) flash+=cone(lamps[0],p);
-          if(any(greaterThan(lamps[1].power,vec3(0.)))) flash+=cone(lamps[1],p);
+          float dock=ports?port(p):0.;
+          mist+=dock;
+          light+=windowLight(p)*(1.+.45*dock);
+          if(lamps[0].power.r>0.){
+            vec3 c=cone(lamps[0],p);
+            if(cast0 && c.r>0.) c*=occluder(p,lampVP0,lamp0);
+            flash+=c;
+          }
+          if(lamps[1].power.r>0.){
+            vec3 c=cone(lamps[1],p);
+            if(cast1 && c.r>0.) c*=occluder(p,lampVP1,lamp1);
+            flash+=c;
+          }
         }
       }
       float density=cab?.063+.075*phase*phase:.021;
-      vec3 dust=light*sunlight*density*exposure+flash*.17;
+      vec3 dust=light*sunlight*density*exposure+flash*.17+mist*vec3(.008,.010,.012)*exposure;
       gl_FragColor=vec4(dust*stride,distanceToEye);
     }`)
   const curve={value:0},halo={value:1}
-  const composite=shader({...depthUniforms,curve,halo,toneMappingExposure:{value:1},sceneTex:{value:frame.texture},shafts:{value:volume.texture},
+  const composite=shader({...depthUniforms,...occlusion.uniforms,curve,halo,toneMappingExposure:{value:1},sceneTex:{value:frame.texture},shafts:{value:volume.texture},
     nearGlow:{value:bloom[0].texture},midGlow:{value:bloom[1].texture},farGlow:{value:bloom[2].texture},
-    pixel:{value:new THREE.Vector2()}},daylight+`
+    pixel:{value:new THREE.Vector2()}},daylight+occlusion.blend+`
     #include <tonemapping_pars_fragment>
     uniform int curve;
     uniform float halo;
@@ -293,6 +332,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       float d=length(p-world(0.));
       vec3 col=base;
       if(z<1.){
+        col*=mix(ambientMask(z),1.,smoothstep(.72,1.3,max(base.r,max(base.g,base.b))));
         float sun=windowLight(p)*exposure*(cab?1.:.64);
         col+=sun*sunlight*(base*.89+.025);
         if(cab) col=mix(col,vec3(.39,.53,.61),min(.18,max(0.,d-3.)*.006));
@@ -308,7 +348,12 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       #include <colorspace_fragment>
     }`)
   composite.toneMapped=false
-  function configure(mode,samples,bloomStrength) {
+  let options=phase7.base
+  function configure(mode,samples,bloomStrength,fx=phase7.base) {
+    options=fx
+    steps.value=fx.steps
+    ports.value=fx.docks
+    sideOpen.value=reliefDock.portal.visible
     curve.value=mode
     halo.value=bloomStrength
     if(frame.samples!==samples) {
@@ -334,6 +379,10 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     bloom.forEach((target,i)=>scaled(target,1/(4<<i)))
   }
   function updateBeacon(lamp,beam) {
+    const shadow=beaconShadows[lamps.indexOf(lamp)]
+    shadow.active.value=!!(beam?.intensity && beam.castShadow && renderer.shadowMap.enabled && beam.shadow.map)
+    shadow.texture.value=shadow.active.value?beam.shadow.map.texture:null
+    if(shadow.active.value) shadow.matrix.value.copy(beam.shadow.matrix)
     if(!beam?.intensity) {lamp.power.setScalar(0);return}
     lamp.origin.setFromMatrixPosition(beam.matrixWorld)
     lamp.axis.setFromMatrixPosition(beam.target.matrixWorld).sub(lamp.origin).normalize()
@@ -363,6 +412,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     depthUniforms.lightVP.value=sun.shadow.matrix
     updateBeacon(lamps[0],beam)
     updateBeacon(lamps[1],remote)
+    occlusion.render(view,options.ao,placement.progress,width,height,pass)
     pass(scatter,volume)
     let source=frame
     if(halo.value>0) for(const target of bloom) {
@@ -375,6 +425,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     pass(composite,null)
   }
   function dispose() {
+    occlusion.dispose()
     floor.onBeforeCompile=originalCompile
     // Drop cached programs bound to the old planar target before another
     // immersive session creates a new one. The floor material is shared.
@@ -487,6 +538,7 @@ function createIndirectLighting() {
     // Three r160 caches multiple programs per material, but keeps only the
     // last uniform set. The uniform program ignores these extra bindings.
     Object.assign(shader.uniforms,uniforms)
+    if(this.userData.surface==='guard') patchGuards(shader)
     if(!enabled) return
     shader.vertexShader=`
       varying vec3 vQuai;
@@ -537,6 +589,7 @@ function createIndirectLighting() {
     `)
   }
   function variant(m) {
+    if(m.userData.surface==='guard') m.defines.QUAI_GUARD=1
     if(enabled) {
       m.defines.QUAI_BOUNCE=1
       if(m.userData.surface==='concrete') m.defines.QUAI_SLAB=1

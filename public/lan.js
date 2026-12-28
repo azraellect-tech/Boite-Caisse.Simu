@@ -88,6 +88,7 @@ function playLanImpacts(events) {
   for(const sound of events.slice(0,16)) {
     if(!sound || !impactSounds.has(sound.kind) ||
        ![sound.speed,sound.mass,sound.x,sound.z].every(Number.isFinite) || sound.mass<1) continue
+    particles.hit(sound.kind+Math.round(sound.x)+'/'+Math.round(sound.z),sound.speed,sound)
     effects.play(sound.kind,clamp(.19*sound.speed*Math.sqrt(sound.mass/740),.04,.89),sound)
   }
 }
