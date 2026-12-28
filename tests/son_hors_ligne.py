@@ -16,7 +16,7 @@ else:
     for name in ('menu','jeu','bilan'):
         path = f'musique/{name}.mp3'
         html = html.replace(path, 'data:audio/mpeg;base64,'+b64encode((root/path).read_bytes()).decode())
-    for name in ('three.min.js','cannon.min.js','matieres.js','effets.js', 'eclairage.js','mesures.js','jeu.js'):
+    for name in ('three.min.js','cannon.min.js','matieres.js','impacts.js', 'effets.js', 'eclairage.js','mesures.js','jeu.js'):
         html = html.replace(f'<script src="{name}"></script>', '<script>'+(root/name).read_text()+'</script>')
 
 with sync_playwright() as pw:

@@ -208,7 +208,7 @@ if(!benchmarkScene) {
       ssao:'Sans occlusion puis SSAO à demi-résolution, avec filtrage des contours.',
       gtao:'Sans occlusion puis GTAO à demi-résolution, avec filtrage des contours.',
       dust:'Active uniquement les poussières qui dérivent sous les luminaires et les baies.',
-      impacts:'Rejoue un impact visuel toutes les 1,5 s devant les fourches, sans dégâts.',
+      impacts:'Bois, carton et métal alternent sur les deux lames toutes les 1,5 s. Simulation sans dégâts.',
       steps:'Compare les 20 pas de diffusion de la phase 6 au calcul allégé en 12 pas.',
       docks:'Compare l’air habituel à une brume légère autour des portes de quai.',
       beacons:'Même gyrophare en rotation, sans puis avec son ombre sur les surfaces et dans le faisceau.',

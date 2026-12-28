@@ -209,6 +209,7 @@ function createAirEffects(scene) {
     const anim=new THREE.BufferAttribute(new Float32Array(count*4),4)
     geometry.setAttribute('position',pos)
     geometry.setAttribute('motion',anim)
+    let flake
     if(motes) {
       // Grains éclairés sous les luminaires ou le long des rayons issus
       // des baies hautes ouest et sud, suivant la direction du soleil.
@@ -229,18 +230,27 @@ function createAirEffects(scene) {
         }
       }
     } else {
+      flake=new THREE.BufferAttribute(new Float32Array(count*4),4).setUsage(THREE.DynamicDrawUsage)
+      geometry.setAttribute('flake',flake)
       pos.setUsage(THREE.DynamicDrawUsage)
       anim.setUsage(THREE.DynamicDrawUsage)
       for(let i=0;i<count;i++) anim.setW(i,-10)
     }
     const mat=new THREE.ShaderMaterial({
-      uniforms:{clock,power,limits,pixelScale:scale,opacity},
+      uniforms:{clock,power,limits,pixelScale:scale,opacity,atlas:{value:motes?null:impactAtlas()}},
+      defines:motes?{}:{IMPACT:1},
       transparent:true,depthWrite:false,depthTest:true,
       blending:motes?THREE.AdditiveBlending:THREE.NormalBlending,
       vertexShader:`
         uniform float clock,power,pixelScale,opacity;
         uniform vec2 limits;
         attribute vec4 motion;
+        #ifdef IMPACT
+          attribute vec4 flake;
+          varying vec2 axis;
+          varying vec3 tint;
+          varying float tile;
+        #endif
         varying float alpha;
         void main(){
           vec3 p=position;
@@ -255,10 +265,31 @@ function createAirEffects(scene) {
           if(p.z<limits.x || p.z>limits.y || abs(p.x)>17.1) alpha=0.;
           `:`
           float age=clock-motion.w;
-          p+=motion.xyz*age;
-          p.y-=4.905*age*age;
-          width=.021+.029*age;
-          alpha=age<0. || p.y<.032?0.:.84*(1.-smoothstep(.15,.64,age));
+          float kind=flake.x,phase=flake.y;
+          float progress=age/max(.001,flake.w);
+          bool powder=kind>2.5;
+          float gravity=powder?1.4:9.81;
+          vec3 fall=vec3(0.,gravity*age,0.);
+          p+=(motion.xyz-.5*fall)*age;
+          width=flake.z*(powder?.44+progress:1.);
+          alpha=age<0. || p.y<.032?0.:1.-smoothstep(.30,1.,progress);
+          tile=min(3.,kind);
+          if(kind<.5){
+            vec2 dir=(modelViewMatrix*vec4(motion.xyz-fall,0.)).xy;
+            axis=length(dir)>.01?normalize(dir):vec2(1.,0.);
+            width*=clamp(length(dir)*.46,.38,1.);
+            tint=vec3(7.5,5.,2.8)*(1.-.6*clamp(progress,0.,1.));
+          } else {
+            float angle=phase*6.28+age*(phase-.5)*36.;
+            axis=vec2(cos(angle),sin(angle));
+            tint=vec3(.74+.46*phase);
+            if(powder){
+              alpha*=.33;
+              tint=kind>3.5?vec3(.54,.55,.56):vec3(.94,.69,.38);
+            } else {
+              tint*=.68+.46*abs(sin(angle*1.6));
+            }
+          }
           `)+`
           vec4 eye=modelViewMatrix*vec4(p,1.);
           bool perspective=projectionMatrix[3][3]<.5;
@@ -268,56 +299,72 @@ function createAirEffects(scene) {
           alpha*=opacity*min(1.,diameter);
           gl_Position=projectionMatrix*eye;
           if(alpha<.001) gl_Position=vec4(2.,2.,2.,1.);
-          gl_PointSize=clamp(diameter,1.4,`+(motes?'4.':'9.')+`);
+          gl_PointSize=clamp(diameter,1.4,`+(motes?'4.':'96.')+`);
         }`,
       fragmentShader:`
         varying float alpha;
+        #ifdef IMPACT
+          uniform sampler2D atlas;
+          varying vec2 axis;
+          varying vec3 tint;
+          varying float tile;
+        #endif
         void main(){
           vec2 uv=gl_PointCoord*2.-1.;
-          float w=1.-smoothstep(.03,1.,dot(uv,uv));
-          gl_FragColor=vec4(`+(motes?'1.,.88,.69':'.52,.39,.24')+`,alpha*w);
+          #ifdef IMPACT
+            uv.y=-uv.y;
+            vec2 local=vec2(dot(uv,axis),dot(uv,vec2(-axis.y,axis.x)));
+            local=clamp(.5+.5*local,.01,.99);
+            vec4 texel=texture2D(atlas,vec2((tile+local.x)*.25,local.y));
+            gl_FragColor=vec4(texel.rgb*tint,alpha*texel.a);
+          #else
+            float w=1.-smoothstep(.03,1.,dot(uv,uv));
+            gl_FragColor=vec4(1.,.88,.69,alpha*w);
+          #endif
         }`
     })
     const points=new THREE.Points(geometry,mat)
     points.frustumCulled=false
     points.renderOrder=5
     group.add(points)
-    return {points,pos,anim}
+    return {points,pos,anim,flake}
   }
-  function burst(px,py,pz,speed) {
+  function burst({x,y,z,nx,ny,nz,surface},speed) {
     pool??=batch(128,false)
-    const count=Math.min(24,Math.round(5+speed*5))
+    const count=Math.min(24,Math.round(7+speed*5))
+    const normal=new THREE.Vector3(nx,ny,nz).normalize()
+    const strength=Math.min(1.3,.55+.2*speed)
     for(let i=0;i<count;i++) {
       const index=cursor++%pool.pos.count
-      const angle=random()*Math.PI*2,r=.035+random()*.13,k=.3+random()*.82
-      pool.pos.setXYZ(index,px+Math.cos(angle)*r,py,pz+Math.sin(angle)*r)
-      pool.anim.setXYZW(index,k*Math.cos(angle),.5+random()*1.28,k*Math.sin(angle),time)
+      const spark=surface==='metal',wood=surface==='wood'
+      const powder=surface==='mineral' || wood && i%3===0
+      const kind=powder?(wood?3:4):spark?0:wood?1:2
+      const spread=powder?.48:spark?2.45:1.28
+      const velocity=new THREE.Vector3(random()*2-1,random()*1.7-.18,random()*2-1)
+      // Émettre vers l'extérieur, y compris sous une tablette.
+      const outward=velocity.dot(normal)
+      velocity.addScaledVector(normal,.18+random()*.45-outward).multiplyScalar(spread*strength)
+      const width=powder?.12+random()*.12:spark?.055+random()*.075:.032+random()*.036
+      const life=powder?.48+random()*.16:spark?.14+random()*.14:.32+random()*.22
+      pool.pos.setXYZ(index,x+normal.x*.004,y+normal.y*.004,z+normal.z*.004)
+      pool.anim.setXYZW(index,velocity.x,velocity.y,velocity.z,time)
+      pool.flake.setXYZW(index,kind,random(),width,life)
     }
-    pool.pos.needsUpdate=pool.anim.needsUpdate=true
+    pool.pos.needsUpdate=pool.anim.needsUpdate=pool.flake.needsUpdate=true
     liveUntil=time+.65
     dirty=true
   }
   function hit(key,speed,point) {
-    if(!lighting.enabled || !film.fx.impacts || !point || !(speed>.62) ||
-       time-(lastHit.get(key)??-1)<.22) return
-    if(!Number.isFinite(point.x) || !Number.isFinite(point.z)) return
-    if(lastHit.size>=128) lastHit.clear()
-    lastHit.set(key,time)
-    let px=point.x,pz=point.z,py=point.model?.position.y??point.y??.04
-    if(key==='fourches contre rayon' || key==='chariot contre obstacle') {
-      const shape=shapes(rect(x,z,heading))
-      const part=shape.all.find(b=>outside(b) || rackContact(b)) ||
-        (velocity<0 && key!=='fourches contre rayon'?shape.chassis:shape.blades[0])
-      const front=offset(part,part===shape.chassis && velocity<0?-part.w:part.w,0)
-      px=front.x
-      pz=front.z
-      py=part===shape.chassis ? .12 : lift+.08
-    } else if(key==='chariot contre palette'){
-      const d=Math.max(.1,Math.hypot(x-px,z-pz))
-      px+=.69*(x-px)/d
-      pz+=.69*(z-pz)/d
-    }
-    burst(px,Math.max(.04,Math.min(py,6.6))+.045,pz,speed)
+    if(!lighting.enabled || !film.fx.impacts || !point || !Number.isFinite(speed) || speed<=.62) return
+    const {x,y,z,nx,ny,nz,surface,part}=point
+    if(![x,y,z,nx,ny,nz].every(Number.isFinite) || Math.abs(x)>30 || Math.abs(z)>80 || y<-.1 || y>10 ||
+      Math.abs(Math.hypot(nx,ny,nz)-1)>.01 || ![0,1,2,3].includes(part) ||
+      !['wood','cardboard','metal','mineral'].includes(surface)) return
+    const id=[key,part,surface,Math.round(3*x),Math.round(3*y),Math.round(3*z)].join('/')
+    if(time-(lastHit.get(id)??-1)<.22) return
+    if(lastHit.size>=128) lastHit.delete(lastHit.keys().next().value)
+    lastHit.set(id,time)
+    burst(point,speed)
   }
   function reset() {
     lastHit.clear()
@@ -335,7 +382,10 @@ function createAirEffects(scene) {
     if(fx.impacts && n!==lastBurst) {
       lastBurst=n
       seed=35+n
-      burst(x+.26,.12,z-3.1,3)
+      const surface=['wood','cardboard','metal'][n%3]
+      const blade=shapes(rect(x,z,heading)).blades[n%2]
+      const tip=offset(blade,blade.w,0)
+      burst({x:tip.x,y:pivotY+lift-.04,z:tip.z,nx:-blade.c,ny:0,nz:-blade.s,surface},3)
     }
   }
   function advance(dt) {

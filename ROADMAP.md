@@ -232,10 +232,12 @@ Point de retour `847b978`. Tous les effets sont disponibles dans le même exécu
 
 - [x] Prototyper SSAO et GTAO sur la profondeur résolue de la vue principale, à demi-résolution, avec normales reconstruites, filtre bilatéral et atténuation en dépose transparente.
 - [x] Ajouter les grains de poussière en lumière électrique et naturelle, les salves locales d’impact et leurs lots réutilisables de 4 608 et 128 points.
+- [x] Corriger les impacts après `19b767e`. Distinguer les deux lames, le flanc, le châssis et les deux faces des tablettes. Distinguer les éclats de bois et la sciure, le carton déchiré, les étincelles métalliques et la poussière minérale. Transmettre les contacts en LAN.
+- [x] Alterner les deux lames et les trois matières principales dans F10. Ajouter six captures de chocs en conduite dans le dossier `impacts` de la comparaison GitHub Actions.
 - [x] Comparer les volumes à 20 et 12 pas, la brume des quais et l’occultation des faisceaux des deux gyrophares avec des cartes locales de 256 × 256.
 - [x] Différencier les marques de contact sur les protections basses au moyen d’un masque partagé et d’une graine par fixation.
 - [x] Intégrer les comparaisons individuelles et combinées à F10. Mesurer les deux états des rampes en une seule série et exporter un CSV.
-- [ ] Comparer en conduite et sur PC Windows avant d’adopter chaque effet. Vérifier les ombres du mât en rotation, les LED, E03, l’annexe, les coupures, les entrées de fourches, les déposes et les gyrophares des deux postes LAN.
+- [ ] Comparer en conduite et sur PC Windows avant d’adopter chaque effet. Vérifier les ombres du mât en rotation, les LED, E03, l’annexe, les coupures, les entrées de fourches sans choc, les effets sur chaque matière, les déposes et les gyrophares des deux postes LAN.
 
 **Premiers compteurs locaux en 1080p** — Avec 144 palettes sans rampes, chaque type d’occlusion ajoute deux appels et deux triangles à l’image. Le total passe de 2 581 à 2 583 appels en vue générale et de 2 627 à 2 629 en cabine. Le coût en calcul par pixel reste à mesurer sur le PC de référence. L’artefact `Quai-07-Comparaison-Effets-7.1` donne les captures et compteurs à pose fixe.
 

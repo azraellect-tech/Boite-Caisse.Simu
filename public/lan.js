@@ -74,13 +74,14 @@ const lanMarketNote=document.querySelector('#lan-market-note')
 const lanUpgradePanel=document.querySelector('#equipment-tab')
 const impactSounds=new Set(['metal','wall','carton','drop','floor','rack'])
 
-function queueLanImpact(key,kind,speed,mass,point) {
+function queueLanImpact(key,kind,speed,mass,point,contacts=[]) {
   if(!lanConnected || !impactSounds.has(kind) || speed<.23 || !Number.isFinite(speed) || impactEvents.length>=16) return
   const now=performance.now()
-  if(now-(impactTimes.get(key) ?? -Infinity)<180) return
-  impactTimes.set(key,now)
+  const id=[key,...contacts.map(p=>p.part+'/'+p.surface)].join(':')
+  if(now-(impactTimes.get(id) ?? -Infinity)<180) return
+  impactTimes.set(id,now)
   if(impactTimes.size>128) for(const [id,time] of impactTimes) if(now-time>1000) impactTimes.delete(id)
-  impactEvents.push({kind,speed:Math.min(25,speed),mass:clamp(mass,1,10000),
+  impactEvents.push({kind,contacts,speed:Math.min(25,speed),mass:clamp(mass,1,10000),
     x:Number.isFinite(point?.x)?point.x:x,z:Number.isFinite(point?.z)?point.z:z})
 }
 function playLanImpacts(events) {
@@ -88,7 +89,9 @@ function playLanImpacts(events) {
   for(const sound of events.slice(0,16)) {
     if(!sound || !impactSounds.has(sound.kind) ||
        ![sound.speed,sound.mass,sound.x,sound.z].every(Number.isFinite) || sound.mass<1) continue
-    particles.hit(sound.kind+Math.round(sound.x)+'/'+Math.round(sound.z),sound.speed,sound)
+    if(Array.isArray(sound.contacts)) for(const hit of sound.contacts.slice(0,2)) {
+      particles.hit(sound.kind,sound.speed,hit)
+    }
     effects.play(sound.kind,clamp(.19*sound.speed*Math.sqrt(sound.mass/740),.04,.89),sound)
   }
 }

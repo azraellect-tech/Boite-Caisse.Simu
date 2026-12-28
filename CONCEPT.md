@@ -385,7 +385,9 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 - **F2** fait défiler Sans, SSAO et GTAO. Les deux occlusions s’appuient sur la profondeur de la vue principale, les normales reconstruites et un filtre qui suit les contours. Elles s’effacent pendant la transparence de dépose. Le tableau de bord, les références et les fourches doivent rester lisibles.
 - **F3** compare la phase 6 à la dernière combinaison d’effets choisie dans la session. À défaut F3 utilise « Tout · GTAO ». Les quatre réglages de base, les ombres et le MSAA restent inchangés.
-- **Poussières** anime des grains sous les lampes et le long de la lumière des baies. Une coupure laisse les grains éclairés par le jour. **Impacts** affiche des salves brèves aux chocs, même quand les bruitages sont coupés.
+- **Poussières** anime des grains sous les lampes et le long de la lumière des baies. Une coupure laisse les grains éclairés par le jour. Les bruitages peuvent être coupés sans désactiver les effets visuels.
+- **Particules d’impact** utilise le premier contact du mouvement tenté, avant que le chariot soit arrêté. Chaque lame peut toucher par sa pointe ou son flanc. Deux contacts simultanés peuvent produire deux salves. Au levage, le choc vient du dessus ou du dessous de la tablette. Une insertion libre entre les pieds de la palette reste sans effet.
+- La matière dépend de la pièce physique touchée. Les pieds et planches projettent de la sciure et des éclats veinés, le colis des morceaux de carton kraft, les montants et tablettes métalliques des étincelles, le béton de la poussière grise. Les textures procédurales partagent un lot de 128 particules. Les contacts suivent les volumes de collision, indépendamment du modèle GLB, du niveau de détail et des finitions. En LAN, l’hôte envoie le point, la normale et la matière à l’invité. Chacun conserve ses options.
 - **Diffusion** ajuste les faisceaux de 20 à 12 pas. **Brume aux quais** concentre la diffusion près des portes, y compris E03 ouverte. **Ombres des gyrophares** utilise une carte locale par faisceau actif et demande les ombres dynamiques. **Usure** varie les frottements sur les protections basses des rayonnages.
 
 - **Modèles 3D** propose Origine (phase 5) et Détaillés GLB (phase 6, par défaut sur la branche d’essai). En conduite, **F4** alterne et mémorise les deux versions à position identique. Ce réglage fonctionne en mode Détaillé · PBR avec ou sans éclairage immersif. Le mode Classique garde les modèles d’origine. Chacun choisit les modèles affichés sur son PC en LAN.
@@ -425,7 +427,7 @@ Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Le test pro
 | Un effet isolé ou tous les effets réunis face à la phase 6 | 12 mesures · 4 min | 4 mesures · 1 min 20 s |
 | Série complète | 72 mesures · 24 min | 24 mesures · 8 min |
 
-Les durées affichées excluent les chargements. La série complète partage la référence entre les variantes d’une même scène. Sur le stock de référence, elle compare SSAO, GTAO, poussières, impacts, 12 pas, usure et tous les effets. La seconde scène active un gyrophare en rotation dans chaque variante et cadre le départ E02 en cabine. Elle compare la brume, l’ombre du gyrophare et tous les effets. Une salve visuelle se répète devant les fourches toutes les 1,5 s quand les impacts sont sélectionnés. Elle ne modifie ni la physique ni les commandes.
+Les durées affichées excluent les chargements. La série complète partage la référence entre les variantes d’une même scène. Sur le stock de référence, elle compare SSAO, GTAO, poussières, impacts, 12 pas, usure et tous les effets. La seconde scène active un gyrophare en rotation dans chaque variante et cadre le départ E02 en cabine. Elle compare la brume, l’ombre du gyrophare et tous les effets. Pour mesurer le coût des impacts, F10 simule toutes les 1,5 s une salve à la pointe d’une lame. La séquence alterne les deux lames et fait défiler bois, carton et métal. Elle ne modifie ni la physique ni les commandes.
 
 Les cinq comparaisons antérieures sont conservées sans les effets expérimentaux. Modèles 5 / 6 compare Origine et GLB. Éclairage 4 / 5 compare Uniforme et Localisé avec les matériaux enrichis. Matériaux 3 / 4 conserve l’éclairage uniforme. Ces deux derniers protocoles utilisent les modèles d’origine. Actuel / ACES / AgX utilise le MSAA du PC. MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Les mesures imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux.
 
@@ -584,6 +586,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/modeles.js` et [public/modeles](public/modeles/SOURCES.md) | Chargement local du GLB, pivots, finitions, choix des modèles et niveaux de détail |
 | `scripts/modeles_blender.py` | Construction des pièces et export reproductible du GLB dans Blender |
 | `public/mesures.js` | Mesure F9, séries F10, requêtes GPU et export CSV |
+| `public/impacts.js` | Localisation des contacts, matières et textures des éclats |
 | `public/effets.js` | Préréglages, occlusion ambiante, usure par instance et particules |
 | `public/eclairage.js` | Éclairage localisé, sondes HDR, reflet du sol, bloom, diffusion volumétrique et composition de la vue principale |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
@@ -724,7 +727,7 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 ```
 
 - **Modèles** vérifie le chargement local, les six hauteurs, le déport, l’inclinaison, le changement de modèle, le partage des pivots, la prise et la dépose, la peinture LAN et le repli en cas de fichier illisible.
-- **Effets** vérifie les deux algorithmes à demi-résolution, les réglages persistants, la dépose transparente, le budget de particules et le gyrophare LAN. **Série effets** contrôle les choix F10 et l’export avec deux références distinctes.
+- **Effets** vérifie les deux algorithmes à demi-résolution, les réglages persistants, la dépose transparente, le budget de particules et le gyrophare LAN. **Impacts** vérifie les contacts de chaque lame, le braquage, les chocs latéraux et verticaux, les trois niveaux, la charge libre, les origines des particules et la transmission LAN. **Série effets** contrôle les choix F10 et l’export avec deux références distinctes.
 - **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
 - **Bruitages** vérifie le signal émis par Chromium, les différentes phases du chariot et des quais, les chocs, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Le test accepte aussi le chemin du ZIP autonome.
@@ -757,7 +760,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Effets-7.1** réunit les 26 captures 1080p et les compteurs. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
+Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Effets-7.1** réunit les 26 captures 1080p de comparaison, les compteurs et six vues supplémentaires dans le dossier `impacts`. Les vues montrent trois collisions en cabine, 75 puis 145 ms après le contact. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -941,3 +944,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 
 
 **Après `847b978` · phase 6 validée, essai 7.1** — Martin valide les GLB et demande tous les rendus de phase 7 dans un portable. Ajout des méthodes SSAO et GTAO, des poussières et impacts, des volumes à 12 pas, de la brume aux quais, des ombres des gyrophares et de l’usure des protections. Les effets se règlent séparément dans Rendu +. F2 change l’occlusion et F3 compare le groupe sélectionné à la phase 6 en conduite. F10 compare chaque effet seul ou l’ensemble, avec un export unique et le choix d’enchaîner les deux états des rampes. Attendre les essais visuels et les mesures Windows de Martin avant adoption.
+
+**Après `19b767e` · correctif des impacts de l’essai 7.1** — Suppression du choix automatique de la lame gauche après un déplacement refusé. Le premier contact et sa matière pilotent les éclats, en solo et en LAN. Ajout des tests de localisation, des vues en cabine et de la rotation des trois matières dans F10. L’essai reste sur `essai-reflets-1.1` en attente de validation en conduite.

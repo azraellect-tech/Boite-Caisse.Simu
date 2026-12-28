@@ -1280,14 +1280,14 @@ function fullyInside(b,bay) {
   const depth=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
   return Math.abs(b.x-bay.x)+width<=bayHalfWidth && Math.abs(b.z-bay.z)+depth<=halfDepth
 }
-// Clip the rotated pallet to the four edges of one bay, then measure the
-// resulting polygon. Working in bay coordinates keeps edge tests precise.
-function coverage(b,bay) {
-  if(fullyInside(b,bay)) return 1
-  const x=b.x-bay.x,z=b.z-bay.z
+// Polygon of the intersection, in the coordinates of the fixed box.
+// Also used by the visual effects, including oblique and side contacts.
+function clippedFootprint(b,box) {
+  const x=b.x-box.x,z=b.z-box.z
+  const c=b.c*box.c+b.s*box.s,s=b.s*box.c-b.c*box.s
   let points=[[-b.w,-b.d],[b.w,-b.d],[b.w,b.d],[-b.w,b.d]].map(([u,v])=>
-    [x+u*b.c-v*b.s,z+u*b.s+v*b.c])
-  for(const [axis,limit] of [[0,bayHalfWidth],[1,halfDepth]]) for(const sign of [-1,1]) {
+    [x*box.c+z*box.s+u*c-v*s,z*box.c-x*box.s+u*s+v*c])
+  for(const [axis,limit] of [[0,box.w],[1,box.d]]) for(const sign of [-1,1]) {
     const clipped=[]
     let prev=points[points.length-1]
     let from=limit-sign*prev[axis]
@@ -1301,9 +1301,14 @@ function coverage(b,bay) {
       prev=next
       from=to
     }
-    if(clipped.length<3) return 0
+    if(clipped.length<3) return []
     points=clipped
   }
+  return points
+}
+function coverage(b,bay) {
+  if(fullyInside(b,bay)) return 1
+  const points=clippedFootprint(b,rect(bay.x,bay.z,0,bayHalfWidth,halfDepth))
   let twiceArea=0
   for(let i=0;i<points.length;i++) {
     const [x1,z1]=points[i], [x2,z2]=points[(i+1)%points.length]
@@ -1341,14 +1346,21 @@ function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
 }
 // Block solid intersections rather than requiring exact lift presets.
-function intersectsDeck(parts,h) {
+function intersectsDeck(parts,h,report) {
   const under=h*Math.cos(mastTilt)+.11, top=under+.08+1.36*Math.sin(mastTilt)
-  return tiers.slice(1).some(y=>{
+  for(const y of tiers.slice(1)) {
     const surface=ground+y
-    return (under<surface && top>surface-deck && parts.blades.some(inRack)) ||
-      (parts.load && inRack(parts.load) && h<y+slack-.001 &&
-        h-slack+palletHeight+1.36*Math.sin(mastTilt)>y-deck)
-  })
+    if(under<surface && top>surface-deck && parts.blades.some(inRack)) {
+      if(!report) return true
+      for(const blade of parts.blades) report(blade,surface)
+    }
+    if(parts.load && inRack(parts.load) && h<y+slack-.001 &&
+       h-slack+palletHeight+1.36*Math.sin(mastTilt)>y-deck) {
+      if(!report) return true
+      report(parts.load,surface)
+    }
+  }
+  return false
 }
 // The same physical limits apply to pallets on the floor, on the forks
 // and in the rigid-body simulation, including the two ends of each row.
@@ -1385,17 +1397,25 @@ function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift) {
   })
   return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
 }
-function hits(parts,b,tier=0,previous) {
-  if(obstructs(parts.chassis,b,previous?.chassis)) return true
+// When requested, visit every blocking pair at the attempted pose. In
+// ordinary physics checks stop as soon as the first obstruction is found.
+function hits(parts,b,tier=0,previous,report) {
+  function touches(part,solid,before) {
+    if(!obstructs(part,solid,before)) return false
+    if(!report) return true
+    report(part,solid)
+    return false
+  }
+  if(touches(parts.chassis,b,previous?.chassis)) return true
   const difference=lift-tiers[tier]
-  if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && obstructs(parts.load,b,previous?.load)) return true
+  if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && touches(parts.load,b,previous?.load)) return true
   if(difference>1.32 || difference<-.14) return false
-  const touches=solid=>parts.blades.some((f,i)=>obstructs(f,solid,previous?.blades[i]))
-  if(difference>slack+.0001) return touches(b)
+  const forkTouches=solid=>parts.blades.some((f,i)=>touches(f,solid,previous?.blades[i]))
+  if(difference>slack+.0001) return forkTouches(b)
   if(!parts.blades.some(f=>overlaps(f,b))) return false
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61]) {
     const foot=offset(b,u,v,.08,.08)
-    if(touches(foot)) return true
+    if(forkTouches(foot)) return true
   }
   return false
 }
@@ -1624,13 +1644,15 @@ function move(dx,dz,da,dt) {
       const speed=Math.hypot(dx,dz,da*1.6)/dt+Math.abs(lanOther.velocity)*.35
       markImpact(cargo,speed)
       markImpact(lanOther.cargo,speed)
-      effects.contact('chariots entre eux','metal',speed,truckMass,{x:(x+lanOther.x)/2,z:(z+lanOther.z)/2})
+      effects.contact('chariots entre eux','metal',speed,truckMass,{x:(x+lanOther.x)/2,z:(z+lanOther.z)/2},
+        ()=>impactContacts.truck(parts,previous,{other}))
       return false
     }
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
     const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
     markImpact(cargo,speed)
-    effects.contact('chariot contre obstacle',metal?'metal':'wall',speed,truckMass+loadMass(),cargo || {x,z})
+    effects.contact('chariot contre obstacle',metal?'metal':'wall',speed,truckMass+loadMass(),cargo || {x,z},
+      ()=>impactContacts.truck(parts,previous))
     if(!cargo || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
     const glide=slideAlongPost(parts.load,dx,dz,previous)
     if(!glide) {
@@ -1657,7 +1679,8 @@ function move(dx,dz,da,dt) {
       Math.sign(velocity)*(p.vx*t.c+p.vz*t.s)),0)
     for(const p of contacts) markImpact(p,speed-carried/mass)
     markImpact(cargo,speed-carried/mass)
-    effects.contact('chariot contre palette','carton',speed-carried/mass,mass,contacts[0])
+    effects.contact('chariot contre palette','carton',speed-carried/mass,mass,contacts[0],
+      ()=>impactContacts.truck(parts,previous,{pallets:contacts}))
     if(contacts.some(p=>p.outbound)) return false
     const shared=(inertia*speed+carried)/(inertia+mass)
     const limited=Math.min(speed,Math.max(creep,shared-resistance*dt/(mass+inertia)))
@@ -1720,7 +1743,8 @@ function slide(dt) {
     if(blockedByRack || atLimit || hitPeer || hits(parts,b,p.tier) ||
       others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
       markImpact(p,speed)
-      effects.contact('palette '+p.id,blockedByRack || hitPeer?'metal':atLimit?'wall':'carton',speed,p.mass,p)
+      effects.contact('palette '+p.id,blockedByRack || hitPeer?'metal':atLimit?'wall':'carton',speed,p.mass,p,
+        ()=>impactContacts.sliding(p,b,before,parts,other,others))
       p.vx=p.vz=0
     } else {
       p.x=b.x
@@ -1805,8 +1829,10 @@ world.defaultContactMaterial.friction=.46
 world.defaultContactMaterial.restitution=.025
 world.defaultContactMaterial.contactEquationStiffness=1e9
 const vec=(x,y,z)=>new CANNON.Vec3(x,y,z)
-function solid(w,h,d) {
-  return new CANNON.Box(vec(w/2,h/2,d/2))
+function solid(w,h,d,surface='metal') {
+  const shape=new CANNON.Box(vec(w/2,h/2,d/2))
+  shape.impactSurface=surface
+  return shape
 }
 function obstacle(w,h,d,x,y,z) {
   const body=new CANNON.Body({shape:solid(w,h,d),position:vec(x,y,z)})
@@ -1887,11 +1913,20 @@ function listenToLoad(p,body) {
     const sound=warehouseFloors.includes(target)?(speed>1.45?'drop':'floor'):
       (target.mass>0 || neighbours.includes(target)?'carton':'metal')
     markImpact(p,speed)
-    // Le point physique est relatif au centre du corps concerné. Le
-    // son garde son origine et la poussière part de la surface touchée.
-    const impact=event.contact
-    const radius=impact.bi===body?impact.ri:impact.rj
-    effects.contact('palette '+p.id,sound,speed,body.mass,p,body.position.vadd(radius))
+    effects.contact('palette '+p.id,sound,speed,body.mass,p,()=>{
+      const hit=event.contact,first=hit.bi===body
+      const {x,y,z}=body.position.vadd(first?hit.ri:hit.rj)
+      // Cannon oriente la normale de bi vers bj. La faire ressortir de
+      // la surface touchée, y compris si la fourche heurte une charge libre.
+      const striker=target===carriage || target===cab ||
+        target===lanModel?.colliders?.carriage || target===lanModel?.colliders?.cab
+      const sign=(first?-1:1)*(striker?-1:1)
+      const shape=first===striker?hit.si:hit.sj
+      const surface=warehouseFloors.includes(target)?'mineral':
+        neighbours.includes(target)?(y-target.position.y+palletHeight/2>.32?'cardboard':'wood'):
+        shape.impactSurface
+      return [{x,y,z,nx:sign*hit.ni.x,ny:sign*hit.ni.y,nz:sign*hit.ni.z,surface,part:3}]
+    })
   })
 }
 function freePallet(p,base) {
@@ -1899,10 +1934,10 @@ function freePallet(p,base) {
   const body=new CANNON.Body({mass:p.mass,position:vec(p.x,ground+base,p.z)})
   body.quaternion.setFromAxisAngle(vec(0,1,0),-p.a)
   body.position.vadd(body.quaternion.vmult(vec(cg.x,cg.height,cg.z)),body.position)
-  const add=(w,h,d,x,y,z)=>body.addShape(solid(w,h,d),vec(x-cg.x,y-cg.height,z-cg.z))
+  const add=(w,h,d,x,y,z,surface='wood')=>body.addShape(solid(w,h,d,surface),vec(x-cg.x,y-cg.height,z-cg.z))
   for(const a of [-.61,0,.61]) for(const b of [-.61,0,.61]) add(.16,.24,.16,a,.12,b)
   add(palletWidth,.08,palletWidth,0,.28,0)
-  add(1.27,1.06,1.27,0,.85,0)
+  add(1.27,1.06,1.27,0,.85,0,'cardboard')
   body.velocity.set(p.vx,0,p.vz)
   body.angularDamping=.16
   listenToLoad(p,body)
@@ -1920,7 +1955,7 @@ function removeBody(p) {
 function splitLoad(p) {
   const {body}=p.loose
   scene.attach(p.box)
-  const carton=new CANNON.Body({mass:p.mass-30,shape:solid(1.27,1.04,1.27)})
+  const carton=new CANNON.Body({mass:p.mass-30,shape:solid(1.27,1.04,1.27,'cardboard')})
   syncCollider(carton,p.box)
   body.getVelocityAtWorldPoint(carton.position,carton.velocity)
   carton.angularVelocity.copy(body.angularVelocity)
@@ -2286,7 +2321,11 @@ function fall(p,dt) {
     const m=new THREE.Matrix4().makeRotationFromQuaternion(box.quaternion).elements
     const bottom=.045+.635*(Math.abs(m[1])+Math.abs(m[9]))+.52*Math.abs(m[5])
     if(box.position.y<=bottom) {
-      effects.contact('chute '+p.id,'drop',Math.abs(f.vy),p.mass,box.position)
+      effects.contact('chute '+p.id,'drop',Math.abs(f.vy),p.mass,box.position,()=>{
+        const corner=new THREE.Vector3(-.635*Math.sign(m[1]),-.52*Math.sign(m[5]),-.635*Math.sign(m[9]))
+        const {x,z}=corner.applyQuaternion(box.quaternion).add(box.position)
+        return [{x,y:ground,z,nx:0,ny:1,nz:0,surface:'cardboard',part:3}]
+      })
       box.position.y=bottom
       f.start=box.quaternion.clone()
       f.end=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,p.a*-1,Math.PI/2,'YXZ'))
@@ -2344,7 +2383,8 @@ function advanceLift(dt) {
   }
   if(inserted(moving) && intersectsDeck(moving,lift)) {
     markImpact(cargo,Math.abs(liftSpeed))
-    effects.contact('fourches contre rayon','metal',Math.abs(liftSpeed),430,cargo || {x,z})
+    effects.contact('fourches contre rayon','metal',Math.abs(liftSpeed),430,cargo || {x,z},
+      ()=>impactContacts.truck(moving,null,{vertical:lift-old}))
     const current=clamp(Math.floor((old+.07)/pitchHeight),0,2)
     lift=old
     liftSpeed=0
@@ -7082,9 +7122,11 @@ function setupEffects() {
     shots.add(source)
     source.start()
   }
-  function contact(key,name,speed,mass,point,impact=point) {
-    particles.hit(key,speed,impact)
-    if(lanRole==='host') queueLanImpact(key,name,speed,mass,point)
+  function contact(key,name,speed,mass,point,locate) {
+    const remote=lanRole==='host' && lanConnected
+    const contacts=locate && speed>.62 && (remote || lighting.enabled && film.fx.impacts)?locate():[]
+    for(const hit of contacts) particles.hit(key,speed,hit)
+    if(remote) queueLanImpact(key,name,speed,mass,point,contacts)
     if(context?.state!=='running' || speed<.23 || !volume() || document.hidden) return
     const now=context.currentTime,last=impacts.get(key) ?? -Infinity
     if(now-last<.18) return
