@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**Feuille de route de la carrière et de la conduite · v0.2.10**
+**Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 13** sont publiées. La campagne se poursuit après le rachat du dépôt. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) s’arrêtait à l’étape 13. Martin a choisi de passer directement à l’étape 16. Les étapes 14 et 15 restent en attente.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. La suite concerne la carrière après le rachat du dépôt.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -76,11 +76,11 @@ Ces contrôles complètent les mesures automatiques. Ils servent à évaluer le 
 - [ ] En mode libre, déposer une palette à E01 et laisser les fourches engagées quelques secondes. Écouter le ralenti puis dégager le tapis. Refaire la manœuvre à E02 et s’éloigner pendant le chargement. Vérifier que le moteur reste audible sans masquer les fourches.
 - [ ] Écouter en cabine sous Windows, d’abord sans musique à 65 % de bruitages. Accélérer, relâcher, lever et abaisser une charge. En mode libre, comparer une approche lente avec Maj et deux approches plus rapides sur un montant. Toucher ensuite le pied de palette puis le colis. Vérifier le confort avec la musique habituelle.
 
-## Proposition pour la suite · Préparer la journée suivante
+## Étape 14 · Préparer la journée suivante
 
-**Première décision à examiner** — À 18 h, le joueur peut acheter une amélioration. Peut-il encore financer les commandes du lendemain ? La boutique lui indique le solde après l’achat. Pour connaître le coût des marchandises à prévoir, il doit rapprocher lui-même le calendrier, le stock et les prix.
+Dans **Bilan de 18 h → Boutique → Acheter**, le joueur voit le coût de son équipement et celui des palettes qui manqueront demain. La carte montre la part finançable dès 8 h, le détail par produit et le solde ou le manque à financer. Le joueur peut toujours confirmer son investissement.
 
-### Cas vérifié dans la v0.2.7
+### Cas de référence de la v0.2.7 vérifié en v0.2.11
 
 Une nouvelle carrière démarre avec 200 €. Les cinq palettes du premier jour coûtent 180 €. En livrant à temps, sans casse, le solde à 18 h dépend des primes de rangement. Les pneus renforcés coûtent 500 €. Si le joueur les achète, voici les conséquences au jour 2, sans stock restant ni livraison reportée.
 
@@ -94,35 +94,37 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 - **Avec 245 €**, acheter d’abord les deux palettes d’imprimés de Studio Rivage pour 50 €. La commande 0046 ouvre à 8 h 23. Après les deux départs à temps, les 100 € de recettes portent le solde à 295 €. Les neuf palettes restantes coûtent 290 €.
 - **Avec 120 €**, le même départ laisse 170 €. Acheter ensuite les deux palettes informatiques de Technova pour 120 €. Après les deux départs à temps et la prime de commande, le solde atteint 510 €. Les sept palettes restantes coûtent 170 €.
 
-**Portée du contrôle** — Deux simulations locales ont utilisé la boutique, les réservations, les paiements et les sauvegardes de la v0.2.7. Les manœuvres et le temps sont simulés. Les deux parcours ont atteint 45 livraisons au terme du jour 4, sans contrat supplémentaire ni incident. Il reste à vérifier le rythme en conduite réelle et la facilité avec laquelle le joueur trouve ces solutions.
+### Vérifications de l’étape 14
 
-### Étape 14 envisagée · Aider le joueur à arbitrer au bilan
+- [x] Partager le calcul entre le bilan et la boutique de marchandises. Inclure les reports, les contrats signés, les réservations, le stock libre et les arrivages sans compter deux fois une palette.
+- [x] Suggérer le premier lot abordable et préciser le client, le numéro et l’ouverture de la commande. Laisser le choix du panier et de l’ordre des départs.
+- [x] [Rejouer les deux budgets](tests/investissements.py) jusqu’à 45 livraisons au soir du jour 4. Contrôler aussi les seuils de 14, 15, 25 et 340 €.
+- [x] Après une casse, une réservation, des reports et une signature, reprendre au soir du jour 2. Les six palettes libres ou en route laissent 17 palettes à acheter pour 610 €. La boutique du jour 3 retrouve le même détail.
+- [x] [Contrôler sur deux instances LAN](tests/lan.cjs) la prévision des deux pilotes, l’achat de l’invité et le retrait de la confirmation devenue trop chère chez l’hôte.
+- [ ] En conduite réelle, vérifier que le joueur retrouve facilement le premier lot le lendemain et parvient à financer le reste des commandes.
 
-Proposition à discuter avant développement. Conserver les prix et la liberté d’investir.
+## Étape 15 · Mesurer la progression de la carrière
 
-- [ ] Dans la confirmation d’achat d’un équipement, rapprocher le solde après achat du coût estimé des marchandises manquantes pour le lendemain.
-- [ ] Tenir compte des reports, des réservations, du stock libre, des marchandises en route et des contrats déjà signés. Un colis ne doit être déduit qu’une fois.
-- [ ] En cas d’écart, indiquer ce que le joueur peut acheter en premier. Lui laisser choisir son panier et l’ordre des livraisons.
-- [ ] Vérifier les deux situations ci-dessus, puis une partie avec de la réserve, une commande reportée, une casse et une reprise après fermeture. En LAN, vérifier l’actualisation après une dépense du partenaire.
-
-**Exemple de message à l’achat des pneus**
-
-> Il te restera 245 €. Il manque 95 € pour acheter les 11 palettes de demain en une seule fois. Tu peux commencer par les deux palettes d’imprimés de Studio Rivage pour 50 €.
+- [x] Dans **Tab → Campagne**, au bilan et après le rachat, afficher le jour, l’heure et le temps de service pour la première amélioration, les 10 000 € en caisse, l’ouverture d’E03 et le paiement final du dépôt.
+- [x] Comparer la carrière en cours à l’autre sauvegarde locale. L’hôte mesure une seule durée pour l’entreprise et distingue le temps avec un partenaire. Écarter les sauts avec T, la pause solo et les bilans. Conserver les jalons à la reprise.
+- [x] Proposer **Exporter en CSV** à tout moment. Une ancienne carrière sans chronomètre garde ses acquis avec un suivi partiel, sans reconstituer les durées passées.
+- [x] [Simuler deux carrières](tests/rythme.py) sur le même calendrier, jusqu’au rachat au jour 42 après 736 expéditions chacune. Les manœuvres et le temps sont simulés. Un saut volontaire de 108 secondes en LAN donne l’écart attendu aux quatre jalons. Ce contrôle vérifie le chronomètre.
+- [ ] Comparer des parties jouées en solo et à deux depuis le jour 1 avant de décider d’un éventuel ajustement. Les prix, primes, salaires et récompenses restent inchangés.
 
 ## Suite du travail hors graphismes
 
 | Étape | Sujet | Ce qu’il faut établir |
 |---|---|---|
-| 14 | Premiers investissements | Vérifier les choix du jour 1 au jour 4 et décider si l’aide au bilan est utile. |
-| 15 | Progression de la carrière | Relever en jouant le temps jusqu’à la première amélioration, aux 10 000 €, à l’ouverture d’E03 et au rachat. Comparer les résultats en solo et à deux avant de modifier les récompenses. |
-| 16 | Carrière partagée · en essai | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
+| 14 | Premiers investissements · v0.2.11 | Essayer l’achat des pneus au jour 1 et vérifier l’utilité de la suggestion au jour 2. |
+| 15 | Progression de la carrière · v0.2.11 | Exporter les quatre temps en solo et en LAN. Repérer les étapes où l’attente est excessive. |
+| 16 | Carrière partagée · publiée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
 | 17 | Après le rachat | Décider de la suite pour le propriétaire. L’ancienne feuille évoquait le matériel industriel et les marchandises de luxe comme exemples de tarifs. Ces deux familles restent des pistes à étudier. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités présentes dans la v0.2.10 |
+| Étape | Fonctionnalités présentes dans la v0.2.11 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, horaires de 8 h à 18 h et avance du temps. |
 | 04 et 05 | Identification des colis, tablette des commandes, calendrier, échéances et signalement des incidents. |
@@ -132,6 +134,9 @@ Les essais LAN automatisés utilisent deux instances sur le même poste. Les ess
 | 11 | Recherche dans le stock, autonomie, recharge et batterie haute capacité. |
 | 12 | Sept imprévus à partir du jour 7, de la commande urgente au contrôle de sécurité. |
 | 13 | Cinq chapitres, sept succès, rappel des livraisons, rachat et poursuite de l’activité. |
+| 14 | Prévision des marchandises du lendemain et suggestion du premier lot abordable avant un investissement. |
+| 15 | Quatre jalons de carrière, comparaison solo et LAN, temps à deux et export CSV. |
+| 16 | Synchronisation LAN des chariots, des charges et du stock, reprise de la carrière partagée. |
 
 Le [multijoueur LAN](CONCEPT.md#multijoueur-lan) permet de partager la carrière et la trésorerie. La sauvegarde de l’hôte est distincte de sa carrière solo. Les accessoires individuels suivent chaque pilote. Les améliorations du dépôt profitent aux deux.
 

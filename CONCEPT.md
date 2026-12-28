@@ -2,11 +2,11 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger Quai 07 v0.2.10 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe)**
+**[Télécharger la dernière version de Quai 07 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)**
 
-**Version du jeu · v0.2.10** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 13 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont publiées. La physique des chariots en LAN est intégrée à `main`. L’aide au premier investissement reste une proposition pour l’étape 14.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route « De cariste à patron »](ROADMAP.md) sont intégrées à `main`. Les étapes 14 et 15 réunissent le [budget du lendemain](#boutique-des-équipements) et la [comparaison des temps de carrière](#temps-de-service). Les règles économiques sont inchangées.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -151,6 +151,23 @@ Au bilan, ouvrir **Campagne et succès**. Le joueur solo ou l’hôte LAN peut r
 
 Les succès comptent une journée clôturée avec une livraison conforme, dix rangements directs de palettes distinctes sans choc significatif, vingt palettes fragiles livrées intactes, 90 % de rangement simultané, 500 palettes livrées au bon quai, un million d’euros de recettes de livraison et la première casse. Les anciens journaux permettent de retrouver les résultats de livraison. Les anciens rangements et l’intégrité des palettes avant introduction du suivi restent sans mesure.
 
+#### Temps de service
+
+Dans **Tab → Campagne**, au bilan de 18 h dans **Campagne et succès** ou après la signature dans **Comparer les temps de carrière**, le joueur retrouve quatre jalons. Chaque ligne garde le jour, l’heure du jeu et la durée cumulée au premier franchissement.
+
+| Jalon | Moment retenu |
+|---|---|
+| Première amélioration | Première installation payée pour le dépôt ou le chariot de l’un des pilotes. |
+| 10 000 € en caisse | Premier solde de trésorerie atteignant ce montant, même si le joueur dépense ensuite une partie de la somme. |
+| Ouverture d’E03 | Déblocage du quai au passage au chapitre 4. Les premières commandes concernées arrivent le lendemain. |
+| Rachat du dépôt | Paiement du solde final, après zéro, un ou deux acomptes. |
+
+Le temps de service suit les secondes de simulation pendant la journée, y compris dans la tablette. Les sauts avec **T**, la pause solo, le temps hors jeu et les bilans sont exclus. L’entreprise LAN continue de tourner pendant une pause individuelle. L’hôte compte le temps une seule fois et distingue les secondes avec un second pilote connecté.
+
+Pour comparer, commencer une carrière solo et héberger une carrière LAN sur le même PC. Chaque poste lit sa propre sauvegarde solo. En réseau, les pilotes voient les mêmes temps d’entreprise. La colonne **Écart LAN** soustrait la durée totale solo de la durée totale LAN pour chaque jalon comparable. Une valeur négative indique un jalon atteint plus tôt en LAN. Sans partenaire avant ce jalon, sans mesure dans l’un des modes ou avec un suivi partiel, la colonne affiche un tiret.
+
+**Exporter en CSV** enregistre les jalons des modes disponibles, leur état, le jour, l’heure et les durées en secondes. Le fichier indique la version et la révision du jeu qui réalise l’export. La colonne **À deux (s)** permet de repérer une carrière LAN jouée en partie seul. Le tableau est disponible dès le premier service.
+
 ### Rappel des livraisons
 
 Le panneau **Livraisons** montre les trois prochaines échéances avec le quai, l’heure, le statut et les quantités restantes. En présence de retards, les deux prochaines échéances passent en premier. Une seule demande en retard reste détaillée. Plusieurs retards partagent une ligne avec leur nombre. Quand la place manque, le nombre apparaît dans l’en-tête. **Tab → Commandes** donne la liste complète. Elle se met à jour au changement d’heure de jeu et au départ des camions. **L** replie ou affiche la liste en conduite extérieure ou en cabine. Le choix reste mémorisé. **B** ouvre la caméra de fourches équipée en cabine. La liste lui laisse le coin inférieur gauche, se compacte si nécessaire et retrouve sa place à la fermeture. En cabine, la fiche colis ouverte avec **I** reste à droite. Quand la hauteur est limitée, le guide des fourches passe à gauche entre le bouton Commandes et la caméra.
@@ -217,6 +234,10 @@ Le départ du camion déclenche le paiement ou la pénalité de quai. La casse e
 
 À 18 h, ouvrir **Boutique**, puis **Acheter** sur l’équipement souhaité. Les flèches **↑ / ↓** et **Entrée** permettent aussi de choisir un bouton. L’écran de confirmation indique le solde avant et après achat. **Annuler**, sélectionné par défaut, ou **Échap** permet de revenir au catalogue sans dépense. Avec des fonds insuffisants, le jeu affiche le montant manquant.
 
+La carte **Marchandises** du lendemain rapproche le solde après installation du coût des palettes manquantes à l’ouverture. Le même calcul sert à la boutique de la tablette. Il inclut les reports, les commandes prévues, les contrats signés et les remplacements après casse ou erreur de quai. Les palettes déjà réservées couvrent leur commande. Les palettes libres, sur les tapis, en attente ou encore en route sont déduites une seule fois.
+
+Si la trésorerie ne suffit pas pour tout commander à 8 h, la carte indique le manque et suggère un premier lot abordable, en donnant priorité aux reports. Par exemple, après l’achat des pneus avec 745 € en caisse, il reste 245 € sur les 340 € de marchandises du jour 2. Les deux palettes d’imprimés de Studio Rivage coûtent 50 €. L’achat de l’équipement reste possible et le joueur compose lui-même le panier du lendemain. En LAN, le jeu actualise la prévision après une dépense du partenaire et retire la confirmation si l’équipement est devenu inaccessible.
+
 | Pièce | Prix | Effet de conduite | Repère sur le chariot |
 |---|---:|---|---|
 | Pneus renforcés | 500 € | Accélération longitudinale accrue de 20 % et arrêt de la rotation plus rapide au relâchement du braquage | Flancs renforcés et liserés turquoise |
@@ -259,6 +280,8 @@ Le déport et le mât se règlent en maintenant les touches. Leur mouvement tien
 
 La carrière solo et la carrière LAN de l’hôte disposent chacune de leur propre emplacement local. Le jeu enregistre la carrière au démarrage, toutes les deux secondes pendant la partie, à la pause, au retour au menu et lorsque la page devient invisible ou se ferme. **Échap** permet de vérifier la mention « Carrière sauvegardée ». En LAN, le service et les sauvegardes continuent pendant la pause individuelle de l’hôte. Le menu indique l’heure de jeu de la dernière sauvegarde réussie. **Continuer** restitue la scène sans faire avancer le temps écoulé hors jeu.
 
+Le champ facultatif `campaign.pace` conserve le temps de service et les premiers franchissements. Lors de la reprise d’une ancienne carrière, les jalons déjà acquis portent la mention **Acquis avant le suivi**. Les durées suivantes commencent à la reprise et restent signalées comme partielles.
+
 - **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau et l’état des sangles. Une chute ou une levée peut reprendre en cours de mouvement. À la reprise, le jeu recalcule la travée des palettes posées selon le niveau et la position, même pour les anciennes sauvegardes. Les positions, le passage antérieur en stock et les primes déjà attribuées sont conservés.
 - **Quais.** Chaque tapis ou camion reprend son cycle avec la même palette. Le départ d’un camion déjà compté ne déclenche aucune nouvelle livraison. L’enregistrement à 18 h conserve aussi les livraisons déjà comptées dont le camion est encore visible.
 - **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour archiver la partie lisible et commencer une nouvelle carrière. **Recommencer** demande confirmation, vide le panier et le message d’achat, puis affiche **Les débuts** au jour 1 avec 200 €. L’archive, les réglages et la peinture sont conservés. Le mode libre ne sauvegarde rien.
@@ -288,7 +311,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. La v0.2.10 utilise le protocole LAN 10, incompatible avec le protocole 9 de la v0.2.9 officielle. Les sauvegardes existantes restent utilisables.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. La v0.2.11 conserve le protocole LAN 10 de la v0.2.10. Utiliser la v0.2.11 sur les deux postes pour partager les jalons et les prévisions. Les sauvegardes existantes restent utilisables.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -299,6 +322,8 @@ L’invité transmet immédiatement les changements de direction, l’accéléra
 En service libre comme en carrière LAN, **Échap → Peinture** permet à chacun de choisir les couleurs de sa carrosserie, de son châssis, de son toit et ses garnitures, du cabochon du gyrophare et de son faisceau avec halo. Les deux postes voient les changements en direct. Les réglages sont gratuits et suivent le profil Windows d’une session à l’autre. **Réinitialiser** rétablit la peinture jaune de l’hôte ou bleue de l’invité et le gyrophare orange.
 
 En carrière, les deux joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. Le calendrier déjà ouvert se met à jour lorsqu’un des joueurs commande ou signe un contrat. Chaque poste reçoit les sons d’ouverture, de retard et de réussite selon le résultat réel, avec son propre réglage de volume. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si les deux joueurs achètent au même moment. La première commande valide est débitée. La seconde passe si le solde restant suffit. Une demande répétée avec le même numéro dans la session ne débite rien de plus. Si la journée a changé entre la confirmation et la réception, l’hôte refuse la demande.
+
+Les données de progression partagées suivent le journal de l’hôte. Entre deux mises à jour du journal, l’invité utilise l’heure du service déjà transmise. Les jalons et les sauts avec T actualisent le journal. Aucune sauvegarde solo n’est transmise au partenaire.
 
 L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Les pièces de conduite, les accessoires des fourches et la batterie s’appliquent à un seul véhicule. Les rayonnages C et D, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Les deux postes voient le même bâtiment et chaque dépense est comptabilisée sur le solde de l’entreprise.
 
@@ -650,6 +675,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/index.html` | Interface, styles adaptatifs, canevas 3D, aide et menu |
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
+| `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
 | `public/lan.js` | Pilotage des deux chariots chez l’hôte, états partagés, affichage de l’invité et gestion des reconnexions |
 | `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
@@ -769,11 +795,13 @@ npm ci
 npm start
 ```
 
-Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.10-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
+Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 45 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 47 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+
+Pour les étapes 14 et 15, utiliser `python3 scripts/test_game.py investissements rythme`. Le [premier scénario](tests/investissements.py) contrôle deux achats de pneus au jour 1, les livraisons jusqu’au jour 4 et la cohérence du budget après une reprise. Le [second](tests/rythme.py) simule deux carrières jusqu’au rachat et vérifie les quatre temps, les pauses, les sauts, l’export, la comparaison et les anciennes sauvegardes. Les tests Electron vérifient le téléchargement CSV dans l’application et, sur deux instances, la mise à jour des confirmations et la conservation du premier achat après reconnexion.
 
 Le [scénario de synchronisation](tests/synchro.py) mesure les octets de 180 messages JSON par taille de stock, hors premier envoi et en-têtes réseau. Il simule une file bloquée, une rupture de séquence et douze minutes de déplacements à 30 envois par seconde, avec 0 à 12 ms de retard supplémentaire variable et 60 images calculées par seconde. Le test vérifie les positions sans activer le rendu GPU. Il contrôle aussi le relâchement des touches et la perte de focus.
 
@@ -798,6 +826,8 @@ python3 tests/commandes.py
 python3 tests/economie.py
 python3 tests/bilan.py
 python3 tests/boutique.py
+python3 tests/investissements.py
+python3 tests/rythme.py
 python3 tests/progression.py
 python3 tests/campagne.py
 python3 tests/consolidation.py
@@ -863,9 +893,11 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**Version officielle.** [Télécharger le portable Windows x64 de la v0.2.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe). Vérifier que le menu affiche `v0.2.10 · 4247569` sur les deux PC. Les sept caractères correspondent à la révision utilisée pour la [publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-4247569).
+**Version v0.2.11.** Ouvrir la [dernière publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) et télécharger `Quai-07-v0.2.11-Windows-x64.exe`. Utiliser le même fichier pour les deux pilotes.
 
-**Version précédente.** [Télécharger la v0.2.9 · 0b6bd25](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0b6bd25/Quai-07-v0.2.9-Windows-x64.exe).
+**Version précédente.** [Télécharger la v0.2.10 · 4247569](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe).
+
+**Archive.** [Télécharger la v0.2.9 · 0b6bd25](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0b6bd25/Quai-07-v0.2.9-Windows-x64.exe).
 
 **Archive de l’essai des chariots en LAN.** [Télécharger le portable Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-chariots-lan/windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe) de la branche `essai-chariots-lan`. Le menu doit afficher `v0.2.8 · 74231a9` sur les deux PC. Le [fichier archivé sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-chariots-lan/windows/Quai-07-v0.2.8-Chariots-LAN-74231a9-Windows-x64.exe) pèse 135 683 529 octets. Son empreinte SHA-256 est `9277265c8a8ae5a674e2b97aa8d6a20d87e369526cd709495facbe04d4a123c1`.
 
@@ -1107,3 +1139,7 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **v0.2.10 · Étape 16 sur `main`** — La version réunit la synchronisation de `86cb357` et le portage des chariots chargés de `1a223b3`. Le porteur déplace les deux chariots et chaque pilote commande son propre mât. La partie en réseau nécessite le protocole 10 sur les deux postes. Le format de sauvegarde et les outils de test sont conservés.
 
 **Publication Windows `4247569`** — [GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52354105412) a validé les 45 scénarios du jeu, les essais Electron solo et LAN sur un même poste et le démarrage du portable sous Windows. Le [fichier publié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe) et la [copie sur `main`](windows/Quai-07-v0.2.10-Windows-x64.exe) ont la même empreinte SHA-256. Les fichiers du jeu extraits du portable correspondent à la révision `4247569`.
+
+**Essai local des étapes 14 et 15 · Budget et temps de carrière** — Reprise sur la v0.2.10 après l’intégration de l’étape 16. L’équipement et les marchandises du lendemain sont présentés ensemble avant confirmation. La campagne mesure ses quatre jalons, compare le solo et le LAN et exporte les résultats. Les simulations des jours 1 à 4 et jusqu’au rachat contrôlent le calcul. Les essais en conduite réelle restent ouverts avant tout changement des récompenses.
+
+**v0.2.11 · Étapes 14 et 15 sur `main`** — L’intégration de `7862c95` apporte la prévision du budget de marchandises avant un investissement et le suivi de quatre jalons en solo et en LAN. L’export CSV donne les temps de service et la durée passée à deux. Le suivi des anciennes carrières débute à la reprise. La v0.2.11 conserve les tarifs, les récompenses et le protocole LAN 10.
