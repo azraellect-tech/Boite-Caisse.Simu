@@ -34,6 +34,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
   // and rack labels remain in front. Use the existing PBR normal and ORM.
   const originalCompile=floor.onBeforeCompile
   floor.onBeforeCompile=shader=>{
+    originalCompile.call(floor,shader)
     shader.uniforms.planar={value:reflected.texture}
     shader.uniforms.frameSize={value:size}
     shader.uniforms.onFloor=mainPass
@@ -375,8 +376,221 @@ function warehouseEffects(renderer,scene,floor,westWall) {
   }
   function dispose() {
     floor.onBeforeCompile=originalCompile
-    floor.needsUpdate=true
+    // Drop cached programs bound to the old planar target before another
+    // immersive session creates a new one. The floor material is shared.
+    floor.dispose()
+    indirect.bind(floor)
     for(const resource of [frame,reflected,volume,...bloom,triangle,mirrorMaterial,glow,scatter,composite]) resource.dispose()
   }
   return {render,configure,dispose}
+}
+
+// Phase 5. The static lighting atlas spans north, central hall and south
+// in world metres. Keep skylight, ceiling lamps, optional LEDs and rack
+// shelter in separate linear channels so a power cut costs no rebake.
+function bakeWarehouseLight(width,height,count) {
+  const north=count>=3?expandedNorth:compactNorth
+  const end=count===4?annexSouth:south
+  const racks=storageRows.slice(0,count)
+  const data=new Uint8Array(width*height*4)
+  const smooth=THREE.MathUtils.smoothstep
+  const worldX=i=>((i+.5)/width*2-1)*sideWall
+  const worldZ=j=>expandedNorth+(j+.5)/height*(annexSouth-expandedNorth)
+  // Separable footprint of each linear luminaire, including the first
+  // diffuse bounce. Use the same positions as the visible fixtures.
+  const ceiling=new Float32Array(width*height),upgrade=new Float32Array(width*height)
+  function spill(mesh,target,reach) {
+    const {x,z}=mesh.position
+    if(z<north || z>end) return
+    const radius=mesh.scale.x*.42
+    const stripe=Float32Array.from({length:width},(_,i)=>{
+      const dx=Math.max(0,Math.abs(worldX(i)-x)-radius)
+      return Math.exp(-(dx*dx)/(reach*reach*1.35))
+    })
+    for(let j=0;j<height;j++) {
+      const dz=(worldZ(j)-z)/reach
+      if(Math.abs(dz)>3) continue
+      const power=Math.exp(-dz*dz)
+      for(let i=0;i<width;i++) target[j*width+i]+=stripe[i]*power
+    }
+  }
+  for(const light of hallLamps) spill(light,ceiling,2.1)
+  for(const group of upgradedPart.lighting)
+    for(const light of group.children) if(light.isMesh) spill(light,upgrade,1.66)
+  for(let j=0;j<height;j++) {
+    const z=worldZ(j)
+    const edge=Math.min(z-north,end-z)
+    const back=Math.min(...racks.map(row=>Math.abs(row.z-z)))-halfDepth
+    for(let i=0;i<width;i++) {
+      const x=Math.abs(worldX(i)),k=j*width+i
+      const window=Math.min(edge,sideWall-x)
+      const shelter=(1-smooth(back,-.26,1.23))*(1-smooth(x-rowHalfWidth,-.18,.88))
+      data[k*4]=Math.round(255*(1-smooth(window,0,9)))
+      data[k*4+1]=Math.round(255*Math.min(1,ceiling[k]))
+      data[k*4+2]=Math.round(255*Math.min(1,upgrade[k]))
+      data[k*4+3]=Math.round(255*shelter)
+    }
+  }
+  return data
+}
+
+// scripts/sonder_hangar.py renders the empty building and filters it with
+// Three r160 PMREM. One PNG transports six RGB16F maps without tone mapping.
+function createIndirectLighting() {
+  const source=new Image()
+  let ready=false,enabled=false,layout=0,probes,atlas
+  const fields=new Map(),materials=new Set()
+  const uniforms={
+    quaiField:{value:null},quaiAisle:{value:null},quaiDock:{value:null},quaiAnnex:{value:null},
+    quaiBounds:{value:new THREE.Vector4()},quaiSupply:{value:new THREE.Vector4()},
+    quaiZones:{value:new THREE.Vector4()}
+  }
+  if(location.protocol!=='about:' && location.search!=='?sondes') {
+    source.onload=()=>{
+      ready=source.naturalWidth===768 && source.naturalHeight===3072
+      dirty=true
+    }
+    source.src='pbr/hangar-pmrem.png'
+  }
+  function load() {
+    const c=document.createElement('canvas')
+    c.width=768
+    c.height=512
+    const ctx=c.getContext('2d',{willReadFrequently:true})
+    probes=Array.from({length:6},(_,index)=>{
+      ctx.drawImage(source,0,512*index,768,512,0,0,768,512)
+      const p=ctx.getImageData(0,0,768,512).data
+      const raw=new Uint16Array(384*512*4)
+      for(let i=0;i<384*512;i++) {
+        const j=4*(i+Math.floor(i/384)*384)
+        for(let k=0;k<3;k++) raw[4*i+k]=p[j+k] | (p[j+1536+k]<<8)
+        raw[i*4+3]=0x3c00
+      }
+      const t=new THREE.DataTexture(raw,384,512,THREE.RGBAFormat,THREE.HalfFloatType)
+      t.mapping=THREE.CubeUVReflectionMapping
+      t.magFilter=t.minFilter=THREE.LinearFilter
+      t.needsUpdate=true
+      return t
+    })
+    atlas=new THREE.DataTexture(null,256,416)
+    atlas.magFilter=atlas.minFilter=THREE.LinearFilter
+    uniforms.quaiField.value=atlas
+    uniforms.quaiBounds.value.set(-sideWall,expandedNorth,2*sideWall,annexSouth-expandedNorth)
+  }
+
+  // The legacy environment and the local probes have the same PMREM
+  // dimensions. Blend reflected radiance per fragment, including instances.
+  const environment=THREE.ShaderChunk.envmap_physical_pars_fragment
+    .replace('textureCubeUV( envMap, worldNormal, 1.0 )','textureCubeUV( quaiAisle, worldNormal, 1.0 )')
+    .replace('textureCubeUV( envMap, reflectVec, roughness )','quaiReflection( reflectVec, roughness )')
+  function patch(shader) {
+    // Three r160 caches multiple programs per material, but keeps only the
+    // last uniform set. The uniform program ignores these extra bindings.
+    Object.assign(shader.uniforms,uniforms)
+    if(!enabled) return
+    shader.vertexShader=`
+      varying vec3 vQuai;
+      uniform vec4 quaiBounds;
+      #ifdef QUAI_SLAB
+        attribute vec2 quaiLightUv;
+      #endif
+    `+shader.vertexShader.replace('#include <worldpos_vertex>',`
+      #include <worldpos_vertex>
+      #ifdef QUAI_SLAB
+        vQuai=vec3(quaiLightUv,worldPosition.y);
+      #else
+        vQuai=vec3((worldPosition.xz-quaiBounds.xy)/quaiBounds.zw,worldPosition.y);
+      #endif
+    `)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>',`
+      varying vec3 vQuai;
+      uniform sampler2D quaiField,quaiAisle,quaiDock,quaiAnnex;
+      uniform vec4 quaiBounds,quaiSupply,quaiZones;
+      vec4 quaiReflection(vec3 dir,float rough) {
+        vec4 sampleA=textureCubeUV(quaiAisle,dir,rough);
+        #ifdef QUAI_REFLECTIVE
+          vec2 p=quaiBounds.xy+vQuai.xy*quaiBounds.zw;
+          float shipping=(1.-smoothstep(3.,10.,p.y-quaiZones.x))*smoothstep(7.,13.,abs(p.x));
+          float receiving=smoothstep(8.,14.,-p.x)*(1.-smoothstep(3.,9.,abs(p.y-2.2)));
+          float extra=quaiZones.z*smoothstep(9.,15.,p.x)*(1.-smoothstep(2.,6.,abs(p.y-quaiZones.w)));
+          float dock=max(shipping,max(receiving,extra));
+          float annex=quaiSupply.w*smoothstep(quaiZones.y-2.,quaiZones.y+4.,p.y);
+          if(dock>0.) sampleA=mix(sampleA,textureCubeUV(quaiDock,dir,rough),dock);
+          if(annex>0.) sampleA=mix(sampleA,textureCubeUV(quaiAnnex,dir,rough),annex);
+        #endif
+        return sampleA;
+      }
+    `+environment).replace('#include <lights_fragment_end>',`
+      #include <lights_fragment_end>
+      vec4 baked=texture2D(quaiField,vQuai.xy);
+      float shelter=baked.a*(1.-smoothstep(3.8,5.85,vQuai.z));
+      float up=inverseTransformDirection(normal,viewMatrix).y;
+      float reach=1.-smoothstep(5.5,7.45,vQuai.z);
+      float exposure=(.55+.45*up)*reach*(1.-.84*shelter);
+      vec3 electric=baked.g*quaiSupply.x*vec3(.21,.194,.16)
+                   +baked.b*quaiSupply.y*vec3(.33,.43,.52);
+      vec3 windowLight=vec3(.085,.132,.18)*baked.r*quaiSupply.z;
+      vec3 bounce=vec3(.098,.071,.044)*(.5-.5*up)*quaiSupply.z;
+      reflectedLight.indirectDiffuse*=mix(.85,1.04,baked.r)*(1.-.51*shelter);
+      reflectedLight.indirectDiffuse+=material.diffuseColor*
+        (electric*exposure+(windowLight+bounce)*reach*(1.-.42*shelter));
+    `)
+  }
+  function variant(m) {
+    if(enabled) {
+      m.defines.QUAI_BOUNCE=1
+      if(m.userData.surface==='concrete') m.defines.QUAI_SLAB=1
+      if(['chrome','metal','blade','lacquer','enamel','glass','guard','lens'].includes(m.userData.surface))
+        m.defines.QUAI_REFLECTIVE=1
+    } else {
+      delete m.defines.QUAI_BOUNCE
+      delete m.defines.QUAI_SLAB
+      delete m.defines.QUAI_REFLECTIVE
+    }
+    m.needsUpdate=true
+  }
+  function release(e) {
+    materials.delete(e.target)
+    e.target.removeEventListener('dispose',release)
+  }
+  function bind(m) {
+    if(!m.isMeshStandardMaterial) return
+    if(!materials.has(m)) {
+      materials.add(m)
+      m.addEventListener('dispose',release)
+      m.onBeforeCompile=patch
+    }
+    variant(m)
+  }
+  function configure(requested,outage) {
+    const use=requested && ready
+    if(use!==enabled) {
+      enabled=use
+      for(const m of materials) variant(m)
+      if(!enabled) {
+        atlas.dispose()
+        for(const t of probes) t.dispose()
+      } else if(probes) {
+        // Three keeps the CPU data after dispose(). F5 must upload it
+        // again even when the warehouse layout has not changed.
+        atlas.needsUpdate=true
+        for(const t of probes) t.needsUpdate=true
+      }
+    }
+    if(!enabled) return
+    if(!probes) load()
+    if(layout!==rows.length) {
+      layout=rows.length
+      if(!fields.has(layout)) fields.set(layout,bakeWarehouseLight(atlas.image.width,atlas.image.height,layout))
+      atlas.image.data=fields.get(layout)
+      atlas.needsUpdate=true
+    }
+    const offset=outage?3:0
+    uniforms.quaiAisle.value=probes[offset]
+    uniforms.quaiDock.value=probes[offset+1]
+    uniforms.quaiAnnex.value=probes[offset+2]
+    uniforms.quaiSupply.value.set(outage?0:1,led.visible&&!outage?1:0,outage?.55:1,annex.visible?1:0)
+    uniforms.quaiZones.value.set(north,south,reliefDock.portal.visible?1:0,sideDockZ)
+  }
+  return {bind,configure,get enabled(){return enabled},get ready(){return ready}}
 }

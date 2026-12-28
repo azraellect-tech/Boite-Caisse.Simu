@@ -12,7 +12,7 @@ out.mkdir(parents=True, exist_ok=True)
 url = 'http://quai.test/'
 with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-sig', newline='') as report:
     writer = csv.writer(report, delimiter=';')
-    writer.writerow(['Vue', 'Mode', 'Appels', 'Triangles', 'Reflet appels', 'Reflet triangles',
+    writer.writerow(['Vue', 'Éclairage', 'Appels', 'Triangles', 'Reflet appels', 'Reflet triangles',
                      'Proches', 'Intermédiaires', 'Lointaines','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus'])
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width':1280, 'height':720})
@@ -44,12 +44,23 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
       renderer.info.autoReset=false
       window.captureStock=(view,mode)=>{
         renderer.setSize(1920,1080,false)
+        careerMode=false
+        resetDriver()
         const bay=bays[view==='rangee-D'?23:2]
+        const ledTest=['rampes','coupure'].includes(view)
+        for(const group of upgradedPart.lighting) group.visible=ledTest
         x=view==='generale'?0:bay.x
         z=view==='generale'?warehouseSouth()-3:bay.z+(view==='derriere'?-4:5)
         heading=-Math.PI/2
         lift=view==='hauteur'?tiers[2]:0
         wide=view==='generale'?1:view==='cabine'?driverView:0
+        if(ledTest || view==='allee') {
+          x=-6
+          z=-11
+          heading=.12
+          head.tilt=-.18
+          wide=driverView
+        }
         if(view==='plafond') {
           x=1
           z=-.25
@@ -66,13 +77,18 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
           reliefWall.visible=!reliefDock.portal.visible
         }
         update()
-        if(film.materials!==mode)
-          window.dispatchEvent(new KeyboardEvent('keydown',{key:'F6'}))
-        if(film.materials!==mode) throw Error('Bascule du rendu')
+        if(view==='coupure') {
+          careerMode=true
+          Object.assign(shift,{stockDay:1,operationsDay:7,day:11,elapsed:280*minuteMs})
+          if(!activeEvent('outage')) throw Error('Coupure non simulée')
+        }
+        if(film.light!==mode)
+          window.dispatchEvent(new KeyboardEvent('keydown',{key:'F5',cancelable:true}))
+        if(film.light!==mode) throw Error('Bascule de l’éclairage')
         renderer.info.reset()
         window.reflection=null
         draw()
-        if(film.name!=='AgX' || graphics.enhanced!==(mode==='4')) throw Error('Matériaux indisponibles')
+        if(film.name!=='AgX' || !graphics.enhanced || indirect.enabled!==(mode==='5')) throw Error('Matériaux indisponibles')
         const {calls,triangles}=renderer.info.render
         return {stats:[calls,triangles,...window.reflection,...stockCounts,secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts()],
           png:canvas.toDataURL().split(',')[1]}
@@ -83,21 +99,21 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
       if(!lighting.enabled) throw Error('Éclairage immersif indisponible')
     }""")
     for view in ('generale','cabine','approche','hauteur','derriere','rangee-D',
-                 'plafond','paroi-E03','depart-E03'):
+                 'allee','rampes','coupure','plafond','paroi-E03','depart-E03'):
         images=set()
-        for mode in ('3','4'):
+        for mode in ('4','5'):
             result = page.evaluate('args=>captureStock(...args)',[view,mode])
             stats = result['stats']
             writer.writerow([view,mode,*stats])
             print(view,mode,*stats,flush=True)
             (out/f'{view}-{mode}.png').write_bytes(base64.b64decode(result['png']))
             images.add(result['png'])
-            if mode=='3':
+            if mode=='4':
                 baseline=stats
             else:
                 assert stats==baseline, 'Scène différente'
                 assert stats[9:11]==[24,6] and stats[12]==4,stats
-                assert stats[7]>0 and (stats[8]>0)==(view in ('cabine','plafond','paroi-E03','depart-E03'))
+                assert stats[7]>0 and (stats[8]>0)==(view in ('cabine','allee','rampes','coupure','plafond','paroi-E03','depart-E03'))
                 if view in ('generale','cabine'):
                     assert stats[11]==144*9
         assert len(images)==2,view

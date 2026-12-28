@@ -618,6 +618,7 @@ function createGraphics(renderer,classic,cube) {
     pbr.color=m.color
     pbr.emissive=m.emissive
     transfer(m,pbr)
+    indirect.bind(pbr)
     variants.set(m,pbr)
     originals.set(pbr,m)
     return pbr
@@ -630,8 +631,9 @@ function createGraphics(renderer,classic,cube) {
       if(!mesh.isMesh) return
       if(mesh.userData.detail) mesh.visible=detailed
       if(mesh.userData.slab) {
-        if(!enhanced) mesh.userData.slab.dispose()
-        mesh.geometry=enhanced?mesh.userData.slab:cube
+        const shape=enhanced?mesh.userData.slab:detailed?mesh.userData.plain:cube
+        if(mesh.geometry!==cube && mesh.geometry!==shape) mesh.geometry.dispose()
+        mesh.geometry=shape
       }
       if(mesh.userData.planks) mesh.material=mesh.userData.planks[Number(enhanced)]
       if(mesh.userData.bevel) {

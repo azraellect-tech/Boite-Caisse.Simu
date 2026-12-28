@@ -1,4 +1,4 @@
-// Instrumentation de l'essai 4. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l'essai 5. Aucune préférence ni sauvegarde modifiée.
 const essaiReflets=(()=>{
   let run=null
   const panel=document.createElement('output')
@@ -7,7 +7,7 @@ const essaiReflets=(()=>{
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Essai 4 · Matériaux '+film.materials+' (F6) · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
+    panel.textContent='Éclairage '+film.light+' (F5) · Matériaux '+film.materials+' (F6) · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -34,13 +34,41 @@ const essaiReflets=(()=>{
     values.sort((a,b)=>a-b)
     return values[Math.ceil(values.length*q)-1]
   }
+  // Sample GPU time without waiting on the driver. Never carry a pending
+  // measurement into the next variant. Unsupported PCs leave the CSV blank.
+  let gl,timer,pending
+  function discardQuery() {
+    if(pending) gl.deleteQuery(pending)
+    pending=null
+  }
+  function gpuSample(r) {
+    if(!timer || r.cpu.length%6) return false
+    if(gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+      discardQuery()
+      return false
+    }
+    if(pending) {
+      if(!gl.getQueryParameter(pending,gl.QUERY_RESULT_AVAILABLE)) return false
+      const ms=gl.getQueryParameter(pending,gl.QUERY_RESULT)/1e6
+      if(Number.isFinite(ms) && ms>0) r.gpu.push(ms)
+      discardQuery()
+    }
+    pending=gl.createQuery()
+    if(!pending) return false
+    gl.beginQuery(timer.TIME_ELAPSED_EXT,pending)
+    return true
+  }
   function sample(r,now) {
     const stats=renderer.info,auto=stats.autoReset
     stats.autoReset=false
     stats.reset()
+    const timing=gpuSample(r)
     const begin=performance.now()
-    try {draw()} finally {stats.autoReset=auto}
-    r.cpu.push(performance.now()-begin)
+    try {draw()} finally {
+      r.cpu.push(performance.now()-begin)
+      if(timing) gl.endQuery(timer.TIME_ELAPSED_EXT)
+      stats.autoReset=auto
+    }
     r.calls.push(stats.render.calls)
     r.triangles.push(stats.render.triangles)
     r.start??=now
@@ -73,10 +101,13 @@ const essaiReflets=(()=>{
     return true
   }
   // Uniquement dans le document de test, sans boucle de simulation.
-  function prepare(height) {
+  function prepare(height,leds) {
     if(!benchmarkScene || !lighting.supported) throw Error('Éclairage immersif indisponible sur ce PC.')
     careerMode=false
     reset()
+    gl=renderer.getContext()
+    timer=gl.getExtension('EXT_disjoint_timer_query_webgl2')
+    for(const group of upgradedPart.lighting) group.visible=leds
     syncWarehouse(4)
     for(const dock of inlets) Object.assign(dock,{moving:false,load:null})
     x=0
@@ -89,11 +120,11 @@ const essaiReflets=(()=>{
     renderer.setSize(height*16/9,height,false)
     canvas.addEventListener('webglcontextlost',()=>parent.document.querySelector('#bench-close').click())
   }
-  function stage(n,first,cab,mode,samples,materials) {
+  function stage(n,first,cab,mode,samples,materials,phase) {
     wide=cab?driverView:1
     x=cab?bays[2].x:0
     z=cab?bays[2].z+5:warehouseSouth()-3
-    film.test(mode,samples,materials)
+    film.test(mode,samples,materials,phase)
     if(first) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
@@ -111,10 +142,12 @@ const essaiReflets=(()=>{
       throw Error('La scène de référence est incomplète.')
   }
   function summary(r) {
+    discardQuery()
+    r.gpuMedian=r.gpu.length?median(r.gpu):''
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
       median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts(),film.samples]
   }
-  return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,warm:()=>draw(),get enhanced(){return graphics.enhanced}}
+  return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,warm:()=>draw(),get enhanced(){return graphics.enhanced},get local(){return indirect.enabled}}
 })()
 
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
@@ -126,8 +159,16 @@ if(!benchmarkScene) {
   const sizes=[2,72,144],warmup=5000
   let duration,variants
   function plan() {
-    const msaa=get('test').value==='aa'
-    variants=get('test').value==='materials'?['3','4'].map(materials=>({mode:film.names.indexOf('AgX'),samples:film.samples,materials})):
+    const type=get('test').value,msaa=type==='aa'
+    get('protocol').textContent={
+      light:'Uniforme et Localisé utilisent AgX, les matériaux enrichis et le même MSAA.',
+      materials:'Standard et Enrichis utilisent AgX, l’éclairage uniforme et le même MSAA.',
+      tone:'Actuel, ACES et AgX utilisent les mêmes matériaux, le même éclairage et le même MSAA.',
+      aa:'Le test commence sans anticrénelage puis applique chaque niveau MSAA disponible à ton rendu.'
+    }[type]
+    const agx={mode:film.names.indexOf('AgX'),samples:film.samples}
+    variants=type==='light'?['4','5'].map(phase=>({...agx,phase,materials:'4'})):
+      type==='materials'?['3','4'].map(materials=>({...agx,phase:'4',materials})):
       msaa?lighting.levels.map(samples=>({samples,mode:film.names.indexOf(film.name)})):
       film.names.map((name,mode)=>({mode,samples:film.samples}))
     duration=Number(get('duration').value)*1000
@@ -175,33 +216,34 @@ if(!benchmarkScene) {
   document.addEventListener('visibilitychange',()=>{
     if(child && document.hidden) fail('Mesure interrompue en arrière-plan.')
   })
-  const describe=row=>row[1]+' · PBR '+row[24]
+  const describe=row=>row[1]+' · PBR '+row[24]+' · '+(row[25]==='5'?'Localisé':'Uniforme')
   function results() {
     cleanup()
     const body=ui.querySelector('tbody')
     body.replaceChildren()
     for(const row of rows) {
       const tr=body.insertRow()
-      const cells=[row[13],row[0],describe(row),row[20]?'×'+row[20]:'Sans',...row.slice(2,9)]
+      const cells=[row[13],row[0],describe(row),row[20]?'×'+row[20]:'Sans',...row.slice(2,9),row[27]||'—']
       cells.forEach((v,i)=>{
         tr.insertCell().textContent=typeof v==='string'?v:v.toLocaleString('fr-FR',{maximumFractionDigits:2})
       })
     }
     const percent=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+' %'
     const last=rows.slice(-variants.length)
-    status.textContent='Cabine · 144 palettes · Écart JS par rapport à '+describe(last[0])+' (MSAA '+last[0][20]+') · '+
-      last.slice(1).map(row=>describe(row)+' (MSAA '+row[20]+') '+percent(row[23])).join(' · ')
+    status.textContent='Cabine · 144 palettes · Écarts par rapport à '+describe(last[0])+' (MSAA '+last[0][20]+') · '+
+      last.slice(1).map(row=>describe(row)+' (MSAA '+row[20]+') · FPS '+percent(row[22])+' · JS '+percent(row[23])+
+        (row[28]===''?'':' · GPU '+percent(row[28]))).join(' · ')
     get('note').hidden=true
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux','Éclairage','Rampes LED','GPU ms','Écart GPU %','Mesures GPU']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
-    const type=rows[0][24]!==rows[1][24]?'Materiaux':rows[0][1]===rows[1][1]?'MSAA':'Filmique'
-    a.download='Quai-07-Benchmark-'+type+'-4-'+height+'p-'+rows[0][21]+'s.csv'
+    const type=rows[0][25]!==rows[1][25]?'Eclairage':rows[0][24]!==rows[1][24]?'Materiaux':rows[0][1]===rows[1][1]?'MSAA':'Filmique'
+    a.download='Quai-07-Benchmark-'+type+'-5-'+height+'p-'+rows[0][21]+'s.csv'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
@@ -224,15 +266,18 @@ if(!benchmarkScene) {
       if(child!==frame) return
       try {
         const engine=frame.contentWindow.essaiReflets
-        engine.prepare(height)
+        const leds=get('led').checked
+        engine.prepare(height,leds)
         function next() {
           const index=rows.length
           const group=Math.floor(index/variants.length),step=index%variants.length
           if(group===6) return results()
           const cab=group>=3,count=sizes[group%3]
-          const {mode,samples,materials=film.materials}=variants[step],label=film.names[mode]
-          engine.stage(count,step===0,cab,mode,samples,materials)
-          const r={times:[],calls:[],triangles:[],cpu:[]}
+          const {mode,samples,materials=film.materials,phase=film.light}=variants[step],label=film.names[mode]
+          engine.stage(count,step===0,cab,mode,samples,materials,phase)
+          if(materials==='4' && !engine.enhanced) return fail('Textures PBR indisponibles.')
+          if(engine.local!==(phase==='5')) return fail('Sondes HDR indisponibles.')
+          const r={times:[],calls:[],triangles:[],cpu:[],gpu:[]}
           let start,second=-1
           function tick(now) {
             if(child!==frame) return
@@ -245,15 +290,15 @@ if(!benchmarkScene) {
               if(Math.floor(total/1000)!==second) {
                 second=Math.floor(total/1000)
                 progress.value=index*(duration+warmup)/1000+second
-                status.textContent=(index+1)+'/'+(6*variants.length)+' · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · PBR '+materials+' · MSAA '+samples+' · '+
+                status.textContent=(index+1)+'/'+(6*variants.length)+' · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · PBR '+materials+' · Éclairage '+phase+' · MSAA '+samples+' · '+
                   (warm?'Chauffe':'Mesure')+' · '+Math.max(0,Math.ceil(((warm?warmup:duration)-elapsed)/1000))+' s'
               }
               if(!warm && elapsed>=duration) {
-                if(materials==='4' && !engine.enhanced) return fail('Textures PBR indisponibles.')
                 const row=[count,label,...engine.summary(r),duration/1000]
                 const reference=step?rows[index-step]:row
                 const delta=col=>reference[col]?100*(row[col]/reference[col]-1):0
-                row.push(delta(2),delta(8),materials)
+                row.push(delta(2),delta(8),materials,phase,leds?'Oui':'Non',r.gpuMedian)
+                row.push(r.gpuMedian && reference[27]?delta(27):'',r.gpu.length)
                 rows.push(row)
                 return next()
               }

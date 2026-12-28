@@ -35,6 +35,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('#bench iframe',state='detached')
     page.click('#open-bench')
     page.select_option('#bench-size','720')
+    page.check('#bench-led')
     page.click('#bench-start')
     page.wait_for_selector('#bench-report',timeout=300000)
     assert page.evaluate('testSize') == [1280,720]
@@ -45,7 +46,10 @@ with sync_playwright() as pw:
         rows=list(csv.DictReader(file,delimiter=';'))
     assert [r['Palettes'] for r in rows]==['2','2','72','72','144','144']*2
     assert [r['Mode'] for r in rows]==['AgX']*12
-    assert [r['Matériaux'] for r in rows]==['3','4']*6
+    assert [r['Matériaux'] for r in rows]==['4']*12
+    assert [r['Éclairage'] for r in rows]==['4','5']*6
+    assert all(r['Rampes LED']=='Oui' for r in rows)
+    assert 'Eclairage-5' in save.value.suggested_filename
     assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
     for i,r in enumerate(rows):
         before=rows[i-i%2]
@@ -55,6 +59,8 @@ with sync_playwright() as pw:
         assert int(r['Contacts pneus'])==4 and int(r['Contacts pieds'])==9*int(r['Palettes'])
         assert (int(r['Appels rétros'])>0)==(r['Vue']=='Cabine')
         assert int(r['Appels ombres'])>0
+        if not int(r['Mesures GPU']):
+            assert r['GPU ms']==r['Écart GPU %']==''
         if not i%2:
             assert r['Écart FPS %']==r['Écart JS %']=='0'
     page.keyboard.press('Escape')

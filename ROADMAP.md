@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 3 validées par Martin. Phase 4 en essai.**
+**Phases 1 à 4 validées par Martin. Phase 5 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -34,8 +34,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 1 | P1 | Optimisation du moteur | Validée par Martin |
 | 2 | P1 | Ombres et contacts | Validée par Martin |
 | 3 | P2 | Rendu filmique | Validée par Martin |
-| 4 | P2 | Matériaux PBR | En essai |
-| 5 | P2 | Éclairage indirect et reflets | À faire |
+| 4 | P2 | Matériaux PBR | Validée par Martin |
+| 5 | P2 | Éclairage indirect et reflets | En essai |
 | 6 | P2 | Modèles 3D et glTF | À faire |
 | 7 | P3 | Effets avancés | À faire |
 | 8 | P3 | Profils et validation finale | À faire |
@@ -53,9 +53,9 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows des matériaux et du rendu filmique
+### Benchmark Windows de l’éclairage, des matériaux et du rendu filmique
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. La série par défaut compare les matériaux 3 et 4 sous AgX à MSAA fixe en 12 passages (4 min ou 13 min hors chargements). Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un autre protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. La série par défaut compare l’éclairage uniforme de phase 4 au mode localisé de phase 5 sous AgX, avec les matériaux enrichis et le même MSAA. Les douze passages demandent 4 min ou 13 min hors chargements. Cocher Rampes LED pour une seconde série avec cet équipement dans les deux modes. Le CSV indique l’éclairage, la présence des rampes et les variations des FPS et du temps JS par scène. Si le pilote le permet, il indique aussi le temps GPU médian d’une image, son écart relatif et le nombre de mesures valides. La comparaison des matériaux 3 et 4 reste accessible sous éclairage uniforme. Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un autre protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -179,7 +179,7 @@ La branche d’essai associe les cartes CC0 de béton et de pin aux finitions pr
 
 **Retour de Martin sur `834dde0`** — En 1080p sous AgX, MSAA ×4, 15 s par passage, les douze mesures se situent entre 59,933 et 59,934 FPS. P95 et P99 restent à 16,8 et 16,9 ms. En cabine à 144 palettes, le temps JS passe de 10,1 à 10,0 ms. Les écarts ne montrent pas de gain de fluidité significatif sur ce PC. Le contrôle visuel a révélé des marques mal placées et un conflit de profondeur.
 
-**Correctif en essai** — Le plafond, les poutres et la cabine ont une finition propre. Seules les protections de contact reçoivent des éclats. Les traces arbitraires sur le béton sont remplacées par une variation de rugosité dans les allées. Le panneau amovible d’E03 s’arrête au pied du bardage fixe. Un test contrôle par lancer de rayons les raccords et l’absence de surfaces superposées à quai fermé, ouvert puis refermé.
+**Correctif `c253bc7` validé par Martin** — Le plafond, les poutres et la cabine ont une finition propre. Seules les protections de contact reçoivent des éclats. Les traces arbitraires sur le béton sont remplacées par une variation de rugosité dans les allées. Le panneau amovible d’E03 s’arrête au pied du bardage fixe. Un test contrôle par lancer de rayons les raccords et l’absence de surfaces superposées à quai fermé, ouvert puis refermé.
 
 **Contrôle en mouvement** — En cabine sous Chromium, AgX et matériaux enrichis, suivi de 336 points du bardage sur 15 images en avançant de 1 cm par image. En 800 × 450, la variation maximale de la moyenne des canaux RVB passe de 65 à 14 niveaux sur 255. Ce relevé local vérifie le scintillement et ne mesure pas les performances Windows.
 
@@ -187,11 +187,17 @@ La branche d’essai associe les cartes CC0 de béton et de pin aux finitions pr
 
 ## 9. Phase 5 — Éclairage indirect et reflets
 
-- [ ] Précalculer des lightmaps par module d'entrepôt avec UV dédiées et gestion des extensions/coupures de courant.
-- [ ] Donner aux plafonniers LED des nappes lumineuses localisées ; éviter une multitude de lampes dynamiques.
-- [ ] Introduire un HDRI intérieur cohérent avec le hangar, chargé et filtré localement (PMREM).
-- [ ] Tester des sondes précalculées pour quais, allées et annexe, avec transitions douces.
-- [ ] Conserver le reflet planaire optimisé pour le béton ; éviter les captures cubiques continues.
+La référence de retour est `c253bc7`. **F5** alterne les deux éclairages en conduite. Le choix reste disponible par PC dans Options → Rendu +. AgX, matériaux enrichis et éclairage localisé sont proposés par défaut en l’absence de préférence enregistrée.
+
+- [x] Précalculer les contributions du jour, des luminaires et de l’abri des racks sur les trois plans du dépôt, avec des UV dédiées et continues sur les dalles.
+- [x] Centrer les nappes lumineuses sur les plafonniers et les rampes achetées. En coupure, retirer les apports électriques sans ajouter de lampes dynamiques.
+- [x] Générer les environnements HDR à partir du dépôt vide avec `scripts/sonder_hangar.py`. Embarquer les cartes filtrées par PMREM avec et sans courant.
+- [x] Mélanger progressivement les sondes d’allée, de quai et d’annexe en fonction de la position des surfaces réfléchissantes.
+- [x] Conserver le reflet planaire optimisé pour le béton. Les sondes du décor statique ne demandent aucune capture cubique pendant le jeu.
+
+**Contrôle local** — À 144 palettes sous Chromium en 1080p, les deux modes dessinent 2 647 appels et 276 637 triangles en vue générale, puis 2 699 appels et 291 153 triangles en cabine. Le coût de calcul par pixel peut varier malgré ces compteurs identiques. Les mesures de fluidité sur PC Windows restent à recueillir.
+
+**Contrôle visuel** — L’artefact `Quai-07-Comparaison-Eclairage-5` réunit douze paires 1080p et un CSV. Comparer notamment l’allée avant et après l’achat des rampes, la coupure, l’annexe, le plafond et le bardage d’E03. Vérifier en déplacement les reflets du chariot à l’approche du quai et au passage dans l’annexe.
 
 **Validation :** rebonds et profondeur perceptibles sous les racks, chrome et peinture crédibles, pas de saut de sonde ni de régression en cas de coupure.
 
@@ -247,7 +253,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 4 en essai avec AgX par défaut. Attendre la validation visuelle du correctif par Martin avant la phase 5 ou une publication officielle. Conserver les réglages graphiques locaux en version finale.
+> Phase 5 en essai avec AgX et matériaux enrichis par défaut. Attendre les mesures Windows et la validation de Martin avant la phase 6 ou une publication officielle. Conserver les réglages graphiques locaux en version finale.
 
 ## Références
 

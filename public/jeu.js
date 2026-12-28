@@ -10,6 +10,7 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
 const lighting=createWarehouseLighting(renderer,scene)
+const indirect=createIndirectLighting()
 const camera = new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,100)
 const sky=new THREE.HemisphereLight(0xe4efff,0xc0b4a9,1.66)
 scene.add(sky)
@@ -371,10 +372,14 @@ function buildFloor(parent,start,end) {
   const slab=floor(0,centre,2*sideWall,length,paving,0)
   const shape=slab.userData.slab=cube.clone()
   const {uv,position}=shape.attributes
+  const lightUv=uv.clone()
   for(let i=0;i<uv.count;i++) {
     const z=centre+position.getZ(i)*length
+    lightUv.setXY(i,.5+position.getX(i),(z-expandedNorth)/(annexSouth-expandedNorth))
     uv.setXY(i,.5+position.getX(i),(annexSouth-z)/(annexSouth-expandedNorth))
   }
+  shape.setAttribute('quaiLightUv',lightUv)
+  slab.userData.plain=cube.clone().setAttribute('quaiLightUv',lightUv.clone())
   parent.add(slab)
   for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) parent.add(floor(i,centre,.022,length,0x71838e))
   for(let i=start+2;i<end;i+=4) parent.add(floor(0,i,2*sideWall,.022,0x71838e))
@@ -2749,6 +2754,7 @@ function needsHeadUpdate() {
     Math.abs(head.side)+Math.abs(head.surge)+Math.abs(head.sway)>.0005
 }
 // Enclose the warehouse only at eye level. Exterior cameras keep their cutaway.
+const hallLamps=[]
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
   const ceiling=material(0x71899a,'ceiling')
@@ -2784,7 +2790,7 @@ function buildHall() {
   }
   function crossbeam(parent,z) {
     box(parent,0,7.7,z,2*sideWall,.38,.2,beam)
-    for(const lx of [-14,-7,0,7,14]) box(parent,lx,7.47,z,3.7,.1,.32,0xffffef)
+    for(const lx of [-14,-7,0,7,14]) hallLamps.push(box(parent,lx,7.47,z,3.7,.1,.32,0xffffef))
   }
   for(const side of [-1,1]) {
     const pipe=new THREE.CylinderGeometry(.071,.071,depth,12)
@@ -3118,6 +3124,7 @@ function printedBoards(source) {
   m.map=new THREE.CanvasTexture(sheet)
   m.map.colorSpace=THREE.SRGBColorSpace
   m.map.anisotropy=source.map.anisotropy
+  indirect.bind(m)
   nailFinishes.set(source,m)
   return m
 }
@@ -3177,6 +3184,7 @@ function batchPart(batch,key,geometry,source,matrix,capacity=6,shadow=true) {
   let mesh=batch.meshes.get(key)
   if(!mesh) {
     const m=key==='ticket'?batch.ink:source.clone()
+    indirect.bind(m)
     m.color.setHex(0xffffff)
     mesh=new THREE.InstancedMesh(geometry,m,capacity)
     mesh.count=0
@@ -3187,6 +3195,7 @@ function batchPart(batch,key,geometry,source,matrix,capacity=6,shadow=true) {
   }
   if(!mesh.count && key!=='ticket' && (mesh.material.map!==source.map || mesh.material.envMap!==source.envMap)) {
     mesh.material.copy(source)
+    indirect.bind(mesh.material)
     mesh.material.color.setHex(0xffffff)
     mesh.material.needsUpdate=true
   }
@@ -3516,6 +3525,7 @@ function shadeShelf(mesh) {
   const source=mesh.material
   if(!shelfMaterials.has(source)) {
     const shaded=source.clone()
+    indirect.bind(shaded)
     shaded.aoMap=jointMap(source.aoMap)
     source.addEventListener('dispose',()=>shaded.dispose())
     shelfMaterials.set(source,shaded)
@@ -3645,6 +3655,7 @@ function draw() {
     if(lanModel) graphics.update(lanModel.paintSurfaces)
   }
   const outage=activeEvent('outage')
+  indirect.configure(immersive && film.light==='5',outage)
   if(immersive && !lighting.enabled) lighting.enable(graphics.active(paving),new THREE.Vector2(compactNorth,south))
   if(immersive) lighting.configure(film.mode,film.samples,film.glow)
   // The direction of the shafts and the cast shadows share this light.
@@ -3653,7 +3664,7 @@ function draw() {
   graphics.active(material(0xffffef)).emissiveIntensity=immersive?(outage?0:4.7):1
   graphics.active(material(0xadd7ed,'glass')).emissiveIntensity=immersive?9:1
   ledStrip.color.setHex(0xe5faff).multiplyScalar(immersive?(outage?.15:4):1)
-  ledFill.intensity=outage?0:.65
+  ledFill.intensity=outage || indirect.enabled?0:.65
   renderer.shadowMap.needsUpdate=true
   truckShadow.position.set(x,.037,z)
   truckShadow.rotation.z=-heading
@@ -3769,6 +3780,7 @@ try {
 const film=(()=>{
   const dialog=document.querySelector('#film-dialog')
   const quality=document.querySelector('#film-materials')
+  const light=document.querySelector('#film-light')
   const tone=document.querySelector('#film-tone'),aa=document.querySelector('#film-aa')
   const glow=document.querySelector('#film-glow'),contact=document.querySelector('#film-contact')
   const shadows=document.querySelector('#shadow-option')
@@ -3781,7 +3793,7 @@ const film=(()=>{
   function sync() {
     quality.disabled=!detailOption.checked
     const off=!lightingOption.checked
-    for(const input of [tone,aa,glow]) input.disabled=off
+    for(const input of [tone,aa,glow,light]) input.disabled=off
     document.querySelector('#film-off').hidden=!off
     if(off) compare(false)
   }
@@ -3791,13 +3803,13 @@ const film=(()=>{
     if(benchmarkScene) return
     try {
       localStorage.setItem('quai07.display',JSON.stringify({
-        materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
+        light:light.value,materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
       }))
     } catch {}
   }
   if(!benchmarkScene) try {
     const pref=JSON.parse(localStorage.getItem('quai07.display')||'{}')
-    for(const [input,key] of [[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
+    for(const [input,key] of [[light,'light'],[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
       if([...input.options].some(o=>!o.disabled && o.value===pref[key])) input.value=pref[key]
     if(typeof pref.contact==='boolean') contact.checked=pref.contact
     if(typeof pref.shadows==='boolean') renderer.shadowMap.enabled=shadows.checked=pref.shadows
@@ -3808,14 +3820,14 @@ const film=(()=>{
     hint.hidden=true
     dirty=true
   }
-  for(const input of [quality,tone,aa,glow,contact,shadows]) input.onchange=()=>{
+  for(const input of [light,quality,tone,aa,glow,contact,shadows]) input.onchange=()=>{
     compare(false)
     save()
   }
   document.querySelector('#film-open').onclick=()=>{sync();dialog.showModal()}
   dialog.onkeydown=e=>e.stopPropagation()
   window.addEventListener('keydown',e=>{
-    if(!['F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
+    if(!['F5','F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
     e.preventDefault()
     if(essaiReflets.measuring) return
     essaiReflets.stop()
@@ -3826,7 +3838,12 @@ const film=(()=>{
       save()
       hint.textContent='Matériaux · '+quality.selectedOptions[0].textContent+'　 F6 changer'
     } else if(!lighting.enabled) hint.textContent='Active Détaillé · PBR et Éclairage immersif dans les options.'
-    else if(e.key==='F7') return compare(!split)
+    else if(e.key==='F5') {
+      compare(false)
+      light.value=light.value==='5'?'4':'5'
+      save()
+      hint.textContent='Éclairage · '+light.selectedOptions[0].textContent+'　 F5 changer'
+    } else if(e.key==='F7') return compare(!split)
     else {
       compare(false)
       tone.selectedIndex=(tone.selectedIndex+1)%names.length
@@ -3838,14 +3855,16 @@ const film=(()=>{
   })
   return {
     sync,compare,dialog,names,
+    get light(){return light.value},
     get materials(){return quality.value},
     get contacts(){return contact.checked},
     get mode(){return split?3:tone.selectedIndex},
     get name(){return tone.value},
     get samples(){return aa.value==='auto'?lighting.autoSamples:Number(aa.value)},
     get glow(){return Number(glow.value)},
-    test(index,samples,materials) {
+    test(index,samples,materials,phase) {
       if(!benchmarkScene) return
+      light.value=phase
       quality.value=materials
       tone.selectedIndex=index
       aa.value=String(samples)
