@@ -24,12 +24,15 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.1 · Journées variées
 
+**[Portable Windows x64 · v0.2.11 · 2a284b2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe)** · [Règles et primes](CONCEPT.md#journées-variées--essai-171). Les deux joueurs doivent lancer cette même révision pour tester les missions en LAN.
+
 - [x] Conserver les jours 1 à 4 et les quatre dates déjà annoncées lors de la reprise d’une ancienne carrière. Varier ensuite les produits, quantités, créneaux et échéances. Afficher les profils dans **Tab → Commandes** et le lendemain au bilan.
 - [x] Alterner les services calmes, réguliers, soutenus et les groupages. Le client fournit six palettes en une fois. Tenir compte des tapis occupés, de la réserve, de la file et du budget.
 - [x] Proposer six clients ponctuels et trois conditions de prime. Accepter remplace une demande pour le même lot. Refuser ou laisser expirer conserve la demande habituelle sans frais.
 - [x] Espacer les sept imprévus, conserver les prévisions au rechargement et partager le premier choix accepté par l’hôte en LAN.
 - [x] [Tester le calendrier](tests/planning.py) sur 1 008 journées et contrôler les achats, les primes, les décisions et la reprise avec quatre palettes en file.
 - [x] Rééquilibrer la part des commandes informatiques sans modifier les prix. Avec le tirage 171, la [simulation](tests/rythme.py) sans missions facultatives atteint le rachat au jour 43 après 745 expéditions en solo comme en LAN. La date de rachat dépend du tirage et des choix de conduite.
+- [x] Compiler le portable Windows de `2a284b2`, comparer son contenu aux sources, puis contrôler le jeu extrait sous Electron en solo et en LAN sur un même poste. L’offre de J5 acceptée par l’invité est conservée après redémarrage.
 - [ ] En conduite, comparer le premier service avec mission, le groupage du lendemain et la journée calme suivante. Contrôler le temps pour vider D01 et D02, l’intérêt des primes et la lisibilité en cabine. Refaire un choix à deux et se reconnecter.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

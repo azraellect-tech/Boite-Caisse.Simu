@@ -2,6 +2,8 @@
 
 ## Essai 17.1 · Journées variées
 
+**[Télécharger le portable d’essai Windows x64 · 2a284b2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe)**
+
 Sur `essai-journees-17-1`, ouvrez **Tab → Commandes → Jour 5** dès le deuxième jour d’une nouvelle carrière. Une mission peut remplacer la commande prévue pour le même lot. Le jour 6, six palettes fournies par le client arrivent à 8 h 10. Le jour 7 est plus calme. Les prévisions déjà affichées dans une ancienne partie sont conservées.
 
 Avant l’essai, exportez votre carrière dans **Options → Sauvegardes**. Pour jouer à deux, utilisez la même édition d’essai sur les deux postes (protocole LAN 11). [Règles et primes](CONCEPT.md#journées-variées--essai-171) · [Ordre des prochaines étapes](ROADMAP.md#étape-17--diversifier-la-carrière)
