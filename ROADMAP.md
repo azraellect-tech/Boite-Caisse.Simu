@@ -6,6 +6,8 @@ Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les éta
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
+**Publication Windows.** La [v0.2.11 · e86aa35](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35) a passé les [47 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52373832885). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.11-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe).
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

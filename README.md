@@ -1,8 +1,8 @@
 # Quai 07
 
-**[Télécharger la dernière version de Quai 07 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)**
+**[Télécharger Quai 07 v0.2.11 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe)**
 
-Double-cliquez sur `Quai-07-v0.2.11-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, utilisez le même portable sur les deux PC et vérifiez que le menu affiche la même révision. La v0.2.11 conserve le protocole LAN 10 et les sauvegardes existantes.
+Double-cliquez sur `Quai-07-v0.2.11-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, utilisez le même portable sur les deux PC et vérifiez que le menu affiche **v0.2.11 · e86aa35** sur les deux PC. La v0.2.11 conserve le protocole LAN 10 et les sauvegardes existantes.
 
 La [synchronisation LAN de l’étape 16](ROADMAP.md#étape-16--carrière-partagée-et-synchronisation-lan) transmet les commandes dès qu’elles changent. L’hôte envoie les modifications du stock et l’invité lisse le mouvement des chariots et de leurs charges.
 
@@ -39,6 +39,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 ## Téléchargements et documentation
 
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+- [Copie du portable v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS
 - [Archive des chariots en LAN v0.2.9](windows/Quai-07-v0.2.9-Windows-x64.exe) · révision [`0b6bd25`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6bd252c83f992960caaa0930aff43b1d6acbce) · Git LFS
 - [Archive sonore v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) · révision [`986295d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/986295de032a6c04f178a62fe79b4c5d63e52e65) · Git LFS
