@@ -6,7 +6,7 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
-## V0.2.8 · Sons du chariot, des palettes et des camions
+## v0.2.8 · Sons du chariot, des palettes et des camions
 
 Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2da172` sont intégrés dans `main`. Les 20 échantillons sont embarqués dans le portable Windows. Les tarifs, la progression, les sauvegardes et le protocole LAN restent inchangés.
 
@@ -16,6 +16,8 @@ Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2d
 - [x] Reproduire le matériau et la force du contact à distance, même si l’hôte coupe ses particules. Garder la musique et le réglage de volume indépendants.
 - [x] Sonoriser les poids lourds d’E01 et E02 avec un diesel qui ralentit à la mise à quai et reprend des tours au départ. Faire varier le son selon la distance et la vitesse relative des véhicules. Conserver la motorisation électrique du chariot et d’E03.
 - [x] Vérifier les [bruitages en jeu](tests/bruitages.py), y compris le ralenti de deux camions simultanés, l’attente des fourches, la coupure de courant et la reprise au départ. Sur le trajet d’essai de 14 m, le niveau du ralenti baisse d’environ 8 dB et revient à son niveau initial au retour.
+
+**Publication Windows.** La [v0.2.8 · 986295d](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-986295d) a passé les [43 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52318177784). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.8-Windows-x64.exe) a la même empreinte SHA-256 que le téléchargement officiel. Les tests LAN automatisés utilisent deux instances sur le même PC.
 
 ### Contrôles d’écoute en situation
 

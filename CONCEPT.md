@@ -2,7 +2,7 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et charge les camions aux quais de départ. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.8-Windows-x64.exe)**
+**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe)**
 
 **Version du jeu · v0.2.8** — Les [bruitages](#bruitages) du chariot, des impacts et des départs E01 et E02 sont intégrés dans le jeu. Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -833,7 +833,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**Version officielle.** [Télécharger le portable Windows x64 de la v0.2.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.8-Windows-x64.exe). Vérifier que le menu affiche `v0.2.8` et les sept caractères de la révision indiquée dans la [publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest).
+**Version officielle.** [Télécharger le portable Windows x64 de la v0.2.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe). Vérifier que le menu affiche `v0.2.8 · 986295d`. Les sept caractères correspondent à la révision utilisée pour la [publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-986295d).
 
 **Archives des essais.** Sur `essai-bruitages`, [télécharger le portable Windows x64 pour les essais sonores](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-bruitages/windows/Quai-07-v0.2.7-Diesel-b2da172-Windows-x64.exe). Le menu doit afficher `v0.2.7 · b2da172`. Le fichier est conservé dans `windows` avec Git LFS. Son empreinte SHA-256 est `2249c20fa59fac865121308c1bd6d631acf521c72e3ba5253e864c68e529aec2`.
 
@@ -841,9 +841,13 @@ Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
-Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [fichier v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) est la copie exacte de la [publication Windows `0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0d65e8d/Quai-07-v0.2.7-Windows-x64.exe). Le numéro de révision dans le menu et le CSV correspond au commit qui a servi à la compilation. L’[archive historique Campagne](windows/Archive-Campagne-423bc28-Windows-x64.exe) reste disponible.
+Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [portable v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `05332b440747100bf4cb67e68a1c47160d5d831f14589f7ac2e90eceaaa971bc`.
 
-Sur GitHub, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.7-Windows-x64.exe"`. L’empreinte SHA-256 du portable v0.2.7 est `cf334a2fff048ea9e798fc0efc45bcd811b0ab8ff4092765a7f2d5079f200c4f`.
+**Versions antérieures.** Le [fichier v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) est la copie exacte de la [publication Windows `0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-0d65e8d/Quai-07-v0.2.7-Windows-x64.exe). Le numéro de révision dans le menu et le CSV correspond au commit qui a servi à la compilation. L’[archive historique Campagne](windows/Archive-Campagne-423bc28-Windows-x64.exe) reste disponible.
+
+L’empreinte SHA-256 du portable v0.2.7 est `cf334a2fff048ea9e798fc0efc45bcd811b0ab8ff4092765a7f2d5079f200c4f`.
+
+Pour récupérer la v0.2.8 dans le dépôt, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.8-Windows-x64.exe"`. Sous PowerShell, exécuter `Get-FileHash -Algorithm SHA256 .\windows\Quai-07-v0.2.8-Windows-x64.exe` à la racine du dépôt pour vérifier le fichier.
 
 Les mises à jour du jeu sur `main` lancent **Quai 07 Windows** dans GitHub Actions. La publication attend les scénarios Chromium, les tests Electron solo et LAN sur Windows ainsi que le lancement du portable avec contrôle de la version dans le titre. En cas d’échec, GitHub signale le scénario Python et la ligne concernée dans les annotations du contrôle. Les journaux et les captures disponibles des fenêtres Electron restent dans les artefacts pendant sept jours. En cas de succès, l’exécutable est joint à une publication GitHub identifiée par le commit. Le déclenchement manuel reste disponible dans Actions.
 
@@ -1045,3 +1049,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **`b2da172` · Portable d’essai sonore** — L’exécutable de cette révision est archivé sur `essai-bruitages` uniquement. Les six scénarios ciblés et les contrôles du jeu extrait du portable ont réussi sous Linux. L’écoute en situation sous Windows reste à valider.
 
 **v0.2.8 · Intégration des bruitages sur `main`** — La version officielle réunit la traction, le roulement, l’hydraulique et les chocs de `cb7543e` avec les camions diesel de `b2da172`. Les 20 échantillons de l’essai sont repris à l’identique. Le portable d’essai reste sur sa branche. Les règles de carrière, les sauvegardes, le protocole LAN et les outils graphiques de la v0.2.7 sont conservés.
+
+**Publication Windows `986295d`** — [GitHub Actions](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52318177784) a validé les 43 scénarios, les tests Electron en solo et en LAN sur un même poste et le démarrage du portable sous Windows. Le téléchargement officiel a été vérifié par SHA-256. Le contrôle des fichiers extraits a retrouvé les 20 échantillons à l’identique et confirmé les déclenchements audio. Le commit d’archivage ajoute le fichier et la documentation sans modifier le jeu.

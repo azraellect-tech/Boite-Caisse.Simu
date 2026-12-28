@@ -1,8 +1,8 @@
 # Quai 07
 
-**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.8-Windows-x64.exe)**
+**[Télécharger Quai 07 v0.2.8 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-986295d/Quai-07-v0.2.8-Windows-x64.exe)**
 
-Double-cliquez sur `Quai-07-v0.2.8-Windows-x64.exe` pour jouer hors ligne. Vérifiez la version et la révision en bas à droite du menu. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
+Double-cliquez sur `Quai-07-v0.2.8-Windows-x64.exe` pour jouer hors ligne. Le menu doit afficher **v0.2.8 · 986295d** en bas à droite. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
 
 ## Nouveautés sonores de la v0.2.8
 
@@ -27,6 +27,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 ## Téléchargements et documentation
 
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+- [Copie du portable v0.2.8 dans le dépôt](windows/Quai-07-v0.2.8-Windows-x64.exe) · révision [`986295d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/986295de032a6c04f178a62fe79b4c5d63e52e65) · Git LFS
 - [Archive graphique v0.2.7](windows/Quai-07-v0.2.7-Windows-x64.exe) · révision [`0d65e8d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0d65e8d7dca190885f8205535c16e591ac44fc50) · Git LFS
 - [Archive historique de la première version Campagne · 423bc28](windows/Archive-Campagne-423bc28-Windows-x64.exe)
 - [Guide du jeu et des commandes](CONCEPT.md)
