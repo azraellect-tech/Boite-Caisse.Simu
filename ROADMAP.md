@@ -312,7 +312,7 @@ Le bilan complet en 1080p avec LED comprend 6 mesures de référence (MSAA ×2) 
 
 Ultra est recommandé sur le PC de référence. Sur les 21 mesures Ultra, la moyenne des FPS atteint 59,899. Le P95 reste inférieur ou égal à 16,9 ms. Sur 18 887 intervalles, 11 dépassent 20 ms dont 8 sur la vue générale à 2 palettes. La levée à 144 palettes en compte un sur 898. Ce bilan court ne mesure ni l’endurance sur plusieurs heures ni les conditions d’un LAN sur deux PC.
 
-Martin demande l’intégration des sources et du portable Windows x64 dans `main`. Les outils de test et l’ensemble des réglages restent disponibles. La révision graphique d’essai reste `eef9d50`.
+La version `0.2.7` issue des essais sur `eef9d50` est intégrée dans `main`. Les [43 scénarios et les contrôles Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52300725875) ont réussi. La [copie Git LFS du portable x64](windows/Quai-07-v0.2.7-Windows-x64.exe) correspond à la publication `0d65e8d`. Les outils de test et l’ensemble des réglages restent disponibles.
 
 ## 13. Phase 9 — Technologies reportées
 
