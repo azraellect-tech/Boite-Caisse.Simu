@@ -29,11 +29,10 @@ jobs:
         run: |
           browser=$(python3 -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')
           ln -s "$browser" "$RUNNER_TEMP/chromium"
-          PATH="$RUNNER_TEMP:$PATH" python3 scripts/comparer_effets.py "$RUNNER_TEMP/comparaison"
-          PATH="$RUNNER_TEMP:$PATH" python3 tests/impacts.py "$RUNNER_TEMP/comparaison/impacts"
+          PATH="$RUNNER_TEMP:$PATH" python3 scripts/comparer_profils.py "$RUNNER_TEMP/comparaison"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quai-07-Comparaison-Effets-7.1
+          name: Quai-07-Comparaison-Profils-7.2
           path: ${{ runner.temp }}/comparaison
           if-no-files-found: error
 

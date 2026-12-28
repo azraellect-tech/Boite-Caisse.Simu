@@ -1,4 +1,13 @@
-// Instrumentation de l'essai 7.1. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l’essai 7.2. Aucune préférence ni sauvegarde modifiée.
+function profileBenchmark(id,custom) {
+  const settings=id==='custom'?custom:qualityProfiles.preset(id)
+  if(!settings) return null
+  const {detailed,immersive,models,materials,light,tone,aa}=settings
+  const hdr=detailed && immersive
+  return {profile:{id,settings},mode:film.names.indexOf(tone),samples:qualityProfiles.samples(aa,lighting),
+    materials:detailed?materials:'Classique',phase:hdr?light:'Sans HDR',models:detailed?models:'5'}
+}
+
 const essaiReflets=(()=>{
   let run=null
   const panel=document.createElement('output')
@@ -7,7 +16,7 @@ const essaiReflets=(()=>{
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Occlusion '+(film.fx.ao==='off'?'Sans':film.fx.ao.toUpperCase())+' · '+film.fx.steps+' pas · Modèles '+film.models+' (F4) · Éclairage '+film.light+' (F5) · Matériaux '+film.materials+' (F6) · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
+    panel.textContent=qualityProfiles.labels[film.profile]+' · Occlusion '+(film.fx.ao==='off'?'Sans':film.fx.ao.toUpperCase())+' · '+film.fx.steps+' pas · Modèles '+film.models+' (F4) · Éclairage '+film.light+' (F5) · Matériaux '+film.materials+' (F6) · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -128,7 +137,7 @@ const essaiReflets=(()=>{
   function animate(seconds) {
     if(!benchmarkScene) return
     if(atDock) beacon.rotation.y=(seconds*2*Math.PI/1.2)%(2*Math.PI)
-    particles.demo(seconds,film.fx)
+    if(lightingOption.checked) particles.demo(seconds,film.fx)
   }
   function stage({count:n,cab,mode,samples,materials,phase,models,profile,dock,leds},first) {
     atDock=dock
@@ -153,14 +162,14 @@ const essaiReflets=(()=>{
       update()
     }
     draw()
-    if(!lighting.enabled || pallets.filter(p=>p.active && p.model.visible).length!==n)
+    if(lighting.enabled!==lightingOption.checked || pallets.filter(p=>p.active && p.model.visible).length!==n)
       throw Error('La scène de référence est incomplète.')
   }
   function summary(r) {
     discardQuery()
     r.gpuMedian=r.gpu.length?median(r.gpu):''
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
-      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts(),film.samples]
+      median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts(),lighting.enabled?film.samples:gl.getParameter(gl.SAMPLES)]
   }
   return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,animate,get beacon(){return atDock},warm:()=>draw(),get enhanced(){return graphics.enhanced},get local(){return indirect.enabled},
     get ready(){return workshop?.ready},get glb(){return !!workshop?.active}}
@@ -190,7 +199,19 @@ if(!benchmarkScene) {
     }
     const variants=ids=>['base',...ids].map(profile=>({...defaults,profile}))
     const sets=[]
-    if(previous[test]) sets.push({list:previous[test]})
+    const custom=film.custom
+    const profiles={
+      profiles:qualityProfiles.fixed,
+      'profiles-custom':[...qualityProfiles.fixed,'custom'],
+      custom:['ultra','custom']
+    }[test]
+    const needsCustom=profiles?.includes('custom') && !custom
+    if(profiles) {
+      // Même état graphique qu'en conduite. À chaque changement de vue,
+      // de stock, de scène ou de rampes, remesurer Ultra en premier.
+      const list=profiles.map(id=>profileBenchmark(id,custom))
+      sets.push({list},{list,dock:true})
+    } else if(previous[test]) sets.push({list:previous[test]})
     else if(test==='suite') {
       sets.push({list:variants(['ssao','gtao','dust','impacts','steps','wear','all'])},
         {dock:true,list:variants(['docks','beacons','all'])})
@@ -214,7 +235,19 @@ if(!benchmarkScene) {
       beacons:'Même gyrophare en rotation, sans puis avec son ombre sur les surfaces et dans le faisceau.',
       wear:'Compare les protections d’origine à une usure différente sur chaque sabot.'
     }
-    get('protocol').textContent=notes[test]+(previous[test]?' Effets avancés coupés.':' AgX · Enrichis · Localisé · GLB.')
+    const protocol=get('protocol')
+    if(profiles) {
+      const msaa=n=>n?'×'+n:'sans'
+      const names=sets[0].list.filter(Boolean).map(({profile,samples})=>{
+        const {id,settings}=profile
+        const title=qualityProfiles.labels[id]
+        if(!settings.detailed || !settings.immersive) return title+' (sans HDR)'
+        const adapted=settings.aa!=='auto' && Number(settings.aa)!==samples
+        return title+' (MSAA '+msaa(samples)+(adapted?', ×'+settings.aa+' indisponible':'')+')'
+      })
+      protocol.textContent=needsCustom?'Dans Options, choisis Personnalisé et règle le rendu sur ce PC avant de lancer ce test.':
+        'Référence Ultra pour chaque vue, stock et état des rampes. Deux scènes, stock et quai avec gyrophare. '+names.join(' · ')+'.'
+    } else protocol.textContent=notes[test]+(previous[test]?' Effets avancés coupés.':' AgX · Enrichis · Localisé · GLB.')
     const lights=get('led').value
     const sizes=get('stock').value==='144'?[144]:[2,72,144]
     tasks=[]
@@ -226,11 +259,11 @@ if(!benchmarkScene) {
       }
     const seconds=tasks.length*(duration+warmup)/1000
     progress.max=seconds
-    const blocked=sets[0].list.length<2 || !lighting.supported
+    const blocked=needsCustom || sets[0].list.length<2 || !lighting.supported
     get('start').disabled=blocked
     get('start').textContent='Lancer les '+tasks.length+' mesures'
-    const fixed=test==='aa'?film.name:'MSAA '+(film.samples?'×'+film.samples:'désactivé')
-    get('estimate').textContent=blocked?'Comparaison indisponible sur ce PC':
+    const fixed=profiles?'2 scènes':test==='aa'?film.name:'MSAA '+(film.samples?'×'+film.samples:'désactivé')
+    get('estimate').textContent=needsCustom?'Aucun profil personnalisé enregistré':blocked?'Comparaison indisponible sur ce PC':
       fixed+' · '+Math.floor(seconds/60)+' min'+(seconds%60?' '+seconds%60+' s':'')+' hors chargement'
     if(get('report').hidden) status.textContent=''
   }
@@ -272,7 +305,7 @@ if(!benchmarkScene) {
     if(child && document.hidden) fail('Mesure interrompue en arrière-plan.')
   })
   function describe(row) {
-    return row[33] || (row[1]+' · PBR '+row[24]+' · '+(row[25]==='5'?'Localisé':'Uniforme')+' · '+(row[30]==='6'?'GLB':'Origine'))
+    return row[43] || row[33] || (row[1]+' · PBR '+row[24]+' · '+(row[25]==='5'?'Localisé':'Uniforme')+' · '+(row[30]==='6'?'GLB':'Origine'))
   }
   function results() {
     cleanup()
@@ -293,7 +326,8 @@ if(!benchmarkScene) {
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux','Éclairage','Rampes LED','GPU ms','Écart GPU %','Mesures GPU','Modèles','Écart appels %','Écart triangles %','Effet','Scène','Occlusion','Pas volumétriques','Poussières','Impacts','Brume quais','Ombres gyrophares','Usure protections','Gyrophare actif']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux','Éclairage','Rampes LED','GPU ms','Écart GPU %','Mesures GPU','Modèles','Écart appels %','Écart triangles %','Effet','Scène','Occlusion','Pas volumétriques','Poussières','Impacts','Brume quais','Ombres gyrophares','Usure protections','Gyrophare actif',
+      'Profil','Référence','MSAA demandé','Graphismes','Éclairage immersif','Ombres dynamiques','Contacts détaillés','Halos','Écart P95 %','Écart P99 %']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
@@ -305,9 +339,10 @@ if(!benchmarkScene) {
   get('start').onclick=()=>{
     if(child) return
     plan()
+    if(get('start').disabled) return
     height=Number(get('size').value)
-    const tag=({models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
-    exportName='Quai-07-Benchmark-'+tag+'-7.1-'+height+'p-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+'.csv'
+    const tag=({profiles:'Profils','profiles-custom':'Quatre-Profils',custom:'Personnalise',models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
+    exportName='Quai-07-Benchmark-'+tag+'-7.2-'+height+'p-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+'.csv'
     rows=[]
     ui.scrollTop=0
     get('config').hidden=get('note').hidden=get('report').hidden=true
@@ -333,12 +368,16 @@ if(!benchmarkScene) {
           if(index===tasks.length) return results()
           const task=tasks[index]
           const {cab,count,mode,samples,materials,phase,models,leds,ref,profile,dock}=task
-          const label=film.names[mode],fx=phase7.preset(profile)
-          const effect=['models','light','materials','tone','aa'].includes(test)?'':phase7.labels[profile]
+          const settings=profile.settings
+          const title=settings?qualityProfiles.labels[profile.id]:''
+          const hdr=!settings || settings.detailed && settings.immersive
+          const label=hdr?film.names[mode]:'Sans HDR'
+          const fx=settings?(hdr?settings.fx:phase7.base):phase7.preset(profile)
+          const effect=title || (['models','light','materials','tone','aa'].includes(test)?'':phase7.labels[profile])
           const location=dock?'Quai · gyrophare':'Stock'
           engine.stage(task,ref===index)
           if(engine.glb!==(models==='6')) return fail('Modèles 3D indisponibles.')
-          if(materials==='4' && !engine.enhanced) return fail('Textures PBR indisponibles.')
+          if((materials==='4')!==engine.enhanced) return fail('Textures PBR indisponibles.')
           if(engine.local!==(phase==='5')) return fail('Sondes HDR indisponibles.')
           const r={times:[],calls:[],triangles:[],cpu:[],gpu:[]}
           let start,second=-1
@@ -364,8 +403,14 @@ if(!benchmarkScene) {
                 const delta=col=>reference[col]?100*(row[col]/reference[col]-1):0
                 row.push(delta(2),delta(8),materials,phase,leds?'Oui':'Non',r.gpuMedian)
                 row.push(r.gpuMedian && reference[27]?delta(27):'',r.gpu.length,models,delta(6),delta(7))
-                row.push(effect,location,fx.ao==='off'?'Sans':fx.ao.toUpperCase(),fx.steps,
-                  ...[fx.dust,fx.impacts,fx.docks,fx.beacons,fx.wear,dock].map(v=>v?'Oui':'Non'))
+                const flag=value=>value?'Oui':'Non'
+                const shadows=settings?.shadows??true
+                row.push(effect,location,fx.ao==='off'?'Sans':fx.ao.toUpperCase(),hdr?fx.steps:0,
+                  ...[fx.dust,fx.impacts,fx.docks,fx.beacons && shadows,fx.wear,dock].map(flag))
+                const baseline=ref===index?(effect || describe(row)+' · MSAA '+row[20]):reference[44]
+                row.push(title,baseline,hdr?(settings?.aa??samples):'WebGL',
+                  settings?.detailed===false?'Classique':'PBR',flag(hdr),flag(shadows),flag(settings?.contact??true),
+                  hdr?Number(settings?.glow??1):0,delta(4),delta(5))
                 rows.push(row)
                 return next()
               }

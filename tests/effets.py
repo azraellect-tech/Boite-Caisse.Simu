@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     p.goto(url)
     ev=p.evaluate
     assert ev('workshop.ready')
-    assert ev("film.name==='AgX' && film.models==='6' && film.materials==='4' && film.light==='5' && film.fx.ao==='off'")
+    assert ev("film.name==='AgX' && film.models==='6' && film.materials==='4' && film.light==='5' && film.profile==='ultra' && film.fx.ao==='gtao'")
     p.click('#options')
     p.click('#film-open')
     p.select_option('#film-preset','all')

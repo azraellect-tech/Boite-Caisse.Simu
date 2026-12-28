@@ -3707,6 +3707,7 @@ if(!benchmarkScene) new ResizeObserver(([entry])=>{
 function draw() {
   const immersive=detailOption.checked && lightingOption.checked && lighting.supported
   if(!immersive) lighting.disable()
+  particles.releaseUnused(immersive?film.fx:phase7.base)
   if(graphics.select(detailOption.checked,scene,film.materials)) {
     // PBR already receives indirect light from the filtered warehouse.
     sky.intensity=graphics.detailed?1.33:1.66
@@ -3781,7 +3782,12 @@ function draw() {
   annexHall.visible=annex.visible
   lightBeacon(seated)
   for(const light of [beam,lanModel?.beam]) if(light) {
-    light.castShadow=immersive && film.fx.beacons && renderer.shadowMap.enabled && light.intensity>0
+    const enabled=immersive && film.fx.beacons && renderer.shadowMap.enabled
+    light.castShadow=enabled && light.intensity>0
+    if(!enabled && light.shadow.map) {
+      light.shadow.dispose()
+      light.shadow.map=light.shadow.mapPass=null
+    }
   }
   secondaryStats.rear=secondaryStats.shadows=0
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
@@ -3879,12 +3885,6 @@ const film=(()=>{
       return controls.every(([key])=>fx[key]===standard[key])
     }) || 'custom'
     if(preset.value!=='base') previous=fx
-    syncInfo()
-  }
-  function syncInfo() {
-    const warnings=[]
-    if(fx.beacons && !shadows.checked) warnings.push('Active les ombres dynamiques pour les gyrophares.')
-    info.textContent=warnings.join(' ') || 'La phase 6 garde 20 pas sans effets supplémentaires. Tout associe GTAO, 20 pas et les cinq effets.'
   }
   preset.onchange=()=>{setFX(phase7.preset(preset.value));compare(false);save()}
   for(const [key,input] of controls) input.onchange=()=>{
@@ -3892,33 +3892,97 @@ const film=(()=>{
     compare(false)
     save()
   }
-  setFX(fx)
+  const selectors=[document.querySelector('#graphics-profile'),document.querySelector('#film-profile')]
+  const note=document.querySelector('#profile-note')
+  let selected='ultra',personal=null
+  const fields={models,light,materials:quality,tone,aa,glow}
+  for(const select of selectors) {
+    for(const [id,title] of Object.entries(qualityProfiles.labels)) select.add(new Option(title,id))
+    select.onchange=()=>{
+      const id=select.value
+      if(id==='custom' && !personal) personal=snapshot()
+      apply(id,id==='custom'?personal:qualityProfiles.preset(id))
+      persist()
+    }
+  }
+  function snapshot() {
+    return {detailed:detailOption.checked,immersive:preferLighting,
+      ...Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.value])),
+      contact:contact.checked,shadows:shadows.checked,fx:{...fx}}
+  }
+  function syncInfo() {
+    for(const input of selectors) input.value=selected
+    const text={
+      ultra:'GTAO, éclairage localisé et tous les effets, y compris les ombres des gyrophares.',
+      balanced:'SSAO, éclairage localisé et effets complets sauf les ombres des gyrophares.',
+      eco:'Matériaux standard et éclairage uniforme. Les impacts et l’usure restent visibles.',
+      custom:'Tes réglages sont conservés quand tu changes de profil. Tu peux modifier chaque option.'
+    }
+    const warnings=[]
+    if(!lighting.supported) warnings.push('Rendu immersif indisponible sur ce PC.')
+    if(models.options[1].disabled) warnings.push('Modèles GLB indisponibles, modèles d’origine actifs.')
+    if(fx.beacons && !shadows.checked) warnings.push('Active les ombres dynamiques pour les gyrophares.')
+    const wanted=selected==='custom'?personal?.aa:qualityProfiles.preset(selected).aa
+    if(lightingOption.checked && wanted && wanted!=='auto' && wanted!==aa.value)
+      warnings.push('MSAA ×'+wanted+' indisponible. '+(aa.value==='0'?'Anticrénelage désactivé.':'MSAA ×'+aa.value+' actif.'))
+    note.textContent=text[selected]+(warnings.length?' '+warnings.join(' '):'')
+    info.textContent='Ce groupe modifie uniquement les effets. Toute modification crée un réglage personnalisé.'
+  }
   function sync() {
     models.disabled=quality.disabled=!detailOption.checked
     const off=!lightingOption.checked
     for(const input of [tone,aa,glow,light,preset,...controls.map(c=>c[1])]) input.disabled=off
-    syncInfo()
     document.querySelector('#film-off').hidden=!off
     if(off) compare(false)
+    syncInfo()
+  }
+  function apply(id,settings) {
+    selected=id
+    compare(false)
+    document.querySelector('input[value="'+(settings.detailed?'detailed':'classic')+'"]').checked=true
+    preferLighting=settings.immersive
+    for(const [name,input] of Object.entries(fields)) input.value=settings[name]
+    if(models.options[1].disabled) models.value='5'
+    if(aa.value!=='auto') aa.value=String(qualityProfiles.samples(settings.aa,lighting))
+    contact.checked=settings.contact
+    renderer.shadowMap.enabled=shadows.checked=settings.shadows
+    setFX(settings.fx)
+    syncLightingOption()
+    dirty=true
+  }
+  function persist() {
+    if(benchmarkScene) return
+    const settings=snapshot()
+    try {
+      localStorage.setItem('quai07.display',JSON.stringify({...settings,profile:selected,custom:personal}))
+      localStorage.setItem(graphicsKey,settings.detailed?'detailed':'classic')
+      localStorage.setItem(lightingKey,settings.immersive?'on':'off')
+    } catch {}
   }
   function save() {
     renderer.shadowMap.enabled=shadows.checked
+    selected='custom'
+    personal=snapshot()
+    syncLightingOption()
     dirty=true
-    if(benchmarkScene) return
-    try {
-      localStorage.setItem('quai07.display',JSON.stringify({
-        fx,models:models.value,light:light.value,materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
-      }))
-    } catch {}
+    persist()
   }
-  if(!benchmarkScene) try {
-    const pref=JSON.parse(localStorage.getItem('quai07.display')||'{}')
-    for(const [input,key] of [[models,'models'],[light,'light'],[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
-      if([...input.options].some(o=>!o.disabled && o.value===pref[key])) input.value=pref[key]
-    setFX(pref.fx)
-    if(typeof pref.contact==='boolean') contact.checked=pref.contact
-    if(typeof pref.shadows==='boolean') renderer.shadowMap.enabled=shadows.checked=pref.shadows
-  } catch {}
+  function load() {
+    let pref
+    if(!benchmarkScene) try {
+      pref=JSON.parse(localStorage.getItem('quai07.display')||'null')
+      if(pref?.profile==='custom' || qualityProfiles.fixed.includes(pref?.profile)) {
+        selected=pref.profile
+        if(pref.custom) personal=qualityProfiles.read(pref.custom)
+        else if(selected==='custom') personal=qualityProfiles.read(pref)
+      } else if(pref || !detailOption.checked || !preferLighting) {
+        // Au premier lancement 7.2, garder le réglage de la 7.1 accessible
+        // sans le réécrire. Le joueur peut le rappeler avec Personnalisé.
+        personal=qualityProfiles.read({...pref,detailed:detailOption.checked,immersive:preferLighting})
+      }
+    } catch {}
+    apply(selected,personal && selected==='custom'?personal:qualityProfiles.preset(selected))
+  }
   function compare(active) {
     split=active
     document.querySelector('#film-strip').hidden=!split
@@ -3976,7 +4040,9 @@ const film=(()=>{
     hideHint=setTimeout(()=>hint.hidden=true,3200)
   })
   return {
-    sync,compare,dialog,names,
+    sync,compare,dialog,names,load,save,
+    get profile(){return selected},
+    get custom(){return personal && qualityProfiles.read(personal)},
     get fx(){return fx},
     get models(){return models.value},
     get light(){return light.value},
@@ -3988,6 +4054,7 @@ const film=(()=>{
     get glow(){return Number(glow.value)},
     test(index,samples,materials,phase,version,profile='base') {
       if(!benchmarkScene) return
+      if(typeof profile==='object') return apply(profile.id,profile.settings)
       setFX(phase7.preset(profile))
       models.value=version
       light.value=phase
@@ -4009,18 +4076,13 @@ function syncLightingOption() {
     label.title='Ce rendu demande WebGL 2 et les textures HDR.'
   } else label.title=detailOption.checked?'Halos lumineux, reflets sur le béton et faisceaux dans l’air':'Disponible avec Détaillé · PBR'
 }
-syncLightingOption()
+film.load()
+workshop?.ready.then(()=>film.sync())
 lightingOption.onchange=()=>{
   preferLighting=lightingOption.checked
-  film.sync()
-  try {localStorage.setItem(lightingKey,preferLighting?'on':'off')} catch {}
-  dirty=true
+  film.save()
 }
-for(const option of document.querySelectorAll('input[name="graphics"]')) option.onchange=()=>{
-  try {localStorage.setItem(graphicsKey,option.value)} catch {}
-  syncLightingOption()
-  dirty=true
-}
+for(const option of document.querySelectorAll('input[name="graphics"]')) option.onchange=film.save
 const sensitivity=document.querySelector('#sensitivity')
 let animationFrame
 let suspended=null
@@ -7500,9 +7562,9 @@ function navigateMenu(event) {
     event.target.click()
     return
   }
-  if(!['ArrowDown','ArrowUp'].includes(event.key)) return
+  if(event.target.tagName==='SELECT' || !['ArrowDown','ArrowUp'].includes(event.key)) return
   event.preventDefault()
-  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input')].filter(el=>
+  const items=[...document.getElementById(screenId).querySelectorAll('button:enabled,input,select:enabled')].filter(el=>
     !el.hidden && (el.type!=='radio' || el.checked))
   const current=items.indexOf(document.activeElement)
   const step=event.key==='ArrowDown'?1:-1

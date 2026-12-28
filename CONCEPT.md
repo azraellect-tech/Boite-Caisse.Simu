@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les [phases 1 à 6](ROADMAP.md). L’essai 7.1 réunit dans un seul portable sur `essai-reflets-1.1` les effets avancés de la phase 7. AgX, matériaux enrichis, éclairage localisé et GLB sont les valeurs par défaut. Les effets expérimentaux s’activent à la demande. Les préférences du PC restent prioritaires.
+**Suite du projet** — Martin a validé les [phases 1 à 7.1](ROADMAP.md) et les quatre profils. L’essai 7.2 intègre les profils sur `essai-reflets-1.1`. Ultra est le profil de démarrage. La phase 8 de validation finale reste à venir.
 
 ## Reprendre dans un nouveau chat
 
@@ -377,11 +377,24 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 ### Aspect visuel
 
+**Options → Profil** à l’accueil ou en pause permet de changer de profil sans redémarrage. Le même sélecteur est présent dans **Rendu +**. Le jeu démarre en **Ultra** au premier lancement de la 7.2 et reprend ensuite le dernier profil choisi sur ce PC. Les préférences antérieures sont récupérables en choisissant **Personnalisé**. Le choix reste indépendant de la carrière et du partenaire LAN.
+
+| Profil | Matériaux et éclairage | MSAA demandé | Occlusion | Poussières et brume | Ombres des gyrophares |
+|---|---|---|---|---|---|
+| Ultra | Enrichis et localisé | ×4 | GTAO | Oui | Oui |
+| Équilibré | Enrichis et localisé | ×2 | SSAO | Oui | Non |
+| Économique | Standard et uniforme | Sans | Sans | Non | Non |
+| Personnalisé | Au choix | Au choix | Au choix | Au choix | Au choix |
+
+Les trois profils fixes utilisent Détaillé · PBR, AgX, GLB, éclairage immersif, diffusion à 20 pas, halos normaux, ombres dynamiques, contacts détaillés, impacts et usure. Si le MSAA demandé est indisponible, le jeu choisit le niveau pris en charge immédiatement inférieur, jusqu’à Sans. Le panneau Rendu + et F10 signalent cette adaptation.
+
+**Personnalisé** rappelle les derniers réglages manuels, même après un détour par un profil fixe. Sans réglage antérieur il prend pour point de départ le profil en cours. Modifier une option graphique ou changer le rendu avec F2 à F6 ou F8 enregistre la combinaison comme Personnalisé. La comparaison F7 reste temporaire.
+
 **Options → Graphismes** s’applique aux trois caméras, en mode libre et en carrière. En LAN, chacun choisit le rendu des deux chariots sur son PC. Ce choix reste indépendant de la sauvegarde et du réglage des ombres.
 
 **Options → Rendu +** reste disponible à l’accueil et en pause, y compris pour la version finale. Chaque PC conserve ses choix dans `quai07.display`. Les ombres dynamiques et les contacts détaillés se règlent séparément. Désactiver les contacts détaillés rétablit le cadrage et les ombres de contact de la phase 1.4. Les réglages HDR demandent le mode Détaillé · PBR avec éclairage immersif.
 
-**Essai 7.1 · Effets avancés** — Dans le panneau de droite de Rendu +, le préréglage Phase 6 rétablit les volumes en 20 pas sans les ajouts expérimentaux. « Tout · GTAO » active les cinq options et GTAO à 20 pas. Les méthodes SSAO et GTAO sont mutuellement exclusives. Une combinaison manuelle devient « Personnalisé ». Chaque effet demande le rendu immersif. Le test F10 utilise ses propres choix et laisse les réglages de conduite intacts.
+**Groupe d’effets de la 7.1** — Dans le panneau de droite de Rendu +, le préréglage Phase 6 rétablit les volumes en 20 pas sans les effets avancés. « Tout · GTAO » active les cinq options et GTAO à 20 pas. Les méthodes SSAO et GTAO sont mutuellement exclusives. Une combinaison manuelle devient « Personnalisé ». Chaque effet demande le rendu immersif. Le test F10 utilise ses propres choix et laisse les réglages de conduite intacts.
 
 - **F2** fait défiler Sans, SSAO et GTAO. Les deux occlusions s’appuient sur la profondeur de la vue principale, les normales reconstruites et un filtre qui suit les contours. Elles s’effacent pendant la transparence de dépose. Le tableau de bord, les références et les fourches doivent rester lisibles.
 - **F3** compare la phase 6 à la dernière combinaison d’effets choisie dans la session. À défaut F3 utilise « Tout · GTAO ». Les quatre réglages de base, les ombres et le MSAA restent inchangés.
@@ -393,7 +406,7 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 - **Modèles 3D** propose Origine (phase 5) et Détaillés GLB (phase 6, par défaut sur la branche d’essai). En conduite, **F4** alterne et mémorise les deux versions à position identique. Ce réglage fonctionne en mode Détaillé · PBR avec ou sans éclairage immersif. Le mode Classique garde les modèles d’origine. Chacun choisit les modèles affichés sur son PC en LAN.
 - **Matériaux PBR** propose Standard (phase 3) et Enrichis (phase 4, par défaut sur la branche d’essai). **F6** alterne et mémorise ces deux choix en conduite, même sans éclairage immersif. Le béton et les planches utilisent des [textures locales CC0](public/pbr/SOURCES.md). Les trois dalles partagent les mêmes coordonnées au sol. Les finitions sont calculées au premier usage et ne modifient ni les dimensions ni les collisions.
 - **Éclairage indirect** propose Uniforme (phase 4) et Localisé (phase 5, par défaut en mode immersif). En conduite, **F5** alterne et mémorise les deux versions. Observer le pied des racks, les nappes sous les luminaires, le chrome et la peinture de la cabine. Dans le mode localisé, les rampes LED achetées éclairent l’allée correspondante. Une coupure éteint les nappes électriques et conserve le jour des baies hautes.
-- **Rendu HDR** propose AgX en l’absence de préférence enregistrée. Un choix existant sur le PC reste prioritaire. ACES et AgX modifient la présentation des couleurs, à exposition fixe 1. La courbe choisie s’applique une seule fois après la composition HDR et avant le passage en sRGB. Les textes HTML et la caméra des fourches restent indépendants. Les rétroviseurs gardent leur flux direct et leur surface participe au rendu final de la cabine.
+- **Rendu HDR** propose AgX pour les trois profils fixes. Personnalisé conserve le choix entre Actuel, ACES et AgX. ACES et AgX modifient la présentation des couleurs, à exposition fixe 1. La courbe choisie s’applique une seule fois après la composition HDR et avant le passage en sRGB. Les textes HTML et la caméra des fourches restent indépendants. Les rétroviseurs gardent leur flux direct et leur surface participe au rendu final de la cabine.
 - **Anticrénelage MSAA** propose Sans, ×2 ou ×4 si les tampons HDR et de profondeur les acceptent. Auto préfère ×2, puis ×4, puis Sans. Pour alléger le rendu, sélectionner Sans.
 - **Halos lumineux** propose Normaux, Discrets (intensité divisée par deux) ou Désactivés (les trois passes de bloom sont évitées).
 
@@ -419,19 +432,26 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Le test proposé compare la phase 6, SSAO et GTAO avec AgX, matériaux enrichis, éclairage localisé et GLB. Choisir 720p ou 1080p, 2/72/144 palettes ou 144 seules, 15 ou 60 s de mesure après 5 s de chauffe. Pour les rampes LED, « Sans puis avec » enchaîne deux séries avec un seul export.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Le test proposé compare **Ultra / Équilibré / Économique**. Deux autres séries incluent le réglage personnel enregistré sur ce PC. Si la série est indisponible, choisir Personnalisé dans Options et régler le rendu avant de revenir dans F10. Choisir 720p ou 1080p, 2/72/144 palettes ou 144 seules, 15 ou 60 s de mesure après 5 s de chauffe. Pour les rampes LED, « Sans puis avec » enchaîne deux séries avec un seul export.
 
-| Test de phase 7 | À 15 s par mesure, un seul état LED | 144 palettes seules |
+Les comparaisons de profils traversent le stock puis le quai avec gyrophare en vue générale et en cabine. Chaque groupe reprend Ultra comme référence, à scène, vue, nombre de palettes et état des rampes identiques. En 1080p avec 144 palettes seules, « Sans puis avec » et 15 s, les trois profils fixes prennent 8 min pour 24 mesures. Les quatre profils prennent 10 min 40 s pour 32 mesures.
+
+| Test de phase 7 | 2, 72 et 144 palettes · 15 s · un état LED | 144 seules · 15 s · un état LED |
 |---|---|---|
+| Ultra / Équilibré / Économique | 36 mesures · 12 min | 12 mesures · 4 min |
+| Les quatre profils | 48 mesures · 16 min | 16 mesures · 5 min 20 s |
+| Ultra / Personnalisé | 24 mesures · 8 min | 8 mesures · 2 min 40 s |
 | Phase 6 / SSAO / GTAO | 18 mesures · 6 min | 6 mesures · 2 min |
 | Un effet isolé ou tous les effets réunis face à la phase 6 | 12 mesures · 4 min | 4 mesures · 1 min 20 s |
 | Série complète | 72 mesures · 24 min | 24 mesures · 8 min |
 
-Les durées affichées excluent les chargements. La série complète partage la référence entre les variantes d’une même scène. Sur le stock de référence, elle compare SSAO, GTAO, poussières, impacts, 12 pas, usure et tous les effets. La seconde scène active un gyrophare en rotation dans chaque variante et cadre le départ E02 en cabine. Elle compare la brume, l’ombre du gyrophare et tous les effets. Pour mesurer le coût des impacts, F10 simule toutes les 1,5 s une salve à la pointe d’une lame. La séquence alterne les deux lames et fait défiler bois, carton et métal. Elle ne modifie ni la physique ni les commandes.
+Les durées affichées excluent les chargements. La série complète des effets de la 7.1 partage la référence entre les variantes d’une même scène. Sur le stock de référence, elle compare SSAO, GTAO, poussières, impacts, 12 pas, usure et tous les effets. La seconde scène active un gyrophare en rotation dans chaque variante et cadre le départ E02 en cabine. Elle compare la brume, l’ombre du gyrophare et tous les effets. Pour mesurer le coût des impacts, F10 simule toutes les 1,5 s une salve à la pointe d’une lame. La séquence alterne les deux lames et fait défiler bois, carton et métal. Elle ne modifie ni la physique ni les commandes.
 
-Les cinq comparaisons antérieures sont conservées sans les effets expérimentaux. Modèles 5 / 6 compare Origine et GLB. Éclairage 4 / 5 compare Uniforme et Localisé avec les matériaux enrichis. Matériaux 3 / 4 conserve l’éclairage uniforme. Ces deux derniers protocoles utilisent les modèles d’origine. Actuel / ACES / AgX utilise le MSAA du PC. MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Les mesures imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux.
+Les cinq comparaisons antérieures sont conservées sans les effets expérimentaux. Modèles 5 / 6 compare Origine et GLB. Éclairage 4 / 5 compare Uniforme et Localisé avec les matériaux enrichis. Matériaux 3 / 4 conserve l’éclairage uniforme. Ces deux derniers protocoles utilisent les modèles d’origine. Actuel / ACES / AgX utilise le MSAA du PC. MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Ces cinq comparaisons imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux.
 
 Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue, Mode, Modèles, Matériaux, Éclairage, Rampes LED et MSAA identifient chaque passage. Les colonnes Effet, Scène, Occlusion, Pas volumétriques, Poussières, Impacts, Brume quais, Ombres gyrophares, Usure protections et Gyrophare actif précisent la configuration mesurée. Le CSV indique la durée et les variations des FPS, de draw(), des appels de dessin et des triangles en pourcentage par rapport au premier mode de chaque scène. Une baisse du temps JS ou GPU indique un gain.
+
+À partir de la 7.2, **Profil** et **Référence** distinguent le passage et sa base de comparaison. **MSAA demandé** et **MSAA** distinguent la demande et le niveau effectif. Le CSV précise aussi le mode graphique, l’éclairage immersif, les ombres dynamiques, les contacts, les halos et les variations du P95 et du P99. Sans HDR, l’anticrénelage dépend du contexte WebGL. Un pourcentage négatif sur les temps indique une amélioration.
 
 Si le pilote propose `EXT_disjoint_timer_query_webgl2`, le test chronomètre le travail GPU de draw() au plus une image sur six. La lecture est asynchrone. Les résultats perturbés ou encore en attente en fin de passage sont écartés. Le CSV donne la médiane en ms, son écart relatif et le nombre de mesures GPU. Sans mesure valide, le tableau affiche un tiret et le CSV laisse les temps et écarts GPU vides.
 
@@ -587,7 +607,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `scripts/modeles_blender.py` | Construction des pièces et export reproductible du GLB dans Blender |
 | `public/mesures.js` | Mesure F9, séries F10, requêtes GPU et export CSV |
 | `public/impacts.js` | Localisation des contacts, matières et textures des éclats |
-| `public/effets.js` | Préréglages, occlusion ambiante, usure par instance et particules |
+| `public/effets.js` | Profils graphiques, choix du MSAA, préréglages des effets, occlusion ambiante, usure par instance et particules |
 | `public/eclairage.js` | Éclairage localisé, sondes HDR, reflet du sol, bloom, diffusion volumétrique et composition de la vue principale |
 | `public/three.min.js` et `public/three.LICENSE` | Rendu WebGL, projection orthographique et caméras en perspective |
 | `public/cannon.min.js` et `public/cannon.LICENSE` | Version locale de cannon-es 0.20.0 pour les charges libres |
@@ -728,6 +748,7 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 
 - **Modèles** vérifie le chargement local, les six hauteurs, le déport, l’inclinaison, le changement de modèle, le partage des pivots, la prise et la dépose, la peinture LAN et le repli en cas de fichier illisible.
 - **Effets** vérifie les deux algorithmes à demi-résolution, les réglages persistants, la dépose transparente, le budget de particules et le gyrophare LAN. **Impacts** vérifie les contacts de chaque lame, le braquage, les chocs latéraux et verticaux, les trois niveaux, la charge libre, les origines des particules et la transmission LAN. **Série effets** contrôle les choix F10 et l’export avec deux références distinctes.
+- **Profils** vérifie le premier démarrage, la récupération des réglages précédents, les choix manuels, les niveaux MSAA disponibles, les quatre profils, les références Ultra et l’export sans écriture sur la carrière. Le test LAN vérifie aussi qu’un changement chez l’hôte laisse le profil de l’invité intact.
 - **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
 - **Bruitages** vérifie le signal émis par Chromium, les différentes phases du chariot et des quais, les chocs, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Le test accepte aussi le chemin du ZIP autonome.
@@ -760,7 +781,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Effets-7.1** réunit les 26 captures 1080p de comparaison, les compteurs et six vues supplémentaires dans le dossier `impacts`. Les vues montrent trois collisions en cabine, 75 puis 145 ms après le contact. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
+Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Profils-7.2** réunit les 15 captures 1080p des trois profils fixes avec 144 palettes et rampes allumées, les compteurs dans `comparaison.csv` et les trois menus. Le script `scripts/comparer_profils.py` vérifie aussi l’identité entre Ultra et « Tout · GTAO » à MSAA égal au quai. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -946,3 +967,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `847b978` · phase 6 validée, essai 7.1** — Martin valide les GLB et demande tous les rendus de phase 7 dans un portable. Ajout des méthodes SSAO et GTAO, des poussières et impacts, des volumes à 12 pas, de la brume aux quais, des ombres des gyrophares et de l’usure des protections. Les effets se règlent séparément dans Rendu +. F2 change l’occlusion et F3 compare le groupe sélectionné à la phase 6 en conduite. F10 compare chaque effet seul ou l’ensemble, avec un export unique et le choix d’enchaîner les deux états des rampes. Attendre les essais visuels et les mesures Windows de Martin avant adoption.
 
 **Après `19b767e` · correctif des impacts de l’essai 7.1** — Suppression du choix automatique de la lame gauche après un déplacement refusé. Le premier contact et sa matière pilotent les éclats, en solo et en LAN. Ajout des tests de localisation, des vues en cabine et de la rotation des trois matières dans F10. L’essai reste sur `essai-reflets-1.1` en attente de validation en conduite.
+
+**Après `4f082f9` · phase 7.1 validée, essai 7.2** — Martin valide les effets avancés et les quatre profils après les essais Windows en 1080p et 720p. Ultra reprend « Tout · GTAO » avec MSAA ×4 demandé. Ajout d’Équilibré, Économique et Personnalisé dans les options, rappel des choix locaux, libération des ressources de particules et d’ombres devenues inutiles. F10 compare les profils sur deux scènes et conserve les tests précédents. Les mesures de performance 7.2 sur le PC de référence restent à faire.

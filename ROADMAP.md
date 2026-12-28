@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 6 validées par Martin. Phase 7.1 en essai.**
+**Phases 1 à 7.1 et quatre profils validés par Martin. Phase 7.2 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -37,8 +37,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 4 | P2 | Matériaux PBR | Validée par Martin |
 | 5 | P2 | Éclairage indirect et reflets | Validée par Martin |
 | 6 | P2 | Modèles 3D et glTF | Validée par Martin |
-| 7 | P3 | Effets avancés | Essai groupé 7.1 |
-| 8 | P3 | Profils et validation finale | À faire |
+| 7 | P3 | Effets et profils graphiques | 7.1 validée, essai 7.2 |
+| 8 | P3 | Validation finale | À faire |
 | 9 | P4 | Réévaluation des technologies reportées | Conditionnelle |
 
 Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phases 0 et 9 sont des jalons de mesure et de décision.
@@ -53,11 +53,11 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows des effets dans l’essai 7.1
+### Benchmark Windows des profils dans l’essai 7.2
 
-**F10 au menu principal** compare par défaut Sans / SSAO / GTAO. Choisir une comparaison individuelle, tous les effets réunis ou la série complète. Chaque groupe conserve la même vue, les mêmes charges, les mêmes rampes et le même MSAA. La série complète mutualise les références de la phase 6 et isole les effets un par un. Les comparaisons des phases 3 à 6 restent disponibles. Le [guide F10](CONCEPT.md#benchmark-automatique-sur-la-branche-dessai) précise les scénarios, les durées et les colonnes du CSV.
+**F10 au menu principal** compare par défaut Ultra, Équilibré et Économique. Les quatre profils ou le duo Ultra / Personnalisé sont disponibles si un réglage personnel est enregistré. Chaque essai mesure de nouveau Ultra pour chaque scène, stock, caméra et état des rampes. F10 conserve les mesures des phases 3 à 6, les effets de la 7.1 un par un et la série complète. Le [guide F10](CONCEPT.md#benchmark-automatique-sur-la-branche-dessai) précise les scénarios, les durées et les colonnes du CSV.
 
-Pour une première passe, sélectionner 1080p, 144 palettes seules et 15 s. Pour une validation, comparer 720p et 1080p avec les trois stocks, en cabine et en vue générale, puis contrôler la lisibilité en mouvement. Confirmer les écarts sur plusieurs séries longues avec le matériel et le pilote indiqués. Le temps GPU, si disponible, porte sur l’image entière.
+Pour une première passe, sélectionner les trois profils fixes, 1080p, 144 palettes seules, rampes « Sans puis avec » et 15 s. Compter 24 mesures en 8 min hors chargements. Pour une validation, comparer 720p et 1080p avec les trois stocks, en cabine et en vue générale, puis contrôler la lisibilité en mouvement. Confirmer les écarts sur plusieurs séries longues avec le matériel et le pilote indiqués. Le temps GPU, si disponible, porte sur l’image entière.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -228,7 +228,7 @@ La référence de retour est `827849c`. **F4** alterne les modèles d’origine 
 
 ### 7.1 · Essai groupé demandé par Martin
 
-Point de retour `847b978`. Tous les effets sont disponibles dans le même exécutable d’essai, désactivés à l’ouverture sauf préférence locale explicite. AgX, matériaux enrichis, éclairage localisé et GLB restent les valeurs par défaut. Les cases ci-dessous suivent l’intégration pour essai. La validation visuelle et le choix des options à conserver restent à faire.
+Point de retour `847b978`. Martin a validé le correctif des particules d’impact, la phase 7.1 et les quatre profils graphiques. Les effets activables séparément dans cet essai sont repris dans les profils de la 7.2.
 
 - [x] Prototyper SSAO et GTAO sur la profondeur résolue de la vue principale, à demi-résolution, avec normales reconstruites, filtre bilatéral et atténuation en dépose transparente.
 - [x] Ajouter les grains de poussière en lumière électrique et naturelle, les salves locales d’impact et leurs lots réutilisables de 4 608 et 128 points.
@@ -237,24 +237,36 @@ Point de retour `847b978`. Tous les effets sont disponibles dans le même exécu
 - [x] Comparer les volumes à 20 et 12 pas, la brume des quais et l’occultation des faisceaux des deux gyrophares avec des cartes locales de 256 × 256.
 - [x] Différencier les marques de contact sur les protections basses au moyen d’un masque partagé et d’une graine par fixation.
 - [x] Intégrer les comparaisons individuelles et combinées à F10. Mesurer les deux états des rampes en une seule série et exporter un CSV.
-- [ ] Comparer en conduite et sur PC Windows avant d’adopter chaque effet. Vérifier les ombres du mât en rotation, les LED, E03, l’annexe, les coupures, les entrées de fourches sans choc, les effets sur chaque matière, les déposes et les gyrophares des deux postes LAN.
+- [x] Recevoir la série 1080p de 15 s avec 144 palettes et les deux séries de 60 s en 720p et 1080p avec les trois stocks et les deux états des rampes.
+- [x] Valider les effets et la composition des quatre profils avec Martin.
 
-**Premiers compteurs locaux en 1080p** — Avec 144 palettes sans rampes, chaque type d’occlusion ajoute deux appels et deux triangles à l’image. Le total passe de 2 581 à 2 583 appels en vue générale et de 2 627 à 2 629 en cabine. Le coût en calcul par pixel reste à mesurer sur le PC de référence. L’artefact `Quai-07-Comparaison-Effets-7.1` donne les captures et compteurs à pose fixe.
+**Premiers compteurs locaux en 1080p** — Avec 144 palettes sans rampes, chaque type d’occlusion ajoute deux appels et deux triangles à l’image. Le total passe de 2 581 à 2 583 appels en vue générale et de 2 627 à 2 629 en cabine. Les captures de l’essai 7.1 sont dans l’artefact `Quai-07-Comparaison-Effets-7.1` de cette révision.
 
-**Validation :** atmosphère crédible, pas de scintillement gênant, pas de perte de contraste des références, fourches et partenaires.
+**Bilan Windows de la 7.1 sur `4f082f9`** — 96 passages reçus, dont 48 de 15 s pour la série et 48 de 60 s pour le test groupé. Au quai avec gyrophare, les passages « Tout · GTAO » à MSAA ×4 sur 60 s donnent en moyenne 59,931 FPS en 1080p et 59,926 FPS en 720p. Le plus haut temps GPU médian est de 12,086 ms en 1080p et 10,881 ms en 720p. Ces résultats servent de repère pour Ultra sur le PC de Martin.
 
-## 12. Phase 8 — Profils graphiques et validation finale
+### 7.2 · Intégration des profils graphiques et benchmark
 
-Les réglages par PC font partie de la version finale à la demande de Martin. Dès la phase 3, conserver dans les options de l’accueil et de la pause les choix de courbe, de MSAA, de halos, d’ombres et de contacts. Les futurs profils doivent laisser ces réglages modifiables indépendamment de la carrière et du partenaire LAN.
+Point de retour `4f082f9`. Essai sur `essai-reflets-1.1`. Martin demande Ultra par défaut. Les profils prévus initialement avec la validation finale sont intégrés dès cette étape.
 
-| Profil | Cible fonctionnelle |
-|---|---|
-| Classique | Matériaux simples, LOD, contacts, ombres allégées |
-| Détaillé PBR | Matériaux calibrés, environnement précalculé, détails proches, ombres adaptées |
-| Immersif | PBR, reflet optimisé, rendu filmique, bloom, volume réglable, AO légère si possible |
-| Très élevé (expérimental) | Sondes et AO plus fines, volume et anticrénelage supérieurs selon budget |
+- [x] Proposer les quatre profils depuis les options de l’accueil et de la pause. Les trois profils fixes conservent AgX, GLB, ombres dynamiques, contacts, impacts, usure et 20 pas de diffusion.
+- [x] Permettre le retour aux réglages manuels, y compris ceux de la 7.1, et indiquer le repli MSAA sur les cartes qui ne proposent pas tous les niveaux.
+- [x] Comparer les profils dans F10 avec une référence Ultra par situation. Exporter le profil, sa référence, le MSAA demandé et effectif, les options et les écarts de temps P95 et P99.
+- [x] Comparer le rendu d’Ultra avec « Tout · GTAO » à MSAA égal au quai, à 144 palettes avec les rampes. Les deux captures locales 1080p sont identiques.
+- [ ] Confirmer la fluidité et la lisibilité de chaque profil sur Windows avec les CSV 7.2 et le contrôle visuel de Martin.
 
-- [ ] Permettre des réglages locaux indépendants pour chaque joueur LAN.
+| Profil | Matériaux | Éclairage | Occlusion | MSAA visé | Poussières et brume | Ombre des gyrophares |
+|---|---|---|---|---|---|---|
+| Ultra | Enrichis | Localisé | GTAO | ×4 | Oui | Oui |
+| Équilibré | Enrichis | Localisé | SSAO | ×2 | Oui | Non |
+| Économique | Standard | Uniforme | Sans | Sans | Non | Non |
+| Personnalisé | Au choix | Au choix | Au choix | Au choix | Au choix | Au choix |
+
+## 12. Phase 8 — Validation finale
+
+Les profils et les choix graphiques individuels de la 7.2 doivent rester accessibles dans la version finale. Valider séparément leur comportement en jeu.
+
+- [ ] Vérifier deux postes LAN avec des profils différents, les deux gyrophares et la lisibilité du partenaire.
+- [ ] Vérifier les ombres du mât en rotation, les LED, E03, l’annexe, les entrées de fourches sans choc et les effets sur chaque matière.
 - [ ] Tester 2/72/144 charges, toutes les caméras, extensions, coupures, prise/levée/dépose, demi-tour, deux chariots et gyrophares.
 - [ ] Comparer captures et temps d'image aux références de phase 0 ; documenter les compromis et la configuration recommandée.
 - [ ] Vérifier distribution Windows hors ligne, chargement, sauvegardes et stabilité.
@@ -274,7 +286,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 6 validée. Essai 7.1 sur `essai-reflets-1.1`. Attendre les mesures et la validation de Martin pour chaque effet de phase 7. Conserver les réglages graphiques locaux. Aucune publication officielle demandée.
+> Phase 7.1 et quatre profils validés. Essai 7.2 sur `essai-reflets-1.1` avec Ultra par défaut. Attendre les relevés F10 des profils et la validation de Martin avant la phase 8. Aucune publication officielle demandée.
 
 ## Références
 

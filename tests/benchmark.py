@@ -51,10 +51,11 @@ with sync_playwright() as pw:
     assert [r['Éclairage'] for r in rows]==['5']*12
     assert [r['Modèles'] for r in rows]==['5','6']*6
     assert all(r['Rampes LED']=='Oui' for r in rows)
-    assert 'Modeles-7.1' in save.value.suggested_filename
+    assert 'Modeles-7.2' in save.value.suggested_filename
     assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
     for i,r in enumerate(rows):
         before=rows[i-i%2]
+        assert r['Référence']==before['Référence'] and 'Origine' in before['Référence']
         for key in ('Proches','Intermédiaires','Lointaines','Regroupées','MSAA'):
             assert r[key]==before[key]
         for key in ('Appels','Triangles'):
@@ -72,7 +73,8 @@ with sync_playwright() as pw:
         if not i%2:
             assert r['Écart FPS %']==r['Écart JS %']=='0'
     page.keyboard.press('Escape')
-    page.click('#start')
+    # Première compilation des programmes Ultra après la série sur GPU logiciel.
+    page.click('#start',timeout=90000)
     assert page.evaluate('!front.hidden') is False
     assert not errors,errors
     browser.close()

@@ -27,7 +27,9 @@ with sync_playwright() as pw:
     }""")
     p.goto(url)
     p.keyboard.press('F10')
-    assert p.locator('#bench-test').input_value()=='ao'
+    assert p.locator('#bench-test').input_value()=='profiles'
+    assert p.locator('#bench-start').inner_text()=='Lancer les 36 mesures'
+    p.select_option('#bench-test','ao')
     assert p.locator('#bench-start').inner_text()=='Lancer les 18 mesures'
     for name in ['ssao','gtao','dust','impacts','wear','docks','beacons','steps','all']:
         p.select_option('#bench-test',name)

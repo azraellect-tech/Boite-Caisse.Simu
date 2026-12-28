@@ -22,8 +22,8 @@ def run(script):
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                text=True, start_new_session=True)
     try:
-        # 24 passages avec plusieurs programmes WebGL sur le GPU logiciel.
-        limit = 480 if script.stem == 'serie_effets' else 240
+        # Séries de mesures avec plusieurs programmes WebGL sur le GPU logiciel.
+        limit = 480 if script.stem in ('serie_effets', 'profils', 'benchmark') else 240
         log, _ = process.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
         if os.name == 'posix':

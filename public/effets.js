@@ -16,6 +16,44 @@ const phase7=(()=>{
   return {base,labels,preset}
 })()
 
+// Une seule définition pour les options, la conduite et les mesures F10.
+// Chaque appel produit un réglage indépendant, y compris pour les effets.
+const qualityProfiles=(()=>{
+  const labels={ultra:'Ultra',balanced:'Équilibré',eco:'Économique',custom:'Personnalisé'}
+  const fixed=['ultra','balanced','eco']
+  function preset(id) {
+    const eco=id==='eco',ultra=id==='ultra'
+    const fx=phase7.preset('all')
+    fx.ao=ultra?'gtao':eco?'off':'ssao'
+    fx.dust=fx.docks=!eco
+    fx.beacons=ultra
+    return {detailed:true,immersive:true,models:'6',materials:eco?'3':'4',light:eco?'4':'5',
+      tone:'AgX',aa:ultra?'4':eco?'0':'2',glow:'1',contact:true,shadows:true,fx}
+  }
+  // Limiter les données locales aux champs connus. Une sauvegarde antérieure
+  // à la 7.2 utilisait le MSAA automatique et la phase 6 en l'absence de fx.
+  function read(value) {
+    const p={...preset('ultra'),aa:'auto',fx:phase7.preset('base')}
+    for(const [key,allowed] of Object.entries({tone:['Actuel','ACES','AgX'],aa:['auto','0','2','4'],
+        models:['5','6'],materials:['3','4'],light:['4','5'],glow:['1','0.5','0']}))
+      if(allowed.includes(value?.[key])) p[key]=value[key]
+    for(const key of ['detailed','immersive','shadows','contact'])
+      if(typeof value?.[key]==='boolean') p[key]=value[key]
+    const fx=value?.fx
+    if(['off','ssao','gtao'].includes(fx?.ao)) p.fx.ao=fx.ao
+    if([12,20].includes(fx?.steps)) p.fx.steps=fx.steps
+    for(const key of ['dust','impacts','docks','beacons','wear'])
+      if(typeof fx?.[key]==='boolean') p.fx[key]=fx[key]
+    return p
+  }
+  function samples(aa,lighting) {
+    if(aa==='auto') return lighting.autoSamples
+    // Ne jamais dépasser le budget demandé, notamment sur un GPU limité à ×4.
+    return Math.max(0,...lighting.levels.filter(n=>n<=Number(aa)))
+  }
+  return {labels,fixed,preset,read,samples}
+})()
+
 // Occlusion à demi-résolution. Le tampon de profondeur résolu avec le
 // MSAA suffit aux deux méthodes, sans rejouer les milliers de maillages.
 function createScreenOcclusion(shader,buffer,depth) {
@@ -394,6 +432,25 @@ function createAirEffects(scene) {
     time+=dt
     if(refresh) dirty=true
   }
+  function release({points}) {
+    group.remove(points)
+    points.geometry.dispose()
+    points.material.uniforms.atlas.value?.dispose()
+    points.material.dispose()
+  }
+  function releaseUnused(fx) {
+    if(air && !fx.dust) {
+      release(air)
+      air=null
+    }
+    if(pool && !fx.impacts) {
+      release(pool)
+      pool=null
+      liveUntil=cursor=0
+      lastHit.clear()
+      lastBurst=-1
+    }
+  }
   function begin(fx,outage) {
     clock.value=time
     power.value=outage?0:1
@@ -410,5 +467,5 @@ function createAirEffects(scene) {
     if(pool) pool.points.visible=fx.impacts && time<liveUntil
     group.visible=!!(air?.points.visible || pool?.points.visible) && opacity.value>0
   }
-  return {hit,reset,advance,begin,demo,end(){group.visible=false}}
+  return {hit,reset,advance,begin,demo,releaseUnused,end(){group.visible=false}}
 }

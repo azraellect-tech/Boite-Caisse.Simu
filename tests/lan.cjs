@@ -93,6 +93,10 @@ async function testLan() {
     console.log('Connexion des deux instances OK')
     await choosePaint(host,hostPaint)
     await choosePaint(guest,guestPaint)
+    await host.locator('#graphics-profile').selectOption('eco',{force:true})
+    assert.ok(await host.evaluate(()=>film.profile==='eco' && !film.fx.dust && film.samples===0))
+    assert.ok(await guest.evaluate(()=>film.profile==='ultra' && film.fx.dust && film.fx.ao==='gtao'))
+    await host.locator('#graphics-profile').selectOption('ultra',{force:true})
     // Both cabs obey the local graphics preset. Peers still share their paint.
     await host.evaluate(()=>{ document.querySelector('input[value=classic]').click(); draw() })
     assert.ok(await host.evaluate(()=>!graphics.detailed && !lanModel.paintSurfaces[0].normalMap))
