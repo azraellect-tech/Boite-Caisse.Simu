@@ -81,7 +81,7 @@ with sync_playwright() as pw:
           const get=name=>surfaces.get(name)
           // A single linear ORM map uses separate channels for the three
           // properties. The base colour alone is stored in sRGB.
-          for(const name of ['concrete','glass','resin','rubber','metal','chrome','blade','enamel','lacquer','wood0','woodBlock','carton']) {
+          for(const name of ['concrete','glass','resin','rubber','metal','chrome','blade','enamel','lacquer','ceiling','guard','wood0','woodBlock','carton']) {
             const m=get(name)
             if(!m?.isMeshStandardMaterial || m.map.colorSpace!==THREE.SRGBColorSpace ||
               m.normalMap?.colorSpace!==THREE.NoColorSpace || m.aoMap?.colorSpace!==THREE.NoColorSpace ||
@@ -89,9 +89,18 @@ with sync_playwright() as pw:
               m.envMap?.mapping!==THREE.CubeUVReflectionMapping) throw Error(name)
             const pixels=m.aoMap.image.getContext('2d').getImageData(0,0,64,64).data
             const metal=['metal','chrome','blade'].includes(name)
-            if(m.metalness!==Number(metal || name==='enamel') || pixels[2]!==Number(metal)*255 ||
+            if(m.metalness!==Number(metal || name==='guard') || pixels[2]!==Number(metal)*255 ||
               !pixels.some((v,i)=>i%4===0 && v<255) ||
               !pixels.some((v,i)=>i%4===1 && v!==pixels[1])) throw Error('ORM '+name)
+          }
+          // Exposed metal belongs on contact guards, never on a roof or the cab paint.
+          for(const name of ['ceiling','enamel','lacquer','guard']) {
+            const map=get(name).aoMap.image
+            const data=map.getContext('2d').getImageData(0,0,map.width,map.height).data
+            let exposed=0
+            for(let i=2;i<data.length;i+=4) if(data[i]) exposed++
+            if(name==='guard' ? !exposed || exposed>map.width*map.height*.02 : exposed)
+              throw Error('Éclats hors zone de contact · '+name)
           }
           const box=first.box.children[0],plank=first.model.children[9]
           return graphics.detailed && graphics.original(get('concrete'))===paving &&
@@ -130,6 +139,38 @@ with sync_playwright() as pw:
         extra.box.children[0].geometry===first.box.children[0].geometry &&
         extra.box.children[1].material!==first.box.children[1].material
     }""")
-    print('Classique', before, 'Détaillé · PBR', high)
+    # A screenshot can miss coplanar faces. Check the actual sheets, not the
+    # trims or windows, from different angles before and after unlocking E03.
+    page.evaluate("""() => {
+      const ray=new THREE.Raycaster()
+      const siding=material(0x9caeb6)
+      hall.updateMatrixWorld(true)
+      for(const open of [false,true,false]) {
+        careerMode=open
+        if(open) shift.campaignDockDay=1
+        else delete shift.campaignDockDay
+        syncCampaignDock()
+        if(reliefDock.portal.visible!==open) throw Error('État du quai E03')
+        const sheets=[]
+        hall.traverseVisible(m=>{
+          if(m.isMesh && graphics.original(m.material)===siding) sheets.push(m)
+        })
+        for(const offset of [-3,0,2]) for(const dz of [-1.78,-1.76,-.8,.1,1.76,1.78])
+          for(const y of [2,3.49,3.51,4.7,6.1,7.8]) {
+            const z=sideDockZ+dz
+            const eye=new THREE.Vector3(sideWall-5,1.67,z+offset)
+            ray.set(eye,new THREE.Vector3(sideWall,y,z).sub(eye).normalize())
+            // Exclude the end caps behind the inner wall when looking obliquely.
+            const hits=ray.intersectObjects(sheets,false).filter(hit=>hit.face.normal.x<-.99)
+            const opening=open && Math.abs(dz)<1.77 && y<3.5
+            if(new Set(hits.map(h=>h.object)).size!==(opening?0:1))
+              throw Error('Recouvrement ou trou au quai E03 · '+[open,y,z,offset])
+            if(!opening && (Math.abs(hits[0].uv.x-(z-compactNorth)/32)>1e-6 ||
+                             Math.abs(hits[0].uv.y-y/8)>1e-6))
+              throw Error('Raccord de bardage · '+[open,y,z,offset])
+          }
+      }
+    }""")
+    print('Classique', before, 'Détaillé · PBR', high, 'Bardage et ouverture E03 OK')
     assert not errors, errors
     browser.close()

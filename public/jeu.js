@@ -414,7 +414,7 @@ function buildRow(letter,z,parent=scene) {
     for(const side of [-1,1]) {
       const rail=z+side*(halfDepth-.055)
       box(frame,x,2.9,rail,.11,5.8,.11,0x244864)
-      box(parent,x,.24,rail,postWidth,.48,postWidth,yellow)
+      box(parent,x,.24,rail,postWidth,.48,postWidth,material(yellow,'guard'))
       row.posts.push(rect(x,rail,0,postWidth/2,postWidth/2))
     }
     for(let j=0;j<3;j++)
@@ -922,7 +922,8 @@ const tyres=[],tyreRadius=.33,halfTrack=.57,rearAxle=-.76,frontAxle=.66
 const wheelbase=frontAxle-rearAxle
 let steeringInput=0
 const treadMaterial=new THREE.MeshPhongMaterial({color:0x36393b,map:finish.tread,specular:0x222222})
-const treadShape=new THREE.CylinderGeometry(tyreRadius,tyreRadius,.21,48,1,true)
+const treadWidth=.21
+const treadShape=new THREE.CylinderGeometry(tyreRadius,tyreRadius,treadWidth,48,1,true)
 const shoulder=new THREE.TorusGeometry(.298,.032,8,48)
 const rimLip=new THREE.TorusGeometry(.182,.011,8,40)
 const bolt=new THREE.CylinderGeometry(.017,.017,.024,6)
@@ -2750,6 +2751,7 @@ function needsHeadUpdate() {
 // Enclose the warehouse only at eye level. Exterior cameras keep their cutaway.
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
+  const ceiling=material(0x71899a,'ceiling')
   hallWindows(backHall,0,0,0,2*sideWall)
   hallWindows(southWall,0,0,Math.PI,2*sideWall)
   for(const s of [-1,1]) {
@@ -2760,9 +2762,25 @@ function buildHall() {
   }
   function sideSpan(parent,side,start,end) {
     const sx=side*(sideWall+.10),centre=(start+end)/2,width=end-start
-    box(parent,sx,4,centre,.2,8,width,wall)
-    for(const [h,size,color] of [[.55,1.1,beam],[1.25,.12,yellow],[5.27,.42,beam]])
-      box(parent,sx-side*.11,h,centre,.04,size,width,color)
+    // Keep the 32 cladding ribs at a one-metre pitch, even above E03.
+    // Only the bottom 3.5 m of that bay are removed when the dock opens.
+    const origin=parent===northHall?expandedNorth:parent===annexHall?south:compactNorth
+    function panel(group,low,high) {
+      const sheet=box(group,sx,(low+high)/2,centre,.2,high-low,width,wall)
+      sheet.geometry=cube.clone()
+      const {uv,position,normal}=sheet.geometry.attributes
+      for(let i=0;i<uv.count;i++) {
+        if(!normal.getX(i)) continue
+        const u=(centre+width*position.getZ(i)-origin)/32
+        uv.setXY(i,side>0?u:1-u,(low+(high-low)*uv.getY(i))/8)
+      }
+    }
+    const removable=parent===reliefWall
+    panel(parent,0,removable?3.5:8)
+    if(removable) panel(hall,3.5,8)
+    box(parent,sx-side*.11,.55,centre,.04,1.1,width,beam)
+    box(parent,sx-side*.11,1.25,centre,.04,.12,width,yellow)
+    box(removable?hall:parent,sx-side*.11,5.27,centre,.04,.42,width,beam)
   }
   function crossbeam(parent,z) {
     box(parent,0,7.7,z,2*sideWall,.38,.2,beam)
@@ -2773,7 +2791,7 @@ function buildHall() {
     part(hall,side*12.7,7.23,centreZ,0xb84729,pipe).rotation.x=Math.PI/2
     for(let z=compactNorth+2.5;z<south;z+=5) box(hall,side*12.7,7.397,z,.192,.433,.064,beam)
   }
-  box(hall,0,8.1,centreZ,2*sideWall+.2,.22,depth,0x71899a)
+  box(hall,0,8.1,centreZ,2*sideWall+.2,.22,depth,ceiling)
   for(const side of [-1,1]) {
     const sx=side*(sideWall+.10)
     const opening=1.77
@@ -2781,14 +2799,13 @@ function buildHall() {
       [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,south,hall],
       [sideDockZ-opening,sideDockZ+opening,reliefWall]]
     for(const [start,end,parent] of spans) sideSpan(parent,side,start,end)
-    if(side>0) box(hall,sx,5.75,sideDockZ,.2,4.5,opening*2,wall)
     for(let z=compactNorth+2;z<south;z+=4) {
       const parent=side>0 && Math.abs(z-sideDockZ)<opening?reliefWall:hall
       box(parent,sx-side*.14,4,z,.09,8,.12,beam)
     }
   }
   for(const [parent,start,end] of [[northHall,expandedNorth,compactNorth],[annexHall,south,annexSouth]]) {
-    box(parent,0,8.1,(start+end)/2,2*sideWall+.2,.22,end-start,0x71899a)
+    box(parent,0,8.1,(start+end)/2,2*sideWall+.2,.22,end-start,ceiling)
     for(const s of [-1,1]) sideSpan(parent,s,start,end)
     for(let z=start+2;z<end;z+=5) crossbeam(parent,z)
   }

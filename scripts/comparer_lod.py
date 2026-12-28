@@ -50,6 +50,21 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
         heading=-Math.PI/2
         lift=view==='hauteur'?tiers[2]:0
         wide=view==='generale'?1:view==='cabine'?driverView:0
+        if(view==='plafond') {
+          x=1
+          z=-.25
+          heading=Math.PI/2
+          head.tilt=.72
+          wide=driverView
+        }
+        if(view.endsWith('E03')) {
+          x=11
+          z=-10
+          Object.assign(head,{turn:1.22,tilt:.255,side:.34})
+          wide=driverView
+          reliefDock.portal.visible=view==='depart-E03'
+          reliefWall.visible=!reliefDock.portal.visible
+        }
         update()
         if(film.materials!==mode)
           window.dispatchEvent(new KeyboardEvent('keydown',{key:'F6'}))
@@ -67,7 +82,8 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
       draw()
       if(!lighting.enabled) throw Error('Éclairage immersif indisponible')
     }""")
-    for view in ('generale','cabine','approche','hauteur','derriere','rangee-D'):
+    for view in ('generale','cabine','approche','hauteur','derriere','rangee-D',
+                 'plafond','paroi-E03','depart-E03'):
         images=set()
         for mode in ('3','4'):
             result = page.evaluate('args=>captureStock(...args)',[view,mode])
@@ -81,7 +97,7 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
             else:
                 assert stats==baseline, 'Scène différente'
                 assert stats[9:11]==[24,6] and stats[12]==4,stats
-                assert stats[7]>0 and (stats[8]>0)==(view=='cabine')
+                assert stats[7]>0 and (stats[8]>0)==(view in ('cabine','plafond','paroi-E03','depart-E03'))
                 if view in ('generale','cabine'):
                     assert stats[11]==144*9
         assert len(images)==2,view

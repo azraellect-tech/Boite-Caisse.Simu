@@ -392,11 +392,15 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 | Matière | Finition en mode Détaillé · PBR |
 |---|---|
 | Métal | Acier brossé et rayé sur les lames, vérins chromés et vernis sur la peinture de la carrosserie. Les pointes des fourches sont plus polies que leur base. Les dépôts dans les rayures atténuent les reflets métalliques. |
-| Béton | Granulats, fines fissures et peinture de circulation usée. Les traces de pneus donnent aux parties polies de la dalle un reflet plus net. |
+| Béton | En mode Enrichis, les deux allées latérales sont légèrement polies au passage des pneus. L’écartement correspond à celui du chariot. Le béton reste continu dans les extensions. |
 | Bois | Planches de pin veinées avec nœuds, arêtes adoucies, têtes de clous et pieds en bois pressé plus sombre. |
 | Plastique et caoutchouc | Grain fin des commandes, soufflets noirs des leviers, relief des pneus et des sangles teintées selon le produit. |
 | Verre | Les reflets des baies hautes et des hublots changent avec l’angle de vue. Une couche translucide couvre les rétroviseurs et l’écran de bord en fonctionnement. |
 | Carton | Kraft brun, cannelures, plis aux arêtes et ruban adhésif satiné sous l’étiquette. |
+
+En mode Enrichis, le plafond est en panneaux mats. Les éclats de peinture sont réservés aux protections basses des rayonnages et aux butoirs de quai. Les fourches portent de fines stries longitudinales, la poussière suit la bande de roulement et les empreintes des sangles sur le couvercle sont alignées sur leur position.
+
+Sur la paroi à droite d’E02, le bardage au-dessus du futur quai E03 reste en place. Seuls le panneau inférieur de 3,50 m et ses protections se retirent à l’ouverture. Les panneaux partagent les mêmes repères de texture dans tous les modes.
 
 Les deux niveaux conservent les repères de circulation, les codes-barres et le sens de manutention. Les portes, les convoyeurs et les camions reprennent les finitions métalliques des quais.
 
@@ -886,3 +890,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 
 
 **Après `006bfc2` · phase 4 en essai** — Ajout des matériaux enrichis, de F6, du choix persistant par PC et des douze mesures comparatives sous AgX. Les captures comparent les deux finitions sur six vues. En attente du contrôle visuel et des mesures Windows de Martin.
+
+**Après `834dde0` · correctif de la phase 4 en essai** — Martin signale des traces au plafond, sur les parois et en cabine ainsi qu’un rectangle clignotant près d’E02. Séparation des peintures et des protections exposées, suppression des marques arbitraires et du chevauchement de bardage à E03. Les captures comparatives incluent maintenant le plafond et les deux états du quai. Les mesures de 15 s concernent la révision précédente.

@@ -367,6 +367,7 @@ function warehouseSurfaces(renderer,classic,photos) {
     lid:finish(paper(classic.lid),paperGrain,.96,.39),
     tape:finish(tape,relief(tape,.44),.31,1.1)
   }
+  styles.guard=styles.ceiling=styles.enamel
   styles.chrome={...styles.metal,roughness:.19,envMapIntensity:4.7,normalScale:new THREE.Vector2(.2,.2)}
   styles.lacquer={...styles.enamel,clearcoat:.6,clearcoatRoughness:.23}
   for(let i=0;i<3;i++) {
@@ -380,39 +381,46 @@ function warehouseSurfaces(renderer,classic,photos) {
     function copy(t,w=t.image.width,h=t.image.height) {
       return canvas(w,h,c=>c.drawImage(t.image,0,0,w,h))
     }
-    const slab=copy(styles.concrete.map),satin=copy(floorORM)
+    // Start from clean concrete. The legacy floor already has skid marks
+    // baked into both its colour and its roughness, in the old slab UVs.
+    const slab=canvas(2048,2048,(c,w,h)=>{
+      grain(c,w,h,196,48)
+      for(const size of [16,64,256]) {
+        const layer=canvas(size,size,(g,a,b)=>grain(g,a,b,185,146))
+        c.globalAlpha=.16
+        c.drawImage(layer,0,0,w,h)
+      }
+      c.globalAlpha=1
+      c.fillStyle=gradient(c,[[0,'#2b2c2f68'],[.13,'#fff6d623'],[.5,'#b2956826'],
+        [.86,'#fff6d620'],[1,'#2b2c2f68']],w,0)
+      c.fillRect(0,0,w,h)
+    })
+    const satin=canvas(1024,1024,(c,w,h)=>{
+      c.fillStyle=c.createPattern(stone.aoMap.image,'repeat')
+      c.fillRect(0,0,w,h)
+    })
     for(const [target,key] of [[slab,'diff'],[satin,'arm']]) {
       const c=target.getContext('2d'),size=target.width
-      c.save()
       c.globalAlpha=key==='diff'?.31:.62
       for(let y=0;y<6;y++) for(let x=0;x<4;x++) {
         const a=Math.round(y*size/6),b=Math.round((y+1)*size/6)
         c.drawImage(photos.concrete[key],x*size/4,a,size/4,b-a)
       }
-      c.restore()
-      c.scale(size/34.3,size/52)
-      // Paired wheels and rectangular patches in metres, spanning slab boundaries.
-      for(const [x,y,w,h] of [[6,13,2.4,1.3],[26,33,1.8,2.2],[15,43,3.8,1.5]]) {
-        c.fillStyle=target===slab?'#e1e3d924':'#ffce0090'
-        c.fillRect(x,y,w,h)
-        c.strokeStyle=target===slab?'#544c401f':'#9ed40077'
-        c.lineWidth=.024
-        c.strokeRect(x,y,w,h)
-      }
-      for(const [x,y,angle] of [[8,23,1.1],[20,39,-1],[13,10,.3],[23,17,2.1],[9,36,3.3]]) {
-        for(const radius of [3.1,4.35]) for(let j=0;j<7;j++) {
-          c.beginPath()
-          c.arc(x,y,radius+j*.025,angle+j*.02,angle+1.52-j*.015)
-          c.lineWidth=.023
-          c.strokeStyle=target===slab?'#302b231e':'#ff620065'
-          c.stroke()
-        }
-      }
     }
     const orm=satin.getContext('2d'),pixels=orm.getImageData(0,0,1024,1024)
-    for(let i=0;i<pixels.data.length;i+=4) {
-      pixels.data[i+1]=Math.min(230,85+pixels.data[i+1]*.61)
-      pixels.data[i+2]=0
+    // Only the two clear longitudinal aisles are burnished. Fade out at
+    // the approaches. The tyre spacing and width are those of the truck.
+    for(let y=0;y<satin.height;y++) {
+      const z=expandedNorth+(y+.5)*(annexSouth-expandedNorth)/satin.height
+      const traffic=THREE.MathUtils.smoothstep(z,compactNorth+3.5,compactNorth+7)
+        *(1-THREE.MathUtils.smoothstep(z,-6,-2))
+      for(let x=0;x<satin.width;x++) {
+        const i=4*(y*satin.width+x)
+        const lane=Math.abs(Math.abs(((x+.5)/satin.width*2-1)*sideWall)-aisleX)
+        const polish=traffic*(1-THREE.MathUtils.smoothstep(Math.abs(lane-halfTrack),0,treadWidth))
+        pixels.data[i+1]=Math.min(230,85+pixels.data[i+1]*.61)-24*polish
+        pixels.data[i+2]=0
+      }
     }
     orm.putImageData(pixels,0,0)
     const normal=texture(photos.concrete.nor,false,4)
@@ -452,41 +460,72 @@ function warehouseSurfaces(renderer,classic,photos) {
       d.putImageData(a,0,0)
       next[name]=finish(board,{normalMap:texture(grain,false),...packed(texture(damp,false))},.92,.48)
     }
-    for(const name of ['metal','blade','enamel','paint','hazard','rubber','tread','resin','glass','carton','lid','tape']) {
-      const base=styles[name],colour=copy(base.map),mask=copy(base.aoMap,colour.width,colour.height)
-      const paper=name==='carton'||name==='lid',steel=name==='metal'||name==='blade'
-      const dust=['rubber','tread','resin'].includes(name)
-      const chips=['enamel','hazard','paint'].includes(name)
-      function mark(x,y,u,v,width,ink,orm) {
-        for(const target of [colour,mask]) {
-          const c=target.getContext('2d')
-          c.setTransform(target.width,0,0,target.height,0,0)
-          c.lineWidth=width
-          c.strokeStyle=target===colour?ink:orm
-          c.beginPath()
-          c.moveTo(x,y)
-          c.lineTo(u,v)
-          c.stroke()
-        }
+    // Most of the building and cab use the same painted steel. Neither a
+    // long beam nor a lacquered body panel should inherit bumper abrasions.
+    const coat=canvas(256,256,(c,w,h)=>grain(c,w,h,248,12))
+    next.enamel=finish(coat,relief(coat,.28),.46,.68)
+    next.lacquer={...styles.lacquer,...next.enamel}
+    const lining=canvas(1024,128,(c,w,h)=>{
+      grain(c,w,h,246,6)
+      for(let x=0;x<w;x+=32) {
+        c.fillStyle='#ced3d7'
+        c.fillRect(x,0,1,h)
+        c.fillStyle='#ffffff'
+        c.fillRect(x+1,0,1,h)
       }
-      if(paper) for(const x of [.2,.8]) {
-        mark(x,0,x,1,.065,'#5429071a','#ccb7004d')
-        for(const y of [0,1]) for(const s of [-1,1])
-          mark(x,y,x+s*.09,y? .94:.06,.004,'#633b1c42','#9ac30088')
+    })
+    next.ceiling=finish(lining,relief(lining,.36),.81,.46)
+
+    // Only the small corner guards and dock bumpers expose metal.
+    const guard=copy(next.enamel.map),guardMask=copy(next.enamel.aoMap)
+    for(const side of [-1,1]) for(let i=0;i<8;i++) {
+      const w=2+rand()*7,h=1+rand()*2,x=side<0?2:guard.width-w-2
+      const y=guard.height*(.2+.65*rand())
+      for(const target of [guard,guardMask]) {
+        const c=target.getContext('2d')
+        c.fillStyle=target===guard?'#a89f90':'#efa992'
+        c.fillRect(x,y,w,h)
       }
-      if(steel || dust) mark(.12,.76,.93,.75,.19,'#37241313',steel?'#ed50ff65':'#f7780050')
-      for(let i=0;i<(name==='glass'?14:190);i++) {
-        const x=rand(),y=chips?rand()<.5?rand()*.1:1-rand()*.1:rand()
-        const len=(steel?.25:dust?.007:.06)*rand()
-        mark(x,y,x+len,y+(rand()-.5)*(steel?.01:.03),chips?.009:dust?.005:.002,
-          chips?'#655b4f60':paper?'#5c38221e':dust?'#f2dbad36':'#ffffff21',
-          steel?'#ee69ff88':name==='enamel'?'#d590ffed':'#dfce0066')
-      }
-      next[name]={...base,map:texture(colour),...packed(texture(mask,false))}
     }
-    next.enamel.metalness=1
-    next.chrome={...styles.chrome,map:next.metal.map,...packed(next.metal.aoMap)}
-    next.lacquer={...styles.lacquer,map:next.enamel.map}
+    next.guard=finish(guard,{normalMap:next.enamel.normalMap,...packed(texture(guardMask,false))},.52,.98,1)
+
+    // Parallel friction marks on the sliding faces of the forks.
+    const blade=copy(styles.blade.map),polished=copy(styles.blade.aoMap)
+    for(let i=0;i<36;i++) {
+      const x=rand()*385,y=12+rand()*104,length=26+rand()*95
+      for(const target of [blade,polished]) {
+        const c=target.getContext('2d')
+        c.fillStyle=target===blade?'#ffffff30':'#ff73ff70'
+        c.fillRect(x,y,length,.85)
+      }
+    }
+    next.blade={...styles.blade,map:texture(blade),...packed(texture(polished,false))}
+
+    // Tread dust follows the rolling surface, never the rubber gaskets.
+    const tread=copy(styles.tread.map),dust=tread.getContext('2d')
+    dust.fillStyle=gradient(dust,[[0,'#b49e7900'],[.24,'#b49e791a'],[.76,'#b49e791a'],[1,'#b49e7900']],0,tread.height)
+    dust.fillRect(0,0,tread.width,tread.height)
+    next.tread={...styles.tread,map:texture(tread)}
+
+    // The box map wraps all four sides. Only the lid has both straps
+    // across its full length. Leave the sides and handling symbols clear.
+    for(const name of ['carton','lid']) {
+      const base=styles[name],paper=copy(base.map),c=paper.getContext('2d')
+      const w=paper.width,h=paper.height
+      if(name==='lid') for(const s of [-1,1]) {
+        const x=w*(.5+s*.38/1.27),r=w*.055/1.27/2
+        c.fillStyle='#63390924'
+        c.fillRect(x-r-3,0,2*r+6,h)
+      }
+      for(const x of [0,w]) for(const y of [0,h]) {
+        const fold=c.createRadialGradient(x,y,0,x,y,27)
+        fold.addColorStop(0,'#74451b57')
+        fold.addColorStop(1,'#74451b00')
+        c.fillStyle=fold
+        c.fillRect(x-27,y-27,54,54)
+      }
+      next[name]={...base,map:texture(paper)}
+    }
     return next
   }
   const shared=new Set(Object.values(classic)),textures=new Set()
@@ -766,7 +805,7 @@ function dockHardware(parent,key,x,z,yaw) {
   const incoming=key==='in',half=incoming?1.41:1.86
   detailParts(frame,'dock-'+key,(bar,pin)=>{
     const graphite=material(0x18272e,'rubber'),chrome=material(0xa6b8bf,'metal')
-    const rail=material(0x405460,'metal'),paint=material(0xffb211,'enamel')
+    const rail=material(0x405460,'metal'),paint=material(0xffb211,'guard')
     const w=2*half-.19
     bar(0,.016,-.05,w,.018,.31,rail)
     for(let i=-20;i<=20;i++) bar(i*w/42,.027,-.05,.027,.008,.215,graphite)

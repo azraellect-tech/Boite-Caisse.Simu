@@ -160,7 +160,7 @@ Windows 1080p, révision `b267089`, MSAA ×4, 60 s par passage. AgX atteint 59,9
 
 ## 8. Phase 4 — Matériaux et textures PBR
 
-La branche d’essai associe les cartes CC0 de béton et de pin aux finitions procédurales. Le [registre des textures](public/pbr/SOURCES.md) accompagne le portable hors ligne. F6 change les matériaux à caméra fixe et F10 compare chaque paire avec AgX. Les captures 1080p couvrent six vues. Le verre conserve ses reflets de Fresnel sans passe de transmission. Les traces et éclats sont intégrés aux cartes, sans géométrie supplémentaire. Le stock distant partage un matériau par lot.
+La branche d’essai associe les cartes CC0 de béton et de pin aux finitions procédurales. Le [registre des textures](public/pbr/SOURCES.md) accompagne le portable hors ligne. F6 change les matériaux à caméra fixe et F10 compare chaque paire avec AgX. Les captures 1080p couvrent neuf vues, dont le plafond et la paroi avant et après l’ouverture d’E03. Le verre conserve ses reflets de Fresnel sans passe de transmission. Les traces et éclats sont intégrés aux cartes, sans géométrie supplémentaire. Le stock distant partage un matériau par lot.
 
 | Matière | Travail visé |
 |---|---|
@@ -176,6 +176,12 @@ La branche d’essai associe les cartes CC0 de béton et de pin aux finitions pr
 - [x] Utiliser ORM et normal maps cohérentes ; ne pas déduire systématiquement le relief ou la rugosité de la luminosité.
 - [x] Choisir la résolution selon la taille à l'écran et la mémoire : 2K comme point de départ pour les grandes surfaces, 4K seulement si le bénéfice est démontré ; cartes plus petites pour accessoires.
 - [x] Préférer normal maps et biseaux au displacement sur les surfaces fonctionnelles. Parallax local uniquement après essais.
+
+**Retour de Martin sur `834dde0`** — En 1080p sous AgX, MSAA ×4, 15 s par passage, les douze mesures se situent entre 59,933 et 59,934 FPS. P95 et P99 restent à 16,8 et 16,9 ms. En cabine à 144 palettes, le temps JS passe de 10,1 à 10,0 ms. Les écarts ne montrent pas de gain de fluidité significatif sur ce PC. Le contrôle visuel a révélé des marques mal placées et un conflit de profondeur.
+
+**Correctif en essai** — Le plafond, les poutres et la cabine ont une finition propre. Seules les protections de contact reçoivent des éclats. Les traces arbitraires sur le béton sont remplacées par une variation de rugosité dans les allées. Le panneau amovible d’E03 s’arrête au pied du bardage fixe. Un test contrôle par lancer de rayons les raccords et l’absence de surfaces superposées à quai fermé, ouvert puis refermé.
+
+**Contrôle en mouvement** — En cabine sous Chromium, AgX et matériaux enrichis, suivi de 336 points du bardage sur 15 images en avançant de 1 cm par image. En 800 × 450, la variation maximale de la moyenne des canaux RVB passe de 65 à 14 niveaux sur 255. Ce relevé local vérifie le scintillement et ne mesure pas les performances Windows.
 
 **Validation :** matériaux reconnaissables sous plusieurs angles, raccords invisibles, répétition réduite, sol non miroir, aucune incohérence avec les collisions.
 
@@ -241,7 +247,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 4 en essai avec AgX par défaut. Attendre les relevés Windows et la validation visuelle de Martin avant la phase 5 ou une publication. Conserver les réglages graphiques locaux en version finale.
+> Phase 4 en essai avec AgX par défaut. Attendre la validation visuelle du correctif par Martin avant la phase 5 ou une publication officielle. Conserver les réglages graphiques locaux en version finale.
 
 ## Références
 
