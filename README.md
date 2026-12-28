@@ -4,6 +4,8 @@
 
 Double-cliquez sur `Quai-07-v0.2.9-Windows-x64.exe` pour jouer hors ligne. Pour jouer à deux, vérifiez que le menu affiche **v0.2.9 · 0b6bd25** sur les deux PC. Le protocole LAN 9 de cette édition est incompatible avec celui de la v0.2.8 officielle.
 
+**Essai de l’étape 16** — Pour tester la [synchronisation LAN](ROADMAP.md#étape-16--carrière-partagée-et-synchronisation-lan), utilisez le même portable `Synchro-LAN` sur les deux PC. Comparez les sept caractères après la version dans le menu. Cette branche d’essai utilise le protocole 10, incompatible avec le téléchargement officiel ci-dessus.
+
 ## Poussée et portage des chariots en LAN
 
 En service libre et en carrière LAN, vous pouvez [pousser et soulever le chariot de votre partenaire](CONCEPT.md#pousser-et-soulever-un-autre-chariot). La force du choc dépend de la vitesse de rapprochement, de la masse et du point de contact. Les fourches se croisent à des hauteurs différentes.

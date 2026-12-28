@@ -2,9 +2,39 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.9**
 
-Les étapes **01 à 13** sont publiées. La campagne se poursuit après le rachat du dépôt. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) s’arrêtait à l’étape 13. La suite proposée ci-dessous reste à décider.
+Les étapes **01 à 13** sont publiées. La campagne se poursuit après le rachat du dépôt. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) s’arrêtait à l’étape 13. Martin a choisi de passer directement à l’étape 16. Les étapes 14 et 15 restent en attente.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
+
+## Étape 16 · Carrière partagée et synchronisation LAN
+
+**En essai sur `essai-lan-16`** · Utiliser le même portable sur les deux PC. Le protocole 10 de l’essai et le protocole 9 de la version officielle sont incompatibles. Le format des sauvegardes reste inchangé.
+
+- [x] Transmettre les commandes dès leur changement, y compris au relâchement et à la perte de focus. Libérer les commandes après 500 ms sans nouvelles du partenaire.
+- [x] Conserver la physique commune à 120 Hz. Viser 30 envois par seconde pendant les manœuvres, continuer la simulation si une image tarde et lisser les véhicules et leurs charges chez l’invité.
+- [x] Envoyer uniquement le stock modifié après la synchronisation initiale. Limiter les états en attente et reconstruire le dépôt si une mise à jour manque.
+- [x] Contrôler deux achats concurrents de 140 € avec 200 € en caisse, le rejet des répétitions et le solde commun à 60 €. Vérifier les équipements individuels et la reprise avec un autre invité.
+- [x] Vérifier la déconnexion des deux côtés pendant la manutention au-dessus d’E02, la conservation de la référence et la reprise sans départ involontaire.
+- [ ] Confirmer sur deux PC Windows la fluidité en cabine et pendant une journée de carrière. Rouler ensemble, lever une charge, se pousser, ouvrir la tablette pendant que l’autre pilote circule et observer les sauvegardes. Contrôler la caisse et une expédition au retour de l’invité.
+
+Le [test de synchronisation](tests/synchro.py) compare 180 envois par taille de stock pendant le déplacement des deux chariots. Les palettes sont immobiles. Les tailles incluent le message JSON et le saut de ligne, hors premier état complet et en-têtes TCP/IP. La baisse mesure le trafic réseau, indépendamment des performances du GPU.
+
+| Palettes | v0.2.9 officielle, octets par envoi | Essai, octets par envoi | Réduction approximative |
+|---:|---:|---:|---:|
+| 2 | 2 634 | 1 140 | 57 % |
+| 72 | 20 024 | 1 140 | 94 % |
+| 144 | 38 804 | 1 140 | 97 % |
+
+Le [test à deux instances](tests/lan.cjs) utilise une connexion TCP locale. Avec `npm run test:lan -- --cadence`, chaque série comprend cinq accélérations simultanées. Les mesures suivantes proviennent de deux séries par version sous Linux, en inversant l’ordre des versions. La 3D est désactivée pour isoler la synchronisation. Les valeurs sont mesurées chez l’invité au moment de fournir les positions au rendu.
+
+| Mesure | Version officielle | Étape 16 |
+|---|---:|---:|
+| Délai médian avant le premier mouvement | 78,6 et 91,4 ms | 53,9 et 28,3 ms |
+| Intervalle médian entre positions différentes | 34,8 et 40,6 ms | 16,8 et 16,7 ms |
+| 95ᵉ percentile des intervalles | 68,8 et 80,9 ms | 30,1 et 31,2 ms |
+| Intervalle maximal | 152,4 et 145,2 ms | 82,9 et 165,1 ms |
+
+Les intervalles habituels diminuent dans les deux séries. Le pic à 165,1 ms justifie de contrôler les saccades en conditions réelles. Un autre scénario rejoue 21 600 messages sur douze minutes simulées avec 144 emplacements et un retard variable. Le [guide LAN](CONCEPT.md#multijoueur-lan) décrit les conditions de reprise et les commandes.
 
 ## v0.2.9 · Poussée et portage des chariots en LAN
 
@@ -76,12 +106,12 @@ Proposition à discuter avant développement. Conserver les prix et la liberté 
 
 ## Suite du travail hors graphismes
 
-| Ordre proposé | Sujet | Ce qu’il faut établir |
+| Étape | Sujet | Ce qu’il faut établir |
 |---|---|---|
-| 1 | Premiers investissements | Vérifier les choix du jour 1 au jour 4 et décider si l’aide au bilan est utile. |
-| 2 | Progression de la carrière | Relever en jouant le temps jusqu’à la première amélioration, aux 10 000 €, à l’ouverture d’E03 et au rachat. Comparer les résultats en solo et à deux avant de modifier les récompenses. |
-| 3 | Carrière partagée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
-| 4 | Après le rachat | Décider de la suite pour le propriétaire. L’ancienne feuille évoquait le matériel industriel et les marchandises de luxe comme exemples de tarifs. Ces deux familles restent des pistes à étudier. |
+| 14 | Premiers investissements | Vérifier les choix du jour 1 au jour 4 et décider si l’aide au bilan est utile. |
+| 15 | Progression de la carrière | Relever en jouant le temps jusqu’à la première amélioration, aux 10 000 €, à l’ouverture d’E03 et au rachat. Comparer les résultats en solo et à deux avant de modifier les récompenses. |
+| 16 | Carrière partagée · en essai | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
+| 17 | Après le rachat | Décider de la suite pour le propriétaire. L’ancienne feuille évoquait le matériel industriel et les marchandises de luxe comme exemples de tarifs. Ces deux familles restent des pistes à étudier. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.
 

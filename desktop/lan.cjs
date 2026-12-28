@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 9
+const revision = 10
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -17,15 +17,24 @@ function localAddress(address) {
 }
 
 function write(socket, data) {
-  if (!socket?.writable || socket.writableLength > maxFrame) return
+  if (!socket?.writable) return
   const line = JSON.stringify(data)
-  if (Buffer.byteLength(line) <= maxFrame) socket.write(line + '\n')
+  // Never silently discard a command, its receipt or part of an ordered stream.
+  if (socket.writableLength > maxFrame || Buffer.byteLength(line) > maxFrame) return socket.destroy()
+  socket.write(line + '\n')
 }
 
 function read(socket, consume, limit = maxFrame) {
   socket.setEncoding('utf8')
   socket.setNoDelay(true)
-  socket.setTimeout(8000, () => socket.destroy())
+  // Slow shader initialisation can block a renderer on the first frame.
+  // After startup only incoming traffic proves the other end is alive.
+  const started = Date.now()
+  let deadline = started + 8000
+  const check = setInterval(() => {
+    if (Date.now() > deadline) socket.destroy()
+  }, 1000)
+  socket.once('close', () => clearInterval(check))
   socket.on('error', () => socket.destroy())
   let pending = ''
   socket.on('data', chunk => {
@@ -37,6 +46,7 @@ function read(socket, consume, limit = maxFrame) {
       pending = pending.slice(end + 1)
       try {
         consume(JSON.parse(line))
+        deadline = Math.max(started + 30000, Date.now() + 8000)
       } catch {
         return socket.destroy()
       }
@@ -47,7 +57,9 @@ function read(socket, consume, limit = maxFrame) {
 }
 
 function validInput(data) {
-  return Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
+  return data && Number.isSafeInteger(data.view) && data.view >= 0 &&
+    Number.isSafeInteger(data.repair) && data.repair >= 0 &&
+    Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
     data.keys.every(key => drivingKeys.has(key)) && Array.isArray(data.actions) &&
     data.actions.length <= 6 && data.actions.every(action => [-1, 0, 1].includes(action)) &&
     Array.isArray(data.paint) && data.paint.length === 5 &&
@@ -55,7 +67,8 @@ function validInput(data) {
 }
 
 function validCommand(message) {
-  if (!message || !Number.isSafeInteger(message.id) || message.id < 1) return false
+  if (!message || !Number.isSafeInteger(message.id) || message.id < 1 ||
+      !Number.isSafeInteger(message.day) || message.day < 1) return false
   switch (message.action) {
     case 'supplies':
       return Array.isArray(message.qty) && message.qty.length === 7 &&
@@ -66,8 +79,7 @@ function validCommand(message) {
     case 'incident':
       return Number.isSafeInteger(message.number) && message.number > 0
     case 'upgrade':
-      return typeof message.item === 'string' && /^[a-z]{3,16}$/.test(message.item) &&
-        Number.isSafeInteger(message.day) && message.day > 0
+      return typeof message.item === 'string' && /^[a-z]{3,16}$/.test(message.item)
     default:
       return false
   }
@@ -111,6 +123,7 @@ function createLan(notify) {
             notify({ kind: 'connected', playerId: message.playerId })
           } else if (message?.kind === 'input' && validInput(message)) {
             notify({ kind: 'input', keys: message.keys, actions: message.actions, paint: message.paint,
+              view: message.view, repair: message.repair,
               marketView: Number.isSafeInteger(message.marketView) ? message.marketView : 0 })
           } else if (message?.kind === 'command' && validCommand(message)) {
             notify(message)

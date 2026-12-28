@@ -7,7 +7,9 @@ const { _electron } = require('playwright')
 
 async function testLan() {
   const root = resolve(__dirname, '..')
-  const target = process.argv[2] && resolve(process.argv[2])
+  const cadence = process.argv.includes('--cadence')
+  const path = process.argv.slice(2).find(arg => arg !== '--cadence')
+  const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
   const profiles = new Set()
@@ -33,6 +35,7 @@ async function testLan() {
     // The test observes the simulation and scene objects directly. Avoid
     // saturating the software GPU while two windows exchange LAN updates.
     await page.evaluate(() => { renderer.render=()=>{} })
+    if(cadence) await page.evaluate(()=>{draw=()=>{dirty=false}})
     return page
   }
   async function shutdown(page) {
@@ -47,6 +50,67 @@ async function testLan() {
     await page.locator('#lan-ip').fill('127.0.0.1')
     await page.locator('#lan-join').click()
     await wait(page, () => lanRole === 'guest' && lanOther && front.hidden)
+  }
+  // Optional comparison against a second checkout or an extracted app.asar.
+  // Keep the real clocks, inputs, TCP, simulation and autosaves. Only measure
+  // the poses supplied to draw(), independently of the test machine's GPU.
+  async function measureDriving(host,guest) {
+    await host.locator('#lan-host-career').click()
+    await wait(host,()=>careerMode && front.hidden && lanRole==='host')
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && shift.day===1)
+    async function park() {
+      await host.evaluate(()=>{
+        x=-5;z=0;heading=velocity=0
+        Object.assign(lanPeer,{x:-5,z:3,heading:0,velocity:0})
+        paintLanTruck(lanPeer)
+        update()
+        sendLanState()
+      })
+      await wait(guest,()=>x===-5 && z===3 && velocity===0)
+    }
+    await park()
+    await guest.waitForTimeout(2200)
+    for(const page of [guest,host]) await page.evaluate(()=>{document.body.style.visibility='hidden'})
+    await guest.evaluate(()=>{
+      const receive=applyLanWorld
+      window.driveLog={frames:[],packets:[],inputs:[]}
+      applyLanWorld=s=>{driveLog.packets.push([performance.now(),s.guest.x]);receive(s)}
+      draw=()=>{dirty=false;driveLog.frames.push([performance.now(),x])}
+    })
+    const throttle=type=>Promise.all([guest,host].map(page=>page.evaluate(type=>{
+      if(type==='keydown') window.driveLog?.inputs.push([performance.now(),x])
+      window.dispatchEvent(new KeyboardEvent(type,{key:'z',code:'KeyW'}))
+    },type)))
+    for(let i=0;i<5;i++) {
+      await throttle('keydown')
+      await guest.waitForTimeout(1550)
+      await throttle('keyup')
+      await guest.waitForTimeout(1300)
+      await park()
+      await guest.waitForTimeout(295)
+    }
+    const log=await guest.evaluate(()=>driveLog)
+    const stats=values=>{
+      values.sort((a,b)=>a-b)
+      const quantile=q=>+values[Math.ceil(values.length*q)-1].toFixed(1)
+      return {n:values.length,mediane:quantile(.5),p95:quantile(.95),p99:quantile(.99),max:quantile(1)}
+    }
+    for(const [name,rows] of [['Paquets',log.packets],['Positions',log.frames]]) {
+      const delays=[],starts=[]
+      for(const [stamp,x] of log.inputs) {
+        const points=rows.filter(([t,p])=>t>stamp && t-stamp<1500 && p>x)
+        assert.ok(points.length>=2,'Pas assez de déplacements pendant une accélération')
+        starts.push(points[0][0]-stamp)
+        let last=points[0]
+        for(const entry of points) if(entry[1]!==last[1]) {
+          delays.push(entry[0]-last[0])
+          last=entry
+        }
+      }
+      console.log(name,'· intervalles en ms',stats(delays),'· premier mouvement en ms',stats(starts))
+    }
+    assert.ok(await host.evaluate(()=>!storageIssue && parseCareer(savedText).shift.elapsed>10000))
   }
   const hostPaint=['#9d283c','#274331','#d8cc99','#7463e3','#63dfe3']
   const guestPaint=['#186f55','#9232c4','#dca228','#2ca0d5','#d7488b']
@@ -76,6 +140,11 @@ async function testLan() {
   try {
     let host = await open()
     let guest = await open()
+    if(cadence) {
+      await measureDriving(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     await guest.locator('#lan-ip').fill('8.8.8.8')
     await guest.locator('#lan-join').click()
     await wait(guest,()=>lanFeedback.textContent.includes('Saisissez l’adresse IPv4 locale'))
@@ -310,13 +379,21 @@ async function testLan() {
       openOrders()
       selectOrderTab('shop')
     })))
-    await host.evaluate(()=>{
-      document.querySelector('#qty-FO').value=1
-      document.querySelector('#qty-IN').value=2
-      renderBasket()
-      checkout.click()
-    })
-    await wait(guest,()=>statement(shift.day).cash===60)
+    // Both pilots spend 140 out of the same 200. Neither ordering of the TCP
+    // request and local click may allow the second purchase.
+    await Promise.all([
+      host.evaluate(()=>{
+        document.querySelector('#qty-FO').value=1
+        document.querySelector('#qty-IN').value=2
+        renderBasket()
+        checkout.click()
+      }),
+      guest.evaluate(()=>requestLanOrder({action:'supplies',qty:[1,0,2,0,0,0,0]}))
+    ])
+    await wait(guest,()=>!lanPendingOrder && statement(shift.day).cash===60)
+    for(const page of [host,guest]) assert.ok(await page.evaluate(()=>
+      shift.supply.lots.length===2 && shift.supply.lots.map(l=>l.qty).join()==='1,2' && statement(1).cash===60))
+    console.log('Achats concurrents de 140 € sur 200 €, une seule commande encaissée OK')
     await host.evaluate(()=>selectOrderTab('orders'))
     await guest.evaluate(()=>{
       document.querySelector('#qty-PA').value=1
@@ -327,6 +404,17 @@ async function testLan() {
     await wait(host,()=>shift.supply.lots.length===4 && statement(shift.day).cash===20 &&
       calendar.firstElementChild.textContent.includes('↓ 5'))
     await wait(guest,()=>statement(shift.day).cash===20 && lanMarketNote.textContent.includes('Commande confirmée'))
+    // Replay the last request and send a stale order. Both would fit the
+    // remaining budget if the host did not check their identity and day.
+    await guest.evaluate(()=>{
+      const order={action:'supplies',qty:[1,0,0,0,0,0,0]}
+      lanBridge.sendCommand({id:lanSeq,...order,day:shift.day})
+      lanBridge.sendCommand({id:++lanSeq,...order,day:shift.day+1})
+    })
+    await wait(host,()=>lastReceipt?.text.includes('journée a changé'))
+    assert.ok(await host.evaluate(()=>statement(shift.day).cash===20 &&
+      parseCareer(savedText).shift.supply.lots.length===4 && shift.supply.lots.length===4))
+    console.log('Rejeu et demande hors journée sans nouveau débit OK')
     assert.deepEqual(await guest.evaluate(()=>window.receivedLots.filter(Boolean)),[2,2])
     await guest.evaluate(()=>{
       selectOrderTab('stock')
@@ -670,6 +758,9 @@ async function testLan() {
       handle()
     })
     await wait(host,()=>cargo?.bill.number===1 && lift===clearance)
+    guest=await open(sessions.get(guest).profile)
+    await joinGame(guest)
+    await wait(guest,()=>lanOther?.cargo?.bill.number===1)
     await host.evaluate(()=>{
       x=exits[0].x-cargo.v
       z=exits[0].z+cargo.u
@@ -677,11 +768,21 @@ async function testLan() {
       handle()
     })
     await wait(host,()=>exits[0].load?.bill.number===1)
+    await wait(guest,()=>exits[0].load?.bill.number===1 && exits[0].time>0)
+    // The host's forks still block the belt. An already requested shipment
+    // must survive the other pilot leaving.
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer && exits[0].load?.bill.number===1 && !outcomes.size)
     assert.ok(await host.evaluate(()=>{
       x=2;z=4
       dispatch(closedAt+1)
-      return outcomes.size===1 && outcomes.get(1).dock==='E01' && !incidentsFor(1).length
+      saveCareer()
+      return outcomes.size===1 && outcomes.get(1).dock==='E01' && !incidentsFor(1).length &&
+        !storageIssue && parseCareer(savedText).outcomes.length===1
     }))
+    await joinGame(guest)
+    await wait(guest,()=>outcomes.size===1 && outcomes.get(1).dock==='E01' && !exits[0].load && delivered===1)
+    console.log('Déconnexion pendant le chargement autorisé, expédition et recette uniques après reconnexion OK')
     console.log('Coupure au-dessus de E02 dans les deux sens, aucune pénalité, reprise et dépose volontaire à E01 OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')

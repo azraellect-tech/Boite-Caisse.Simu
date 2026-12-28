@@ -6938,7 +6938,24 @@ function writeCareer(data) {
     storageIssue='Stockage indisponible'
   }
 }
+let pendingLanSave=null
+function cancelLanSave() {
+  if(pendingLanSave===null) return
+  cancelIdleCallback(pendingLanSave)
+  pendingLanSave=null
+}
+function autoSaveCareer() {
+  if(lanRole!=='host' || !nextSave || !window.requestIdleCallback) return saveCareer()
+  if(pendingLanSave!==null) return
+  // Capture a coherent, current state in one task. Leave the input and
+  // rendering path free, with a deadline even on a continuously busy GPU.
+  pendingLanSave=requestIdleCallback(()=>{
+    pendingLanSave=null
+    if(lanRole==='host') saveCareer()
+  },{timeout:250})
+}
 function saveCareer() {
+  cancelLanSave()
   if(!careerMode || !front.hidden || lanRole==='guest') return
   writeCareer(captureCareer())
   nextSave=performance.now()+2000
@@ -7439,6 +7456,7 @@ function mixWarehouse() {
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
   cancelSkipWarning()
+  cancelLanSave()
   cancelAnimationFrame(animationFrame)
   clearTimeout(lanFrameTimer)
   screenId=id
@@ -7472,6 +7490,10 @@ function showScreen(id,focusId) {
   target.focus()
 }
 function launch(career,restore=null,view=driverView) {
+  // The guest opens a free scene while waiting for the host's first snapshot.
+  // Switching to the shared career must replace that loop, not start a second one.
+  cancelAnimationFrame(animationFrame)
+  clearTimeout(lanFrameTimer)
   careerMode=career
   reset()
   if(restore) {
@@ -8109,16 +8131,32 @@ window.addEventListener('blur',()=>keys.clear())
 const physicsStep=1/120
 let last=performance.now(),remainder=0
 let lanFrameTimer
-function scheduleFrame() {
-  // A hosted service keeps running even when its window is in the background.
-  if(lanRole) {
-    clearTimeout(lanFrameTimer)
-    lanFrameTimer=setTimeout(()=>frame(performance.now()),16)
-  }
-  else animationFrame=requestAnimationFrame(frame)
+function scheduleHostStep() {
+  // Keep the pending display callback. If it runs late, integrate only the
+  // missing time and send fresh poses without queuing another GPU submission.
+  lanFrameTimer=setTimeout(()=>frame(performance.now(),true),Math.max(4,33-(performance.now()-last)))
 }
-function frame(now) {
+function showLanFrame() {
+  clearTimeout(lanFrameTimer)
+  frame(performance.now())
+}
+function scheduleFrame() {
+  if(!lanRole) animationFrame=requestAnimationFrame(frame)
+  else if(document.hidden) lanFrameTimer=setTimeout(showLanFrame,16)
+  else {
+    animationFrame=requestAnimationFrame(showLanFrame)
+    if(lanRole==='host') scheduleHostStep()
+  }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!lanRole || !front.hidden) return
+  cancelAnimationFrame(animationFrame)
+  clearTimeout(lanFrameTimer)
+  scheduleFrame()
+})
+function frame(now,simulationOnly=false) {
   if(!front.hidden) return
+  if(lanRole==='host' && lanPeer) expireLanKeys(performance.now())
   // Bound catch-up for both clocks. A slow GPU must not shorten a shift
   // relative to the truck, batteries or conveyors.
   const elapsed=!lanRole && (menu.open || document.hidden)?0:clamp(now-last,0,250)
@@ -8127,18 +8165,26 @@ function frame(now) {
   particles.advance(duration/1000)
   const slices=Math.max(1,Math.ceil(duration/(1000/60)))
   const until=shift.elapsed+duration
+  let refresh=false
   for(let i=0;i<slices;i++) {
     const ms=careerMode && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
-    stepFrame(ms)
+    if(stepFrame(ms,lanRole==='host' && slices>1)) refresh=true
     if(!front.hidden) return
   }
-  if(careerMode && lanRole!=='guest' && (lanRole==='host' || !menu.open) && now>=nextSave) saveCareer()
-  if(!essaiReflets.measure(now) && dirty) draw()
+  if(refresh) update()
+  if(lanRole) pumpLan(now)
+  if(careerMode && lanRole!=='guest' && (lanRole==='host' || !menu.open) && now>=nextSave) autoSaveCareer()
+  if(simulationOnly) return scheduleHostStep()
+  if(!essaiReflets.measure(now) && dirty && !(lanRole && document.hidden) && (lanRole!=='guest' || lanOther)) {
+    if(lanRole==='guest') drawLanFrame(performance.now())
+    else draw()
+  }
   mixWarehouse()
   scheduleFrame()
 }
-function stepFrame(activeMs) {
+function stepFrame(activeMs,deferUpdate=false) {
   const dt=activeMs/1000
+  let refresh=false
   if(lanRole==='guest') {
     if(wide===driverView && needsHeadUpdate()) {
       moveHead(dt,0)
@@ -8154,11 +8200,15 @@ function stepFrame(activeMs) {
       simulate(physicsStep)
       remainder-=physicsStep
     }
-    update()
+    // Physics may catch up over several slices. Pose the stock and rebuild
+    // the HUD once per displayed LAN frame, including the final stop.
+    if(deferUpdate) refresh=true
+    else update()
   }
   if(careerMode && lanRole!=='guest' && activeMs>0) {
     advanceClock(activeMs)
   }
+  return refresh
 }
 if(!benchmarkScene) readCareer()
 if(!benchmarkScene) showScreen('choices',suspended?'continue':'career')
