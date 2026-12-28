@@ -27,6 +27,8 @@ async function testDesktop() {
     assert.equal(page.url(), 'quai07://jeu/')
     const version='v'+require('../package.json').version
     const revision=await page.evaluate(()=>window.quaiLan.revision)
+    const info=await page.evaluate(()=>window.quaiLan.benchmarkInfo())
+    assert.ok(info.cpu && info.ram>0 && info.system && info.launch>0)
     if (executablePath && process.env.GITHUB_SHA) assert.equal(revision,process.env.GITHUB_SHA.slice(0,7))
     assert.equal(await page.locator('#front > .version').innerText(),version+(revision?' · '+revision:''))
     assert.equal(await page.title(),'Quai 07 · '+version)
@@ -51,7 +53,7 @@ async function testDesktop() {
     await page.locator('#open-bench').click()
     await page.selectOption('#bench-size','720')
     await page.locator('#bench-start').click()
-    await page.waitForFunction(()=>document.querySelector('#bench-status').textContent.startsWith('1/36 · Générale · 2 palettes · Ultra'),null,{timeout:60000})
+    await page.waitForFunction(()=>document.querySelector('#bench-status').textContent.startsWith('1/27 · Générale · 2 palettes · Phase 0'),null,{timeout:60000})
     await page.keyboard.press('Escape')
     await page.locator('#bench iframe').waitFor({state:'detached'})
     assert.ok(await page.evaluate(()=>pallets.length===freeLoads && !localStorage.getItem('quai07.career')))

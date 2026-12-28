@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, net, protocol } = require('electron')
 const { resolve, sep } = require('node:path')
 const { pathToFileURL } = require('node:url')
+const { cpus, totalmem, release } = require('node:os')
 const { randomUUID } = require('node:crypto')
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs')
 const { createLan, isPlayerId } = require('./lan.cjs')
@@ -53,7 +54,7 @@ async function serveGame(request) {
   } catch {
     return new Response(null, { status: 404 })
   }
-  if (filename !== resolve(assets, 'index.html')) return response
+  if (filename !== resolve(assets, 'index.html') && filename !== resolve(assets, 'phase0/index.html')) return response
 
   const headers = new Headers(response.headers)
   headers.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'")
@@ -80,6 +81,15 @@ if (!app.requestSingleInstanceLock()) {
     if (!result.error && fromGame(event)) game.webContents.setBackgroundThrottling(false)
     return result
   }
+  // Données de performance uniquement, sans identifiant de poste ou de joueur.
+  ipcMain.handle('benchmark:info', async event => {
+    if (!fromGame(event)) return
+    const launch = Math.round(process.uptime() * 1000)
+    const info = await app.getGPUInfo('basic').catch(() => null)
+    const gpu = info?.gpuDevice?.find(d => d.active)
+    return { launch, cpu: cpus()[0]?.model, ram: Math.round(totalmem() / 2**30),
+      system: process.platform + ' ' + release(), driver: gpu?.driverVersion || '' }
+  })
   ipcMain.handle('lan:owns-career', (event, id) => fromGame(event) && isPlayerId(id) && id === lanPlayerId())
   ipcMain.handle('lan:host', event => beginLan(event, lan.host))
   ipcMain.handle('lan:join', (event, address) => {

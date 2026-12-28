@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 7.1 et quatre profils validés par Martin. Phase 7.2 en essai.**
+**Phases 1 à 7.2 validées par Martin. Phase 8 en essai avec Ultra par défaut.**
 
 ## 1. Ambition et périmètre
 
@@ -37,8 +37,8 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 4 | P2 | Matériaux PBR | Validée par Martin |
 | 5 | P2 | Éclairage indirect et reflets | Validée par Martin |
 | 6 | P2 | Modèles 3D et glTF | Validée par Martin |
-| 7 | P3 | Effets et profils graphiques | 7.1 validée, essai 7.2 |
-| 8 | P3 | Validation finale | À faire |
+| 7 | P3 | Effets et profils graphiques | 7.1 et 7.2 validées par Martin |
+| 8 | P3 | Validation finale | En essai |
 | 9 | P4 | Réévaluation des technologies reportées | Conditionnelle |
 
 Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phases 0 et 9 sont des jalons de mesure et de décision.
@@ -53,11 +53,11 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows des profils dans l’essai 7.2
+### Benchmark Windows de la phase 8
 
-**F10 au menu principal** compare par défaut Ultra, Équilibré et Économique. Les quatre profils ou le duo Ultra / Personnalisé sont disponibles si un réglage personnel est enregistré. Chaque essai mesure de nouveau Ultra pour chaque scène, stock, caméra et état des rampes. F10 conserve les mesures des phases 3 à 6, les effets de la 7.1 un par un et la série complète. Le [guide F10](CONCEPT.md#benchmark-automatique-sur-la-branche-dessai) précise les scénarios, les durées et les colonnes du CSV.
+**F10 au menu principal** propose un bilan avec le moteur de phase 0 et Ultra, puis cinq parcours en Ultra. Les comparaisons de profils, les effets de la 7.1 et les tests des phases 3 à 6 restent disponibles. Le [guide F10](CONCEPT.md#benchmark-automatique-sur-la-branche-dessai) précise les scénarios, les durées et les colonnes du CSV.
 
-Pour une première passe, sélectionner les trois profils fixes, 1080p, 144 palettes seules, rampes « Sans puis avec » et 15 s. Compter 24 mesures en 8 min hors chargements. Pour une validation, comparer 720p et 1080p avec les trois stocks, en cabine et en vue générale, puis contrôler la lisibilité en mouvement. Confirmer les écarts sur plusieurs séries longues avec le matériel et le pilote indiqués. Le temps GPU, si disponible, porte sur l’image entière.
+Commencer par le bilan en 1080p avec 144 palettes seules, rampes « Sans puis avec », 15 s et un passage. Compter 18 mesures en 6 min hors chargements. Pour confirmer les écarts, comparer les vues fixes à 2, 72 et 144 charges, en 1080p puis 720p. Répéter trois fois les parcours sensibles sur 60 s avec les profils fixes. Conserver le matériel et le pilote dans le relevé. Le chronométrage GPU couvre le rendu complet de l’image.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -252,7 +252,9 @@ Point de retour `4f082f9`. Essai sur `essai-reflets-1.1`. Martin demande Ultra p
 - [x] Permettre le retour aux réglages manuels, y compris ceux de la 7.1, et indiquer le repli MSAA sur les cartes qui ne proposent pas tous les niveaux.
 - [x] Comparer les profils dans F10 avec une référence Ultra par situation. Exporter le profil, sa référence, le MSAA demandé et effectif, les options et les écarts de temps P95 et P99.
 - [x] Comparer le rendu d’Ultra avec « Tout · GTAO » à MSAA égal au quai, à 144 palettes avec les rampes. Les deux captures locales 1080p sont identiques.
-- [ ] Confirmer la fluidité et la lisibilité de chaque profil sur Windows avec les CSV 7.2 et le contrôle visuel de Martin.
+- [x] Validation de la phase 7.2 par Martin après les essais Windows des profils.
+
+**Bilan Windows de la 7.2 sur `4f108da`** — 24 mesures de 15 s en 1080p avec 144 palettes, stock et quai, en vue générale et en cabine, sans puis avec rampes. Les trois profils fixes atteignent 59,867 à 59,934 FPS avec un P95 de 16,8 ms. Les moyennes des temps GPU médians sont de 10,70 ms en Ultra, 10,32 ms en Équilibré et 10,12 ms en Économique. Ces valeurs concernent le PC de référence. L’essai sur GPU intégré reste à réaliser.
 
 | Profil | Matériaux | Éclairage | Occlusion | MSAA visé | Poussières et brume | Ombre des gyrophares |
 |---|---|---|---|---|---|---|
@@ -263,13 +265,16 @@ Point de retour `4f082f9`. Essai sur `essai-reflets-1.1`. Martin demande Ultra p
 
 ## 12. Phase 8 — Validation finale
 
-Les profils et les choix graphiques individuels de la 7.2 doivent rester accessibles dans la version finale. Valider séparément leur comportement en jeu.
+Point de retour `4f108da`. Essai sur `essai-reflets-1.1`. Ultra reste le profil initial. Les quatre profils et les réglages individuels restent accessibles dans les options, indépendamment de la carrière.
 
-- [ ] Vérifier deux postes LAN avec des profils différents, les deux gyrophares et la lisibilité du partenaire.
-- [ ] Vérifier les ombres du mât en rotation, les LED, E03, l’annexe, les entrées de fourches sans choc et les effets sur chaque matière.
-- [ ] Tester 2/72/144 charges, toutes les caméras, extensions, coupures, prise/levée/dépose, demi-tour, deux chariots et gyrophares.
-- [ ] Comparer captures et temps d'image aux références de phase 0 ; documenter les compromis et la configuration recommandée.
-- [ ] Vérifier distribution Windows hors ligne, chargement, sauvegardes et stabilité.
+- [x] Embarquer la référence `9e77418` hors ligne et comparer les vues générale et cabine avec Ultra à stock identique, avec MSAA demandé et effectif.
+- [x] Ajouter les parcours de prise et levée en cabine, de dépose en suivi avec vue arrière, de demi-tour dans l’annexe, de coupure à E03 et de deux chariots avec gyrophares. Le deuxième véhicule est simulé localement.
+- [x] Permettre le choix d’un parcours et des profils, le passage de 1080p à 720p, trois répétitions, un export commun avec le matériel disponible, les images lentes et les temps de préparation.
+- [x] Automatiser les captures du stock et des parcours et vérifier les changements de caméra, de charge, d’éclairage et de gyrophares. Les compteurs de la référence en vue générale reproduisent les trois valeurs de phase 0, dont 15 585 appels et 1 258 427 triangles pour 144 palettes.
+- [ ] Relever les temps d’image sur Windows pour les trois stocks et comparer les captures avec la phase 0. Documenter les compromis et la configuration recommandée.
+- [ ] Vérifier en conduite les ombres du mât en rotation, les LED, E03, l’annexe, les entrées de fourches sans choc, les effets sur chaque matière, les extensions et les caméras.
+- [ ] Vérifier deux postes LAN avec des profils différents, les deux gyrophares et la lisibilité du partenaire. Le test TCP automatisé sur une seule machine couvre les échanges entre deux instances.
+- [ ] Confirmer la distribution Windows hors ligne, le démarrage à froid avec extraction du portable, les sauvegardes et la stabilité en jeu prolongé.
 
 ## 13. Phase 9 — Technologies reportées
 
@@ -286,7 +291,8 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 7.1 et quatre profils validés. Essai 7.2 sur `essai-reflets-1.1` avec Ultra par défaut. Attendre les relevés F10 des profils et la validation de Martin avant la phase 8. Aucune publication officielle demandée.
+> Les phases 1 à 7.2 sont validées. Essai 8 sur `essai-reflets-1.1` avec Ultra par défaut. Recueillir le bilan F10 et les contrôles en jeu de Martin avant de conclure la validation finale. Aucune publication officielle demandée.
+
 
 ## Références
 

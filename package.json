@@ -6,8 +6,12 @@
   "author": "azraellect-tech",
   "main": "desktop/main.cjs",
   "scripts": {
+    "prestart": "node scripts/reference.cjs",
+    "prebuild:windows": "node scripts/reference.cjs",
     "start": "electron .",
     "build:windows": "electron-builder --win portable --x64 --publish never",
+    "pretest:game": "node scripts/reference.cjs",
+    "pretest:desktop": "node scripts/reference.cjs",
     "test:game": "python3 scripts/test_game.py",
     "test:desktop": "node tests/desktop.cjs",
     "test:lan": "node tests/lan.cjs"

@@ -23,7 +23,7 @@ def run(script):
                                text=True, start_new_session=True)
     try:
         # Séries de mesures avec plusieurs programmes WebGL sur le GPU logiciel.
-        limit = 480 if script.stem in ('serie_effets', 'profils', 'benchmark') else 240
+        limit = 480 if script.stem in ('serie_effets', 'profils', 'benchmark', 'validation') else 240
         log, _ = process.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
         if os.name == 'posix':

@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     assert [r['Éclairage'] for r in rows]==['5']*12
     assert [r['Modèles'] for r in rows]==['5','6']*6
     assert all(r['Rampes LED']=='Oui' for r in rows)
-    assert 'Modeles-7.2' in save.value.suggested_filename
+    assert 'Modeles-8' in save.value.suggested_filename
     assert [r['Vue'] for r in rows]==['Générale']*6+['Cabine']*6
     for i,r in enumerate(rows):
         before=rows[i-i%2]

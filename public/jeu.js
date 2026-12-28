@@ -597,8 +597,7 @@ reliefDock.portal.visible=false
 function dockHasOpened(s) {
   return s.campaignDockDay!==undefined
 }
-function syncCampaignDock() {
-  const open=careerMode && dockHasOpened(shift)
+function syncCampaignDock(open=careerMode && dockHasOpened(shift)) {
   if(open===reliefDock.portal.visible) return
   reliefDock.portal.visible=open
   reliefWall.visible=!open
@@ -4461,6 +4460,7 @@ function operationsEvent(day,s=shift) {
   return offset>=0?operatingEvents[offset%operatingEvents.length]:null
 }
 function activeEvent(id) {
+  if(benchmarkScene && id==='outage') return essaiReflets.outage
   if(!careerMode) return false
   const event=operationsEvent(shift.day)
   return event?.id===id && shift.elapsed>=event.at*minuteMs && shift.elapsed<event.until*minuteMs

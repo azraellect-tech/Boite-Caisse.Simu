@@ -72,6 +72,7 @@ with sync_playwright() as pw:
     assert ev("film.custom.tone==='ACES' && !film.custom.shadows && !film.custom.contact && film.custom.fx.steps===12")
     before=ev('JSON.stringify(localStorage)')
     p.keyboard.press('F10')
+    p.select_option('#bench-test','profiles')
     p.select_option('#bench-stock','144')
     p.select_option('#bench-led','both')
     assert p.locator('#bench-start').inner_text()=='Lancer les 24 mesures'
@@ -88,7 +89,7 @@ with sync_playwright() as pw:
     assert p.locator('#bench-report').is_visible(), (p.locator('#bench-status').inner_text(),errors)
     with p.expect_download() as save:
         p.click('#bench-export')
-    assert 'Quatre-Profils-7.2-' in save.value.suggested_filename
+    assert 'Quatre-Profils-8-' in save.value.suggested_filename
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
     assert len(rows)==16

@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les [phases 1 à 7.1](ROADMAP.md) et les quatre profils. L’essai 7.2 intègre les profils sur `essai-reflets-1.1`. Ultra est le profil de démarrage. La phase 8 de validation finale reste à venir.
+**Suite du projet** — Martin a validé les [phases 1 à 7.2](ROADMAP.md). La phase 8 de validation finale est en essai sur `essai-reflets-1.1`. Ultra reste le profil par défaut. F10 embarque le rendu d’origine pour mesurer les gains sur le même PC.
 
 ## Reprendre dans un nouveau chat
 
@@ -377,7 +377,7 @@ Le joueur démarre au poste de conduite. Une pression sur **V** passe au **suivi
 
 ### Aspect visuel
 
-**Options → Profil** à l’accueil ou en pause permet de changer de profil sans redémarrage. Le même sélecteur est présent dans **Rendu +**. Le jeu démarre en **Ultra** au premier lancement de la 7.2 et reprend ensuite le dernier profil choisi sur ce PC. Les préférences antérieures sont récupérables en choisissant **Personnalisé**. Le choix reste indépendant de la carrière et du partenaire LAN.
+**Options → Profil** à l’accueil ou en pause permet de changer de profil sans redémarrage. Le même sélecteur est présent dans **Rendu +**. Le jeu démarre en **Ultra** au premier lancement depuis la 7.2 et reprend ensuite le dernier profil choisi sur ce PC. Les préférences antérieures sont récupérables en choisissant **Personnalisé**. Le choix reste indépendant de la carrière et du partenaire LAN.
 
 | Profil | Matériaux et éclairage | MSAA demandé | Occlusion | Poussières et brume | Ombres des gyrophares |
 |---|---|---|---|---|---|
@@ -432,7 +432,23 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Le test proposé compare **Ultra / Équilibré / Économique**. Deux autres séries incluent le réglage personnel enregistré sur ce PC. Si la série est indisponible, choisir Personnalisé dans Options et régler le rendu avant de revenir dans F10. Choisir 720p ou 1080p, 2/72/144 palettes ou 144 seules, 15 ou 60 s de mesure après 5 s de chauffe. Pour les rampes LED, « Sans puis avec » enchaîne deux séries avec un seul export.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Pour un premier essai, choisir **Bilan complet**, **1 920 × 1 080**, **144 palettes seules**, rampes **Sans puis avec**, **15 s** et **1 fois**. Cela donne 18 mesures en 6 min hors chargements, avec 5 s de chauffe par mesure. Le réglage initial avec les trois stocks et sans rampes donne 27 mesures en 9 min.
+
+| Test de phase 8 | Comparaison par stock, résolution, état des rampes et passage | Mesures |
+|---|---|---:|
+| Bilan complet | Phase 0 puis Ultra en vue générale et en cabine, puis les cinq parcours en Ultra | 9 |
+| Avant / après | Les deux vues fixes avec chacun des deux moteurs | 4 |
+| Parcours au choix | Une scène ou les sept, en Ultra seul, avec les trois profils fixes ou avec les quatre profils | 1 à 28 |
+
+La phase 0 utilise le moteur de `9e77418` avec son MSAA automatique. Ultra demande ×4. Les deux moteurs utilisent le même stock et le même cadrage dans le dépôt complet. Les écarts sur ces vues mesurent l’ensemble des changements graphiques. Pour isoler le coût d’un effet, utiliser les tests des phases précédentes. Les cinq parcours de rendu suivent une horloge de 15 s, répétée quatre fois pour une mesure de 60 s.
+
+- En cabine, insertion puis levée d’une palette de A01 jusqu’au troisième niveau avec caméra des fourches.
+- En suivi, retour de cette charge et dépose avec vue arrière automatique.
+- En suivi, demi-tour devant la rangée D dans l’annexe.
+- En cabine face à E03, mouvement de tête et coupure de la 4ᵉ à la 11ᵉ seconde.
+- En suivi, deux chariots chargés avec gyrophares. Le second utilise le modèle LAN sans ouvrir de connexion. Il reste à tester le réseau entre deux PC.
+
+F10 accepte 720p, 1080p ou **1080p puis 720p**, 2/72/144 palettes ou 144 seules, les rampes éteintes, allumées ou les deux à la suite, et un ou trois passages. Un seul CSV réunit la série. En mode Parcours, chaque profil est comparé à Ultra dans les mêmes conditions. Une mesure isolée laisse la référence et les écarts vides. Les tests qui incluent Personnalisé nécessitent d’abord un réglage personnel dans Options sur ce PC.
 
 Les comparaisons de profils traversent le stock puis le quai avec gyrophare en vue générale et en cabine. Chaque groupe reprend Ultra comme référence, à scène, vue, nombre de palettes et état des rampes identiques. En 1080p avec 144 palettes seules, « Sans puis avec » et 15 s, les trois profils fixes prennent 8 min pour 24 mesures. Les quatre profils prennent 10 min 40 s pour 32 mesures.
 
@@ -449,15 +465,17 @@ Les durées affichées excluent les chargements. La série complète des effets 
 
 Les cinq comparaisons antérieures sont conservées sans les effets expérimentaux. Modèles 5 / 6 compare Origine et GLB. Éclairage 4 / 5 compare Uniforme et Localisé avec les matériaux enrichis. Matériaux 3 / 4 conserve l’éclairage uniforme. Ces deux derniers protocoles utilisent les modèles d’origine. Actuel / ACES / AgX utilise le MSAA du PC. MSAA compare les niveaux disponibles au rendu sélectionné, en commençant par Sans. Ces cinq comparaisons imposent l’éclairage immersif, les ombres, les contacts de phase 2 et les halos normaux.
 
-Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et la durée de draw(). Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue, Mode, Modèles, Matériaux, Éclairage, Rampes LED et MSAA identifient chaque passage. Les colonnes Effet, Scène, Occlusion, Pas volumétriques, Poussières, Impacts, Brume quais, Ombres gyrophares, Usure protections et Gyrophare actif précisent la configuration mesurée. Le CSV indique la durée et les variations des FPS, de draw(), des appels de dessin et des triangles en pourcentage par rapport au premier mode de chaque scène. Une baisse du temps JS ou GPU indique un gain.
+Garder le jeu visible. Échap annule. Masquer la fenêtre interrompt la série. Le tableau final et le CSV indiquent les FPS, les temps d’image médian, P95 et P99, les appels de dessin, les triangles et le temps JS de rendu, animation du parcours comprise. Le CSV inclut la version, la révision, la résolution et les effectifs par niveau de détail. La colonne Regroupées compte les palettes dessinées par instanciation. Vue, Mode, Modèles, Matériaux, Éclairage, Rampes LED et MSAA identifient chaque passage. Les colonnes Effet, Scène, Occlusion, Pas volumétriques, Poussières, Impacts, Brume quais, Ombres gyrophares, Usure protections et Gyrophare actif précisent la configuration mesurée. Le CSV indique la durée et les variations des FPS, du temps JS, des appels de dessin et des triangles en pourcentage par rapport au premier mode de chaque scène. Une baisse du temps JS ou GPU indique un gain.
 
 À partir de la 7.2, **Profil** et **Référence** distinguent le passage et sa base de comparaison. **MSAA demandé** et **MSAA** distinguent la demande et le niveau effectif. Le CSV précise aussi le mode graphique, l’éclairage immersif, les ombres dynamiques, les contacts, les halos et les variations du P95 et du P99. Sans HDR, l’anticrénelage dépend du contexte WebGL. Un pourcentage négatif sur les temps indique une amélioration.
 
-Si le pilote propose `EXT_disjoint_timer_query_webgl2`, le test chronomètre le travail GPU de draw() au plus une image sur six. La lecture est asynchrone. Les résultats perturbés ou encore en attente en fin de passage sont écartés. Le CSV donne la médiane en ms, son écart relatif et le nombre de mesures GPU. Sans mesure valide, le tableau affiche un tiret et le CSV laisse les temps et écarts GPU vides.
+En phase 8, **Passage** numérote les répétitions. **Révision moteur** distingue le rendu d’origine de la révision du portable. **Images** compte les intervalles chronométrés, avec deux compteurs au-delà de 20 ms et de 1/30 s. **FPS du 1 % le plus lent** est l’inverse du temps moyen des 1 % d’intervalles les plus longs. **Préparation ms** couvre la mise en place jusqu’au premier dessin avant chauffe, chargement du moteur inclus quand il change. **Ouverture du menu ms** part du démarrage du processus Electron, hors extraction du portable, jusqu’au chargement du document principal. Mesurer séparément le démarrage à froid au chronomètre. Le CSV identifie les chariots, la caméra des fourches, la séquence de coupure et le matériel disponible localement (CPU, RAM, GPU, pilote et système). Ces informations restent sur ce PC jusqu’au partage du CSV.
 
-Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les compteurs de passes du CSV correspondent à la dernière image de chaque scène fixe. La couverture compte les travées dont les huit coins du volume utile sont dans la carte solaire, avec un décompte séparé pour D. Les deux colonnes de contacts comptent les empreintes individuelles préparées avant visibilité caméra.
+Si le pilote propose `EXT_disjoint_timer_query_webgl2`, le test chronomètre le rendu GPU au plus une image sur six. La lecture est asynchrone. Les résultats perturbés ou encore en attente en fin de passage sont écartés. Le CSV donne la médiane en ms, son écart relatif et le nombre de mesures GPU. Sans mesure valide, le tableau affiche un tiret et le CSV laisse les temps et écarts GPU vides.
 
-La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Le test impose les ombres et l’éclairage immersif dans ce document seulement.
+Les appels des ombres sont comptés séparément des appels des deux rétroviseurs. Ces deux sous-totaux sont inclus dans les appels de dessin. Les séries de phase 8 donnent la médiane des compteurs de passes et des effectifs par niveau de détail. Les anciennes séries conservent la dernière image. Les compteurs de passes et de contacts absents du moteur d’origine restent vides. La couverture compte les travées dont les huit coins du volume utile sont dans la carte solaire, avec un décompte séparé pour D. Les deux colonnes de contacts comptent les empreintes individuelles préparées avant visibilité caméra.
+
+La scène s’exécute dans un document séparé qui ne charge aucune carrière. La simulation, les entrées de conduite et le réseau restent inactifs. La fermeture détruit le stock temporaire. Les poses des parcours sont prescrites. Vérifier séparément la physique, les collisions et la conduite. Les réglages de la partie restent intacts.
 
 #### Comparateur interactif et essai manuel de la phase 3
 
@@ -605,6 +623,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/matieres.js` | Matériaux PBR, génération des textures, éclairage indirect, géométries partagées et changement de niveau graphique |
 | `public/modeles.js` et [public/modeles](public/modeles/SOURCES.md) | Chargement local du GLB, pivots, finitions, choix des modèles et niveaux de détail |
 | `scripts/modeles_blender.py` | Construction des pièces et export reproductible du GLB dans Blender |
+| `public/validation.js` | Plan des sept scènes de validation, poses des chariots, des charges et des caméras |
+| `scripts/reference.cjs` | Extraction du moteur d’origine depuis le dépôt local avant compilation |
 | `public/mesures.js` | Mesure F9, séries F10, requêtes GPU et export CSV |
 | `public/impacts.js` | Localisation des contacts, matières et textures des éclats |
 | `public/effets.js` | Profils graphiques, choix du MSAA, préréglages des effets, occlusion ambiante, usure par instance et particules |
@@ -692,7 +712,7 @@ Dès que le journal atteint 256 lots achetés ou 256 résultats, le format local
 
 ### Lancer et compiler depuis le dépôt
 
-Installer Node.js 24 et exécuter les commandes suivantes à la racine du dépôt.
+Installer Node.js 24 et Git. Utiliser un clone contenant la révision `9e77418`. Le lancement, les tests npm du jeu et du bureau et la compilation préparent `public/phase0` avec `node scripts/reference.cjs`. Pour lancer directement les scripts Python de phase 8, préparer d’abord ce dossier. Le portable contient déjà les deux moteurs et fonctionne hors ligne sans Git.
 
 ```sh
 npm ci
@@ -703,7 +723,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 32 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 42 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 `npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie la vue de départ de chaque joueur et l’indépendance des caméras, une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps. Il couvre aussi la recharge à l’arrêt, la resynchronisation du journal après une mise à jour manquée, les lots reçus à chaque achat, le calendrier, les collisions en glissade et au dégagement, les alertes sonores, l’archivage et le redressement. Il vérifie aussi le mode Porter à vide, la sauvegarde en pause, la sortie de l’hôte en premier et la récupération de la charge aux trois niveaux avant le retour de l’invité. Le test place aussi Q001 au-dessus d’E02, ferme la session dans les deux ordres, puis vérifie la reprise de la palette et son envoi volontaire à E01.
 
@@ -743,11 +763,14 @@ python3 tests/modeles.py
 python3 tests/benchmark.py
 python3 tests/effets.py
 python3 tests/serie_effets.py
+python3 tests/validation.py
+python3 scripts/comparer_validation.py /tmp/vues-validation
 python3 scripts/comparer_effets.py /tmp/vues-effets
 ```
 
 - **Modèles** vérifie le chargement local, les six hauteurs, le déport, l’inclinaison, le changement de modèle, le partage des pivots, la prise et la dépose, la peinture LAN et le repli en cas de fichier illisible.
 - **Effets** vérifie les deux algorithmes à demi-résolution, les réglages persistants, la dépose transparente, le budget de particules et le gyrophare LAN. **Impacts** vérifie les contacts de chaque lame, le braquage, les chocs latéraux et verticaux, les trois niveaux, la charge libre, les origines des particules et la transmission LAN. **Série effets** contrôle les choix F10 et l’export avec deux références distinctes.
+- **Validation** contrôle les deux moteurs, le parcours de chaque caméra, les répétitions, le changement de résolution, les valeurs et références du CSV et l’isolation des sauvegardes. L’horloge est accélérée. Le script de captures contrôle aussi les poses, la levée, la vue arrière, le courant à E03 et les deux gyrophares.
 - **Profils** vérifie le premier démarrage, la récupération des réglages précédents, les choix manuels, les niveaux MSAA disponibles, les quatre profils, les références Ultra et l’export sans écriture sur la carrière. Le test LAN vérifie aussi qu’un changement chez l’hôte laisse le profil de l’invité intact.
 - **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
@@ -781,7 +804,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Comparaison-Profils-7.2** réunit les 15 captures 1080p des trois profils fixes avec 144 palettes et rampes allumées, les compteurs dans `comparaison.csv` et les trois menus. Le script `scripts/comparer_profils.py` vérifie aussi l’identité entre Ultra et « Tout · GTAO » à MSAA égal au quai. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
+Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Validation-8** contient douze captures 1080p des deux moteurs avec 2, 72 et 144 palettes sans rampes, huit captures des parcours en Ultra avec 144 palettes, deux vues de F10 et les compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -969,3 +992,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `19b767e` · correctif des impacts de l’essai 7.1** — Suppression du choix automatique de la lame gauche après un déplacement refusé. Le premier contact et sa matière pilotent les éclats, en solo et en LAN. Ajout des tests de localisation, des vues en cabine et de la rotation des trois matières dans F10. L’essai reste sur `essai-reflets-1.1` en attente de validation en conduite.
 
 **Après `4f082f9` · phase 7.1 validée, essai 7.2** — Martin valide les effets avancés et les quatre profils après les essais Windows en 1080p et 720p. Ultra reprend « Tout · GTAO » avec MSAA ×4 demandé. Ajout d’Équilibré, Économique et Personnalisé dans les options, rappel des choix locaux, libération des ressources de particules et d’ombres devenues inutiles. F10 compare les profils sur deux scènes et conserve les tests précédents. Les mesures de performance 7.2 sur le PC de référence restent à faire.
+
+**Après `4f108da` · phase 7.2 validée, phase 8 en essai** — Martin valide les profils après 24 mesures en 1080p avec 144 palettes. Ultra reste le profil par défaut. Le comparateur F10 intègre le moteur `9e77418`, les deux vues fixes et cinq parcours de validation, l’enchaînement des résolutions et les répétitions. Le CSV distingue les moteurs et relève les temps d’image lents et la configuration locale. Les mesures de la phase 8 sur le PC de référence et le contrôle sur deux postes restent à faire.
