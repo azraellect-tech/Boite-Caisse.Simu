@@ -155,11 +155,12 @@ function validLanFleet(fleet,s,loads) {
   }
   if(fleet.guest===null) return true
   const guest=fleet.guest
-  return validLanTruck(guest,loads.length) && guest.energy>=0 &&
+  return validLanTruck(guest,loads.length) && !guest.truckPose && !guest.carryingTruck && guest.energy>=0 &&
     guest.energy<=guestBatteryLimit(fleet.parts) &&
     (!guest.load || !!byId(loads,guest.load.id)?.active)
 }
 function resetLanFleet() {
+  lanPhysics.reset()
   lanPeer=lanOther=lanParked=null
   lanGuestId=null
   inactiveGuests.clear()
@@ -393,12 +394,14 @@ lanUpgradePanel.onclick=e=>{
 }
 
 function readLanTruck() {
-  return {x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,
+  return {x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,truckPose,carryingTruck,
     base:fork.base,carry:fork.carry,cargo,axes:axes.map(a=>[a.q,a.v]),
     spins:tyres.map(({rim})=>rim.rotation.z),beaconAngle:beacon.rotation.y,energy:shift.energy,instruction}
 }
 function setLanTruck(state) {
   ({x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,cargo,instruction}=state)
+  truckPose=state.truckPose??null
+  carryingTruck=!!state.carryingTruck
   if(state.energy!==undefined) shift.energy=state.energy
   fork.base=state.base
   fork.carry=state.carry
@@ -457,11 +460,10 @@ function paintLanTruck(state,isGuest=lanRole==='host') {
     lanModel.paint=paint
   }
   const nose=state.axes[2][0],lean=state.axes[3][0]
-  model.rotation.set(lean,-state.heading,-nose,'YXZ')
-  model.position.set(state.x,Math.abs(lean)*.57+Math.abs(nose)*.7,state.z)
+  setChassisPose(model,state.x,state.z,state.heading,lean,nose,state.truckPose)
   alignMast(pivot,top,mid,tines,state.lift,state.sideShift,state.mastTilt,state.bend)
   light.rotation.y=state.beaconAngle
-  const loaded=!!state.cargo && !state.cargo.lost
+  const loaded=state.carryingTruck || !!state.cargo && !state.cargo.lost
   lens.material.emissiveIntensity=loaded?1.8:0
   beam.intensity=loaded?10:0
   halo.visible=loaded
@@ -486,7 +488,7 @@ function drawLanTag(camera) {
     lanTag.hidden=true
     return
   }
-  const point=new THREE.Vector3(lanOther.x,2.7,lanOther.z).project(camera)
+  const point=new THREE.Vector3(lanOther.x,2.7+(lanOther.truckPose?.y||0),lanOther.z).project(camera)
   lanTag.hidden=point.z>1 || point.z<-1 || Math.abs(point.x)>.95 || Math.abs(point.y)>.9
   if(!lanTag.hidden) {
     lanTag.style.left=(50+50*point.x)+'%'
@@ -513,25 +515,30 @@ function withLanPeer(action) {
   }
 }
 function lanDriverBusy() {
-  return lanManeuvering() ||
+  return lanManeuvering() || lanPeer.steeringInput ||
     (careerMode && onCharger(lanPeer.x,lanPeer.z) && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
       !activeEvent('outage'))
 }
 function lanManeuvering() {
-  return lanHeld.length || lanActions.length ||
+  return lanPhysics.busy() || lanHeld.length || lanActions.length ||
     truckBusy(lanPeer.cargo,lanPeer.velocity,lanPeer.omega,lanPeer.lift,lanPeer.base,lanPeer.carry)
 }
 function stepLanDriver(dt) {
   withLanPeer(()=>{
     for(const action of lanActions.splice(0)) handle(action,false)
-    const previous=liftSpeed,previousLift=lift,before=velocity,yaw=omega
+    const previousLift=lift
     advanceForkAdjustments(dt)
     advanceLift(dt)
     advanceLift(dt)
     drive(dt,false)
     updateBattery(dt,previousLift)
-    balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
-      clamp((liftSpeed-previous)/dt,-3.2,3.2))
+  })
+}
+function finishLanDriver(dt,before) {
+  // Both pallets must feel the acceleration after the common impact.
+  withLanPeer(()=>{
+    balance(dt,clamp((velocity-before.velocity)/dt,-12,12),clamp((omega-before.omega)/dt,-10,10),
+      clamp((liftSpeed-before.liftSpeed)/dt,-3.2,3.2))
     animateBeacon(dt)
   })
   paintLanTruck(lanPeer)
@@ -577,6 +584,7 @@ function spawnLanPeer() {
   sendLanState()
 }
 function dropDisconnectedLoad() {
+  lanPhysics.disconnect()
   lanHeld=[]
   lanActions.length=0
   withLanPeer(()=>{
@@ -647,6 +655,10 @@ const lanId=(id,count)=>id===null || (Number.isInteger(id) && id>=1 && id<=count
 function validLanTruck(state,count) {
   return state && vehicleNumbers.every(key=>Number.isFinite(state[key])) &&
     validForkAdjustments(state) &&
+    (state.carryingTruck===undefined || typeof state.carryingTruck==='boolean') &&
+    (state.truckPose==null || (['carried','fall','right'].includes(state.truckPose.phase) &&
+      Number.isFinite(state.truckPose.y) && Math.abs(state.truckPose.y)<12 &&
+      finiteVector(state.truckPose.q,4) && Math.abs(Math.hypot(...state.truckPose.q)-1)<.001)) &&
     state.lift>=0 && state.lift<=raised+.01 && [...tiers,palletHeight].includes(state.base) &&
     typeof state.carry==='boolean' && finiteVector(state.spins,tyres.length) &&
     (state.paint===undefined || validTruckPaint(state.paint)) &&
@@ -660,6 +672,7 @@ function decodeLanTruck(state) {
   if(p) Object.assign(p,pick(load,contacts),{withdrawing:!!load.withdrawing})
   return {...pick(state,vehicleNumbers),sideShift:state.sideShift ?? 0,mastTilt:state.mastTilt ?? 0,
     axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
+    truckPose:state.truckPose??null,carryingTruck:!!state.carryingTruck,
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}
 }
 function validLanLoad(p) {
@@ -677,6 +690,9 @@ function validLanWorld(state) {
   const docks=(list,min,max)=>Array.isArray(list) && list.length>=min && list.length<=max &&
     list.every(d=>d && Number.isFinite(d.time) && d.time>=0 && lanId(d.load,count))
   return validLanTruck(state.host,count) && validLanTruck(state.guest,count) &&
+    !(state.host.truckPose && state.guest.truckPose) &&
+    !!state.host.carryingTruck===(state.guest.truckPose?.phase==='carried') &&
+    !!state.guest.carryingTruck===(state.host.truckPose?.phase==='carried') &&
     (!state.host.load || state.host.load.id!==state.guest.load?.id) && state.loads.every(validLanLoad) &&
     docks(state.inlets,inlets.length,inlets.length) && docks(state.exits,2,3) &&
     state.exits.every(d=>[d.length,d.startDepth].every(Number.isFinite) && (d.load===null || finiteVector(d.path,5))) &&
@@ -818,6 +834,7 @@ function startLanGame(role,address,career=false) {
   updateLanStatus()
 }
 function resetLanControls() {
+  lanPhysics.reset()
   clearInterval(lanHeartbeat)
   lanHeartbeat=null
   lanConnected=false

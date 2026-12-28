@@ -6,6 +6,19 @@ Les étapes **01 à 13** sont publiées. La campagne se poursuit après le racha
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
+## En essai · Poussée et portage des chariots en LAN
+
+Sur `essai-chariots-lan`, les deux joueurs utilisent le même exécutable de test. Le [guide de manœuvre](CONCEPT.md#pousser-et-soulever-un-autre-chariot) détaille les commandes et la dépose. Le service libre et la carrière LAN partagent la même physique.
+
+- [x] Transmettre une impulsion selon la vitesse de rapprochement, la masse et le point de contact. Permettre aussi une poussée continue et le dégagement contre un mur.
+- [x] Distinguer les roues, la caisse, les montants, le tablier et les deux lames. Autoriser les croisements à des hauteurs différentes et les passages libres sous le châssis.
+- [x] Permettre à chaque pilote de porter l’autre et de le reposer. Laisser le pilote soulevé accélérer, braquer et manœuvrer ses fourches.
+- [x] Calculer le basculement selon les surfaces d’appui, la charge et la conduite. Simuler la chute dans le monde physique des palettes puis redresser le véhicule à un emplacement dégagé.
+- [x] Synchroniser la hauteur et l’orientation des chariots par le protocole 9. Sécuriser la sauvegarde, la reprise et la déconnexion en cours de manœuvre.
+- [ ] Valider sur deux PC Windows le ressenti des chocs, la précision de la prise, les vues depuis les deux cabines et le dégagement après une chute près des rayons.
+
+Le [scénario des chariots](tests/chariots.py) mesure le déplacement à 56 pas de simulation, soit environ 0,47 s après le début du choc. À vide, face à un partenaire à l’arrêt, le déplacement obtenu est de 3,9 cm à 0,75 m/s, de 34,6 cm à 2 m/s et de 1,16 m à 5 m/s. Le [test LAN](tests/lan.cjs) utilise deux instances Electron reliées en TCP sur un même poste.
+
 ## v0.2.8 · Sons du chariot, des palettes et des camions
 
 Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2da172` sont intégrés dans `main`. Les 20 échantillons sont embarqués dans le portable Windows. Les tarifs, la progression, les sauvegardes et le protocole LAN restent inchangés.

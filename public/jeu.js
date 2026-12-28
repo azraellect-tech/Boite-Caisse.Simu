@@ -885,7 +885,7 @@ function batteryEmpty() {
 }
 const onCharger=(px,pz)=>Math.abs(px-chargeX)<1.9 && Math.abs(pz-chargeZ)<1.5
 function charging() {
-  return batteryActive() && onCharger(x,z) && !keys.size && !velocity && !omega &&
+  return !truckPose && batteryActive() && onCharger(x,z) && !keys.size && !velocity && !omega &&
     !liftSpeed && (lift===fork.target || (lift<fork.target && shift.energy<2))
 }
 function updateBattery(dt,previousLift) {
@@ -1053,10 +1053,10 @@ const {beam,halo}=makeBeaconEffects(beacon)
 const beaconAxis=new THREE.Vector3(),towardEye=new THREE.Vector3()
 function animateBeacon(dt) {
   const turn=2*Math.PI
-  beacon.rotation.y=cargo && !cargo.lost ? (beacon.rotation.y+dt*turn/1.2)%turn : 0
+  beacon.rotation.y=carryingTruck || cargo && !cargo.lost ? (beacon.rotation.y+dt*turn/1.2)%turn : 0
 }
 function lightBeacon(seated) {
-  const loaded=(!!cargo && !cargo.lost) || (benchmarkScene && essaiReflets.beacon)
+  const loaded=carryingTruck || (!!cargo && !cargo.lost) || (benchmarkScene && essaiReflets.beacon)
   // Zero intensity keeps the light count constant when picking up a pallet.
   beam.intensity=loaded?(seated?3.5:10):0
   halo.visible=loaded && !seated
@@ -1130,6 +1130,9 @@ box(cameraBody,.134,.235,0,.02,.055,.07,0x58a4bd)
 truckHardware(truck,mastFrame,forks,wheel)
 const keys=new Set()
 let lanRole=null,lanPeer=null,lanOther=null,lanModel=null
+// A suspended vehicle is still driven by its own pilot. Only the host
+// integrates its support or fall. The renderer on both PCs uses this pose.
+let truckPose=null,carryingTruck=false
 const pallets=[]
 const freeLoads=6
 // Grow the model pool when yesterday’s stock still occupies the original slots.
@@ -1169,6 +1172,8 @@ function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function reset(keepTrialEquipment=false) {
+  truckPose=null
+  carryingTruck=false
   particles.reset()
   cancelSkipWarning()
   clearBasket()
@@ -1345,8 +1350,8 @@ function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
 }
 // Block solid intersections rather than requiring exact lift presets.
-function intersectsDeck(parts,h,report) {
-  const under=h*Math.cos(mastTilt)+.11, top=under+.08+1.36*Math.sin(mastTilt)
+function intersectsDeck(parts,h,report,tilt=mastTilt) {
+  const under=h*Math.cos(tilt)+.11, top=under+.08+1.36*Math.sin(tilt)
   for(const y of tiers.slice(1)) {
     const surface=ground+y
     if(under<surface && top>surface-deck && parts.blades.some(inRack)) {
@@ -1354,7 +1359,7 @@ function intersectsDeck(parts,h,report) {
       for(const blade of parts.blades) report(blade,surface)
     }
     if(parts.load && inRack(parts.load) && h<y+slack-.001 &&
-       h-slack+palletHeight+1.36*Math.sin(mastTilt)>y-deck) {
+       h-slack+palletHeight+1.36*Math.sin(tilt)>y-deck) {
       if(!report) return true
       report(parts.load,surface)
     }
@@ -1374,8 +1379,7 @@ function rackContact(b,previous) {
 }
 function rackBlocks(parts,previous) {
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
-  const other=opposingTruck()
-  if(other?.all.some(solid=>parts.all.some((b,i)=>obstructs(b,solid,previous?.all[i])))) return true
+  // The host solves both vehicle motions together, after both drivers have moved.
   if(parts.all.some((b,i)=>rackContact(b,previous?.all[i]))) return true
   return intersectsDeck(parts,lift)
 }
@@ -1398,15 +1402,15 @@ function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift) {
 }
 // When requested, visit every blocking pair at the attempted pose. In
 // ordinary physics checks stop as soon as the first obstruction is found.
-function hits(parts,b,tier=0,previous,report) {
+function hits(parts,b,tier=0,previous,report,height=lift,base=0) {
   function touches(part,solid,before) {
     if(!obstructs(part,solid,before)) return false
     if(!report) return true
     report(part,solid)
     return false
   }
-  if(touches(parts.chassis,b,previous?.chassis)) return true
-  const difference=lift-tiers[tier]
+  if(base<ground+tiers[tier]+palletHeight && touches(parts.chassis,b,previous?.chassis)) return true
+  const difference=height-tiers[tier]
   if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && touches(parts.load,b,previous?.load)) return true
   if(difference>1.32 || difference<-.14) return false
   const forkTouches=solid=>parts.blades.some((f,i)=>touches(f,solid,previous?.blades[i]))
@@ -1637,16 +1641,6 @@ function move(dx,dz,da,dt) {
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
   if(rackBlocks(parts,previous)) {
-    const other=opposingTruck()
-    const hitTruck=other?.all.some(solid=>parts.all.some((b,i)=>obstructs(b,solid,previous.all[i])))
-    if(hitTruck) {
-      const speed=Math.hypot(dx,dz,da*1.6)/dt+Math.abs(lanOther.velocity)*.35
-      markImpact(cargo,speed)
-      markImpact(lanOther.cargo,speed)
-      effects.contact('chariots entre eux','metal',speed,truckMass,{x:(x+lanOther.x)/2,z:(z+lanOther.z)/2},
-        ()=>impactContacts.truck(parts,previous,{other}))
-      return false
-    }
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
     const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
     markImpact(cargo,speed)
@@ -1757,14 +1751,21 @@ function drive(dt,worldStep=true) {
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift')
-  const ratio=truckMass/(truckMass+loadMass())
+  const ratio=truckMass/(truckMass+loadMass()+(carryingTruck?truckMass:0))
   const topSpeed=5.025*ratio*(partInventory('truck').has('truck')?1.12:1)
   const limit=batteryEmpty()?.65:slow ? .75 : topSpeed*(speed>0?multiplier('traction'):1)
   const steering=slow?.42:1.75*ratio
   const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
   const gain=multiplier(braking?'brakes':'tires')
   const initialSpeed=velocity
-  velocity=approach(velocity,speed*limit,(speed?3.6*multiplier('truck'):6)*ratio*gain*dt)
+  const coasting=lanPeer && lanPhysics.coasting(drivingGuestTruck)
+  velocity=approach(velocity,speed*limit,(speed?3.6*multiplier('truck'):coasting?1.65:6)*ratio*gain*dt)
+  if(truckPose) {
+    // Let the motor and wheels spin, without driving the centre of mass.
+    omega=0
+    animateWheels(dt,turn,velocity*dt,0)
+    return
+  }
   if(batteryActive() && braking && partInventory('regen').has('regen')) {
     // Measure controlled deceleration before obstacle contact can alter speed.
     const remaining=initialSpeed*velocity>0?velocity:0
@@ -2012,7 +2013,7 @@ function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt) {
   carriage.aabbNeedsUpdate=true
 }
 function stepLoose(dt) {
-  if(!pallets.some(p=>p.loose)) return
+  if(!pallets.some(p=>p.loose) && !(lanPeer && lanPhysics.falling())) return
   alignForks()
   alignTruckColliders(cab,carriage,truck,forks,mast.position.y,mastTilt)
   if(lanOther && lanModel?.colliders) {
@@ -2029,6 +2030,7 @@ function stepLoose(dt) {
     }
   })
   world.step(dt)
+  if(lanPeer && lanPhysics.falling()) lanPhysics.afterWorld(dt)
   for(const p of pallets) {
     if(!p.loose) continue
     const state=p.loose, body=state.body
@@ -2126,9 +2128,9 @@ function handle(step=0,render=true) {
   } else {
     const tier=tierFor(fork.base)
     const next=fork.base===palletHeight ? (step>0?1:0) : clamp(tier+step,0,2)
-    if(step>0 && !fork.carry && support(tier,fork.base)) {
+    if(!truckPose && !carryingTruck && step>0 && !fork.carry && support(tier,fork.base)) {
       instruction='Espace pour passer en mode Porter avant de monter.'
-    } else if(step<0 && fork.carry && tier>0 && inserted(shapes(rect(x,z,heading))) &&
+    } else if(!truckPose && !carryingTruck && step<0 && fork.carry && tier>0 && inserted(shapes(rect(x,z,heading))) &&
               (cargo || support(tier,fork.base))) {
       instruction='Reculez avec S avant de descendre la palette avec ↓.'
     } else {
@@ -2196,6 +2198,8 @@ function settle(axis,goal,rate,dt) {
 }
 function balance(dt,accel,angularAccel,verticalAccel) {
   const p=cargo
+  // Free-spinning wheels cannot transmit traction to a pallet.
+  if(truckPose) accel=angularAccel=0
   if(!p) {
     yawTransfer=0
     pitch.q=pitch.v=roll.q=roll.v=0
@@ -2256,9 +2260,17 @@ function strain(p,tilt,dt,acceleration=0) {
   const shock=glass?Math.max(0,acceleration-3.4)*.36:0
   p.damage=clamp(p.damage+(stress+shock)*dt,0,1)
 }
+function setChassisPose(model,px,pz,angle,roll,pitch,air) {
+  if(air) {
+    model.quaternion.fromArray(air.q)
+    model.position.set(px,air.y,pz)
+  } else {
+    model.rotation.set(roll,-angle,-pitch,'YXZ')
+    model.position.set(px,Math.abs(roll)*halfTrack+Math.abs(pitch)*.7,pz)
+  }
+}
 function alignForks() {
-  truck.rotation.set(lean.q,-heading,-nose.q,'YXZ')
-  truck.position.set(x,Math.abs(lean.q)*.57+Math.abs(nose.q)*.7,z)
+  setChassisPose(truck,x,z,heading,lean.q,nose.q,truckPose)
   alignMast(mastPivot,mast,middleMast,forks,lift,sideShift,mastTilt,bend)
   forks.updateWorldMatrix(true,false)
 }
@@ -2342,6 +2354,7 @@ function fall(p,dt) {
   }
 }
 function advanceLift(dt) {
+  if(truckPose && truckPose.phase!=='carried') {liftSpeed=0;return}
   const target=fork.target
   const old=lift
   const gap=target-lift
@@ -2355,7 +2368,8 @@ function advanceLift(dt) {
   const capacity=14500*multiplier('truck')
   const speed=gap>0 ? .98*(activeEvent('pumpFault')?.55:1)*multiplier('pump')*(1-mass*gravity/(2*capacity)) : .84
   const acceleration=gap>0 ? Math.min(3.2,capacity/(mass+100)-gravity) : 3.2
-  const desired=Math.sign(gap)*Math.min(speed,Math.sqrt(2*3.2*Math.abs(gap)))
+  // The cooperative lift has a reduced flow, independent of pallet ratings.
+  const desired=Math.sign(gap)*Math.min(speed*(carryingTruck ? .61 : 1),Math.sqrt(2*3.2*Math.abs(gap)))
   liftSpeed=approach(liftSpeed,desired,acceleration*dt)
   // Stop exactly at intermediate levels, even with a fractional frame.
   const travel=liftSpeed*dt
@@ -2363,6 +2377,12 @@ function advanceLift(dt) {
   lift=gap>0 ? Math.min(next,target) : Math.max(next,target)
   lift=clamp(lift,0,raised)
   if(lift===target) liftSpeed=0
+  // A suspended truck can move its mast but cannot pick up a pallet
+  // several metres below it, or put a carried load through the floor.
+  if(truckPose || carryingTruck) {
+    if(cargo && lift<slack) {lift=slack;liftSpeed=0}
+    return
+  }
   const moving=shapes(rect(x,z,heading))
   const tier=tierFor(lift)
   const contactHeight=tiers[tier]+slack
@@ -2453,7 +2473,8 @@ function advanceForkAdjustments(dt) {
   if(cargo) Object.assign(cargo,{x:moved.load.x,z:moved.load.z})
 }
 function simulate(dt) {
-  if(lanRole==='host' && lanPeer) stepLanDriver(dt)
+  const pair=lanRole==='host' && lanPeer?lanPhysics.beforeStep():null
+  if(pair) stepLanDriver(dt)
   // Run the full hydraulic profile twice as fast, including both ramps.
   // Keep the contact checks at their original resolution.
   const previous=liftSpeed,previousLift=lift
@@ -2461,8 +2482,14 @@ function simulate(dt) {
   advanceLift(dt)
   advanceLift(dt)
   const before=velocity,yaw=omega
-  drive(dt)
+  drive(dt,!pair)
   updateBattery(dt,previousLift)
+  if(pair) {
+    lanPhysics.resolve(pair,dt)
+    finishLanDriver(dt,pair[1])
+    slide(dt)
+    replenish()
+  }
   unload(dt)
   dispatch(dt)
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
@@ -2532,7 +2559,7 @@ function update() {
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
   const status=kmh+' km/h    ·    '+(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count+
-    '    ·    Cassés '+broken+'    ·    '+(cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
+    '    ·    Cassés '+broken+'    ·    '+(carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
   const target=fork.target
@@ -2542,6 +2569,10 @@ function update() {
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
   const hint=recoveryBill ? recoveryBill.ref+' · Reposer au sol dans l’allée ? R pour confirmer, I pour annuler.' :
+    (truckPose?.phase==='carried'?'Chariot soulevé · Les roues tournent à vide. Les fourches restent commandables.':
+      truckPose?'Chariot en chute · Redressement automatique.':
+      carryingTruck?'Chariot sur les fourches · Roulez doucement. Reposez-le au sol en mode Déposer.':'') ||
+    (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
     instruction || (charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
       charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':
       batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':'') ||
@@ -3760,6 +3791,7 @@ function draw() {
   ledStrip.color.setHex(0xe5faff).multiplyScalar(immersive?(outage?.15:4):1)
   ledFill.intensity=outage || indirect.enabled?0:.65
   renderer.shadowMap.needsUpdate=true
+  truckShadow.visible=!truckPose
   truckShadow.position.set(x,.037,z)
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
@@ -3834,7 +3866,7 @@ function renderExterior(aspect,halfHeight,cx,cz) {
   const rise=Math.min(1,lift/tiers[2])
   const atRack=(1-THREE.MathUtils.smoothstep(Math.abs(x),rowHalfWidth,rowHalfWidth+2.1))*
     Math.max(...rows.map(row=>1-THREE.MathUtils.smoothstep(Math.abs(row.z-z),2.6,5.1)))
-  const framing=wide===1?1.95:Math.max(.65+rise*2.15,2.1*atRack)
+  const framing=wide===1?1.95:Math.max(.65+rise*2.15+(truckPose?.y||0),2.1*atRack)
   camera.zoom=wide===1?1:1.26-.22*rise
   const focus=new THREE.Vector3(cx,framing,cz)
   const eye=new THREE.Vector3(8,16.35-(wide===1?0:8*atRack),16).normalize()
@@ -6324,7 +6356,7 @@ function captureCareer() {
   const {supply,...calendar}=shift
   const snapshot=structuredClone(calendar)
   if(supply) snapshot.supply={base:supply.base,lots:supply.lots.map(lot=>({...lot}))}
-  return {
+  const data={
     version:10,companyId,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
@@ -6339,6 +6371,8 @@ function captureCareer() {
     exits:exits.map(d=>({id:d.id,time:d.time,load:idOf(d.load),
       startX:d.load?d.startX:0,startZ:d.load?d.startZ:0}))
   }
+  if(lanPeer) lanPhysics.parkSnapshot(data)
+  return data
 }
 function validForkAdjustments(state) {
   const {sideShift:side=0,mastTilt:tilt=0}=state

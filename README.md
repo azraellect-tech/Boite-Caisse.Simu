@@ -4,6 +4,12 @@
 
 Double-cliquez sur `Quai-07-v0.2.8-Windows-x64.exe` pour jouer hors ligne. Le menu doit afficher **v0.2.8 · 986295d** en bas à droite. Pour jouer à deux en LAN, utilisez la même version sur les deux PC.
 
+## Essai multijoueur de la branche `essai-chariots-lan`
+
+Le [portage et les poussées entre chariots](CONCEPT.md#pousser-et-soulever-un-autre-chariot) nécessitent la même révision d’essai sur les deux PC. Le téléchargement officiel ci-dessus reste la version sonore `986295d`.
+
+Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol. Centrez les deux lames entre les essieux de votre partenaire et appuyez sur **Espace**. Le pilote soulevé peut toujours accélérer, braquer et manœuvrer son mât. Si le chariot bascule, il se redresse automatiquement.
+
 ## Nouveautés sonores de la v0.2.8
 
 - **Chariot.** Le moteur électrique est plus grave et plus discret. Relâchez l’accélérateur pour entendre le roulement des pneus. La pompe hydraulique réagit au poids de la charge et au sens du mouvement.
