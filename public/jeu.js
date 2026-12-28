@@ -3002,23 +3002,47 @@ forks.add(forkCamera)
 // Standalone builds of the original game can run without the GLB catalogue.
 const workshop=typeof createModelKit==='function' && typeof GLTFLoader==='function' &&
   location.protocol!=='about:' && location.search!=='?sondes' ? createModelKit():null
-function renderForkCamera() {
+const forkViewport=new THREE.Vector4(),forkScissor=new THREE.Vector4()
+function renderForkCamera(shared) {
+  const stats=renderer.info.render
+  const measure=benchmarkScene && !renderer.info.autoReset
+  const start=measure?performance.now():0,calls=stats.calls,triangles=stats.triangles
   const width=Math.round(canvas.width*.30),height=Math.round(canvas.height*.27)
   const left=Math.round(canvas.width*.02),bottom=Math.round(canvas.height*.03)
   forkCamera.aspect=width/height
   forkCamera.updateProjectionMatrix()
-  renderer.setViewport(left,bottom,width,height)
-  renderer.setScissor(left,bottom,width,height)
-  renderer.setScissorTest(true)
-  drawTruckHalos(forkCamera)
-  renderer.render(scene,forkCamera)
-  renderer.setScissorTest(false)
-  renderer.setViewport(0,0,canvas.width,canvas.height)
+  const auto=scene.matrixWorldAutoUpdate,scissorTest=renderer.getScissorTest()
+  renderer.getViewport(forkViewport)
+  renderer.getScissor(forkScissor)
+  try {
+    renderer.setViewport(left,bottom,width,height)
+    renderer.setScissor(left,bottom,width,height)
+    renderer.setScissorTest(true)
+    drawTruckHalos(forkCamera)
+    if(shared) {
+      // Même scène, même instant que le dessin de la cabine. Seuls les
+      // halos orientés vers l'objectif peuvent avoir changé de pose.
+      if(halo.visible) halo.updateMatrixWorld()
+      if(lanModel?.halo.visible) lanModel.halo.updateMatrixWorld()
+      scene.matrixWorldAutoUpdate=false
+    }
+    renderer.render(scene,forkCamera)
+  } finally {
+    scene.matrixWorldAutoUpdate=auto
+    renderer.setScissorTest(scissorTest)
+    renderer.setScissor(forkScissor)
+    renderer.setViewport(forkViewport)
+  }
+  if(measure) {
+    secondaryStats.forkCalls=stats.calls-calls
+    secondaryStats.forkTriangles=stats.triangles-triangles
+    secondaryStats.forkMs=performance.now()-start
+  }
 }
 // Les deux rétroviseurs partagent les mêmes silhouettes et la même carte
 // d'ombres. En extérieur, seule la passe d'ombres emprunte ces silhouettes.
 const secondaryRows=new Map()
-const secondaryStats={shadows:0,rear:0}
+const secondaryStats={shadows:0,rear:0,forkCalls:0,forkTriangles:0,forkMs:0}
 function secondaryRow(row) {
   let batch=secondaryRows.get(row)
   if(batch) return batch
@@ -3133,8 +3157,10 @@ function renderDriver(aspect) {
     cabMast.visible=!workshop?.active
   }
   drawTruckHalos(driver)
-  renderMainView(driver)
-  if(!forkCameraScreen.hidden) renderForkCamera()
+  const feed=!forkCameraScreen.hidden
+  const legacy=feed && benchmarkScene && essaiReflets.legacyFork
+  renderMainView(driver,feed && !legacy)
+  if(legacy) renderForkCamera(false)
 }
 // Proxies réservés au miroir du béton. Les deux maillages partagent le cube
 // du jeu et empruntent les matériaux actifs, y compris après un changement PBR.
@@ -3211,7 +3237,7 @@ function stockShapes(p) {
   }
   return {p,frame,legs,slats,top,trim,hidden:[],history:[],body:p.box.children[0]}
 }
-// Les lots ne vivent dans la scène que pendant la vue principale. Un lot
+// Les lots restent en place jusqu'à la fin des deux vues. Un lot
 // conserve au plus six palettes de la même travée et leurs identités.
 const stockBatches=new Map()
 const stockInstances=new THREE.Group(),mirrorInstances=new THREE.Group()
@@ -3685,8 +3711,13 @@ const contactBatch=(()=>{
   }
   return {update,mesh,counts:()=>[feet,wheels]}
 })()
-function renderMainView(view) {
-  return withStockLevels(view,()=>renderStockView(view))
+function renderMainView(view,feed=false) {
+  // Réutiliser les LOD, les lots et leurs étiquettes avant leur retrait.
+  // Les fourches ont leur propre cadrage et leur propre test de visibilité.
+  return withStockLevels(view,()=>{
+    renderStockView(view)
+    if(feed) renderForkCamera(true)
+  })
 }
 function renderStockView(view) {
   if(!lighting.enabled) return renderer.render(scene,view)
@@ -3789,6 +3820,7 @@ function draw() {
     }
   }
   secondaryStats.rear=secondaryStats.shadows=0
+  secondaryStats.forkCalls=secondaryStats.forkTriangles=secondaryStats.forkMs=0
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)

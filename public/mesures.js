@@ -1,4 +1,4 @@
-// Instrumentation de l’essai 8. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l’essai 8.1. Aucune préférence ni sauvegarde modifiée.
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
 const reference0=benchmarkScene && location.pathname.endsWith('/phase0/index.html')
 function profileBenchmark(id,custom) {
@@ -88,8 +88,9 @@ const essaiReflets=(()=>{
     r.calls.push(stats.render.calls)
     r.triangles.push(stats.render.triangles)
     if(route && !reference0){
-      r.detail??=Array.from({length:6},()=>[])
       const frame=[...stockCounts,groupedStock,secondaryStats.shadows,secondaryStats.rear]
+      if(route==='lift') frame.push(secondaryStats.forkCalls,secondaryStats.forkTriangles,secondaryStats.forkMs)
+      r.detail??=frame.map(()=>[])
       frame.forEach((v,i)=>r.detail[i].push(v))
     }
     r.start??=now
@@ -140,7 +141,7 @@ const essaiReflets=(()=>{
     renderer.setSize(height*16/9,height,false)
     canvas.addEventListener('webglcontextlost',()=>parent.document.querySelector('#bench-close').click())
   }
-  let atDock=false,route=null
+  let atDock=false,route=null,legacyFork=false
   function animate(seconds) {
     if(!benchmarkScene || reference0) return
     if(route) {
@@ -154,6 +155,7 @@ const essaiReflets=(()=>{
   function stage(task,first) {
     const {count:n,cab,mode,samples,materials,phase,models,profile,dock,leds}=task
     route=task.route
+    legacyFork=route==='lift' && !!task.legacyFork
     if(!!task.original!==reference0) throw Error('Moteur de rendu incorrect.')
     atDock=dock
     wide=cab?driverView:1
@@ -180,6 +182,7 @@ const essaiReflets=(()=>{
     }
     animate(0)
     draw()
+    if(route==='lift' && forkCameraScreen.hidden) throw Error('Caméra des fourches indisponible.')
     const fixed=!route || validation8.routes[route].fixed
     if(lighting.enabled!==lightingOption.checked || pallets.filter(p=>p.active && (!fixed || p.model.visible)).length!==n)
       throw Error('La scène de référence est incomplète.')
@@ -196,8 +199,9 @@ const essaiReflets=(()=>{
       const msaa=supported?.includes(2)?2:supported?.includes(4)?4:0
       return [...metrics,pallets.filter(p=>p.active).length,0,0,0,view,'','','','','','',msaa]
     }
-    const [near,mid,far,grouped,shadows,mirrors]=r.detail?r.detail.map(values=>median(values)):
+    const [near,mid,far,grouped,shadows,mirrors,...fork]=r.detail?r.detail.map(values=>median(values)):
       [...stockCounts,groupedStock,secondaryStats.shadows,secondaryStats.rear]
+    if(route==='lift') r.fork=fork
     return [...metrics,near,mid,far,grouped,view,shadows,mirrors,...shadowCoverage(),
       ...contactBatch.counts(),lighting.enabled?film.samples:gl.getParameter(gl.SAMPLES)]
   }
@@ -206,6 +210,7 @@ const essaiReflets=(()=>{
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
   }
   return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,animate,gpuName,
+    get legacyFork(){return legacyFork},
     get outage(){return !!route && validation8.outage},get beacon(){return atDock},warm:()=>draw(),get enhanced(){return graphics.enhanced},get local(){return indirect.enabled},
     get ready(){return reference0 || workshop?.ready},get glb(){return !!workshop?.active}}
 })()
@@ -248,7 +253,7 @@ if(!benchmarkScene) {
       custom:['ultra','custom']
     }[test]
     let needsCustom=profiles?.includes('custom') && !custom
-    const final=['final','origin','circuit'].includes(test)
+    const final=['fork','final','origin','circuit'].includes(test)
     get('routes').hidden=test!=='circuit'
     if(profiles) {
       // Même état graphique qu'en conduite. À chaque changement de vue,
@@ -303,6 +308,7 @@ if(!benchmarkScene) {
       needsCustom=plan8.missing
       const runs='Levée avec caméra des fourches, dépose, demi-tour, coupure à E03 et deux chariots simulés hors réseau.'
       const preview={
+        fork:'Même prise et levée en Ultra, caméra allumée dans les deux cas. Chaque série compare la caméra initiale (8.0) à la caméra optimisée (8.1).',
         final:'Phase 0 et Ultra à stock identique en vues générale et cabine. Cinq parcours supplémentaires en Ultra. '+runs,
         origin:'Moteur d’origine (9e77418) puis Ultra sur le même PC, en vues générale et cabine. MSAA automatique d’origine et ×4 demandé en Ultra.',
         circuit:(route==='all'?runs:validation8.routes[route].name+'.')+
@@ -329,7 +335,9 @@ if(!benchmarkScene) {
     const blocked=needsCustom || (!final && sets[0].list.length<2) || !lighting.supported
     get('start').disabled=blocked
     get('start').textContent=tasks.length===1?'Lancer la mesure':'Lancer les '+tasks.length+' mesures'
-    const fixed=final?new Set(tasks.map(t=>t.route)).size+' scène'+(test==='circuit' && get('route').value!=='all'?'':'s'):profiles?'2 scènes':test==='aa'?film.name:'MSAA '+(film.samples?'×'+film.samples:'désactivé')
+    const scenes=final?new Set(tasks.map(t=>t.route)).size:0
+    const fixed=test==='fork'?'Ultra · 8.0 / 8.1':final?scenes+(scenes>1?' scènes':' scène'):
+      profiles?'2 scènes':test==='aa'?film.name:'MSAA '+(film.samples?'×'+film.samples:'désactivé')
     get('estimate').textContent=needsCustom?'Aucun profil personnalisé enregistré':blocked?'Comparaison indisponible sur ce PC':
       fixed+' · '+Math.floor(seconds/60)+' min'+(seconds%60?' '+seconds%60+' s':'')+' hors chargement'
     if(get('report').hidden) status.textContent=''
@@ -376,16 +384,29 @@ if(!benchmarkScene) {
   }
   function results() {
     cleanup()
+    const fork=test==='fork'
+    get('fork-head').hidden=get('fork-info').hidden=!fork
+    get('main-head').hidden=fork
     const body=ui.querySelector('tbody')
     body.replaceChildren()
     const percent=value=>value===''?'—':value.toLocaleString('fr-FR',{maximumFractionDigits:2,signDisplay:'exceptZero'})+' %'
     for(const row of rows) {
       const tr=body.insertRow()
-      const cells=[row.height+'p',row.repeat,row[13],row[0],describe(row),row[44]||'—',row[34],row[26],row[20]?'×'+row[20]:'Sans',...row.slice(2,9),row[27]||'—',
+      const cells=fork?[row.height+'p',row.repeat,row[0],row[26],row.camera,row[2],percent(row[22]),row[4],
+        row.low,row.fork[0],percent(row.forkDelta[0]),row.fork[1],row.fork[2],row[6],row[8],row[27]||'—',percent(row[28])]:
+        [row.height+'p',row.repeat,row[13],row[0],describe(row),row[44]||'—',row[34],row[26],row[20]?'×'+row[20]:'Sans',...row.slice(2,9),row[27]||'—',
         percent(row[28]),percent(row[23]),percent(row[22])]
       cells.forEach(v=>{
         tr.insertCell().textContent=typeof v==='string'?v:v.toLocaleString('fr-FR',{maximumFractionDigits:3})
       })
+    }
+    if(fork) {
+      const low=rows.filter(row=>row.before).reduce((a,b)=>a[2]<b[2]?a:b)
+      const fps=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:2})
+      status.textContent='Ultra · Moyenne la plus basse en 8.1 · '+low.height+'p · '+low[0]+' palettes · '+
+        (low[26]==='Oui'?'Avec LED':'Sans LED')+' · '+fps(low.before)+' → '+fps(low[2])+' FPS ('+percent(low[22])+')'
+      get('report').hidden=false
+      return
     }
     const candidates=rows.filter(row=>row[43]==='Ultra')
     const worst=(candidates.length?candidates:rows).reduce((a,b)=>a[2]<b[2]?a:b)
@@ -398,7 +419,9 @@ if(!benchmarkScene) {
     const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux','Éclairage','Rampes LED','GPU ms','Écart GPU %','Mesures GPU','Modèles','Écart appels %','Écart triangles %','Effet','Scène','Occlusion','Pas volumétriques','Poussières','Impacts','Brume quais','Ombres gyrophares','Usure protections','Gyrophare actif',
       'Profil','Référence','MSAA demandé','Graphismes','Éclairage immersif','Ombres dynamiques','Contacts détaillés','Halos','Écart P95 %','Écart P99 %',
       'Passage','Révision moteur','Images','Images > 20 ms','Images > 33,33 ms','FPS du 1 % le plus lent','Préparation ms',
-      'Chariots','Caméra fourches','Coupure E03','CPU','RAM Gio','GPU','Pilote','Système','Ouverture du menu ms']
+      'Chariots','Caméra fourches','Coupure E03','CPU','RAM Gio','GPU','Pilote','Système','Ouverture du menu ms',
+      'Rendu fourches','Appels fourches','Triangles fourches','JS fourches ms',
+      'Écart appels fourches %','Écart triangles fourches %','Écart JS fourches %','Images > 20 ms %']
     function csvCell(v){
       if(typeof v==='number') return String(+v.toFixed(3)).replace('.',',')
       const value=String(v??'').replace(/[\r\n]/g,' ')
@@ -406,7 +429,8 @@ if(!benchmarkScene) {
       return /[;"]/.test(text)?'"'+text.replaceAll('"','""')+'"':text
     }
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',row.height*16/9,row.height,...row,
-      row.repeat,...row.diagnostics,hardware.cpu,hardware.ram,row.gpu,hardware.driver,hardware.system,hardware.launch]
+      row.repeat,...row.diagnostics,hardware.cpu,hardware.ram,row.gpu,hardware.driver,hardware.system,hardware.launch,
+      row.camera,...row.fork,...row.forkDelta,row.slowShare]
       .map(csvCell).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
@@ -419,8 +443,8 @@ if(!benchmarkScene) {
     plan()
     if(get('start').disabled) return
     const size=get('size').value==='both'?'1080p-720p':get('size').value+'p'
-    const tag=({final:'Bilan',origin:'Phase0-Ultra',circuit:'Parcours-'+get('route').value+'-'+get('quality').value,profiles:'Profils','profiles-custom':'Quatre-Profils',custom:'Personnalise',models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
-    exportName='Quai-07-Benchmark-'+tag+'-8-'+size+'-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+(get('repeat').value==='3'?'-x3':'')+'.csv'
+    const tag=({fork:'Fourches',final:'Bilan',origin:'Phase0-Ultra',circuit:'Parcours-'+get('route').value+'-'+get('quality').value,profiles:'Profils','profiles-custom':'Quatre-Profils',custom:'Personnalise',models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
+    exportName='Quai-07-Benchmark-'+tag+'-8.1-'+size+'-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+(get('repeat').value==='3'?'-x3':'')+'.csv'
     rows=[]
     ui.scrollTop=0
     get('config').hidden=get('note').hidden=get('report').hidden=true
@@ -461,7 +485,8 @@ if(!benchmarkScene) {
           const hdr=!settings || settings.detailed && settings.immersive
           const label=original?'Actuel':hdr?film.names[mode]:'Sans HDR'
           const fx=settings?(hdr?settings.fx:phase7.base):phase7.preset(profile)
-          const effect=title || (['models','light','materials','tone','aa'].includes(test)?'':phase7.labels[profile])
+          const camera=route==='lift'?(task.legacyFork?'8.0 · Initiale':'8.1 · Optimisée'):''
+          const effect=test==='fork'?camera:title || (['models','light','materials','tone','aa'].includes(test)?'':phase7.labels[profile])
           const {name:location,view}=labelScene(task)
           engine.stage(task,ref===index)
           if(!original){
@@ -505,12 +530,18 @@ if(!benchmarkScene) {
                   hdr?Number(settings?.glow??1):0,delta(4),delta(5))
                 // summary() a déjà trié les temps d’image pour les centiles.
                 const slow=r.times.slice(-Math.ceil(r.times.length/100))
+                row.camera=camera
+                if(test==='fork' && !task.legacyFork) row.before=reference[2]
+                row.fork=r.fork || ['','','']
+                row.forkDelta=row.fork.map((v,i)=>test==='fork' && reference.fork[i]>0?100*(v/reference.fork[i]-1):'')
+                row.low=1000*slow.length/slow.reduce((total,t)=>total+t,0)
+                const over20=r.times.filter(v=>v>20).length
+                row.slowShare=100*over20/r.times.length
                 row.height=task.height
                 row.repeat=task.repeat
                 row.gpu=gpu
                 row.diagnostics=[original?'9e77418':window.quaiLan?.revision||'',r.times.length,
-                  r.times.filter(v=>v>20).length,r.times.filter(v=>v>1000/30).length,
-                  1000*slow.length/slow.reduce((total,t)=>total+t,0),setupMs,route==='duo'?2:1,flag(route==='lift'),flag(route==='outage')]
+                  over20,r.times.filter(v=>v>1000/30).length,row.low,setupMs,route==='duo'?2:1,flag(route==='lift'),flag(route==='outage')]
                 rows.push(row)
                 preparation=performance.now()
                 return next()

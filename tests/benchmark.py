@@ -36,6 +36,7 @@ with sync_playwright() as pw:
     page.click('#open-bench')
     page.select_option('#bench-size','720')
     page.select_option('#bench-test','models')
+    page.select_option('#bench-stock','all')
     page.select_option('#bench-led','on')
     page.click('#bench-start')
     page.wait_for_selector('#bench-report',timeout=300000)

@@ -37,6 +37,9 @@ with sync_playwright() as pw:
         p.select_option('#bench-'+key,value)
     def count(n):
         assert p.locator('#bench-start').inner_text()==f'Lancer les {n} mesures'
+    select('test','final')
+    select('led','off')
+    select('stock','all')
     count(27)
     select('stock','144')
     count(9)
@@ -65,7 +68,7 @@ with sync_playwright() as pw:
     assert p.evaluate('sizes')==[[1280,720]]*4
     with p.expect_download() as save:
         p.click('#bench-export')
-    assert 'Bilan-8-720p' in save.value.suggested_filename
+    assert 'Bilan-8.1-720p' in save.value.suggested_filename
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
     assert len(rows)==9

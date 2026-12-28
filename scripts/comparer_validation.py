@@ -24,6 +24,7 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w',encoding='utf-8-s
     p.goto(url)
     assert p.evaluate("workshop.ready && film.profile==='ultra'")
     p.keyboard.press('F10')
+    p.select_option('#bench-test','final')
     p.select_option('#bench-stock','144')
     p.select_option('#bench-led','both')
     p.locator('#bench').screenshot(path=out/'bilan.png')

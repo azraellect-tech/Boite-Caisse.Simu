@@ -53,7 +53,7 @@ async function testDesktop() {
     await page.locator('#open-bench').click()
     await page.selectOption('#bench-size','720')
     await page.locator('#bench-start').click()
-    await page.waitForFunction(()=>document.querySelector('#bench-status').textContent.startsWith('1/27 · Générale · 2 palettes · Phase 0'),null,{timeout:60000})
+    await page.waitForFunction(()=>document.querySelector('#bench-status').textContent.startsWith('1/4 · Cabine · 144 palettes · 8.0 · Initiale'),null,{timeout:60000})
     await page.keyboard.press('Escape')
     await page.locator('#bench iframe').waitFor({state:'detached'})
     assert.ok(await page.evaluate(()=>pallets.length===freeLoads && !localStorage.getItem('quai07.career')))

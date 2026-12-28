@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.6** — Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Suite du projet** — Martin a validé les [phases 1 à 7.2](ROADMAP.md). La phase 8 de validation finale est en essai sur `essai-reflets-1.1`. Ultra reste le profil par défaut. F10 embarque le rendu d’origine pour mesurer les gains sur le même PC.
+**Suite du projet** — Martin a validé les [phases 1 à 7.2](ROADMAP.md). La validation finale se poursuit avec le correctif 8.1 sur `essai-reflets-1.1`. Ultra reste le profil par défaut. F10 compare directement les deux rendus de la caméra des fourches.
 
 ## Reprendre dans un nouveau chat
 
@@ -432,10 +432,15 @@ La lumière chaude et la lumière d’appoint froide font ressortir les volumes.
 
 #### Benchmark automatique sur la branche d’essai
 
-Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Pour un premier essai, choisir **Bilan complet**, **1 920 × 1 080**, **144 palettes seules**, rampes **Sans puis avec**, **15 s** et **1 fois**. Cela donne 18 mesures en 6 min hors chargements, avec 5 s de chauffe par mesure. Le réglage initial avec les trois stocks et sans rampes donne 27 mesures en 9 min.
+Au menu principal, cliquer sur **Benchmark** ou appuyer sur **F10**. Le test proposé est **Prise et levée · Caméra initiale / optimisée**. Laisser **1 920 × 1 080**, **144 palettes seules**, rampes **Sans puis avec**, **15 s** et **1 fois** pour quatre mesures en 1 min 20 hors chargements. Pour chaque état des LED, la caméra initiale de la 8.0 passe en premier, suivie de la caméra optimisée de la 8.1. Les deux utilisent Ultra et la caméra est active à chaque image. La trajectoire, les hauteurs, le cadrage et la taille de l’incrustation sont identiques. Pour confirmer sur trois passages de 60 s, compter 13 min hors chargements.
+
+Le tableau donne les FPS moyens, le P95, les FPS du 1 % le plus lent et les compteurs du retour vidéo. Le CSV ajoute **Rendu fourches**, **Appels fourches**, **Triangles fourches**, **JS fourches ms** et leurs trois écarts relatifs à la caméra initiale de la même paire. Ces médianes de la passe caméra sont comprises dans les totaux de l’image. La préparation commune avec la cabine est comptée une seule fois dans le total. La durée GPU couvre l’image entière. **Images > 20 ms %** est la proportion d’intervalles qui dépassent 20 ms. Les champs propres aux fourches restent vides hors levée.
+
+Pour reprendre le bilan de la phase 8, sélectionner **Bilan complet** avec les mêmes réglages courts. Les 18 mesures prennent 6 min hors chargements, avec 5 s de chauffe par mesure. Le bilan et les parcours au choix utilisent la caméra optimisée.
 
 | Test de phase 8 | Comparaison par stock, résolution, état des rampes et passage | Mesures |
 |---|---|---:|
+| Prise et levée · 8.1 | Caméra 8.0 puis 8.1 en Ultra, même trajet en cabine | 2 |
 | Bilan complet | Phase 0 puis Ultra en vue générale et en cabine, puis les cinq parcours en Ultra | 9 |
 | Avant / après | Les deux vues fixes avec chacun des deux moteurs | 4 |
 | Parcours au choix | Une scène ou les sept, en Ultra seul, avec les trois profils fixes ou avec les quatre profils | 1 à 28 |
@@ -491,7 +496,7 @@ L’option apparaît sous **Graphismes** dans les options de l’accueil et de l
 - Le **reflet planaire** suit le mouvement du chariot, des palettes et du décor sur le béton. L’angle de vue, le grain et l’usure du sol modifient sa netteté. Les lignes de circulation et les numéros restent au premier plan.
 - La **lumière volumétrique** rend visibles les rayons qui traversent les vitres hautes. Quand un chariot porte une charge, le faisceau de son gyrophare tourne avec lui et prend la couleur choisie par le joueur. La structure des fenêtres découpe les taches de soleil au sol. Avec les ombres dynamiques, les rayonnages et les charges peuvent intercepter la lumière du jour.
 
-Les rétroviseurs et la caméra des fourches gardent leurs propres images en direct. Les affichages de conduite et la tablette restent à l’écart du traitement de l’image.
+Les rétroviseurs et la caméra des fourches gardent leurs propres images en direct. En cabine, **B** active ou masque la caméra si le chariot en est équipé. La 8.1 dessine la vignette à chaque image avant de retirer les lots de palettes et les groupes de rayonnages de la cabine. Elle réutilise les transformations et les niveaux de détail déjà calculés. Sa projection, le champ de vision de 76° et la résolution de 30 % de la largeur sur 27 % de la hauteur sont conservés. La charge portée et les palettes à moins de 3,5 m du chariot gardent leur géométrie complète. Les affichages de conduite et la tablette restent à l’écart du traitement de l’image.
 
 ### Gyrophare
 
@@ -723,7 +728,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 42 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 43 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 `npm run test:lan` lance deux fenêtres Electron indépendantes reliées par une vraie connexion TCP locale. Il vérifie la vue de départ de chaque joueur et l’indépendance des caméras, une prise et une expédition communes, les chocs audibles à distance, des achats par les deux joueurs, la lecture du stock, une décision de contrat, un achat individuel, la reprise après redémarrage des deux applications et la conservation des pièces quand un autre invité joue entre-temps. Il couvre aussi la recharge à l’arrêt, la resynchronisation du journal après une mise à jour manquée, les lots reçus à chaque achat, le calendrier, les collisions en glissade et au dégagement, les alertes sonores, l’archivage et le redressement. Il vérifie aussi le mode Porter à vide, la sauvegarde en pause, la sortie de l’hôte en premier et la récupération de la charge aux trois niveaux avant le retour de l’invité. Le test place aussi Q001 au-dessus d’E02, ferme la session dans les deux ordres, puis vérifie la reprise de la palette et son envoi volontaire à E01.
 
@@ -764,12 +769,15 @@ python3 tests/benchmark.py
 python3 tests/effets.py
 python3 tests/serie_effets.py
 python3 tests/validation.py
+python3 tests/camera_fourches.py
+python3 scripts/comparer_fourches.py /tmp/vues-fourches
 python3 scripts/comparer_validation.py /tmp/vues-validation
 python3 scripts/comparer_effets.py /tmp/vues-effets
 ```
 
 - **Modèles** vérifie le chargement local, les six hauteurs, le déport, l’inclinaison, le changement de modèle, le partage des pivots, la prise et la dépose, la peinture LAN et le repli en cas de fichier illisible.
 - **Effets** vérifie les deux algorithmes à demi-résolution, les réglages persistants, la dépose transparente, le budget de particules et le gyrophare LAN. **Impacts** vérifie les contacts de chaque lame, le braquage, les chocs latéraux et verticaux, les trois niveaux, la charge libre, les origines des particules et la transmission LAN. **Série effets** contrôle les choix F10 et l’export avec deux références distinctes.
+- **Caméra des fourches** vérifie que les deux modes utilisent la même trajectoire, que les lots sont partagés en 8.1 et que les écarts exportés correspondent aux compteurs. Le scénario des accessoires contrôle aussi la restauration de la zone de dessin en cas d’interruption de la vignette.
 - **Validation** contrôle les deux moteurs, le parcours de chaque caméra, les répétitions, le changement de résolution, les valeurs et références du CSV et l’isolation des sauvegardes. L’horloge est accélérée. Le script de captures contrôle aussi les poses, la levée, la vue arrière, le courant à E03 et les deux gyrophares.
 - **Profils** vérifie le premier démarrage, la récupération des réglages précédents, les choix manuels, les niveaux MSAA disponibles, les quatre profils, les références Ultra et l’export sans écriture sur la carrière. Le test LAN vérifie aussi qu’un changement chez l’hôte laisse le profil de l’invité intact.
 - **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
@@ -804,7 +812,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Validation-8** contient douze captures 1080p des deux moteurs avec 2, 72 et 144 palettes sans rampes, huit captures des parcours en Ultra avec 144 palettes, deux vues de F10 et les compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
+Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
 Le [README](README.md) fournit le lien direct de l’exécutable versionné. Après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -994,3 +1002,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `4f082f9` · phase 7.1 validée, essai 7.2** — Martin valide les effets avancés et les quatre profils après les essais Windows en 1080p et 720p. Ultra reprend « Tout · GTAO » avec MSAA ×4 demandé. Ajout d’Équilibré, Économique et Personnalisé dans les options, rappel des choix locaux, libération des ressources de particules et d’ombres devenues inutiles. F10 compare les profils sur deux scènes et conserve les tests précédents. Les mesures de performance 7.2 sur le PC de référence restent à faire.
 
 **Après `4f108da` · phase 7.2 validée, phase 8 en essai** — Martin valide les profils après 24 mesures en 1080p avec 144 palettes. Ultra reste le profil par défaut. Le comparateur F10 intègre le moteur `9e77418`, les deux vues fixes et cinq parcours de validation, l’enchaînement des résolutions et les répétitions. Le CSV distingue les moteurs et relève les temps d’image lents et la configuration locale. Les mesures de la phase 8 sur le PC de référence et le contrôle sur deux postes restent à faire.
+
+**Après `94b903a` · correctif 8.1 en essai** — Le bilan Windows de la phase 8 isole la prise et la levée avec caméra des fourches. La cabine et la vignette partagent désormais les lots et les transformations du même instant. F10 compare le chemin de rendu initial à celui de la 8.1 avec les mêmes réglages Ultra, sans écriture sur la carrière. Le résultat en FPS sur le PC de référence reste à confirmer.

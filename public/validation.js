@@ -13,6 +13,14 @@ const validation8=(()=>{
   const ids=Object.keys(routes)
   function plan({test,route,mode,sizes,lights,custom}) {
     const tasks=[]
+    if(test==='fork') {
+      const preset=profileBenchmark('ultra')
+      for(const leds of lights) for(const count of sizes) {
+        const common={...preset,route:'lift',cab:true,dock:false,count,leds,ref:tasks.length}
+        tasks.push({...common,legacyFork:true},{...common,legacyFork:false})
+      }
+      return {tasks,missing:false}
+    }
     const selected=test==='origin'?ids.filter(k=>routes[k].fixed):test==='circuit' && route!=='all'?[route]:ids
     const profiles=test!=='circuit' || mode==='ultra'?['ultra']:
       mode==='four'?[...qualityProfiles.fixed,'custom']:qualityProfiles.fixed

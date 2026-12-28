@@ -27,14 +27,14 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install playwright
       - run: python3 -m playwright install --with-deps chromium
-      - name: Comparer les vues à stock identique
+      - name: Comparer la caméra des fourches à pose identique
         run: |
           browser=$(python3 -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')
           ln -s "$browser" "$RUNNER_TEMP/chromium"
-          PATH="$RUNNER_TEMP:$PATH" python3 scripts/comparer_validation.py "$RUNNER_TEMP/comparaison"
+          PATH="$RUNNER_TEMP:$PATH" python3 scripts/comparer_fourches.py "$RUNNER_TEMP/comparaison"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quai-07-Validation-8
+          name: Quai-07-Fourches-8.1
           path: ${{ runner.temp }}/comparaison
           if-no-files-found: error
 

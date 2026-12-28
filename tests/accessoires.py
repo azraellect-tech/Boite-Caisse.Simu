@@ -83,6 +83,26 @@ with sync_playwright() as pw:
     evaluate('draw()')
     assert page.locator('#fork-camera-screen').is_visible()
     assert evaluate('forkCamera.parent===forks && !renderer.getScissorTest()')
+    # La vue en jeu utilise le rendu 8.1. Une interruption de la vignette
+    # doit laisser la cabine et les vues extérieures prêtes à redessiner.
+    assert evaluate("""()=>{
+      const render=renderer.render
+      let interrupted=false
+      renderer.render=(s,c)=>{
+        if(c!==forkCamera)return
+        if(scene.matrixWorldAutoUpdate || !renderer.getScissorTest())throw Error('Caméra initiale en jeu')
+        throw Error('Interruption de la vignette')
+      }
+      try { draw() }
+      catch(e){
+        if(e.message!=='Interruption de la vignette')throw e
+        interrupted=true
+      }finally{renderer.render=render}
+      const v=renderer.getViewport(new THREE.Vector4())
+      return interrupted && scene.matrixWorldAutoUpdate && !renderer.getScissorTest() &&
+        v.equals(new THREE.Vector4(0,0,canvas.width,canvas.height)) && !stockInstances.parent &&
+        rows.every(r=>r.instanceGroups.every(g=>!g.mesh.parent))
+    }""")
     page.keyboard.press('b')
     evaluate('draw()')
     assert page.locator('#fork-camera-screen').is_hidden()

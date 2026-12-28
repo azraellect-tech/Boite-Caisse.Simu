@@ -27,7 +27,8 @@ with sync_playwright() as pw:
     }""")
     p.goto(url)
     p.keyboard.press('F10')
-    assert p.locator('#bench-test').input_value()=='final'
+    p.select_option('#bench-stock','all')
+    p.select_option('#bench-led','off')
     p.select_option('#bench-test','profiles')
     assert p.locator('#bench-start').inner_text()=='Lancer les 36 mesures'
     p.select_option('#bench-test','ao')

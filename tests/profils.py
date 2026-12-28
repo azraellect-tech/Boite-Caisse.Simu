@@ -89,7 +89,7 @@ with sync_playwright() as pw:
     assert p.locator('#bench-report').is_visible(), (p.locator('#bench-status').inner_text(),errors)
     with p.expect_download() as save:
         p.click('#bench-export')
-    assert 'Quatre-Profils-8-' in save.value.suggested_filename
+    assert 'Quatre-Profils-8.1-' in save.value.suggested_filename
     with save.value.path().open(encoding='utf-8-sig') as file:
         rows=list(csv.DictReader(file,delimiter=';'))
     assert len(rows)==16
