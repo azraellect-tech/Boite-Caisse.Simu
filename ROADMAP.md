@@ -50,6 +50,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.3 · Missions de manutention
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 07e1040](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Manutention-17-3-07e1040-Windows-x64.exe)** · Utiliser la même révision sur les deux PC en LAN.
+
 [Guide des sept activités](CONCEPT.md#missions-de-manutention--essai-173) · **F2** en mode libre · **Tab → Commandes** en carrière.
 
 - [x] Libérer la rangée A, réorganiser deux emplacements, récupérer la verrerie accidentée, regrouper deux demi-lots, déplacer la machine, faire un inventaire et préparer un lot mixte.
@@ -58,6 +60,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Afficher un plan dans le sélecteur F2, des repères colorés en 3D, la distance et l’étape en cours. Partager la mission en LAN avec le protocole 13.
 - [x] Contrôler les [sept scénarios libres](tests/manutention.py), le [calendrier et la reprise en carrière](tests/planning.py).
 - [x] Séparer le raccourci des missions (**F2**) de celui de l’occlusion (**Maj + F2**) et [tester les deux en conduite](tests/effets.py).
+- [x] Compiler le portable Windows x64 de `07e1040` et comparer les fichiers extraits aux sources. Contrôler sous Electron Linux la carrière solo, l’inventaire partagé, le regroupement et la validation par l’invité après reconnexion.
 - [ ] Valider le ressenti en conduite, le niveau de difficulté, les montants et la coopération sur deux PC Windows. L’étape suivante est la 17.4, consacrée aux semi-remorques.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

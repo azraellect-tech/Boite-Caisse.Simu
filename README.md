@@ -2,6 +2,8 @@
 
 ## Essai 17.3 · Missions de manutention
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 07e1040](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Manutention-17-3-07e1040-Windows-x64.exe)** · Portable non signé · 135,7 Mo
+
 **F2 → Choisir une mission → Démarrer la mission** permet de tester les sept activités à l’accueil ou en mode libre, sans importer de sauvegarde. En LAN, utilisez la même édition 17.3 sur les deux postes (protocole 13). L’hôte ouvre F2 après la connexion du partenaire.
 
 - La flèche indique la prochaine prise ou dépose. Retirez les lames et appuyez sur **E** à l’arrêt et à vide pour valider. Cette touche sert aussi à relever les étiquettes et à reconstituer la palette.
