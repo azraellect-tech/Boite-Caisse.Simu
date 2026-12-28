@@ -1,4 +1,4 @@
-// Instrumentation de l'essai 3. Aucune préférence ni sauvegarde modifiée.
+// Instrumentation de l'essai 4. Aucune préférence ni sauvegarde modifiée.
 const essaiReflets=(()=>{
   let run=null
   const panel=document.createElement('output')
@@ -7,7 +7,7 @@ const essaiReflets=(()=>{
   document.body.append(panel)
   function show(message) {
     panel.hidden=false
-    panel.textContent='Essai 3 · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
+    panel.textContent='Essai 4 · Matériaux '+film.materials+' (F6) · '+film.name+' · F7 comparer · F8 choisir · F9 mesurer / fermer\n'+message
   }
   function stop() {
     delete panel.dataset.result
@@ -89,11 +89,11 @@ const essaiReflets=(()=>{
     renderer.setSize(height*16/9,height,false)
     canvas.addEventListener('webglcontextlost',()=>parent.document.querySelector('#bench-close').click())
   }
-  function stage(n,first,cab,mode,samples) {
+  function stage(n,first,cab,mode,samples,materials) {
     wide=cab?driverView:1
     x=cab?bays[2].x:0
     z=cab?bays[2].z+5:warehouseSouth()-3
-    film.test(mode,samples)
+    film.test(mode,samples,materials)
     if(first) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
@@ -114,7 +114,7 @@ const essaiReflets=(()=>{
     return [(1000*r.times.length/(r.last-r.start)),median(r.times),median(r.times,.95),
       median(r.times,.99),median(r.calls),median(r.triangles),median(r.cpu),...stockCounts,groupedStock,wide===driverView?"Cabine":"Générale",secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts(),film.samples]
   }
-  return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,warm:()=>draw()}
+  return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,warm:()=>draw(),get enhanced(){return graphics.enhanced}}
 })()
 
 const benchmarkScene=window!==window.top && location.search==='?benchmark'
@@ -127,7 +127,8 @@ if(!benchmarkScene) {
   let duration,variants
   function plan() {
     const msaa=get('test').value==='aa'
-    variants=msaa?lighting.levels.map(samples=>({samples,mode:film.names.indexOf(film.name)})):
+    variants=get('test').value==='materials'?['3','4'].map(materials=>({mode:film.names.indexOf('AgX'),samples:film.samples,materials})):
+      msaa?lighting.levels.map(samples=>({samples,mode:film.names.indexOf(film.name)})):
       film.names.map((name,mode)=>({mode,samples:film.samples}))
     duration=Number(get('duration').value)*1000
     const count=variants.length*6
@@ -174,32 +175,33 @@ if(!benchmarkScene) {
   document.addEventListener('visibilitychange',()=>{
     if(child && document.hidden) fail('Mesure interrompue en arrière-plan.')
   })
+  const describe=row=>row[1]+' · PBR '+row[24]
   function results() {
     cleanup()
     const body=ui.querySelector('tbody')
     body.replaceChildren()
     for(const row of rows) {
       const tr=body.insertRow()
-      const cells=[row[13],row[0],row[1],row[20]?'×'+row[20]:'Sans',...row.slice(2,9)]
+      const cells=[row[13],row[0],describe(row),row[20]?'×'+row[20]:'Sans',...row.slice(2,9)]
       cells.forEach((v,i)=>{
         tr.insertCell().textContent=typeof v==='string'?v:v.toLocaleString('fr-FR',{maximumFractionDigits:2})
       })
     }
     const percent=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:1,signDisplay:'exceptZero'})+' %'
     const last=rows.slice(-variants.length)
-    status.textContent='Cabine · 144 palettes · Écart JS par rapport à '+last[0][1]+' (MSAA '+last[0][20]+') · '+
-      last.slice(1).map(row=>row[1]+' (MSAA '+row[20]+') '+percent(row[23])).join(' · ')
+    status.textContent='Cabine · 144 palettes · Écart JS par rapport à '+describe(last[0])+' (MSAA '+last[0][20]+') · '+
+      last.slice(1).map(row=>describe(row)+' (MSAA '+row[20]+') '+percent(row[23])).join(' · ')
     get('note').hidden=true
     get('report').hidden=false
   }
   get('export').onclick=()=>{
-    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %']
+    const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux']
     const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',height*16/9,height,...row].map(v=>
       typeof v==='number'?String(+v.toFixed(3)).replace('.',','):v).join(';'))
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
-    const type=rows[0][1]===rows[1][1]?'MSAA':'Filmique'
-    a.download='Quai-07-Benchmark-'+type+'-3-'+height+'p-'+rows[0][21]+'s.csv'
+    const type=rows[0][24]!==rows[1][24]?'Materiaux':rows[0][1]===rows[1][1]?'MSAA':'Filmique'
+    a.download='Quai-07-Benchmark-'+type+'-4-'+height+'p-'+rows[0][21]+'s.csv'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
@@ -228,8 +230,8 @@ if(!benchmarkScene) {
           const group=Math.floor(index/variants.length),step=index%variants.length
           if(group===6) return results()
           const cab=group>=3,count=sizes[group%3]
-          const {mode,samples}=variants[step],label=film.names[mode]
-          engine.stage(count,step===0,cab,mode,samples)
+          const {mode,samples,materials=film.materials}=variants[step],label=film.names[mode]
+          engine.stage(count,step===0,cab,mode,samples,materials)
           const r={times:[],calls:[],triangles:[],cpu:[]}
           let start,second=-1
           function tick(now) {
@@ -243,14 +245,15 @@ if(!benchmarkScene) {
               if(Math.floor(total/1000)!==second) {
                 second=Math.floor(total/1000)
                 progress.value=index*(duration+warmup)/1000+second
-                status.textContent=(index+1)+'/'+(6*variants.length)+' · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · MSAA '+samples+' · '+
+                status.textContent=(index+1)+'/'+(6*variants.length)+' · '+(cab?'Cabine':'Générale')+' · '+count+' palettes · '+label+' · PBR '+materials+' · MSAA '+samples+' · '+
                   (warm?'Chauffe':'Mesure')+' · '+Math.max(0,Math.ceil(((warm?warmup:duration)-elapsed)/1000))+' s'
               }
               if(!warm && elapsed>=duration) {
+                if(materials==='4' && !engine.enhanced) return fail('Textures PBR indisponibles.')
                 const row=[count,label,...engine.summary(r),duration/1000]
                 const reference=step?rows[index-step]:row
                 const delta=col=>reference[col]?100*(row[col]/reference[col]-1):0
-                row.push(delta(2),delta(8))
+                row.push(delta(2),delta(8),materials)
                 rows.push(row)
                 return next()
               }

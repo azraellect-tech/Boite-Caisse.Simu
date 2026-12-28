@@ -63,6 +63,17 @@ with sync_playwright() as pw:
         assert page.evaluate('checkLive()')
         assert high['triangles'] > before['triangles'] and high['textures'] > before['textures']
         assert page.evaluate("""() => {
+          const slabs=[]
+          scene.traverse(m=>{if(m.userData.slab) slabs.push(m)})
+          if(!graphics.enhanced || slabs.length!==3) throw Error('Sols manquants')
+          for(const m of slabs) {
+            const {position,uv}=m.geometry.attributes
+            for(let j=0;j<uv.count;j++) {
+              const z=m.position.z+position.getZ(j)*m.scale.z
+              if(Math.abs(uv.getY(j)-(annexSouth-z)/(annexSouth-expandedNorth))>1e-6)
+                throw Error('Projection du béton')
+            }
+          }
           const surfaces=new Map()
           scene.traverse(({material:m})=>{
             if(m?.userData.surface) surfaces.set(m.userData.surface,m)
@@ -78,7 +89,7 @@ with sync_playwright() as pw:
               m.envMap?.mapping!==THREE.CubeUVReflectionMapping) throw Error(name)
             const pixels=m.aoMap.image.getContext('2d').getImageData(0,0,64,64).data
             const metal=['metal','chrome','blade'].includes(name)
-            if(m.metalness!==Number(metal) || pixels[2]!==Number(metal)*255 ||
+            if(m.metalness!==Number(metal || name==='enamel') || pixels[2]!==Number(metal)*255 ||
               !pixels.some((v,i)=>i%4===0 && v<255) ||
               !pixels.some((v,i)=>i%4===1 && v!==pixels[1])) throw Error('ORM '+name)
           }

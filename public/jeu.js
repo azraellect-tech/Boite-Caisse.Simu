@@ -368,7 +368,14 @@ const paving=new THREE.MeshPhongMaterial({color:0xb1b5b7,map:finish.slab,shinine
 function buildFloor(parent,start,end) {
   const centre=(start+end)/2,length=end-start
   box(parent,0,-.22,centre,2*sideWall,.44,length,steel)
-  parent.add(floor(0,centre,2*sideWall,length,paving,0))
+  const slab=floor(0,centre,2*sideWall,length,paving,0)
+  const shape=slab.userData.slab=cube.clone()
+  const {uv,position}=shape.attributes
+  for(let i=0;i<uv.count;i++) {
+    const z=centre+position.getZ(i)*length
+    uv.setXY(i,.5+position.getX(i),(annexSouth-z)/(annexSouth-expandedNorth))
+  }
+  parent.add(slab)
   for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) parent.add(floor(i,centre,.022,length,0x71838e))
   for(let i=start+2;i<end;i+=4) parent.add(floor(0,i,2*sideWall,.022,0x71838e))
   for(const s of [-1,1]) {
@@ -719,8 +726,12 @@ function parcel() {
   const p=new THREE.Group()
   for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
     box(p,u,.12,v,.16,.24,.16,material(0x98592c,'woodBlock')).userData.bevel=.006
-  for(let i=-3;i<=3;i++)
-    box(p,i*.2,.28,0,.192,.08,1.4,material(0xe4ac69,'wood'+((i+3)%3))).userData.bevel=.004
+  for(let i=-3;i<=3;i++) {
+    const plank=k=>material(0xe4ac69,'wood'+((i+3+k)%3))
+    const board=box(p,i*.2,.28,0,.192,.08,1.4,plank(0))
+    board.userData.bevel=.004
+    board.userData.planks=[board.material,plank(pallets.length)]
+  }
   p.userData.mirrorDeck=p.children.at(-1)
   const carton=new THREE.Group()
   p.add(carton)
@@ -3068,7 +3079,12 @@ function projectedStockSize(p,view) {
 }
 const nailFinishes=new WeakMap()
 function printedBoards(source) {
-  if(nailFinishes.has(source)) return nailFinishes.get(source)
+  const old=nailFinishes.get(source)
+  if(old && old.normalMap===source.normalMap) return old
+  if(old) {
+    old.map.dispose()
+    old.dispose()
+  }
   const sheet=document.createElement('canvas')
   sheet.width=128
   sheet.height=512
@@ -3152,6 +3168,11 @@ function batchPart(batch,key,geometry,source,matrix,capacity=6,shadow=true) {
     const group=key==='reflection'?batch.mirror:batch.main
     group.add(mesh)
   }
+  if(!mesh.count && key!=='ticket' && (mesh.material.map!==source.map || mesh.material.envMap!==source.envMap)) {
+    mesh.material.copy(source)
+    mesh.material.color.setHex(0xffffff)
+    mesh.material.needsUpdate=true
+  }
   const index=mesh.count++
   mesh.setMatrixAt(index,matrix)
   if(key!=='ticket') mesh.setColorAt(index,source.color)
@@ -3166,7 +3187,7 @@ function updateBayBatch(batch) {
   main.visible=mirror.visible=use
   if(!use) return
   const style=graphics.detailed?'pbr':'classic'
-  let dirty=slots.length!==current.length || batch.style!==style
+  let dirty=slots.length!==current.length || batch.style!==style || batch.enhanced!==graphics.enhanced
   for(let i=0;i<current.length;i++) {
     const shape=current[i],p=shape.p,old=slots[i]
     p.model.updateMatrix()
@@ -3174,6 +3195,7 @@ function updateBayBatch(batch) {
        !old.matrix.equals(p.model.matrix)) dirty=true
   }
   if(!dirty) return
+  batch.enhanced=graphics.enhanced
   batch.style=style
   for(const mesh of meshes.values()) mesh.count=0
   for(let i=0;i<current.length;i++) {
@@ -3596,7 +3618,7 @@ if(!benchmarkScene) new ResizeObserver(([entry])=>{
 function draw() {
   const immersive=detailOption.checked && lightingOption.checked && lighting.supported
   if(!immersive) lighting.disable()
-  if(graphics.select(detailOption.checked,scene)) {
+  if(graphics.select(detailOption.checked,scene,film.materials)) {
     // PBR already receives indirect light from the filtered warehouse.
     sky.intensity=graphics.detailed?1.33:1.66
     // Keep references used by placement fades and live paint editors current.
@@ -3729,6 +3751,7 @@ try {
 // Préférences propres au poste, indépendantes de la carrière et du LAN.
 const film=(()=>{
   const dialog=document.querySelector('#film-dialog')
+  const quality=document.querySelector('#film-materials')
   const tone=document.querySelector('#film-tone'),aa=document.querySelector('#film-aa')
   const glow=document.querySelector('#film-glow'),contact=document.querySelector('#film-contact')
   const shadows=document.querySelector('#shadow-option')
@@ -3739,6 +3762,7 @@ const film=(()=>{
     option.disabled=option.value!=='auto' && !lighting.levels.includes(Number(option.value))
   aa.options[0].textContent='Auto · '+(lighting.autoSamples?'×'+lighting.autoSamples:'sans')
   function sync() {
+    quality.disabled=!detailOption.checked
     const off=!lightingOption.checked
     for(const input of [tone,aa,glow]) input.disabled=off
     document.querySelector('#film-off').hidden=!off
@@ -3750,13 +3774,13 @@ const film=(()=>{
     if(benchmarkScene) return
     try {
       localStorage.setItem('quai07.display',JSON.stringify({
-        tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
+        materials:quality.value,tone:tone.value,aa:aa.value,glow:glow.value,contact:contact.checked,shadows:shadows.checked
       }))
     } catch {}
   }
   if(!benchmarkScene) try {
     const pref=JSON.parse(localStorage.getItem('quai07.display')||'{}')
-    for(const [input,key] of [[tone,'tone'],[aa,'aa'],[glow,'glow']])
+    for(const [input,key] of [[quality,'materials'],[tone,'tone'],[aa,'aa'],[glow,'glow']])
       if([...input.options].some(o=>!o.disabled && o.value===pref[key])) input.value=pref[key]
     if(typeof pref.contact==='boolean') contact.checked=pref.contact
     if(typeof pref.shadows==='boolean') renderer.shadowMap.enabled=shadows.checked=pref.shadows
@@ -3767,19 +3791,24 @@ const film=(()=>{
     hint.hidden=true
     dirty=true
   }
-  for(const input of [tone,aa,glow,contact,shadows]) input.onchange=()=>{
+  for(const input of [quality,tone,aa,glow,contact,shadows]) input.onchange=()=>{
     compare(false)
     save()
   }
   document.querySelector('#film-open').onclick=()=>{sync();dialog.showModal()}
   dialog.onkeydown=e=>e.stopPropagation()
   window.addEventListener('keydown',e=>{
-    if(!['F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
+    if(!['F6','F7','F8'].includes(e.key) || e.repeat || !front.hidden || menu.open || tablet.open || dialog.open || benchmarkScene) return
     e.preventDefault()
     if(essaiReflets.measuring) return
     essaiReflets.stop()
     clearTimeout(hideHint)
-    if(!lighting.enabled) hint.textContent='Active Détaillé · PBR et Éclairage immersif dans les options.'
+    if(e.key==='F6' && detailOption.checked) {
+      compare(false)
+      quality.value=quality.value==='4'?'3':'4'
+      save()
+      hint.textContent='Matériaux · '+quality.selectedOptions[0].textContent+'　 F6 changer'
+    } else if(!lighting.enabled) hint.textContent='Active Détaillé · PBR et Éclairage immersif dans les options.'
     else if(e.key==='F7') return compare(!split)
     else {
       compare(false)
@@ -3792,13 +3821,15 @@ const film=(()=>{
   })
   return {
     sync,compare,dialog,names,
+    get materials(){return quality.value},
     get contacts(){return contact.checked},
     get mode(){return split?3:tone.selectedIndex},
     get name(){return tone.value},
     get samples(){return aa.value==='auto'?lighting.autoSamples:Number(aa.value)},
     get glow(){return Number(glow.value)},
-    test(index,samples) {
+    test(index,samples,materials) {
       if(!benchmarkScene) return
+      quality.value=materials
       tone.selectedIndex=index
       aa.value=String(samples)
       glow.value='1'

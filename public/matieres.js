@@ -1,6 +1,6 @@
 // Optional, local surface library for Quai 07. Physical dimensions are in metres.
 // Only albedo is sRGB. Tangent normals and the packed ORM channels are linear.
-function warehouseSurfaces(renderer,classic) {
+function warehouseSurfaces(renderer,classic,photos) {
   let seed=7031
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
@@ -373,16 +373,132 @@ function warehouseSurfaces(renderer,classic) {
     const wood=pine(i)
     styles['wood'+i]=finish(wood,relief(wood,1.12),.86,.48)
   }
+  // Bake wear into the maps once. A mark affects gloss independently of pigment.
+  function industrial() {
+    const next={...styles}
+    const packed=t=>({aoMap:t,roughnessMap:t,metalnessMap:t})
+    function copy(t,w=t.image.width,h=t.image.height) {
+      return canvas(w,h,c=>c.drawImage(t.image,0,0,w,h))
+    }
+    const slab=copy(styles.concrete.map),satin=copy(floorORM)
+    for(const [target,key] of [[slab,'diff'],[satin,'arm']]) {
+      const c=target.getContext('2d'),size=target.width
+      c.save()
+      c.globalAlpha=key==='diff'?.31:.62
+      for(let y=0;y<6;y++) for(let x=0;x<4;x++) {
+        const a=Math.round(y*size/6),b=Math.round((y+1)*size/6)
+        c.drawImage(photos.concrete[key],x*size/4,a,size/4,b-a)
+      }
+      c.restore()
+      c.scale(size/34.3,size/52)
+      // Paired wheels and rectangular patches in metres, spanning slab boundaries.
+      for(const [x,y,w,h] of [[6,13,2.4,1.3],[26,33,1.8,2.2],[15,43,3.8,1.5]]) {
+        c.fillStyle=target===slab?'#e1e3d924':'#ffce0090'
+        c.fillRect(x,y,w,h)
+        c.strokeStyle=target===slab?'#544c401f':'#9ed40077'
+        c.lineWidth=.024
+        c.strokeRect(x,y,w,h)
+      }
+      for(const [x,y,angle] of [[8,23,1.1],[20,39,-1],[13,10,.3],[23,17,2.1],[9,36,3.3]]) {
+        for(const radius of [3.1,4.35]) for(let j=0;j<7;j++) {
+          c.beginPath()
+          c.arc(x,y,radius+j*.025,angle+j*.02,angle+1.52-j*.015)
+          c.lineWidth=.023
+          c.strokeStyle=target===slab?'#302b231e':'#ff620065'
+          c.stroke()
+        }
+      }
+    }
+    const orm=satin.getContext('2d'),pixels=orm.getImageData(0,0,1024,1024)
+    for(let i=0;i<pixels.data.length;i+=4) {
+      pixels.data[i+1]=Math.min(230,85+pixels.data[i+1]*.61)
+      pixels.data[i+2]=0
+    }
+    orm.putImageData(pixels,0,0)
+    const normal=texture(photos.concrete.nor,false,4)
+    normal.repeat.y=6
+    next.concrete=finish(slab,{normalMap:normal,...packed(texture(satin,false))},.87)
+    for(let i=0;i<3;i++) {
+      const name='wood'+i,base=styles[name]
+      function strip(key) {
+        return canvas(128,512,c=>{
+          c.translate(128,0)
+          c.rotate(Math.PI/2)
+          c.drawImage(photos.pine[key],0,80+i*310,1024,180,0,0,512,128)
+        })
+      }
+      const board=copy(base.map,128,512),c=board.getContext('2d')
+      c.globalAlpha=.22+i*.07
+      c.drawImage(strip('diff'),0,0)
+      c.globalAlpha=1
+      // End grain occupies the last 40 pixels of the atlas.
+      for(let r=9;r<150;r+=3+rand()*4) {
+        c.beginPath()
+        c.ellipse(32,530,r*1.3,r*.39,0,0,2*Math.PI)
+        c.strokeStyle='#532b1340'
+        c.stroke()
+      }
+      const grain=strip('nor'),g=grain.getContext('2d'),n=g.getImageData(0,0,128,512)
+      const damp=strip('arm'),d=damp.getContext('2d'),a=d.getImageData(0,0,128,512)
+      for(let k=0;k<n.data.length;k+=4) {
+        // Clockwise in canvas space means -90° in tangent space.
+        const x=n.data[k]
+        n.data[k]=n.data[k+1]
+        n.data[k+1]=255-x
+        a.data[k+1]=105+.53*a.data[k+1]-i*12
+        a.data[k+2]=0
+      }
+      g.putImageData(n,0,0)
+      d.putImageData(a,0,0)
+      next[name]=finish(board,{normalMap:texture(grain,false),...packed(texture(damp,false))},.92,.48)
+    }
+    for(const name of ['metal','blade','enamel','paint','hazard','rubber','tread','resin','glass','carton','lid','tape']) {
+      const base=styles[name],colour=copy(base.map),mask=copy(base.aoMap,colour.width,colour.height)
+      const paper=name==='carton'||name==='lid',steel=name==='metal'||name==='blade'
+      const dust=['rubber','tread','resin'].includes(name)
+      const chips=['enamel','hazard','paint'].includes(name)
+      function mark(x,y,u,v,width,ink,orm) {
+        for(const target of [colour,mask]) {
+          const c=target.getContext('2d')
+          c.setTransform(target.width,0,0,target.height,0,0)
+          c.lineWidth=width
+          c.strokeStyle=target===colour?ink:orm
+          c.beginPath()
+          c.moveTo(x,y)
+          c.lineTo(u,v)
+          c.stroke()
+        }
+      }
+      if(paper) for(const x of [.2,.8]) {
+        mark(x,0,x,1,.065,'#5429071a','#ccb7004d')
+        for(const y of [0,1]) for(const s of [-1,1])
+          mark(x,y,x+s*.09,y? .94:.06,.004,'#633b1c42','#9ac30088')
+      }
+      if(steel || dust) mark(.12,.76,.93,.75,.19,'#37241313',steel?'#ed50ff65':'#f7780050')
+      for(let i=0;i<(name==='glass'?14:190);i++) {
+        const x=rand(),y=chips?rand()<.5?rand()*.1:1-rand()*.1:rand()
+        const len=(steel?.25:dust?.007:.06)*rand()
+        mark(x,y,x+len,y+(rand()-.5)*(steel?.01:.03),chips?.009:dust?.005:.002,
+          chips?'#655b4f60':paper?'#5c38221e':dust?'#f2dbad36':'#ffffff21',
+          steel?'#ee69ff88':name==='enamel'?'#d590ffed':'#dfce0066')
+      }
+      next[name]={...base,map:texture(colour),...packed(texture(mask,false))}
+    }
+    next.enamel.metalness=1
+    next.chrome={...styles.chrome,map:next.metal.map,...packed(next.metal.aoMap)}
+    next.lacquer={...styles.lacquer,map:next.enamel.map}
+    return next
+  }
   const shared=new Set(Object.values(classic)),textures=new Set()
   for(const style of Object.values(styles)) {
     for(const t of [style.map,style.normalMap,style.aoMap]) if(!shared.has(t)) textures.add(t)
   }
-  return {styles,probe,textures}
+  return {styles,probe,textures,industrial}
 }
 
 // Make a bevel in metres, then normalise to the unit cube used by the game.
 // Position, scale, support points and collision shapes remain unchanged.
-function workshopShape(mesh) {
+function workshopShape(mesh,enhanced) {
   const {x:w,y:h,z:d}=mesh.scale
   const blade=mesh.userData.blade
   const r=Math.min(mesh.userData.bevel,Math.min(w,h,d)*.45)
@@ -415,6 +531,7 @@ function workshopShape(mesh) {
     if(board && nx) uv.setXY(i,.5+nx*point.y*.39,.5+point.z)
     else if(board && nz) uv.setXY(i,.5+nz*point.x,.5+point.y*.14)
     else uv.setXY(i,.5+(nx?-nx*point.z:nz?nz*point.x:point.x),.5+(ny?-ny*point.z:point.y))
+    if(board && enhanced) uv.setY(i,nz?.04+point.y*.068:.09+.91*uv.getY(i))
     n.multiply(size).normalize()
     position.setXYZ(i,point.x,point.y,point.z)
     normal.setXYZ(i,n.x,n.y,n.z)
@@ -430,7 +547,16 @@ function createGraphics(renderer,classic,cube) {
   byMap.set(classic.slab,'concrete')
   byMap.set(classic.paper,'strap')
   byMap.set(classic.steelGrain,'enamel')
-  let library=null,lighting=null,detailed=false
+  let library=null,lighting=null,detailed=false,enhanced=false,advanced
+  const photos={concrete:{},pine:{}}
+  let loaded=0
+  if(location.protocol!=='about:') for(const [kind,id] of [['concrete','concrete_floor_02'],['pine','coated_pine']]) {
+    for(const [key,file] of [['diff',kind==='pine'?'diff_1k':'diff_2k'],['arm','arm_1k'],['nor','nor_gl_1k']]) {
+      const img=photos[kind][key]=new Image()
+      img.onload=()=>{if(++loaded===6) dirty=true}
+      img.src='pbr/'+id+'_'+file+'.jpg'
+    }
+  }
 
   function original(m) {return originals.get(m) || m}
   function transfer(from,to) {
@@ -446,7 +572,7 @@ function createGraphics(renderer,classic,cube) {
     if(!m.isMeshPhongMaterial && !m.isMeshLambertMaterial) return m
     const name=m.userData.surface || byMap.get(m.map)
     if(!name) return m
-    const style=library.styles[name]
+    const style=(enhanced?advanced:library.styles)[name]
     const options={...style,envMap:lighting.texture,emissiveMap:m.emissiveMap,side:m.side}
     const pbr=style.ior || style.clearcoat?new THREE.MeshPhysicalMaterial(options):new THREE.MeshStandardMaterial(options)
     pbr.userData.surface=name
@@ -464,20 +590,39 @@ function createGraphics(renderer,classic,cube) {
     root.traverse(mesh=>{
       if(!mesh.isMesh) return
       if(mesh.userData.detail) mesh.visible=detailed
+      if(mesh.userData.slab) {
+        if(!enhanced) mesh.userData.slab.dispose()
+        mesh.geometry=enhanced?mesh.userData.slab:cube
+      }
+      if(mesh.userData.planks) mesh.material=mesh.userData.planks[Number(enhanced)]
       if(mesh.userData.bevel) {
-        const key=[mesh.userData.blade,mesh.userData.bevel,...mesh.scale.toArray()].join('/')
-        if(detailed && !shapes.has(key)) shapes.set(key,workshopShape(mesh))
+        const key=[enhanced,mesh.userData.blade,mesh.userData.bevel,...mesh.scale.toArray()].join('/')
+        if(detailed && !shapes.has(key)) shapes.set(key,workshopShape(mesh,enhanced))
         mesh.geometry=detailed?shapes.get(key):cube
         for(const child of mesh.children) if(child.userData.depthPass) child.geometry=mesh.geometry
       }
       mesh.material=active(mesh.material)
     })
   }
-  function select(enabled,scene) {
-    if(enabled===detailed) return false
-    detailed=enabled
-    if(enabled) {
-      library??=warehouseSurfaces(renderer,classic)
+  function select(enabled,scene,quality) {
+    const use=enabled && quality==='4' && loaded===6
+    if(enabled===detailed && use===enhanced) return false
+    if(enabled) library??=warehouseSurfaces(renderer,classic,photos)
+    if(use && !advanced) {
+      advanced=library.industrial()
+      for(const style of Object.values(advanced))
+        for(const t of [style.map,style.normalMap,style.aoMap]) library.textures.add(t)
+    }
+    enhanced=use
+    if(enabled===detailed) {
+      const selected=use?advanced:library.styles
+      for(const m of variants.values()) {
+        m.setValues(selected[m.userData.surface])
+        m.needsUpdate=true
+      }
+      const keep=new Set(Object.values(selected).flatMap(s=>[s.map,s.normalMap,s.aoMap]))
+      for(const t of library.textures) if(!keep.has(t)) t.dispose()
+    } else if(enabled) {
       // One filtered environment for every camera, with progressively wider
       // reflection lobes for rough surfaces. No extra scene pass per frame.
       const generator=new THREE.PMREMGenerator(renderer)
@@ -498,6 +643,7 @@ function createGraphics(renderer,classic,cube) {
       scene.traverse(mesh=>{if(mesh.userData.detail) fittings.add(mesh.geometry)})
       for(const g of fittings) g.dispose()
     }
+    detailed=enabled
     apply(scene)
     return true
   }
@@ -507,7 +653,7 @@ function createGraphics(renderer,classic,cube) {
     variants.delete(base)
     base.dispose()
   }
-  return {select,original,active,apply,update,disposeCopy,get detailed(){return detailed}}
+  return {select,original,active,apply,update,disposeCopy,get enhanced(){return enhanced},get detailed(){return detailed}}
 }
 
 // Bake small fittings by material. A whole bank of bolts costs one draw call.

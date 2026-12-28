@@ -1273,24 +1273,25 @@ body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{d
     <strong>QUAI 07　/　GRAPHISMES</strong>
     <h2 id="film-title">Rendu et qualité</h2>
     <p id="film-off">Active Détaillé · PBR et Éclairage immersif pour accéder aux réglages HDR.</p>
+    <label>Matériaux PBR <select id="film-materials"><option value="3">Standard · 3</option><option value="4" selected>Enrichis · 4</option></select></label>
     <label>Rendu HDR <select id="film-tone"><option>Actuel</option><option>ACES</option><option selected>AgX</option></select></label>
     <label>Anticrénelage MSAA <select id="film-aa"><option value="auto">Auto</option><option value="0">Sans</option><option value="2">×2</option><option value="4">×4</option></select></label>
     <label>Halos lumineux <select id="film-glow"><option value="1">Normaux</option><option value="0.5">Discrets</option><option value="0">Désactivés</option></select></label>
     <label>Ombres de contact détaillées <input type="checkbox" checked id="film-contact"></label>
     <p>Pour gagner en fluidité, baisse le MSAA ou coupe les halos. Les niveaux de MSAA indisponibles sont grisés.</p>
-    <p>En conduite, <b>F7</b> compare les trois rendus. <b>F8</b> sélectionne et mémorise le rendu suivant.</p>
+    <p>En conduite, <b>F6</b> change les matériaux. <b>F7</b> compare les trois rendus. <b>F8</b> sélectionne et mémorise le rendu suivant.</p>
     <button class="primary">Fermer · Échap</button>
     <small>Réglages enregistrés sur ce PC</small>
   </form>
 </dialog>
 <button id="open-bench">Benchmark · F10</button>
 <dialog id="bench" aria-labelledby="bench-title">
-  <div class="bench-row"><strong>QUAI 07　/　ESSAI 3</strong><button id="bench-close">Fermer · Échap</button></div>
-  <h2 id="bench-title">Rendu filmique et anticrénelage</h2>
-  <p id="bench-note">Vue générale puis cabine · 2, 72 et 144 palettes · éclairage immersif, halos normaux, ombres et contacts détaillés. Compare les trois rendus avec ton MSAA ou les niveaux de MSAA disponibles avec ton rendu. Ta carrière et tes réglages restent intacts.</p>
+  <div class="bench-row"><strong>QUAI 07　/　ESSAI 4</strong><button id="bench-close">Fermer · Échap</button></div>
+  <h2 id="bench-title">Matériaux, rendu et anticrénelage</h2>
+  <p id="bench-note">Vue générale puis cabine · 2, 72 et 144 palettes · éclairage immersif, halos normaux, ombres et contacts détaillés. Les matériaux sont comparés sous AgX à MSAA constant. Ta carrière et tes réglages restent intacts.</p>
   <div id="bench-config" class="bench-row">
     <select aria-label="Résolution du benchmark" id="bench-size"><option value="1080">1 920 × 1 080</option><option value="720">1 280 × 720</option></select>
-    <select aria-label="Comparaison" id="bench-test"><option value="tone">Actuel / ACES / AgX</option><option value="aa">MSAA disponible</option></select>
+    <select aria-label="Comparaison" id="bench-test"><option value="materials">Matériaux 3 / 4 · AgX</option><option value="tone">Actuel / ACES / AgX</option><option value="aa">MSAA disponible</option></select>
     <select aria-label="Durée par mesure" id="bench-duration"><option value="60">60 s</option><option value="15">15 s</option></select>
     <button class="primary" id="bench-start">Lancer</button>
   </div>

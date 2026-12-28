@@ -2,7 +2,7 @@
 
 **Version de la roadmap :** 1.0 — 27 décembre 2026  
 **Référence technique :** audit graphique v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`  
-**Phases 1 à 3 validées par Martin.**
+**Phases 1 à 3 validées par Martin. Phase 4 en essai.**
 
 ## 1. Ambition et périmètre
 
@@ -34,7 +34,7 @@ Les mesures ont été effectuées sous SwiftShader (rendu logiciel). Elles ne co
 | 1 | P1 | Optimisation du moteur | Validée par Martin |
 | 2 | P1 | Ombres et contacts | Validée par Martin |
 | 3 | P2 | Rendu filmique | Validée par Martin |
-| 4 | P2 | Matériaux PBR | À faire |
+| 4 | P2 | Matériaux PBR | En essai |
 | 5 | P2 | Éclairage indirect et reflets | À faire |
 | 6 | P2 | Modèles 3D et glTF | À faire |
 | 7 | P3 | Effets avancés | À faire |
@@ -53,9 +53,9 @@ Les phases 1 à 8 correspondent aux huit chantiers graphiques convenus. Les phas
 
 **Validation :** référence reproductible. Cibles à confirmer : 60 FPS à 1080p (16,7 ms/image) sur PC de référence, profil économique à 30 FPS stables (33,3 ms). Si aucun PC Windows n'est accessible au développeur, demander les essais à Martin et distinguer explicitement les mesures manquantes.
 
-### Benchmark Windows du rendu filmique
+### Benchmark Windows des matériaux et du rendu filmique
 
-**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un second protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
+**F10 au menu principal** ouvre une comparaison isolée en vue générale immersive puis en cabine. Lancer une série en 720p puis une en 1080p et exporter les CSV. Chaque série couvre 2, 72 et 144 charges, avec cinq secondes de chauffe et 15 ou 60 secondes par passage. La série par défaut compare les matériaux 3 et 4 sous AgX à MSAA fixe en 12 passages (4 min ou 13 min hors chargements). Les trois courbes prennent 6 min ou 19 min 30 s à MSAA identique. Un autre protocole compare le MSAA disponible à courbe fixe. Les LOD dynamiques et le reflet simplifié restent actifs. La caméra et le stock restent fixes pour chaque comparaison. Refaire trois séries par résolution pour évaluer la variabilité. Noter le matériel et le pilote séparément. La mesure des parcours en conduite, du LAN et des temps GPU par passe reste distincte.
 
 ### Relevé local des phases 0 et 1.1 en attente de validation
 
@@ -160,7 +160,7 @@ Windows 1080p, révision `b267089`, MSAA ×4, 60 s par passage. AgX atteint 59,9
 
 ## 8. Phase 4 — Matériaux et textures PBR
 
-Associer textures procédurales et textures photographiques PBR sous licences compatibles avec la distribution hors ligne. Sources possibles : Poly Haven, AmbientCG, CGBookcase (vérifier les licences de chaque actif). Conserver un registre des sources et licences.
+La branche d’essai associe les cartes CC0 de béton et de pin aux finitions procédurales. Le [registre des textures](public/pbr/SOURCES.md) accompagne le portable hors ligne. F6 change les matériaux à caméra fixe et F10 compare chaque paire avec AgX. Les captures 1080p couvrent six vues. Le verre conserve ses reflets de Fresnel sans passe de transmission. Les traces et éclats sont intégrés aux cartes, sans géométrie supplémentaire. Le stock distant partage un matériau par lot.
 
 | Matière | Travail visé |
 |---|---|
@@ -172,10 +172,10 @@ Associer textures procédurales et textures photographiques PBR sous licences co
 | Verre | Reflets rasants, traces discrètes et transmission uniquement si justifiée |
 | Décor | Decals de peinture usée, salissures, protections d'angle, marques de quai |
 
-- [ ] Séparer albedo, relief, rugosité et métallicité ; conserver les données linéaires et les couleurs sRGB appropriées.
-- [ ] Utiliser ORM et normal maps cohérentes ; ne pas déduire systématiquement le relief ou la rugosité de la luminosité.
-- [ ] Choisir la résolution selon la taille à l'écran et la mémoire : 2K comme point de départ pour les grandes surfaces, 4K seulement si le bénéfice est démontré ; cartes plus petites pour accessoires.
-- [ ] Préférer normal maps et biseaux au displacement sur les surfaces fonctionnelles. Parallax local uniquement après essais.
+- [x] Séparer albedo, relief, rugosité et métallicité ; conserver les données linéaires et les couleurs sRGB appropriées.
+- [x] Utiliser ORM et normal maps cohérentes ; ne pas déduire systématiquement le relief ou la rugosité de la luminosité.
+- [x] Choisir la résolution selon la taille à l'écran et la mémoire : 2K comme point de départ pour les grandes surfaces, 4K seulement si le bénéfice est démontré ; cartes plus petites pour accessoires.
+- [x] Préférer normal maps et biseaux au displacement sur les surfaces fonctionnelles. Parallax local uniquement après essais.
 
 **Validation :** matériaux reconnaissables sous plusieurs angles, raccords invisibles, répétition réduite, sol non miroir, aucune incohérence avec les collisions.
 
@@ -241,7 +241,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Phase 3 validée avec AgX par défaut. Attendre la demande de Martin avant de lancer la phase 4 ou de publier. Conserver les réglages graphiques locaux en version finale.
+> Phase 4 en essai avec AgX par défaut. Attendre les relevés Windows et la validation visuelle de Martin avant la phase 5 ou une publication. Conserver les réglages graphiques locaux en version finale.
 
 ## Références
 

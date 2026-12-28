@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     page.add_init_script('window.requestAnimationFrame=()=>0')
     page.goto(url)
     ev=page.evaluate
-    assert ev('film.name')=='AgX'
+    assert ev("film.name==='AgX' && film.materials==='4'")
     for mode in ('Actuel','ACES'):
         page.click('#options')
         page.click('#film-open')
@@ -25,13 +25,14 @@ with sync_playwright() as pw:
     page.click('#options')
     page.click('#film-open')
     page.select_option('#film-tone','AgX')
+    page.select_option('#film-materials','3')
     page.select_option('#film-aa','0')
     page.select_option('#film-glow','0')
     page.uncheck('#film-contact')
     page.keyboard.press('Escape')
     page.uncheck('#shadow-option')
     page.reload()
-    assert ev("film.name==='AgX' && film.samples===0 && !film.glow && !film.contacts && !renderer.shadowMap.enabled")
+    assert ev("film.name==='AgX' && film.materials==='3' && film.samples===0 && !film.glow && !film.contacts && !renderer.shadowMap.enabled")
     page.click('#start')
     page.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     ev("""()=>{

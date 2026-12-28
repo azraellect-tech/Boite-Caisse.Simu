@@ -1,4 +1,4 @@
-"""Captures 1080p par triplet, sans avancer le temps de simulation."""
+"""Captures 1080p par paire, sans avancer le temps de simulation."""
 from pathlib import Path
 from shutil import which
 from sys import argv
@@ -51,12 +51,13 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
         lift=view==='hauteur'?tiers[2]:0
         wide=view==='generale'?1:view==='cabine'?driverView:0
         update()
-        if(film.name!==mode)
-          window.dispatchEvent(new KeyboardEvent('keydown',{key:'F8'}))
-        if(film.name!==mode) throw Error('Bascule du rendu')
+        if(film.materials!==mode)
+          window.dispatchEvent(new KeyboardEvent('keydown',{key:'F6'}))
+        if(film.materials!==mode) throw Error('Bascule du rendu')
         renderer.info.reset()
         window.reflection=null
         draw()
+        if(film.name!=='AgX' || graphics.enhanced!==(mode==='4')) throw Error('Matériaux indisponibles')
         const {calls,triangles}=renderer.info.render
         return {stats:[calls,triangles,...window.reflection,...stockCounts,secondaryStats.shadows,secondaryStats.rear,...shadowCoverage(),...contactBatch.counts()],
           png:canvas.toDataURL().split(',')[1]}
@@ -68,14 +69,14 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
     }""")
     for view in ('generale','cabine','approche','hauteur','derriere','rangee-D'):
         images=set()
-        for mode in ('Actuel','ACES','AgX'):
+        for mode in ('3','4'):
             result = page.evaluate('args=>captureStock(...args)',[view,mode])
             stats = result['stats']
             writer.writerow([view,mode,*stats])
             print(view,mode,*stats,flush=True)
             (out/f'{view}-{mode}.png').write_bytes(base64.b64decode(result['png']))
             images.add(result['png'])
-            if mode=='Actuel':
+            if mode=='3':
                 baseline=stats
             else:
                 assert stats==baseline, 'Scène différente'
@@ -83,6 +84,6 @@ with sync_playwright() as pw, (out/'comparaison.csv').open('w', encoding='utf-8-
                 assert stats[7]>0 and (stats[8]>0)==(view=='cabine')
                 if view in ('generale','cabine'):
                     assert stats[11]==144*9
-        assert len(images)==3,view
+        assert len(images)==2,view
     assert not errors,errors
     browser.close()
