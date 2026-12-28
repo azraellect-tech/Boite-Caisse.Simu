@@ -50,7 +50,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.3 · Missions de manutention
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 07e1040](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Manutention-17-3-07e1040-Windows-x64.exe)** · Utiliser la même révision sur les deux PC en LAN.
+**[Télécharger le portable Windows x64 · v0.2.11 · 5773bd6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Sauvetage-17-3-5773bd6-Windows-x64.exe)** · Utiliser la même révision sur les deux PC en LAN.
 
 [Guide des sept activités](CONCEPT.md#missions-de-manutention--essai-173) · **F2** en mode libre · **Tab → Commandes** en carrière.
 
@@ -62,6 +62,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Séparer le raccourci des missions (**F2**) de celui de l’occlusion (**Maj + F2**) et [tester les deux en conduite](tests/effets.py).
 - [x] Compiler le portable Windows x64 de `07e1040` et comparer les fichiers extraits aux sources. Contrôler sous Electron Linux la carrière solo, l’inventaire partagé, le regroupement et la validation par l’invité après reconnexion.
 - [x] Assouplir les virages de **Sauver un chargement** en conservant la casse sur choc violent. [Tester le trajet complet, les corrections de direction, la marche arrière et le pilotage par l’invité](tests/manutention.py).
+- [x] Compiler la révision `5773bd6`, vérifier son contenu et terminer le sauvetage dans le jeu extrait sous Electron Linux en solo et en LAN local.
 - [ ] Valider le ressenti en conduite, le niveau de difficulté, les montants et la coopération sur deux PC Windows. L’étape suivante est la 17.4, consacrée aux semi-remorques.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
