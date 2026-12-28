@@ -27,6 +27,16 @@ with sync_playwright() as pw:
     ev("""()=>{
       window.park=()=>{x=9;z=4;heading=-Math.PI/2;velocity=omega=0;update()}
       window.step=()=>handling.act(shift.day,readLanTruck())
+      window.steerFor=(ticks,...controls)=>{
+        controls.forEach(key=>keys.add(key))
+        run(ticks)
+        keys.clear()
+      }
+      window.rescuePick=()=>{
+        steerFor(82,'z');run(95)
+        handle();run(140)
+        check(cargo?.bill.incident && cargo.u>2.8 && cargo.damage===.52,'Verrerie au bout des lames')
+      }
       window.transfer=(i,target)=>{
         const load=pallets.find(p=>p.bill?.number===-i-1)
         // Skip the route between poses. Both engagements use game hydraulics.
@@ -71,6 +81,19 @@ with sync_playwright() as pw:
             return
           }
           check(!step(),'Mission non réalisée')
+          if(n===2) {
+            // From the actual spawn, steer, brake and deliver without moving
+            // the truck or pallet directly. The steering release also matters.
+            rescuePick()
+            steerFor(245,'d');run(55)
+            check(!broken && cargo.damage===.52 && !omega,'Pivot à l’arrêt')
+            steerFor(273,'z');run(140)
+            handle();run(140)
+            check(!cargo && !step(),'Retirer les lames du contrôle')
+            steerFor(96,'s');run(130)
+            check(!broken && handling.progress(j,readLanTruck()).ready,'Trajet complet de sauvetage')
+            return
+          }
           if(n===6) {
             transfer(0,to[1]);transfer(1,to[0])
             check(!step(),'Composition inversée')
@@ -98,12 +121,28 @@ with sync_playwright() as pw:
           !outcomes.size && !delivered && !localStorage.getItem(saveKey)"""), (n,ev('shift.exercise'))
     print('F2, sept missions, prises, étages, machine, inventaire et assemblage OK')
     ev("""()=>{
+      for(const [speed,turn] of [['z','d'],['s','q']]) {
+        launch(false,null,driverView,null,2)
+        rescuePick()
+        for(let i=0;i<3;i++) {
+          steerFor(25,'q');run(22);steerFor(25,'d');run(45)
+        }
+        check(!broken && cargo.damage===.52,'Corrections à l’arrêt')
+        steerFor(90,speed);steerFor(146,speed,turn)
+        check(Math.abs(velocity)>3 && Math.abs(omega)>1 && cargo.damage<.8,'Virage en mouvement '+speed)
+        run(200)
+        check(!broken && !cargo.lost && cargo.damage===.52,'Freinage et récupération '+speed)
+      }
+    }""")
+    print('Verrerie accidentée, corrections, virage en marche avant et en marche arrière OK')
+    ev("""()=>{
       launch(false,null,driverView,null,2)
       const p=pallets[0],site=handling.plan(shift.exercise).from[0]
-      x=p.x-1.8*Math.cos(p.a);z=p.z-1.8*Math.sin(p.a);heading=p.a
+      x=p.x+1.84;z=p.z;heading=Math.PI
       handle();run(140)
       check(cargo===p,'Reprise après accident')
-      rupture(cargo)
+      steerFor(340,'z')
+      check(cargo.lost && cargo.hit && broken===1,'Choc frontal à pleine vitesse')
       check(!step() && shift.exercise.missing===1,'Attente de dégagement')
       handle();run(760);park()
       check(!cargo && step() && !step() && p.active && p.x===site.x && p.bill.ref==='M01','Remplacement')
@@ -116,4 +155,22 @@ with sync_playwright() as pw:
     }""")
     assert not errors, errors
     print('Casse, remplacement unique, refus au quai et sortie du mode essai OK')
+    ev("""()=>{
+      lanRole='host'
+      lanHostId='a356ab90-be23-4321-8000-772d951a0111'
+      lanConnectionId='a356ab90-be23-4321-8000-772d951a0222'
+      lanConnected=true
+      launch(false,null,driverView,null,2)
+      Object.assign(lanPeer,{x,z,heading})
+      park()
+      lanHeld=['z'];run(82);lanHeld=[];run(95)
+      lanActions.push(0);run(140)
+      check(lanPeer.cargo?.bill.incident,'Prise par le partenaire')
+      lanHeld=['q'];run(316);lanHeld=[];run(55)
+      check(!broken && lanPeer.cargo.damage===.52,'Pivot du partenaire')
+      lanHeld=['z','d'];run(95);lanHeld=[];run(140)
+      check(!broken && !lanPeer.cargo.lost && !shift.exercise.missing,'Virage du partenaire')
+    }""")
+    assert not errors, errors
+    print('Verrerie accidentée portée par l’invité en LAN OK')
     browser.close()

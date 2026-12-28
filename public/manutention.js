@@ -7,7 +7,7 @@ const handling=(()=>{
     {name:'Réorganiser le dépôt',pay:245,kind:'sort',goods:['TE','IM'],
       brief:'Respectez les deux adresses de rangement. M01 va au premier étage, M02 au sol.'},
     {name:'Sauver un chargement',pay:145,kind:'recover',goods:['VE'],
-      brief:'Reprenez la verrerie de travers. Rejoignez la zone de contrôle sans secouer le lot.'},
+      brief:'Rejoignez la zone de contrôle avec la verrerie, fourches basses. Maj pour rouler au pas.'},
     {name:'Reconstituer une palette',pay:285,kind:'repack',goods:['FO','FO'],
       brief:'Posez les deux demi-lots sur les repères de l’atelier. Regroupez-les avec E puis rangez la palette complète.'},
     {name:'Déplacer une machine',pay:185,kind:'machine',goods:['MA'],

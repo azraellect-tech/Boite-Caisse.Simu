@@ -61,6 +61,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Contrôler les [sept scénarios libres](tests/manutention.py), le [calendrier et la reprise en carrière](tests/planning.py).
 - [x] Séparer le raccourci des missions (**F2**) de celui de l’occlusion (**Maj + F2**) et [tester les deux en conduite](tests/effets.py).
 - [x] Compiler le portable Windows x64 de `07e1040` et comparer les fichiers extraits aux sources. Contrôler sous Electron Linux la carrière solo, l’inventaire partagé, le regroupement et la validation par l’invité après reconnexion.
+- [x] Assouplir les virages de **Sauver un chargement** en conservant la casse sur choc violent. [Tester le trajet complet, les corrections de direction, la marche arrière et le pilotage par l’invité](tests/manutention.py).
 - [ ] Valider le ressenti en conduite, le niveau de difficulté, les montants et la coopération sur deux PC Windows. L’étape suivante est la 17.4, consacrée aux semi-remorques.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

@@ -2290,7 +2290,10 @@ function balance(dt,accel,angularAccel,verticalAccel) {
     Math.min(.74,Math.asin(Math.min(1,travelAboveSupport/sideDrop))),dt)
   if(p.lost) return
   const tilt=Math.hypot(pitch.q+nose.q+bend-mastTilt,roll.q+lean.q)
-  strain(p,tilt,dt,contact*Math.hypot(ax,az))
+  // Keep the full fork torque for balance. On the rescue pallet, use chassis
+  // braking and cornering for strap wear so a pivot is not a second impact.
+  const acceleration=p.bill?.incident?Math.hypot(accel,omega*velocity):Math.hypot(ax,az)
+  if(p.damage<1) strain(p,tilt,dt,contact*acceleration)
   if(p.damage>=1) rupture(p)
 }
 function cargoWarning(p) {
@@ -2300,11 +2303,13 @@ function cargoWarning(p) {
 }
 function strain(p,tilt,dt,acceleration=0) {
   const glass=productFor(p.bill)?.glass
-  const limit=glass ? .16 : p.special?.sku==='FU'?.21:.29
+  const rescue=p.bill?.incident && !p.loose
+  const limit=rescue || p.special?.sku==='FU' ? .21 : glass ? .16 : .29
   const stress=tilt>limit ? (.125+tilt*.3)*p.mass/800*(glass?2.4:1) : -.23
   // Smooth movements below the limit are safe. Braking and cornering
   // loads above it add damage even on level forks.
-  const shock=glass?Math.max(0,acceleration-3.4)*.36:0
+  const threshold=rescue?4.5:3.4
+  const shock=glass?Math.max(0,acceleration-threshold)*.36:0
   p.damage=clamp(p.damage+(stress+shock)*dt,p.bill?.incident ? .52 : 0,1)
 }
 function setChassisPose(model,px,pz,angle,roll,pitch,air) {
@@ -5652,6 +5657,9 @@ function noteCleanStorage(p) {
 }
 function markImpact(p,speed) {
   if(p && speed>=.6) p.hit=true
+  // A hard contact transfers its impulse once, independently of the time step.
+  if(speed>2.8 && p?.bill?.incident && (p===cargo || p===lanOther?.cargo) && !p.lost)
+    p.damage=Math.min(1,p.damage+(speed-2.8)*.45)
 }
 const achievements=[
   {name:'Premier salaire',label:'Clôturer une journée avec une livraison conforme',target:1,value:m=>Number(m.worked)},
