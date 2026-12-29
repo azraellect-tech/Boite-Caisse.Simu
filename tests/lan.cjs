@@ -8,7 +8,8 @@ const { _electron } = require('playwright')
 async function testLan() {
   const root = resolve(__dirname, '..')
   const cadence = process.argv.includes('--cadence')
-  const path = process.argv.slice(2).find(arg => arg !== '--cadence')
+  const onFoot = process.argv.includes('--walk')
+  const path = process.argv.slice(2).find(arg => !['--cadence','--walk'].includes(arg))
   const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
@@ -24,6 +25,7 @@ async function testLan() {
     const args = executablePath ? [] : [target || root]
     args.push(`--user-data-dir=${profile}`)
     if (headless) args.push('--ozone-platform=headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader')
+    if (headless && onFoot) args.push('--disable-gpu-compositing')
     const app = await _electron.launch({ executablePath, args, chromiumSandbox: process.platform === 'win32' })
     apps.add(app)
     const page = await app.firstWindow()
@@ -139,9 +141,87 @@ async function testLan() {
     },{own,other})
   }
 
+  async function walkTogether(host,guest) {
+    const both=[host,guest]
+    for(const page of both) {
+      const revision=await page.evaluate(()=>window.quaiLan.revision)
+      if(process.env.Q_REV) assert.equal(revision,process.env.Q_REV)
+    }
+    const together=condition=>Promise.all(both.map(page=>wait(page,condition)))
+    const arriving=()=>walking.active && !walking.state.seat && walking.remote && !walking.remote.seat
+    const leave=async()=>{
+      await host.evaluate(()=>closeLanGame())
+      await wait(guest,()=>!lanRole && !front.hidden)
+    }
+    const join=async career=>{
+      await host.locator(career?'#lan-host-career':'#lan-host').click()
+      await wait(host,()=>front.hidden && lanRole==='host')
+      await joinGame(guest)
+      await wait(guest,v=>careerMode===v,career)
+    }
+    await join(false)
+    await guest.keyboard.down('z')
+    await wait(host,()=>lanPeer.velocity>0)
+    await guest.keyboard.press('x')
+    await guest.keyboard.up('z')
+    await wait(guest,()=>!walking.active && document.querySelector('#walk-notice').textContent.includes('Immobilisez'))
+    await wait(host,()=>!lanPeer.velocity)
+    await host.keyboard.press('x')
+    await wait(guest,()=>walking.remote && !walking.active && !walking.remote.seat)
+    await guest.keyboard.press('ArrowUp')
+    await wait(host,()=>lanPeer.lift>.12 && !lift)
+    await guest.keyboard.press('ArrowDown')
+    await wait(host,()=>!lanPeer.lift)
+    await guest.keyboard.press('x')
+    await together(arriving)
+    const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
+    const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])
+    await Promise.all(both.map(page=>page.keyboard.down('q')))
+    await together(()=>walking.state.steps>.12 && walking.remote.steps>.12)
+    await Promise.all(both.map(page=>page.keyboard.up('q')))
+    await together(()=>!walking.state.speed && !walking.remote.speed)
+    const local=await host.evaluate(poses)
+    assert.deepEqual(await guest.evaluate(poses),[...local.slice(2),...local.slice(0,2)])
+    const strides=()=>[walking.state.steps,walking.remote.steps]
+    assert.deepEqual(await guest.evaluate(strides),(await host.evaluate(strides)).reverse())
+    assert.deepEqual(await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z]),parked)
+    await guest.keyboard.press('v')
+    await guest.evaluate(()=>walking.look(.4,.1))
+    const yaw=await guest.evaluate(()=>walking.state.yaw)
+    await wait(host,a=>walking.remote.first && walking.remote.yaw===a,yaw)
+    await host.keyboard.press('x')
+    await together(()=>lanRole==='host'?!walking.active && !!walking.remote:walking.active && !walking.remote)
+    await guest.keyboard.press('x')
+    await together(()=>!walking.active && !walking.remote)
+    console.log('Marche simultanée, commandes séparées, regard et retour au volant OK')
+    await leave()
+    await join(true)
+    await Promise.all(both.map(page=>page.keyboard.press('x')))
+    await together(arriving)
+    await guest.keyboard.press('Tab')
+    await wait(guest,()=>tablet.open && !keys.size)
+    await guest.keyboard.press('Tab')
+    const saved=await host.evaluate(poses)
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer && !walking.remote && walking.active && !!lanParked?.pedestrian)
+    await joinGame(guest)
+    await together(arriving)
+    assert.deepEqual(await host.evaluate(poses),saved)
+    await leave()
+    await join(true)
+    await together(arriving)
+    assert.deepEqual(await host.evaluate(poses),saved)
+    assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.fleet?.guest?.pedestrian))
+    console.log('Carrière LAN à pied, tablette, déconnexion, reconnexion et réouverture de la sauvegarde OK')
+  }
   try {
     let host = await open()
     let guest = await open()
+    if(onFoot) {
+      await walkTogether(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(cadence) {
       await measureDriving(host,guest)
       assert.deepEqual(errors,[])

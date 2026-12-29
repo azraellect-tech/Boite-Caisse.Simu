@@ -144,6 +144,7 @@ const lanPhysics=(()=>{
   // truck into a pallet. Allow withdrawal from an existing shallow overlap.
   function clearAt(candidate,old=null) {
     const next=parts(candidate),prev=old && parts(old)
+    if(passages.blocks(next,prev,candidate,old)) return false
     if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
     if(inRack(next.chassis) || next.all.some((b,i)=>outside(b)||rackContact(b,prev?.all[i]))) return false
     const base=candidate.truckPose?.y||0
@@ -552,6 +553,20 @@ const lanPhysics=(()=>{
   }
   function resolve(old,dt) {
     const pair=beforeStep()
+    // The parking brake holds an unattended truck. A driving partner can
+    // withdraw freely, but cannot push or pick up the parked vehicle.
+    if(walking.active || walking.remote) {
+      const i=walking.active?1:0
+      clearSlide(1-i)
+      driftStep(pair[i],i,dt)
+      if(collision(...pair)) {
+        rollback(pair[i],old[i])
+        undoFork(pair[i],old[i])
+        clearSlide(i)
+      }
+      commit(pair,false)
+      return
+    }
     for(const [i,s] of pair.entries()) if(!s.truckPose) driftStep(s,i,dt)
     if(!link && Math.hypot(pair[0].x-pair[1].x,pair[0].z-pair[1].z)<4) pickup(pair,old)
     if(link) {

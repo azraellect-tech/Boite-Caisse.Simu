@@ -1,9 +1,11 @@
 // Local axes in the depot: +X forward, +Z right. The root always stays at
 // floor level. Only the skeleton moves, never the player's collision volume.
-function createOperator() {
+const operatorStride=fast=>1.30+.54*fast
+const operatorRun=speed=>THREE.MathUtils.smoothstep(speed,1.66,3.04)
+function createOperator(guest=false) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
-  const {parts,material}=createOperator.uniform ??= tailor()
+  const {parts,material}=createOperator[guest?'visitor':'uniform'] ??= tailor()
   const model=new THREE.Group(),pelvis=new THREE.Group()
   model.name='Cariste 07'
   model.add(pelvis)
@@ -25,39 +27,101 @@ function createOperator() {
     const glove=joint(arm,'gant'+s,0,-.282,0)
     return {s,thigh,shin,boot,arm,glove}
   })
-  let time=0,walk=0
-  function pose(distance,speed,dt) {
+  const {smoothstep,clamp,lerp}=THREE.MathUtils
+  const axis=new THREE.Vector3(),twist=new THREE.Quaternion()
+  const target=new THREE.Vector3(),inverse=new THREE.Quaternion()
+  const down=new THREE.Vector3(0,-1,0),guide=new THREE.Vector3()
+  const upper=new THREE.Quaternion(),lower=new THREE.Quaternion()
+  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0
+  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1) {
     time+=dt
-    walk+=(Math.min(1,speed/1.16)-walk)*(1-Math.exp(-dt*18))
-    // One gait cycle covers 1.16 m. A planted foot travels backwards in
-    // local space at the exact rate of the forward movement of the player.
-    const cycle=distance/1.16%1
-    const swing=cos(2*PI*cycle)*walk
-    const breath=.5-.5*cos(2.94*time)
-    const shift=.018*sin(2*PI*cycle)*walk
-    pelvis.position.set(0,hip-.056*swing*swing,shift)
-    chest.position.y=-.003*breath
-    chest.rotation.set(-.6*shift,-.104*swing,-.051*walk)
-    head.rotation.set(.01*sin(time*1.6),.061*swing+.03*sin(time*.8),.048*walk-.013*breath)
+    const response=1-Math.exp(-dt*16)
+    const seated=smoothstep(seat,.62,1)
+    const climb=smoothstep(seat,.03,.38)*(1-smoothstep(seat,.64,1))
+    const free=1-smoothstep(seat,0,.24)
+    walk+=response*(Math.min(1,speed/1.16)-walk)
+    fast+=response*(operatorRun(speed)-fast)
+    gaze+=response*(clamp(look,-1.69,1.69)-gaze)
+    nod+=response*(clamp(pitch,-1.03,.86)-nod)
+    bank+=response*(clamp(turn/4,-1,1)-bank)
+    // Sample the host's gait even when this body was hidden in first person.
+    const stride=operatorStride(fast),cycle=steps%1
+    const moving=walk*free
+    const swing=cos(2*PI*(cycle+.07*fast))*moving
+    const breath=.5-.5*cos((2.94+.34*fast)*time)
+    const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb
+    const rise=smoothstep(seat,.35,.64)
+    const crouch=.064*climb*(1-rise)
+    const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise-crouch
+    pelvis.position.set(0,hipHeight,shift)
+    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb
+    const twistBody=.273*gaze*(1-.83*seated)
+    chest.position.y=-.004*breath
+    chest.rotation.set(-.6*shift+.107*bank*moving-.23*side*climb,
+      -.112*swing-twistBody+.46*side*climb,-tilt+.157*nod*free,'YXZ')
+    head.rotation.set(.013*sin(time*1.6)+.07*side*climb,
+      .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)+.32*side*climb,
+      .88*tilt-.014*breath+.76*nod-.427*climb,'YXZ')
+    inverse.copy(chest.quaternion).invert()
     for(const {s,thigh,shin,boot,arm,glove} of sides) {
       const t=(cycle+(s<0?.5:0))%1
-      const u=Math.max(0,2*t-1)
-      const reach=walk*(t<=.5 ? .29-1.16*t : -.29+.58*u*u*(3-2*u))
-      const lift=walk*sin(PI*u)
-      const pitch=lift*(-.53+.89*u)
-      const vertical=pelvis.position.y-ankle-.086*lift+Math.min(0,.15*pitch)
-      const height=Math.hypot(vertical,shift)
-      // Two equal links and a forward knee. Compensate at the ankle so
-      // the sole stays horizontal in stance and rolls during the swing.
+      const stance=.5-.14*fast
+      const u=Math.max(0,(t-stance)/(1-stance))
+      const half=stride*stance*.5
+      const step=t<=stance?half-stride*t:half*(2*u*u*(3-2*u)-1)
+      const lift=moving*sin(PI*u)
+      const sole=lift*(-.53-.67*fast+.89*u)
+      // The inside boot steps up first. Once the second one is clear
+      // both ankles slide beneath the column as the driver sits down.
+      const inside=s===-side
+      const phase=inside?smoothstep(seat,.14,.475):smoothstep(seat,.39,.66)
+      const over=sin(PI*phase)
+      const raise=phase*.741+.122*over
+      const reach=moving*step+phase*(.128+.187*smoothstep(seat,.4,.95))
+      const vertical=hipHeight-ankle-raise-(.086+.088*fast)*lift+Math.min(0,.15*sole)
+      const across=shift+side*(inside?.24:-.088)*sin(PI*phase)
+      const height=Math.hypot(vertical,across)
       const bend=Math.acos(Math.min(1,Math.hypot(reach,height)/(2*link)))
       const angle=Math.atan2(reach,height)+bend
-      thigh.rotation.set(Math.atan2(shift,vertical),0,angle)
+      thigh.rotation.set(Math.atan2(across,vertical),0,angle)
+      if(seat>0) {
+        // Turn the knee out around the hip-ankle axis without moving the boot.
+        axis.set(reach,-vertical,-across).normalize()
+        twist.setFromAxisAngle(axis,s*(.415*phase+.16*over))
+        thigh.quaternion.premultiply(twist)
+      }
       shin.rotation.z=-2*bend
       boot.quaternion.multiplyQuaternions(thigh.quaternion,shin.quaternion).invert()
-      boot.rotateZ(pitch)
-      boot.rotateY(-s*.065)
-      arm.rotation.set(-s*(.126+.014*breath),0,-.121-.341*s*swing)
-      glove.rotation.z=.208+.117*walk-.053*s*swing
+      boot.rotateZ(sole)
+      boot.rotateY(-s*.065+side*.52*over)
+
+      arm.rotation.set(-s*(.126+.014*breath),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast)
+      glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
+      if(seat>0) {
+        // Reach for the two door posts, then the steering rim. Solve in
+        // chest space so breathing or looking aside never drags the hands.
+        const grasp=smoothstep(seat,.02,.4)
+        const wheel=smoothstep(seat,inside?.423:.51,.91)
+        const doorX=-.055-.27*smoothstep(seat,.38,.95)
+        const doorZ=1.202*side*(1-smoothstep(seat,.22,.9))
+        target.set(lerp((inside?-.643:.525)-doorX,.511,wheel),
+          lerp(inside?1.179:1.381,1.086,wheel)-hipHeight,
+          lerp(.51*side-doorZ,-.205+s*.14,wheel)-shift)
+        target.sub(chest.position).applyQuaternion(inverse).sub(arm.position)
+        const a=.282,b=.331,r=clamp(target.length(),b-a+.001,a+b-.001)
+        const shoulder=Math.acos(clamp((r*r+a*a-b*b)/(2*r*a),-1,1))
+        // Keep the elbows below and outside the wrists, even as the
+        // driver changes grip and the hands cross shoulder height.
+        axis.copy(target).normalize()
+        guide.set(0,-1,s*.6)
+        guide.addScaledVector(axis,-guide.dot(axis)).normalize()
+        guide.multiplyScalar(sin(shoulder)).addScaledVector(axis,cos(shoulder))
+        upper.setFromUnitVectors(down,guide)
+        axis.multiplyScalar(r).addScaledVector(guide,-a).normalize()
+        lower.setFromUnitVectors(down,axis).premultiply(twist.copy(upper).invert())
+        arm.quaternion.slerp(upper,grasp)
+        glove.quaternion.slerp(lower,grasp)
+      }
     }
   }
   pose(0,0,0)
@@ -69,7 +133,7 @@ function createOperator() {
     const parts={}
     const cloth=0,leather=1,plastic=2,tape=3
     const navy=0x20384f,seam=0x345570,ink=0x102030,sole=0x141820
-    const lime=0xd4ed29,yellow=0xffbb10,orange=0xff7617,white=0xe6f5f1
+    const lime=guest?0x19d6f1:0xd4ed29,yellow=guest?0x188cef:0xffbb10,orange=0xff7617,white=0xe6f5f1
     const skin=0xd48b63,cheek=0xc57454,hair=0x382629
     // Packed 64 KiB atlas: red microrelief, green roughness, blue metallic.
     // Successive rows represent woven fabric, leather, ABS and safety tape.

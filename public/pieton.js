@@ -1,5 +1,5 @@
-// The parked truck keeps its own pose, inventory and controls. The pedestrian
-// is a separate solo actor, including in the optional career save record.
+// The same two bodies are used in solo, at the host and in the guest's
+// interpolated scene. Only the authoritative simulation moves them.
 const walking=(()=>{
   const camera=new THREE.PerspectiveCamera(58,1,.04,110)
   camera.layers.enable(1)
@@ -8,82 +8,131 @@ const walking=(()=>{
   const help=document.querySelector('#driver-help')
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const followPitch=-.21,reach=3.25
-  let state=null,actor,shadows,timer,pace=0,speed=0,steps=0,back=reach,settle=0
+  const figures=[]
+  let state=null,remote=null,remoteKeys=0,remoteGaze=null,timer,back=reach,settle=0
+  let reply=null,lastReply=0
+  const guestHere=()=>lanRole==='guest'
+  const other=guest=>guest===guestHere()?remote:state
   function inform(text) {
     clearTimeout(timer)
     notice.hidden=!text
     notice.textContent=text
     if(text) timer=setTimeout(()=>{notice.hidden=true},3200)
   }
+  function hide(figure) {
+    if(!figure) return
+    figure.model.visible=false
+    for(const patch of figure.shadows) patch.visible=false
+  }
+  function disconnect() {
+    hide(figures[Number(!guestHere())])
+    remote=remoteGaze=reply=null
+    lastReply=remoteKeys=0
+  }
   function reset() {
+    disconnect()
+    figures.forEach(hide)
     state=null
-    if(actor) {
-      actor.model.visible=false
-      for(const patch of shadows) patch.visible=false
-    }
     document.body.classList.remove('on-foot')
-    pace=speed=steps=settle=0
+    settle=0
     back=reach
     inform('')
   }
-  function start(point,view) {
-    if(!actor) {
-      actor=createOperator()
-      actor.model.traverse(configureShadows)
-      scene.add(actor.model)
-      shadows=actor.boots.map(()=>contactPatch(.50,.32,.78))
-    }
-    const towardCab=(point.z-z)*Math.cos(heading)-(point.x-x)*Math.sin(heading)<0?1:-1
-    state={yaw:wrap(heading+towardCab*.22),face:wrap(heading),pitch:followPitch,first:false,view,...point}
-    settle=.4
-    wide=0
-    document.body.classList.add('on-foot')
-  }
-  function toggle() {
-    if(benchmarkScene || lanRole) return
-    if(state) {
-      if(!passages.canBoard(state.x,state.z)) return inform('Rapprochez-vous d’un côté libre de la cabine.')
-      wide=state.view
-      reset()
-    } else {
-      if(Math.abs(velocity)+Math.abs(omega)>.001 || truckPose || carryingTruck)
-        return inform('Immobilisez le chariot avant de descendre.')
-      if(cargo) return inform('Déposez la charge avant de descendre.')
-      if(fork.carry || fork.base || lift || liftSpeed) return inform('Posez les fourches au sol en mode Déposer.')
-      if(shapes(rect(x,z,heading)).all.some(semi.enters)) return inform('Sortez complètement le chariot de la semi.')
-      const point=passages.exit()
-      if(!point) return inform('Les deux côtés de la cabine sont bloqués. Garez-vous un peu plus loin.')
-      // Discard residual speeds below the fixed-step simulation threshold.
-      velocity=omega=0
-      inform('')
-      setInspection(false)
-      start(point,wide)
-    }
+  function local(next) {
+    wide=next?0:state.view
+    state=next
+    document.body.classList.toggle('on-foot',!!next)
     keys.clear()
+    back=reach
+    settle=.7
+    inform('')
+    setInspection(false)
     resetDriver()
     resetPlacementView(wide===1)
     viewLabel()
+    dirty=true
+  }
+  function sideAt(p,t) {
+    return (p.z-t.z)*Math.cos(t.heading)-(p.x-t.x)*Math.sin(t.heading)<0?-1:1
+  }
+  function land(point,t,view) {
+    const side=sideAt(point,t)
+    return {x:point.x,z:point.z,yaw:wrap(t.heading-side*.22),face:wrap(t.heading),pitch:followPitch,
+      first:false,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
+  }
+  function change(guest,view) {
+    const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
+    if(p) {
+      if(p.seat || p.board) return ''
+      if(!passages.canBoard(p.x,p.z,guest)) return 'Rapprochez-vous d’un côté libre de votre cabine.'
+      Object.assign(p,{board:true,first:false,side:sideAt(p,t),yaw:wrap(t.heading),pitch:followPitch,speed:0,turn:0})
+    } else {
+      if(Math.abs(t.velocity)+Math.abs(t.omega)>.001 || t.truckPose || t.carryingTruck ||
+        (lanPeer && (lanPhysics.busy() || tandem.active))) return 'Immobilisez le chariot avant de descendre.'
+      if(t.cargo) return 'Déposez la charge avant de descendre.'
+      if(t.carry || t.base || t.lift || t.liftSpeed) return 'Posez les fourches au sol en mode Déposer.'
+      if(shapes(rect(t.x,t.z,t.heading),null,t.sideShift,t.mastTilt,t.lift).all.some(semi.enters))
+        return 'Sortez complètement le chariot de la semi.'
+      const point=passages.exit(guest)
+      if(!point) return 'Les deux côtés de la cabine sont bloqués. Garez-vous un peu plus loin.'
+      const next=land(point,t,view)
+      if(guest) {
+        t.velocity=t.omega=0
+        remote=next
+      } else {
+        velocity=omega=0
+        local(next)
+      }
+    }
+    if(guest) remoteKeys=0
+    else {
+      keys.clear()
+      inform('')
+      viewLabel()
+    }
+    return ''
+  }
+  function toggle() {
+    if(benchmarkScene || state?.seat || state?.board) return
+    if(guestHere()) {
+      if(lanOther) sendLanInput(state?'board':'exit')
+      return
+    }
+    const reason=change(false,wide)
+    if(reason) return inform(reason)
     update()
     saveCareer()
+    if(lanPeer) inputChanged=true
+  }
+  // Old saves contain the original seven fields only. Always resume on
+  // firm ground, even when the last save happened halfway up a step.
+  function save(p=state) {
+    if(!p) return
+    const {x,z,yaw,face,pitch,first,view}=p
+    return {x,z,yaw,face,pitch,first,view}
   }
   function valid(s) {
     const p=s.pedestrian
-    return !!p && !s.fleet && !s.cargo && !s.velocity && !s.omega && !s.carry && !s.base && !s.lift && !s.liftSpeed &&
+    return !!p && !s.cargo && !s.load && !s.truckPose && !s.carryingTruck && !s.velocity && !s.omega &&
+      !s.carry && !s.base && !s.lift && !s.liftSpeed &&
       [p.x,p.z,p.yaw,p.face,p.pitch].every(Number.isFinite) && typeof p.first==='boolean' &&
       [0,1,3].includes(p.view) && Math.abs(p.yaw)<=Math.PI && Math.abs(p.face)<=Math.PI &&
       p.pitch>=-1.24 && p.pitch<=1.24
   }
-  function restore(p) {
-    // If the layout changed, prefer a safe spot at the cab, then the seat.
-    if(passages.free(p.x,p.z)) start(p,p.view)
-    else {
-      const door=passages.exit()
-      if(door) start(door,p.view)
-      else wide=p.view
-    }
+  function restore(p,guest=false) {
+    const t=guest?lanPeer:readLanTruck()
+    const clear=passages.free(p.x,p.z,guest)
+    const point=clear?p:passages.exit(guest)
+    if(point) {
+      const next=land(point,t,p.view)
+      next.seat=0
+      if(clear) Object.assign(next,save(p))
+      if(guest) remote=next
+      else local(next)
+    } else if(!guest) wide=p.view
   }
-
   function look(dx,dy) {
+    if(state.board) return
     state.yaw=wrap(state.yaw+dx)
     state.pitch=clamp(state.pitch-dy,-1.24,1.24)
     settle=.7
@@ -100,9 +149,9 @@ const walking=(()=>{
     const k=symbol(e)
     if(!motion.includes(k) && !['v','c',' ','arrowup','arrowdown'].includes(k)) return
     e.preventDefault()
-    if(e.repeat) return
+    if(e.repeat || state.board) return
     if(motion.includes(k)) keys.add('walk:'+k)
-    if(k==='v') {
+    if(k==='v' && !state.seat) {
       state.first=!state.first
       viewLabel()
       centre()
@@ -110,45 +159,224 @@ const walking=(()=>{
     if(k==='c') centre()
   }
   function keyUp(e) {keys.delete('walk:'+symbol(e))}
-  const pressed=k=>Number(keys.has('walk:'+k))
-  function step(dt) {
-    const p=state
-    p.yaw=wrap(p.yaw+(pressed('arrowright')-pressed('arrowleft'))*2.15*dt)
-    const forward=pressed('z')-pressed('s'),side=pressed('d')-pressed('q')
-    const length=Math.hypot(forward,side)
-    settle=keys.size ? .7 : Math.max(0,settle-dt)
-    pace=approach(pace,length?(pressed('shift')?3.15:1.62):0,dt*12)
-    speed=0
-    if(length) {
-      const a=p.yaw+Math.atan2(side,forward),d=pace*dt
-      const next=passages.move(p.x,p.z,d*Math.cos(a),d*Math.sin(a))
-      const moved=Math.hypot(next.x-p.x,next.z-p.z)
-      speed=moved/dt
-      steps+=moved
-      p.x=next.x
-      p.z=next.z
-      p.face=wrap(p.face+clamp(wrap(a-p.face),-10*dt,10*dt))
-    }
-    actor.pose(steps,speed,dt)
+  function mask() {
+    let code=0
+    if(state) for(let i=0;i<5;i++) if(keys.has('walk:'+motion[i])) code|=1<<i
+    return code
+  }
+  function aim(dt) {
+    const turn=Number(keys.has('walk:arrowright'))-Number(keys.has('walk:arrowleft'))
+    if(turn) look(turn*2.15*dt,0)
     back=Math.min(reach,back+5*dt)
   }
-  function prepare(aspect) {
-    const p=state,c=Math.cos(p.yaw),s=Math.sin(p.yaw)
-    if(!p.first) back=Math.min(back,passages.cameraDistance(p.x,p.z,-c,-s,reach))
-    const eyes=p.first || back<.79
-    actor.model.visible=!eyes
-    actor.model.position.set(p.x,ground,p.z)
-    actor.model.rotation.y=-p.face
-    // Follow the centre of each sole. Lifted boots lose their contact shadow.
+  function stride(p,distance,dt) {
+    p.speed=distance/dt
+    // Count complete and fractional strides before interpolation. A camera
+    // change or a dropped frame must never swap the leading foot.
+    p.steps+=distance/operatorStride(operatorRun(p.speed))
+  }
+  function advance(p,code,dt,guest) {
+    // Approach the actual step before reaching for the posts. If a
+    // partner walks into the gap, leave the player standing outside.
+    if(p.board && !p.seat) {
+      const door=passages.boardingPoint(p.x,p.z,guest)
+      if(!door) {
+        p.board=false
+        p.speed=0
+        return
+      }
+      const dx=door.x-p.x,dz=door.z-p.z,gap=Math.hypot(dx,dz)
+      if(gap>.001) {
+        const distance=Math.min(gap,dt*1.52)
+        p.x+=dx*distance/gap
+        p.z+=dz*distance/gap
+        stride(p,distance,dt)
+        return
+      }
+      p.speed=0
+    }
+    if(p.board || p.seat) {
+      p.seat=approach(p.seat,p.board?1:0,dt/1.05)
+      settle=.55
+      if(p.board && p.seat===1) {
+        if(guest) {remote=null;remoteKeys=0}
+        else local(null)
+        saveCareer()
+      }
+      return
+    }
+    const forward=(code&1)-((code>>2)&1),side=((code>>3)&1)-((code>>1)&1)
+    const length=Math.hypot(forward,side)
+    p.pace=approach(p.pace,length?(code&16?3.15:1.62):0,dt*12)
+    p.speed=0
+    let facing=p.face
+    if(length) {
+      const a=p.yaw+Math.atan2(side,forward),d=p.pace*dt
+      const next=passages.move(p.x,p.z,d*Math.cos(a),d*Math.sin(a),guest)
+      const moved=Math.hypot(next.x-p.x,next.z-p.z)
+      stride(p,moved,dt)
+      p.x=next.x
+      p.z=next.z
+      facing=a
+    } else if(Math.abs(wrap(p.yaw-p.face))>1.18) facing=p.yaw
+    const delta=clamp(wrap(facing-p.face),-9*dt,9*dt)
+    p.face=wrap(p.face+delta)
+    p.turn=approach(p.turn,delta/dt,dt*38)
+  }
+  function step(dt) {
+    if(state) {
+      aim(dt)
+      advance(state,mask(),dt,false)
+    }
+    if(remote) advance(remote,remoteKeys,dt,true)
+    settle=state && keys.size || remoteKeys ? .7 : Math.max(0,settle-dt)
+  }
+  const moving=p=>p && (p.board || p.seat || p.pace || p.turn)
+  function guestStep(dt) {
+    if(!state) return
+    if(keys.size || settle>0) {
+      aim(dt)
+      settle=Math.max(0,settle-dt)
+      dirty=true
+    }
+  }
+
+  // LAN inputs carry intent and gaze only. There are no guest coordinates
+  // or guest-supplied time deltas in the host's movement solver.
+  function gaze() {
+    if(state || wide!==driverView || !head.yaw && !head.pitch) return
+    return [Math.round(head.yaw*100)/100,Math.round(head.pitch*100)/100]
+  }
+  function input(request) {
+    if(!state && !request && !gaze()) return
+    return {request,mask:mask(),foot:!!state,first:!!state?.first,view:state?.view??wide,
+      yaw:state?.yaw??head.yaw,pitch:state?.pitch??head.pitch}
+  }
+  function receive(data) {
+    const before=remoteKeys,previousGaze=remoteGaze
+    remoteKeys=0
+    remoteGaze=null
+    if(!data) {
+      if(previousGaze) settle=.7
+      return before!==0
+    }
+    if(data.request) {
+      if((data.request==='board')===!!remote) {
+        const reason=change(true,data.view)
+        reply={id:(reply?.id||0)+1,reason}
+        if(!reason) saveCareer()
+      }
+      return true
+    }
+    if(remote && !remote.board && data.foot) {
+      remoteKeys=data.mask
+      if(remote.yaw!==data.yaw || remote.pitch!==data.pitch) settle=.7
+      remote.yaw=data.yaw
+      remote.pitch=data.pitch
+      remote.first=data.first
+    } else if(!remote && !data.foot && data.view===driverView && (data.yaw || data.pitch)) {
+      remoteGaze=[Math.round(data.yaw*100)/100,Math.round(data.pitch*100)/100]
+    }
+    if(previousGaze?.[0]!==remoteGaze?.[0] || previousGaze?.[1]!==remoteGaze?.[1]) settle=.7
+    return before!==remoteKeys
+  }
+  function snapshot(guest) {
+    const p=guest?remote:state
+    return p?{pedestrian:{...p}}:{gaze:guest?remoteGaze||undefined:gaze()}
+  }
+  function same(a,b) {
+    const u=a.pedestrian,v=b.pedestrian
+    if(!u || !v) return !u && !v && a.gaze?.[0]===b.gaze?.[0] && a.gaze?.[1]===b.gaze?.[1]
+    return u.x===v.x && u.z===v.z && u.face===v.face && u.speed===v.speed && u.seat===v.seat &&
+      u.board===v.board && u.turn===v.turn && u.yaw===v.yaw && u.pitch===v.pitch
+  }
+  function validPose(t) {
+    const p=t.pedestrian
+    if(!p) return t.gaze===undefined || (Array.isArray(t.gaze) && t.gaze.length===2 &&
+      t.gaze.every(n=>Number.isFinite(n) && Math.abs(n)<=Math.PI))
+    return valid(t) && [p.seat,p.speed,p.steps,p.turn,p.pace].every(Number.isFinite) &&
+      Math.abs(p.side)===1 && typeof p.board==='boolean' && p.seat>=0 && p.seat<=1 &&
+      p.speed>=0 && p.speed<=3.16 && p.steps>=0 && p.pace>=0 && p.pace<=3.16 && Math.abs(p.turn)<10
+  }
+  function sync(guest,host,result) {
+    remote=host.pedestrian || null
+    const next=guest.pedestrian
+    if(next && !state) local({...next})
+    else if(!next && state) local(null)
+    else if(next) {
+      // Keep local mouse response independent of the network round trip.
+      const {yaw,pitch,first}=state
+      if(next.board && !state.board) local({...next})
+      else Object.assign(state,next,next.board?{}:{yaw,pitch,first})
+    }
+    if(result && result.id>lastReply) {
+      lastReply=result.id
+      inform(result.reason)
+    }
+  }
+  function blend(a,b,t) {
+    if(!a || !b || a.board!==b.board || Math.hypot(a.x-b.x,a.z-b.z)>1.5) return b
+    const p={...b}
+    for(const k of ['x','z','pitch','steps','turn','speed','seat']) p[k]=a[k]+(b[k]-a[k])*t
+    for(const k of ['face','yaw']) p[k]=wrap(a[k]+wrap(b[k]-a[k])*t)
+    return p
+  }
+
+  function figure(guest) {
+    const i=Number(guest)
+    if(!figures[i]) {
+      const actor=createOperator(guest)
+      actor.model.traverse(configureShadows)
+      scene.add(actor.model)
+      actor.shadows=actor.boots.map(()=>contactPatch(.50,.32,.78))
+      figures[i]=actor
+    }
+    return figures[i]
+  }
+  function show(guest,p,vehicle,look,visible) {
+    if(!visible) return hide(figures[Number(guest)])
+    const actor=figure(guest),{model,boots,shadows}=actor,now=performance.now()
+    const dt=clamp((now-(actor.time??now-16))/1000,0,.1)
+    actor.time=now
+    const seat=p?.seat??1,side=p?.side??1
+    model.visible=true
+    // At rest the driver's frame follows the real chassis, including pitch,
+    // a carried truck or an overturned truck. The bones stay in local space.
+    model.position.set(-.325,0,0).applyQuaternion(vehicle.quaternion).add(vehicle.position)
+    model.quaternion.copy(vehicle.quaternion)
+    if(p) {
+      const s=THREE.MathUtils.smoothstep
+      const rel=new THREE.Vector3(p.x-vehicle.position.x,ground,p.z-vehicle.position.z)
+      const yaw=-vehicle.rotation.y
+      rel.applyAxisAngle(THREE.Object3D.DEFAULT_UP,yaw)
+      rel.x+=(-.325-rel.x)*s(seat,.38,.95)
+      rel.z*=1-s(seat,.22,.9)
+      rel.y*=1-s(seat,0,1)
+      model.position.copy(rel.applyQuaternion(vehicle.quaternion)).add(vehicle.position)
+      model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
+    }
+    actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side)
     for(const [i,patch] of shadows.entries()) {
-      patch.visible=!eyes
-      if(eyes) continue
-      actor.boots[i].localToWorld(patch.position.set(.052,-.084,0))
+      patch.visible=seat<.5
+      if(!patch.visible) continue
+      boots[i].localToWorld(patch.position.set(.052,-.084,0))
       patch.material.opacity=.78*clamp(1-(patch.position.y-ground)/.12,0,1)
       patch.position.y=.038
       patch.rotation.z=-p.face
     }
-    const pitch=eyes?p.pitch:clamp(p.pitch,-.95,.25)
+  }
+  function prepare(aspect,body=state) {
+    if(benchmarkScene) return
+    const guest=guestHere()
+    const partner=lanRole && lanOther && lanModel
+    show(!guest,guest?lanOther?.pedestrian:remote,lanModel?.truck,guest?lanOther?.gaze:remoteGaze,!!partner)
+    if(!state) return show(guest,null,truck,null,wide!==driverView && !placement.progress)
+    const p=body||state,c=Math.cos(state.yaw),s=Math.sin(state.yaw)
+    if(!state.first) back=Math.min(back,passages.cameraDistance(p.x,p.z,-c,-s,reach,guest))
+    const eyes=state.first || back<.79
+    show(guest,p,truck,null,!eyes)
+    const pitch=eyes?state.pitch:clamp(state.pitch,-.95,.25)
     const d=eyes?0:back*Math.cos(pitch)
     const h=ground+(eyes?1.63:1.18)
     camera.position.set(p.x-c*d,h-Math.tan(pitch)*d,p.z-s*d)
@@ -158,8 +386,8 @@ const walking=(()=>{
     camera.updateProjectionMatrix()
   }
   function label() {
-    document.querySelector('#walk-hint').hidden=!!lanRole
-    document.querySelector('#walk-shortcut').hidden=!!lanRole || !!state || benchmarkScene
+    document.querySelector('#walk-hint').hidden=benchmarkScene
+    document.querySelector('#walk-shortcut').hidden=!!state || benchmarkScene
     for(const node of document.querySelectorAll('#foot-controls [data-career]')) node.hidden=!careerMode
     help.hidden=!state && wide!==driverView
     help.querySelector('b').textContent=state?'À PIED':'CABINE'
@@ -168,15 +396,19 @@ const walking=(()=>{
     canvas.setAttribute('aria-label',state?(state.first?'À pied · Vue subjective':'À pied · Suivi'):viewNames[wide])
   }
   function hud() {
-    const dx=x-state.x,dz=z-state.z,close=passages.canBoard(state.x,state.z)
+    const dx=x-state.x,dz=z-state.z,close=passages.canBoard(state.x,state.z,guestHere())
     arrow.style.transform='rotate('+(Math.atan2(dz,dx)-state.yaw)+'rad)'
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',close)
-    const hint=close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
+    const hint=state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD pour marcher · Maj pour accélérer le pas · Souris ou ← → pour tourner'
     if(message.textContent!==hint) message.textContent=hint
   }
-  return {get active(){return !!state},get busy(){return settle>0},get state(){return state},get speed(){return speed},
+  return {get active(){return !!state},get remote(){return remote},get reply(){return reply},
+    get busy(){return !!(settle>0 || remoteKeys || moving(state) || moving(remote))},
+    get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
+    get remoteMoving(){return !!(remoteKeys || moving(remote))},
+    expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
     camera,reset,toggle,valid,restore,look,centre,keyDown,keyUp,step,prepare,label,hud}
 })()

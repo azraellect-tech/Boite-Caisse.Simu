@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 15
+const revision = 16
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -56,10 +56,18 @@ function read(socket, consume, limit = maxFrame) {
   })
 }
 
+function validOperator(p) {
+  return p === undefined || (p && [undefined, 'exit', 'board'].includes(p.request) &&
+    Number.isInteger(p.mask) && p.mask >= 0 && p.mask <= 31 &&
+    typeof p.foot === 'boolean' && typeof p.first === 'boolean' && [0, 1, 3].includes(p.view) &&
+    Number.isFinite(p.yaw) && Math.abs(p.yaw) <= Math.PI &&
+    Number.isFinite(p.pitch) && Math.abs(p.pitch) <= (p.foot ? 1.24 : Math.PI))
+}
+
 function validInput(data) {
   return data && Number.isSafeInteger(data.view) && data.view >= 0 &&
     Number.isSafeInteger(data.repair) && data.repair >= 0 &&
-    Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
+    validOperator(data.operator) && Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
     data.keys.every(key => drivingKeys.has(key)) && Array.isArray(data.actions) &&
     data.actions.length <= 6 && data.actions.every(action => [-1, 0, 1].includes(action)) &&
     Array.isArray(data.paint) && data.paint.length === 5 &&
@@ -133,7 +141,7 @@ function createLan(notify) {
             notify({ kind: 'connected', playerId: message.playerId })
           } else if (message?.kind === 'input' && validInput(message)) {
             notify({ kind: 'input', keys: message.keys, actions: message.actions, paint: message.paint,
-              view: message.view, repair: message.repair,
+              view: message.view, repair: message.repair, operator: message.operator,
               marketView: Number.isSafeInteger(message.marketView) ? message.marketView : 0 })
           } else if (message?.kind === 'command' && validCommand(message)) {
             notify(message)

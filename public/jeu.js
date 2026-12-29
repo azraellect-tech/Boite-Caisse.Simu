@@ -970,7 +970,7 @@ function batteryEmpty() {
 }
 const onCharger=(px,pz)=>Math.abs(px-chargeX)<1.9 && Math.abs(pz-chargeZ)<1.5
 function charging() {
-  return !truckPose && batteryActive() && onCharger(x,z) && (walking.active || !keys.size) && !velocity && !omega &&
+  return !truckPose && batteryActive() && onCharger(x,z) && (walking.parked || !keys.size) && !velocity && !omega &&
     !liftSpeed && (lift===fork.target || (lift<fork.target && shift.energy<2))
 }
 function updateBattery(dt,previousLift) {
@@ -1472,6 +1472,7 @@ function rackContact(b,previous) {
   return rackSolids.some(s=>obstructs(b,s,previous))
 }
 function rackBlocks(parts,previous) {
+  if(passages.blocks(parts,previous)) return true
   if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) return true
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
   // The host solves both vehicle motions together, after both drivers have moved.
@@ -1757,6 +1758,10 @@ function move(dx,dz,da,dt) {
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
   if(tandem.active && !tandem.clear(t)) return false
+  if(passages.blocks(parts,previous)) {
+    instruction='Piéton à proximité · Laissez le passage libre.'
+    return false
+  }
   if(rackBlocks(parts,previous)) {
     if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) {
       instruction=semi.wall({x}).id+' · Abaissez les fourches avant d’entrer dans la semi.'
@@ -1813,7 +1818,7 @@ function move(dx,dz,da,dt) {
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
       const b=footprint({x:px,z:pz,a:p.a+da,special:p.special})
       const before=footprint(p)
-      if(palletBlocked(b,before) || others.some(q=>q.tier===p.tier &&
+      if(passages.blocksPallet(b,before,p.tier) || palletBlocked(b,before) || others.some(q=>q.tier===p.tier &&
         !contacts.includes(q) && obstructs(b,footprint(q),before))) return false
       pushed.push({p,px,pz})
     }
@@ -1854,6 +1859,7 @@ function slide(dt) {
     const blockedByRack=rackContact(b,before)
     const atLimit=outside(b)
     const hitPeer=other?.all.some(solid=>obstructs(b,solid,before))
+    if(passages.blocksPallet(b,before,p.tier)) {p.vx=p.vz=0;continue}
     if(blockedByRack || atLimit || hitPeer || hits(parts,b,p.tier) ||
       others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
       markImpact(p,speed)
@@ -2244,7 +2250,7 @@ function support(tier,base=tiers[tier]) {
   }
 }
 function handle(step=0,render=true) {
-  if(walking.active) return
+  if(walking.parked) return
   if(lanRole==='guest' && render) return queueLanFork(step)
   if(tandem.active) {
     if(!step) tandem.release()
@@ -2530,6 +2536,7 @@ function advanceLift(dt) {
     return
   }
   const moving=shapes(rect(x,z,heading))
+  if(lift<old && passages.blocks(moving)) {lift=old;liftSpeed=0;return}
   const tier=tierFor(lift)
   const contactHeight=tiers[tier]+slack
   // The feet touch the shelf before the blades do. Transfer the load
@@ -2634,8 +2641,7 @@ function simulate(dt) {
   const before=velocity,yaw=omega
   if(walking.active) {
     // Keep freight moving, with no input to the parked vehicle.
-    slide(dt)
-    replenish()
+    if(!pair) {slide(dt);replenish()}
   } else {
     if(!tandem.active) advanceForkAdjustments(dt)
     advanceLift(dt)
@@ -2662,8 +2668,9 @@ function simulate(dt) {
     p.motion.some(Boolean)) freight.react(p,dt,0,0)
   for(const p of pallets) if(p.fall) fall(p,dt)
   animateBeacon(dt)
-  if(walking.active) walking.step(dt)
-  else if(wide===driverView) moveHead(dt,(velocity-before)/dt)
+  walking.step(dt)
+  if(walking.active) return
+  if(wide===driverView) moveHead(dt,(velocity-before)/dt)
   else trackPlacement(dt)
 }
 function indicators() {
@@ -3963,7 +3970,7 @@ if(!benchmarkScene) new ResizeObserver(([entry])=>{
   renderer.setSize(Math.round(width*density),Math.round(height*density),false)
   dirty=true
 }).observe(document.querySelector('#view'))
-function draw() {
+function draw(pedestrian=walking.state) {
   const immersive=detailOption.checked && lightingOption.checked && lighting.supported
   if(!immersive) lighting.disable()
   particles.releaseUnused(immersive?film.fx:phase7.base)
@@ -4059,14 +4066,14 @@ function draw() {
   }
   secondaryStats.rear=secondaryStats.shadows=0
   secondaryStats.forkCalls=secondaryStats.forkTriangles=secondaryStats.forkMs=0
+  walking.prepare(aspect,pedestrian)
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(walking.active) {
-    walking.prepare(aspect)
     renderMainView(walking.camera)
   } else if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()
-  if(lanRole) drawLanTag(seated?driver:camera)
+  if(lanRole) drawLanTag(walking.active?walking.camera:seated?driver:camera)
   drawGuide()
   updateInspection()
   dirty=false
@@ -6668,7 +6675,7 @@ function captureCareer() {
     shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
-    ...(walking.active?{pedestrian:{...walking.state}}:{}),
+    ...(walking.active?{pedestrian:walking.save()}:{}),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -7077,7 +7084,7 @@ function restoreCareer(s,view=s.wide) {
   for(const p of resting()) if(!p.outbound && !p.destination) locateStock(p)
   unload(0)
   dispatch(0)
-  if(s.pedestrian && !lanRole) walking.restore(s.pedestrian)
+  if(s.pedestrian && lanRole!=='guest') walking.restore(s.pedestrian)
   else if(wide!==driverView) trackPlacement(0)
 }
 
@@ -8408,7 +8415,7 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
-  if(e.key.toLowerCase()==='x' && !lanRole && !benchmarkScene) {
+  if(e.key.toLowerCase()==='x' && !benchmarkScene) {
     e.preventDefault()
     if(!e.repeat && !freightUi.open && !handlingView.open) walking.toggle()
     return
@@ -8559,7 +8566,8 @@ function stepFrame(activeMs,deferUpdate=false) {
   const dt=activeMs/1000
   let refresh=false
   if(lanRole==='guest') {
-    if(wide===driverView && needsHeadUpdate()) {
+    if(walking.active) walking.guestStep(dt)
+    else if(wide===driverView && needsHeadUpdate()) {
       moveHead(dt,0)
       dirty=true
     } else if(wide!==driverView) trackPlacement(dt)

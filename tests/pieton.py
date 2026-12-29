@@ -1,4 +1,4 @@
-"""Solo pedestrian controls, access, walkable area, and career persistence."""
+"""Pedestrian controls, access, career persistence and LAN contacts."""
 from shutil import which
 from playwright.sync_api import sync_playwright
 from standalone import root
@@ -22,8 +22,12 @@ with sync_playwright() as pw:
     for mode in [3, 0, 1]:
         ev('wide='+str(mode)+';viewLabel()')
         press('x')
+        ev('run(63);walking.prepare(1.7)')
+        assert ev('walking.state.seat>.45 && walking.state.seat<.55')
+        ev('run(66)')
         assert ev('walking.active && driving() && passages.canBoard(walking.state.x,walking.state.z)')
         press('x')
+        ev('run(135)')
         assert ev('!walking.active') and ev('wide') == mode
     for condition, reason in [('velocity=.2', 'Immobilisez'), ('omega=-.1', 'Immobilisez'),
                               ('cargo=pallets[0]', 'charge'), ('fork.carry=true', 'Déposer'),
@@ -33,7 +37,7 @@ with sync_playwright() as pw:
         press('x')
         assert not ev('walking.active') and reason in p.locator('#walk-notice').text_content(), condition
     ev("""()=>{
-      launch(false)
+      launch(false);run(635)
       x=z=heading=0
       for(const [i,p] of pallets.slice(0,2).entries())
         Object.assign(p,{x:0,z:i?1.54:-1.54,a:0,active:true,inbound:false,tier:0})
@@ -42,8 +46,10 @@ with sync_playwright() as pw:
     assert not ev('walking.active') and 'bloqués' in p.locator('#walk-notice').text_content()
     ev('pallets[1].active=false')
     press('x')
+    ev('run(135)')
     assert ev('walking.state.z>0')
     press('x')
+    ev('run(135)')
     assert not ev('walking.active')
     assert ev("""()=>{
       const {free,move,cameraDistance,canBoard}=passages
@@ -54,21 +60,20 @@ with sync_playwright() as pw:
         !free(aisleX,north+.8) && !free(-dockX,0) && !free(sideWall,0) &&
         cameraDistance(0,1.2,0,-1,3)<.5
     }""")
-    ev('launch(false);lanRole="host";viewLabel()')
-    press('x')
-    assert ev("!walking.active && document.querySelector('#walk-hint').hidden")
-    ev('lanRole=null;launch(true)')
+    ev('launch(true)')
     assert ev('validCareer(captureCareer()) && !suspended.pedestrian')
     truck = 'JSON.stringify([x,z,heading,velocity,omega,fork.base,fork.carry,lift,sideShift,mastTilt])'
     parked = ev(truck)
     press('x')
-    ev('run(2);walking.prepare(1.7)')
+    ev('run(135);walking.prepare(1.7)')
     assert ev("scene.getObjectByName('Cariste 07').visible && !walking.state.first")
     press('x')
+    ev('run(135)')
     p.keyboard.down('z')
     press('x')
     assert ev('walking.active && !keys.size')
     p.keyboard.up('z')
+    ev('run(135)')
     for k in ['ArrowUp', 'Space', 'ArrowDown', 'j', 'i', 'u']:
         press(k)
     ev("viewport.dispatchEvent(new MouseEvent('mousedown',{button:0}))")
@@ -103,7 +108,7 @@ with sync_playwright() as pw:
     press('Escape')
     p.keyboard.up('q')
     assert ev('menu.open && !keys.size && !driving()')
-    pose = ev('walking.state')
+    pose = ev('walking.save()')
     assert ev(truck) == parked and ev('suspended.pedestrian') == pose
     assert ev("""()=>{
       const s=captureCareer()
@@ -112,7 +117,7 @@ with sync_playwright() as pw:
     }""")
     p.reload()
     ev('launch(true,suspended)')
-    assert ev('walking.state') == pose and ev(truck) == parked
+    assert ev('walking.save()') == pose and ev(truck) == parked
     ev("""()=>{
       const s=captureCareer()
       Object.assign(s.pedestrian,{x,z})
@@ -120,6 +125,7 @@ with sync_playwright() as pw:
     }""")
     assert ev('walking.active && passages.canBoard(walking.state.x,walking.state.z)')
     press('x')
+    ev('for(let i=0;i<135;i++) simulate(physicsStep)')
     assert ev('!walking.active && !suspended.pedestrian && wide===driverView')
     p.keyboard.down('z')
     ev('for(let i=0;i<30;i++) simulate(physicsStep)')
@@ -127,6 +133,7 @@ with sync_playwright() as pw:
     assert ev('velocity>0')
     ev('launch(false);x=z=heading=0')
     press('x')
+    ev('for(let i=0;i<135;i++) simulate(physicsStep)')
     ev('walking.state.yaw=0')
     p.keyboard.down('z')
     p.keyboard.down('q')
@@ -136,8 +143,30 @@ with sync_playwright() as pw:
     p.keyboard.up('z')
     ev('for(let i=0;i<90;i++) simulate(physicsStep)')
     assert ev('!walking.busy && !walking.speed && !keys.size')
-    ev('reset()')
+    ev('walking.prepare(1.7);reset()')
     assert ev("!walking.active && !scene.getObjectByName('Cariste 07').visible")
+    ev("""()=>{
+      launch(false)
+      lanRole='host'
+      x=z=heading=0
+      lanOther=lanPeer={...readLanTruck(),x:7,heading:Math.PI}
+      walking.restore({x:2.70,z:.305,yaw:0,face:0,pitch:0,first:false,view:driverView},true)
+    }""")
+    assert ev('walking.remote && !walking.active && !move(.05,0,0,physicsStep) && !x')
+    assert ev('move(-.05,0,0,physicsStep) && Math.abs(x+.05)<.00001')
+    ev('x=0; walking.restore({...walking.remote,x:3.26})')
+    assert ev('walking.active && !passages.free(2.70,.305) && passages.move(3.26,.305,-.1,0).x===3.26')
+    assert ev("""()=>{
+      const door=passages.exit(true)
+      const a={...walking.state,yaw:Math.PI-.02}
+      const mid=walking.blend(a,{...a,yaw:-Math.PI+.02,steps:2,seat:1},.5)
+      return passages.canBoard(door.x,door.z,true) && !passages.canBoard(door.x,door.z) &&
+        Math.abs(Math.abs(mid.yaw)-Math.PI)<.00001 && mid.steps===1 && mid.seat===.5
+    }""")
+    ev('walking.receive({...walking.remote,foot:true,mask:1})')
+    assert ev('walking.remoteMoving')
+    ev('expireLanKeys(lastInput+501)')
+    assert ev('!walking.remoteMoving')
     assert not errors, errors
     browser.close()
-    print('Marche solo, caméras, accès des deux côtés, collisions, pause, tablette et reprise vérifiés.')
+    print('Marche solo, caméras, pause, tablette, reprise, collisions en duo, accès aux cabines et interpolation vérifiés.')

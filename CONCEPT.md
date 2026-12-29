@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173) et les [semi-remorques](#semi-remorques--essai-174). La [17.5.1](#travail-à-pied--essai-1751) ouvre les déplacements à pied en solo. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173), les [semi-remorques](#semi-remorques--essai-174) et la [marche en solo](#travail-à-pied--essai-1751). La [17.5.2](#marche-en-lan--essai-1752) met à l’essai les animations des caristes et leurs déplacements en LAN. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -192,15 +192,29 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 
 ### Travail à pied · Essai 17.5.1
 
-Le créateur a validé les semi-remorques et l’[ordre des huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied). La première permet d’explorer le dépôt en **mode libre solo** et en **carrière solo**.
+Le créateur a validé la marche en solo, première des [huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied). Les commandes du solo s’appliquent aussi au [jeu en LAN depuis la 17.5.2](#marche-en-lan--essai-1752).
 
 **Descendre.** Garez le chariot hors de la semi, à proximité de l’endroit à examiner. Déposez la charge, dégagez les lames, puis sélectionnez **Déposer** au niveau **Sol**. Attendez l’arrêt du chariot et la fin de la descente des fourches. Appuyez sur **X** depuis la cabine, la vue de suivi ou la vue générale. Le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, déplacez le chariot avant de réessayer.
 
 **Faire le tour d’une palette.** La caméra suit d’abord le personnage. Marchez avec **ZQSD** ou **WASD** et maintenez **Maj** pour presser le pas. La souris oriente le regard. Les flèches **← / →** permettent aussi de tourner. Approchez de la travée par le côté puis appuyez sur **V** pour observer les appuis à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra. Une seconde pression sur **V** retrouve la vue de suivi.
 
-**Reprendre le volant.** Le chariot reste immobilisé pendant votre déplacement. Revenez près d’un côté de la cabine et appuyez sur **X** pour remonter. Les commandes de conduite et de levage redeviennent disponibles.
+**Reprendre le volant.** Le chariot reste immobilisé pendant votre déplacement. La flèche et la distance indiquent où le retrouver. Revenez à moins d’un mètre du marchepied, d’un côté dégagé de votre cabine, et appuyez sur **X** pour remonter. Les commandes de conduite et de levage redeviennent disponibles.
 
-**En carrière solo**, **Tab** ouvre la tablette à pied. Si vous sauvegardez au milieu d’une allée, **Continuer** vous y ramène à pied. Le chariot reste à sa place. Les déplacements à deux en LAN sont prévus en 17.5.2. Les interactions avec le décor et les outils de manutention à pied viendront ensuite.
+**En carrière**, **Tab** ouvre la tablette à pied. En solo, si vous sauvegardez au milieu d’une allée, **Continuer** vous y ramène à pied. Le chariot reste à sa place.
+
+### Marche en LAN · Essai 17.5.2
+
+**Lancez la même révision sur les deux PC.** Depuis la 17.5.2, le [multijoueur LAN](#multijoueur-lan) utilise le protocole 16. L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+
+**Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
+
+**Observer le partenaire.** Quand il accélère le pas, ses foulées s’allongent et ses bras accompagnent le mouvement. Quand il remonte, vous le voyez prendre appui sur la cabine, s’asseoir et poser les mains sur le volant.
+
+**Se croiser.** Laissez le passage libre devant le chariot et ses fourches. Les deux caristes doivent se contourner. Le jeu tient compte du châssis, de la position des fourches et de la hauteur de la charge. Si un accès est encombré, passez de l’autre côté de votre cabine. **X** permet uniquement de remonter dans votre chariot.
+
+**Synchronisation.** L’hôte arbitre les déplacements et les contacts. Chaque PC anime les personnages localement et lisse leurs mouvements entre les positions reçues. Chaque joueur garde le contrôle de son regard et de sa caméra.
+
+**Reprise en carrière.** Si l’invité revient avec le même profil, il retrouve son chariot et sa position à pied. Une sauvegarde prise pendant la montée ou la descente reprend au sol. Si un obstacle occupe la position enregistrée, le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, le cariste reprend le volant.
 
 ### Étiquettes et fiche du colis
 
@@ -430,13 +444,17 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **Le protocole LAN 15 reste en service pour la 17.5.1.** Les deux pilotes restent au volant en réseau. La coopération à pied est prévue en 17.5.2. Les deux postes reçoivent les positions des charges et les états des quais E03 et E04. Les premiers essais à un seul quai utilisent le protocole 14. La 17.3 utilise le protocole 13. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
+**La 17.5.2 utilise le protocole LAN 16.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Si l’un des postes utilise encore la 17.5.1 ou une version antérieure, mettre les deux postes à jour avant la connexion.
+
+Les versions précédentes utilisent les protocoles 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
+
+Les deux postes reçoivent les positions des caristes, des chariots et des charges ainsi que les états des quais E03 et E04. Les deux pilotes partagent le même calendrier et chacun peut répondre à une offre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
 1. Le premier joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. L’adresse IPv4 à communiquer s’affiche dans le bandeau supérieur, au-dessus du bouton **Commandes**. Si Windows demande d’autoriser le port TCP **47007**, permettre les connexions sur le réseau privé.
 2. Le second joueur choisit **Multijoueur LAN**, saisit l’adresse affichée et clique sur **Rejoindre**.
-3. Chaque joueur conduit son chariot avec les commandes habituelles. Les véhicules se heurtent entre eux, déplacent les mêmes palettes et partagent les mêmes convoyeurs. Les chocs sont spatialisés et leur volume suit le réglage de chaque joueur.
+3. Chaque joueur peut conduire son chariot ou [marcher dans le dépôt](#marche-en-lan--essai-1752). Les véhicules se heurtent entre eux, déplacent les mêmes palettes et partagent les mêmes convoyeurs. Les chocs sont spatialisés et leur volume suit le réglage de chaque joueur.
 
 En service libre comme en carrière LAN, **Échap → Peinture** permet à chacun de choisir les couleurs de sa carrosserie, de son châssis, de son toit et ses garnitures, du cabochon du gyrophare et de son faisceau avec halo. Les deux postes voient les changements en direct. Les réglages sont gratuits et suivent le profil Windows d’une session à l’autre. **Réinitialiser** rétablit la peinture jaune de l’hôte ou bleue de l’invité et le gyrophare orange.
 
@@ -526,7 +544,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
 | **E** | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
-| **X** | En solo, [descendre à l’arrêt ou remonter à côté de la cabine](#travail-à-pied--essai-1751) |
+| **X** | En solo et en LAN, [descendre à l’arrêt ou remonter à côté de sa propre cabine](#travail-à-pied--essai-1751) |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer au volant ou se déplacer latéralement à pied |
 | **Maj maintenue** | Au volant, ralentir pour manœuvrer avec précision. À pied, accélérer le pas |
@@ -547,7 +565,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
 | **Échap** | Mettre en pause, revenir des options à la pause ou reprendre |
 
-Les touches **W** et **A** sont aussi acceptées pour avancer et tourner à gauche. Dans les vues extérieures, **←** et **→** permettent aussi de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
+Sur un clavier QWERTY, **W** et **A** remplacent **Z** et **Q** au volant et à pied. Dans les vues extérieures, **←** et **→** permettent aussi de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
 
 ### Deux commandes indépendantes
 
@@ -721,7 +739,7 @@ La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant l
 
 ### Poste de conduite à la première personne
 
-Une partie libre et une nouvelle carrière commencent en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, l’hôte et l’invité commencent chacun dans leur chariot et changent de vue indépendamment.
+Une partie libre et une nouvelle carrière commencent en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, chaque joueur choisit sa vue indépendamment du partenaire, en cabine comme à pied.
 
 En cabine, le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
 
@@ -835,7 +853,9 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
-| `public/lan.js` | Pilotage des deux chariots chez l’hôte, états partagés, affichage de l’invité et gestion des reconnexions |
+| `public/cariste.js` | Modèles des caristes et animation corporelle |
+| `public/pieton.js` et `public/passages.js` | Descente et remontée, marche, caméras à pied et dégagement autour des obstacles |
+| `public/lan.js` | Déplacements des deux joueurs à pied et au volant, états partagés, affichage de l’invité et gestion des reconnexions |
 | `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
 | `.github/workflows/windows.yml` | Compilation, test et publication Windows après mise à jour de `main` |
 | `public/accueil.webp` | Illustration du menu embarquée |
@@ -963,6 +983,10 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
 
+Pour la 17.5.2, `node tests/lan.cjs --walk` ouvre deux instances Electron sur le même poste. Le scénario vérifie la marche simultanée, les commandes indépendantes, le retour au volant, la tablette et la reprise de carrière après déconnexion.
+
+Sur deux PC Windows, lancer la même révision en service libre, puis en carrière LAN. Essayer de descendre ensemble, marcher à des allures différentes et se croiser. À pied, vérifier que **X** refuse la remontée dans le chariot de l’autre joueur. Remonter chacun son tour et observer le partenaire depuis la cabine. Contrôler les collisions à petite vitesse dans les deux rôles.
+
 Pour la 17.5.1, lancer `python3 scripts/test_game.py pieton cabine pause sauvegarde`. Sur le portable, vérifier la descente depuis chacune des trois vues, les deux caméras à pied et la remontée. En carrière solo, ouvrir la tablette à pied puis sauvegarder et reprendre pour contrôler la position du personnage et celle du chariot.
 
 Pour la 17.4, `python3 scripts/test_game.py remorques planning quais bruitages` vérifie les deux couloirs, les trois parcours sur chaque quai avec et sans tapis, les blocages, la reprise en plein transfert ou entre deux départs et le forfait unique. `node tests/lan.cjs` couvre les commandes de l’invité, les deux ponts, le départ pendant que le partenaire reste dans l’autre camion et les deux tournées avec un quai motorisé.
@@ -1069,7 +1093,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**Essai 17.5.1 · Travail à pied.** **[Télécharger le portable Windows x64 · v0.2.11 · 903269e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe)** · Portable non signé · 158,0 Mo. [Fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe) de 157 982 749 octets. SHA-256 `b22ae2aa168d09e33acbeec04d09952ca4e36e6e9e4a6bf8fdca60b9a1f8a5b2`. Depuis le mode libre solo, appuyez sur **X** pour descendre, puis **V** pour passer à hauteur des yeux. Les deux joueurs restent au volant en LAN.
+**Essai 17.5.1 · Travail à pied.** **[Télécharger le portable Windows x64 · v0.2.11 · 903269e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe)** · Portable non signé · 158,0 Mo. [Fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe) de 157 982 749 octets. SHA-256 `b22ae2aa168d09e33acbeec04d09952ca4e36e6e9e4a6bf8fdca60b9a1f8a5b2`. Depuis le mode libre solo, appuyez sur **X** pour descendre, puis **V** pour passer à hauteur des yeux. Dans cette archive, les deux joueurs restent au volant en LAN.
 
 **Correctif 17.4 · Fond permanent des tapis.** **[Télécharger le portable Windows x64 · v0.2.11 · 318b926](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Fond-tapis-17-4-318b926-Windows-x64.exe)** · Portable non signé · 158,0 Mo. [Fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-journees-17-1/windows/Quai-07-v0.2.11-Fond-tapis-17-4-318b926-Windows-x64.exe) de 157 974 043 octets. SHA-256 `7e3b71db5b38abace19c45510bc2c29a3a657ec1a6110864cce186aa56d463f7`. Utilisez la révision `318b926` sur les deux postes en LAN. En cabine, observez la paroi d’E01 ou E02 avant puis après un passage. Les dix scènes restent accessibles avec **G à l’accueil**.
 
@@ -1391,3 +1415,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `51e9272` · Commandes sur petit écran** — La pause rapproche les rangées de raccourcis sur les écrans étroits ou bas pour garder la commande **X** visible en entier.
 
 **Portable du cariste · `903269e`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Essais de la marche et du retour au volant sous Electron Linux avec les fichiers extraits. En LAN sur un même poste, les deux instances restent en conduite et les tournées E03 et E04 se terminent. Le lancement natif sous Windows reste à vérifier.
+
+**Après `d6ab42b` · Étape 17.5.2 en essai** — Le créateur a validé la 17.5.1. Sur `essai-journees-17-1`, les deux caristes peuvent marcher simultanément en service libre et en carrière LAN. Chacun voit le partenaire à pied ou assis en cabine et reprend uniquement son propre chariot. L’hôte arbitre les contacts et les déplacements. Chaque poste lisse les animations. Le protocole LAN passe à 16 pour les deux joueurs.

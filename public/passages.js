@@ -2,7 +2,40 @@
 // warehouse and truck poses, including while a pallet is still settling.
 const passages=(()=>{
   const radius=.28, height=1.8, lens=.12, epsilon=1e-7
-  function nearby(px,pz,reach,camera=false) {
+  // "guest" identifies a player, regardless of which machine is drawing.
+  // During vehicle simulation the globals already represent the driver
+  // being stepped. No input or camera swap is needed to test a candidate.
+  const localTruck=()=>({x,z,heading,sideShift,mastTilt,lift,bend,steeringInput,cargo,truckPose,carryingTruck})
+  const owner=guest=>guest===(lanRole==='guest')?localTruck():lanOther
+  const frameOf=s=>rect(s.x,s.z,s.heading)
+
+  // Keep the indices stable across motion, even while the lift passes
+  // above a pedestrian. Both directions of contact use these same parts.
+  function volumes(parts,state,camera=false) {
+    const {chassis,load,blades}=parts
+    const {cargo,lift,mastTilt,bend,steeringInput,truckPose}=state
+    const air=truckPose?.y||0
+    const bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
+    const solids=[]
+    if(air+.20<top && air+2.07>bottom) solids[0]=chassis
+    const base=air+pivotY+lift*Math.cos(mastTilt),rise=1.36*Math.sin(mastTilt-bend)
+    if(base-.08+Math.min(0,rise)<top && base+Math.max(0,rise)>bottom) {
+      solids[1]=blades[0]
+      solids[2]=blades[1]
+    }
+    if(load) {
+      const low=Math.max(ground,base-.24+(cargo.u-pivotX)*Math.sin(mastTilt))
+      if(low<top && low+(cargo.lost ? .32 : palletHeight)>bottom) solids[3]=load
+    }
+    if(steeringInput && air<top && air+.67>bottom) for(const side of [-1,1]) {
+      const tangent=steeringInput*.86
+      const yaw=chassis.a-Math.atan2(wheelbase*tangent,wheelbase-side*halfTrack*tangent)
+      const axle=offset(chassis,rearAxle+.09,side*halfTrack)
+      solids[side<0?4:5]=rect(axle.x,axle.z,yaw,tyreRadius,treadWidth/2)
+    }
+    return solids
+  }
+  function nearby(px,pz,reach,guest,camera=false) {
     const list=[],bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
     function add(b) {
       if(Math.abs(b.x-px)<=reach+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d &&
@@ -49,11 +82,11 @@ const passages=(()=>{
       add(rect(x+offsetY*m[4],z+offsetY*m[6],a,extent(c,s),extent(-s,c)))
     }
     for(const p of pallets) {
-      const split=p.fall || p.loose?.carton
+      const split=p.fall || p.loose?.carton || (p.lanBroken && p.box.parent===scene)
       if(split) tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0)
-      if(!p.active || p===cargo) continue
+      if(!p.active || p===cargo || p===lanOther?.cargo) continue
       const high=(split || p.lost) ? .32 : palletHeight
-      if(p.loose) {
+      if(p.loose || p.lanLoose) {
         tilted(p.model,p.a,palletWidth/2,high/2,freight.span(p)/2,high/2)
         continue
       }
@@ -63,29 +96,22 @@ const passages=(()=>{
       add(footprint(p))
     }
 
-    const frame=rect(x,z,heading)
-    const {chassis,load,blades}=shapes(frame)
-    add(chassis)
-    if(!camera && steeringInput) for(const side of [-1,1]) {
-      const tangent=steeringInput*.86
-      const yaw=heading-Math.atan2(wheelbase*tangent,wheelbase-side*halfTrack*tangent)
-      const axle=offset(frame,rearAxle,side*halfTrack)
-      add(rect(axle.x,axle.z,yaw,tyreRadius,treadWidth/2))
+    for(const s of [localTruck(),lanOther]) {
+      if(!s) continue
+      const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
+      volumes(parts,s,camera).forEach(add)
     }
-    const base=pivotY+lift*Math.cos(mastTilt),rise=1.36*Math.sin(mastTilt-bend)
-    if(base-.08+Math.min(0,rise)<top && base+Math.max(0,rise)>bottom)
-      for(const blade of blades) add(blade)
-    if(load) {
-      const low=Math.max(ground,base-.24+(cargo.u-pivotX)*Math.sin(mastTilt))
-      if(low<top && low+(cargo.lost ? .32 : palletHeight)>bottom) add(load)
-    }
+    // A point with an extra radius gives an exact moving disk against
+    // disk test, also for the other player's path past the cab door.
+    const other=walking.other(guest)
+    if(other) list.push({...rect(other.x,other.z,0,0,0),round:radius})
     return list
   }
 
   // Sweep a disk continuously against oriented boxes. A flat face clips
   // only motion into the obstacle. Each rounded corner is a circle, so a
   // diagonal movement around a pallet does not catch on its bounding box.
-  function sweep(solids,px,pz,dx,dz,r,escape=false) {
+  function sweep(solids,px,pz,dx,dz,probe,escape=false) {
     const hit={t:1,x:0,z:0},speed2=dx*dx+dz*dz
     function contact(t,nx,nz) {
       if(t>=-epsilon && t<hit.t) {
@@ -99,12 +125,12 @@ const passages=(()=>{
       if(gap < -epsilon && !escape) contact(0,nx,nz)
       else if(motion<0) contact(Math.max(0,gap)/-motion,nx,nz)
     }
-    wall(sideWall-.2-r-px,-dx,-1,0)
-    wall(sideWall-.2-r+px, dx, 1,0)
-    wall(pz-north-.2-r, dz,0, 1)
-    wall(warehouseSouth()-.2-r-pz,-dz,0,-1)
+    wall(sideWall-.2-probe-px,-dx,-1,0)
+    wall(sideWall-.2-probe+px, dx, 1,0)
+    wall(pz-north-.2-probe, dz,0, 1)
+    wall(warehouseSouth()-.2-probe-pz,-dz,0,-1)
     for(const box of solids) {
-      const {c,s,w,d}=box
+      const {c,s,w,d}=box,r=probe+(box.round||0)
       const u=(px-box.x)*c+(pz-box.z)*s,v=(pz-box.z)*c-(px-box.x)*s
       const a=dx*c+dz*s,b=dz*c-dx*s
       const du=u-clamp(u,-w,w),dv=v-clamp(v,-d,d)
@@ -143,12 +169,12 @@ const passages=(()=>{
     }
     return hit
   }
-  function free(px,pz) {
+  function free(px,pz,guest=false) {
     return Number.isFinite(px) && Number.isFinite(pz) &&
-      sweep(nearby(px,pz,radius),px,pz,0,0,radius).t===1
+      sweep(nearby(px,pz,radius,guest),px,pz,0,0,radius).t===1
   }
-  function move(px,pz,dx,dz) {
-    const solids=nearby(px,pz,radius+Math.hypot(dx,dz))
+  function move(px,pz,dx,dz,guest=false) {
+    const solids=nearby(px,pz,radius+Math.hypot(dx,dz),guest)
     for(let i=0;i<5 && dx*dx+dz*dz>epsilon*epsilon;i++) {
       const hit=sweep(solids,px,pz,dx,dz,radius,true)
       px+=dx*hit.t
@@ -165,28 +191,62 @@ const passages=(()=>{
   function step(frame,side) {
     return offset(frame,-.055,side*(.71+radius+.002))
   }
-  function exit() {
-    const frame=rect(x,z,heading)
+  function exit(guest=false) {
+    const s=owner(guest)
+    if(!s || s.truckPose || s.carryingTruck) return null
+    const frame=frameOf(s)
     for(const side of [-1,1]) {
       const door=step(frame,side)
-      if(!free(door.x,door.z)) continue
+      if(!free(door.x,door.z,guest)) continue
       const dx=-.21*side*frame.s,dz=.21*side*frame.c
-      const t=sweep(nearby(door.x,door.z,radius+.21),door.x,door.z,dx,dz,radius).t
+      const t=sweep(nearby(door.x,door.z,radius+.21,guest),door.x,door.z,dx,dz,radius).t
       return {x:door.x+dx*t,z:door.z+dz*t}
     }
     return null
   }
-  function canBoard(px,pz) {
-    const frame=rect(x,z,heading)
-    const side=(pz-z)*frame.c-(px-x)*frame.s<0?-1:1
+  function boardingPoint(px,pz,guest=false) {
+    const s=owner(guest)
+    if(!s || s.truckPose || s.carryingTruck) return false
+    const frame=frameOf(s)
+    const side=(pz-s.z)*frame.c-(px-s.x)*frame.s<0?-1:1
     const door=step(frame,side)
-    const dx=door.x-px,dz=door.z-pz,distance=Math.hypot(dx,dz)
-    if(!(distance<=1)) return false
-    return sweep(nearby(px,pz,radius+distance),px,pz,dx,dz,radius).t===1
+    const distance=Math.hypot(door.x-px,door.z-pz)
+    if(!(distance<=1)) return null
+    const solids=nearby(px,pz,radius+distance+.21,guest)
+    const clear=b=>sweep(solids,px,pz,b.x-px,b.z-pz,radius).t===1
+    if(!clear(door)) return null
+    const foot={x:door.x-.21*side*frame.s,z:door.z+.21*side*frame.c}
+    return clear(foot)?foot:door
   }
-  function cameraDistance(px,pz,dx,dz,maxDistance) {
-    const solids=nearby(px,pz,lens+maxDistance,true)
+  const canBoard=(px,pz,guest=false)=>!!boardingPoint(px,pz,guest)
+  function cameraDistance(px,pz,dx,dz,maxDistance,guest=false) {
+    const solids=nearby(px,pz,lens+maxDistance,guest,true)
     return maxDistance*sweep(solids,px,pz,dx*maxDistance,dz*maxDistance,lens).t
   }
-  return {free,exit,canBoard,move,cameraDistance}
+  // Signed clearance permits a truck or pallet already touching a person
+  // to back away. Never increase penetration or cross into a new contact.
+  function clearanceTo(p,box) {
+    const dx=p.x-box.x,dz=p.z-box.z
+    const u=Math.abs(dx*box.c+dz*box.s)-box.w
+    const v=Math.abs(dz*box.c-dx*box.s)-box.d
+    return u>0 && v>0?Math.hypot(u,v):Math.max(u,v)
+  }
+  function blocksPerson(p,box,before) {
+    if(!p) return false
+    const distance=clearanceTo(p,box)
+    return distance<radius-epsilon && (!before || distance<clearanceTo(p,before)-epsilon)
+  }
+  function blocks(parts,previous=null,state=null,old=null) {
+    const host=walking.other(true),guest=walking.other(false)
+    if(!host && !guest) return false
+    state??=localTruck()
+    const before=previous && volumes(previous,old || state)
+    return volumes(parts,state).some((b,i)=>
+      blocksPerson(host,b,before?.[i]) || blocksPerson(guest,b,before?.[i]))
+  }
+  function blocksPallet(box,before,tier=0) {
+    return tier===0 && (blocksPerson(walking.other(true),box,before) ||
+      blocksPerson(walking.other(false),box,before))
+  }
+  return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet}
 })()

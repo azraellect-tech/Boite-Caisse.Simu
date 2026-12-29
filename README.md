@@ -1,19 +1,25 @@
 # Quai 07
 
-## Essai 17.5.1 · Descendre du chariot
+## Essai 17.5.2 · Deux caristes à pied
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 903269e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+**En LAN, mettez les deux PC à jour.** Cette version utilise le protocole 16. Vérifiez que la même révision s’affiche sur les deux postes avant de rejoindre le service libre ou la carrière de l’hôte.
 
-En **mode libre solo** ou en **carrière solo**, vous pouvez faire le tour d’une palette à pied pour voir de combien elle dépasse du rayonnage.
+Vous pouvez descendre ensemble pour examiner une palette de chaque côté, ou laisser un joueur au volant pendant que l’autre marche dans l’allée. Repérez le casque jaune de l’hôte et le casque bleu de l’invité, à pied comme en cabine. Les commandes sont les mêmes en solo et en LAN.
 
 1. Garez le chariot à vide, hors de la semi, avec un côté de la cabine dégagé. Sélectionnez **Déposer** au niveau **Sol** et attendez l’arrêt complet des roues et des fourches.
 2. Appuyez sur **X** pour descendre. Marchez avec **ZQSD** ou **WASD**. Maintenez **Maj** pour accélérer le pas.
 3. Tournez avec la **souris** ou **← / →**. **V** alterne entre la vue derrière le personnage et la vue à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra.
-4. Revenez à côté de la cabine et appuyez sur **X** pour reprendre le volant.
+4. Revenez à côté de **votre propre cabine** et appuyez sur **X** pour reprendre le volant. Chaque chariot reste réservé à son conducteur.
 
-Le chariot reste immobilisé pendant votre absence. En carrière solo, **Tab** ouvre la tablette et vous pouvez sauvegarder puis reprendre à pied. Le jeu à pied en LAN est prévu pour la 17.5.2.
+Le chariot reste immobilisé pendant votre absence. En carrière, la tablette reste accessible à pied avec **Tab**.
 
-[Guide de la marche](CONCEPT.md#travail-à-pied--essai-1751) · [Les huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied)
+[Guide de la marche à deux](CONCEPT.md#marche-en-lan--essai-1752) · [Les huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied)
+
+## Essai 17.5.1 · Descendre du chariot
+
+**[Archive de la marche en solo · Windows x64 · v0.2.11 · 903269e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
+Le créateur a validé [la marche en solo](CONCEPT.md#travail-à-pied--essai-1751). Cette première version permet de descendre du chariot en mode libre et de reprendre une carrière à pied. En LAN, elle utilise encore le protocole 15 et les deux joueurs restent au volant.
 
 ## Essai 17.4 · Semi-remorques
 
@@ -43,7 +49,7 @@ Approchez du quai à vide et à l’arrêt. Appuyez sur **E** puis attendez le f
 
 Une fois le chargement terminé, dégagez le passage et appuyez sur **E** à vide et à l’arrêt pour autoriser le départ. La porte du dépôt reste en place.
 
-En carrière, **Tab → Commandes** indique l’équipement du camion avant la réservation dès le jour 5 d’une nouvelle partie. Les collectes sous contrat à E03 restent liées au chapitre L’expansion. En LAN, utilisez la même révision sur les deux postes (protocole 15). L’hôte choisit le parcours F2 après la connexion du partenaire.
+En carrière, **Tab → Commandes** indique l’équipement du camion avant la réservation dès le jour 5 d’une nouvelle partie. Les collectes sous contrat à E03 restent liées au chapitre L’expansion. L’archive `318b926` utilise le protocole LAN 15. L’hôte choisit le parcours F2 après la connexion du partenaire.
 
 [Guide des quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · [Roadmap](ROADMAP.md#étape-174--semi-remorques)
 

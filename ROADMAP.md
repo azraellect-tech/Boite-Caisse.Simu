@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.4. La 17.5.1 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.5.1. La 17.5.2 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -18,7 +18,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
-| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · 17.5.1 en essai** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
+| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · 17.5.2 en essai** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
@@ -108,12 +108,12 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.5 · Travail à pied
 
-Le créateur a approuvé cet ordre de développement. Seule la **17.5.1** est en essai sur `essai-journees-17-1`.
+Le créateur a approuvé cet ordre de développement et validé la marche en solo. La **17.5.2** est en essai sur `essai-journees-17-1`.
 
 | Ordre | Contenu |
 |---|---|
-| **17.5.1** | **Personnage, déplacements, entrée et sortie du chariot** |
-| 17.5.2 | Animations corporelles et synchronisation multijoueur |
+| **17.5.1** | **Personnage, déplacements, entrée et sortie du chariot · validée** |
+| **17.5.2** | **Animations corporelles et synchronisation multijoueur · en essai** |
 | 17.5.3 | Interactions avec l’environnement |
 | 17.5.4 | Scanner et inspection des marchandises |
 | 17.5.5 | Sanglage et filmage des palettes |
@@ -129,12 +129,24 @@ Le créateur a approuvé cet ordre de développement. Seule la **17.5.1** est en
 
 - [x] Permettre de quitter le chariot depuis les trois vues en mode libre et en carrière solo. Exiger l’arrêt complet, les lames vides posées au sol en mode Déposer, une place libre à côté de la cabine et un stationnement hors de la semi.
 - [x] Garder le chariot immobile. Permettre au personnage de marcher, de presser le pas et de regarder autour de lui en vue de suivi ou à hauteur des yeux. Reprendre le volant depuis un côté de la cabine.
-- [x] Conserver la tablette en carrière et la reprise à pied en solo. Maintenir les deux joueurs au volant en LAN jusqu’à la 17.5.2.
+- [x] Conserver la tablette en carrière et la reprise à pied en solo. Réserver la marche au solo dans le premier essai.
 - [x] [Tester la marche sous Chromium](tests/pieton.py), notamment la sortie côté opposé, le refus si la cabine est bloquée, les obstacles, la sauvegarde et le retour au volant.
 - [x] Adapter la liste des commandes en pause aux petits écrans en portrait et en paysage.
 - [x] Compiler le portable Windows x64 de `903269e` et vérifier les fichiers extraits. Tester la remontée en solo et le maintien des deux joueurs en cabine en LAN sous Electron.
 - [ ] Sur le portable Windows, essayer les deux vues à pied et la remontée de chaque côté. Vérifier les refus de sortie en mouvement, en charge et en espace étroit, puis reprendre une carrière sauvegardée dans une allée.
-- [ ] Faire valider les déplacements et les changements de vue par le créateur.
+- [x] Validation de la 17.5.1 par le créateur.
+
+#### 17.5.2 · Animations corporelles et synchronisation multijoueur
+
+[Guide de la marche en LAN](CONCEPT.md#marche-en-lan--essai-1752) · **Protocole LAN 16** · Mettre les deux PC à jour avec la même révision.
+
+- [x] Distinguer visuellement les deux caristes et montrer le partenaire en mouvement dans l’allée et assis au volant.
+- [x] Conserver les commandes et les conditions de descente du solo en service libre et en carrière LAN. Permettre aux deux joueurs de marcher en même temps. Permettre à chaque joueur de remonter uniquement dans son propre chariot.
+- [x] Confier à l’hôte les déplacements et les collisions de sécurité entre les personnes et les chariots. Lisser les animations sur chaque poste.
+- [x] Vérifier les contacts et les accès aux cabines [sous Chromium](tests/pieton.py). Tester la marche simultanée, les commandes indépendantes, la tablette et la reprise de carrière après reconnexion [avec deux instances Electron sur le même poste](tests/lan.cjs).
+- [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
+- [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
+- [ ] Faire valider la 17.5.2 par le créateur.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

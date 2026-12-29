@@ -103,6 +103,7 @@ function playLanImpacts(events) {
 function finishLanShift() {
   lanActions.length=0
   lanHeld=[]
+  walking.expire()
   notifyLanBusiness()
 }
 function notifyLanBusiness() {
@@ -126,8 +127,10 @@ function refreshArchivedInvestments() {
 }
 function captureLanFleet() {
   const guest=lanPeer || lanParked
+  const saved=guest?networkTruck(guest):null
+  if(saved && walking.remote) saved.pedestrian=walking.save(walking.remote)
   return {day:shift.day,hostId:lanHostId,guestId:lanGuestId,
-    parts:serializeParts(guestPurchases),guest:guest?networkTruck(guest):null,
+    parts:serializeParts(guestPurchases),guest:saved,
     inactive:[...inactiveGuests]}
 }
 function validGuestParts(parts,day) {
@@ -160,6 +163,7 @@ function validLanFleet(fleet,s,loads) {
   }
   if(fleet.guest===null) return true
   const guest=fleet.guest
+  if(guest.pedestrian!==undefined && !walking.valid(guest)) return false
   return validLanTruck(guest,loads.length) && !guest.truckPose && !guest.carryingTruck && guest.energy>=0 &&
     guest.energy<=guestBatteryLimit(fleet.parts) &&
     (!guest.load || !!byId(loads,guest.load.id)?.active)
@@ -525,7 +529,11 @@ function drawLanTag(camera) {
     lanTag.hidden=true
     return
   }
-  const point=new THREE.Vector3(lanOther.x,2.7+(lanOther.truckPose?.y||0),lanOther.z).project(camera)
+  const partner=lanRole==='guest'?lanOther.pedestrian:walking.remote
+  const point=(partner?new THREE.Vector3(partner.x,2.04,partner.z):
+    new THREE.Vector3(lanOther.x,2.7+(lanOther.truckPose?.y||0),lanOther.z)).project(camera)
+  const label=partner?'Coéquipier · À pied':'Coéquipier'
+  if(lanTag.textContent!==label) lanTag.textContent=label
   lanTag.hidden=point.z>1 || point.z<-1 || Math.abs(point.x)>.95 || Math.abs(point.y)>.9
   if(!lanTag.hidden) {
     lanTag.style.left=(50+50*point.x)+'%'
@@ -552,16 +560,20 @@ function withLanPeer(action) {
   }
 }
 function lanDriverBusy() {
-  return lanManeuvering() || lanPeer.steeringInput ||
+  return lanManeuvering() || (!walking.remote && lanPeer.steeringInput) ||
     (careerMode && onCharger(lanPeer.x,lanPeer.z) && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
       !activeEvent('outage'))
 }
 function lanManeuvering() {
-  return lanPhysics.busy() || lanHeld.length || lanActions.length ||
+  return lanPhysics.busy() || walking.remoteMoving || lanHeld.length || lanActions.length ||
     truckBusy(lanPeer.cargo,lanPeer.velocity,lanPeer.omega,lanPeer.lift,lanPeer.base,lanPeer.carry)
 }
 function stepLanDriver(dt) {
   withLanPeer(()=>{
+    if(walking.remote) {
+      updateBattery(dt,lift)
+      return
+    }
     for(const action of lanActions.splice(0)) handle(action,false)
     const previousLift=lift
     advanceForkAdjustments(dt)
@@ -590,7 +602,7 @@ function spawnLanPeer() {
   soundEvents.length=0
   let energy=careerMode?selectGuest(lanConnectionId):undefined
   const here=shapes(rect(x,z,heading)).all
-  const occupied=parts=>parts.all.some(b=>outside(b) || here.some(a=>overlaps(a,b)) ||
+  const occupied=parts=>passages.blocks(parts) || parts.all.some(b=>outside(b) || here.some(a=>overlaps(a,b)) ||
     pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
   // A parked truck stays out of the way. Its old spot may have been filled.
   if(lanParked && !lanOther && occupied(shapes(rect(lanParked.x,lanParked.z,lanParked.heading),
@@ -602,6 +614,10 @@ function spawnLanPeer() {
     lanPeer=lanParked
     lanParked=null
     lanOther=lanPeer
+    if(lanPeer.pedestrian) {
+      walking.restore(lanPeer.pedestrian,true)
+      delete lanPeer.pedestrian
+    }
     paintLanTruck(lanPeer)
     updateLanStatus()
     notifyLanBusiness()
@@ -634,6 +650,8 @@ function spawnLanPeer() {
   sendLanState()
 }
 function dropDisconnectedLoad() {
+  const pedestrian=walking.remote?walking.save(walking.remote):lanPeer.pedestrian
+  walking.disconnect()
   tandem.disconnect()
   lanPhysics.disconnect()
   lanHeld=[]
@@ -662,6 +680,7 @@ function dropDisconnectedLoad() {
     Object.assign(lanPeer,{x:d.x-d.side*6,z:d.z,heading:d.side>0?0:Math.PI})
   }
   lanParked=lanPeer
+  if(pedestrian) lanParked.pedestrian=pedestrian
   lanPeer=lanOther=null
   removeLanTruck()
   notifyLanBusiness()
@@ -717,7 +736,7 @@ function changedLanLoads(total,full) {
 }
 let lastWorld=null
 function stationaryTruck(a,b) {
-  return !a.truckPose && !b.truckPose && !a.load && !b.load &&
+  return !a.truckPose && !b.truckPose && !a.load && !b.load && walking.same(a,b) &&
     vehicleNumbers.every(key=>a[key]===b[key]) && a.sideShift===b.sideShift && a.mastTilt===b.mastTilt &&
     a.carry===b.carry && a.instruction===b.instruction && a.paint===b.paint &&
     a.spins.every((spin,i)=>spin===b.spins[i]) && a.axes.every(([q],i)=>q===b.axes[i][0])
@@ -736,7 +755,8 @@ function sendLanState(periodic=false,time=performance.now()) {
   const total=careerMode?pallets.length:freeLoads
   const full=!fullFrame || total<sentLoads.length || (careerMode && (!sentMarket || sentMarket.day!==shift.day))
   const sendMarket=careerMode && (marketDirty || full)
-  const host=networkTruck({...readLanTruck(),paint:currentTruckPaint()}),guest=networkTruck(lanPeer)
+  const host=networkTruck({...readLanTruck(),paint:currentTruckPaint(),...walking.snapshot(false)})
+  const guest=networkTruck({...lanPeer,...walking.snapshot(true)})
   const loads=changedLanLoads(total,full)
   // Idle clocks need only a heartbeat. Always send the final position after a stop.
   if(periodic && !full && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
@@ -752,6 +772,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
+    walkReply:walking.reply||undefined,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
     ramp2:careerMode?handling.latest()?.ramp2:undefined,
     trial:freight.trial?.sku,result:freight.result,tandem:tandem.active,
@@ -786,6 +807,7 @@ function decodeLanTruck(state) {
   if(p) Object.assign(p,pick(load,contacts),{withdrawing:!!load.withdrawing})
   return {...pick(state,vehicleNumbers),sideShift:state.sideShift ?? 0,mastTilt:state.mastTilt ?? 0,
     axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
+    pedestrian:state.pedestrian,gaze:state.gaze,
     truckPose:state.truckPose??null,carryingTruck:!!state.carryingTruck,
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}
 }
@@ -827,6 +849,9 @@ function validLanWorld(state) {
   const docks=(list,min,max)=>Array.isArray(list) && list.length>=min && list.length<=max &&
     list.every(d=>d && Number.isFinite(d.time) && d.time>=0 && lanId(d.load,count))
   return validLanTruck(state.host,count) && validLanTruck(state.guest,count) &&
+    walking.validPose(state.host) && walking.validPose(state.guest) &&
+    (!state.walkReply || (Number.isSafeInteger(state.walkReply.id) && typeof state.walkReply.reason==='string' &&
+      state.walkReply.reason.length<=160)) &&
     !(state.host.truckPose && state.guest.truckPose) &&
     !!state.host.carryingTruck===(state.guest.truckPose?.phase==='carried') &&
     !!state.guest.carryingTruck===(state.host.truckPose?.phase==='carried') &&
@@ -930,6 +955,7 @@ function applyLanWorld(state) {
   setLanTruck(guest)
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
+  walking.sync(guest,lanOther,state.walkReply)
   seenFrame=state.sequence
   repairFrame=0
   rememberLanFrame(state,guest,lanOther)
@@ -955,6 +981,7 @@ function rememberLanFrame(state,guest,host) {
   const previous=lanFrames.at(-1)
   const offset=performance.now()-state.time
   const discontinuity=(a,b)=>a.cargo!==b.cargo || a.truckPose?.phase!==b.truckPose?.phase ||
+    !!a.pedestrian!==!!b.pedestrian ||
     Math.hypot(a.x-b.x,a.z-b.z)>1.5
   if(!state.base || !previous || state.time<=previous.time || state.time-previous.time>120 ||
      discontinuity(host,previous.host) || discontinuity(guest,previous.guest)) {
@@ -973,6 +1000,8 @@ function rememberLanFrame(state,guest,host) {
 const lanRotation=new THREE.Quaternion()
 function blendLanTruck(a,b,t) {
   const out={...b}
+  if(b.pedestrian) out.pedestrian=walking.blend(a.pedestrian,b.pedestrian,t)
+  if(a.gaze && b.gaze) out.gaze=b.gaze.map((v,i)=>a.gaze[i]+(v-a.gaze[i])*t)
   for(const key of ['x','z','lift','sideShift','mastTilt','bend','steeringInput'])
     out[key]=a[key]+(b[key]-a[key])*t
   for(const key of ['heading','beaconAngle']) {
@@ -1011,7 +1040,8 @@ function drawLanFrame(now) {
   const slots=new Set()
   for(let i=1;i<lanFrames.length;i++) for(const data of lanFrames[i].changed) slots.add(data.slot)
   try {
-    displayLanTrucks(blendLanTruck(a.guest,b.guest,t),blendLanTruck(a.host,b.host,t))
+    const guest=blendLanTruck(a.guest,b.guest,t)
+    displayLanTrucks(guest,blendLanTruck(a.host,b.host,t))
     for(const slot of slots) {
       const from=a.loads[slot],to=b.loads[slot],current=receivedLoads[slot],p=pallets[slot]
       if(!from || from.number!==current.number || to.number!==current.number ||
@@ -1020,7 +1050,7 @@ function drawLanFrame(now) {
       blendLanModel(p.model,from,to,t)
       if(from.carton && to.carton && current.carton) blendLanModel(p.box,from.carton,to.carton,t)
     }
-    draw()
+    draw(guest.pedestrian)
   } finally {
     displayLanTrucks(latest.guest,latest.host)
     for(const slot of slots) {
@@ -1049,20 +1079,22 @@ function queueLanFork(action) {
   if(lanActions.length<6) lanActions.push(action)
   if(lanOther) sendLanInput()
 }
-function sendLanInput() {
+function sendLanInput(request) {
   const held=lanMoves.filter(key=>keys.has(key))
-  lastKeys=held.join()
+  lastKeys=held.join()+'|'+walking.mask()
   lastInput=performance.now()
-  lanBridge.sendInput({marketView,view:seenFrame,repair:repairFrame,keys:held,actions:lanActions.splice(0),paint:currentTruckPaint()})
+  lanBridge.sendInput({marketView,view:seenFrame,repair:repairFrame,keys:held,actions:lanActions.splice(0),
+    operator:walking.input(request),paint:currentTruckPaint()})
 }
 function flushLanKeys() {
-  if(lanRole==='guest' && lanOther && lanMoves.filter(key=>keys.has(key)).join()!==lastKeys) sendLanInput()
+  if(lanRole==='guest' && lanOther && lanMoves.filter(key=>keys.has(key)).join()+'|'+walking.mask()!==lastKeys) sendLanInput()
 }
 // Registered after the game's listeners so releases, focus loss and opening
 // a menu clear the remote throttle immediately, even between two frames.
 for(const name of ['keydown','keyup','blur','click']) window.addEventListener(name,flushLanKeys)
 function expireLanKeys(now) {
-  if(now-lastInput>500 && (lanHeld.length || lanActions.length)) {
+  if(now-lastInput>500 && (lanHeld.length || lanActions.length || walking.remoteMoving)) {
+    walking.expire()
     lanHeld=[]
     lanActions.length=0
   }
@@ -1128,6 +1160,7 @@ function startLanGame(role,address,career=false) {
   updateLanStatus()
 }
 function resetLanControls() {
+  walking.reset()
   tandem.reset()
   lanPhysics.reset()
   clearInterval(lanHeartbeat)
@@ -1232,9 +1265,15 @@ if(lanBridge) {
     } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
       lastInput=performance.now()
       if(message.view<=sentFrame) ackFrame=Math.max(ackFrame,message.view)
-      if(message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true
-      lanHeld=message.keys
-      lanActions.push(...message.actions.slice(0,12-lanActions.length))
+      const changed=walking.receive(message.operator)
+      if(changed || message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true
+      if(walking.remote || message.operator?.foot || message.operator?.request) {
+        lanHeld=[]
+        lanActions.length=0
+      } else {
+        lanHeld=message.keys
+        lanActions.push(...message.actions.slice(0,12-lanActions.length))
+      }
       if(validTruckPaint(message.paint) && !message.paint.every((color,i)=>color===lanPeer.paint?.[i])) {
         lanPeer.paint=message.paint
         paintLanTruck(lanPeer)
