@@ -17,7 +17,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.1** | **Journées variées · validée** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
-| **17.4** | **Semi-remorques · en essai** | Mettre en place le pont de quai, entrer dans la remorque, décharger et charger en tenant compte de l’ordre des livraisons et de la répartition des masses. Vérifier les manœuvres en solo et en LAN. |
+| **17.4** | **Semi-remorques · en essai** | Charger et décharger au chariot à S01 et S02. Préparer deux tournées en respectant les arrêts et la répartition des masses. Vérifier les deux départs en solo et en LAN. |
 | 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
@@ -67,9 +67,9 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.4 · Semi-remorques
 
-**[Télécharger le portable Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
+**[Essai précédent à un seul quai · Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
-[Guide de S01 et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 et 10** en mode libre · **Tab → Commandes → Prendre la semi** en carrière.
+[Guide des deux quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 ou 10 → S01 ou S02** · **F2 → 11 · Deux tournées** · **Tab → Commandes** en carrière.
 
 - [x] Ouvrir un quai latéral S01 indépendant des sorties automatiques. Modéliser la semi de 13,5 m, le pont mobile, les volets, la signalisation et le départ du tracteur diesel.
 - [x] Décharger deux palettes, charger une tournée à deux arrêts et échanger des lots. Montrer le plan du chargement, l’arrêt sur les étiquettes et le centre de gravité des charges embarquées.
@@ -79,6 +79,11 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Compiler le portable Windows x64 de `6f9c811`, comparer son contenu aux sources, puis contrôler les trois parcours en solo, le pont partagé et la tournée en carrière sous Electron Linux.
 - [x] Conserver la porte et les équipements de S01 après le départ de la semi. Vérifier le pont relevé, le passage bloqué et la réouverture au prochain chargement dans les [essais F2](tests/remorques.py), la [carrière](tests/planning.py) et le [jeu en réseau](tests/lan.cjs).
 - [x] Compiler le correctif `db8873a` et vérifier le portable et le maintien de la porte sur les deux postes de la session LAN locale.
+- [x] Ouvrir S02 entre A et B à l’ouest. Garder les deux portes après les départs. Distinguer les navettes à rouleaux des quais E et les semi-remorques à plancher plat des quais S.
+- [x] Conserver la rotation des trois offres sur le quai choisi et proposer deux tournées simultanées dans un seul créneau. Guider chaque pilote selon le quai et la palette. Synchroniser les deux ponts en LAN avec le protocole 15.
+- [x] Tester les six manœuvres au clavier et les deux départs séparés. Reprendre une carrière entre les départs. Contrôler le forfait unique de 480 € et 10 XP.
+- [x] Vérifier sous Electron avec deux pilotes en réseau local les deux ordres de départ, d’abord en jeu libre puis en carrière après le passage au jour 7. Contrôler que les rouleaux des navettes attendent le retrait des fourches.
+- [ ] En LAN sur deux PC Windows, charger chacun une semi et faire partir le premier camion pendant que le partenaire reste dans le second. Vérifier la fermeture des deux portes après départ.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

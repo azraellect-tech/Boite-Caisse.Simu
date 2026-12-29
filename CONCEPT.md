@@ -162,21 +162,26 @@ Les références **M01 à M03** identifient les charges confiées pour les missi
 
 ### Semi-remorques · Essai 17.4
 
-Dans **F2**, sélectionnez une mission de **08 à 10**. Le schéma montre les palettes à sortir en vert et le chargement à constituer en jaune. Le quai **S01** est installé en permanence sur le mur latéral, entre l’allée A et le sud du dépôt. Une semi de 13,5 m y attend le temps de la mission. En dehors des missions, la porte de l’entrepôt reste fermée, le pont relevé et les feux rouges. Les sorties automatiques E01, E02 et E03 gardent leur fonctionnement habituel.
+**Quel camion charger au chariot ?** Les portails verts **E01, E02 et E03** desservent des navettes à rouleaux motorisés. Le tapis du quai transmet la palette au plancher du véhicule. Les portails jaunes **S01 et S02** accueillent des semi-remorques de 13,5 m à plancher plat. Il faut déployer le pont et entrer au chariot pour charger ou décharger. Une même marchandise peut voyager par les deux circuits selon le transporteur.
+
+**S01** est à l’est, près de la recharge. **S02** est à l’ouest entre les rayonnages A et B, en face d’E03 quand il est débloqué. Alignez le centre du chariot sur les deux traits jaunes devant S02 avant de pivoter à pleine charge. Les deux portes restent visibles et fermées, les ponts relevés et les feux rouges en l’absence de camion.
+
+Dans **F2**, choisissez **S01** ou **S02** pour les exercices 08 à 10. **11 · Deux tournées** met les deux camions à quai ensemble. En solo, traitez les deux dans l’ordre qui vous convient. En LAN libre, l’hôte commence face à S01 et l’invité face à S02 si la place est libre.
 
 | F2 | Manœuvre | Forfait en carrière |
 |---|---|---|
 | 08 · Décharger la semi | Sortez M01 côté porte puis M02 au fond. Posez-les sur Réception 1 et Réception 2. | 280 € |
 | 09 · Charger une tournée | Placez M01 au fond, M02 au centre et M03 à la porte. La palette du premier arrêt doit pouvoir sortir en premier. | 360 € |
 | 10 · Échanger les lots | Sortez M01 jusqu’à Réception 1. Chargez M02 au fond puis M03 à la porte. | 405 € |
+| 11 · Deux tournées | À S01, placez M01 au fond et M02 à la porte. À S02, placez M03 au fond et M04 à la porte. | 480 € au total |
 
 **Entrer.** À l’arrêt et à vide, à moins de 16 m du quai, appuyez sur **E**. Reculez si les lames dépassent sur le seuil. Attendez le feu vert et la fin du déploiement. Alignez-vous avant de monter, fourches au sol. **Espace** permet la prise et la dépose dans la semi. Le levage en étage est bloqué sous le toit. Utilisez **Maj** pour rouler au pas et sortez en marche arrière. **V** permet de voir le chargement en coupe.
 
 **Répartir la charge.** L’étiquette et la fiche **I** indiquent l’arrêt ou la réception. Le compteur à bord suit les palettes à expédier une fois posées. Sur la jauge, la porte est à gauche et le fond à droite. Chaque palette déplace le curseur selon son poids et sa position réelle. La zone verte s’étend de 5,95 à 7,55 m depuis le seuil de la remorque. Visez cette zone une fois le chargement complet. Un centrage imparfait pendant le chargement est normal.
 
-**Autoriser le départ.** Les cadres doivent être verts, le premier arrêt accessible et le chargement équilibré. Dégagez les deux chariots, toutes les lames et toute palette étrangère à la mission. Appuyez sur **E** à proximité, à vide et à l’arrêt. Le pont se replie et les volets se ferment. Si une réception est déplacée entre-temps, le quai se rouvre. Le forfait et les 10 XP sont versés une seule fois après contrôle. Le camion repart ensuite.
+**Autoriser le départ.** Les cadres du camion concerné doivent être verts, le premier arrêt accessible et le chargement équilibré. Dégagez le passage, les lames et toute palette étrangère à ce camion. Appuyez sur **E** à proximité, à vide et à l’arrêt. Le pont se replie et les volets se ferment. Si une réception est déplacée entre-temps, le quai se rouvre. Avec deux tournées, chaque quai a son propre pont, ses feux, son diesel et sa jauge de charge. L’autre pilote peut continuer à travailler dans sa remorque. Le second départ valide la mission et verse le forfait unique de 480 € et les 10 XP.
 
-**Carrière et LAN.** Le matin, dès le premier jour du calendrier varié (J5 en nouvelle partie), ouvrez **Tab → Commandes → Prendre la semi** avant l’heure indiquée. Les trois offres tournent dans l’ordre du tableau. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. Vous pouvez reprendre la mission le lendemain. L’hôte choisit le parcours libre après connexion. En carrière, l’un ou l’autre pilote peut réserver la mission. Chacun peut commander le pont. L’hôte vérifie les deux véhicules et synchronise la manœuvre. Avant l’essai, exportez la carrière si vous souhaitez la réutiliser avec une ancienne version.
+**Carrière et LAN.** Le matin, dès le premier jour du calendrier varié (J5 en nouvelle partie), ouvrez **Tab → Commandes**. Choisissez la mission du jour à S01 ou à S02, ou les deux tournées avant l’heure indiquée. La rotation initiale de trois jours est conservée. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. Vous pouvez reprendre la mission le lendemain, même entre deux départs. En LAN, l’hôte choisit le parcours libre. En carrière, chacun peut réserver la mission et commander son pont. L’hôte contrôle les deux chariots et synchronise les deux ponts. Les sauvegardes de l’essai S01 sont conservées. Exportez votre carrière avant de revenir à une ancienne version.
 
 ### Étiquettes et fiche du colis
 
@@ -399,14 +404,14 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 3. **Transporter.** Reculer pour dégager le quai. Garder la charge basse dans les déplacements rapides, ralentir avant de tourner et choisir une travée ou un quai de départ.
 4. **Ranger.** Sélectionner la hauteur dans l’allée, avancer dans la travée, appuyer sur **Espace**, puis reculer. Observer ce qui reste en appui lorsque les fourches se dégagent.
 5. **Reprendre.** Régler les fourches vides au niveau de la palette, les engager et soulever avec **Espace**. Dans les vues extérieures, la vue arrière revient dès que les fourches reprennent le poids de la palette. Maintenir **S** pour sortir avec le colis. Une fois la palette et les lames dans l’allée, utiliser **↓** pour redescendre en position de transport.
-6. **Expédier.** Suivre une des deux allées latérales jusqu’au fond du hangar. Centrer la palette sur le marquage vert **DÉPART E01** ou **DÉPART E02**, en position **Sol**, puis appuyer sur **Espace**. Reculer avec **S** pour laisser passer le tapis. La livraison compte une seule fois quand le camion repart avec la palette.
+6. **Expédier.** Suivre une des deux allées latérales jusqu’au fond du hangar. Centrer la palette sur le marquage vert **NAVETTE** de **E01** ou **E02**, en position **Sol**, puis appuyer sur **Espace**. Reculer avec **S** pour laisser passer le tapis. La livraison compte une seule fois quand le camion repart avec la palette.
 7. À six livraisons, l’interface affiche **« Service terminé ! »**. Les casses sont comptabilisées séparément. Une charge cassée redevient disponible après nettoyage.
 
 **Après une dépose en rayon**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet de la reposer volontairement sur la tablette.
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.4 utilise le protocole LAN 14**. Les deux postes reçoivent le même état du pont et le même chargement. La 17.3 utilise le protocole 13. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.4 à deux quais utilise le protocole LAN 15**. Les deux postes reçoivent les états de S01 et S02. Les premiers essais à un seul quai utilisent le protocole 14. La 17.3 utilise le protocole 13. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -445,6 +450,8 @@ L’avance rapide reste bloquée pendant le portage, la chute et le redressement
 
 ### Chargement des camions
 
+**Navettes automatiques.** Les quais E portent la mention AUTO. Les rouleaux tournent à la vitesse du tapis pendant le transfert. Le cycle conserve un départ par palette, y compris pour les commandes multiples. Les [semi-remorques à plancher plat](#semi-remorques--essai-174) restent à quai jusqu’à la validation du chargement complet.
+
 Les deux portails du fond possèdent chacun une zone de 3,06 × 2,68 m. E01 se trouve à gauche, E02 à droite. L’ancien départ près de l’entrée est libre. Les deux quais fonctionnent indépendamment et peuvent charger en même temps. Le cycle normal dure environ 12,35 s, hors attente.
 
 1. La dépose au sol déclenche l’ouverture du portail si le centre de la palette est sur la zone verte. Le quai réserve la palette. Le chariot peut repartir.
@@ -473,7 +480,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
 | **F2** | Choisir une mission de manutention ou une semi-remorque depuis l’accueil ou le mode libre |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
-| **E** | Déployer le pont de S01, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
+| **E** | Déployer le pont de S01 ou S02, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer à gauche / à droite |
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
@@ -775,7 +782,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
 | `public/manutention.js` et `public/missions.js` | Règles des missions, choix du créneau, charges internes, sélecteur F2, plan et guidage |
-| `public/remorques.js` | Missions S01, répartition de la charge, limites de la semi, pont, éclairage, sons et plan de chargement |
+| `public/remorques.js` | Missions S01 et S02, répartition des charges, limites des remorques, ponts, éclairage, sons et plans de chargement |
 | `public/marchandises.js`, `public/charges-3d.js`, `public/essais-charges.js` et `public/tandem.js` | Charges spéciales, modèles, essais F1 et portage à deux |
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
@@ -906,7 +913,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
 
-Pour la 17.4, `python3 scripts/test_game.py remorques planning` conduit les trois parcours depuis le départ, puis contrôle les refus, la reprise et le versement du forfait. `node tests/lan.cjs` couvre le contrôle du seuil et les commandes de l’invité en mode libre et en carrière.
+Pour la 17.4, `python3 scripts/test_game.py remorques planning` conduit les trois parcours sur chaque quai et les deux tournées. Les contrôles portent sur les refus de départ, la reprise entre les fermetures et le forfait unique. `node tests/lan.cjs` couvre les commandes de l’invité, les deux ponts, le départ pendant que le partenaire reste dans l’autre camion et les deux ordres d’expédition.
 
 Pour la 17.3, `python3 scripts/test_game.py manutention planning` vérifie les sept missions, la reconstitution, les erreurs de placement, l’inventaire, la reprise et le versement unique. Le sauvetage est conduit du départ jusqu’au retrait des lames, avec des essais complémentaires de virages en marche avant, en marche arrière et par l’invité, puis un choc frontal suivi du remplacement. `npm run test:lan` ajoute les relevés partagés, l’assemblage par l’invité et une mission de carrière avec reconnexion.
 
@@ -1301,3 +1308,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `8f4d52f` · Porte du quai S01** — En fin de mission, le mur latéral réapparaissait à la place du quai. Les éléments fixes du bâtiment restent désormais en place avant, pendant et après chaque mission. Seul le camion quitte le quai. La porte et le pont retrouvent leur position fermée même en cas de changement de mission ou de reprise de carrière. Le cadrage général s’élargit uniquement en présence d’une semi.
 
 **Portable du quai S01 · `db8873a`** — Les fichiers extraits du portable Windows x64 correspondent aux sources. La porte reste visible après les trois missions F2. La reprise de carrière et la sélection d’une autre mission la laissent fermée. En réseau local, deux instances Electron sous Linux confirment la fermeture après l’échange de lots et après la tournée de carrière.
+
+**Après `5d04b32` · Étape 17.4, deuxième quai en essai** — S02 ouvre sur le mur ouest entre A et B. Les quais manuels restent indépendants des réceptions, de la recharge et de l’ouverture d’E03. Les navettes disposent d’un plancher à rouleaux visible. F2 propose le choix du quai sur les trois exercices existants et un quatrième exercice à deux tournées. Chaque pont a sa propre chronologie en solo, en sauvegarde et en LAN. La mission double donne lieu à un seul règlement après les deux départs.

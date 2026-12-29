@@ -54,14 +54,15 @@ const impactContacts=(()=>{
   }
   function boundaries() {
     const walls=[]
-    for(const side of [-1,1]) {
-      if(side>0 && semi.open()) {
+    for(const dock of semi.docks) {
+      const {side,z}=dock
+      if(semi.open(dock)) {
         const depth=semi.gap+semi.length
         for(const s of [-1,1]) {
-          walls.push(rect(sideWall+.8,s*(40+semi.half),0,1,40))
-          walls.push(rect(sideWall+depth/2,s*(semi.half+.06),0,depth/2,.06))
+          walls.push(rect(side*(sideWall+.8),z+s*(40+semi.half),0,1,40))
+          walls.push(rect(side*(sideWall+depth/2),z+s*(semi.half+.06),0,depth/2,.06))
         }
-        walls.push(rect(sideWall+depth-.06,0,0,.06,semi.half))
+        walls.push(rect(side*(sideWall+depth-.06),z,0,.06,semi.half))
       } else walls.push(rect(side*(sideWall-.2+1),0,0,1,80))
     }
     walls.push(rect(0,north+.2-1,0,sideWall,1),rect(0,warehouseSouth()-.2+1,0,sideWall,1))

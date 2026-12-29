@@ -183,6 +183,70 @@ with sync_playwright() as pw:
       openOrders()
     }""")
     print('S01 en carrière, reprise sur le pont et pendant le retrait, sécurité et paiement unique OK')
+    p.locator('[data-start-west="5"]').dispatch_event('click')
+    ev("""()=>{
+      closeOrders()
+      const step=()=>handling.act(5,readLanTruck())
+      const run=n=>{for(let i=0;i<n;i++) simulate(physicsStep)}
+      const j=handling.current(),d=semi.west
+      check(j.dock==='S02' && j.id===7 && validCareer(captureCareer()),'Offre sur le quai ouest')
+      x=-12;z=d.z;heading=Math.PI
+      check(step(),'Pont ouest')
+      run(255)
+      x=-18.7
+      const inside=captureCareer()
+      check(validCareer(inside),'Reprise S02')
+      inside.shift.jobs[0].dock='S01'
+      check(!validCareer(inside),'Import mauvais quai')
+      launch(true,morning)
+      openOrders()
+    }""")
+    p.locator('[data-start-pair="5"]').dispatch_event('click')
+    ev("""()=>{
+      closeOrders()
+      const step=()=>handling.act(5,readLanTruck())
+      const run=n=>{for(let i=0;i<n;i++) simulate(physicsStep)}
+      const j=handling.current(),{cash,xp}=statement(5)
+      check(semi.double(j) && !handling.begin(5) && validCareer(captureCareer()),'Deux tournées')
+      x=12;z=heading=0
+      check(step(),'Pont est')
+      run(115)
+      x=-12;z=semi.west.z;heading=Math.PI
+      check(step() && j.ramp>0 && j.ramp2===0,'Pont ouest indépendant')
+      run(145)
+      const start=captureCareer()
+      check(validCareer(start) && j.ramp===2 && j.ramp2<2,'Deux ponts décalés')
+      for(const mutate of [j=>delete j.ramp2,j=>j.ramp2=5,j=>j.ramp2=2.2,j=>j.dock='S02']) {
+        const s=structuredClone(start)
+        mutate(s.shift.jobs[0])
+        check(!validCareer(s),'État double invalide '+mutate)
+      }
+      launch(true,start)
+      run(135)
+      const unload=()=>{
+        for(const {p,target} of handling.progress(handling.current(),readLanTruck()).items)
+          Object.assign(p,{x:target.x,z:target.z})
+      }
+      x=12;z=heading=0
+      unload()
+      check(step(),'Premier départ')
+      run(260)
+      check(statement(5).cash===cash && handling.current() && pallets.filter(handling.taskLoad).length===2 &&
+        !storageIssue && validCareer(captureCareer()),'Reprise après départ à S01')
+      launch(true,parseCareer(savedText))
+      run(400)
+      x=-12;z=semi.west.z;heading=Math.PI
+      check(!manualDock.vehicle.visible && semi.open(semi.west) && !step(),'Manifeste repris à S02')
+      unload()
+      check(step(),'Deuxième départ')
+      run(630)
+      launch(true,captureCareer())
+      check(!step() && !handling.current() && !semi.active() && !pallets.some(handling.taskLoad) &&
+        statement(5).cash===cash+480 && statement(5).xp===xp+10 && !storageIssue,'Forfait unique')
+      launch(true,morning)
+      openOrders()
+    }""")
+    print('S02 et deux tournées, sauvegarde entre les départs, vérification des manifestes et forfait unique OK')
     p.locator('[data-start-job="5"]').dispatch_event('click')
     ev("""()=>{
       const j=handling.current(),slot=freight.alternative(5)

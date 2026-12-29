@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p.goto(url)
     ev = p.evaluate
     p.locator('#open-jobs').dispatch_event('click')
-    assert ev("handlingView.open && document.querySelectorAll('[data-job]').length===10")
+    assert ev("handlingView.open && document.querySelectorAll('[data-job]').length===11")
     for w,h in [(320,568),(568,320),(800,450),(1280,720)]:
         p.set_viewport_size({'width': w, 'height': h})
         assert ev("""[...document.querySelectorAll('#job-dialog,#job-list,[data-job]')]

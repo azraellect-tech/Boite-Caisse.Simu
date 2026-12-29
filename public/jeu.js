@@ -496,7 +496,7 @@ function openShutter(door,height,progress) {
   door.position.y=height*progress
   for(const panel of door.children) panel.visible=panel.position.y+door.position.y<height
 }
-function semiTrailer(side,extension=0) {
+function semiTrailer(side,extension=0,cutSide=1) {
   // The yard is lower than the warehouse. The trailer floor meets the sill.
   const vehicle=new THREE.Group()
   const paint=side<0 ? 0x00899d : 0xe95529
@@ -507,9 +507,32 @@ function semiTrailer(side,extension=0) {
   cab.position.z=-extension
   const bodyLength=4.69+extension
   const center=-2.35-extension/2
+  let turnRollers
   box(vehicle,0,-.933,-3.6-extension/2,2.52,.009,6.81+extension,0x1d303b)
   box(vehicle,0,-.25,-3.6-extension/2,1.64,.34,6.98+extension,steel)
-  box(vehicle,0,-.065,-2.36-extension/2,2.72,.21,4.76+extension,0x617484)
+  box(vehicle,0,extension?-.065:-.115,-2.36-extension/2,2.72,.21,4.76+extension,0x617484)
+  // Only short shuttle bodies have driven rollers. Their crowns meet the
+  // retractable conveyor at floor level. One batch per vehicle.
+  if(!extension) {
+    const radius=.052
+    const bank=new THREE.InstancedMesh(new THREE.CylinderGeometry(radius,radius,2.32,12),
+      material(0x99acba,'metal'),35)
+    const axle=new THREE.Matrix4().makeRotationZ(Math.PI/2),spin=new THREE.Matrix4()
+    let previous
+    turnRollers=advance=>{
+      if(previous===advance) return
+      previous=advance
+      spin.makeRotationX(-advance/radius).multiply(axle)
+      for(let i=0;i<bank.count;i++) bank.setMatrixAt(i,spin.setPosition(0,-.007,-.112-i*.13))
+      bank.instanceMatrix.needsUpdate=true
+    }
+    turnRollers(0)
+    bank.name='Plancher à rouleaux'
+    bank.userData.detail=true
+    vehicle.add(bank)
+    vehicle.add(sign('NAVETTE',0,1.42,-4.59,1.88,'#8fffd0'))
+    for(const s of [-1,1]) box(vehicle,1.19*s,.023,-2.35,.044,.058,4.54,0x4bddab)
+  }
   box(vehicle,0,1.38,-4.66-extension,2.72,2.76,.12,0x51677a)
   box(cutaway,0,2.76,center,2.8,.12,bodyLength+.09,ivory)
   for(let i=0;i<Math.round(bodyLength/.93);i++) box(cutaway,0,2.83,-.47-i*.93,2.59,.025,.052,0xb7c7cf)
@@ -521,7 +544,7 @@ function semiTrailer(side,extension=0) {
   const tyre=new THREE.CylinderGeometry(.43,.43,.32,20)
   const hub=new THREE.CylinderGeometry(.24,.24,.34,16)
   for(const s of [-1,1]) {
-    const wall=s>0?cutaway:vehicle
+    const wall=s===cutSide?cutaway:vehicle
     box(wall,s*1.30,1.37,center,.12,2.74,bodyLength,new THREE.MeshPhongMaterial({color:ivory,map:finish.siding}))
     box(wall,s*1.23,1.37,center,.025,2.72,4.6+extension,0x455b70)
     for(const y of [.42,1.93]) box(wall,s*1.205,y,center,.036,.065,4.57+extension,0x899cac)
@@ -548,7 +571,7 @@ function semiTrailer(side,extension=0) {
     }
   }
   const rear=shutter(vehicle,2.47,2.68,.02,0xc0ccd0)
-  return {vehicle,rear,wheels,cutaway,surfaces:fadeMaterials(vehicle)}
+  return {vehicle,rear,wheels,cutaway,turnRollers,surfaces:fadeMaterials(vehicle)}
 }
 const exitWidth=3.06, exitDepth=2.68
 const sideDockZ=-12.6
@@ -565,10 +588,10 @@ function shippingDock(id,side,wallX=side*aisleX,wallZ=north,angle=0) {
   box(portal,0,3.32,0,4,.46,.43,0x193b48)
   box(portal,0,3.074,.095,3.54,.114,.05,safetyStrip)
   for(const s of [-1,1]) box(portal,1.584*s,3.32,.236,.502,.123,.082,0xffffef)
-  portal.add(sign('DÉPART  '+id,0,3.32,.22,2.4,'#7cffc0'))
+  portal.add(sign(id+'  /  AUTO',0,3.32,.22,2.4,'#7cffc0'))
   portal.add(floor(0,1.96,exitWidth,exitDepth,green,.018))
   portal.add(floor(0,1.96,2.85,2.47,0x23505a,.024))
-  portal.add(sign('DÉPART',0,.030,2.9,1.98,'white',true))
+  portal.add(sign('NAVETTE',0,.030,2.9,1.98,'white',true))
   for(const s of [-1,1]) {
     box(portal,1.86*s,1.58,0,.22,3.16,.44,steel)
     for(let j=0;j<5;j++) box(portal,1.86*s,.14+j*.26,.24,.22,.13,.07,yellow)
@@ -746,7 +769,11 @@ function assignShipment(p,bill) {
     ctx.fillText('⚠  VERRE  /  FRAGILE',192,242)
     ctx.textAlign='left'
   }
-  for(let i=0;!bill.incident && i<(bill.code?22:48);i++) {
+  if(bill.s01) {
+    ctx.font='900 41px sans-serif'
+    ctx.fillText(bill.semiDock || 'S01',270,240,105)
+  }
+  for(let i=0;!bill.incident && i<(bill.s01?32:bill.code?22:48);i++) {
     const w=2+(bill.ref.charCodeAt(i%bill.ref.length)+i)%5
     ctx.fillRect(16+i*7.4,206,w,36)
   }
@@ -1307,7 +1334,7 @@ const inRack=b=>rows.some(row=>overlaps(row.bounds,b))
 const housing=rect(-dockX-3,2.2,0,1.22,3.83)
 function outside(b) {
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
-  return (Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 && !(b.x>0 && semi.inside(b))) ||
+  return (Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 && !semi.inside(b)) ||
     b.z-extent<north+.2 || b.z+extent>warehouseSouth()-.2 || overlaps(housing,b) ||
     exits.some(d=>d.area && overlaps(d.area,b)) ||
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
@@ -1580,6 +1607,7 @@ function paintDeparture(d) {
   d.belt.scale.z=length
   const travel=phase(extendedAt,loadedAt)
   const advance=(d.startDepth+1.6)*travel
+  d.turnRollers(advance)
   d.slats.forEach((slat,i)=>{
     const offset=(i+1)*.18-advance%.18
     slat.position.z=offset
@@ -1647,9 +1675,9 @@ function departureHint(d) {
   const t=d.time
   if(t<=dockedAt && shapes(rect(x,z,heading)).all.some(b=>overlaps(d.path,b)))
     return d.id+' · Reculez avec S pour dégager le tapis.'
-  const status=t<1?'Ouverture du hangar':t<dockedAt?'Mise à quai du camion':
+  const status=t<1?'Ouverture du hangar':t<dockedAt?'Mise à quai de la navette':
     t===dockedAt?'Dégagez le tapis':t<extendedAt?'Déploiement du tapis':
-    t<loadedAt?'Chargement de la remorque':t<stowedAt?'Retrait du tapis':
+    t<loadedAt?'Transfert sur les rouleaux de la navette':t<stowedAt?'Retrait du tapis':
     t<leavingAt?'Fermeture de la remorque':t<goneAt?'Départ du camion':'Fermeture du hangar'
   return d.id+' · '+status
 }
@@ -1683,7 +1711,7 @@ function move(dx,dz,da,dt) {
   if(tandem.active && !tandem.clear(t)) return false
   if(rackBlocks(parts,previous)) {
     if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) {
-      instruction='S01 · Abaissez les fourches avant d’entrer dans la semi.'
+      instruction=semi.wall({x}).id+' · Abaissez les fourches avant d’entrer dans la semi.'
       return false
     }
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
@@ -1890,7 +1918,7 @@ const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
 const northConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,compactNorth-expansionDepth/2)
 const annexConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,south+expansionDepth/2)
 const warehouseFloors=[concrete,northConcrete,annexConcrete]
-const manualDock=createManualDock()
+const [manualDock,westDock]=semi.docks.map(createManualDock)
 for(const [i,row] of storageRows.entries()) {
   row.decks=tiers.map(height=>height===0?warehouseFloors[Math.max(0,i-1)]:
     obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z))
@@ -2176,7 +2204,7 @@ function handle(step=0,render=true) {
   }
   instruction=''
   if(step>0 && shapes(rect(x,z,heading)).all.some(semi.enters)) {
-    instruction='S01 · Gardez les fourches basses sous le toit de la semi.'
+    instruction=semi.wall({x}).id+' · Gardez les fourches basses sous le toit de la semi.'
     if(render) update()
     return
   }
@@ -2623,6 +2651,7 @@ function updateForkMeters(tier,target) {
 function update() {
   dirty=true
   manualDock.update()
+  westDock.update()
   if(trialBattery) updateBatteryMeter()
   alignForks()
   const parts=shapes(rect(x,z,heading))
@@ -2985,12 +3014,15 @@ function buildHall() {
   for(const side of [-1,1]) {
     const sx=side*(sideWall+.10)
     const opening=1.77
-    const spans=side<0?[[compactNorth,south,hall]]:[
+    const spans=side<0?[
+      [compactNorth,sideDockZ-opening,hall],[sideDockZ-opening,sideDockZ+opening,hall,3.5],
+      [sideDockZ+opening,south,hall]]:[
       [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,-opening,hall],
       [-opening,opening,hall,3.5],[opening,south,hall],
       [sideDockZ-opening,sideDockZ+opening,reliefWall]]
     for(const [start,end,parent,base] of spans) sideSpan(parent,side,start,end,base)
     for(let z=compactNorth+2;z<south;z+=4) {
+      if(side<0 && Math.abs(z-sideDockZ)<opening) continue
       const parent=side>0 && Math.abs(z-sideDockZ)<opening?reliefWall:hall
       box(parent,sx-side*.14,4,z,.09,8,.12,beam)
     }
@@ -3898,13 +3930,15 @@ function draw() {
   truckShadow.position.set(x,.037,z)
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
-  const roadView=wide===1 && manualDock.vehicle.visible
-  const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,roadView?22:0,(sideWall+(roadView?17:9))/aspect):Math.max(5.6,5.6/aspect)
+  const eastRoad=manualDock.vehicle.visible,westRoad=westDock.vehicle.visible
+  const roadView=wide===1 && (eastRoad || westRoad)
+  const sideMargin=eastRoad && westRoad?24:roadView?17:9
+  const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,roadView?22:0,(sideWall+sideMargin)/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight
   camera.right=halfHeight*aspect
   camera.left=-camera.right
-  const cx=wide===1?(roadView?8:0):x, cz=wide===1?(north+warehouseSouth())/2:z
+  const cx=wide===1?8*(Number(eastRoad)-Number(westRoad)):x, cz=wide===1?(north+warehouseSouth())/2:z
   // Cut away foreground racks, including their stock, keeping the bases
   // visible so the driver can still see the physical limits of the aisle.
   for(const row of rows) {
@@ -3935,6 +3969,7 @@ function draw() {
   }
   const seated=wide===driverView
   manualDock.view(seated)
+  westDock.view(seated)
   for(const mesh of outerCab) mesh.visible=!seated
   for(const mesh of standardSlides) mesh.visible=!seated
   workshop?.update(film.models==='6')
@@ -5812,12 +5847,12 @@ function orderCard(order) {
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
     <div class="refs">${lines.map(renderOrderLine).join('')}</div>
     <div class="route-time"><small>${euros.format(order.rate*order.size)}</small>
-      ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong></div>
+      ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong><small>Navette auto</small></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
     <div class="order-top">
-      <div><small>Commande n° ${order.code}</small><h3>${order.client}</h3></div>
+      <div><small>Commande n° ${order.code} · Navette auto</small><h3>${order.client}</h3></div>
       <b>${order.dock}</b>
     </div>
     <div class="order-terms">
@@ -6615,9 +6650,13 @@ function savedPositionIssue(s,rowCount,savedExits) {
   const back=rowCount>=3?expandedNorth:compactNorth
   const frontWall=rowCount===4?annexSouth:south
   const job=handling.current(s.shift)
-  const inside=(x,z,load=false)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall ||
-    (semi.is(job) && (job.ramp===2 || load) && x>sideWall &&
-      x<=sideWall+semi.gap+semi.length && Math.abs(z)<=semi.half)
+  const docks=semi.bays(job)
+  const inside=(x,z,load=null)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall ||
+    docks.some(d=>{
+      const t=semi.time(job,d)
+      return (t===2 || t<5 && load && semi.assigned(job,-load.bill.number-1)===d) &&
+        d.side*x>sideWall && d.side*x<=sideWall+semi.gap+semi.length && Math.abs(z-d.z)<=semi.half
+    })
   if(!inside(s.x,s.z)) return 'Chariot hors du dépôt'
   const guest=s.fleet?.guest
   if(guest && !inside(guest.x,guest.z)) return 'Chariot invité hors du dépôt'
@@ -6635,7 +6674,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
     // Incoming loads also resume from the dock clock, not the stored pose.
     if(!p.active || p.inbound || p.shipped) continue
     const position=p.loose?.body[0]
-    if(!inside(p.x,p.z,handling.taskLoad(p)) || (position && (!inside(position[0],position[2]) || position[1]<-1 || position[1]>8)))
+    if(!inside(p.x,p.z,handling.taskLoad(p)?p:null) || (position && (!inside(position[0],position[2]) || position[1]<-1 || position[1]>8)))
       return p.bill.ref+' · palette hors du dépôt'
   }
   return ''
@@ -7868,7 +7907,7 @@ function playGame() {
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
-  reset(!careerMode && !lanRole,shift.exercise?.id)
+  reset(!careerMode && !lanRole,shift.exercise)
   if(careerMode) updateCash()
   updateGameMode()
   updateClock()
@@ -8125,7 +8164,7 @@ function updateInspection() {
       goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
       deadline:!b.dock?'Aucune demande':b.day?'J'+(b.dueDay || b.day)+' · '+b.due:'Mode libre'}
-    if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai S01':'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
+    if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai '+(b.semiDock || 'S01'):'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
     if(b.s01) {
       const target=handling.plan(handling.current()).to[-1-b.number]
       handlingHint.textContent=b.ref+' → '+target.label+' · Gardez les fourches basses sur le pont.'
@@ -8135,7 +8174,7 @@ function updateInspection() {
   const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
   const location=p===cargo?'Sur les fourches':p.outbound?'Départ '+p.outbound.id:
     p.bay?bayLabel(p)+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':
-    p.x>sideWall && semi.active()?'Semi-remorque S01':
+    Math.abs(p.x)>sideWall && semi.active(handling.latest(),semi.wall(p))?'Semi-remorque '+semi.wall(p).id:
     p.tier?'Hors zone · '+tierName[p.tier]:'Au sol'
   const hint=document.querySelector('#sort-hint')
   hint.hidden=b.code===undefined || !!p.outbound || !!p.destination

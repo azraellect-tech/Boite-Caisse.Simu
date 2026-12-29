@@ -1,4 +1,4 @@
-"""Pont, manœuvres complètes au clavier, contrôle du manifeste et départ à S01."""
+"""Ponts, manœuvres complètes au clavier, manifestes et départs S01 et S02."""
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -50,39 +50,45 @@ with sync_playwright() as pw:
       window.act=()=>handling.act(handling.current()?.day,readLanTruck())
       window.statusS01=()=>handling.progress(handling.current(),readLanTruck())
       window.transfer=i=>{
-        const {p,site,target}=statusS01().items[i],across=12.1
-        const first=handling.current().id===8 && i===0
+        const {items,dock}=statusS01(),{p,site,target}=items[i]
+        // Clear the ends of A and B before pivoting with a loaded fork.
+        const across=dock===semi.west?13.65:12.1
+        const X=()=>x*dock.side,Z=()=>(z-dock.z)*dock.side
+        const toward=a=>pivot(a+(dock.side<0?Math.PI:0))
+        const dx=site.x*dock.side,dz=(site.z-dock.z)*dock.side
+        const tx=target.x*dock.side,tz=(target.z-dock.z)*dock.side
+        const first=handling.definition(handling.current()).incoming===0 && i===0
         if(!site.depth && !first) {
-          if(site.z) {
-            pivot(Math.PI/2);go(site.z-z)
+          if(dz) {
+            toward(Math.PI/2);go(dz-Z())
           }
-          pivot(Math.PI)
-          go(x-site.x-1.89)
-        } else go(site.x-x-1.89)
+          toward(Math.PI)
+          go(X()-dx-1.89)
+        } else go(dx-X()-1.89)
         handle();run(155)
         check(cargo===p && lift===fork.target && !p.lost,'Prise '+i+' '+[x,z,heading,p.x,p.z])
         if(site.depth) {
-          go(across-x)
-          pivot(Math.sign(target.z)*Math.PI/2);go(Math.abs(target.z-z))
-          pivot(Math.PI);go(x-target.x-cargo.u)
+          go(across-X())
+          toward(Math.sign(tz)*Math.PI/2);go(Math.abs(tz-Z()))
+          toward(Math.PI);go(X()-tx-cargo.u)
         } else {
           if(!first) {
-            go(x-across)
-            if(site.z) {
-              pivot(-Math.PI/2);go(z)
+            go(X()-across)
+            if(dz) {
+              toward(-Math.PI/2);go(Z())
             }
-            pivot(0)
+            toward(0)
           }
-          go(target.x-x-cargo.u)
+          go(tx-X()-cargo.u)
         }
         check(!broken && cargo===p,'Transit '+i)
         handle();run(155)
         check(!cargo && statusS01().items[i].done && !act(),'Dépose '+i+' '+[p.x,p.z])
         if(site.depth) {
-          go(x-across)
-          pivot(-Math.sign(target.z)*Math.PI/2);go(Math.abs(z))
-          pivot(0)
-        } else go(across-x)
+          go(X()-across)
+          toward(-Math.sign(tz)*Math.PI/2);go(Math.abs(Z()))
+          toward(0)
+        } else go(across-X())
       }
     }""")
     for n in (7,8,9):
@@ -117,6 +123,8 @@ with sync_playwright() as pw:
           const before={x:other.x,z:other.z,a:other.a}
           Object.assign(other,{x:sideWall+.8,z:0,a:0,active:true})
           check(!act(),'Palette étrangère sur le pont')
+          other.z=sideDockZ
+          check(semi.clear(semi.east),'Le passage de la navette E03 ne bloque pas S01')
           Object.assign(other,before,{active:false})
           if(handling.current().id===8) {
             // Invalid positions must never authorize departure.
@@ -146,6 +154,54 @@ with sync_playwright() as pw:
         }""")
         assert not errors, errors
         print('S01 ·', ev('handling.definition(handling.latest()).name'), 'OK')
+    for n in (7,8,9):
+        p.keyboard.press('F2')
+        p.locator(f'[data-job="{n}"]').dispatch_event('click')
+        p.locator('[data-bay="S02"]').dispatch_event('click')
+        p.locator('#job-start').dispatch_event('click')
+        ev("""()=>{
+          const d=semi.west,j=handling.current()
+          check(j.dock==='S02' && westDock.vehicle.visible && !manualDock.vehicle.visible,'Choix S02')
+          check(act(),'Déployer à S02')
+          run(255)
+          check(!semi.open(semi.east) && semi.open(d) && !outside(rect(d.x,d.z,0,.2,.2)) &&
+            outside(rect(d.x,d.z+1.1,0,.2,.2)) && outside(rect(d.x-14.5,d.z,0,.2,.2)),'Parois S02')
+          for(let i=0;i<handling.size(j);i++) transfer(i)
+          check(statusS01().ready && act(),'Expédier à S02')
+          run(610)
+          check(j.done && !semi.active() && westDock.site.visible && !westDock.vehicle.visible &&
+            westDock.door.children.every(panel=>panel.visible) && westDock.plate.rotation.x>1.5,'Porte S02')
+        }""")
+        print('S02 ·', ev('handling.definition(handling.latest()).name'), 'OK')
+    p.keyboard.press('F2')
+    p.locator('[data-job="10"]').dispatch_event('click')
+    p.locator('#job-start').dispatch_event('click')
+    ev("""()=>{
+      const j=handling.current()
+      check(j.ramp===-1 && j.ramp2===-1 && act(),'Deux tournées')
+      run(250)
+      check(!semi.open(semi.west) && semi.open(semi.east),'S02 fermé')
+      const east={x,z,heading}
+      x=-3.5;z=semi.west.z;heading=Math.PI
+      check(act(),'Ouvrir S02 séparément')
+      run(250)
+      check(semi.docks.every(semi.open),'Deux ponts')
+      transfer(0);transfer(1)
+      const extra=statusS01().allItems[0].p,origin={x:extra.x,z:extra.z}
+      Object.assign(extra,{x:semi.west.x-1.4,z:semi.west.z})
+      check(!act(),'Palette S01 dans S02')
+      Object.assign(extra,origin)
+      check(act(),'S02 part en premier')
+      run(620)
+      check(!j.done && semi.open(semi.east) && !westDock.vehicle.visible &&
+        pallets.filter(handling.taskLoad).length===2,'S01 reste ouvert')
+      ;({x,z,heading}=east)
+      transfer(0);transfer(1)
+      check(act(),'Départ du second camion')
+      run(625)
+      check(j.done && !semi.active() && !pallets.some(handling.taskLoad),'Deux départs')
+    }""")
+    print('Deux tournées, contrôle des palettes et départ de S02 avant S01 OK')
     ev("""()=>{
       launch(false,null,driverView,null,8)
       check(act(),'Nouvelle tournée')

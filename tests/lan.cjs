@@ -474,6 +474,36 @@ async function testLan() {
       await wait(page,closedS01)
     }
     console.log('S01 partagé, pont commandé par l’invité, lames sur le seuil et départ synchronisé OK')
+    await host.keyboard.press('F2')
+    await host.locator('[data-job="10"]').click()
+    await host.locator('#job-start').click()
+    await wait(guest,()=>semi.double(shift.exercise) && x<0 && z===semi.west.z &&
+      westDock.vehicle.visible && pallets[3].bill?.semiDock==='S02')
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>semi.open(semi.west) && !semi.open(semi.east))
+    await host.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>semi.docks.every(semi.open))
+    await host.evaluate(()=>{
+      const {to}=handling.plan(shift.exercise)
+      to.forEach(({x,z},i)=>Object.assign(pallets[i],{x,z}))
+      Object.assign(lanPeer,{x:-19,z:semi.west.z,heading:Math.PI})
+      paintLanTruck(lanPeer)
+      update()
+      sendLanState()
+    })
+    await wait(guest,()=>x< -18 && !semi.clear(semi.west))
+    await host.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>!manualDock.vehicle.visible &&
+      semi.open(semi.west) && !shift.exercise.done && pallets.filter(handling.taskLoad).length===2)
+    await guest.keyboard.down('s')
+    await wait(host,()=>semi.clear(semi.west))
+    await guest.keyboard.up('s')
+    await wait(host,()=>!lanPeer.velocity && handling.progress(shift.exercise,lanPeer).ready)
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>shift.exercise.done && !semi.active() &&
+      !pallets.some(handling.taskLoad) && manualDock.site.visible && westDock.site.visible &&
+      westDock.door.children.every(panel=>panel.visible))
+    console.log('Deux tournées LAN, départ S01 avec invité dans S02 puis départ S02 OK')
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
@@ -1015,6 +1045,42 @@ async function testLan() {
     for(const page of [host,guest]) await wait(page,closedS01)
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[1].done))
     console.log('Tournée S01 de carrière choisie, ouverte et validée par l’invité OK')
+    // Let the game release the groupage, close reservations and carry its
+    // remaining inventory forward before opening the two-dock offer.
+    await host.evaluate(()=>advanceClock(closing-shift.elapsed,true))
+    await wait(guest,()=>screenId==='complete' && !front.hidden)
+    await host.locator('#next-day').click()
+    await wait(host,()=>shift.day===7 && front.hidden && lanPeer)
+    await host.evaluate(()=>{
+      x=12;z=heading=0
+      Object.assign(lanPeer,{x:-12,z:semi.west.z,heading:Math.PI})
+      if(!validCareer(captureCareer())) throw Error('Carrière J7 invalide avant les deux tournées')
+      notifyLanBusiness()
+      sendLanState()
+    })
+    await wait(guest,()=>shift.day===7 && x<0)
+    await guest.evaluate(()=>{openOrders();selectOrderTab('orders')})
+    await guest.locator('[data-start-pair="7"]').click()
+    await wait(guest,()=>!lanPendingOrder && semi.double(handling.current()) && pallets.filter(handling.taskLoad).length===4)
+    const pairCash=await guest.evaluate(()=>{closeOrders();return statement(7).cash})
+    await guest.keyboard.press('e')
+    await host.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>semi.docks.every(semi.open))
+    await host.evaluate(()=>{
+      for(const {p,target} of handling.progress(handling.current(),readLanTruck()).allItems)
+        Object.assign(p,{x:target.x,z:target.z})
+      update()
+      sendLanState()
+    })
+    await wait(guest,()=>handling.progress(handling.current(),readLanTruck()).ready)
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,c=>semi.open(semi.east) && !westDock.vehicle.visible &&
+      statement(7).cash===c && pallets.filter(handling.taskLoad).length===2,pairCash)
+    await host.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,c=>handling.latest()?.done===7 && !semi.active() &&
+      statement(7).cash===c+480 && !pallets.some(handling.taskLoad),pairCash)
+    assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[2].done))
+    console.log('Deux tournées en carrière, S02 avant S01 et forfait LAN unique OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } catch (error) {

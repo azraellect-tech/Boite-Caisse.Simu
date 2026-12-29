@@ -20,6 +20,7 @@ const handling=(()=>{
   // Keep the 17.3 rotation (including old saved jobs) independent of S01.
   const internalCount=catalog.length
   catalog.push(...semi.catalog)
+  const doubleId=catalog.findIndex(t=>t.kind==='double')
   const ref=i=>'M0'+(i+1)
   const definition=j=>catalog[j.id]
   const byDay=(day,s=shift)=>s.jobs?.find(j=>j.day===day)
@@ -29,8 +30,8 @@ const handling=(()=>{
     return j && !j.done?j:null
   }
   const idFor=(day,s)=>(day-planning.start(s))%internalCount
-  const semiFor=(day,s)=>internalCount+(day-planning.start(s))%semi.catalog.length
-  const offered=(id,day,s)=>id===idFor(day,s) || id===semiFor(day,s)
+  const semiFor=(day,s)=>internalCount+(day-planning.start(s))%(doubleId-internalCount)
+  const offered=(id,day,s)=>id===idFor(day,s) || id===semiFor(day,s) || id===doubleId
   const size=j=>j.packed?1:definition(j).goods.length
   const unit=i=>pallets.find(p=>p.bill?.number===-i-1)
   const carrying=p=>p && (p===cargo || p===lanOther?.cargo)
@@ -87,9 +88,10 @@ const handling=(()=>{
     const task=definition(j)
     const product=products.find(item=>item.sku===task.goods[i])
     const {goods,fragility,value}=product
-    const mass=task.kind==='repack'?(j.packed?1080:540):product.mass || [720,680,820][i]
+    const mass=task.kind==='repack'?(j.packed?1080:540):product.mass || [720,680,820,760][i]
     const stop=semi.is(j) && plan(j).to[i].stop
     const label=semi.is(j)?{s01:stop?'ARRÊT '+stop:'RÉCEPTION'}:{}
+    if(j.dock || semi.double(j)) label.semiDock=semi.assigned(j,i).id
     return {number:-1-i,ref:ref(i),goods,fragility,value,mass,client:task.name,dock:null,...label,
       day:j.day,due:null,half:task.kind==='repack' && !j.packed,incident:task.kind==='recover'}
   }
@@ -109,19 +111,23 @@ const handling=(()=>{
     locateStock(p)
     return p
   }
-  function create(day,id,layout) {
+  function create(day,id,layout,dock) {
     const j={day,id,layout,scans:0,missing:0,packed:false}
     if(semi.is(j)) j.ramp=-1
+    if(semi.double(j)) j.ramp2=-1
+    if(dock===semi.west.id) j.dock=dock
     return j
   }
-  function practice(id) {
-    if(id==null) return
-    const j=shift.exercise=create(shift.day,id,0)
+  function practice(request) {
+    if(request==null) return
+    const j=shift.exercise=create(shift.day,request.id??request,0,request.dock)
     const {from}=plan(j)
     from.forEach((site,i)=>placeUnit(j,i,site))
     if(semi.is(j)) {
-      x=definition(j).incoming?sideWall-5.3:from[0].x-4.1
-      z=heading=0
+      const d=semi.primary(j)
+      x=definition(j).incoming?d.x-d.side*5.3:from[0].x-d.side*4.1
+      z=d.z
+      heading=from[0].a
       return
     }
     const first=from[0]
@@ -133,11 +139,12 @@ const handling=(()=>{
   function eligible(day) {
     return day===shift.day && !current() && freight.available(day)
   }
-  function begin(day,id=idFor(day,shift)) {
+  function begin(day,id=idFor(day,shift),dock) {
     if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift)) return false
+    if(dock!==undefined && (dock!==semi.west.id || id!==semiFor(day,shift))) return false
     if(poolLimit-pallets.length+pallets.filter(usable).length<catalog[id].goods.length) return false
     for(let n=0;n<6;n++) {
-      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/internalCount))%6)
+      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/internalCount))%6,dock)
       const {from,to}=plan(j)
       if(!from.every(empty) || semi.is(j) && !to.every(t=>t.depth || empty(t))) continue
       j.start=shift.elapsed
@@ -191,12 +198,15 @@ const handling=(()=>{
     const dx=p.x-driver.x,dz=p.z-driver.z,d=Math.hypot(dx,dz)
     return d<=5 && d>.2 && dx*Math.cos(driver.heading)+dz*Math.sin(driver.heading)>.87*d
   }
-  function progress(j,driver) {
+  function progress(j,driver,dock=semi.is(j)?semi.focus(j,driver):null) {
     const {from,to}=plan(j),kind=definition(j).kind
-    const items=from.slice(0,size(j)).map((site,i)=>{
+    const allItems=from.slice(0,size(j)).map((site,i)=>{
       const p=unit(i),target=to[i]
       return {i,p,site,target,done:inPlace(j,i,p,target)}
     })
+    const items=dock?allItems.filter(it=>it.target.dock===dock.id):allItems
+    const missing=dock?j.missing & semi.mask(j,dock):j.missing
+    const ramp=dock?semi.time(j,dock):undefined
     const pending=items.filter(it=>!it.done)
     const first=pending.find(it=>it.p===driver.cargo) ||
       (kind==='count' && pending.find(it=>aimed(driver,it.p))) ||
@@ -206,23 +216,23 @@ const handling=(()=>{
     const blocked=items.some(({p})=>p && (carrying(p) || !stable(p)))
     const inserted=parts=>parts?.blades.some(b=>items.some(({p})=>p && overlaps(b,footprint(p))))
     const unsafe=blocked || inserted(shapes(rect(x,z,heading))) || inserted(opposingTruck())
-    const manifest=semi.is(j)?semi.review(items):null
-    const ready=!pending.length && !extra && !unsafe && !j.missing &&
-      (!manifest || ((j.ramp===2 || j.ramp===5) && manifest.complete && manifest.ordered &&
-        manifest.balanced && semi.clear()))
-    return {items,first,extra,ready,unsafe,manifest,count:items.length-pending.length}
+    const manifest=dock?semi.review(items,dock):null
+    const ready=!pending.length && !extra && !unsafe && !missing &&
+      (!manifest || ((ramp===2 || ramp===5) && manifest.complete && manifest.ordered &&
+        manifest.balanced && semi.clear(dock,j)))
+    return {items,allItems,dock,ramp,missing,first,extra,ready,unsafe,manifest,count:items.length-pending.length}
   }
   function act(day,driver) {
     const j=current()
     if(lanRole==='guest' || !j || day!==j.day || (careerMode && shift.elapsed>=closing) ||
       Math.abs(driver.velocity)>.05 || Math.abs(driver.omega)>.04 || driver.truckPose || driver.cargo) return false
-    const {items,first,ready}=progress(j,driver)
+    const {items,first,ready,dock,ramp,missing}=progress(j,driver)
     const task=definition(j)
-    if(semi.is(j) && j.ramp!==2) {
-      if(j.ramp!==-1 || !semi.canAct(driver) || !semi.clear()) return false
-      j.ramp=0
-    } else if(j.missing) {
-      const lost=items.find(it=>j.missing & (1<<it.i))
+    if(dock && ramp!==2) {
+      if(ramp!==-1 || !semi.canAct(driver,dock) || !semi.clear(dock,j)) return false
+      j[semi.key(j,dock)]=0
+    } else if(missing) {
+      const lost=items.find(it=>missing & (1<<it.i))
       if(!lost || lost.p || !empty(lost.site) || (!pallets.some(usable) && pallets.length===poolLimit)) return false
       placeUnit(j,lost.i,lost.site)
       j.missing&=~(1<<lost.i)
@@ -234,9 +244,9 @@ const handling=(()=>{
       } else if(ready) finish(j,items)
       else return false
     } else if(!ready) return false
-    else if(semi.is(j)) {
-      if(!semi.canAct(driver)) return false
-      j.ramp=3
+    else if(dock) {
+      if(!semi.canAct(driver,dock)) return false
+      j[semi.key(j,dock)]=3
     } else if(task.kind==='repack' && !j.packed) {
       j.packed=true
       recycle(items[1].p)
@@ -293,6 +303,10 @@ const handling=(()=>{
       s.exits.some(d=>d.load===p.id))) return false
     for(let i=0;i<size(j);i++) {
       const p=loads.find(p=>p.bill.number===-1-i)
+      if(semi.double(j) && semi.time(j,semi.assigned(j,i))>=5) {
+        if(p) return false
+        continue
+      }
       const missing=!!(j.missing & (1<<i))
       if(!p) {if(!missing) return false;continue}
       const expected=bill(j,i)
@@ -303,5 +317,5 @@ const handling=(()=>{
     return true
   }
   return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,
-    eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads,semiFor,advanceDock}
+    eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
 })()

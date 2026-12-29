@@ -3,7 +3,8 @@ const handlingView=(()=>{
   const $=id=>document.getElementById(id)
   const dialog=$('job-dialog'),list=$('job-list'),offer=$('job-offer')
   const hud=$('job-hud'),needle=$('job-arrow')
-  let selected=7
+  const chooser=$('semi-bay')
+  let selected=7,bay
   const icons=[
     'M3 5h18v14H3zM9 5v14m6-14v14M3 12h18',
     'M3 8h17l-4-4m4 12H3l4 4',
@@ -21,11 +22,16 @@ const handlingView=(()=>{
     selected=index
     const task=handling.catalog[index]
     for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.job===index))
-    const {from,to}=handling.plan({id:index,layout:0})
-    if(semi.is({id:index})) {
-      $('job-map').innerHTML=semiDiagram(index)
-      $('job-summary').innerHTML=`<small>S01  ·  ${from.length} PALETTES  ·  SOLO OU LAN</small>
-        <h3>${task.name}</h3><p>${task.brief}</p>`
+    const j={id:index,layout:0}
+    chooser.hidden=!semi.is(j) || semi.double(j)
+    if(!chooser.hidden) j.dock=bay
+    const {from,to}=handling.plan(j)
+    if(semi.is(j)) {
+      for(const b of chooser.children) b.setAttribute('aria-pressed',String(b.dataset.bay===semi.primary(j).id))
+      $('job-map').innerHTML=semiDiagram(index,j.dock)
+      $('job-summary').innerHTML=`<small>${semi.double(j)?'S01 + S02':semi.primary(j).id}  ·  ${from.length} PALETTES  ·  SOLO OU LAN</small>
+        <h3>${task.name}</h3><p>${task.brief}</p>
+        <p>Le plancher plat de la semi exige un chariot. Les navettes des quais E ont des rouleaux motorisés.</p>`
       return
     }
     const px=x=>220+x*15,py=z=>139+z*6.2
@@ -58,6 +64,12 @@ const handlingView=(()=>{
     $('job-summary').innerHTML=`<small>${from.length} ${from.length===1?'CHARGE':'CHARGES'}  ·  SOLO OU LAN</small>
       <h3>${task.name}</h3><p>${task.brief}</p>`
   }
+  chooser.onclick=e=>{
+    const button=e.target.closest('button')
+    if(!button) return
+    bay=button.dataset.bay==='S02'?'S02':undefined
+    select(selected)
+  }
   list.onclick=e=>{
     const button=e.target.closest('button')
     if(button) select(+button.dataset.job)
@@ -66,6 +78,7 @@ const handlingView=(()=>{
     if(lanRole==='guest' || menu.open || tablet.open || document.querySelector('dialog[open]') ||
       (front.hidden?careerMode:screenId!=='choices') || benchmarkScene) return
     keys.clear()
+    if(shift.exercise && !semi.double(shift.exercise)) bay=shift.exercise.dock
     select(shift.exercise?.id ?? selected)
     $('job-note').textContent=front.hidden?'Démarrer relance le service libre'+(lanPeer?' pour les deux pilotes.':'.'):
       'Votre carrière reste intacte. En LAN, l’hôte choisit la mission après la connexion du deuxième pilote.'
@@ -99,7 +112,7 @@ const handlingView=(()=>{
       lanHeld=[]
       lanActions.length=0
     }
-    launch(false,null,driverView,null,selected)
+    launch(false,null,driverView,null,chooser.hidden?selected:{id:selected,dock:bay})
   }
   function card(day) {
     const j=handling.byDay(day) || (day===shift.day && handling.current())
@@ -110,12 +123,17 @@ const handlingView=(()=>{
       `En cours depuis J${j.day} · E pour agir à l’arrêt. La mission peut se poursuivre demain.`):
       `À choisir le jour ${day} avant ${clockLabel(slot.at)} · Cette mission remplace ${slot.qty} × ${products[slot.owner].goods} et exclut le lot spécial. Charges fournies par le client.`
     const road=handling.semiFor(day,shift),next=handling.catalog[road]
-    return `<div class="job-terms"><div><strong>${semi.is(j)?'S01':'Manutention'} · ${task.name} · ${euros.format(task.pay)}</strong>
+    const label=semi.is(j)?semi.bays(j).map(d=>d.id).join(' + '):'Manutention'
+    const pair=handling.catalog[handling.doubleId]
+    return `<div class="job-terms"><div><strong>${label} · ${task.name} · ${euros.format(task.pay)}</strong>
       <p>${task.brief}</p><small>${details}</small></div>
       ${handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`+
-      (j?'':`<div class="job-terms"><div><strong>S01 · ${next.name} · ${euros.format(next.pay)}</strong>
-        <p>${next.brief}</p><small>Autre choix pour ce créneau · Pont de quai avec E.</small></div>
-        ${handling.eligible(day)?`<button class="primary" data-start-semi="${day}">Prendre la semi</button>`:''}</div>`)
+      (j?'':`<div class="job-terms"><div><strong>Semi · ${next.name} · ${euros.format(next.pay)}</strong>
+        <p>${next.brief}</p><small>Au choix, un seul quai ou deux tournées de deux palettes chacune. Pont avec E.</small></div>
+        ${handling.eligible(day)?`<div class="semi-actions">
+          <button class="primary" data-start-semi="${day}">S01 · Est</button>
+          <button class="primary" data-start-west="${day}">S02 · Ouest</button>
+          <button data-start-pair="${day}">Deux tournées · ${euros.format(pair.pay)}</button></div>`:''}</div>`)
   }
   let previous=''
   function renderOffer() {
@@ -129,11 +147,13 @@ const handlingView=(()=>{
   offer.onclick=e=>{
     const button=e.target.closest('button')
     if(!button) return
-    const date=Number(button.dataset.startJob ?? button.dataset.startSemi)
+    const {startJob,startSemi,startWest,startPair}=button.dataset
+    const date=Number(startJob ?? startSemi ?? startWest ?? startPair)
     if(!tablet.open || orderTab!=='orders' || date!==orderDay || !handling.eligible(date)) return
-    const task=button.dataset.startSemi?handling.semiFor(date,shift):handling.idFor(date,shift)
-    if(lanRole==='guest') return requestLanOrder({action:'job',date,task})
-    if(handling.begin(date,task)) {
+    const task=startPair?handling.doubleId:startJob?handling.idFor(date,shift):handling.semiFor(date,shift)
+    const dock=startWest?'S02':undefined
+    if(lanRole==='guest') return requestLanOrder({action:'job',date,task,dock})
+    if(handling.begin(date,task,dock)) {
       effects.play('confirm',.63)
       renderOrders(true)
     } else button.closest('.job-terms').querySelector('small').textContent='Zone occupée. Dégagez les emplacements de départ et les accès avant de réessayer.'
@@ -146,7 +166,7 @@ const handlingView=(()=>{
       message.textContent='Arrêtez le chariot à vide et vérifiez les consignes de la mission.'
     }
   }
-  // Three reusable painted floor plates. Only redraw their textures when
+  // Reusable painted floor plates. Only redraw their textures when
   // a destination, its stage or its acceptance state changes.
   const plates=[]
   function mark(index,site,title,color,axis=false) {
@@ -204,8 +224,7 @@ const handlingView=(()=>{
   }
   function update() {
     const j=handling.latest()
-    if(semi.is(j) && !j.done) hud.dataset.s01=j.ramp===2?'open':'stop'
-    else delete hud.dataset.s01
+    delete hud.dataset.s01
     $('semi-trim').hidden=true
     for(const mesh of plates) mesh.visible=false
     if(!j || j.done && !shift.exercise && (j.done!==shift.day || shift.elapsed-j.time>7000)) {
@@ -218,27 +237,29 @@ const handlingView=(()=>{
       return shift.exercise?(lanRole==='guest'?'Mission réussie avec votre partenaire.':'Mission réussie · F2 pour en choisir une autre.'):''
     }
     const driver={x,z,heading,cargo}
-    const {items,first,extra,ready,unsafe,count,manifest}=handling.progress(j,driver)
+    const {items,allItems,dock,ramp,missing,first,extra,ready,unsafe,count,manifest}=handling.progress(j,driver)
+    if(dock) hud.dataset.s01=ramp===2?'open':'stop'
     const title=name+' · '+count+'/'+items.length
-    for(const {i,target,done} of items) {
-      if(!target) continue
+    for(const {i,target,done} of allItems) {
+      if(!target || semi.double(j) && semi.time(j,semi.assigned(j,i))>=5) continue
       mark(i,target,handling.ref(i)+' · '+target.label.toUpperCase(),done?'#67f6c0':'#ffb937',kind==='machine')
     }
     if(kind==='recover' && !items[0].done) mark(1,items[0].site,'INCIDENT','#ff714d')
     const work=handling.taskLoad(cargo)
     const idle=!work && cargo || truckPose || carryingTruck || cargo?.lost || cargo?.damage>.65 || instruction
-    if(manifest && !j.missing) {
-      const dock={x:sideWall,z:0},near=semi.canAct(driver)
+    if(manifest && !missing) {
+      const near=semi.canAct(driver,dock)
       const tell=(step,hint,at=null)=>{
-        display('S01 · '+title,step,at)
+        display(dock.id+' · '+title,step,at)
         return idle?'':hint
       }
-      if(j.ramp===-1) {
-        if(!near) return tell('Rejoindre S01','Approchez du quai à vide pour déployer le pont.',dock)
-        if(!semi.clear()) return tell('Seuil occupé','Reculez et dégagez le passage devant S01.',dock)
+      if(ramp===-1) {
+        if(!near) return tell('Rejoindre '+dock.id,'Approchez du quai à vide pour déployer le pont.',dock)
+        if(!semi.clear(dock,j)) return tell('Seuil occupé','Reculez et dégagez le passage devant '+dock.id+'.',dock)
+        if(cargo) return tell('E · Pont à déployer','Reposez la palette puis commandez le pont à vide.',dock)
         return tell('E · Déployer le pont','À l’arrêt et à vide, appuyez sur E. Attendez le feu vert.')
       }
-      if(j.ramp!==2) return tell(j.ramp<2?'Ouverture du quai':'Retrait du pont','Feu rouge · Restez en retrait pendant la manœuvre.')
+      if(ramp!==2) return tell(ramp<2?'Ouverture du quai':'Retrait du pont','Feu rouge · Restez en retrait pendant la manœuvre.')
       if(manifest.expected) {
         const {mass,centre,balanced,expected,aboard}=manifest
         const trim=$('semi-trim'),bar=trim.querySelector('i')
@@ -249,13 +270,13 @@ const handlingView=(()=>{
         bar.hidden=!mass
         if(mass) bar.style.setProperty('--trim',(centre/semi.length*100)+'%')
       }
-      if(!manifest.ordered) return tell('Ordre à corriger','Replacez M03 côté porte. Le premier arrêt doit rester accessible.',dock)
+      if(!manifest.ordered) return tell('Ordre à corriger','Replacez '+handling.ref(items.at(-1).i)+' côté porte. Le premier arrêt doit rester accessible.',dock)
       if(!first) {
         if(!manifest.balanced) return tell('Répartir la charge',manifest.centre<semi.length/2?
           'Avancez une palette vers le fond. Visez le centre vert.':'Rapprochez une palette de la porte. Visez le centre vert.',dock)
-        if(!ready) return tell('Libérer le pont','Ramenez les deux chariots dans le dépôt et dégagez les lames.',dock)
+        if(!ready) return tell('Libérer le pont','Dégagez le seuil, les chariots et toute palette étrangère à ce chargement.',dock)
         return near?tell('E · Autoriser le départ','À vide et à l’arrêt, appuyez sur E pour retirer le pont et fermer la semi.'):
-          tell('Rejoindre S01','Revenez à proximité du pont pour valider.',dock)
+          tell('Rejoindre '+dock.id,'Revenez à proximité du pont pour valider.',dock)
       }
       const {p,site,target,i}=first
       const aboard=work && cargo===p,ref=handling.ref(i)
@@ -266,9 +287,9 @@ const handlingView=(()=>{
         'Ressortez en marche arrière. Déposez '+ref+' sur '+target.label+'.'
       return tell(aboard?ref+' → '+label:label+' '+ref,hint,aboard?target:p || site)
     }
-    if(j.missing) {
-      const missing=items.find(it=>j.missing & (1<<it.i))
-      display(title,missing.p?'Casse · dégagez les lames':'E · Remplacer '+handling.ref(missing.i),missing.site)
+    if(missing) {
+      const lost=items.find(it=>missing & (1<<it.i))
+      display((dock?dock.id+' · ':'')+title,lost.p?'Casse · dégagez les lames':'E · Remplacer '+handling.ref(lost.i),lost.site)
       return idle?'':'Dégagez le point de départ. E à vide pour recevoir le remplacement.'
     }
     if(!first) {

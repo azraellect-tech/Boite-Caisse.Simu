@@ -63,6 +63,9 @@ with sync_playwright() as playwright:
       }
       reset();run(600)
       const [left,right]=exits,[a,b]=pallets
+      const bank=d=>d.vehicle.getObjectByName('Plancher à rouleaux')
+      check([...exits,reliefDock].every(d=>bank(d)?.count===35) &&
+        !bank(manualDock) && !bank(westDock),'Rouleaux uniquement sur les navettes')
       check(left.x===-aisleX && right.x===aisleX && left.z===right.z &&
         left.z>north && left.z<north+3,'opposite ends of back wall')
       drop(a,{x:dockX,z:0})
@@ -80,12 +83,15 @@ with sync_playwright() as playwright:
         check(dock.vehicle.position.z>start && dock.rear.position.y===2.68 &&
           !dock.belt.visible && a.z===dock.z && !support(0),'wait for forks')
         const wait=dock.time
+        const stopped=bank(dock).instanceMatrix.version
         run(120)
+        check(stopped===bank(dock).instanceMatrix.version,'Rouleaux immobiles pendant l’attente')
         check(wait===dock.time && message.textContent.includes('Reculez'),'standby until clear')
         keys.add('s');run(100);keys.clear();run(60)
         check(dock.belt.visible && dock.area && a.z===dock.z,'belt extends first')
         check(!move(0,-1.7,0,1/120),'moving belt protected')
         run(195)
+        check(bank(dock).instanceMatrix.version>stopped,'Rouleaux entraînés par le convoyeur')
         check(dock.slats.some(s=>s.visible) && a.z<dock.z && a.z>north-1.6 &&
           a.x===dock.x && a.model.visible && !delivered,'pallet on conveyor')
         run(190)

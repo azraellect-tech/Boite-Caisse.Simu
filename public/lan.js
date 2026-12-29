@@ -304,7 +304,7 @@ function doLanCommand(message) {
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
     case 'job':
-      ok=handling.begin(message.date,message.task)
+      ok=handling.begin(message.date,message.task,message.dock)
       text=ok?'Mission lancée. Les charges sont en place.':'Offre indisponible ou zone occupée.'
       break
     case 'jobStep':
@@ -621,6 +621,11 @@ function spawnLanPeer() {
   // a truck when joining an ongoing service or restoring a career.
   if(freight.trial?.sku==='PD' && !careerMode && z===-.79 && x===inlets[0].x+4 &&
      inlets[0].time===0 && inlets[0].load) Object.assign(lanPeer,{x,z:.79,heading})
+  if(!careerMode && semi.is(shift.exercise) && !shift.exercise.done &&
+      semi.time(shift.exercise,semi.west)===-1) {
+    const west=semi.double(shift.exercise)?rect(-3.5,semi.west.z,Math.PI):rect(-9,semi.west.z-3.6,Math.PI)
+    if(!occupied(shapes(west,null,0,0,0))) Object.assign(lanPeer,{x:west.x,z:west.z,heading:west.a})
+  }
   lanOther=lanPeer
   paintLanTruck(lanPeer)
   updateLanStatus()
@@ -650,10 +655,12 @@ function dropDisconnectedLoad() {
     // Parking a disconnected truck is never an instruction to call a trailer.
     lower(stacked?1:level,lift,{requestShipment:false})
   })
-  // The missing driver cannot block S01 or reappear in a departed trailer.
+  // Never leave a missing driver in a trailer that may depart.
   // spawnLanPeer rechecks this parking space against the current stock.
-  if(semi.active() && shapes(rect(lanPeer.x,lanPeer.z,lanPeer.heading),null).all.some(semi.enters))
-    Object.assign(lanPeer,{x:sideWall-6,z:0,heading:0})
+  if(semi.active() && shapes(rect(lanPeer.x,lanPeer.z,lanPeer.heading),null).all.some(semi.enters)) {
+    const d=semi.wall(lanPeer)
+    Object.assign(lanPeer,{x:d.x-d.side*6,z:d.z,heading:d.side>0?0:Math.PI})
+  }
   lanParked=lanPeer
   lanPeer=lanOther=null
   removeLanTruck()
@@ -746,6 +753,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
+    ramp2:careerMode?handling.latest()?.ramp2:undefined,
     trial:freight.trial?.sku,result:freight.result,tandem:tandem.active,
     loads,delivered,broken,impacts:impactEvents.splice(0),sounds:soundEvents.splice(0),
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
@@ -803,9 +811,9 @@ function validLanWorld(state) {
     (state.market.calendar.jobs!==undefined && !Array.isArray(state.market.calendar.jobs)))) return false
   const activeJob=state.career?(state.market?handling.current(state.market.calendar):handling.current()):
     (state.exercise?.done?null:state.exercise)
-  if(state.ramp!==undefined) {
+  if(state.ramp!==undefined || state.ramp2!==undefined) {
     const j=handling.latest(state.market?.calendar || shift)
-    if(!state.career || !semi.is(j) || !semi.valid({...j,ramp:state.ramp})) return false
+    if(!state.career || !semi.is(j) || !semi.valid({...j,ramp:state.ramp,ramp2:state.ramp2})) return false
   }
   if(activeJob && !handling.validJob(activeJob)) return false
   let slot=-1,known=state.base?receivedLoads.length:0
@@ -855,7 +863,11 @@ function applyLanWorld(state) {
   }
   while(pallets.length<state.total) recycle(addPallet())
   if(!state.career) shift.exercise=state.exercise
-  else if(state.ramp!==undefined) handling.latest().ramp=state.ramp
+  else if(state.ramp!==undefined) {
+    const j=handling.latest()
+    j.ramp=state.ramp
+    if(state.ramp2!==undefined) j.ramp2=state.ramp2
+  }
   const job=handling.current()
   freight.trial=state.trial
   freight.result=state.result
@@ -871,7 +883,7 @@ function applyLanWorld(state) {
     receivedLoads[i]=data
     const p=pallets[i]
     const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')+
-      (data.number<0?':'+job.day+':'+job.id+':'+job.packed:'')
+      (data.number<0?':'+job.day+':'+job.id+':'+job.packed+':'+(job.dock || ''):'')
     if(p.lanIdentity!==identity) {
       p.lanIdentity=identity
       assignShipment(p,data.number<0?handling.bill(job,-1-data.number):
