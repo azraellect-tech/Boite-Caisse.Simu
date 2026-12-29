@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     }""")
     press('F2')
     p.locator('#field-tab').dispatch_event('click')
-    assert p.locator('[data-field]').count() == 8
+    assert p.locator('[data-field]').count() == 9
     p.locator('#job-start').dispatch_event('click')
     assert ev('walking.active && floorWork.training.n===0 && activeEvent("outage")')
     # A gesture aborted by moving away must never secure the load.

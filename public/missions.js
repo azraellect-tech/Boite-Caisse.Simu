@@ -44,7 +44,8 @@ const handlingView=(()=>{
     'M4 20a2 2 0 0 1 0-3l8-8a6 6 0 0 1 7-7l-4 4 3 3 4-4a6 6 0 0 1-7 7l-8 8a2 2 0 0 1-3 0Z',
     'M14 2 4 14h7l-1 8 10-13h-7Z',
     'M3 21V3h18v18M6 7h12M6 11h12M6 15h12',
-    'M2 19h20M2 7h6v6H2zM11 8l5 4 2-3m-7 7 5-4 5 3M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0'
+    'M2 19h20M2 7h6v6H2zM11 8l5 4 2-3m-7 7 5-4 5 3M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0',
+    'M15 3v5m5-5v5m-8 0h11v2a5.5 5.5 0 0 1-11 0zM17.5 16v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-3M7 3 2 9h6l-5 5'
   ]
   const stations=floorWork.sessions.map(([label],i)=>`<button data-field="${i}"><b>${i?'0'+i:'★'}</b>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"
@@ -54,6 +55,28 @@ const handlingView=(()=>{
     for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.field===n))
     chooser.hidden=$('semi-drive').hidden=true
     const [title,brief]=floorWork.sessions[n]
+    if(n===8) {
+      $('job-map').innerHTML=`<rect width="440" height="216" rx="8" fill="#10242f"/>
+        <g stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+          <path d="M92 154v13c0 25 90 18 105 3 27-27 21-70 66-70" stroke="#8dedcd" fill="none" stroke-dasharray="4 7"/>
+          <rect x="44" y="46" width="70" height="109" rx="8" stroke="#8dedcd" fill="#1e5b54"/>
+          <rect x="54" y="56" width="50" height="37" rx="3" fill="#10242f"/>
+          <path d="M83 60 69 77h10l-4 13 14-18H79z" fill="#8dedcd"/>
+          <path d="M340 136V72h-22l-22 33h-56v47h128V92h-12v57h52" stroke="#ffbf47" fill="#71552b"/>
+          <g fill="#10242f" stroke="#a2bcc8">
+            <circle cx="264" cy="151" r="15"/><circle cx="333" cy="151" r="19"/>
+          </g>
+          <circle cx="264" cy="113" r="8" fill="#8dedcd" stroke="#10242f"/>
+          <path d="M264 92V49h-42" stroke="#8dedcd" fill="none"/>
+        </g>
+        <g font-family="system-ui" font-weight="700" font-size="15" fill="#8dedcd">
+          <text x="44" y="33">1 · Borne</text><text x="154" y="36">2 · Prise arrière gauche</text>
+        </g>`
+      $('job-summary').innerHTML=`<small>4 GESTES · SOLO OU LAN</small><h3>${title}</h3>
+        <p>${brief}</p><p class="job-keys"><span><kbd>Clic droit</kbd>Manipuler la fiche</span>
+        <span><kbd>X</kbd>Remonter à bord</span><span><kbd>F2</kbd>Relancer l’essai</span></p>`
+      return
+    }
     if(n===7) {
       $('job-map').innerHTML=`<rect width="440" height="216" rx="8" fill="#10242f"/>
         <g transform="translate(24 42)">

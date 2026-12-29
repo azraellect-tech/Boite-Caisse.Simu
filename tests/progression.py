@@ -158,6 +158,9 @@ with sync_playwright() as pw:
       if(lift!==start) return false
       x=chargeX;z=chargeZ;fork.base=0;fork.carry=false;lift=0;velocity=0;omega=0
       updateBattery(10,lift)
+      if(shift.energy!==0) return false
+      recharge.restore({state:'connected',guest:false,x,z,heading})
+      updateBattery(10,lift)
       return shift.energy===34
     }""")
     print('Inventaire acheté, annexe et palette restaurées, recherche et recharge OK')
@@ -207,6 +210,7 @@ with sync_playwright() as pw:
               clockAt(270)
               x=chargeX;z=chargeZ;velocity=0;omega=0;fork.base=0;fork.carry=false;lift=0
               shift.energy=50
+              recharge.restore({state:'connected',guest:false,x,z,heading})
               updateBattery(10,lift)
               if(shift.energy!==50 || !exits.every(dockWaiting)) return false
               clockAt(315)

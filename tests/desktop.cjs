@@ -152,6 +152,9 @@ async function testDesktop() {
       z=chargeZ
       const previousEnergy=shift.energy
       simulate(physicsStep)
+      if(charging() || shift.energy!==previousEnergy) return false
+      recharge.restore({state:'connected',guest:false,x,z,heading})
+      simulate(physicsStep)
       return charging() && shift.energy>previousEnergy
     }))
     await page.keyboard.press('Escape')

@@ -1013,14 +1013,14 @@ const recoveryUnit=fitting('regen',truck)
 panelBox(recoveryUnit,-.57,.96,.46,.24,.13,.23,.023,0x287067)
 for(const z of [.41,.46,.51]) box(recoveryUnit,-.57,1.035,z,.17,.028,.021,0x9fe0bb)
 const charger=new THREE.Group(),chargeX=sideWall-3,chargeZ=5.1
+const chargerBase=rect(sideWall-.51,chargeZ-.07,0,.32,.61)
 scene.add(charger)
 charger.add(floor(chargeX,chargeZ,3.8,3.0,0x205d57,.025))
 charger.add(sign('RECHARGE',chargeX,.039,chargeZ+1.34,2.38,'#a1fadb',true))
-box(charger,sideWall-.47,.71,chargeZ,.44,1.42,.84,0x247468)
-box(charger,sideWall-.72,1.07,chargeZ,.06,.24,.50,0x93f1c8)
+chargeVisual.install()
 charger.visible=false
-function batteryCapacity() {
-  return partInventory('battery').has('battery')?150:100
+function batteryCapacity(guest) {
+  return partInventory('battery',guest).has('battery')?150:100
 }
 function batteryActive() {
   return careerMode || trialBattery
@@ -1030,12 +1030,12 @@ function batteryEmpty() {
 }
 const onCharger=(px,pz)=>Math.abs(px-chargeX)<1.9 && Math.abs(pz-chargeZ)<1.5
 function charging() {
-  return !truckPose && batteryActive() && onCharger(x,z) && (walking.parked || !keys.size) && !velocity && !omega &&
+  return !truckPose && batteryActive() && recharge.phase()==='connected' && !velocity && !omega &&
     !liftSpeed && (lift===fork.target || (lift<fork.target && shift.energy<2))
 }
 function updateBattery(dt,previousLift) {
   if(!batteryActive()) return
-  const charge=charging() && !activeEvent('outage')?3.4:0
+  const charge=charging() && !activeEvent('outage')?recharge.rate:0
   const consumption=(.082*Math.abs(velocity)+.033*Math.abs(omega))*dt+.27*Math.abs(lift-previousLift)
   shift.energy=clamp(shift.energy+charge*dt-consumption,0,batteryCapacity())
 }
@@ -1318,6 +1318,7 @@ function newCompanyId() {
 }
 function reset(keepTrialEquipment=false,exercise=null) {
   walking.reset()
+  recharge.reset()
   floorWork.reset()
   tandem.reset()
   truckPose=null
@@ -1531,7 +1532,7 @@ const rowStops=row=>[
 for(const row of storageRows) row.solids=[...row.posts,...rowStops(row)]
 const rackSolids=rows.flatMap(row=>row.solids)
 function rackContact(b,previous) {
-  return rackSolids.some(s=>obstructs(b,s,previous))
+  return charger.visible && obstructs(b,chargerBase,previous) || rackSolids.some(s=>obstructs(b,s,previous))
 }
 function rackBlocks(parts,previous,canHit=false) {
   if(passages.blocks(parts,previous,null,null,canHit)) return true
@@ -1983,7 +1984,7 @@ function drive(dt,worldStep=true) {
     animateWheels(dt,turn,velocity*dt,0)
     return
   }
-  if(batteryActive() && braking && partInventory('regen').has('regen')) {
+  if(batteryActive() && braking && recharge.phase()!=='broken' && partInventory('regen').has('regen')) {
     // Measure controlled deceleration before obstacle contact can alter speed.
     const remaining=initialSpeed*velocity>0?velocity:0
     const recovered=.0065*Math.max(0,initialSpeed**2-remaining**2)
@@ -2749,6 +2750,7 @@ function simulate(dt) {
     slide(dt)
     replenish()
   }
+  recharge.step()
   parcelHealth.resolve()
   unload(dt)
   dispatch(dt)
@@ -2928,10 +2930,9 @@ function update() {
     (truckPose?.phase==='carried'?'Chariot soulevé · Les roues tournent à vide. Les fourches restent commandables.':
       truckPose?'Chariot en chute · Redressement automatique.':
       carryingTruck?'Chariot sur les fourches · Roulez doucement. Reposez-le au sol en mode Déposer.':'') ||
+    (batteryActive() && recharge.phase()==='connected'?'Câble branché · X pour descendre et débrancher avant de rouler.':'') ||
     jobHint || freight.hint() || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
-    instruction || (charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
-      charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':
-      batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':'') ||
+    instruction || recharge.hint() ||
     (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?
       (cargo.wear>=parcelHealth.max(cargo)?'Colis cassé !':'Sangles rompues !')+' Espace pour libérer la palette.':
     cargo?.damage>.05?cargoWarning(cargo):
@@ -4247,6 +4248,7 @@ function draw(pedestrian=walking.state) {
   secondaryStats.forkCalls=secondaryStats.forkTriangles=secondaryStats.forkMs=0
   floorWork.draw(pedestrian)
   walking.prepare(aspect,pedestrian)
+  chargeVisual.draw()
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(walking.active) {
     renderMainView(walking.camera)
@@ -5176,8 +5178,10 @@ function updateBatteryMeter() {
   batteryMeter.hidden=!batteryActive()
   if(!batteryActive()) return
   const digits=trialBattery?1:0
-  const rounded=(100*shift.energy/batteryCapacity()).toFixed(digits)
-  const status=charging() && Number(rounded)<100?(activeEvent('outage')?'Charge suspendue':'Charge'):'Batterie'
+  const capacity=batteryCapacity()
+  const rounded=Math.min(100*shift.energy/capacity,shift.energy<capacity?100-10**(-digits):100).toFixed(digits)
+  const status=recharge.phase()==='broken'?'Fiche coincée ·':charging() && Number(rounded)<100?
+    (activeEvent('outage')?'Charge suspendue':'Charge'):'Batterie'
   const label=status+' '+rounded.replace('.',',')+' %'
   if(batteryMeter.textContent!==label) batteryMeter.textContent=label
   batteryMeter.classList.toggle('low',Number(rounded)<20)
@@ -5632,7 +5636,7 @@ document.querySelector('#next-day').onclick=()=>{
   // cannot count again when the next shift begins.
   const {day,pending,flowDay,stockDay,freightDay}=shift
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:planning.nextSupply(day+1,shift)
-  launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
+  launch(true,{...suspended,recharge:undefined,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
     planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
     ...(shift.rounds?{rounds:shift.rounds}:{}),
     contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,
@@ -6906,6 +6910,8 @@ function captureCareer() {
   // the full supply ledger through structuredClone on every autosave.
   const {supply,...calendar}=shift
   const snapshot=structuredClone(calendar)
+  // Keep optional fields absent across JSON and structured-clone exports.
+  const field=floorWork.save(),connection=recharge.save()
   if(supply) snapshot.supply={base:supply.base,lots:supply.lots.map(lot=>({...lot}))}
   const data={
     version:10,companyId,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
@@ -6914,7 +6920,7 @@ function captureCareer() {
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
     ...(walking.active?{pedestrian:walking.save()}:{}),
-    field:floorWork.save(),
+    ...(field?{field}:{}),...(connection?{recharge:connection}:{}),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -7003,7 +7009,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
 }
 let verifiedJournal=null
 function validCareer(s,reuseJournal=false,reportIssue=null) {
-  if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift)) return false
+  if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift) || !recharge.validSave(s)) return false
   if(s.pedestrian!==undefined && !walking.valid(s)) return false
   const list=(a,n)=>Array.isArray(a) && a.length===n
   const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
@@ -7329,9 +7335,13 @@ function restoreCareer(s,view=s.wide) {
   unload(0)
   dispatch(0)
   floorWork.restore(s.field)
+  recharge.restore(s.recharge)
   if(s.pedestrian && lanRole!=='guest') walking.restore(s.pedestrian)
   else if(wide!==driverView) trackPlacement(0)
-  if(!walking.active) floorWork.release(false)
+  if(!walking.active) {
+    floorWork.release(false)
+    recharge.drop(false)
+  }
   if(!lanRole) floorWork.release(true)
 }
 
@@ -7711,6 +7721,14 @@ document.addEventListener('visibilitychange',()=>{
 // The short UI signals and warehouse mechanisms remain procedural.
 // Traction, wheel noise, pallet handling and impacts use the local PCM bank.
 const warehouseSounds={
+  arc:[.46,false,(t,n,low)=>{
+    // Double claquement, grésillement irrégulier puis détente grave.
+    const crack=Math.exp(-t*48)+.62*Math.exp(-Math.abs(t-.084)*100)
+    const buzz=Math.sin(tau*(96*t+4*t*t))**8
+    const pop=Math.sin(tau*(111*t-95*t*t))
+    return (n-low)*(.48*crack+.29*buzz*Math.exp(-t*8))+
+      (.86*low+.38*pop)*Math.exp(-t*12)+.12*buzz*Math.sin(tau*1350*t)*Math.exp(-t*9)
+  }],
   door:[2,true,(t,n,low)=>{
     const guides=.10+.04*Math.sin(tau*19*t)
     return .19*Math.sin(tau*660*t)+.06*Math.sin(tau*1320*t)+guides*(n-low)
@@ -8202,6 +8220,7 @@ function showTrialEquipment(open) {
   } else pauseTrial.focus()
 }
 function setTrialBattery(enabled) {
+  if(!enabled) recharge.disconnect(false)
   trialBattery=charger.visible=enabled
   shift.energy=batteryCapacity()
   trialRecovered=0
@@ -8808,6 +8827,7 @@ function frame(now,simulationOnly=false) {
   last=now
   const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   particles.advance(duration/1000)
+  if(chargeVisual.step(duration/1000)) dirty=true
   const slices=Math.max(1,Math.ceil(duration/(1000/60)))
   const until=shift.elapsed+duration
   let refresh=false

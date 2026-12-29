@@ -75,7 +75,7 @@ const passages=(()=>{
       for(const post of row.posts) add(post)
     }
     add(housing)
-    if(charger.visible) add(rect(sideWall-.5,chargeZ,0,.25,.42))
+    if(charger.visible) add(chargerBase)
     // Floor markings, rollers and the travel reservations used by the
     // vehicle AI have no standing height. Only the jambs block a crossing.
     for(const d of inlets)
@@ -359,7 +359,7 @@ const passages=(()=>{
     if(next.some((b,i)=>blocksPerson(other,b,old?.[i]))) return false
     const blocked=q=>next.some((b,i)=>obstructs(b,q,old?.[i]))
     if(jack.solids(false,guest).some(blocked)) return false
-    if(charger.visible && blocked(rect(sideWall-.5,chargeZ,0,.25,.42))) return false
+    if(charger.visible && blocked(chargerBase)) return false
     for(const p of pallets) {
       const split=detached(p)
       if(split && tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0,ground,ground+palletHeight,blocked)) return false

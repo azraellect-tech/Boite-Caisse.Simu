@@ -47,6 +47,49 @@ function pocketJack(action) {
   return {left,right,rear,pop,crouch,roll,tilt,twist,t,
     take:ease(0,.086),grabbing:ease(.035,.22)*(1-ease(.42,.64))}
 }
+// The cable follows the visible grip, including through a camera switch.
+// When neither rig has the plug, it belongs to its stationary socket.
+function operatorPlug(guest=false) {
+  const view=operatorHands.view
+  const rig=view?.guest===guest && view.root.visible?view.plug:operatorPlug.models?.[+guest]
+  return rig?.grip.visible && rig.grip.parent.visible?rig.grip:null
+}
+function plugRig(parent,eyes=false) {
+  const grip=chargeVisual.plug(parent)
+  if(eyes) grip.traverse(node=>node.layers.set(1))
+  const {smoothstep,clamp}=THREE.MathUtils
+  const socket=new THREE.Vector3(),axis=new THREE.Vector3()
+  const insert=new THREE.Quaternion(),inverse=new THREE.Quaternion()
+  const right=grip.position,left=new THREE.Vector3()
+  // A single reversible path. Withdraw straight along the pins before
+  // bringing the plug across the body and cradling it in the left hand.
+  function pose(action,swing) {
+    const take=action.id==='plug-take' || action.id==='plug-disconnect'
+    const t=!action.socket?1:take?action.progress:1-action.progress
+    const grasp=smoothstep(t,0,.32)
+    const work=smoothstep(t,.04,.35)*(1-smoothstep(t,.52,.94))
+    grip.visible=t>=.4
+    if(eyes) right.set(.405,-.159-.36*(1-grasp)+swing,.208)
+    else right.set(.344+.018*swing,1.218-.032*swing*swing,.115)
+    grip.rotation.set(.015,.39,eyes?-.10:-.14,'YXZ')
+    if(work) {
+      const {x,y,z,yaw}=action.socket
+      insert.setFromAxisAngle(THREE.Object3D.DEFAULT_UP,-yaw)
+      const pull=.117*smoothstep(t,.426,.61)
+      axis.set(.205+pull,.046,0).applyQuaternion(insert)
+      parent.worldToLocal(socket.set(x,y,z).sub(axis))
+      insert.premultiply(parent.getWorldQuaternion(inverse).invert())
+      right.lerp(socket,work)
+      grip.quaternion.slerp(insert,work)
+    }
+    left.set(.108,-.038,-.038).applyQuaternion(grip.quaternion).add(right)
+    // Let the shoulders follow the hands at the edge of the usable range.
+    // Keep the rear boot planted; the other foot steps into the lunge.
+    const lean=clamp((Math.max(left.x,right.x)-.36)*1.25,0,1.14)*Math.sqrt(work)
+    return {left,right,grasp,work,lean}
+  }
+  return {grip,pose}
+}
 function createOperator(guest=false) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
@@ -85,9 +128,10 @@ function createOperator(guest=false) {
   tool.castShadow=tool.receiveShadow=true
   model.add(tool)
   const left=new THREE.Vector3()
-  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag
+  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag,plug
   function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null) {
     time+=dt
+    if(plug) plug.grip.visible=false
     if(fall && fall.t<4.2) {
       if(!rag || fall.t<rag.t || fall.force!==rag.force || fall.side!==rag.side)
         rag=knockdown(fall.force,fall.side)
@@ -107,7 +151,7 @@ function createOperator(guest=false) {
     const job=action && !seat && !hands? action.id.split('-')[0]:''
     const progress=action?.progress || 0
     const pocket=!seat && pocketJack(action)
-    const active=job && job!=='idle' && !pocket
+    const active=job && job!=='idle' && job!=='plug' && !pocket
     const implement=!seat && heldTool(action)
     const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
     const stroke=sin(PI*progress*4),pull=ratchetPull(progress)
@@ -130,28 +174,36 @@ function createOperator(guest=false) {
     const stride=operatorStride(fast),cycle=steps%1
     const moving=walk*free
     const swing=cos(2*PI*(cycle+.07*fast))*moving
+    if(job==='plug' && !plug) {
+      plug=plugRig(model)
+      ;(operatorPlug.models??=[])[+guest]=plug
+    }
+    const cable=job==='plug'?plug.pose(action,swing):null
+    const bendToSocket=cable?.work || 0,lean=cable?.lean || 0
     const breath=.5-.5*cos((2.94+.34*fast)*time)
-    const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb+(pocket?.roll || 0)
+    const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb+(pocket?.roll || 0)+
+      (cable?clamp(.19*(cable.right.z+cable.left.z),-.085,.085)*bendToSocket:0)
     const rise=smoothstep(seat,.35,.64)
-    const crouch=.064*climb*(1-rise)+(pocket?pocket.crouch:(placing?.238*(1-progress):low?.154+.038*stroke:.015)*use)
+    const crouch=.064*climb*(1-rise)+.14*bendToSocket+.065*lean+
+      (pocket?pocket.crouch:(placing?.238*(1-progress):low?.154+.038*stroke:.015)*use)
     const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise-crouch
-    pelvis.position.set(0,hipHeight,shift)
+    pelvis.position.set(.325*lean+.119*lean*lean,hipHeight,shift)
     // Both holsters belong to the hips, independent of the jacket twist.
     // A held tool always leaves an empty loop on the belt.
     belt.visible=seat<.5
     scanner.visible=implement!=='scan'
     reel.visible=implement!=='wrap'
     reel.rotation.set(PI+.129+.034*swing,0,-.077+.095*swing-.16*(pocket?.pop || 0),'ZXY')
-    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+
+    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
       (pocket?pocket.tilt:hands?.12:0)
     const glance=pocket?pocket.rear:0,jerk=pocket?pocket.pop:0
-    const twistBody=.273*gaze*(1-.83*seated)*(1-glance)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
+    const twistBody=.273*gaze*(1-.83*seated)*(1-glance)*(1-bendToSocket)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
     chest.position.y=-.004*breath
     chest.rotation.set(-.6*shift+.107*bank*moving-.23*side*climb,
       -.112*swing-twistBody+.46*side*climb,-tilt+.157*nod*free,'YXZ')
     head.rotation.set(.013*sin(time*1.6)+.07*side*climb+.23*glance-.347*jerk,
       .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)*(1-glance)-1.12*glance+.32*side*climb,
-      .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk,'YXZ')
+      .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk-.36*bendToSocket,'YXZ')
     inverse.copy(chest.quaternion).invert()
     for(const {s,thigh,shin,boot,arm,glove} of sides) {
       const t=(cycle+(s<0?.5:0))%1
@@ -167,7 +219,7 @@ function createOperator(guest=false) {
       const phase=inside?smoothstep(seat,.14,.475):smoothstep(seat,.39,.66)
       const over=sin(PI*phase)
       const raise=phase*.741+.122*over
-      const reach=moving*step+phase*(.128+.187*smoothstep(seat,.4,.95))
+      const reach=moving*step+phase*(.128+.187*smoothstep(seat,.4,.95))-pelvis.position.x+(s<0?.29*lean*lean:0)
       const vertical=hipHeight-ankle-raise-(.086+.088*fast)*lift+Math.min(0,.15*sole)
       const across=shift+side*(inside?.24:-.088)*sin(PI*phase)
       const height=Math.hypot(vertical,across)
@@ -202,6 +254,10 @@ function createOperator(guest=false) {
         const palm=s<0?pocket.left:pocket.right
         grasp=pocket.take
         target.set(palm.x,palm.y-hipHeight,palm.z)
+      } else if(cable) {
+        const palm=s<0?cable.left:cable.right
+        grasp=cable.grasp
+        target.set(palm.x-pelvis.position.x,palm.y-hipHeight,palm.z)
       } else if(hands) {
         grasp=1
         target.set(hands.x,hands.y-hipHeight,s*hands.z)
@@ -770,6 +826,8 @@ function operatorHands(camera,eyes,guest,action) {
   }
   const {root,hands,tool,down,aim}=view
   root.visible=true
+  view.guest=guest
+  if(view.plug) view.plug.grip.visible=false
   if(view.feed) view.feed.mesh.visible=false
   for(const hand of hands) hand.material=material
   const pocket=pocketJack(action)
@@ -794,6 +852,20 @@ function operatorHands(camera,eyes,guest,action) {
   root.position.copy(camera.position)
   root.quaternion.copy(camera.quaternion)
   root.rotateY(Math.PI/2)
+  if(action.id.startsWith('plug-')) {
+    root.scale.setScalar(1)
+    tool.visible=false
+    view.plug??=plugRig(root,true)
+    const cable=view.plug.pose(action,.004*Math.sin(performance.now()*.003))
+    for(let i=0;i<2;i++) {
+      const hand=hands[i]
+      hand.visible=cable.grasp>0
+      aim.set(.86,i?.259:.457,i?-.29:.47).normalize()
+      hand.quaternion.setFromUnitVectors(down,aim)
+      hand.position.copy(i?cable.right:cable.left).addScaledVector(aim,-.331)
+    }
+    return
+  }
   root.scale.setScalar(.36)
   const {sin,PI}=Math,{smoothstep,lerp}=THREE.MathUtils
   const name=heldTool(action),job=action.id.split('-')[0],u=action.progress || 0

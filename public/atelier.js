@@ -10,6 +10,7 @@ const floorWork=(()=>{
   const icons=[...belt.querySelectorAll('[data-tool]')]
   const toolFor=id=>/^(scan|inspect)-/.test(id)?'scanner':id.startsWith('wrap-')?'film':id.startsWith('jack-')?'jack':'hands'
   const winding=run=>!!run?.id.startsWith('wrap-')
+  const plugging=run=>!!run?.id.startsWith('plug-')
   const equipped=p=>p?.tool || 'hands'
   const actor=guest=>guest===(lanRole==='guest')?walking.state:walking.remote
   const motion=guest=>pending[+guest]
@@ -24,7 +25,8 @@ const floorWork=(()=>{
     ['Dépanner la pompe','Depuis l’arrière du chariot, diagnostiquez le défaut de levage, réparez la pompe puis testez-la.'],
     ['Rétablir le courant','Ouvrez l’armoire Énergie 07. Cherchez la panne, réarmez le circuit et refermez la porte.'],
     ['Manœuvrer la porte E04','Utilisez la commande murale pour ouvrir le rideau à vide. Attendez la fin de course, puis refermez-le.'],
-    ['Chute au quai D01','Une palette arrive droit sur vous. Restez sur les rouleaux pour voir la chute ou faites un pas de côté pour l’éviter. Le cariste se relève tout seul.']
+    ['Chute au quai D01','Une palette arrive droit sur vous. Restez sur les rouleaux pour voir la chute ou faites un pas de côté pour l’éviter. Le cariste se relève tout seul.'],
+    ['Recharger le chariot','Mains libres, clic droit pour prendre la fiche à la borne. Branchez-la au chariot, attendez la charge, puis débranchez et raccrochez. Un départ encore branché arrache le câble.']
   ]
   const tasks=[
     ['scan','Scanner la référence',1],['inspect','Inspecter le colis',1],
@@ -34,13 +36,15 @@ const floorWork=(()=>{
     ['service-check','Contrôler la pompe',4],['service-repair','Réparer la pompe',4],
     ['service-test','Tester la pompe',4],['door-open','Ouvrir l’armoire',5],
     ['repair-diagnose','Diagnostiquer la coupure',5],['repair-reset','Rétablir le courant',5],
-    ['door-close','Fermer l’armoire',5],['door-quay-open','Ouvrir E04',6],['door-quay-close','Fermer E04',6]
+    ['door-close','Fermer l’armoire',5],['door-quay-open','Ouvrir E04',6],['door-quay-close','Fermer E04',6],
+    ['plug-take','Prendre la fiche à la borne',8],['plug-connect','Brancher le chariot',8],
+    ['plug-disconnect','Débrancher le chariot',8],['plug-return','Raccrocher à la borne',8]
   ]
-  const course=n=>tasks.filter(t=>!n || t[2]===n)
+  const course=n=>tasks.filter(t=>n?t[2]===n:t[2]<=6)
   const matches=(id,key)=>id===key || (['scan','inspect','strap','wrap'].includes(key) && id.startsWith(key+'-'))
   const next=()=>training && course(training.n).find(t=>!training.done.includes(t[0]))
   const jackStart=[-5,6.1]
-  function goal(k) {
+  function goal([id,,k]) {
     if(k<=2) return pallets[0]
     if(k===3) {
       const p=walking.state
@@ -50,6 +54,7 @@ const floorWork=(()=>{
     }
     if(k===4) return {x:x-1.6*Math.cos(heading),z:z-1.6*Math.sin(heading)}
     if(k===5) return {x:4,z:warehouseSouth()-.35}
+    if(k===8) return recharge.target(id,lanRole==='guest')
     return {x:-sideWall+.3,z:-10.26}
   }
   function practice(n) {
@@ -67,6 +72,7 @@ const floorWork=(()=>{
     if(n===5) {px=4;pz=warehouseSouth()-1.6}
     if(n===6) {px=-sideWall+1.4;pz=-10.26;yaw=Math.PI}
     if(n===7) {px=inlets[0].x;pz=inlets[0].z;yaw=Math.PI}
+    if(n===8) ({x:px,z:pz,yaw}=recharge.practice())
     walking.restore({x:px,z:pz,yaw,face:yaw,pitch:-.24,first:false,view:driverView,tool:n<=1?'scanner':n===3?'jack':'hands'})
     changed()
   }
@@ -118,7 +124,12 @@ const floorWork=(()=>{
     if(id==='jack-drop') pickups[+guest]=null
     if(training) {
       const t=course(training.n).find(t=>matches(id,t[0]))
-      if(t && !training.done.includes(t[0]) && (id!=='jack-drop' || moved) &&
+      if(training.n===8 && t) {
+        const step=next()
+        if(t===step) training.done.push(id)
+        else if(step && id==='plug-connect') training.done=['plug-take','plug-connect']
+        else if(step && id==='plug-return') training.done=[]
+      } else if(t && !training.done.includes(t[0]) && (id!=='jack-drop' || moved) &&
           (id!=='jack-lift' || p) && (id!=='jack-release' || training.done.includes('jack-drop')) &&
           (id!=='door-close' || !activeEvent('outage'))) training.done.push(t[0])
     }
@@ -142,13 +153,13 @@ const floorWork=(()=>{
       return 'Prime d’équipe · +'+rounds[k][2]+' € et +'+rounds[k][3]+' XP'
     }
   }
-  const target=id=>id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
+  const target=id=>id.startsWith('plug-')?'plug':id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
     id.startsWith('door-quay')?'E04':'cabinet'
   function options(p,guest) {
     if(!p || p.board || p.seat || p.fall) return []
-    const handle=jack.actions(p,guest)
-    if(jack.held(guest)) return handle
-    const items=[...handle,...controlDesk.actions(p,guest),...interventions.actions(p,guest)]
+    if(jack.held(guest)) return jack.actions(p,guest)
+    const items=recharge.actions(p,guest)
+    if(!recharge.held(guest)) items.push(...jack.actions(p,guest),...controlDesk.actions(p,guest),...interventions.actions(p,guest))
     const distance=a=>Math.hypot(a.x-p.x,a.z-p.z)
     const other=motion(!guest)
     if(other) for(const item of items) {
@@ -160,7 +171,7 @@ const floorWork=(()=>{
   function choose(items) {
     const target=next()?.[0]
     return items.find(a=>a.id===chosen) || (target && items.find(a=>matches(a.id,target) && !a.disabled)) ||
-      items.find(a=>!a.disabled) || items[0]
+      items.find(a=>plugging(a) && !a.disabled) || items.find(a=>!a.disabled) || items[0]
   }
   function feedback(result) {
     const {msg,report}=result
@@ -255,7 +266,7 @@ const floorWork=(()=>{
     else {
       const a=options(p,guest).find(a=>a.id===id)
       if(!a || a.disabled) return notify(guest,a?.disabled || 'Cible hors de portée.')
-      const tool=/^(scan|inspect|strap)/.test(id)?controlDesk:id.startsWith('jack')?jack:interventions
+      const tool=/^(scan|inspect|strap)/.test(id)?controlDesk:id.startsWith('jack')?jack:plugging(run)?recharge:interventions
       result=tool.perform(id,p,guest)
     }
     if(!result) return notify(guest,'Action indisponible. Vérifiez la position.')
@@ -274,6 +285,11 @@ const floorWork=(()=>{
   }
   function step(dt) {
     interventions.step(dt)
+    // A fall or a lost connection can return the plug without a gesture.
+    if(training?.n===8 && training.done.length && roles.every(g=>recharge.phase(g)==='free') && next()) {
+      training.done=[]
+      changed()
+    }
     for(const guest of roles) {
       const run=motion(guest)
       if(!run) continue
@@ -416,7 +432,9 @@ const floorWork=(()=>{
     const before=jack.yaw(true)
     jack.sync(w.tools)
     const after=jack.yaw(true)
-    if(tucking(true) && walking.state) {
+    if(walking.state && (plugging(motion(true)) || recharge.held(true))) {
+      walking.state.tool='hands'
+    } else if(tucking(true) && walking.state) {
       walking.state.tool='jack'
       walking.state.yaw=motion(true).face
     } else if(after!=null && walking.state) {
@@ -437,7 +455,8 @@ const floorWork=(()=>{
   }
   function equip(guest,tool) {
     const p=actor(guest)
-    if(!p || p.board || p.seat || p.fall || !tools.includes(tool) || equipped(p)===tool || jack.held(guest)) return false
+    if(!p || p.board || p.seat || p.fall || !tools.includes(tool) || equipped(p)===tool ||
+        jack.held(guest) || recharge.held(guest)) return false
     if(winding(motion(guest))) cancelFilm(guest)
     if(motion(guest)) return false
     p.tool=tool
@@ -452,6 +471,7 @@ const floorWork=(()=>{
   let scroll=0,lastScroll=0
   function wheel(event) {
     const guest=lanRole==='guest'
+    if(recharge.held(guest) || plugging(motion(guest))) return
     // Treat small touchpad deltas as one notch and normal wheels as a
     // single change even if the operating system reports several lines.
     const d=event.deltaY
@@ -487,6 +507,10 @@ const floorWork=(()=>{
     const all=options(p,guest),items=all.filter(a=>toolFor(a.id)===equipped(p))
     const a=held?items.find(a=>a.id===(k==='e'?'jack-release':jack.raised(guest)?'jack-drop':'jack-lift')):choose(items)
     if(!a) {
+      if(recharge.held(guest)) {
+        walking.inform('Rejoignez votre chariot ou rapportez la fiche à la borne.')
+        return true
+      }
       const alt=choose(all.filter(a=>toolFor(a.id)!=='jack'))
       walking.inform(alt?'Molette · '+toolNames[toolFor(alt.id)]:'Approchez-vous d’une palette ou d’une commande.')
       return true
@@ -505,6 +529,10 @@ const floorWork=(()=>{
     const node=$(id)
     if(node.textContent!==value) node.textContent=value
   }
+  function chargeHint({percent,seconds,outage}) {
+    return 'Batterie '+percent+' % · '+(seconds===0?'Charge terminée':outage?'Courant coupé':
+      seconds===1?'1 s restante':seconds+' s restantes')
+  }
   let focus=null
   function hud() {
     focus=null
@@ -514,7 +542,7 @@ const floorWork=(()=>{
       chosen=''
       return
     }
-    const run=motion(guest),held=jack.held(guest),tool=equipped(p)
+    const run=motion(guest),held=jack.held(guest),plug=recharge.held(guest),tool=equipped(p)
     const all=run?[]:options(p,guest),items=all.filter(a=>toolFor(a.id)===tool)
     const a=choose(items)
     const id=run?.id || all.find(item=>item.id.startsWith('scan-'))?.id
@@ -524,18 +552,21 @@ const floorWork=(()=>{
       const id=icon.dataset.tool
       const on=id===tool
       if(icon.getAttribute('aria-pressed')!==String(on)) icon.setAttribute('aria-pressed',String(on))
+      const locked=id!=='hands' && (plug || plugging(run))
+      if(icon.getAttribute('aria-disabled')!==String(locked)) icon.setAttribute('aria-disabled',String(locked))
       icon.classList.toggle('usable',run?on:all.some(a=>toolFor(a.id)===id && !a.disabled))
     }
     if(chosen && a?.id!==chosen) chosen=''
-    actions.hidden=!a && !run
+    actions.hidden=!a && !run && !plug
     if(!actions.hidden) {
       const meter=$('field-time')
       const film=winding(run),lift=a?.id==='jack-lift'||a?.id==='jack-drop'
       actions.classList.toggle('wrapping',film)
-      text('field-key',run?'':lift?'Espace':tool==='jack'?'E':'Clic droit')
-      text('field-title',run?.label || a.label)
+      text('field-key',run || !a?'':lift?'Espace':tool==='jack'?'E':'Clic droit')
+      text('field-title',run?.label || a?.label || 'Fiche en main')
       text('field-details',film?'Tournez autour du colis · Clic droit pour annuler':
-        run?'Restez en place pendant le geste.':a.disabled || a.hint)
+        run?'Restez en place pendant le geste.':!a?'Rejoignez votre chariot ou rapportez la fiche à la borne.':
+        a.disabled || (a.id==='plug-disconnect'?chargeHint(recharge.status()):a.hint))
       text('field-number',film?'Tour '+(run.progress<.5?'1':'2')+' / 2':
         run?Math.floor(run.progress*100)+' %':items.length>1 && !held?(items.indexOf(a)+1)+' / '+items.length:'')
       $('field-more').hidden=held || !!run || items.length<2
@@ -550,6 +581,15 @@ const floorWork=(()=>{
       text('field-target',p.fall?'Relevage automatique':inlets[0].load?'Palette en approche':'F2 pour relancer l’essai')
       return
     }
+    if(training?.n===8) {
+      const status=recharge.status()
+      if(status.state==='broken' || status.state!=='free' && status.guest!==guest) {
+        $('field-compass').hidden=true
+        text('field-count',status.state==='broken'?'Câble arraché':'Borne occupée')
+        text('field-target',status.state==='broken'?'F2 pour relancer l’essai.':'Votre partenaire utilise la fiche.')
+        return
+      }
+    }
     if(training) {
       const t=next(),total=course(training.n).length
       text('field-count',training.done.length+' / '+total+'   ·   '+(t?sessions[t[2]][0]:'Exercice réussi'))
@@ -557,7 +597,7 @@ const floorWork=(()=>{
       arrow.hidden=!t
       if(!t) text('field-target',lanRole==='guest'?'Parcours terminé en équipe.':'F2 pour choisir un autre essai.')
       else {
-        const q=goal(t[2]),dx=q.x-p.x,dz=q.z-p.z
+        const q=goal(t),dx=q.x-p.x,dz=q.z-p.z
         arrow.style.transform='rotate('+(Math.atan2(dz,dx)-p.yaw)+'rad)'
         const distance=Math.hypot(dx,dz)
         const pickup=pickups[+guest],load=pickup && pallets[pickup.id-1]
@@ -566,7 +606,8 @@ const floorWork=(()=>{
           distance>1.6?' · '+distance.toFixed(1)+' m':''
         const required=toolFor(t[0]+'-')
         const hint=required!==tool && !held && !run?' · Molette → '+toolNames[required]:''
-        text('field-target',t[1]+extra.replace('.',',')+hint)
+        const info=t[0]==='plug-disconnect' && a?.id!=='plug-disconnect'?' · '+chargeHint(recharge.status()):''
+        text('field-target',t[1]+extra.replace('.',',')+hint+info)
       }
     }
   }
@@ -579,7 +620,10 @@ const floorWork=(()=>{
   function pose(guest) {
     if(jack.held(guest) && !tucking(guest)) return {id:'jack',tool:'jack',progress:1,hands:jack.hands(guest)}
     const p=actor(guest),tool=equipped(p),run=motion(guest)
-    if(!p || p.board || p.seat || p.fall || !run && tool==='hands') return null
+    if(!p || p.board || p.seat || p.fall) return null
+    if(plugging(run)) return {...run,tool:'hands',socket:recharge.target(run.id,guest)}
+    if(recharge.held(guest)) return {id:'plug-carry',tool:'hands',progress:1}
+    if(!run && tool==='hands') return null
     return run?{...run,tool}:{id:'idle',tool,progress:0}
   }
   return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,release,disconnect,validRounds,

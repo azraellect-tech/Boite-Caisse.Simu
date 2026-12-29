@@ -150,6 +150,16 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
 
+#### 17.5.8 · Recharge manuelle
+
+[Guide de la recharge](CONCEPT.md#brancher-le-chariot) · **F2 → Travail à pied → 08 · Recharger le chariot** · LAN 22
+
+- [x] Prendre la fiche sur le côté de la borne et la brancher sur le flanc gauche du chariot, au-dessus de la roue arrière. Animer les mains, le câble et la trappe.
+- [x] Afficher la disponibilité, le chariot connecté, la charge et les secondes restantes. Suspendre la recharge pendant une coupure.
+- [x] Déclencher le bruit électrique et les étincelles au départ si la fiche reste engagée. Conserver la fiche coincée et la borne en erreur jusqu’au lendemain.
+- [x] [Tester les quatre gestes](tests/recharge.py), les deux capacités, la sauvegarde et le passage au lendemain. [Vérifier en LAN](tests/lan.cjs) la borne partagée, l’arrachement, la déconnexion et le changement de profil invité.
+- [ ] Sur deux PC Windows, vérifier la lisibilité et le volume du claquement depuis les deux chariots. Comparer un départ débranché et un départ branché.
+
 #### 17.5.8 · Visibilité des renforts
 
 **[Télécharger le portable Windows x64 · v0.2.11 · b3a3c33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Renforts-17-5-8-b3a3c33-Windows-x64.exe)** · Portable non signé · 158,2 Mo

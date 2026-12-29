@@ -23,6 +23,7 @@ const walking=(()=>{
     let side=(p.z-origin.z)*Math.cos(angle)-(p.x-origin.x)*Math.sin(angle)<0?-1:1
     const range=1.35+1.85*force
     floorWork.release(guest)
+    recharge.drop(guest)
     // Near a closed end, deflect the fall along the wall. Reserve space
     // for the outstretched body beyond the centre of the landing.
     let heading=angle,best=-Infinity
@@ -162,6 +163,7 @@ const walking=(()=>{
       first,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
+    if(recharge.held(guest)) return 'Branchez ou rangez la fiche avant de remonter.'
     if(jack.held(guest)) return 'Rangez le transpalette avec E avant de remonter.'
     if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
     const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
@@ -328,6 +330,10 @@ const walking=(()=>{
     if(length) {
       const a=p.yaw+Math.atan2(side,forward),d=p.pace*dt
       const next=passages.move(p.x,p.z,d*Math.cos(a),d*Math.sin(a),guest)
+      if(recharge.held(guest) && !recharge.inRange(next.x,next.z)) {
+        next.x=p.x
+        next.z=p.z
+      }
       const moved=Math.hypot(next.x-p.x,next.z-p.z)
       stride(p,moved,dt)
       p.x=next.x
@@ -562,6 +568,8 @@ const walking=(()=>{
     meter.classList.toggle('near',close)
     const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
+      recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
+        'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser')
     if(message.textContent!==hint) message.textContent=hint

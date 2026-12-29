@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173), les [semi-remorques](#semi-remorques--essai-174) et la [marche en solo](#travail-à-pied--essai-1751). L’[essai groupé](#atelier-à-pied--essai-groupé-175) inclut la marche en LAN et toutes les étapes jusqu’à la 17.5.8. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173), les [semi-remorques](#semi-remorques--essai-174) et la [marche en solo](#travail-à-pied--essai-1751). L’[essai groupé](#atelier-à-pied--essai-groupé-175) inclut la marche en LAN et toutes les étapes jusqu’à la 17.5.8, avec la [recharge manuelle](#brancher-le-chariot). Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -206,7 +206,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Marche en LAN · Essai 17.5.2
 
-**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. La version avec l’état des colis utilise le [protocole 21](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. La version avec recharge manuelle utilise le [protocole 22](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
@@ -228,7 +228,9 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Atelier à pied · Essai groupé 17.5
 
-Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. L’hôte commence à pied. L’invité appuie sur **X** pour descendre. Les deux joueurs partagent une seule liste de gestes. Les exercices 01 à 06 reprennent chaque poste séparément. Le test de chute 07 est indépendant du parcours des 17 gestes. Relancer F2 réinitialise la scène pour les deux joueurs.
+Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. L’hôte commence à pied. L’invité appuie sur **X** pour descendre. Les deux joueurs partagent une seule liste de gestes. Les exercices 01 à 06 reprennent chaque poste séparément. Les exercices **07 · Chute au quai D01** et **08 · Recharger le chariot** sont indépendants du parcours des 17 gestes. Relancer F2 réinitialise la scène pour les deux joueurs.
+
+**08 · Recharger le chariot.** Vous démarrez à pied devant une borne avec le chariot garé à 32 %. Les quatre gestes sont la prise de la fiche, le branchement, le débranchement et le rangement. Pour essayer l’arrachement, remontez avec **X** après le branchement puis avancez. **F2** permet de relancer l’exercice. En duo, le partenaire peut observer la scène ou garer ensuite son propre chariot sur la zone verte.
 
 **17.5.3 · Choisir son outil.** La **molette** fait défiler les mains libres, la scanette, le rouleau de film noir et le transpalette. La scanette se range à droite de la ceinture et le rouleau à gauche. En vue extérieure, vous voyez l’outil quitter son support quand vous le prenez. En bas à droite, le cadre jaune identifie l’outil sélectionné. Le voyant sous chaque icône est vert si une action est disponible, rouge sinon. À gauche, le carnet des livraisons reste lisible. Le partenaire voit l’outil tenu.
 
@@ -462,9 +464,18 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 
 L’inventaire assisté recherche les colis par référence, produit, client, travée ou niveau. Le filtre permet d’isoler les colis réservés ou disponibles. Un compteur indique le nombre de colis rangés et la capacité du dépôt. Les règles de réservation sont communes à toutes les commandes.
 
-En carrière, la conduite, la rotation et le levage consomment de la batterie. À vide de charge, le chariot peut rouler au pas et baisser ses fourches. Stationner sur la zone verte **RECHARGE**, près du mur droit, avec les commandes relâchées et les fourches à l’arrêt. La recharge est automatique pour chaque chariot, même quand les deux pilotes restent immobiles. À 0 %, les demandes de montée sont ignorées. Si la batterie se vide en cours de montée, la levée reprend après une courte recharge. La coupure électrique suspend la borne. Le chariot commence chaque nouvelle journée chargé. En mode libre solo, l’autonomie est illimitée par défaut.
+En carrière, la conduite, la rotation et le levage consomment de la batterie. À 0 %, le chariot roule au pas et peut encore descendre les fourches. Si la batterie se vide pendant une montée, utilisez **↓** et revenez au mode **Déposer** pour redescendre. Le chariot commence chaque nouvelle journée chargé. En mode libre solo, l’autonomie est illimitée par défaut.
 
 Le déport et le mât se règlent en maintenant les touches. Leur mouvement tient compte des montants et des palettes voisines. Le mode **Déposer** remet le mât à plat avant de faire descendre les fourches. La caméra suit le tablier pendant le déport, le levage et l’inclinaison. Le freinage régénératif calcule l’énergie récupérée avec la décélération commandée, avant les collisions.
+
+#### Brancher le chariot
+
+1. Stationnez sur la zone verte **RECHARGE** près du mur droit. Laissez de la place à gauche, déposez la charge et abaissez les fourches. Descendez avec **X**.
+2. Choisissez les **mains libres** à la molette. Faites un **clic droit** près de la fiche sur le côté de la borne. Le câble vous suit dans un rayon de six mètres.
+3. Rejoignez le flanc gauche de votre chariot, au-dessus de la roue arrière. Faites un **clic droit** pour brancher. L’écran de la borne identifie le chariot et indique le pourcentage et les secondes restantes. La batterie standard vide demande environ 30 secondes et la haute capacité 45 secondes. Une coupure de courant suspend la charge. Elle reprend au retour du courant si la fiche est toujours branchée.
+4. Vous pouvez interrompre la charge. Faites un **clic droit** près de la trappe pour débrancher puis un autre sur le support pour raccrocher la fiche avant de remonter. **R** change le geste si plusieurs commandes sont à portée.
+
+Remonter à bord laisse le câble intact. **Repartir encore branché**, même à 100 %, provoque un claquement électrique et une petite explosion. La borne affiche **ERREUR** en rouge. Une partie du câble reste sur la fiche coincée dans le chariot. Le conducteur conserve sa réserve, sans récupération au freinage. La borne commune reste inutilisable jusqu’au lendemain. La nouvelle journée remet la fiche et le câble en état. En service libre, relancez le service pour les rétablir.
 
 ### Sauvegarde automatique de la carrière
 
@@ -503,9 +514,9 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**L’état des colis utilise le protocole LAN 21.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Seul l’hôte calcule les dégâts et le montant payé. Les deux postes reçoivent le même état, y compris après reconnexion.
+**La recharge manuelle utilise le protocole LAN 22.** Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
-Les versions précédentes utilisent les protocoles 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
+Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
 Les deux postes reçoivent les positions des caristes, des chariots et des charges ainsi que les états des quais E03 et E04. Les deux pilotes partagent le même calendrier et chacun peut répondre à une offre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
@@ -916,6 +927,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
+| `public/recharge.js` et `public/borne.js` | Branchement à pied, réserve, câble et trappe en 3D, affichage de la borne, rupture et réparation |
 | `public/atelier.js` | Exercices à pied, outils, gestes, tours de film, missions, primes et échanges LAN |
 | `public/controle.js` | Lecture, inspection et protections par référence |
 | `public/transpalette.js` | Timon, roulement, collision, portage et dépose au sol |
@@ -1023,6 +1035,8 @@ Les champs facultatifs `sideShift` et `mastTilt` conservent le déport et l’in
 
 **Identité des colis.** `p.id` est le numéro du modèle 3D réutilisable. `p.bill.ref` est la référence unique du colis pendant une carrière. `issuedCount` compte les arrivages planifiés depuis le jour 1 et en déduit les colis encore en attente. Le numéro donne le produit et le jour du lot. En réserve, `p.bill.client`, `dock`, `code` et `due` sont nuls. La réservation ajoute la destination et l’échéance. Le jour du lot est `received`, celui de la demande `day` et celui de l’échéance `dueDay`. `p.destination` et `p.outbound` restent liés à la manœuvre réelle. Les données de la fiche sont sauvegardées et vérifiées avant de reconstruire les étiquettes.
 
+Le champ facultatif `recharge` conserve la fiche en main, la position du chariot au branchement ou la rupture. La référence du profil invité reste dans la sauvegarde de l’hôte en cas d’arrachement. Les deux postes reçoivent uniquement l’état de la borne et l’indication de présence du véhicule concerné. Sans ce champ, une ancienne partie reprend avec la fiche rangée.
+
 Les champs facultatifs `shift.contracts`, `shift.energy`, `shift.operationsDay` et `shift.damagedReceipt` conservent les décisions, la charge et la position dans le cycle des imprévus. La version 10 distingue la rangée C héritée des achats de C et D. Les anciennes carrières conservent C sans mouvement de trésorerie et retrouvent D si elle avait été achetée. La reprise rouvre les rangées et replace les quais avant de restaurer les palettes.
 
 **Intégrité et durée des sauvegardes en v0.2.2.** Le champ facultatif `companyId` identifie une entreprise, indépendamment des identifiants des pilotes. Les anciennes parties reçoivent un identifiant dès l’import ou la restauration, ou à la première reprise pour une partie locale. Pour chaque référence émise après `legacyThrough`, le jeu doit retrouver une palette présente ou en cours de réception, ou un résultat unique de livraison ou de casse. Une remorque encore visible après le paiement et un carton cassé en train de disparaître restent liés à leur résultat. Une copie incohérente est refusée avant le remplacement de la partie.
@@ -1047,6 +1061,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+Le scénario `python3 scripts/test_game.py recharge` vérifie le parcours 08, les deux capacités, la reprise et la réparation le lendemain. `node tests/lan.cjs --recharge` permet de rejouer le test de la borne avec deux instances et un changement d’invité.
 
 `npm run test:game` lance les scénarios Python du dossier `tests/`. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
@@ -1527,3 +1543,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `0f9067d` · Renforts à distance** — Le film disparaissait à 9 m et les sangles à 15 m, parfois plus tôt une fois les palettes regroupées en rayon. Les protections restent visibles à tous les niveaux de détail. Les cerclages des fûts suivent désormais le mouvement du chargement sous le film. La tenue, la résistance aux chocs, la sauvegarde et le protocole LAN restent inchangés.
 
 **Portable pour la visibilité des renforts · `b3a3c33`** — Les fichiers extraits du portable correspondent aux sources. Les contrôles sous Chromium ont couvert les protections de 4 à 30 m, les 144 cartons regroupés et les huit marchandises spéciales. Deux instances Electron sous Linux ont vérifié la reconnexion en LAN et l’état des colis. Le lancement natif sous Windows reste à vérifier.
+
+**Après `6755c91` · Recharge manuelle en essai** — La borne reconnaît le chariot branché, affiche la charge et le temps restant, puis signale un arrachement si le chariot repart. La trappe, la fiche et le câble suivent les gestes et le véhicule. L’exercice 08 rejoint le menu F2. La carrière conserve l’état de la borne jusqu’au lendemain. Le protocole LAN 22 partage les gestes et l’incident entre les deux postes.

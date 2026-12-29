@@ -201,6 +201,9 @@ function restoreLanFleet(fleet) {
 function selectGuest(id) {
   if(lanGuestId===id) return
   const departing=lanGuestId
+  // A restored guest can still have a lead in hand or on the truck.
+  // An incoming driver must not inherit the previous driver's connection.
+  if(departing!==null) recharge.disconnect(true)
   lanGuestId=id
   // The format used before identities had just one guest slot. Bind it
   // to the first guest that joins the migrated career.
@@ -562,7 +565,7 @@ function withLanPeer(action) {
 }
 function lanDriverBusy() {
   return lanManeuvering() || (!walking.remote && lanPeer.steeringInput) ||
-    (careerMode && onCharger(lanPeer.x,lanPeer.z) && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
+    (batteryActive() && recharge.phase(true)==='connected' && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
       !activeEvent('outage'))
 }
 function lanManeuvering() {
@@ -601,6 +604,7 @@ function spawnLanPeer() {
   lastInput=performance.now()
   inputChanged=false
   soundEvents.length=0
+  if(!careerMode) lanGuestId=lanConnectionId
   let energy=careerMode?selectGuest(lanConnectionId):undefined
   const here=shapes(rect(x,z,heading)).all
   const occupied=parts=>passages.blocks(parts) || parts.all.some(b=>outside(b) || here.some(a=>overlaps(a,b)) ||
@@ -608,6 +612,7 @@ function spawnLanPeer() {
   // A parked truck stays out of the way. Its old spot may have been filled.
   if(lanParked && !lanOther && occupied(shapes(rect(lanParked.x,lanParked.z,lanParked.heading),
       null,lanParked.sideShift,lanParked.mastTilt,lanParked.lift))) {
+    recharge.disconnect(true)
     energy=lanParked.energy
     lanParked=null
   }
@@ -652,6 +657,9 @@ function spawnLanPeer() {
   sendLanState()
 }
 function dropDisconnectedLoad() {
+  // Stow a sound plug before hiding the truck. A torn lead remains out
+  // of service and stays associated with the same profile until tomorrow.
+  recharge.disconnect(true)
   floorWork.disconnect()
   const pedestrian=walking.remote?walking.save(walking.remote):lanPeer.pedestrian
   walking.disconnect()
@@ -761,9 +769,11 @@ function sendLanState(periodic=false,time=performance.now()) {
   const sendMarket=careerMode && (marketDirty || full)
   const host=networkTruck({...readLanTruck(),paint:currentTruckPaint(),...walking.snapshot(false)})
   const guest=networkTruck({...lanPeer,...walking.snapshot(true)})
+  const station=recharge.wire()
   const loads=changedLanLoads(total,full)
   // Idle clocks need only a heartbeat. Always send the final position after a stop.
   if(periodic && !full && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
+     trialBattery===lastWorld.trialBattery && station.state===lastWorld.station.state && station.guest===lastWorld.station.guest &&
      !floorWork.sending && !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
      inlets.every((d,i)=>!d.moving && !lastWorld.inlets[i].moving && d.time===lastWorld.inlets[i].time) &&
@@ -776,7 +786,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
-    field:floorWork.wire(full),
+    field:floorWork.wire(full),station,trialBattery,
     walkReply:walking.reply||undefined,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
     ramp2:careerMode?handling.latest()?.ramp2:undefined,
@@ -826,6 +836,8 @@ function validLanLoad(p,job) {
 }
 function validLanWorld(state) {
   if(!floorWork.acceptable(state?.field)) return false
+  if(typeof state?.trialBattery!=='boolean' || (state.trialBattery && state.career) ||
+     !state.station || !recharge.valid(state.station)) return false
   if(state?.exercise!=null && (state.career || state.trial || !handling.validJob(state.exercise))) return false
   if(state?.trial!=null && (state.career || !freight.bySku(state.trial))) return false
   if(state?.result!=null && (!state.trial || !['E01','E02'].includes(state.result))) return false
@@ -969,6 +981,12 @@ function applyLanWorld(state) {
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
   walking.sync(guest,lanOther,state.walkReply)
+  if(trialBattery!==state.trialBattery) {
+    trialBattery=state.trialBattery
+    charger.visible=batteryActive()
+    updateBatteryMeter()
+  }
+  recharge.sync(state.station)
   floorWork.sync(state.field,!state.base)
   seenFrame=state.sequence
   repairFrame=0

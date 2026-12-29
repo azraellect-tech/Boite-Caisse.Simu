@@ -69,6 +69,7 @@ const impactContacts=(()=>{
     return walls
   }
   function scenery(b,before,add,other) {
+    if(charger.visible && obstructs(b,chargerBase,before)) add(chargerBase,'metal')
     for(const solid of rackSolids) if(obstructs(b,solid,before)) add(solid,'metal')
     if(other) for(const solid of other.all) if(obstructs(b,solid,before)) add(solid,'metal')
     if(!outside(b)) return

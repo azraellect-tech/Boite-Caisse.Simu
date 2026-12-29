@@ -10,7 +10,8 @@ async function testLan() {
   const cadence = process.argv.includes('--cadence')
   const onFoot = process.argv.includes('--walk')
   const parcelState = process.argv.includes('--etat')
-  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat'].includes(arg))
+  const chargingStation = process.argv.includes('--recharge')
+  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge'].includes(arg))
   const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
@@ -26,7 +27,7 @@ async function testLan() {
     const args = executablePath ? [] : [target || root]
     args.push(`--user-data-dir=${profile}`)
     if (headless) args.push('--ozone-platform=headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader')
-    if (headless && (onFoot || parcelState)) args.push('--disable-gpu-compositing')
+    if (headless && !cadence) args.push('--disable-gpu-compositing')
     const app = await _electron.launch({ executablePath, args, chromiumSandbox: process.platform === 'win32' })
     apps.add(app)
     const page = await app.firstWindow()
@@ -140,6 +141,122 @@ async function testLan() {
       return lanModel && matches(read(truckPaintSurfaces,beaconLens,beam,halo),palettes.own) &&
         matches(read(lanModel.paintSurfaces,lanModel.lens,lanModel.beam,lanModel.halo),palettes.other)
     },{own,other})
+  }
+
+  async function checkChargingStation(host,guest) {
+    const profile=sessions.get(guest).profile
+    const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))
+    const closeService=async()=>{
+      await host.evaluate(()=>closeLanGame())
+      await wait(guest,()=>!lanRole && !front.hidden)
+    }
+    const enterCareer=async()=>{
+      await host.locator('#lan-host-career').click()
+      await wait(host,()=>careerMode && front.hidden && lanRole==='host')
+      await joinGame(guest)
+      await both(()=>careerMode && shift.day===1)
+    }
+    await host.locator('#lan-host').click()
+    await wait(host,()=>lanRole==='host' && front.hidden)
+    await joinGame(guest)
+    await host.keyboard.press('F2')
+    await host.locator('#field-tab').click()
+    await host.locator('[data-field="8"]').click()
+    await host.locator('#job-start').click()
+    await both(()=>floorWork.training?.n===8 && trialBattery && charger.visible && !batteryMeter.hidden)
+    await closeService()
+    await enterCareer()
+    await host.evaluate(()=>{
+      shift.energy=67
+      Object.assign(lanPeer,{x:chargeX-.45,z:chargeZ-.5,heading:Math.PI/2,velocity:0,omega:0,energy:40})
+      paintLanTruck(lanPeer)
+      update();sendLanState()
+    })
+    await wait(guest,()=>!trialBattery && onCharger(x,z) && shift.energy===40 && !charging())
+    await guest.keyboard.press('x')
+    await wait(guest,()=>walking.active && !walking.state.seat)
+    assert.equal(await host.evaluate(()=>lanPeer.energy),40,'Le stationnement seul ne recharge plus')
+    // Let the host place the operator next to each socket. The guest still
+    // requests every gesture through the usual right click and host checks.
+    async function gesture(id,phase) {
+      const position=await host.evaluate(id=>{
+        const t=recharge.target(id,true)
+        const point={x:t.x-.55*Math.cos(t.yaw),z:t.z-.55*Math.sin(t.yaw)}
+        if(!passages.free(point.x,point.z,true)) throw Error('Accès à la prise : '+id)
+        Object.assign(walking.remote,point)
+        update();sendLanState()
+        return point
+      },id)
+      await wait(guest,p=>walking.state?.x===p.x && walking.state.z===p.z,position)
+      await guest.evaluate(()=>
+        viewport.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true,cancelable:true})))
+      await both(phase=>recharge.phase(true)===phase,phase)
+    }
+    await gesture('plug-take','held')
+    await gesture('plug-connect','connected')
+    await wait(guest,()=>charging() && shift.energy>42 && lanOther.energy===67)
+    assert.ok(await host.evaluate(()=>!charging() && lanPeer.energy>42 && shift.energy===67))
+    await gesture('plug-disconnect','held')
+    await gesture('plug-return','free')
+    await gesture('plug-take','held')
+    await gesture('plug-connect','connected')
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer && recharge.wire().state==='free' && !!lanParked?.pedestrian)
+    const reserve=await host.evaluate(()=>lanParked.energy)
+    await joinGame(guest)
+    await wait(guest,n=>walking.active && shift.energy===n && recharge.wire().state==='free',reserve)
+    console.log('Exercice F2, branchement manuel, batterie du second véhicule et libération à la déconnexion OK')
+    await gesture('plug-take','held')
+    await gesture('plug-connect','connected')
+    await Promise.all([host,guest].map(page=>page.evaluate(()=>{
+      window.arcs=0
+      const play=effects.play
+      effects.play=(kind,...args)=>{
+        if(kind==='arc') window.arcs++
+        return play(kind,...args)
+      }
+    })))
+    await host.evaluate(()=>{
+      Object.assign(walking.remote,passages.exit(true))
+      update();sendLanState()
+    })
+    await wait(guest,()=>passages.canBoard(walking.state.x,walking.state.z,true))
+    await guest.keyboard.press('x')
+    await both(()=>!walking.active && !walking.remote)
+    await guest.keyboard.down('z')
+    try { await both(()=>recharge.phase(true)==='broken') }
+    finally { await guest.keyboard.up('z') }
+    await wait(host,()=>!lanPeer.velocity && !lanHeld.length)
+    await both(()=>window.arcs===1)
+    const remaining=await host.evaluate(()=>{
+      fullFrame=0
+      saveCareer();sendLanState()
+      if(storageIssue || !parseCareer(savedText)) throw Error('Sauvegarde du câble arraché')
+      if(JSON.stringify(lastWorld).includes(lanGuestId)) throw Error('Identifiant de profil transmis')
+      if(!validLanWorld(lastWorld) || validLanWorld({...lastWorld,station:{state:'broken',guest:false,missing:true}}))
+        throw Error('État incohérent de la fiche accepté')
+      return lanPeer.energy
+    })
+    await closeService()
+    await enterCareer()
+    await wait(guest,n=>shift.energy===n && !charging() && recharge.phase(true)==='broken',remaining)
+    await both(()=>window.arcs===1)
+    await shutdown(guest)
+    await wait(host,()=>!lanPeer)
+    const visitor=await open()
+    await joinGame(visitor)
+    await wait(visitor,()=>recharge.wire().state==='broken' && recharge.wire().missing && !charging())
+    await shutdown(visitor)
+    await wait(host,()=>!lanPeer)
+    guest=await open(profile)
+    await joinGame(guest)
+    await both(()=>recharge.wire().state==='broken' && !recharge.wire().missing)
+    assert.equal(await guest.evaluate(()=>shift.energy),remaining)
+    await host.evaluate(()=>advanceClock(closing-shift.elapsed))
+    await both(()=>!front.hidden && shift.elapsed===closing && recharge.wire().state==='broken')
+    await host.locator('#next-day').click()
+    await both(()=>front.hidden && shift.day===2 && recharge.wire().state==='free' && shift.energy===batteryCapacity())
+    console.log('Câble arraché, reprise des profils, borne en panne jusqu’au lendemain et batteries à plein OK')
   }
 
   async function checkParcelState(host,guest) {
@@ -429,6 +546,11 @@ async function testLan() {
   try {
     let host = await open()
     let guest = await open()
+    if(chargingStation) {
+      await checkChargingStation(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(parcelState) {
       await checkParcelState(host,guest)
       assert.deepEqual(errors,[])
@@ -816,10 +938,15 @@ async function testLan() {
       }))
     }
     await host.evaluate(()=>{
-      Object.assign(lanPeer,{x:chargeX,z:chargeZ,velocity:0,omega:0,energy:40})
+      Object.assign(lanPeer,{x:chargeX-.45,z:chargeZ-.5,heading:Math.PI/2,velocity:0,omega:0,energy:40})
+      recharge.restore({state:'connected',guest:true,x:lanPeer.x,z:lanPeer.z,heading:lanPeer.heading})
+      update();sendLanState()
     })
     await wait(guest,()=>charging() && shift.energy>42 && shift.energy<80)
-    await host.evaluate(()=>{Object.assign(lanPeer,{x:4,z:3,energy:100})})
+    await host.evaluate(()=>{
+      recharge.disconnect(true)
+      Object.assign(lanPeer,{x:4,z:3,heading:0,energy:100})
+    })
     const baseline=await host.evaluate(()=>marketRevision)
     await host.waitForTimeout(820)
     assert.equal(await host.evaluate(()=>marketRevision),baseline)

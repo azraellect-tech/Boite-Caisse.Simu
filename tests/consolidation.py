@@ -71,6 +71,11 @@ with sync_playwright() as pw:
           handle(1)
           for(let i=0;i<200;i++) simulate(physicsStep)
           x=chargeX;z=chargeZ;heading=Math.PI
+          if(charging()) return false
+          handle(-1)
+          for(let i=0;i<200;i++) simulate(physicsStep)
+          if(lift || fork.base || shift.energy>initial) return false
+          recharge.restore({state:'connected',guest:false,x,z,heading})
           for(let i=0;i<600;i++) simulate(physicsStep)
           return shift.energy>9 && charging() && lift===fork.target
         }""", initial)
