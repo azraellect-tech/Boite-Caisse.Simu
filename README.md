@@ -2,6 +2,8 @@
 
 ## Essai 17.5.1 · Descendre du chariot
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 903269e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
 En **mode libre solo** ou en **carrière solo**, vous pouvez faire le tour d’une palette à pied pour voir de combien elle dépasse du rayonnage.
 
 1. Garez le chariot à vide, hors de la semi, avec un côté de la cabine dégagé. Sélectionnez **Déposer** au niveau **Sol** et attendez l’arrêt complet des roues et des fourches.

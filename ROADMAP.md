@@ -123,6 +123,8 @@ Le créateur a approuvé cet ordre de développement. Seule la **17.5.1** est en
 
 #### 17.5.1 · Personnage et déplacements en solo
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 903269e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Cariste-17-5-1-903269e-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
 [Commandes et conditions de sortie](CONCEPT.md#travail-à-pied--essai-1751) · **X** pour descendre et remonter · **V** pour changer de vue à pied.
 
 - [x] Permettre de quitter le chariot depuis les trois vues en mode libre et en carrière solo. Exiger l’arrêt complet, les lames vides posées au sol en mode Déposer, une place libre à côté de la cabine et un stationnement hors de la semi.
@@ -130,6 +132,7 @@ Le créateur a approuvé cet ordre de développement. Seule la **17.5.1** est en
 - [x] Conserver la tablette en carrière et la reprise à pied en solo. Maintenir les deux joueurs au volant en LAN jusqu’à la 17.5.2.
 - [x] [Tester la marche sous Chromium](tests/pieton.py), notamment la sortie côté opposé, le refus si la cabine est bloquée, les obstacles, la sauvegarde et le retour au volant.
 - [x] Adapter la liste des commandes en pause aux petits écrans en portrait et en paysage.
+- [x] Compiler le portable Windows x64 de `903269e` et vérifier les fichiers extraits. Tester la remontée en solo et le maintien des deux joueurs en cabine en LAN sous Electron.
 - [ ] Sur le portable Windows, essayer les deux vues à pied et la remontée de chaque côté. Vérifier les refus de sortie en mouvement, en charge et en espace étroit, puis reprendre une carrière sauvegardée dans une allée.
 - [ ] Faire valider les déplacements et les changements de vue par le créateur.
 
