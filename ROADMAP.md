@@ -151,6 +151,8 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
 #### 17.5.8 · Correctif des outils à pied
 
+**[Télécharger le portable Windows x64 · v0.2.11 · a7da5b9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Outils-17-5-8-a7da5b9-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
 [Commandes et parcours](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied** · Protocole LAN 18 sur les deux postes.
 
 - [x] Conserver la première personne à la sortie de cabine et la vue de suivi à la sortie des deux vues extérieures.
@@ -158,6 +160,7 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Animer le serrage à deux mains et poser le film au rythme de deux tours autour de la même palette. Vérifier les retours en arrière, l’annulation et les deux sens de marche.
 - [x] Séparer la prise et le lâcher du timon (**E**) du levage et de la dépose (**Espace**) à vide et en charge.
 - [x] Contrôler le parcours des 17 gestes et la synchronisation des outils, du film et du transpalette dans deux instances Electron sous Linux.
+- [x] Compiler le portable Windows x64 de `a7da5b9` et vérifier les fichiers extraits. Contrôler le parcours complet sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
 - [ ] Vérifier sur deux PC la lisibilité des outils en FPS et TPS, le passage du timon en charge et le filmage dans un espace étroit.
 
 #### 17.5.3 à 17.5.8 · Essai groupé
