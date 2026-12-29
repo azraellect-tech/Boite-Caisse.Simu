@@ -2,6 +2,8 @@
 
 ## Essai 17.6 · Parc de véhicules
 
+**[Télécharger le portable Windows x64 · 17.6 · 9f59bcf](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Parc-17.6-9f59bcf-Windows-x64.exe)** · v0.2.11 · non signé · 136,0 Mo
+
 Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. Les six engins sont disponibles en service libre. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
 
 - **Transpalette électrique et gerbeur** · Comparez la levée au sol et le rangement au premier étage.
