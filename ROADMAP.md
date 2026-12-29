@@ -67,7 +67,9 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.4 · Semi-remorques
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 28c3b13](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Quais-E01-E04-17-4-28c3b13-Windows-x64.exe)** · Portable non signé · 157,9 Mo
+**[Télécharger le portable Windows x64 · v0.2.11 · 37c9471](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Gags-17-4-37c9471-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
+**[Essai précédent des quatre quais · Windows x64 · v0.2.11 · 28c3b13](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Quais-E01-E04-17-4-28c3b13-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
 **[Essai précédent à un seul quai · Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
@@ -91,6 +93,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Animer le fond des couloirs E01 et E02 pendant quatre secondes à partir de 8,30 s du cycle. Réserver les neuf [gags et leurs bruitages](CONCEPT.md#gags-des-tapis) au pilote qui regarde dans l’axe depuis la cabine. Texturer les modèles 3D en PBR.
 - [x] Remplacer les deux tirages par **Pierre, feuille, café** quand les arrivées coïncident à un pas de physique près (1/120 s). Conserver le choix en sauvegarde et en LAN, avec une seule livraison comptée par palette.
 - [x] Proposer les dix scènes hors partie avec **G à l’accueil**, lecture, pause, reprise au curseur et redémarrage. Mémoriser **Options → Gags des tapis** sur chaque PC. Ajouter le [scénario de tirage et de reprise](tests/gags.py).
+- [x] Archiver le portable `37c9471` des gags. Contrôler les sources extraites, le tirage simultané des deux tapis et les essais à deux joueurs sous Electron Linux.
 - [ ] Sur le portable Windows, examiner les dix scènes avec **G**, puis suivre un colis dans chaque couloir en cabine. Détourner le regard, changer de vue et désactiver les gags sur un seul poste en LAN. Vérifier la discrétion des bruitages et le décompte des deux livraisons.
 - [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
