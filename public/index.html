@@ -1133,6 +1133,46 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 #walk-meter small{font-size:11px;letter-spacing:1px;font-weight:750;color:#c9d8df}
 #walk-meter.near{border-color:#5ac9ac;color:#7ce6c4}
 #walk-shortcut{border-left:1px solid #495e69;padding-left:6px;margin-left:6px;color:#ffcf77}
+#field-switch{display:flex;gap:7px;margin:12px 0 0}
+#field-switch button{border:1px solid #456270;background:#152b39;color:#cfdee3;padding:7px 12px;font-size:14px;white-space:normal}
+#field-switch button[aria-pressed=true]{color:#10202a;background:#ffbf47;border-color:#ffbf47}
+#field-switch b{margin-left:7px}
+#field-switch+.job-layout{margin-top:12px}
+#job-list button[data-field="0"] b{color:#ffbf47}
+#view :is(#field-action,#field-guide,#field-report){position:absolute;z-index:4;pointer-events:none;
+  color:#edf9ff;background:#0d202cf2;border-radius:9px;border:1px solid #547485;
+  padding:12px 15px;box-shadow:0 6px 20px #06141c38;font-size:clamp(12px,1vw,15px)}
+#field-action{left:16px;bottom:16px;width:min(330px,44%);border-left:3px solid #7ae9d5!important}
+#field-action div,#field-guide:not([hidden]){display:flex;gap:10px;align-items:center}
+#field-action div small{margin-left:auto;white-space:nowrap;color:#8aeed6;font-weight:700}
+#field-action kbd{font-weight:750;margin:0}
+#field-action div kbd{background:#ffbf47;color:#12242f;border:0;padding:4px 8px}
+#field-action p,#field-report p{line-height:1.35;margin:6px 0 0;font-size:.96em;color:#d4e4eb}
+#field-action.blocked p{color:#ffc364}
+#field-more:not([hidden]){display:block;color:#a6c4d2;margin-top:8px;font-size:.9em}
+#field-time{width:100%;height:8px;accent-color:#83edd6;margin-top:7px}
+#field-guide{left:16px;top:16px;max-width:45%}
+#field-compass{font-size:26px;color:#ffbf47}
+#field-guide small,#field-report small{display:block;color:#89edda;font-weight:700;letter-spacing:.04em}
+#field-guide strong,#field-report strong{display:block;margin-top:3px}
+#field-report{right:16px;bottom:16px;width:min(360px,44%)}
+#field-report strong{font-size:1.16em;margin-bottom:8px}
+#field-report div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #304756;padding:5px 0;color:#d0dfe6}
+#field-report b{color:#fff;text-align:right}
+.on-foot #walk-notice{bottom:auto;top:19%;max-width:72%;font-size:13px}
+.field-round{border-color:#3e887d}
+@media(max-height:820px) and (min-width:671px){
+  #job-list button{padding:3px 8px;font-size:14px}
+  #job-map{height:clamp(118px,24vh,195px)}
+  #job-detail{gap:7px}
+}
+@media(max-width:780px),(max-height:520px){
+ #field-switch button{font-size:12px;padding:5px}
+ #view :is(#field-action,#field-guide,#field-report){padding:6px 9px;font-size:11px}
+ #field-action{left:6px;bottom:6px}#field-guide{left:6px;top:6px}#field-report{right:6px;bottom:6px}
+ #field-report div{padding:2px 0}
+ #field-guide small,#field-more kbd{font-size:10px}
+}
 @media(max-width:1160px){#walk-shortcut{display:none}}
 @media(max-height:460px),(max-width:600px){
   .on-foot #walk-meter{padding:3px 8px;min-width:114px;font-size:13px;gap:0 6px}
@@ -1208,6 +1248,17 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 </header>
 <div id="view">
 <div role="status" id="walk-notice" hidden></div>
+<aside id="field-guide" hidden>
+  <span id="field-compass" aria-hidden="true">↑</span>
+  <div><small id="field-count"></small><strong id="field-target"></strong></div>
+</aside>
+<aside id="field-action" hidden>
+  <div><kbd>E</kbd><strong id="field-title"></strong><small id="field-number"></small></div>
+  <p id="field-details"></p>
+  <progress id="field-time" max="1" hidden></progress>
+  <small id="field-more"><kbd>R</kbd> Action suivante</small>
+</aside>
+<aside id="field-report" role="status" hidden></aside>
 <div id="film-strip" hidden><span>Actuel</span><span>ACES</span><span>AgX</span></div>
 <div role="status" id="film-hint" hidden></div>
 
@@ -1304,6 +1355,8 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 </div>
 <h3>COMMANDES</h3>
 <div class="controls" id="foot-controls">
+<span><kbd>E</kbd>Agir sur place</span><span><kbd>R</kbd>Action suivante</span>
+<span><kbd>I</kbd>Fermer le relevé</span><span><kbd>F2</kbd>Exercices en mode libre</span>
 <span><kbd>Z S</kbd>Avancer / reculer</span><span><kbd>Q D</kbd>Pas de côté</span>
 <span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris</kbd>Regarder</span>
 <span><kbd>← →</kbd>Tourner</span><span><kbd>C</kbd>Recentrer</span>
@@ -1612,7 +1665,7 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
   </form>
 </dialog>
 <button id="open-bench">Benchmark · F10</button>
-<button id="open-jobs" aria-label="Missions et semi-remorques · F2"><span>Missions et semi-remorques · </span>F2</button>
+<button id="open-jobs" aria-label="Missions et travail à pied · F2"><span>Missions et travail à pied · </span>F2</button>
 <button id="open-gags" aria-label="Gags des tapis · G"><span>Gags des tapis · </span>G</button>
 <dialog id="gag-dialog" aria-labelledby="gag-title">
   <header><div><small>QUAI 07 &nbsp; / &nbsp; E01 + E02</small><h2 id="gag-title">Gags des tapis</h2></div>
@@ -1632,6 +1685,10 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
   <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
     <h2 id="job-heading">Missions et semi-remorques</h2></div>
     <button id="close-jobs" aria-label="Fermer">×</button></div>
+  <div id="field-switch" role="group" aria-label="Famille d’exercices">
+    <button id="job-tab" aria-pressed="true">Manutention et semi-remorques</button>
+    <button id="field-tab" aria-pressed="false">Travail à pied <b>17.5</b></button>
+  </div>
   <div class="job-layout">
     <div id="job-list" role="group" aria-label="Choisir une mission"></div>
     <div id="job-detail">
@@ -1753,6 +1810,10 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <script src="cariste.js"></script>
 <script src="passages.js"></script>
 <script src="pieton.js"></script>
+<script src="transpalette.js"></script>
+<script src="controle.js"></script>
+<script src="interventions.js"></script>
+<script src="atelier.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="lan.js"></script>

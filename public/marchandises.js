@@ -125,10 +125,13 @@ const freight=(()=>{
     if(!p.motion || p.lost || p.loose) return
     const sku=p.special.sku
     const [spring,damping,force,limit]=response[sku]
+    // Secure the load to the deck, never the forklift to the pallet.
+    // The cage of an IBC can be lashed, its contents still slosh.
+    const recoil=force*controlDesk.mobility(p)
     for(const i of [0,2]) {
       if(i===2 && sku==='BO') continue
       const m=p.motion
-      let v=clamp(m[i+1]+dt*((i?az:ax)*force-spring*m[i]-damping*m[i+1]),-3,3)
+      let v=clamp(m[i+1]+dt*((i?az:ax)*recoil-spring*m[i]-damping*m[i+1]),-3,3)
       m[i]=clamp(m[i]+v*dt,-limit,limit)
       if(Math.abs(m[i])>=limit && v*m[i]>0) {
         if(sku==='BO' && Math.abs(v)>.38) p.damage=clamp(p.damage+Math.abs(v)*.15,0,1)

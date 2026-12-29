@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 16
+const revision = 17
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -67,6 +67,8 @@ function validOperator(p) {
 function validInput(data) {
   return data && Number.isSafeInteger(data.view) && data.view >= 0 &&
     Number.isSafeInteger(data.repair) && data.repair >= 0 &&
+    (data.task === undefined || (typeof data.task === 'string' && /^[a-z0-9-]{1,40}$/.test(data.task) &&
+      data.operator?.foot && !data.operator.request)) &&
     validOperator(data.operator) && Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
     data.keys.every(key => drivingKeys.has(key)) && Array.isArray(data.actions) &&
     data.actions.length <= 6 && data.actions.every(action => [-1, 0, 1].includes(action)) &&
@@ -141,7 +143,7 @@ function createLan(notify) {
             notify({ kind: 'connected', playerId: message.playerId })
           } else if (message?.kind === 'input' && validInput(message)) {
             notify({ kind: 'input', keys: message.keys, actions: message.actions, paint: message.paint,
-              view: message.view, repair: message.repair, operator: message.operator,
+              view: message.view, repair: message.repair, operator: message.operator, task: message.task,
               marketView: Number.isSafeInteger(message.marketView) ? message.marketView : 0 })
           } else if (message?.kind === 'command' && validCommand(message)) {
             notify(message)

@@ -1248,7 +1248,7 @@ const modeLabel=document.querySelector('#mode')
 const levelMeter=document.querySelector('#level-meter')
 const travelLabel=document.querySelector('#travel')
 const heightLabel=document.querySelector('#height')
-const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo && p!==lanOther?.cargo)
+const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo && p!==lanOther?.cargo && !jack.carries(p))
 function onExit(p,d) {
   const {c,s}=d.frame,dx=p.x-d.x,dz=p.z-d.z
   return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
@@ -1258,6 +1258,7 @@ function newCompanyId() {
 }
 function reset(keepTrialEquipment=false,exercise=null) {
   walking.reset()
+  floorWork.reset()
   tandem.reset()
   truckPose=null
   carryingTruck=false
@@ -1318,7 +1319,8 @@ function reset(keepTrialEquipment=false,exercise=null) {
     Object.assign(inlet,{time:0,load:null,moving:false})
     conveyor(inlet,0,0)
   }
-  handling.practice(exercise)
+  if(exercise?.field!=null) floorWork.practice(exercise.field)
+  else handling.practice(exercise)
   replenish()
   unload(0)
   update()
@@ -1521,14 +1523,14 @@ function hits(parts,b,tier=0,previous,report,height=lift,base=0) {
 // A dock reserves a single pallet until it reaches the pickup position.
 // Only the exposed area is locked while the conveyor is extending.
 function replenish() {
-  if(shift.exercise) return
+  if(shift.exercise || floorWork.training) return
   if(!careerMode && freight.trial && freeSerial) return
   if(careerMode && (!shift.pending || activeEvent('outage'))) return
   const parts=shapes(rect(x,z,heading))
   const alternate=careerMode && dayPlan(shift.day)!==legacyPlan && issuedCount(shift)%2
   for(const inlet of alternate?[inlets[1],inlets[0]]:inlets) {
     if(!careerMode && freight.trial && freeSerial) break
-    if(inlet.moving || parts.all.some(b=>overlaps(inlet.area,b)) ||
+    if(inlet.moving || jack.intersects(inlet.area) || parts.all.some(b=>overlaps(inlet.area,b)) ||
       opposingTruck()?.all.some(b=>overlaps(inlet.area,b)) || resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
     if(careerMode && !shift.pending) break
     let next=pallets.find(p=>!p.active && !p.outbound && !p.fall && !p.inbound &&
@@ -1682,7 +1684,7 @@ function dispatch(dt) {
         t=dockedAt
       }
       const parts=shapes(rect(x,z,heading))
-      if(parts.all.some(b=>overlaps(d.path,b)) || opposingTruck()?.all.some(b=>overlaps(d.path,b)) ||
+      if(jack.intersects(d.path) || parts.all.some(b=>overlaps(d.path,b)) || opposingTruck()?.all.some(b=>overlaps(d.path,b)) ||
         pallets.some(q=>q!==p && q.active && overlaps(d.path,footprint(q)))) {
         if(d.time===dockedAt) continue
         t=dockedAt
@@ -2206,6 +2208,7 @@ function stepLoose(dt) {
   }
 }
 function recycle(p) {
+  controlDesk.recycle(p)
   const shape=stockLevels.get(p)
   if(shape) shape.history.length=0
   removeBody(p)
@@ -2227,7 +2230,7 @@ function recycle(p) {
 function support(tier,base=tiers[tier]) {
   const t=rect(x,z,heading)
   for(const p of pallets) {
-    if(!p.active || p===cargo || p===lanOther?.cargo || p.outbound || p.tier!==tier) continue
+    if(!p.active || p===cargo || p===lanOther?.cargo || jack.carries(p) || p.outbound || p.tier!==tier) continue
     if((p.loose?.base ?? tiers[tier])!==base) continue
     if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
       p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
@@ -2410,7 +2413,7 @@ function strain(p,tilt,dt,acceleration=0) {
   // loads above it add damage even on level forks.
   const threshold=rescue?4.5:3.4
   const shock=glass?Math.max(0,acceleration-threshold)*.36:0
-  p.damage=clamp(p.damage+(stress+shock)*dt,p.bill?.incident ? .52 : 0,1)
+  p.damage=clamp(p.damage+controlDesk.strain(p,stress,shock)*dt,p.bill?.incident ? .52 : 0,1)
 }
 function setChassisPose(model,px,pz,angle,roll,pitch,air) {
   if(air) {
@@ -2435,6 +2438,7 @@ function alignMast(pivot,top,mid,tines,height,side,tilt,flex) {
 }
 function pose(p) {
   if(p.loose) return bodyPose(p)
+  if(jack.carries(p)) return jack.pose(p)
   const other=p===lanOther?.cargo && lanModel
   if(p!==cargo && !other) {
     p.model.position.set(p.x,ground+tiers[p.tier],p.z)
@@ -2518,7 +2522,7 @@ function advanceLift(dt) {
   // Hydraulic force reserve and pump flow limit the loaded ascent.
   const mass=loadMass()
   const capacity=14500*multiplier('truck')
-  const speed=gap>0 ? .98*(activeEvent('pumpFault')?.55:1)*multiplier('pump')*(1-mass*gravity/(2*capacity)) : .84
+  const speed=gap>0 ? .98*(activeEvent('pumpFault')?.55:1)*multiplier('pump')*interventions.pumpBoost()*(1-mass*gravity/(2*capacity)) : .84
   const acceleration=gap>0 ? Math.min(3.2,capacity/(mass+100)-gravity) : 3.2
   // The cooperative lift has a reduced flow, independent of pallet ratings.
   const desired=Math.sign(gap)*Math.min(speed*(carryingTruck ? .61 : 1),Math.sqrt(2*3.2*Math.abs(gap)))
@@ -2664,11 +2668,12 @@ function simulate(dt) {
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
-  for(const p of pallets) if(p.motion && p.active && !p.loose && p!==cargo && p!==lanOther?.cargo &&
+  for(const p of pallets) if(p.motion && p.active && !p.loose && p!==cargo && p!==lanOther?.cargo && !jack.carries(p) &&
     p.motion.some(Boolean)) freight.react(p,dt,0,0)
   for(const p of pallets) if(p.fall) fall(p,dt)
   animateBeacon(dt)
   walking.step(dt)
+  floorWork.step(dt)
   if(walking.active) return
   if(wide===driverView) moveHead(dt,(velocity-before)/dt)
   else trackPlacement(dt)
@@ -2736,7 +2741,7 @@ function update() {
   const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
-  const status=kmh+' km/h    ·    '+(shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
+  const status=kmh+' km/h    ·    '+(floorWork.training?'Atelier 17.5':shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
     '    ·    Cassés '+broken+'    ·    '+(walking.active?'À pied':carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
@@ -2744,6 +2749,7 @@ function update() {
   const tier=tierFor(fork.base)
   updateForkMeters(tier,target)
   updateTask()
+  floorWork.hud()
   if(walking.active) return walking.hud()
   const jobHint=handlingView.update()
   const working=inserted(parts)
@@ -3708,7 +3714,7 @@ function withStockLevels(view,render) {
   }
 }
 function stableStock(p) {
-  if(p.special || handling.taskLoad(p)) return false
+  if(p.special || handling.taskLoad(p) || jack.carries(p) || controlDesk.near(p)) return false
   if(!p.active || !p.model.visible || !p.bay || p.inbound || p.outbound ||
      p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
      p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
@@ -4066,6 +4072,7 @@ function draw(pedestrian=walking.state) {
   }
   secondaryStats.rear=secondaryStats.shadows=0
   secondaryStats.forkCalls=secondaryStats.forkTriangles=secondaryStats.forkMs=0
+  floorWork.draw(pedestrian)
   walking.prepare(aspect,pedestrian)
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(walking.active) {
@@ -4744,6 +4751,8 @@ function operationsEvent(day,s=shift) {
 }
 function activeEvent(id) {
   if(benchmarkScene && id==='outage') return essaiReflets.outage
+  const local=interventions.event(id)
+  if(local!==undefined) return local
   if(!careerMode) return false
   const event=operationsEvent(shift.day)
   return event?.id===id && shift.elapsed>=event.at*minuteMs && shift.elapsed<event.until*minuteMs
@@ -4761,7 +4770,7 @@ function eventDescription(day) {
   const end=clockLabel(event.until*minuteMs)
   const receipt=day===shift.day && shift.damagedReceipt
   return `<section class="operations-note"><strong>${event.title}</strong>
-    <small>${past?'Signalé · ':''}${time}${end!==time?'–'+end:''}</small>
+    <small>${interventions.repaired(event.id,day)?'Réparé · ':past?'Signalé · ':''}${time}${end!==time?'–'+end:''}</small>
     <p>${event.description}${receipt?' Référence · Q'+String(receipt).padStart(3,'0')+'.':''}</p></section>`
 }
 const contractCycle=4
@@ -5013,7 +5022,7 @@ function truckBusy(load,speed,turn,height,base,carry) {
   return !!load || !!speed || !!turn || height!==base+(carry?clearance:0)
 }
 function canSkip() {
-  return !semi.moving() && !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
+  return !floorWork.busy && !semi.moving() && !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
     !truckBusy(cargo,velocity,omega,lift,fork.base,fork.carry) &&
     (activeEvent('outage') || (!inlets.some(d=>d.moving) && !exits.some(d=>d.load))) &&
     !pallets.some(p=>p.fall || p.vx || p.vz || (p.loose && (p.loose.broken || p.loose.stackRest<=.45)))
@@ -5445,6 +5454,7 @@ document.querySelector('#next-day').onclick=()=>{
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:planning.nextSupply(day+1,shift)
   launch(true,{...suspended,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
     planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
+    ...(shift.rounds?{rounds:shift.rounds}:{}),
     contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,
     ...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
 }
@@ -5674,6 +5684,7 @@ function statement(day) {
         change:0,xp:10,category:'bonus'})
     }
   }
+  floorWork.pay(account,day)
   account.entries.sort((a,b)=>a.time.localeCompare(b.time))
   // Equipment is an investment. Keep it separate from the operating result.
   const investments=[...purchases.values(),...guestPurchases.values(),...guestPastPurchases]
@@ -5795,7 +5806,7 @@ function markImpact(p,speed) {
   if(p && speed>=.6) p.hit=true
   // A hard contact transfers its impulse once, independently of the time step.
   if(speed>2.8 && p?.bill?.incident && (p===cargo || p===lanOther?.cargo) && !p.lost)
-    p.damage=Math.min(1,p.damage+(speed-2.8)*.45)
+    p.damage=Math.min(1,p.damage+(speed-2.8)*.45*controlDesk.impact(p))
 }
 const achievements=[
   {name:'Premier salaire',label:'Clôturer une journée avec une livraison conforme',target:1,value:m=>Number(m.worked)},
@@ -6676,6 +6687,7 @@ function captureCareer() {
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
     ...(walking.active?{pedestrian:walking.save()}:{}),
+    field:floorWork.save(),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -6764,6 +6776,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
 }
 let verifiedJournal=null
 function validCareer(s,reuseJournal=false,reportIssue=null) {
+  if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift)) return false
   if(s.pedestrian!==undefined && !walking.valid(s)) return false
   const list=(a,n)=>Array.isArray(a) && a.length===n
   const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
@@ -7084,8 +7097,11 @@ function restoreCareer(s,view=s.wide) {
   for(const p of resting()) if(!p.outbound && !p.destination) locateStock(p)
   unload(0)
   dispatch(0)
+  floorWork.restore(s.field)
   if(s.pedestrian && lanRole!=='guest') walking.restore(s.pedestrian)
   else if(wide!==driverView) trackPlacement(0)
+  if(!walking.active) jack.release(false)
+  if(!lanRole) jack.release(true)
 }
 
 let savedText=null,storageIssue='',nextSave=0
@@ -7796,6 +7812,7 @@ function mixWarehouse() {
     if(belt) channels.push([d.id+'belt','belt',d.tunnel ? .16 : .065,d.tunnel ? .84 : .56,d])
   }
   semi.sound(channels)
+  interventions.sound(channels)
   effects.mix(channels)
 }
 
@@ -7994,7 +8011,7 @@ function playGame() {
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
-  reset(!careerMode && !lanRole,shift.exercise)
+  reset(!careerMode && !lanRole,floorWork.training?{field:floorWork.training.n}:shift.exercise)
   if(careerMode) updateCash()
   updateGameMode()
   updateClock()
@@ -8104,7 +8121,7 @@ let selected=null,pinnedBill=null,recoveryBill=null
 
 // Last resort for a real wedge. Never run this during an ordinary deposit.
 function recoveryRow(p) {
-  if(lanRole==='guest' || p===lanOther?.cargo) return null
+  if(lanRole==='guest' || p===lanOther?.cargo || (p && jack.carries(p))) return null
   if(!p?.active || !p.bill || p===cargo || p.lost || p.outbound || p.destination ||
     p.loose?.broken || Math.hypot(p.vx,p.vz)>.01) return
   if(p.loose) {
@@ -8131,7 +8148,7 @@ function recoverySpot(p,row) {
     ...inlets.map(d=>d.area),
     ...exits.map(d=>rect(d.x,d.z,d.frame.a,exitWidth/2,exitDepth/2))
   ]
-  const clear=b=>!blocked(b) && !occupied.some(o=>overlaps(o,b))
+  const clear=b=>!blocked(b) && !passages.blocksPallet(b,null) && !occupied.some(o=>overlaps(o,b))
   // Search from the original position outward. Reserve enough space for
   // a complete straight approach aligned with at least one pair of slots.
   const side=p.z<row.z-halfDepth && row.z-2.5>north ? -1 : 1
@@ -8420,7 +8437,10 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat && !freightUi.open && !handlingView.open) walking.toggle()
     return
   }
-  if(walking.active && !(careerMode && ['t','l'].includes(key(e)))) return walking.keyDown(e)
+  if(walking.active && !(careerMode && ['t','l'].includes(key(e)))) {
+    if(!e.repeat && floorWork.input(key(e))) return e.preventDefault()
+    return walking.keyDown(e)
+  }
   if(wide===driverView) {
     if(e.key.toLowerCase()==='c') {centreLook();return}
     if(e.key==='ArrowLeft' || e.key==='ArrowRight') {
@@ -8571,7 +8591,7 @@ function stepFrame(activeMs,deferUpdate=false) {
       moveHead(dt,0)
       dirty=true
     } else if(wide!==driverView) trackPlacement(dt)
-  } else if(dt>0 && (walking.busy || (lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) ||
+  } else if(dt>0 && (walking.busy || floorWork.busy || (lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) ||
     keys.size || (!walking.active && steeringInput) || lift!==fork.target ||
     cargo || (charging() && shift.energy<batteryCapacity()) || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
     semi.moving() || inlets.some(i=>i.moving) || exits.some(d=>d.load) ||

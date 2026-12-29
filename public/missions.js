@@ -32,10 +32,58 @@ const handlingView=(()=>{
     'M2 11h8v8H2zm12-5h8v13h-8zM1 22h22M6 11v3m12-8v4'
   ]
   const trailerIcon='M2 5h13v12H2zM15 10h4l3 4v3h-7M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
-  list.innerHTML=handling.catalog.map((t,i)=>`<button data-job="${i}" class="${semi.is({id:i})?'semi':''}"><b>${String(i+1).padStart(2,'0')}</b>
+  const jobs=handling.catalog.map((t,i)=>`<button data-job="${i}" class="${semi.is({id:i})?'semi':''}"><b>${String(i+1).padStart(2,'0')}</b>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"
       stroke-linecap="round" aria-hidden="true"><path d="${icons[i] || trailerIcon}"/></svg>${t.name}</button>`).join('')
+  let field=false,station=0
+  const symbols=[
+    'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM15 18l2 2 4-5',
+    icons[5],
+    'M3 6h18v13H3zM8 6v13m8-13v13M3 12h18',
+    'M2 3h4l4 14h12M7 17h3M8 20h1m10 0h1M12 14V8h8v6z',
+    'M4 20a2 2 0 0 1 0-3l8-8a6 6 0 0 1 7-7l-4 4 3 3 4-4a6 6 0 0 1-7 7l-8 8a2 2 0 0 1-3 0Z',
+    'M14 2 4 14h7l-1 8 10-13h-7Z',
+    'M3 21V3h18v18M6 7h12M6 11h12M6 15h12'
+  ]
+  const stations=floorWork.sessions.map(([label],i)=>`<button data-field="${i}"><b>${i?'0'+i:'★'}</b>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"
+      stroke-linecap="round" aria-hidden="true"><path d="${symbols[i]}"/></svg>${label}</button>`).join('')
+  function stationView(n) {
+    station=n
+    for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.field===n))
+    chooser.hidden=$('semi-drive').hidden=true
+    const [title,brief]=floorWork.sessions[n]
+    const steps=floorWork.course(n)
+    const points=[[70,61],[219,61],[368,61],[368,158],[219,158],[70,158]]
+    const names=['Étiquette','Protection','Transpalette','Pompe','Énergie 07','Quai E04']
+    $('job-map').innerHTML=`<defs><pattern id="field-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r=".8" fill="#294556"/></pattern></defs>
+      <rect width="440" height="216" rx="8" fill="url(#field-grid)"/>
+      <path d="M70 52H368V149H70" fill="none" stroke="#69899a" stroke-dasharray="4 5" stroke-width="2"/>`+
+      points.map(([x,y],i)=>{
+        const color=(!n || i+1===n)?'#8bf1dc':'#6e8996'
+        return `<g transform="translate(${x} ${y-9})" stroke="${color}">
+          <circle r="23" fill="#153642" stroke-width="1.5"/>
+          <path transform="translate(-12 -12)" d="${symbols[i+1]}" stroke-width="1.9" fill="none" stroke-linejoin="round"/>
+          <text y="41" stroke="none" fill="${color}" text-anchor="middle" font-family="system-ui" font-weight="650" font-size="12">${i+1} · ${names[i]}</text></g>`
+      }).join('')
+    $('job-summary').innerHTML=`<small>${steps.length} GESTES  ·  SOLO OU LAN</small><h3>${title}</h3>
+      <p>${brief}</p><p><kbd>E</kbd> Agir　 <kbd>R</kbd> Choisir l’action　 <kbd>I</kbd> Fermer la fiche</p>`
+  }
+  function tab(foot) {
+    field=foot
+    $('job-tab').setAttribute('aria-pressed',String(!field))
+    $('field-tab').setAttribute('aria-pressed',String(field))
+    $('job-heading').textContent=field?'Travail à pied':'Missions et semi-remorques'
+    $('job-start').textContent=field?'Démarrer l’exercice':'Démarrer la mission'
+    list.innerHTML=field?stations:jobs
+    select(field?station:selected)
+  }
+  $('job-tab').onclick=()=>tab(false)
+  $('field-tab').onclick=()=>tab(true)
+  list.innerHTML=jobs
   function select(index) {
+    if(field) return stationView(index)
     selected=index
     const task=handling.catalog[index]
     for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.job===index))
@@ -95,14 +143,16 @@ const handlingView=(()=>{
   }
   list.onclick=e=>{
     const button=e.target.closest('button')
-    if(button) select(+button.dataset.job)
+    if(button) select(+(field?button.dataset.field:button.dataset.job))
   }
   function show() {
     if(lanRole==='guest' || menu.open || tablet.open || document.querySelector('dialog[open]') ||
       (front.hidden?careerMode:screenId!=='choices') || benchmarkScene) return
     keys.clear()
     if(shift.exercise && !semi.double(shift.exercise)) bay=shift.exercise.dock
-    select(shift.exercise?.id ?? selected)
+    selected=shift.exercise?.id ?? selected
+    station=floorWork.training?.n ?? station
+    tab(!shift.exercise && (field || !!floorWork.training))
     $('job-note').textContent=front.hidden?'Démarrer relance le service libre'+(lanPeer?' pour les deux pilotes.':'.'):
       'Votre carrière reste intacte. En LAN, l’hôte choisit la mission après la connexion du deuxième pilote.'
     dialog.showModal()
@@ -118,8 +168,9 @@ const handlingView=(()=>{
       else if(['ArrowUp','ArrowDown'].includes(e.key)) {
         e.preventDefault()
         const n=list.children.length
-        select((selected+(e.key==='ArrowDown'?1:n-1))%n)
-        list.children[selected].focus()
+        const index=((field?station:selected)+(e.key==='ArrowDown'?1:n-1))%n
+        select(index)
+        list.children[index].focus()
       }
     } else if(e.key==='F2' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
@@ -135,6 +186,7 @@ const handlingView=(()=>{
       lanHeld=[]
       lanActions.length=0
     }
+    if(field) return launch(false,null,driverView,null,{field:station})
     launch(false,null,driverView,null,semi.is({id:selected})?
       {id:selected,dock:chooser.hidden?undefined:bay,drive:drive()}:selected)
   }
@@ -162,7 +214,7 @@ const handlingView=(()=>{
   }
   let previous=''
   function renderOffer() {
-    const html=calendar.hidden?'':card(orderDay)
+    const html=calendar.hidden?'':card(orderDay)+floorWork.card(orderDay)
     offer.hidden=!html
     if(previous!==html) {
       offer.innerHTML=html

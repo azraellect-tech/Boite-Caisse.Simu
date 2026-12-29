@@ -10,7 +10,7 @@ const walking=(()=>{
   const followPitch=-.21,reach=3.25
   const figures=[]
   let state=null,remote=null,remoteKeys=0,remoteGaze=null,timer,back=reach,settle=0
-  let reply=null,lastReply=0
+  let reply=null,lastReply=0,shoulder=0
   const guestHere=()=>lanRole==='guest'
   const other=guest=>guest===guestHere()?remote:state
   function inform(text) {
@@ -39,6 +39,7 @@ const walking=(()=>{
     inform('')
   }
   function local(next) {
+    shoulder=0
     wide=next?0:state.view
     state=next
     document.body.classList.toggle('on-foot',!!next)
@@ -61,6 +62,8 @@ const walking=(()=>{
       first:false,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
+    if(jack.held(guest)) return 'Déposez la palette et relâchez le timon avant de remonter.'
+    if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
     const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
     if(p) {
       if(p.seat || p.board) return ''
@@ -168,6 +171,7 @@ const walking=(()=>{
     const turn=Number(keys.has('walk:arrowright'))-Number(keys.has('walk:arrowleft'))
     if(turn) look(turn*2.15*dt,0)
     back=Math.min(reach,back+5*dt)
+    shoulder=approach(shoulder,floorWork.close?1:0,dt*3.4)
   }
   function stride(p,distance,dt) {
     p.speed=distance/dt
@@ -176,6 +180,7 @@ const walking=(()=>{
     p.steps+=distance/operatorStride(operatorRun(p.speed))
   }
   function advance(p,code,dt,guest) {
+    if(jack.held(guest) && jack.advance(p,code,dt,guest)) return
     // Approach the actual step before reaching for the posts. If a
     // partner walks into the gap, leave the player standing outside.
     if(p.board && !p.seat) {
@@ -218,7 +223,8 @@ const walking=(()=>{
       p.x=next.x
       p.z=next.z
       facing=a
-    } else if(Math.abs(wrap(p.yaw-p.face))>1.18) facing=p.yaw
+    } else if(floorWork.motion(guest)) facing=floorWork.motion(guest).face
+    else if(Math.abs(wrap(p.yaw-p.face))>1.18) facing=p.yaw
     const delta=clamp(wrap(facing-p.face),-9*dt,9*dt)
     p.face=wrap(p.face+delta)
     p.turn=approach(p.turn,delta/dt,dt*38)
@@ -296,7 +302,7 @@ const walking=(()=>{
       t.gaze.every(n=>Number.isFinite(n) && Math.abs(n)<=Math.PI))
     return valid(t) && [p.seat,p.speed,p.steps,p.turn,p.pace].every(Number.isFinite) &&
       Math.abs(p.side)===1 && typeof p.board==='boolean' && p.seat>=0 && p.seat<=1 &&
-      p.speed>=0 && p.speed<=3.16 && p.steps>=0 && p.pace>=0 && p.pace<=3.16 && Math.abs(p.turn)<10
+      p.speed>=0 && p.speed<=4 && p.steps>=0 && p.pace>=0 && p.pace<=3.16 && Math.abs(p.turn)<10
   }
   function sync(guest,host,result) {
     remote=host.pedestrian || null
@@ -356,7 +362,7 @@ const walking=(()=>{
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
-      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side)
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest))
     for(const [i,patch] of shadows.entries()) {
       patch.visible=seat<.5
       if(!patch.visible) continue
@@ -380,6 +386,19 @@ const walking=(()=>{
     const d=eyes?0:back*Math.cos(pitch)
     const h=ground+(eyes?1.63:1.18)
     camera.position.set(p.x-c*d,h-Math.tan(pitch)*d,p.z-s*d)
+    // At arm's length the helmet can hide a label or a switch. Ease the
+    // lens past the shoulder, checking both the lateral and diagonal path.
+    if(!eyes && shoulder) {
+      const shift=1.56*THREE.MathUtils.smoothstep(shoulder,0,1)*Math.min(1,d/2)
+      const side=passages.cameraDistance(camera.position.x,camera.position.z,-s,c,shift,guest)
+      const ax=-c*d-s*side,az=-s*d+c*side,length=Math.hypot(ax,az)
+      const safe=passages.cameraDistance(p.x,p.z,ax/length,az/length,length,guest)
+      if(safe>=length-.001) {
+        camera.position.x-=s*side
+        camera.position.z+=c*side
+        camera.position.y+=side*.24
+      }
+    }
     camera.lookAt(p.x+c,h+Math.tan(pitch),p.z+s)
     camera.aspect=aspect
     camera.fov=eyes?68:58
@@ -401,7 +420,8 @@ const walking=(()=>{
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',close)
-    const hint=state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
+    const hint=jack.held(guestHere())?'Z / S pour pousser ou tirer · Q / D pour tourner · E pour agir · R pour choisir':
+      state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD pour marcher · Maj pour accélérer le pas · Souris ou ← → pour tourner'
     if(message.textContent!==hint) message.textContent=hint
   }
@@ -410,5 +430,5 @@ const walking=(()=>{
     get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(remoteKeys || moving(remote))},
     expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
-    camera,reset,toggle,valid,restore,look,centre,keyDown,keyUp,step,prepare,label,hud}
+    camera,reset,toggle,valid,restore,look,centre,keyDown,keyUp,step,prepare,label,hud,inform}
 })()

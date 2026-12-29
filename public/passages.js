@@ -35,7 +35,7 @@ const passages=(()=>{
     }
     return solids
   }
-  function nearby(px,pz,reach,guest,camera=false) {
+  function nearby(px,pz,reach,guest,camera=false,skipJack=false) {
     const list=[],bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
     function add(b) {
       if(Math.abs(b.x-px)<=reach+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d &&
@@ -101,6 +101,7 @@ const passages=(()=>{
       const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
       volumes(parts,s,camera).forEach(add)
     }
+    if(!skipJack) jack.solids(camera).forEach(add)
     // A point with an extra radius gives an exact moving disk against
     // disk test, also for the other player's path past the cab door.
     const other=walking.other(guest)
@@ -173,6 +174,18 @@ const passages=(()=>{
     return Number.isFinite(px) && Number.isFinite(pz) &&
       sweep(nearby(px,pz,radius,guest),px,pz,0,0,radius).t===1
   }
+  // The target is on the parcel itself. A few centimetres of tolerance
+  // allow a label just inside a shelf edge to remain accessible.
+  function accessible(p,point,guest=false) {
+    const dx=point.x-p.x,dz=point.z-p.z,d=Math.hypot(dx,dz)
+    const solids=nearby(p.x,p.z,d+.01,guest,true)
+    return sweep(solids,p.x,p.z,dx,dz,.01,true).t*d>=d-.06
+  }
+  function path(p,to,guest=false) {
+    const dx=to.x-p.x,dz=to.z-p.z,held=jack.held(guest)
+    const solids=nearby(p.x,p.z,radius+Math.hypot(dx,dz),guest,false,held)
+    return sweep(solids,p.x,p.z,dx,dz,radius,held).t===1
+  }
   function move(px,pz,dx,dz,guest=false) {
     const solids=nearby(px,pz,radius+Math.hypot(dx,dz),guest)
     for(let i=0;i<5 && dx*dx+dz*dz>epsilon*epsilon;i++) {
@@ -238,15 +251,30 @@ const passages=(()=>{
   }
   function blocks(parts,previous=null,state=null,old=null) {
     const host=walking.other(true),guest=walking.other(false)
-    if(!host && !guest) return false
+    if(!host && !guest && !jack.near(parts.chassis)) return false
     state??=localTruck()
     const before=previous && volumes(previous,old || state)
-    return volumes(parts,state).some((b,i)=>
+    const next=volumes(parts,state)
+    if(jack.blocks({chassis:parts.chassis,all:next},before && {all:before})) return true
+    if(!host && !guest) return false
+    return next.some((b,i)=>
       blocksPerson(host,b,before?.[i]) || blocksPerson(guest,b,before?.[i]))
+  }
+  function clearJack(next,old,guest) {
+    const other=walking.other(guest)
+    if(next.some((b,i)=>blocksPerson(other,b,old?.[i]))) return false
+    const blocked=q=>next.some((b,i)=>obstructs(b,q,old?.[i]))
+    if(charger.visible && blocked(rect(sideWall-.5,chargeZ,0,.25,.42))) return false
+    for(const s of [localTruck(),lanOther]) {
+      if(!s) continue
+      const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
+      if(volumes(parts,s).some(blocked)) return false
+    }
+    return true
   }
   function blocksPallet(box,before,tier=0) {
     return tier===0 && (blocksPerson(walking.other(true),box,before) ||
-      blocksPerson(walking.other(false),box,before))
+      blocksPerson(walking.other(false),box,before) || jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
   }
-  return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet}
+  return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible}
 })()

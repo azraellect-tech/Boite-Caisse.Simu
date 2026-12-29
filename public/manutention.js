@@ -39,7 +39,7 @@ const handling=(()=>{
   }
   const size=j=>j.packed?1:definition(j).goods.length
   const unit=i=>pallets.find(p=>p.bill?.number===-i-1)
-  const carrying=p=>p && (p===cargo || p===lanOther?.cargo)
+  const carrying=p=>p && (p===cargo || p===lanOther?.cargo || jack.carries(p))
   const stable=p=>p?.active && !carrying(p) && !p.lost && !p.fall && !p.loose && !p.lanLoose &&
     !p.lanBroken && !p.pushed && !p.vx && !p.vz
   const scanBit=(j,i)=>!!(j.scans & (1<<i))
@@ -103,7 +103,8 @@ const handling=(()=>{
   function empty(site) {
     const b=rect(site.x,site.z,site.a,.78,.78)
     const occupied=parts=>parts?.all.some(s=>overlaps(s,b))
-    return (site.depth || !outside(b)) && !rackContact(b) && !occupied(shapes(rect(x,z,heading))) && !occupied(opposingTruck()) &&
+    return (site.depth || !outside(b)) && !rackContact(b) && !passages.blocksPallet(b,null,site.tier) &&
+      !occupied(shapes(rect(x,z,heading))) && !occupied(opposingTruck()) &&
       !pallets.some(p=>(p.active || p.inbound || p.fall) && overlaps(footprint(p),b))
   }
   const usable=p=>!p.active && !p.inbound && !p.outbound && !p.fall && !p.loose
@@ -251,8 +252,7 @@ const handling=(()=>{
     } else if(task.kind==='count') {
       if(first) {
         if(!aimed(driver,first.p)) return false
-        j.scans|=1<<first.i
-        if(progress(j,driver).ready) finish(j,items)
+        countUnit(j,first.i,items)
       } else if(ready) finish(j,items)
       else return false
     } else if(!ready) return false
@@ -267,6 +267,21 @@ const handling=(()=>{
       if(lanRole==='host') fullFrame=0
     } else finish(j,items)
     playSharedSound('confirm',.57,driver)
+    changed()
+    return true
+  }
+  // Both the driver's reader and the hand scanner credit the same label.
+  // Completion still requires every fork to be clear of the stock.
+  function countUnit(j,i,items) {
+    j.scans|=1<<i
+    if(progress(j,{x,z,heading,cargo}).ready) finish(j,items)
+  }
+  function scan(p) {
+    const j=current(),i=-1-p.bill.number
+    if(lanRole==='guest' || !j || definition(j).kind!=='count' || !taskLoad(p) ||
+       !stable(p) || unit(i)!==p || scanBit(j,i) || (careerMode && shift.elapsed>=closing)) return false
+    const {items}=progress(j,{x,z,heading,cargo})
+    countUnit(j,i,items)
     changed()
     return true
   }
@@ -330,5 +345,5 @@ const handling=(()=>{
     return true
   }
   return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,unit,stable,equipment,
-    eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
+    eligible,begin,replaced,removed,lost,progress,aimed,scan,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
 })()

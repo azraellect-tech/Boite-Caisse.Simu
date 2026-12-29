@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.5.1. La 17.5.2 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.5.1. Les étapes 17.5.2 à 17.5.8 sont réunies pour un essai groupé.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -18,7 +18,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
-| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · 17.5.2 en essai** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
+| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · essai complet jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
@@ -108,7 +108,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.5 · Travail à pied
 
-Le créateur a approuvé cet ordre de développement et validé la marche en solo. La **17.5.2** est en essai sur `essai-journees-17-1`.
+Le créateur a approuvé cet ordre de développement et validé la marche en solo. Les **17.5.2 à 17.5.8** sont en essai sur `essai-journees-17-1`.
 
 | Ordre | Contenu |
 |---|---|
@@ -149,7 +149,19 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Compiler le portable Windows x64 de `e2967f0` et vérifier les fichiers extraits. Contrôler la marche à deux en service libre et en carrière sous Electron Linux à partir de ces fichiers.
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
-- [ ] Faire valider la 17.5.2 par le créateur.
+#### 17.5.3 à 17.5.8 · Essai groupé
+
+[Parcours à pied et objectifs de carrière](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied** · Protocole LAN 17 sur les deux postes.
+
+- [x] **17.5.3** · Proposer les gestes accessibles à proximité. Ouvrir et fermer l’armoire Énergie 07 et le rideau E04 hors réservation. Maintenir le seuil protégé.
+- [x] **17.5.4** · Lire l’étiquette, inspecter l’état au sol et relever les références de la mission d’inventaire depuis l’allée.
+- [x] **17.5.5** · Adapter les renforts au type de colis, représenter les sangles et le film et intégrer leurs effets aux efforts de manutention.
+- [x] **17.5.6** · Saisir le transpalette, lever une charge accessible, pousser, tirer, pivoter, déposer et libérer le timon. Conserver la référence et la masse.
+- [x] **17.5.7** · Diagnostiquer les pannes de courant et de levage, intervenir avant le rétablissement automatique et entretenir les pompes indépendamment.
+- [x] **17.5.8** · Intégrer trois missions facultatives en rotation, une prime par service et une progression commune. Proposer le [parcours des 17 gestes](tests/atelier.py) et six exercices séparés.
+- [x] Vérifier sous Chromium les 17 gestes et les trois primes sur trois jours de carrière. Vérifier avec deux instances Electron sous Linux le relevé privé, les protections partagées et le transfert au transpalette par l’invité.
+- [ ] Tester sur deux PC Windows le parcours complet, les rôles inversés, le timon partagé, la déconnexion en charge et les commandes de quai.
+- [ ] Vérifier sur trois jours de carrière le temps consacré aux gestes, les protections et les primes. Recueillir la validation du créateur pour les étapes 17.5.2 à 17.5.8.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

@@ -256,7 +256,7 @@ function applyLanBusiness(market,elapsed) {
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
   if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
      !planning.valid(market.calendar) || !freight.valid(market.calendar) ||
-     !handling.valid(market.calendar,elapsed)) return false
+     !handling.valid(market.calendar,elapsed) || !floorWork.validRounds(market.calendar,elapsed)) return false
   if(market.deltaFrom!==undefined) {
     if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
     const supply=market.calendar.supply
@@ -618,6 +618,7 @@ function spawnLanPeer() {
       walking.restore(lanPeer.pedestrian,true)
       delete lanPeer.pedestrian
     }
+    if(!walking.remote) jack.release(true)
     paintLanTruck(lanPeer)
     updateLanStatus()
     notifyLanBusiness()
@@ -650,6 +651,7 @@ function spawnLanPeer() {
   sendLanState()
 }
 function dropDisconnectedLoad() {
+  floorWork.disconnect()
   const pedestrian=walking.remote?walking.save(walking.remote):lanPeer.pedestrian
   walking.disconnect()
   tandem.disconnect()
@@ -760,7 +762,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const loads=changedLanLoads(total,full)
   // Idle clocks need only a heartbeat. Always send the final position after a stop.
   if(periodic && !full && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
-     !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
+     !floorWork.sending && !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
      inlets.every((d,i)=>!d.moving && !lastWorld.inlets[i].moving && d.time===lastWorld.inlets[i].time) &&
      exits.every((d,i)=>!d.load && !lastWorld.exits[i].load)) return
@@ -772,6 +774,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
+    field:floorWork.wire(full),
     walkReply:walking.reply||undefined,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
     ramp2:careerMode?handling.latest()?.ramp2:undefined,
@@ -819,6 +822,7 @@ function validLanLoad(p,job) {
     (p.carton===null || p.carton && finiteVector(p.carton.position,3) && finiteVector(p.carton.quaternion,4))
 }
 function validLanWorld(state) {
+  if(!floorWork.acceptable(state?.field)) return false
   if(state?.exercise!=null && (state.career || state.trial || !handling.validJob(state.exercise))) return false
   if(state?.trial!=null && (state.career || !freight.bySku(state.trial))) return false
   if(state?.result!=null && (!state.trial || !['E01','E02'].includes(state.result))) return false
@@ -956,6 +960,7 @@ function applyLanWorld(state) {
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
   walking.sync(guest,lanOther,state.walkReply)
+  floorWork.sync(state.field,!state.base)
   seenFrame=state.sequence
   repairFrame=0
   rememberLanFrame(state,guest,lanOther)
@@ -1079,12 +1084,12 @@ function queueLanFork(action) {
   if(lanActions.length<6) lanActions.push(action)
   if(lanOther) sendLanInput()
 }
-function sendLanInput(request) {
+function sendLanInput(request,task) {
   const held=lanMoves.filter(key=>keys.has(key))
   lastKeys=held.join()+'|'+walking.mask()
   lastInput=performance.now()
   lanBridge.sendInput({marketView,view:seenFrame,repair:repairFrame,keys:held,actions:lanActions.splice(0),
-    operator:walking.input(request),paint:currentTruckPaint()})
+    operator:walking.input(request),task,paint:currentTruckPaint()})
 }
 function flushLanKeys() {
   if(lanRole==='guest' && lanOther && lanMoves.filter(key=>keys.has(key)).join()+'|'+walking.mask()!==lastKeys) sendLanInput()
@@ -1266,6 +1271,10 @@ if(lanBridge) {
       lastInput=performance.now()
       if(message.view<=sentFrame) ackFrame=Math.max(ackFrame,message.view)
       const changed=walking.receive(message.operator)
+      if(message.task && message.operator?.foot && !message.operator.request) {
+        floorWork.start(true,message.task)
+        inputChanged=true
+      }
       if(changed || message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true
       if(walking.remote || message.operator?.foot || message.operator?.request) {
         lanHeld=[]

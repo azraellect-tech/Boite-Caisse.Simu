@@ -32,9 +32,19 @@ function createOperator(guest=false) {
   const target=new THREE.Vector3(),inverse=new THREE.Quaternion()
   const down=new THREE.Vector3(0,-1,0),guide=new THREE.Vector3()
   const upper=new THREE.Quaternion(),lower=new THREE.Quaternion()
+  const tool=new THREE.Mesh(parts.scan,material)
+  tool.castShadow=tool.receiveShadow=true
+  model.add(tool)
   let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0
-  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1) {
+  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null) {
     time+=dt
+    const hands=action?.hands
+    const job=action && !seat && !hands? action.id.split('-')[0]:''
+    const u=action?.progress || 0
+    const use=job?smoothstep(u,0,.19)*(1-smoothstep(u,.82,1)):0
+    const stroke=sin(PI*u*4)
+    const low=job==='strap' || job==='wrap' || job==='inspect' || job==='service'
+    tool.visible=false
     const response=1-Math.exp(-dt*16)
     const seated=smoothstep(seat,.62,1)
     const climb=smoothstep(seat,.03,.38)*(1-smoothstep(seat,.64,1))
@@ -51,17 +61,17 @@ function createOperator(guest=false) {
     const breath=.5-.5*cos((2.94+.34*fast)*time)
     const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb
     const rise=smoothstep(seat,.35,.64)
-    const crouch=.064*climb*(1-rise)
+    const crouch=.064*climb*(1-rise)+(low?.154+.038*stroke:.015)*use
     const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise-crouch
     pelvis.position.set(0,hipHeight,shift)
-    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb
-    const twistBody=.273*gaze*(1-.83*seated)
+    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+(hands?.12:0)
+    const twistBody=.273*gaze*(1-.83*seated)+(low?.14*stroke*use:0)
     chest.position.y=-.004*breath
     chest.rotation.set(-.6*shift+.107*bank*moving-.23*side*climb,
       -.112*swing-twistBody+.46*side*climb,-tilt+.157*nod*free,'YXZ')
     head.rotation.set(.013*sin(time*1.6)+.07*side*climb,
       .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)+.32*side*climb,
-      .88*tilt-.014*breath+.76*nod-.427*climb,'YXZ')
+      .88*tilt-.014*breath+.76*nod-.427*climb-(low?.49:.27)*use,'YXZ')
     inverse.copy(chest.quaternion).invert()
     for(const {s,thigh,shin,boot,arm,glove} of sides) {
       const t=(cycle+(s<0?.5:0))%1
@@ -97,16 +107,30 @@ function createOperator(guest=false) {
 
       arm.rotation.set(-s*(.126+.014*breath),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast)
       glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
+      let grasp=0
       if(seat>0) {
         // Reach for the two door posts, then the steering rim. Solve in
         // chest space so breathing or looking aside never drags the hands.
-        const grasp=smoothstep(seat,.02,.4)
+        grasp=smoothstep(seat,.02,.4)
         const wheel=smoothstep(seat,inside?.423:.51,.91)
         const doorX=-.055-.27*smoothstep(seat,.38,.95)
         const doorZ=1.202*side*(1-smoothstep(seat,.22,.9))
         target.set(lerp((inside?-.643:.525)-doorX,.511,wheel),
           lerp(inside?1.179:1.381,1.086,wheel)-hipHeight,
-          lerp(.51*side-doorZ,-.205+s*.14,wheel)-shift)
+          lerp(.51*side-doorZ,-.205+s*.14,wheel))
+      } else if(hands) {
+        grasp=1
+        target.set(hands.x,hands.y-hipHeight,s*hands.z)
+      } else if(use && (s===1 || job==='wrap' || job==='strap')) {
+        grasp=use
+        const brace=s<0
+        const y=brace?1.14:job==='scan'?1.26:job==='wrap'?.84+.22*stroke:
+          job==='strap'?.806+.076*sin(PI*u*8):low?.944+.084*stroke:1.28+.07*stroke
+        target.set(brace?.524:.475+.037*stroke,y-hipHeight,
+          s*.149+(job==='wrap'?.139*cos(4*PI*u):0))
+      }
+      if(grasp) {
+        target.z-=shift
         target.sub(chest.position).applyQuaternion(inverse).sub(arm.position)
         const a=.282,b=.331,r=clamp(target.length(),b-a+.001,a+b-.001)
         const shoulder=Math.acos(clamp((r*r+a*a-b*b)/(2*r*a),-1,1))
@@ -121,6 +145,18 @@ function createOperator(guest=false) {
         lower.setFromUnitVectors(down,axis).premultiply(twist.copy(upper).invert())
         arm.quaternion.slerp(upper,grasp)
         glove.quaternion.slerp(lower,grasp)
+        if(s===1 && ['scan','inspect','strap','wrap','service'].includes(job)) {
+          // Place the implement at the solved palm, even if a gesture
+          // approaches the limit of reach and the elbow straightens.
+          tool.visible=true
+          tool.geometry=parts[job]
+          tool.scale.setScalar(Math.min(1,grasp*4))
+          tool.position.set(0,-.331,0).applyQuaternion(glove.quaternion).add(glove.position)
+            .applyQuaternion(arm.quaternion).add(arm.position)
+            .applyQuaternion(chest.quaternion).add(chest.position).add(pelvis.position)
+          const angle=job==='wrap'?-.055:job==='strap'?-.26+.37*sin(8*PI*u):-.13+.096*stroke
+          tool.rotation.set(0,chest.rotation.y,angle,'YXZ')
+        }
       }
     }
   }
@@ -310,6 +346,31 @@ function createOperator(guest=false) {
       oval(ink,leather,41,-303,-s*20,24,48,21)
       for(let i=0;i<4;i++) oval(sole,leather,32-i*22,-355+3*i,0,13,36-2*i,24,8)
       finish('gant'+s)
+    }
+    // Each handheld tool is a single coloured mesh. Millimetre zero
+    // coincides with the grip, so switching hands never changes its pivot.
+    for(const key of ['scan','inspect','strap','wrap','service']) {
+      pad(ink,leather,0,0,0,24,93,24)
+      if(key==='wrap') {
+        pad(orange,plastic,0,115,0,59,13,59)
+        pad(0xc9eef4,plastic,0,209,0,54,93,54)
+        for(let i=0;i<5;i++) pad(white,tape,0,133+i*38,0,55,4,55)
+        pad(0x1e8fa7,plastic,0,304,0,48,8,48)
+        pad(navy,plastic,0,318,0,24,13,24)
+      } else if(key==='service') {
+        pad(white,tape,0,114,0,15,53,11)
+        for(const s of [-1,1]) oval(white,tape,s*22,163,0,14,35,12)
+      } else if(key==='strap') {
+        pad(orange,plastic,49,71,0,79,18,23)
+        for(const s of [-1,1]) pad(white,tape,120,31,s*20,24,58,8)
+        pad(ink,leather,121,-13,0,26,23,31)
+      } else {
+        pad(orange,plastic,8,90,0,79,43,53)
+        pad(navy,leather,43,94,0,64,33,49)
+        pad(key==='scan'?0xee3441:0xfff0a3,tape,105,95,0,9,key==='scan'?10:29,37)
+        pad(0x54f5d6,tape,-61,95,0,13,21,31)
+      }
+      finish(key)
     }
     return {parts,material}
   }

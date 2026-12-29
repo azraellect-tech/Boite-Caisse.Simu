@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173), les [semi-remorques](#semi-remorques--essai-174) et la [marche en solo](#travail-à-pied--essai-1751). La [17.5.2](#marche-en-lan--essai-1752) met à l’essai les animations des caristes et leurs déplacements en LAN. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173), les [semi-remorques](#semi-remorques--essai-174) et la [marche en solo](#travail-à-pied--essai-1751). L’[essai groupé](#atelier-à-pied--essai-groupé-175) inclut la marche en LAN et toutes les étapes jusqu’à la 17.5.8. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -204,7 +204,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Marche en LAN · Essai 17.5.2
 
-**Lancez la même révision sur les deux PC.** Depuis la 17.5.2, le [multijoueur LAN](#multijoueur-lan) utilise le protocole 16. L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. L’essai groupé utilise le [protocole 17](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
@@ -215,6 +215,28 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 **Synchronisation.** L’hôte arbitre les déplacements et les contacts. Chaque PC anime les personnages localement et lisse leurs mouvements entre les positions reçues. Chaque joueur garde le contrôle de son regard et de sa caméra.
 
 **Reprise en carrière.** Si l’invité revient avec le même profil, il retrouve son chariot et sa position à pied. Une sauvegarde prise pendant la montée ou la descente reprend au sol. Si un obstacle occupe la position enregistrée, le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, le cariste reprend le volant.
+
+### Atelier à pied · Essai groupé 17.5
+
+Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. Le parcours démarre à pied et guide les deux joueurs, avec une seule liste de gestes. Les six exercices permettent de reprendre chaque poste séparément. Relancer F2 réinitialise la scène pour les deux joueurs.
+
+**17.5.3 · Commander sur place.** À pied, approchez-vous de la commande et orientez le regard vers elle. **R** parcourt les actions disponibles. Appuyez une fois sur **E** et restez en place pendant la barre de progression. Vous pouvez interrompre le geste en vous éloignant. Le serveur vérifie la portée et l’état de la cible au début et à la fin. Deux personnes ne peuvent pas prendre le même outil en même temps.
+
+**17.5.4 · Lire une étiquette et inspecter.** Le scanner identifie le colis, sa commande et sa destination. Une référence accessible au premier étage peut être lue depuis l’allée. La lecture compte aussi pour la mission d’inventaire. Pour l’inspection détaillée, descendez le lot au sol. Le rapport donne l’état de la charge, les protections en place et un conseil pour la prochaine prise. **I** ferme le relevé personnel.
+
+**17.5.5 · Protéger la marchandise.** Au sol, le sanglage réduit les contraintes dues à l’inclinaison. Le film limite les efforts brusques. Les deux renforcements peuvent se cumuler sur une palette de cartons. Les liquides continuent de balloter, les charges peuvent toujours basculer et les dommages déjà subis restent acquis. L’outil précise pourquoi il faut laisser certaines marchandises découvertes.
+
+**17.5.6 · Transpalette manuel.** Le timon se trouve d’abord près du mur sud du dépôt initial, du côté de D02. Saisissez-le avec **E**. **Z / S** poussent ou tirent, **Q / D** font pivoter l’engin et **Maj** accélère le pas. Centrez les deux lames sous la palette. À l’arrêt, levez avec **E**. Capacité de 1 500 kg, levée de 9,5 cm. La masse ralentit la marche et le braquage. Arrêtez-vous pour déposer, dégagez les lames en reculant puis relâchez le timon avec **R** et **E**. Le transpalette est partagé. Son conducteur doit le libérer avant de reprendre le chariot.
+
+**17.5.7 · Intervenir sur une panne.** À l’arrière du chariot, contrôlez la pompe. En cas de défaut, purgez puis vérifiez la pression. En prévention, nettoyez le filtre. L’entretien ou le dépannage terminé donne 5 % de vitesse de levage supplémentaire sur ce chariot pour le service. Pour rétablir l’alimentation commune, ouvrez l’armoire Énergie 07 sur le mur sud, testez les circuits, réarmez le relais et refermez. En carrière, le retour automatique du courant reste possible. Le bouton côté gauche du quai E04 manœuvre le rideau à vide. La barrière reste fermée et une réservation de semi prend la priorité.
+
+**17.5.8 · Mission facultative.** Dans **Tab → Commandes**, consultez la mission du jour. Chaque prime apparaît une seule fois dans le bilan commun, même si les joueurs se partagent les gestes. La rotation reprend tous les trois jours. Les missions ne retirent aucune commande et ne prolongent pas le service.
+
+| Jours | Objectif | Prime |
+|---|---|---|
+| 1, 4, 7… | Scanner, inspecter et sangler ou filmer une même palette | 35 € et 5 XP |
+| 2, 5, 8… | Terminer un entretien ou un dépannage de pompe | 25 € et 4 XP |
+| 3, 6, 9… | Déplacer une charge d’au moins 1,5 m au transpalette et la déposer | 45 € et 6 XP |
 
 ### Étiquettes et fiche du colis
 
@@ -444,9 +466,9 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**La 17.5.2 utilise le protocole LAN 16.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Si l’un des postes utilise encore la 17.5.1 ou une version antérieure, mettre les deux postes à jour avant la connexion.
+**L’essai groupé 17.5 utilise le protocole LAN 17.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Si l’un des postes utilise encore la 17.5.2 ou une version antérieure, mettre les deux postes à jour avant la connexion.
 
-Les versions précédentes utilisent les protocoles 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
+Les versions précédentes utilisent les protocoles 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
 Les deux postes reçoivent les positions des caristes, des chariots et des charges ainsi que les états des quais E03 et E04. Les deux pilotes partagent le même calendrier et chacun peut répondre à une offre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
@@ -540,10 +562,12 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | Commande | Effet |
 |---|---|
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
-| **F2** | Choisir une mission de manutention ou une semi-remorque depuis l’accueil ou le mode libre |
 | **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
-| **E** | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
+| **E** au volant | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
+| **E** à pied | Lancer le geste proposé à proximité. Attendre la fin de la barre avant de repartir |
+| **R** et **I** à pied | Choisir le geste suivant et fermer le relevé du scanner |
+| **F2** à l’accueil ou en mode libre | Choisir une mission ou ouvrir le [parcours à pied](#atelier-à-pied--essai-groupé-175). En LAN, l’hôte lance la scène |
 | **X** | En solo et en LAN, [descendre à l’arrêt ou remonter à côté de sa propre cabine](#travail-à-pied--essai-1751) |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer au volant ou se déplacer latéralement à pied |
@@ -558,7 +582,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **Tab** | En carrière, ouvrir ou fermer la tablette des commandes sans interrompre le service |
 | **T** | En carrière, avancer au prochain horaire lorsque le bouton **Avancer à** est disponible |
 | **L** | Replier ou afficher le rappel des livraisons en carrière |
-| **I** | Afficher ou masquer la fiche du colis |
+| **I** au volant | Afficher ou masquer la fiche du colis |
 | **R** dans la fiche | Demander le dégagement d’une palette coincée près d’une étagère. **R** confirme et **I** annule |
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
 | **Clic gauche sur un carton** | En vue extérieure, consulter directement sa fiche |
@@ -853,6 +877,10 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
+| `public/atelier.js` | Exercices à pied, gestes chronométrés, missions, primes et échanges LAN |
+| `public/controle.js` | Lecture, inspection et protections par référence |
+| `public/transpalette.js` | Timon, roulement, collision, portage et dépose au sol |
+| `public/interventions.js` | Armoire, volet E04, diagnostic et entretien des pompes |
 | `public/cariste.js` | Modèles des caristes et animation corporelle |
 | `public/pieton.js` et `public/passages.js` | Descente et remontée, marche, caméras à pied et dégagement autour des obstacles |
 | `public/lan.js` | Déplacements des deux joueurs à pied et au volant, états partagés, affichage de l’invité et gestion des reconnexions |
@@ -983,7 +1011,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
 
-Pour la 17.5.2, `node tests/lan.cjs --walk` ouvre deux instances Electron sur le même poste. Le scénario vérifie la marche simultanée, les commandes indépendantes, le retour au volant, la tablette et la reprise de carrière après déconnexion.
+Pour le test groupé, utiliser `python3 scripts/test_game.py atelier controle interventions transpalette pieton`. Le scénario `node tests/lan.cjs --walk` ouvre deux instances Electron sur le même poste. Le scénario vérifie la marche simultanée, les commandes indépendantes, le retour au volant, la tablette et la reprise de carrière après déconnexion.
 
 Sur deux PC Windows, lancer la même révision en service libre, puis en carrière LAN. Essayer de descendre ensemble, marcher à des allures différentes et se croiser. À pied, vérifier que **X** refuse la remontée dans le chariot de l’autre joueur. Remonter chacun son tour et observer le partenaire depuis la cabine. Contrôler les collisions à petite vitesse dans les deux rôles.
 
@@ -1421,3 +1449,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `d6ab42b` · Étape 17.5.2 en essai** — Le créateur a validé la 17.5.1. Sur `essai-journees-17-1`, les deux caristes peuvent marcher simultanément en service libre et en carrière LAN. Chacun voit le partenaire à pied ou assis en cabine et reprend uniquement son propre chariot. L’hôte arbitre les contacts et les déplacements. Chaque poste lisse les animations. Le protocole LAN passe à 16 pour les deux joueurs.
 
 **Portable des deux caristes · `e2967f0`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Avec les fichiers extraits, deux instances Electron sous Linux ont vérifié la marche simultanée, la reprise du volant et le retour à pied après reconnexion en carrière. Le lancement natif et la fluidité sur deux PC Windows restent à vérifier.
+
+**Après `bb76ff8` · Essai groupé 17.5.3 à 17.5.8** — Ajout des interactions de proximité, du scanner, de l’inspection, des protections, du transpalette manuel et des interventions techniques. Le menu F2 réunit le parcours de 17 gestes et les six exercices. Une mission quotidienne facultative peut être accomplie en équipe. Le protocole LAN passe à 17. La validation groupée reste ouverte.

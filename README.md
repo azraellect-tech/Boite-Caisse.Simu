@@ -1,10 +1,21 @@
 # Quai 07
 
-## Essai 17.5.2 · Deux caristes à pied
+## Essai groupé 17.5 · Travail à pied
+
+**F2 → Travail à pied → Parcours complet** lance les 17 gestes sur une scène de mode libre, sans toucher à la carrière. Les six autres choix commencent directement au poste concerné. Sur deux PC, utilisez le même portable (protocole LAN 17). L’hôte ouvre F2 après la connexion en service libre.
+
+- **E** lance le geste affiché. Restez sur place jusqu’à la fin de la barre. **R** sélectionne une autre action. **I** ferme le relevé.
+- Près de L001, scannez, inspectez, sanglez et filmez. Derrière le timon du transpalette, appuyez sur **E** pour saisir puis sur **E** pour lever. Avancez d’au moins 1,5 m, arrêtez-vous et déposez la palette. Relâchez ensuite le timon.
+- Contrôlez la pompe à l’arrière du chariot. Rétablissez le courant à l’armoire Énergie 07 puis manœuvrez le rideau E04. La flèche de l’exercice indique le prochain poste.
+- En carrière, consultez **Tab → Commandes** pour connaître la mission facultative du jour. Le transpalette se trouve près du mur sud du dépôt initial, du côté de D02.
+
+[Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.2 · Deux caristes à pied
 
 **[Télécharger le portable Windows x64 · v0.2.11 · e2967f0](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Duo-17-5-2-e2967f0-Windows-x64.exe)** · Portable non signé · 158,0 Mo
 
-**En LAN, mettez les deux PC à jour.** Cette version utilise le protocole 16. Vérifiez que la même révision s’affiche sur les deux postes avant de rejoindre le service libre ou la carrière de l’hôte.
+**Cette archive utilise le protocole LAN 16.** Vérifiez que la même révision s’affiche sur les deux postes avant de rejoindre le service libre ou la carrière de l’hôte.
 
 Vous pouvez descendre ensemble pour examiner une palette de chaque côté, ou laisser un joueur au volant pendant que l’autre marche dans l’allée. Repérez le casque jaune de l’hôte et le casque bleu de l’invité, à pied comme en cabine. Les commandes sont les mêmes en solo et en LAN.
 
