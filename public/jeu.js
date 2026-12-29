@@ -602,17 +602,13 @@ function processingLine(portal) {
       box(tunnel,1.49*s,.18,along,.088,.012,.43,yellow)
     }
   }
-  // The belt runs beneath a hood into the unlit sorting line.
-  box(tunnel,0,2.58,-17.8,3.55,1.17,2.4,0x203441)
-  for(const s of [-1,1]) box(tunnel,s*1.6,.99,-17.8,.34,2,2.4,0x203441)
-  box(tunnel,0,1,-19.09,3.52,2.02,.16,0x07121a)
-  tunnel.add(sign('TRAITEMENT',0,2.3,-16.58,2.32,'#92ffce'))
+  const backdrop=tunnelGags.installBackdrop(tunnel,length)
   const strips=new THREE.InstancedMesh(cube,material(0x617d82,'rubber'),63)
   const m=new THREE.Matrix4().makeScale(2.76,.009,.071)
   for(let i=0;i<strips.count;i++) strips.setMatrixAt(i,m.setPosition(0,.039,-.1-i*.28))
   strips.userData.noShadow=true
   tunnel.add(strips)
-  return {tunnel,shell,strips,surfaces:[]}
+  return {tunnel,shell,strips,backdrop,surfaces:[]}
 }
 function shippingDock(id,side,wallX=side*aisleX,wallZ=north,angle=0) {
   const frame=rect(wallX,wallZ,angle)

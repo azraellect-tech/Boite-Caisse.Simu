@@ -470,7 +470,9 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 
 ### Gags des tapis
 
-En cabine, reculez dans l’axe d’**E01** ou d’**E02** et visez le fond du couloir. À **8,30 s** du cycle, un gag de **4 s** prend le relais. Il n’y a ni alerte ni changement de caméra. Si vous détournez le regard, le transfert continue. Les vues extérieures, les rétroviseurs et la caméra des fourches ne montrent pas la scène.
+Les deux couloirs se terminent par une paroi bleue nervurée avec des bandes lumineuses. Elle reste en place quand le tapis est vide, pendant le transfert et après le départ du colis, même si les gags sont désactivés.
+
+En cabine, reculez dans l’axe d’**E01** ou d’**E02** et visez le fond du couloir. À **8,30 s** du cycle, un gag de **4 s** prend le relais. Il n’y a ni alerte ni changement de caméra. Si vous détournez le regard, le transfert continue. Les vues extérieures, les rétroviseurs et la caméra des fourches ne montrent pas les personnages ni leurs accessoires.
 
 **Options → Gags des tapis** active ou masque ces scènes et leurs bruitages sur votre PC. Le réglage est actif par défaut. Pour les examiner hors partie, appuyez sur **G à l’accueil**. Chacun des dix boutons lance une scène en boucle avec une palette d’essai, deux pour le duel. Utilisez **Pause**, **Lecture** et **Rejouer** ou déplacez le curseur pour examiner un geste au centième de seconde. **Échap** ou **G** ferme le menu. La carrière reste intacte.
 
@@ -891,7 +893,7 @@ La vue principale est calculée en HDR linéaire. Les zones très lumineuses ali
 
 Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
-**Gags des tapis.** La scène 3D utilise des textures procédurales de couleur, de normales et de rugosité partagées par finition. La trame du tissu, le grain du carton, le cuir des gants et les métaux réfléchissent différemment la lumière. Seul le rendu principal en cabine applique la pose animée au modèle du colis, puis rétablit sa transformation. La physique conserve la trajectoire du tapis. Le champ facultatif `exits[].gag` contient l’identifiant de la scène en cours. Lors de la reprise d’une ancienne sauvegarde, le jeu tire un gag pour chaque palette déjà en transit sur E01 ou E02. La préférence locale `quai07.tunnelGags` reste indépendante de la carrière.
+**Gags des tapis.** Chaque couloir possède sa propre paroi PBR fixe. Le menu G utilise une copie indépendante du même décor. Les panneaux et les bandes lumineuses identiques sont regroupés par géométrie et matériau. Les textures procédurales de couleur, de normales et de rugosité sont partagées par finition. Seul le rendu principal en cabine applique la pose animée au modèle du colis, puis rétablit sa transformation. La physique conserve la trajectoire du tapis. Le champ facultatif `exits[].gag` contient l’identifiant de la scène en cours. Lors de la reprise d’une ancienne sauvegarde, le jeu tire un gag pour chaque palette déjà en transit sur E01 ou E02. La préférence locale `quai07.tunnelGags` reste indépendante de la carrière.
 
 **Animation du train roulant.** À chaque pas de simulation, `drive` mesure la translation longitudinale et la variation du cap après résolution des contacts. `animateWheels` en déduit la rotation de chaque roue avec un rayon de 33 cm et une voie de 1,14 m. L’empattement de 1,42 m sert à différencier les angles de braquage. Cette représentation visuelle ne simule pas le glissement individuel de chaque pneu.
 
@@ -1359,3 +1361,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `f1dd160` · Étape 17.4, gags des tapis** — Neuf scènes 3D avec matériaux PBR et bruitages ponctuent les transferts à E01 et E02. Une arrivée simultanée déclenche un dixième gag commun. Le pilote doit regarder au fond du couloir depuis la cabine. La touche **G** à l’accueil permet de revoir chaque scène hors partie. La reprise et le LAN conservent le tirage de l’hôte. Chaque poste garde sa préférence d’affichage.
 
 **Portable des gags · `37c9471`** — Le contrôle de l’archive Windows x64 a confirmé la correspondance des sources et de la révision. Deux instances Electron sous Linux ont testé les départs décalés et le duel sur les deux tapis avec des préférences d’affichage indépendantes, puis les semi-remorques E03 et E04. Il reste à essayer le portable sur Windows.
+
+**Après `4d87860` · Fond permanent des tapis** — La paroi bleue du menu G remplace l’ouverture noire à E01 et E02. Le décor reste solidaire de chaque couloir quand les personnages apparaissent ou repartent, y compris après un changement de vue ou de réglage.

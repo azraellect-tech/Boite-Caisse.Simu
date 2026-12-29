@@ -94,6 +94,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Remplacer les deux tirages par **Pierre, feuille, café** quand les arrivées coïncident à un pas de physique près (1/120 s). Conserver le choix en sauvegarde et en LAN, avec une seule livraison comptée par palette.
 - [x] Proposer les dix scènes hors partie avec **G à l’accueil**, lecture, pause, reprise au curseur et redémarrage. Mémoriser **Options → Gags des tapis** sur chaque PC. Ajouter le [scénario de tirage et de reprise](tests/gags.py).
 - [x] Archiver le portable `37c9471` des gags. Contrôler les sources extraites, le tirage simultané des deux tapis et les essais à deux joueurs sous Electron Linux.
+- [x] Remplacer l’ouverture noire d’E01 et E02 par le fond PBR permanent des animations. Vérifier la continuité du décor à vide, pendant le gag, après livraison et lorsque les gags sont désactivés.
 - [ ] Sur le portable Windows, examiner les dix scènes avec **G**, puis suivre un colis dans chaque couloir en cabine. Détourner le regard, changer de vue et désactiver les gags sur un seul poste en LAN. Vérifier la discrétion des bruitages et le décompte des deux livraisons.
 - [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.

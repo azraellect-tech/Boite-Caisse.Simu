@@ -176,9 +176,12 @@ const tunnelGags=(()=>{
     plane.rotation.x=-Math.PI/2
     return plane
   }
-  function platform(){
+  // The ribbed wall belongs to the building. In the warehouse its housing
+  // fills the rest of the line, and the tunnel already supplies the belt.
+  function platform(length){
     const room=new THREE.Group(),panel=mat(0x244753,'steel'),trim=mat(0x86ffdb,'glow')
-    box(room,0,2.3,-2.36,5.75,5.25,.25,0x173444)
+    const front=2.235,end=length?(length-depth)/scale:front+.25
+    box(room,0,2.3,-(front+end)/2,5.75,5.25,end-front,0x173444)
     for(let i=-6;i<=6;i++){
       box(room,i*.423,2.25,-2.19,.401,5,.06,panel,.028)
       box(room,i*.423,.47,-2.14,.28,.05,.05,0x799498)
@@ -186,14 +189,43 @@ const tunnelGags=(()=>{
     for(const s of [-1,1]){
       box(room,2.58*s,2.25,-2.03,.22,4.8,.29,mat(0x557c89,'steel'),.04)
       for(let j=0;j<3;j++) box(room,2.58*s,1.04+j*.98,-1.87,.061,.86,.021,trim)
+      if(length) continue
       box(room,2.75*s,2.3,0,.13,4.83,4.5,0x264757)
       box(room,2.47*s,.1,0,.13,.23,4.45,0xdaa32c,.05)
     }
     box(room,0,4.45,-2.08,5,.13,.2,0x253d4b)
     box(room,0,4.4,-1.965,4.67,.04,.05,trim)
-    box(room,0,-.116,0,5.5,.18,4.64,0x152931)
-    for(let i=-7;i<=7;i++) box(room,0,-.045,.30*i,4.79,.084,.272,mat(0x819da6,'steel'),.03)
+    if(!length){
+      box(room,0,-.116,0,5.5,.18,4.64,0x152931)
+      for(let i=-7;i<=7;i++) box(room,0,-.045,.30*i,4.79,.084,.272,mat(0x819da6,'steel'),.03)
+    }
     return room
+  }
+  function installBackdrop(tunnel,length){
+    const wall=platform(length)
+    wall.position.set(0,ground+.006,-depth)
+    wall.scale.setScalar(scale)
+    // Share draw calls for repeated panels, fasteners and light strips.
+    const groups=new Map()
+    for(const part of wall.children){
+      const key=part.geometry.id+'/'+part.material.id
+      if(!groups.has(key)) groups.set(key,[])
+      groups.get(key).push(part)
+    }
+    for(const parts of groups.values()){
+      const first=parts[0]
+      if(parts.length===1) continue
+      const batch=new THREE.InstancedMesh(first.geometry,first.material,parts.length)
+      parts.forEach((part,i)=>{
+        part.updateMatrix()
+        batch.setMatrixAt(i,part.matrix)
+        wall.remove(part)
+      })
+      wall.add(batch)
+    }
+    for(const part of wall.children) part.userData.noShadow=true
+    tunnel.add(wall)
+    return wall
   }
   function parcel(holder){
     const skin=mat(0xdca263,'paper'),oak=mat(0xab7346,'wood')
@@ -211,7 +243,8 @@ const tunnelGags=(()=>{
   let stage
   function pose(id,t,preview=false){
     if(!stage){
-      const room=platform()
+      const room=new THREE.Group()
+      room.name='Tunnel actors'
       const places=[group(room),group(room)]
       const samples=places.map(h=>group(h))
       samples.forEach(parcel)
@@ -284,8 +317,8 @@ const tunnelGags=(()=>{
     }
     const restores=[]
     try {
-      room.position.set(0,ground+.006,-depth)
-      room.scale.setScalar(scale)
+      room.position.copy(d.backdrop.position)
+      room.scale.copy(d.backdrop.scale)
       d.portal.add(room)
       room.updateMatrixWorld(true)
       // Let the real load reach the room before the hand-off. The mechanical
@@ -474,6 +507,7 @@ const tunnelGags=(()=>{
     display.toneMappingExposure=1.22
     const set=new THREE.Scene()
     set.background=new THREE.Color(0x10232e)
+    set.add(platform())
     set.add(new THREE.HemisphereLight(0xfffaff,0xacc7ce,1.58))
     for(const [color,power,x,y,z] of [[0xffeed9,2.1,-4,6,5],[0x82ffde,1.68,3,3,-3]]){
       const lamp=new THREE.DirectionalLight(color,power)
@@ -575,5 +609,5 @@ const tunnelGags=(()=>{
       }
     }else if(e.code==='KeyG' && !e.repeat && !front.hidden && screenId==='choices') open()
   },true)
-  return {list,pick,valid,roll,pair,registerSounds,render,quiet}
+  return {list,pick,valid,roll,pair,registerSounds,installBackdrop,render,quiet}
 })()

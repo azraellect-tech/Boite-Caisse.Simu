@@ -24,6 +24,20 @@ with sync_playwright() as pw:
     assert ev('Array.from({length:100},(_,i)=>tunnelGags.pick(i))') == [
         i for i, count in enumerate(weights) for _ in range(count)]
 
+    # Keep both installed walls and their textured panels in place across
+    # previews, deliveries, saved games, camera changes and local opt-out.
+    assert ev("""()=>{
+      const walls=baseExits.map(d=>d.backdrop)
+      const panels=walls.map(w=>w.children.find(m=>m.isInstancedMesh && m.count===13 && m.material.metalness>0))
+      window.fixedWalls=()=>walls[0]!==walls[1] && walls.every((wall,i)=>{
+        const d=baseExits[i],panel=panels[i]
+        return wall===d.backdrop && wall.parent===d.tunnel && wall.visible && d.tunnel.visible &&
+          panel?.parent===wall && panel.visible && panel.material.map && panel.material.normalMap &&
+          !!panel.material.roughnessMap
+      })
+      return fixedWalls()
+    }""")
+
     # Inspect actual preview meshes without submitting hundreds of frames
     # to the software GPU. Use a separate renderer, as on the home screen.
     ev("""()=>{
@@ -34,7 +48,7 @@ with sync_playwright() as pw:
           THREE.WebGLRenderer=GL
         }
         render(world){
-          const room=world.children.find(o=>o.isGroup)
+          const room=world.getObjectByName('Tunnel actors')
           let count=0
           room.children.at(-1).traverseVisible(o=>{
             if(!o.isMesh) return
@@ -64,7 +78,7 @@ with sync_playwright() as pw:
           return play.textContent==='Pause' && bar.value==='0' && !actors
         }""", [i, t]), (i, errors)
     page.keyboard.press('Escape')
-    assert ev("!front.hidden && !document.querySelector('#gag-dialog').open")
+    assert ev("!front.hidden && !document.querySelector('#gag-dialog').open && fixedWalls()")
 
     ev("""()=>{
       launch(true)
@@ -126,6 +140,7 @@ with sync_playwright() as pw:
         resume()
         ev('dispatch(3.3)')
         assert ev('baseExits.every(d=>!d.load && d.time===0)')
+        assert ev('fixedWalls()')
         assert ev('accounts()') == paid
 
     # Inspect the main pass at the real driver's rest angle. The scene must
@@ -143,7 +158,11 @@ with sync_playwright() as pw:
         view.position.set(d.x,1.67,d.z+4.71)
         view.rotation.x=-.365
         function attached(){
-          const visible=tunnelGags.render(view,()=>!model.matrixAutoUpdate && d.portal.children.length===count+1)
+          const visible=tunnelGags.render(view,()=>{
+            if(!fixedWalls()) throw Error('Fond absent pendant le rendu')
+            return !model.matrixAutoUpdate && d.portal.children.length===count+1
+          })
+          if(!fixedWalls()) throw Error('Fond retiré après le rendu')
           if(!model.matrixAutoUpdate || !model.matrix.equals(matrix) || d.portal.children.length!==count)
             throw Error('Décor ou palette non restaurés')
           return visible
@@ -165,4 +184,4 @@ with sync_playwright() as pw:
     }""")
     assert not errors, errors
     browser.close()
-    print('Tirages, duel, reprise des tapis, livraison unique et visibilité depuis la cabine OK')
+    print('Fonds permanents E01/E02, tirages, duel, reprise, livraison unique et visibilité en cabine OK')
