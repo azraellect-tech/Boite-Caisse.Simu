@@ -138,12 +138,15 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 
 #### 17.5.2 · Animations corporelles et synchronisation multijoueur
 
+**[Télécharger le portable Windows x64 · v0.2.11 · e2967f0](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Duo-17-5-2-e2967f0-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
 [Guide de la marche en LAN](CONCEPT.md#marche-en-lan--essai-1752) · **Protocole LAN 16** · Mettre les deux PC à jour avec la même révision.
 
 - [x] Distinguer visuellement les deux caristes et montrer le partenaire en mouvement dans l’allée et assis au volant.
 - [x] Conserver les commandes et les conditions de descente du solo en service libre et en carrière LAN. Permettre aux deux joueurs de marcher en même temps. Permettre à chaque joueur de remonter uniquement dans son propre chariot.
 - [x] Confier à l’hôte les déplacements et les collisions de sécurité entre les personnes et les chariots. Lisser les animations sur chaque poste.
 - [x] Vérifier les contacts et les accès aux cabines [sous Chromium](tests/pieton.py). Tester la marche simultanée, les commandes indépendantes, la tablette et la reprise de carrière après reconnexion [avec deux instances Electron sur le même poste](tests/lan.cjs).
+- [x] Compiler le portable Windows x64 de `e2967f0` et vérifier les fichiers extraits. Contrôler la marche à deux en service libre et en carrière sous Electron Linux à partir de ces fichiers.
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
 - [ ] Faire valider la 17.5.2 par le créateur.
