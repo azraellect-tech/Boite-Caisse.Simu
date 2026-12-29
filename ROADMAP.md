@@ -67,7 +67,9 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.4 · Semi-remorques
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 37c9471](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Gags-17-4-37c9471-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+**[Télécharger le portable Windows x64 · v0.2.11 · 318b926](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Fond-tapis-17-4-318b926-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
+**[Premier essai des gags · Windows x64 · v0.2.11 · 37c9471](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Gags-17-4-37c9471-Windows-x64.exe)** · Portable non signé · 158,0 Mo
 
 **[Essai précédent des quatre quais · Windows x64 · v0.2.11 · 28c3b13](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Quais-E01-E04-17-4-28c3b13-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
@@ -95,6 +97,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Proposer les dix scènes hors partie avec **G à l’accueil**, lecture, pause, reprise au curseur et redémarrage. Mémoriser **Options → Gags des tapis** sur chaque PC. Ajouter le [scénario de tirage et de reprise](tests/gags.py).
 - [x] Archiver le portable `37c9471` des gags. Contrôler les sources extraites, le tirage simultané des deux tapis et les essais à deux joueurs sous Electron Linux.
 - [x] Remplacer l’ouverture noire d’E01 et E02 par le fond PBR permanent des animations. Vérifier la continuité du décor à vide, pendant le gag, après livraison et lorsque les gags sont désactivés.
+- [x] Archiver le portable `318b926` du fond permanent et vérifier son contenu par rapport aux sources de la branche d’essai.
 - [ ] Sur le portable Windows, examiner les dix scènes avec **G**, puis suivre un colis dans chaque couloir en cabine. Détourner le regard, changer de vue et désactiver les gags sur un seul poste en LAN. Vérifier la discrétion des bruitages et le décompte des deux livraisons.
 - [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
