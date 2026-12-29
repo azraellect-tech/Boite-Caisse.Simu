@@ -129,6 +129,7 @@ Le créateur a approuvé cet ordre de développement. Seule la **17.5.1** est en
 - [x] Garder le chariot immobile. Permettre au personnage de marcher, de presser le pas et de regarder autour de lui en vue de suivi ou à hauteur des yeux. Reprendre le volant depuis un côté de la cabine.
 - [x] Conserver la tablette en carrière et la reprise à pied en solo. Maintenir les deux joueurs au volant en LAN jusqu’à la 17.5.2.
 - [x] [Tester la marche sous Chromium](tests/pieton.py), notamment la sortie côté opposé, le refus si la cabine est bloquée, les obstacles, la sauvegarde et le retour au volant.
+- [x] Adapter la liste des commandes en pause aux petits écrans en portrait et en paysage.
 - [ ] Sur le portable Windows, essayer les deux vues à pied et la remontée de chaque côté. Vérifier les refus de sortie en mouvement, en charge et en espace étroit, puis reprendre une carrière sauvegardée dans une allée.
 - [ ] Faire valider les déplacements et les changements de vue par le créateur.
 

@@ -1385,3 +1385,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Portable du fond permanent · `318b926`** — Vérification de l’archive Windows x64 et comparaison des fichiers extraits aux sources. Contrôles sous Chromium des deux tapis à vide, pendant et après livraison, de la désactivation locale et de la vue extérieure. Le lancement natif sous Windows reste à vérifier.
 
 **Après `3dc4112` · Étape 17.5.1 en essai** — Le créateur a validé la 17.4 et les huit étapes du travail à pied. En solo, **X** permet de descendre du chariot à vide, lames posées au sol, puis de remonter par un côté de la cabine. Le personnage peut marcher dans le dépôt et alterner entre deux vues. La carrière conserve la position à pied et l’accès à la tablette. La synchronisation des personnages en LAN est prévue pour la 17.5.2.
+
+**Après `51e9272` · Commandes sur petit écran** — La pause rapproche les rangées de raccourcis sur les écrans étroits ou bas pour garder la commande **X** visible en entier.
