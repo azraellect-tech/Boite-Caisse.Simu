@@ -1,8 +1,12 @@
 # Quai 07
 
-## Essai 17.5.8 · État des colis
+## Essai 17.5.8 · Visibilité des renforts
 
-**[Télécharger le portable Windows x64 · v0.2.11 · cf45e2e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Etat-17-5-8-cf45e2e-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+**[Télécharger le portable Windows x64 · v0.2.11 · b3a3c33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Renforts-17-5-8-b3a3c33-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
+**F2 → Travail à pied → 02 · Sangler et filmer** permet de vérifier le rendu sur L001. Posez les sangles orange et le film noir, puis reculez dans l’allée. Les deux protections restent visibles à distance et en vue générale, y compris sur les palettes regroupées dans les rayonnages.
+
+### État des colis
 
 **F1 → Vitrage vertical** permet de faire un essai à D01 sans toucher à la carrière. Prenez la palette et approchez doucement d’un mur. Reculez puis recommencez avec un peu d’élan. **I** affiche les points du colis et les sangles séparément. Comparez avec les **Tuyaux longs**, plus résistants aux impacts.
 
@@ -32,6 +36,10 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 La scanette et le rouleau restent à la ceinture quand vous ne les tenez pas. Chaque joueur dispose de son propre transpalette. Déposez la palette avant de le ranger. En carrière, **Tab → Commandes** indique la mission facultative du jour.
 
 [Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.8 · État des colis
+
+**[Télécharger le portable Windows x64 · v0.2.11 · cf45e2e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Etat-17-5-8-cf45e2e-Windows-x64.exe)** · Portable non signé · 158,2 Mo
 
 ## Archive 17.5.8 · Chutes sur les quais
 

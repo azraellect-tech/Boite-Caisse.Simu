@@ -152,10 +152,13 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 
 #### 17.5.8 · Visibilité des renforts
 
+**[Télécharger le portable Windows x64 · v0.2.11 · b3a3c33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Renforts-17-5-8-b3a3c33-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
 - [x] Conserver les sangles orange et le film noir à distance sur les cartons et les marchandises spéciales compatibles, avec les étiquettes visibles.
 - [x] Regrouper les protections à distance sans interrompre une pose en multijoueur ni les oscillations des marchandises. Corriger le passage des cerclages à travers le film des fûts.
 - [x] [Tester les changements de détail](tests/renforts.py) de 4 à 30 m, les palettes regroupées, le recyclage et la stabilité des lots sur 144 cartons.
 - [x] Comparer à chaud une vue générale Ultra avec et sans les deux protections sur les 144 cartons. Sous Chromium en 896 × 504, les 144 restent regroupés. Le compteur passe de 2 439 à 2 443 appels de rendu par image, reflet compris. Cette mesure porte sur le nombre d’appels, sans estimation des FPS sur PC.
+- [x] Vérifier le portable Windows x64 de `b3a3c33` et tester les fichiers extraits sous Chromium et Electron, y compris la reprise en LAN.
 - [ ] Sur Windows, tester **F2 → Travail à pied → 02 · Sangler et filmer**. Vérifier la lisibilité en reculant puis depuis la cabine et la vue générale.
 
 #### 17.5.8 · État des colis
