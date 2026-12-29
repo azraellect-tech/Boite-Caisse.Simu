@@ -1,5 +1,19 @@
 # Quai 07
 
+## Essai 17.4 · Semi-remorques
+
+Depuis l’accueil ou le mode libre, ouvrez **F2**. Les trois parcours de **S01** sont prêts à jouer sans importer de sauvegarde.
+
+1. **08 · Décharger la semi**. À l’arrêt et à vide, appuyez sur **E** pour déployer le pont. Attendez le feu vert. Prenez M01, ressortez en marche arrière et déposez-la sur Réception 1. Allez chercher M02 au fond.
+2. **09 · Charger une tournée**. Entrez droit avec **Maj** et les fourches basses. Chargez M01 au fond, M02 au centre et M03 côté porte. Vérifiez que le curseur de répartition des masses est dans le vert.
+3. **10 · Échanger les lots**. Sortez M01 avant de charger M02 et M03.
+
+Après chaque parcours, ramenez les chariots dans l’entrepôt, dégagez les lames du pont et appuyez sur **E** à vide pour autoriser le départ. **V** donne une vue extérieure en coupe.
+
+En LAN, utilisez le même portable sur les deux postes (protocole 14). L’hôte choisit le parcours F2 après la connexion du partenaire. En carrière, la semi se réserve le matin dans **Tab → Commandes → Prendre la semi** dès le jour 5 d’une nouvelle partie. Exportez votre carrière avant l’essai si vous comptez revenir à une version précédente.
+
+[Guide du quai et tarifs](CONCEPT.md#semi-remorques--essai-174) · [Roadmap](ROADMAP.md#étape-174--semi-remorques)
+
 ## Essai 17.3 · Missions de manutention
 
 **[Télécharger le portable Windows x64 · v0.2.11 · 5773bd6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Sauvetage-17-3-5773bd6-Windows-x64.exe)** · Portable non signé · 135,7 Mo

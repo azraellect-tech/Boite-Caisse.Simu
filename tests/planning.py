@@ -123,6 +123,60 @@ with sync_playwright() as pw:
       window.cost=supplyNeeds(dispatchList(5)).cost
       check(shift.elapsed===0 && dayPlan(5).events.includes(opening()-45*minuteMs),'Alerte')
     }""")
+    p.locator('[data-start-semi="5"]').dispatch_event('click')
+    ev("""()=>{
+      const step=()=>handling.act(5,readLanTruck())
+      const run=n=>{for(let i=0;i<n;i++) simulate(physicsStep)}
+      const j=handling.current()
+      check(j.id===7 && handling.semiFor(6,shift)===8 && handling.semiFor(7,shift)===9 &&
+        !handling.begin(5) && !freight.accept(5) && !storageIssue,'Rotation S01 et offre exclusive')
+      closeOrders()
+      x=12;z=heading=0
+      const start=captureCareer()
+      check(validCareer(start) && j.ramp===-1,'Quai fermé')
+      for(const mutate of [
+        j=>j.ramp=2.5,j=>j.ramp=5,j=>j.id=9,j=>delete j.ramp
+      ]) {
+        const data=structuredClone(start)
+        mutate(data.shift.jobs[0])
+        check(!validCareer(data),'Import S01 incohérent '+mutate)
+      }
+      check(step(),'Déployer')
+      run(110)
+      check(!canSkip() && validCareer(captureCareer()),'Sauvegarde en mouvement')
+      launch(true,captureCareer())
+      run(150)
+      x=18.6
+      const inside=captureCareer()
+      check(semi.open() && validCareer(inside),'Reprise sur le pont')
+      const closed=structuredClone(inside)
+      closed.shift.jobs[0].ramp=-1
+      check(!validCareer(closed),'Chariot dans une remorque fermée')
+      launch(true,inside)
+      const job=handling.current(),{items}=handling.progress(job,readLanTruck())
+      for(const {p,target} of items) Object.assign(p,{x:target.x,z:target.z})
+      check(!step(),'Sécurité de fermeture')
+      x=12
+      const cash=statement(5).cash,xp=statement(5).xp
+      check(step(),'Premier retrait')
+      items[0].p.x-=1
+      run(250)
+      check(!job.done && job.ramp===2 && statement(5).cash===cash,'Réception déplacée pendant le retrait')
+      items[0].p.x+=1
+      check(step() && !step(),'Second retrait')
+      run(110)
+      check(validCareer(captureCareer()),'Sauvegarde avant paiement')
+      launch(true,captureCareer())
+      run(150)
+      check(!handling.current() && !step() && statement(5).cash-cash===280 && statement(5).xp-xp===10 &&
+        !storageIssue && validCareer(captureCareer()),'Paiement S01 unique')
+      launch(true,parseCareer(savedText))
+      run(370)
+      check(statement(5).cash-cash===280 && !semi.active() && !pallets.some(handling.taskLoad),'Départ repris')
+      launch(true,morning)
+      openOrders()
+    }""")
+    print('S01 en carrière, reprise sur le pont et pendant le retrait, sécurité et paiement unique OK')
     p.locator('[data-start-job="5"]').dispatch_event('click')
     ev("""()=>{
       const j=handling.current(),slot=freight.alternative(5)

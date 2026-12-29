@@ -3,7 +3,7 @@ const handlingView=(()=>{
   const $=id=>document.getElementById(id)
   const dialog=$('job-dialog'),list=$('job-list'),offer=$('job-offer')
   const hud=$('job-hud'),needle=$('job-arrow')
-  let selected=0
+  let selected=7
   const icons=[
     'M3 5h18v14H3zM9 5v14m6-14v14M3 12h18',
     'M3 8h17l-4-4m4 12H3l4 4',
@@ -13,14 +13,21 @@ const handlingView=(()=>{
     'M7 3H3v4m14-4h4v4M3 17v4h4m10 0h4v-4M7 8v8m3-8v8m4-8v8m3-8v8',
     'M2 11h8v8H2zm12-5h8v13h-8zM1 22h22M6 11v3m12-8v4'
   ]
-  list.innerHTML=handling.catalog.map((t,i)=>`<button data-job="${i}"><b>0${i+1}</b>
+  const trailerIcon='M2 5h13v12H2zM15 10h4l3 4v3h-7M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
+  list.innerHTML=handling.catalog.map((t,i)=>`<button data-job="${i}" class="${semi.is({id:i})?'semi':''}"><b>${String(i+1).padStart(2,'0')}</b>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"
-      stroke-linecap="round" aria-hidden="true"><path d="${icons[i]}"/></svg>${t.name}</button>`).join('')
+      stroke-linecap="round" aria-hidden="true"><path d="${icons[i] || trailerIcon}"/></svg>${t.name}</button>`).join('')
   function select(index) {
     selected=index
     const task=handling.catalog[index]
     for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.job===index))
     const {from,to}=handling.plan({id:index,layout:0})
+    if(semi.is({id:index})) {
+      $('job-map').innerHTML=semiDiagram(index)
+      $('job-summary').innerHTML=`<small>S01  ·  ${from.length} PALETTES  ·  SOLO OU LAN</small>
+        <h3>${task.name}</h3><p>${task.brief}</p>`
+      return
+    }
     const px=x=>220+x*15,py=z=>139+z*6.2
     const mint='#87edd5',gold='#ffbf47'
     const text=(x,y,t,color='#94aeba')=>`<text x="${x}" y="${y}" fill="${color}" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700">${t}</text>`
@@ -74,7 +81,8 @@ const handlingView=(()=>{
       if(e.key==='F2' && !e.repeat) {e.preventDefault();dialog.close()}
       else if(['ArrowUp','ArrowDown'].includes(e.key)) {
         e.preventDefault()
-        select((selected+(e.key==='ArrowDown'?1:6))%7)
+        const n=list.children.length
+        select((selected+(e.key==='ArrowDown'?1:n-1))%n)
         list.children[selected].focus()
       }
     } else if(e.key==='F2' && !e.shiftKey && !e.repeat) {
@@ -101,9 +109,13 @@ const handlingView=(()=>{
     const details=j?(j.done?`Terminée à ${clockLabel(j.time)} le jour ${j.done} · +10 XP`:
       `En cours depuis J${j.day} · E pour agir à l’arrêt. La mission peut se poursuivre demain.`):
       `À choisir le jour ${day} avant ${clockLabel(slot.at)} · Cette mission remplace ${slot.qty} × ${products[slot.owner].goods} et exclut le lot spécial. Charges fournies par le client.`
-    return `<div class="job-terms"><div><strong>Manutention · ${task.name} · ${euros.format(task.pay)}</strong>
+    const road=handling.semiFor(day,shift),next=handling.catalog[road]
+    return `<div class="job-terms"><div><strong>${semi.is(j)?'S01':'Manutention'} · ${task.name} · ${euros.format(task.pay)}</strong>
       <p>${task.brief}</p><small>${details}</small></div>
-      ${handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`
+      ${handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`+
+      (j?'':`<div class="job-terms"><div><strong>S01 · ${next.name} · ${euros.format(next.pay)}</strong>
+        <p>${next.brief}</p><small>Autre choix pour ce créneau · Pont de quai avec E.</small></div>
+        ${handling.eligible(day)?`<button class="primary" data-start-semi="${day}">Prendre la semi</button>`:''}</div>`)
   }
   let previous=''
   function renderOffer() {
@@ -115,13 +127,16 @@ const handlingView=(()=>{
     }
   }
   offer.onclick=e=>{
-    const date=Number(e.target.closest('[data-start-job]')?.dataset.startJob)
+    const button=e.target.closest('button')
+    if(!button) return
+    const date=Number(button.dataset.startJob ?? button.dataset.startSemi)
     if(!tablet.open || orderTab!=='orders' || date!==orderDay || !handling.eligible(date)) return
-    if(lanRole==='guest') return requestLanOrder({action:'job',date,task:handling.idFor(date,shift)})
-    if(handling.begin(date)) {
+    const task=button.dataset.startSemi?handling.semiFor(date,shift):handling.idFor(date,shift)
+    if(lanRole==='guest') return requestLanOrder({action:'job',date,task})
+    if(handling.begin(date,task)) {
       effects.play('confirm',.63)
       renderOrders(true)
-    } else offer.querySelector('small').textContent='Zone occupée. Dégagez les emplacements de départ et les accès avant de réessayer.'
+    } else button.closest('.job-terms').querySelector('small').textContent='Zone occupée. Dégagez les emplacements de départ et les accès avant de réessayer.'
   }
   function interact() {
     const j=handling.current()
@@ -149,7 +164,7 @@ const handlingView=(()=>{
     const mesh=plates[index]
     mesh.visible=true
     mesh.position.set(site.x,ground+tiers[site.tier]+.02,site.z)
-    mesh.scale.set(site.bay?3.5:2.52,site.bay?2:2.52,1)
+    mesh.scale.set(site.depth?2.36:site.bay?3.5:2.52,site.depth?2.23:site.bay?2:2.52,1)
     const key=title+color+axis
     if(mesh.name===key) return
     mesh.name=key
@@ -189,6 +204,9 @@ const handlingView=(()=>{
   }
   function update() {
     const j=handling.latest()
+    if(semi.is(j) && !j.done) hud.dataset.s01=j.ramp===2?'open':'stop'
+    else delete hud.dataset.s01
+    $('semi-trim').hidden=true
     for(const mesh of plates) mesh.visible=false
     if(!j || j.done && !shift.exercise && (j.done!==shift.day || shift.elapsed-j.time>7000)) {
       hud.hidden=true
@@ -200,7 +218,7 @@ const handlingView=(()=>{
       return shift.exercise?(lanRole==='guest'?'Mission réussie avec votre partenaire.':'Mission réussie · F2 pour en choisir une autre.'):''
     }
     const driver={x,z,heading,cargo}
-    const {items,first,extra,ready,unsafe,count}=handling.progress(j,driver)
+    const {items,first,extra,ready,unsafe,count,manifest}=handling.progress(j,driver)
     const title=name+' · '+count+'/'+items.length
     for(const {i,target,done} of items) {
       if(!target) continue
@@ -209,6 +227,45 @@ const handlingView=(()=>{
     if(kind==='recover' && !items[0].done) mark(1,items[0].site,'INCIDENT','#ff714d')
     const work=handling.taskLoad(cargo)
     const idle=!work && cargo || truckPose || carryingTruck || cargo?.lost || cargo?.damage>.65 || instruction
+    if(manifest && !j.missing) {
+      const dock={x:sideWall,z:0},near=semi.canAct(driver)
+      const tell=(step,hint,at=null)=>{
+        display('S01 · '+title,step,at)
+        return idle?'':hint
+      }
+      if(j.ramp===-1) {
+        if(!near) return tell('Rejoindre S01','Approchez du quai à vide pour déployer le pont.',dock)
+        if(!semi.clear()) return tell('Seuil occupé','Reculez et dégagez le passage devant S01.',dock)
+        return tell('E · Déployer le pont','À l’arrêt et à vide, appuyez sur E. Attendez le feu vert.')
+      }
+      if(j.ramp!==2) return tell(j.ramp<2?'Ouverture du quai':'Retrait du pont','Feu rouge · Restez en retrait pendant la manœuvre.')
+      if(manifest.expected) {
+        const {mass,centre,balanced,expected,aboard}=manifest
+        const trim=$('semi-trim'),bar=trim.querySelector('i')
+        trim.hidden=false
+        trim.toggleAttribute('data-balanced',!!mass && balanced)
+        $('semi-weight').textContent=`À bord ${aboard}/${expected} · ${mass} kg`+
+          (mass?` · ${balanced?'Équilibré':centre<semi.length/2?'Trop côté porte':'Trop au fond'}`:'')
+        bar.hidden=!mass
+        if(mass) bar.style.setProperty('--trim',(centre/semi.length*100)+'%')
+      }
+      if(!manifest.ordered) return tell('Ordre à corriger','Replacez M03 côté porte. Le premier arrêt doit rester accessible.',dock)
+      if(!first) {
+        if(!manifest.balanced) return tell('Répartir la charge',manifest.centre<semi.length/2?
+          'Avancez une palette vers le fond. Visez le centre vert.':'Rapprochez une palette de la porte. Visez le centre vert.',dock)
+        if(!ready) return tell('Libérer le pont','Ramenez les deux chariots dans le dépôt et dégagez les lames.',dock)
+        return near?tell('E · Autoriser le départ','À vide et à l’arrêt, appuyez sur E pour retirer le pont et fermer la semi.'):
+          tell('Rejoindre S01','Revenez à proximité du pont pour valider.',dock)
+      }
+      const {p,site,target,i}=first
+      const aboard=work && cargo===p,ref=handling.ref(i)
+      if(aboard && semi.placed(cargo,target)) return tell('Espace · Déposer '+ref,
+        'Position correcte. Immobilisez le chariot, déposez la palette et reculez.')
+      const label=aboard?target.label:p===lanOther?.cargo?'Coéquipier':'Prendre'
+      const hint=target.stop?`Arrêt ${target.stop} · ${ref} au repère ${target.label}. Entrez droit, fourches basses.`:
+        'Ressortez en marche arrière. Déposez '+ref+' sur '+target.label+'.'
+      return tell(aboard?ref+' → '+label:label+' '+ref,hint,aboard?target:p || site)
+    }
     if(j.missing) {
       const missing=items.find(it=>j.missing & (1<<it.i))
       display(title,missing.p?'Casse · dégagez les lames':'E · Remplacer '+handling.ref(missing.i),missing.site)

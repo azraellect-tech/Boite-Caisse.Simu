@@ -17,6 +17,9 @@ const handling=(()=>{
     {name:'Préparer une commande mixte',pay:225,kind:'mix',goods:['IN','TE'],
       brief:'Réunissez informatique et textile dans la zone de préparation. Une référence par emplacement, puis E pour valider.'}
   ]
+  // Keep the 17.3 rotation (including old saved jobs) independent of S01.
+  const internalCount=catalog.length
+  catalog.push(...semi.catalog)
   const ref=i=>'M0'+(i+1)
   const definition=j=>catalog[j.id]
   const byDay=(day,s=shift)=>s.jobs?.find(j=>j.day===day)
@@ -25,7 +28,9 @@ const handling=(()=>{
     const j=latest(s)
     return j && !j.done?j:null
   }
-  const idFor=(day,s)=>(day-planning.start(s))%catalog.length
+  const idFor=(day,s)=>(day-planning.start(s))%internalCount
+  const semiFor=(day,s)=>internalCount+(day-planning.start(s))%semi.catalog.length
+  const offered=(id,day,s)=>id===idFor(day,s) || id===semiFor(day,s)
   const size=j=>j.packed?1:definition(j).goods.length
   const unit=i=>pallets.find(p=>p.bill?.number===-i-1)
   const carrying=p=>p && (p===cargo || p===lanOther?.cargo)
@@ -56,6 +61,7 @@ const handling=(()=>{
   // Six arrangements leave room to book a mission in an already stocked
   // depot. An existing pallet is never moved to make room for a client.
   function plan(j) {
+    if(semi.is(j)) return semi.plan(j)
     const offset=j.layout
     const place=(r,c,tier=0)=>{
       const bay=storageRows[r].bays[(c+offset)%6]
@@ -82,13 +88,15 @@ const handling=(()=>{
     const product=products.find(item=>item.sku===task.goods[i])
     const {goods,fragility,value}=product
     const mass=task.kind==='repack'?(j.packed?1080:540):product.mass || [720,680,820][i]
-    return {number:-1-i,ref:ref(i),goods,fragility,value,mass,client:task.name,dock:null,
+    const stop=semi.is(j) && plan(j).to[i].stop
+    const label=semi.is(j)?{s01:stop?'ARRÊT '+stop:'RÉCEPTION'}:{}
+    return {number:-1-i,ref:ref(i),goods,fragility,value,mass,client:task.name,dock:null,...label,
       day:j.day,due:null,half:task.kind==='repack' && !j.packed,incident:task.kind==='recover'}
   }
   function empty(site) {
     const b=rect(site.x,site.z,site.a,.78,.78)
     const occupied=parts=>parts?.all.some(s=>overlaps(s,b))
-    return !outside(b) && !rackContact(b) && !occupied(shapes(rect(x,z,heading))) && !occupied(opposingTruck()) &&
+    return (site.depth || !outside(b)) && !rackContact(b) && !occupied(shapes(rect(x,z,heading))) && !occupied(opposingTruck()) &&
       !pallets.some(p=>(p.active || p.inbound || p.fall) && overlaps(footprint(p),b))
   }
   const usable=p=>!p.active && !p.inbound && !p.outbound && !p.fall && !p.loose
@@ -102,13 +110,20 @@ const handling=(()=>{
     return p
   }
   function create(day,id,layout) {
-    return {day,id,layout,scans:0,missing:0,packed:false}
+    const j={day,id,layout,scans:0,missing:0,packed:false}
+    if(semi.is(j)) j.ramp=-1
+    return j
   }
   function practice(id) {
     if(id==null) return
     const j=shift.exercise=create(shift.day,id,0)
     const {from}=plan(j)
     from.forEach((site,i)=>placeUnit(j,i,site))
+    if(semi.is(j)) {
+      x=definition(j).incoming?sideWall-5.3:from[0].x-4.1
+      z=heading=0
+      return
+    }
     const first=from[0]
     heading=definition(j).kind==='recover'?Math.PI:first.a
     x=first.x-4.1*Math.cos(heading)
@@ -118,14 +133,13 @@ const handling=(()=>{
   function eligible(day) {
     return day===shift.day && !current() && freight.available(day)
   }
-  function begin(day) {
-    if(lanRole==='guest' || !eligible(day)) return false
-    const id=idFor(day,shift)
+  function begin(day,id=idFor(day,shift)) {
+    if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift)) return false
     if(poolLimit-pallets.length+pallets.filter(usable).length<catalog[id].goods.length) return false
     for(let n=0;n<6;n++) {
-      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/catalog.length))%6)
-      const {from}=plan(j)
-      if(!from.every(empty)) continue
+      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/internalCount))%6)
+      const {from,to}=plan(j)
+      if(!from.every(empty) || semi.is(j) && !to.every(t=>t.depth || empty(t))) continue
       j.start=shift.elapsed
       ;(shift.jobs??=[]).push(j)
       from.forEach((site,i)=>placeUnit(j,i,site))
@@ -164,6 +178,7 @@ const handling=(()=>{
   function inPlace(j,i,p,target) {
     if(definition(j).kind==='count') return scanBit(j,i)
     if(!stable(p)) return false
+    if(semi.is(j)) return semi.placed(p,target)
     if(definition(j).kind==='clear') return p.bay?.row===rows[1] && fullyInside(footprint(p),p.bay)
     if(p.tier!==target.tier) return false
     if(target.bay) return fullyInside(footprint(p),target.bay)
@@ -191,8 +206,11 @@ const handling=(()=>{
     const blocked=items.some(({p})=>p && (carrying(p) || !stable(p)))
     const inserted=parts=>parts?.blades.some(b=>items.some(({p})=>p && overlaps(b,footprint(p))))
     const unsafe=blocked || inserted(shapes(rect(x,z,heading))) || inserted(opposingTruck())
-    const ready=!pending.length && !extra && !unsafe && !j.missing
-    return {items,first,extra,ready,unsafe,count:items.length-pending.length}
+    const manifest=semi.is(j)?semi.review(items):null
+    const ready=!pending.length && !extra && !unsafe && !j.missing &&
+      (!manifest || ((j.ramp===2 || j.ramp===5) && manifest.complete && manifest.ordered &&
+        manifest.balanced && semi.clear()))
+    return {items,first,extra,ready,unsafe,manifest,count:items.length-pending.length}
   }
   function act(day,driver) {
     const j=current()
@@ -200,7 +218,10 @@ const handling=(()=>{
       Math.abs(driver.velocity)>.05 || Math.abs(driver.omega)>.04 || driver.truckPose || driver.cargo) return false
     const {items,first,ready}=progress(j,driver)
     const task=definition(j)
-    if(j.missing) {
+    if(semi.is(j) && j.ramp!==2) {
+      if(j.ramp!==-1 || !semi.canAct(driver) || !semi.clear()) return false
+      j.ramp=0
+    } else if(j.missing) {
       const lost=items.find(it=>j.missing & (1<<it.i))
       if(!lost || lost.p || !empty(lost.site) || (!pallets.some(usable) && pallets.length===poolLimit)) return false
       placeUnit(j,lost.i,lost.site)
@@ -213,7 +234,10 @@ const handling=(()=>{
       } else if(ready) finish(j,items)
       else return false
     } else if(!ready) return false
-    else if(task.kind==='repack' && !j.packed) {
+    else if(semi.is(j)) {
+      if(!semi.canAct(driver)) return false
+      j.ramp=3
+    } else if(task.kind==='repack' && !j.packed) {
       j.packed=true
       recycle(items[1].p)
       assignShipment(items[0].p,bill(j,0))
@@ -230,10 +254,13 @@ const handling=(()=>{
     j.time=shift.elapsed
     if(careerMode) advanceCampaign(statement(shift.day))
   }
+  function advanceDock(dt) {
+    semi.step(latest(),dt,finish,changed)
+  }
   function validJob(j) {
     if(!j || !Number.isInteger(j.id) || !catalog[j.id] || !Number.isSafeInteger(j.day) || j.day<1 ||
       !Number.isInteger(j.layout) || j.layout<0 || j.layout>5 || typeof j.packed!=='boolean' ||
-      (j.packed && definition(j).kind!=='repack')) return false
+      (j.packed && definition(j).kind!=='repack') || !semi.valid(j)) return false
     const mask=(1<<size(j))-1
     return [j.missing,j.scans].every(n=>Number.isInteger(n) && n>=0 && n<=mask) &&
       !(j.scans & j.missing) && (definition(j).kind==='count' || !j.scans) &&
@@ -249,7 +276,7 @@ const handling=(()=>{
     for(const j of s.jobs) {
       if(!validJob(j) || j.day>s.day || (previous && (!previous.done || j.day<=previous.day ||
         j.day<previous.done || (j.day===previous.done && j.start<previous.time))) ||
-        j.id!==idFor(j.day,s) || s.specials?.includes(j.day)) return false
+        !offered(j.id,j.day,s) || s.specials?.includes(j.day)) return false
       const offer=freight.alternative(j.day,s)
       if(!offer || !Number.isFinite(j.start) || j.start<0 || j.start>=offer.at ||
         (j.day===s.day && j.start>elapsed) || (j.done && (j.done>s.day ||
@@ -276,5 +303,5 @@ const handling=(()=>{
     return true
   }
   return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,
-    eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads}
+    eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads,semiFor,advanceDock}
 })()

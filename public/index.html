@@ -942,8 +942,11 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 .job-layout{display:grid;grid-template-columns: minmax(0,39fr) minmax(0,61fr);gap:clamp(10px,2vw,24px);margin-top:20px}
 #job-list{display:flex;flex-direction:column;gap:6px}
 #job-list button{display:flex;align-items:center;text-align:left;gap:12px;flex:1;min-width:0;white-space:normal;
- line-height:1.2;font-size:clamp(13px,1.3vw,16px);background:#142936;color:#e5f0f3;border:1px solid #334956;padding:12px}
+ line-height:1.2;font-size:clamp(13px,1.3vw,16px);background:#142936;color:#e5f0f3;border:1px solid #334956;padding:8px 10px}
+#job-list .semi b,#job-list .semi svg{color:#ffc15a}
 #job-list button[aria-pressed=true]{color:white;border-color:#73dbc4;background:#1a3e45}
+#job-list .semi[aria-pressed=true]{border-color:#ffbf47;background:#433421}
+#job-list button[data-job="7"]{margin-top:6px}
 #job-list button:hover{border-color:#9fe0d4}
 #job-list b{font:bold 14px monospace;color:#91aaaF}
 #job-list [aria-pressed=true] b,#job-summary small{color:#8defd5}
@@ -964,6 +967,15 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #job-hud strong{color:#89edd3;display:block;font-size:.95em}
 #job-arrow{display:inline-block;font-size:24px;color:#ffbe47;line-height:1}
 #job-hud[data-ok] #job-arrow{color:#89edd3}
+#job-hud[data-s01] strong::before{content:"";display:inline-block;width:.68em;height:.68em;
+ margin-right:.45em;background:#ff6555;border-radius:50%}
+#job-hud[data-s01="open"] strong::before{background:#54f8a8}
+#semi-trim{display:block;color:#ffcc72;font:600 .88em/1.5 system-ui;margin-top:3px}
+#semi-trim[data-balanced]{color:#87edd5}
+#semi-trim i{display:block;height:5px;border-radius:4px;margin:4px 2px;background:linear-gradient(to right,#627586 44%,#43cba3 44% 56%,#627586 56%);position:relative}
+#semi-trim i::after{content:'';position:absolute;left:var(--trim);top:-3px;background:currentColor;border:1px solid #122129;width:4px;height:10px;border-radius:2px}
+#semi-trim[hidden],#semi-trim i[hidden]{display:none}
+@media(max-height:700px) and (min-width:671px){#job-dialog{padding:16px 21px}#job-list button{padding:4px 8px}#job-list{gap:4px}#job-list svg{height:21px}}
 @container (width < 920px){#job-hud{top:auto;bottom:3%;max-width:38%;padding:6px 9px;gap:6px;font-size:11px}}
 @container (width < 550px){#job-hud{max-width:60%;left:34%}#view:has(#job-hud:not([hidden])) #delivery-rows{display:none}}
 @media(max-width:800px){#open-jobs{font-size:13px;padding:8px;bottom:calc(10vh + 9em)}}
@@ -1141,7 +1153,9 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 <div id="lan-tag" hidden>Coéquipier</div>
 <div id="task" hidden><b class="rack"></b><strong></strong><span></span></div>
 <aside id="job-hud" hidden><b id="job-arrow" aria-hidden="true">↑</b>
-  <div><strong id="job-name"></strong><span id="job-step"></span></div></aside>
+  <div><strong id="job-name"></strong><span id="job-step"></span>
+    <span id="semi-trim" hidden><span id="semi-weight"></span><i hidden></i></span>
+  </div></aside>
 <div id="pin" hidden aria-hidden="true"></div>
 <aside id="inspection" aria-label="Fiche du colis">
   <button id="inspect" aria-controls="parcel-info" aria-expanded="false">
@@ -1510,10 +1524,10 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
   </form>
 </dialog>
 <button id="open-bench">Benchmark · F10</button>
-<button id="open-jobs" aria-label="Missions de manutention · F2"><span>Missions de manutention · </span>F2</button>
+<button id="open-jobs" aria-label="Missions et semi-remorques · F2"><span>Missions et semi-remorques · </span>F2</button>
 <dialog id="job-dialog" aria-labelledby="job-heading">
   <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
-    <h2 id="job-heading">Missions de manutention</h2></div>
+    <h2 id="job-heading">Missions et semi-remorques</h2></div>
     <button id="close-jobs" aria-label="Fermer">×</button></div>
   <div class="job-layout">
     <div id="job-list" role="group" aria-label="Choisir une mission"></div>
@@ -1616,6 +1630,7 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 <script src="mesures.js"></script>
 <script src="sons.js"></script>
 <script src="marchandises.js"></script>
+<script src="remorques.js"></script>
 <script src="manutention.js"></script>
 <script src="charges-3d.js"></script>
 <script src="tandem.js"></script>

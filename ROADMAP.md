@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1 et 17.2 sont validées. La 17.3 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1, 17.2 et 17.3 sont validées. La 17.4 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -16,8 +16,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 |---|---|---|
 | **17.1** | **Journées variées · validée** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
-| **17.3** | **Missions de manutention · en essai** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
-| 17.4 | Semi-remorques | Mettre en place le pont de quai, entrer dans la remorque, décharger et charger en tenant compte de l’ordre des livraisons et de la répartition des masses. Vérifier les manœuvres en solo et en LAN. |
+| **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
+| **17.4** | **Semi-remorques · en essai** | Mettre en place le pont de quai, entrer dans la remorque, décharger et charger en tenant compte de l’ordre des livraisons et de la répartition des masses. Vérifier les manœuvres en solo et en LAN. |
 | 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
@@ -63,7 +63,18 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Compiler le portable Windows x64 de `07e1040` et comparer les fichiers extraits aux sources. Contrôler sous Electron Linux la carrière solo, l’inventaire partagé, le regroupement et la validation par l’invité après reconnexion.
 - [x] Assouplir les virages de **Sauver un chargement** en conservant la casse sur choc violent. [Tester le trajet complet, les corrections de direction, la marche arrière et le pilotage par l’invité](tests/manutention.py).
 - [x] Compiler la révision `5773bd6`, vérifier son contenu et terminer le sauvetage dans le jeu extrait sous Electron Linux en solo et en LAN local.
-- [ ] Valider le ressenti en conduite, le niveau de difficulté, les montants et la coopération sur deux PC Windows. L’étape suivante est la 17.4, consacrée aux semi-remorques.
+- [x] Validation de l’étape 17.3 par le créateur après le correctif du sauvetage.
+
+### Étape 17.4 · Semi-remorques
+
+[Guide de S01 et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 et 10** en mode libre · **Tab → Commandes → Prendre la semi** en carrière.
+
+- [x] Ouvrir un quai latéral S01 indépendant des sorties automatiques. Modéliser la semi de 13,5 m, le pont mobile, les volets, la signalisation et le départ du tracteur diesel.
+- [x] Décharger deux palettes, charger une tournée à deux arrêts et échanger des lots. Montrer le plan du chargement, l’arrêt sur les étiquettes et le centre de gravité des charges embarquées.
+- [x] Bloquer le passage pendant la manœuvre du pont et avec les fourches hautes. Vérifier les positions, l’accès au premier arrêt, la répartition des masses, les deux chariots et les lames avant le départ.
+- [x] Conserver la rotation des sept missions internes et le choix exclusif du matin. Enregistrer les travaux en cours et les rémunérations. Partager le quai en LAN avec le protocole 14.
+- [x] [Conduire les trois parcours](tests/remorques.py) et [reprendre une carrière](tests/planning.py) sur le pont et pendant sa fermeture. Vérifier que la prime reste unique.
+- [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

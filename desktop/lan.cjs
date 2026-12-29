@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 13
+const revision = 14
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -73,7 +73,7 @@ function validCommand(message) {
     case 'job':
     case 'jobStep':
       return Number.isSafeInteger(message.date) && message.date>0 && message.date<=message.day &&
-        Number.isInteger(message.task) && message.task>=0 && message.task<7
+        Number.isInteger(message.task) && message.task>=0 && message.task<10
     case 'special':
       return Number.isSafeInteger(message.date) && message.date>=message.day && message.date<=message.day+3
     case 'mission':

@@ -496,42 +496,48 @@ function openShutter(door,height,progress) {
   door.position.y=height*progress
   for(const panel of door.children) panel.visible=panel.position.y+door.position.y<height
 }
-function semiTrailer(side) {
+function semiTrailer(side,extension=0) {
   // The yard is lower than the warehouse. The trailer floor meets the sill.
   const vehicle=new THREE.Group()
   const paint=side<0 ? 0x00899d : 0xe95529
   const ivory=0xe6ece7, glass=0x143348
   const wheels=[]
-  box(vehicle,0,-.933,-3.6,2.52,.009,6.81,0x1d303b)
-  box(vehicle,0,-.25,-3.6,1.64,.34,6.98,steel)
-  box(vehicle,0,-.065,-2.36,2.72,.21,4.76,0x617484)
-  box(vehicle,0,1.38,-4.66,2.72,2.76,.12,0x51677a)
-  box(vehicle,0,2.76,-2.34,2.8,.12,4.78,ivory)
-  for(let i=0;i<5;i++) box(vehicle,0,2.83,-.47-i*.93,2.59,.025,.052,0xb7c7cf)
-  panelBox(vehicle,0,1.16,-5.95,2.52,2.5,1.98,.14,paint)
-  panelBox(vehicle,0,2.39,-5.94,2.58,.2,2.02,.094,paint)
-  box(vehicle,0,1.57,-6.96,2.33,.91,.06,glass)
-  box(vehicle,0,.4,-6.98,1.56,.54,.08,rubber)
-  box(vehicle,0,-.14,-7,2.56,.28,.13,steel)
+  const cutaway=new THREE.Group(),cab=new THREE.Group()
+  vehicle.add(cutaway,cab)
+  cab.position.z=-extension
+  const bodyLength=4.69+extension
+  const center=-2.35-extension/2
+  box(vehicle,0,-.933,-3.6-extension/2,2.52,.009,6.81+extension,0x1d303b)
+  box(vehicle,0,-.25,-3.6-extension/2,1.64,.34,6.98+extension,steel)
+  box(vehicle,0,-.065,-2.36-extension/2,2.72,.21,4.76+extension,0x617484)
+  box(vehicle,0,1.38,-4.66-extension,2.72,2.76,.12,0x51677a)
+  box(cutaway,0,2.76,center,2.8,.12,bodyLength+.09,ivory)
+  for(let i=0;i<Math.round(bodyLength/.93);i++) box(cutaway,0,2.83,-.47-i*.93,2.59,.025,.052,0xb7c7cf)
+  panelBox(cab,0,1.16,-5.95,2.52,2.5,1.98,.14,paint)
+  panelBox(cab,0,2.39,-5.94,2.58,.2,2.02,.094,paint)
+  box(cab,0,1.57,-6.96,2.33,.91,.06,glass)
+  box(cab,0,.4,-6.98,1.56,.54,.08,rubber)
+  box(cab,0,-.14,-7,2.56,.28,.13,steel)
   const tyre=new THREE.CylinderGeometry(.43,.43,.32,20)
   const hub=new THREE.CylinderGeometry(.24,.24,.34,16)
   for(const s of [-1,1]) {
-    box(vehicle,s*1.30,1.37,-2.35,.12,2.74,4.69,new THREE.MeshPhongMaterial({color:ivory,map:finish.siding}))
-    box(vehicle,s*1.23,1.37,-2.35,.025,2.72,4.6,0x455b70)
-    for(const y of [.42,1.93]) box(vehicle,s*1.205,y,-2.35,.036,.065,4.57,0x899cac)
-    box(vehicle,s*1.37,1.2,-2.35,.025,.75,4.65,paint)
-    box(vehicle,s*1.37,.64,-2.35,.025,.09,4.65,steel)
-    for(let i=0;i<6;i++) box(vehicle,s*1.37,.178,-.42-.75*i,.018,.072,.44,0xffc442)
-    box(vehicle,s*1.294,2.58,.067,.088,.26,.024,0xfc4737)
+    const wall=s>0?cutaway:vehicle
+    box(wall,s*1.30,1.37,center,.12,2.74,bodyLength,new THREE.MeshPhongMaterial({color:ivory,map:finish.siding}))
+    box(wall,s*1.23,1.37,center,.025,2.72,4.6+extension,0x455b70)
+    for(const y of [.42,1.93]) box(wall,s*1.205,y,center,.036,.065,4.57+extension,0x899cac)
+    box(wall,s*1.37,1.2,center,.025,.75,4.65+extension,paint)
+    box(wall,s*1.37,.64,center,.025,.09,4.65+extension,steel)
+    for(let i=0;i<Math.floor(bodyLength/.75);i++) box(wall,s*1.37,.178,-.42-.75*i,.018,.072,.44,0xffc442)
+    box(wall,s*1.294,2.58,.067,.088,.26,.024,0xfc4737)
     for(let i=0;i<3;i++)
-      box(vehicle,s*1.39,1.2,-3.67+.4*i,.025,.62,.18,ivory).rotation.x=.4
-    box(vehicle,s*1.3,1.39,0,.15,2.78,.11,steel)
-    box(vehicle,s*1.12,-.09,.04,.32,.13,.06,0xff402a)
-    box(vehicle,s*1.27,1.61,-6.13,.05,.85,1.25,glass)
-    box(vehicle,s*1.28,.75,-6.05,.05,.1,.4,ivory)
-    box(vehicle,s*1.39,1.52,-6.68,.22,.46,.17,steel)
-    box(vehicle,s*1.04,.34,-7,.35,.2,.08,ivory)
-    for(const z of [-.85,-1.89,-4.14,-6.18]) {
+      box(wall,s*1.39,1.2,-3.67+.4*i,.025,.62,.18,ivory).rotation.x=.4
+    box(wall,s*1.3,1.39,0,.15,2.78,.11,steel)
+    box(wall,s*1.12,-.09,.04,.32,.13,.06,0xff402a)
+    box(cab,s*1.27,1.61,-6.13,.05,.85,1.25,glass)
+    box(cab,s*1.28,.75,-6.05,.05,.1,.4,ivory)
+    box(cab,s*1.39,1.52,-6.68,.22,.46,.17,steel)
+    box(cab,s*1.04,.34,-7,.35,.2,.08,ivory)
+    for(const z of extension?[-2.2,-3.25,-4.3,-4.14-extension,-6.18-extension]:[-.85,-1.89,-4.14,-6.18]) {
       const axle=new THREE.Group()
       axle.position.set(s*1.16,-.51,z)
       vehicle.add(axle)
@@ -542,7 +548,7 @@ function semiTrailer(side) {
     }
   }
   const rear=shutter(vehicle,2.47,2.68,.02,0xc0ccd0)
-  return {vehicle,rear,wheels,surfaces:fadeMaterials(vehicle)}
+  return {vehicle,rear,wheels,cutaway,surfaces:fadeMaterials(vehicle)}
 }
 const exitWidth=3.06, exitDepth=2.68
 const sideDockZ=-12.6
@@ -709,7 +715,7 @@ function assignShipment(p,bill) {
   ctx.fillRect(0,0,384,68)
   ctx.fillStyle=dark
   ctx.font='900 62px sans-serif'
-  const route=handling.taskLoad(p)?(bill.half?'½ LOT':bill.incident?'SOS':'MISSION'):bill.dock || 'STOCK'
+  const route=handling.taskLoad(p)?(bill.s01 || (bill.half?'½ LOT':bill.incident?'SOS':'MISSION')):bill.dock || 'STOCK'
   if(!p.special) for(const side of p.box.children) {
     if(side.geometry!==ticketShape || side.rotation.x) continue
     const w=side.position.x ? .92 : .67
@@ -1301,7 +1307,7 @@ const inRack=b=>rows.some(row=>overlaps(row.bounds,b))
 const housing=rect(-dockX-3,2.2,0,1.22,3.83)
 function outside(b) {
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
-  return Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 ||
+  return (Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 && !(b.x>0 && semi.inside(b))) ||
     b.z-extent<north+.2 || b.z+extent>warehouseSouth()-.2 || overlaps(housing,b) ||
     exits.some(d=>d.area && overlaps(d.area,b)) ||
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
@@ -1406,6 +1412,7 @@ function rackContact(b,previous) {
   return rackSolids.some(s=>obstructs(b,s,previous))
 }
 function rackBlocks(parts,previous) {
+  if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) return true
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
   // The host solves both vehicle motions together, after both drivers have moved.
   if(parts.all.some((b,i)=>rackContact(b,previous?.all[i]))) return true
@@ -1675,6 +1682,10 @@ function move(dx,dz,da,dt) {
   let parts=shapes(t)
   if(tandem.active && !tandem.clear(t)) return false
   if(rackBlocks(parts,previous)) {
+    if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) {
+      instruction='S01 · Abaissez les fourches avant d’entrer dans la semi.'
+      return false
+    }
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
     const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
     markImpact(cargo,speed)
@@ -1879,6 +1890,7 @@ const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
 const northConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,compactNorth-expansionDepth/2)
 const annexConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,south+expansionDepth/2)
 const warehouseFloors=[concrete,northConcrete,annexConcrete]
+const manualDock=createManualDock()
 for(const [i,row] of storageRows.entries()) {
   row.decks=tiers.map(height=>height===0?warehouseFloors[Math.max(0,i-1)]:
     obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z))
@@ -2163,6 +2175,11 @@ function handle(step=0,render=true) {
     return
   }
   instruction=''
+  if(step>0 && shapes(rect(x,z,heading)).all.some(semi.enters)) {
+    instruction='S01 · Gardez les fourches basses sous le toit de la semi.'
+    if(render) update()
+    return
+  }
   if(batteryEmpty() && (step>0 || (!step && !fork.carry))) {
     if(render) update()
     return
@@ -2530,6 +2547,7 @@ function advanceForkAdjustments(dt) {
   if(cargo) Object.assign(cargo,{x:moved.load.x,z:moved.load.z})
 }
 function simulate(dt) {
+  handling.advanceDock(dt)
   const pair=lanRole==='host' && lanPeer?lanPhysics.beforeStep():null
   if(pair && !tandem.active) stepLanDriver(dt)
   else if(pair) tandem.input()
@@ -2604,6 +2622,7 @@ function updateForkMeters(tier,target) {
 }
 function update() {
   dirty=true
+  manualDock.update()
   if(trialBattery) updateBatteryMeter()
   alignForks()
   const parts=shapes(rect(x,z,heading))
@@ -2882,7 +2901,7 @@ const driver=new THREE.PerspectiveCamera(72,1,.035,100)
 const interior=new THREE.Group(), hall=new THREE.Group()
 const southWall=new THREE.Group(),northHall=new THREE.Group(),annexHall=new THREE.Group()
 const backHall=new THREE.Group(),reliefWall=new THREE.Group()
-hall.add(southWall,northHall,annexHall,reliefWall)
+hall.add(southWall,northHall,annexHall,reliefWall,manualDock.wall)
 backWall.add(backHall)
 truck.add(driver,interior)
 scene.add(hall)
@@ -2944,7 +2963,7 @@ function buildHall() {
         uv.setXY(i,side>0?u:1-u,(low+(high-low)*uv.getY(i))/8)
       }
     }
-    const removable=parent===reliefWall
+    const removable=parent===reliefWall || parent===manualDock.wall
     panel(parent,0,removable?3.5:8)
     if(removable) panel(hall,3.5,8)
     box(parent,sx-side*.11,.55,centre,.04,1.1,width,beam)
@@ -2965,7 +2984,8 @@ function buildHall() {
     const sx=side*(sideWall+.10)
     const opening=1.77
     const spans=side<0?[[compactNorth,south,hall]]:[
-      [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,south,hall],
+      [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,-opening,hall],
+      [-opening,opening,manualDock.wall],[opening,south,hall],
       [sideDockZ-opening,sideDockZ+opening,reliefWall]]
     for(const [start,end,parent] of spans) sideSpan(parent,side,start,end)
     for(let z=compactNorth+2;z<south;z+=4) {
@@ -3876,12 +3896,13 @@ function draw() {
   truckShadow.position.set(x,.037,z)
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
-  const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,(sideWall+9)/aspect):Math.max(5.6,5.6/aspect)
+  const roadView=wide===1 && manualDock.site.visible
+  const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,roadView?22:0,(sideWall+(roadView?17:9))/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight
   camera.right=halfHeight*aspect
   camera.left=-camera.right
-  const cx=wide===1?0:x, cz=wide===1?(north+warehouseSouth())/2:z
+  const cx=wide===1?(roadView?8:0):x, cz=wide===1?(north+warehouseSouth())/2:z
   // Cut away foreground racks, including their stock, keeping the bases
   // visible so the driver can still see the physical limits of the aisle.
   for(const row of rows) {
@@ -3911,6 +3932,7 @@ function draw() {
     p.shade.material.opacity=.94*(1-THREE.MathUtils.smoothstep(position.y-base,0,.48))
   }
   const seated=wide===driverView
+  manualDock.view(seated)
   for(const mesh of outerCab) mesh.visible=!seated
   for(const mesh of standardSlides) mesh.visible=!seated
   workshop?.update(film.models==='6')
@@ -4877,7 +4899,7 @@ function truckBusy(load,speed,turn,height,base,carry) {
   return !!load || !!speed || !!turn || height!==base+(carry?clearance:0)
 }
 function canSkip() {
-  return !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
+  return !semi.moving() && !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
     !truckBusy(cargo,velocity,omega,lift,fork.base,fork.carry) &&
     (activeEvent('outage') || (!inlets.some(d=>d.moving) && !exits.some(d=>d.load))) &&
     !pallets.some(p=>p.fall || p.vx || p.vz || (p.loose && (p.loose.broken || p.loose.stackRest<=.45)))
@@ -6590,7 +6612,10 @@ function validSupply(s) {
 function savedPositionIssue(s,rowCount,savedExits) {
   const back=rowCount>=3?expandedNorth:compactNorth
   const frontWall=rowCount===4?annexSouth:south
-  const inside=(x,z)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall
+  const job=handling.current(s.shift)
+  const inside=(x,z,load=false)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall ||
+    (semi.is(job) && (job.ramp===2 || load) && x>sideWall &&
+      x<=sideWall+semi.gap+semi.length && Math.abs(z)<=semi.half)
   if(!inside(s.x,s.z)) return 'Chariot hors du dépôt'
   const guest=s.fleet?.guest
   if(guest && !inside(guest.x,guest.z)) return 'Chariot invité hors du dépôt'
@@ -6608,7 +6633,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
     // Incoming loads also resume from the dock clock, not the stored pose.
     if(!p.active || p.inbound || p.shipped) continue
     const position=p.loose?.body[0]
-    if(!inside(p.x,p.z) || (position && (!inside(position[0],position[2]) || position[1]<-1 || position[1]>8)))
+    if(!inside(p.x,p.z,handling.taskLoad(p)) || (position && (!inside(position[0],position[2]) || position[1]<-1 || position[1]>8)))
       return p.bill.ref+' · palette hors du dépôt'
   }
   return ''
@@ -7642,6 +7667,7 @@ function mixWarehouse() {
     if(door) channels.push([d.id+'door','door',diesel ? .06 : .33,diesel ? .36 : .90,d])
     if(belt) channels.push([d.id+'belt','belt',diesel ? .045 : .30,diesel ? .48 : 1.08,d])
   }
+  semi.sound(channels)
   effects.mix(channels)
 }
 
@@ -8097,12 +8123,17 @@ function updateInspection() {
       goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
       deadline:!b.dock?'Aucune demande':b.day?'J'+(b.dueDay || b.day)+' · '+b.due:'Mode libre'}
-    if(handling.taskLoad(p)) Object.assign(fields,{dock:'Mission',client:b.client,deadline:'Manutention interne'})
+    if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai S01':'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
+    if(b.s01) {
+      const target=handling.plan(handling.current()).to[-1-b.number]
+      handlingHint.textContent=b.ref+' → '+target.label+' · Gardez les fourches basses sur le pont.'
+    }
     for(const [id,value] of Object.entries(fields)) document.getElementById(id).textContent=value
   }
   const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
   const location=p===cargo?'Sur les fourches':p.outbound?'Départ '+p.outbound.id:
     p.bay?bayLabel(p)+' · '+tierName[p.tier]:inlet?'Réception '+inlet.id:p.loose?'En mouvement':
+    p.x>sideWall && semi.active()?'Semi-remorque S01':
     p.tier?'Hors zone · '+tierName[p.tier]:'Au sol'
   const hint=document.querySelector('#sort-hint')
   hint.hidden=b.code===undefined || !!p.outbound || !!p.destination
@@ -8398,7 +8429,7 @@ function stepFrame(activeMs,deferUpdate=false) {
     } else if(wide!==driverView) trackPlacement(dt)
   } else if(dt>0 && ((lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
     cargo || (charging() && shift.energy<batteryCapacity()) || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
-    inlets.some(i=>i.moving) || exits.some(d=>d.load) ||
+    semi.moving() || inlets.some(i=>i.moving) || exits.some(d=>d.load) ||
     pallets.some(p=>p.loose||p.fall||p.vx||p.vz||p.active && p.motion?.some(Boolean)) ||
     axes.some(a=>Math.abs(a.q)+Math.abs(a.v)>.0001))) {
     remainder+=dt

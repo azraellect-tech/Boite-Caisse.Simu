@@ -34,7 +34,7 @@ async function testLan() {
     await page.locator('#lan-menu').click()
     // The test observes the simulation and scene objects directly. Avoid
     // saturating the software GPU while two windows exchange LAN updates.
-    await page.evaluate(() => { renderer.render=()=>{} })
+    await page.evaluate(() => { renderer.render=()=>{};renderStockView=()=>{} })
     if(cadence) await page.evaluate(()=>{draw=()=>{dirty=false}})
     return page
   }
@@ -49,7 +49,9 @@ async function testLan() {
   async function joinGame(page) {
     await page.locator('#lan-ip').fill('127.0.0.1')
     await page.locator('#lan-join').click()
-    await wait(page, () => lanRole === 'guest' && lanOther && front.hidden)
+    // Two cold SwiftShader contexts can take over 20 s to present the first
+    // frame. Keep the usual deadline for all subsequent simulation checks.
+    await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, headless?60000:20000)
   }
   // Optional comparison against a second checkout or an extracted app.asar.
   // Keep the real clocks, inputs, TCP, simulation and autosaves. Only measure
@@ -441,6 +443,33 @@ async function testLan() {
     await wait(guest,()=>shift.exercise.packed && pallets[0].mass===1080 &&
       pallets[0].box.scale.y===1 && !pallets[1].bill)
     console.log('F2 partagé, inventaire à deux et palette reconstituée par l’invité OK')
+    await host.keyboard.press('F2')
+    await host.locator('[data-job="9"]').click()
+    await host.locator('#job-start').click()
+    await wait(guest,()=>shift.exercise?.id===9 && manualDock.site.visible &&
+      pallets[0].bill.s01==='RÉCEPTION' && pallets[2].bill.s01==='ARRÊT 1')
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>semi.open())
+    await host.evaluate(()=>{
+      const {to}=handling.plan(shift.exercise)
+      to.forEach(({x,z},i)=>Object.assign(pallets[i],{x,z}))
+      // Only the guest's tine tips are still on the leveller.
+      Object.assign(lanPeer,{x:sideWall-1.95,z:0,heading:0})
+      paintLanTruck(lanPeer)
+      update()
+      sendLanState()
+    })
+    await wait(guest,()=>handling.progress(shift.exercise,readLanTruck()).count===3 && !semi.clear())
+    await host.keyboard.press('e')
+    assert.ok(await host.evaluate(()=>semi.open()))
+    await guest.keyboard.down('s')
+    await wait(host,()=>semi.clear())
+    await guest.keyboard.up('s')
+    await wait(host,()=>!lanPeer.velocity && handling.progress(shift.exercise,readLanTruck()).ready)
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,()=>shift.exercise.done && !semi.active() &&
+      !pallets.some(handling.taskLoad) && !manualDock.site.visible)
+    console.log('S01 partagé, pont commandé par l’invité, lames sur le seuil et départ synchronisé OK')
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
@@ -948,6 +977,35 @@ async function testLan() {
       statement(5).cash===c+205 && !pallets.some(handling.taskLoad),balance)
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[0].done))
     console.log('Mission de manutention choisie et terminée par l’invité, reconnexion et paiement unique OK')
+    await host.evaluate(()=>{
+      for(const order of ordersOn(5)) if(!reservations.has(order.index)) reservations.set(order.index,[])
+      shift.day=6
+      shift.elapsed=0
+      x=11;z=heading=0
+      Object.assign(lanPeer,{x:12,z:3.7,heading:0})
+      notifyLanBusiness()
+      sendLanState()
+    })
+    await wait(guest,()=>shift.day===6)
+    await guest.evaluate(()=>{openOrders();selectOrderTab('orders')})
+    await guest.locator('[data-start-semi="6"]').click()
+    await wait(guest,()=>!lanPendingOrder && handling.current()?.id===8 && pallets.filter(handling.taskLoad).length===3)
+    const startCash=await guest.evaluate(()=>{closeOrders();return statement(6).cash})
+    await guest.keyboard.press('e')
+    await wait(host,()=>semi.open())
+    await wait(guest,()=>semi.open())
+    await host.evaluate(()=>{
+      for(const {p,target} of handling.progress(handling.current(),readLanTruck()).items)
+        Object.assign(p,{x:target.x,z:target.z})
+      update()
+      sendLanState()
+    })
+    await wait(guest,()=>handling.progress(handling.current(),readLanTruck()).ready)
+    await guest.keyboard.press('e')
+    for(const page of [host,guest]) await wait(page,c=>handling.latest()?.done===6 &&
+      statement(6).cash===c+360 && !pallets.some(handling.taskLoad),startCash)
+    assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[1].done))
+    console.log('Tournée S01 de carrière choisie, ouverte et validée par l’invité OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } catch (error) {

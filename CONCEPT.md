@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées de la 17.1](#journées-variées--essai-171). Les [marchandises spéciales de la 17.2](#marchandises-spéciales--essai-172) sont également validées. Les [missions de manutention de la 17.3](#missions-de-manutention--essai-173) sont en essai. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées de la 17.1](#journées-variées--essai-171). Les [marchandises spéciales de la 17.2](#marchandises-spéciales--essai-172) sont également validées. Les [missions de manutention de la 17.3](#missions-de-manutention--essai-173) sont validées après le correctif du sauvetage. Les [semi-remorques de la 17.4](#semi-remorques--essai-174) sont en essai. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -156,9 +156,27 @@ L’hôte conduit les deux chariots à vitesse réduite et la charge reste basse
 
 **En conduite.** La flèche donne la direction et la distance du prochain point. Les cadres jaunes indiquent les déposes et passent au vert quand elles sont conformes. Après avoir déposé les charges, dégagez les lames des deux chariots, immobilisez-vous à vide puis appuyez sur **E**. La validation verse le forfait et 10 XP une seule fois à l’entreprise. La ligne apparaît dans **Finances**, parmi les primes. Un relevé peut être fait par chaque joueur et ne compte qu’une fois. Après une casse, dégagez les fourches et la position d’origine, attendez la disparition des débris puis appuyez sur **E** pour obtenir une charge de remplacement.
 
-Les références **M01 à M03** sont réservées au travail interne. Elles ne déclenchent aucun départ par camion et restent hors des achats, des ventes, des réservations et des succès de rangement. Le champ facultatif `shift.jobs` conserve les dates, les emplacements, les relevés, les casses, le regroupement et la fin du travail. Le forfait est recalculé à la lecture. Exportez votre partie avant l’essai pour la conserver sur une ancienne version.
+Les références **M01 à M03** identifient les charges confiées pour les missions. Elles ne déclenchent aucun départ automatique à E01, E02 ou E03 et restent hors des achats, des ventes, des réservations et des succès de rangement. Le champ facultatif `shift.jobs` conserve les dates, les emplacements, les relevés, les casses, le regroupement et la fin du travail. Le forfait est recalculé à la lecture. Exportez votre partie avant l’essai pour la conserver sur une ancienne version.
 
 **Sauver un chargement.** Vous pouvez pivoter sur place, corriger la direction et tourner en roulant. Gardez les lames basses et ralentissez avant un virage serré. **Maj** permet de rouler au pas. La tension accumulée se résorbe en conduite douce, jusqu’aux 48 % de sangles d’origine. Un choc violent, une forte inclinaison ou un virage prolongé à pleine vitesse peuvent toujours casser le lot.
+
+### Semi-remorques · Essai 17.4
+
+Dans **F2**, sélectionnez une mission de **08 à 10**. Le schéma montre les palettes à sortir en vert et le chargement à constituer en jaune. Le quai **S01** se trouve sur le mur latéral, entre l’allée A et le sud du dépôt. Une semi de 13,5 m y attend le temps de la mission. Les sorties automatiques E01, E02 et E03 gardent leur fonctionnement habituel.
+
+| F2 | Manœuvre | Forfait en carrière |
+|---|---|---|
+| 08 · Décharger la semi | Sortez M01 côté porte puis M02 au fond. Posez-les sur Réception 1 et Réception 2. | 280 € |
+| 09 · Charger une tournée | Placez M01 au fond, M02 au centre et M03 à la porte. La palette du premier arrêt doit pouvoir sortir en premier. | 360 € |
+| 10 · Échanger les lots | Sortez M01 jusqu’à Réception 1. Chargez M02 au fond puis M03 à la porte. | 405 € |
+
+**Entrer.** À l’arrêt et à vide, à moins de 16 m du quai, appuyez sur **E**. Reculez si les lames dépassent sur le seuil. Attendez le feu vert et la fin du déploiement. Alignez-vous avant de monter, fourches au sol. **Espace** permet la prise et la dépose dans la semi. Le levage en étage est bloqué sous le toit. Utilisez **Maj** pour rouler au pas et sortez en marche arrière. **V** permet de voir le chargement en coupe.
+
+**Répartir la charge.** L’étiquette et la fiche **I** indiquent l’arrêt ou la réception. Le compteur à bord suit les palettes à expédier une fois posées. Sur la jauge, la porte est à gauche et le fond à droite. Chaque palette déplace le curseur selon son poids et sa position réelle. La zone verte s’étend de 5,95 à 7,55 m depuis le seuil de la remorque. Visez cette zone une fois le chargement complet. Un centrage imparfait pendant le chargement est normal.
+
+**Autoriser le départ.** Les cadres doivent être verts, le premier arrêt accessible et le chargement équilibré. Dégagez les deux chariots, toutes les lames et toute palette étrangère à la mission. Appuyez sur **E** à proximité, à vide et à l’arrêt. Le pont se replie et les volets se ferment. Si une réception est déplacée entre-temps, le quai se rouvre. Le forfait et les 10 XP sont versés une seule fois après contrôle. Le camion repart ensuite.
+
+**Carrière et LAN.** Le matin, dès le premier jour du calendrier varié (J5 en nouvelle partie), ouvrez **Tab → Commandes → Prendre la semi** avant l’heure indiquée. Les trois offres tournent dans l’ordre du tableau. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. Vous pouvez reprendre la mission le lendemain. L’hôte choisit le parcours libre après connexion. En carrière, l’un ou l’autre pilote peut réserver la mission. Chacun peut commander le pont. L’hôte vérifie les deux véhicules et synchronise la manœuvre. Avant l’essai, exportez la carrière si vous souhaitez la réutiliser avec une ancienne version.
 
 ### Étiquettes et fiche du colis
 
@@ -388,7 +406,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.3 utilise le protocole LAN 13** pour partager les missions et les relevés. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.4 utilise le protocole LAN 14**. Les deux postes reçoivent le même état du pont et le même chargement. La 17.3 utilise le protocole 13. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -453,9 +471,9 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 | Commande | Effet |
 |---|---|
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
-| **F2** | Choisir une mission de manutention depuis l’accueil ou le mode libre |
+| **F2** | Choisir une mission de manutention ou une semi-remorque depuis l’accueil ou le mode libre |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
-| **E** | Relever une référence, reconstituer une charge, demander son remplacement ou valider la mission |
+| **E** | Déployer le pont de S01, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer à gauche / à droite |
 | **Maj maintenue** | Mode précision, vitesse et rotation réduites |
@@ -757,6 +775,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `desktop/main.cjs` | Fenêtre du jeu, origine locale `quai07://jeu/` et profil de sauvegarde stable |
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
 | `public/manutention.js` et `public/missions.js` | Règles des missions, choix du créneau, charges internes, sélecteur F2, plan et guidage |
+| `public/remorques.js` | Missions S01, répartition de la charge, limites de la semi, pont, éclairage, sons et plan de chargement |
 | `public/marchandises.js`, `public/charges-3d.js`, `public/essais-charges.js` et `public/tandem.js` | Charges spéciales, modèles, essais F1 et portage à deux |
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
@@ -883,9 +902,11 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 50 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 51 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
+
+Pour la 17.4, `python3 scripts/test_game.py remorques planning` conduit les trois parcours depuis le départ, puis contrôle les refus, la reprise et le versement du forfait. `node tests/lan.cjs` couvre le contrôle du seuil et les commandes de l’invité en mode libre et en carrière.
 
 Pour la 17.3, `python3 scripts/test_game.py manutention planning` vérifie les sept missions, la reconstitution, les erreurs de placement, l’inventaire, la reprise et le versement unique. Le sauvetage est conduit du départ jusqu’au retrait des lames, avec des essais complémentaires de virages en marche avant, en marche arrière et par l’invité, puis un choc frontal suivi du remplacement. `npm run test:lan` ajoute les relevés partagés, l’assemblage par l’invité et une mission de carrière avec reconnexion.
 
@@ -1268,3 +1289,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `1340223` · Virages de « Sauver un chargement »** — À la prise en bout de lames, le calcul d’usure pouvait rompre les sangles en 0,23 s au démarrage d’un pivot sans déplacement. Pour cette seule palette, la simulation conserve le couple réel sur les fourches et évalue les secousses à partir de l’accélération du chariot et de la vitesse en courbe. Pendant le transport, le seuil d’inclinaison passe à environ 12° et celui des secousses à 4,5 m/s². Un contact à plus de 2,8 m/s ajoute des dégâts selon la vitesse du choc. Le lot conserve ses 48 % de sangles au départ, sa masse de 740 kg et son forfait de 145 €. Les autres marchandises gardent leurs réglages.
 
 **Portable du sauvetage · `5773bd6`** — Les douze scénarios de régression ciblés ont réussi. Les fichiers du jeu extraits du portable correspondent aux sources. Sur un même ordinateur sous Linux, le scénario Electron a permis de terminer « Sauver un chargement » en solo et en LAN avec validation par le second pilote. Il reste à essayer le lancement sous Windows et la conduite sur deux PC distincts.
+
+**Après `e49056e` · Étape 17.4 en essai** — Le créateur a validé la 17.3. Le quai S01 accueille une semi-remorque manœuvrable depuis le dépôt. F2 donne accès au déchargement, à la tournée et à l’échange de lots. Le pont, les portes et les collisions partagent le même cycle. Les essais de conduite ont conduit à rapprocher les repères de l’axe du quai pour dégager les virages près du rayonnage A. Le contrôle final vérifie les palettes, les arrêts, le centre de gravité et les deux chariots. La carrière conserve le choix du matin, la reprise et le paiement unique. Le protocole LAN passe à 14.

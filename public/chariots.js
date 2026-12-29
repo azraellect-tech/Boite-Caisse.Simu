@@ -144,6 +144,7 @@ const lanPhysics=(()=>{
   // truck into a pallet. Allow withdrawal from an existing shallow overlap.
   function clearAt(candidate,old=null) {
     const next=parts(candidate),prev=old && parts(old)
+    if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
     if(inRack(next.chassis) || next.all.some((b,i)=>outside(b)||rackContact(b,prev?.all[i]))) return false
     const base=candidate.truckPose?.y||0
     const height=base+candidate.lift

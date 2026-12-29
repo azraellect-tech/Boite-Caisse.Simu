@@ -304,7 +304,7 @@ function doLanCommand(message) {
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
     case 'job':
-      ok=message.task===handling.idFor(message.date,shift) && handling.begin(message.date)
+      ok=handling.begin(message.date,message.task)
       text=ok?'Mission lancée. Les charges sont en place.':'Offre indisponible ou zone occupée.'
       break
     case 'jobStep':
@@ -650,6 +650,10 @@ function dropDisconnectedLoad() {
     // Parking a disconnected truck is never an instruction to call a trailer.
     lower(stacked?1:level,lift,{requestShipment:false})
   })
+  // The missing driver cannot block S01 or reappear in a departed trailer.
+  // spawnLanPeer rechecks this parking space against the current stock.
+  if(semi.active() && shapes(rect(lanPeer.x,lanPeer.z,lanPeer.heading),null).all.some(semi.enters))
+    Object.assign(lanPeer,{x:sideWall-6,z:0,heading:0})
   lanParked=lanPeer
   lanPeer=lanOther=null
   removeLanTruck()
@@ -729,7 +733,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const loads=changedLanLoads(total,full)
   // Idle clocks need only a heartbeat. Always send the final position after a stop.
   if(periodic && !full && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
-     time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
+     !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
      inlets.every((d,i)=>!d.moving && !lastWorld.inlets[i].moving && d.time===lastWorld.inlets[i].time) &&
      exits.every((d,i)=>!d.load && !lastWorld.exits[i].load)) return
@@ -741,7 +745,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
-    exercise:shift.exercise,
+    exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
     trial:freight.trial?.sku,result:freight.result,tandem:tandem.active,
     loads,delivered,broken,impacts:impactEvents.splice(0),sounds:soundEvents.splice(0),
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
@@ -799,6 +803,10 @@ function validLanWorld(state) {
     (state.market.calendar.jobs!==undefined && !Array.isArray(state.market.calendar.jobs)))) return false
   const activeJob=state.career?(state.market?handling.current(state.market.calendar):handling.current()):
     (state.exercise?.done?null:state.exercise)
+  if(state.ramp!==undefined) {
+    const j=handling.latest(state.market?.calendar || shift)
+    if(!state.career || !semi.is(j) || !semi.valid({...j,ramp:state.ramp})) return false
+  }
   if(activeJob && !handling.validJob(activeJob)) return false
   let slot=-1,known=state.base?receivedLoads.length:0
   for(const p of state.loads) {
@@ -847,6 +855,7 @@ function applyLanWorld(state) {
   }
   while(pallets.length<state.total) recycle(addPallet())
   if(!state.career) shift.exercise=state.exercise
+  else if(state.ramp!==undefined) handling.latest().ramp=state.ramp
   const job=handling.current()
   freight.trial=state.trial
   freight.result=state.result
