@@ -67,6 +67,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.4 · Semi-remorques
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 6f9c811](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Semi-remorques-17-4-6f9c811-Windows-x64.exe)** · Portable non signé · 135,7 Mo
+
 [Guide de S01 et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 et 10** en mode libre · **Tab → Commandes → Prendre la semi** en carrière.
 
 - [x] Ouvrir un quai latéral S01 indépendant des sorties automatiques. Modéliser la semi de 13,5 m, le pont mobile, les volets, la signalisation et le départ du tracteur diesel.
@@ -74,6 +76,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Bloquer le passage pendant la manœuvre du pont et avec les fourches hautes. Vérifier les positions, l’accès au premier arrêt, la répartition des masses, les deux chariots et les lames avant le départ.
 - [x] Conserver la rotation des sept missions internes et le choix exclusif du matin. Enregistrer les travaux en cours et les rémunérations. Partager le quai en LAN avec le protocole 14.
 - [x] [Conduire les trois parcours](tests/remorques.py) et [reprendre une carrière](tests/planning.py) sur le pont et pendant sa fermeture. Vérifier que la prime reste unique.
+- [x] Compiler le portable Windows x64 de `6f9c811`, comparer son contenu aux sources, puis contrôler les trois parcours en solo, le pont partagé et la tournée en carrière sous Electron Linux.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

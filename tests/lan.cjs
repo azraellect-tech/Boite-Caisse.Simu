@@ -979,10 +979,14 @@ async function testLan() {
     console.log('Mission de manutention choisie et terminée par l’invité, reconnexion et paiement unique OK')
     await host.evaluate(()=>{
       for(const order of ordersOn(5)) if(!reservations.has(order.index)) reservations.set(order.index,[])
+      // Reproduce the client-supplied groupage from the real overnight
+      // transition before testing S01 on the next morning.
+      shift.supply=planning.nextSupply(6,shift)
       shift.day=6
       shift.elapsed=0
       x=11;z=heading=0
       Object.assign(lanPeer,{x:12,z:3.7,heading:0})
+      if(!validCareer(captureCareer())) throw Error('Carrière J6 invalide avant la mission S01')
       notifyLanBusiness()
       sendLanState()
     })

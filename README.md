@@ -2,6 +2,8 @@
 
 ## Essai 17.4 · Semi-remorques
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 6f9c811](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Semi-remorques-17-4-6f9c811-Windows-x64.exe)** · Portable non signé · 135,7 Mo
+
 Depuis l’accueil ou le mode libre, ouvrez **F2**. Les trois parcours de **S01** sont prêts à jouer sans importer de sauvegarde.
 
 1. **08 · Décharger la semi**. À l’arrêt et à vide, appuyez sur **E** pour déployer le pont. Attendez le feu vert. Prenez M01, ressortez en marche arrière et déposez-la sur Réception 1. Allez chercher M02 au fond.
