@@ -154,8 +154,8 @@ function createModelKit() {
       for(const bay of row.bays) for(const side of [-1,1]) for(const y of tiers.slice(1))
         pins.push(new THREE.Matrix4().makeTranslation(bay.x+side*(spacing/2-.121),ground+y-.069,row.z+halfDepth+.027))
       const locks=batch(row.frame,'lock',finish,pins)
-      fixed.push(close=>{
-        feet.visible=close && Math.abs(z-row.z)<9
+      fixed.push((close,px,pz)=>{
+        feet.visible=close && Math.abs(pz-row.z)<9
         locks.visible=feet.visible && row.alpha===1
         for(const guard of row.guards) guard.visible=!feet.visible
       })
@@ -165,8 +165,8 @@ function createModelKit() {
       const panel=d.door.children[3]
       const handle=batch(panel,'handle',finish)
       handle.scale.set(1,1,1).divide(panel.scale)
-      fixed.push(close=>{
-        unit.visible=handle.visible=close && Math.hypot(d.portal.position.x-x,d.portal.position.z-z)<12
+      fixed.push((close,px,pz)=>{
+        unit.visible=handle.visible=close && Math.hypot(d.portal.position.x-px,d.portal.position.z-pz)<12
       })
     }
     const beams=new Map()
@@ -177,7 +177,7 @@ function createModelKit() {
     for(const [at,lamps] of beams) {
       const group=batch(lamps[0].parent,'light',finish,
         lamps.map(lamp=>new THREE.Matrix4().setPosition(lamp.position)))
-      fixed.push(close=>{group.visible=close && wide===driverView && Math.abs(z-at)<10})
+      fixed.push((close,px,pz)=>{group.visible=close && (wide===driverView || walking.active) && Math.abs(pz-at)<10})
     }
   }
 
@@ -197,7 +197,7 @@ function createModelKit() {
       const p=lanModel.truck.position
       selectTruck(lanModel.kit,false,far || Math.hypot(p.x-x,p.z-z)>8,lanModel.forks)
     }
-    for(const show of fixed) show(active && !far)
+    for(const show of fixed) show(active && !far,walking.state?.x??x,walking.state?.z??z)
   }
   return {ready,update,get active(){return active}}
 }

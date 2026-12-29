@@ -970,7 +970,7 @@ function batteryEmpty() {
 }
 const onCharger=(px,pz)=>Math.abs(px-chargeX)<1.9 && Math.abs(pz-chargeZ)<1.5
 function charging() {
-  return !truckPose && batteryActive() && onCharger(x,z) && !keys.size && !velocity && !omega &&
+  return !truckPose && batteryActive() && onCharger(x,z) && (walking.active || !keys.size) && !velocity && !omega &&
     !liftSpeed && (lift===fork.target || (lift<fork.target && shift.energy<2))
 }
 function updateBattery(dt,previousLift) {
@@ -1257,6 +1257,7 @@ function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function reset(keepTrialEquipment=false,exercise=null) {
+  walking.reset()
   tandem.reset()
   truckPose=null
   carryingTruck=false
@@ -2243,6 +2244,7 @@ function support(tier,base=tiers[tier]) {
   }
 }
 function handle(step=0,render=true) {
+  if(walking.active) return
   if(lanRole==='guest' && render) return queueLanFork(step)
   if(tandem.active) {
     if(!step) tandem.release()
@@ -2629,11 +2631,17 @@ function simulate(dt) {
   // Run the full hydraulic profile twice as fast, including both ramps.
   // Keep the contact checks at their original resolution.
   const previous=liftSpeed,previousLift=lift
-  if(!tandem.active) advanceForkAdjustments(dt)
-  advanceLift(dt)
-  advanceLift(dt)
   const before=velocity,yaw=omega
-  drive(dt,!pair)
+  if(walking.active) {
+    // Keep freight moving, with no input to the parked vehicle.
+    slide(dt)
+    replenish()
+  } else {
+    if(!tandem.active) advanceForkAdjustments(dt)
+    advanceLift(dt)
+    advanceLift(dt)
+    drive(dt,!pair)
+  }
   updateBattery(dt,previousLift)
   if(pair) {
     if(tandem.active) tandem.sync(dt,pair[1])
@@ -2654,7 +2662,8 @@ function simulate(dt) {
     p.motion.some(Boolean)) freight.react(p,dt,0,0)
   for(const p of pallets) if(p.fall) fall(p,dt)
   animateBeacon(dt)
-  if(wide===driverView) moveHead(dt,(velocity-before)/dt)
+  if(walking.active) walking.step(dt)
+  else if(wide===driverView) moveHead(dt,(velocity-before)/dt)
   else trackPlacement(dt)
 }
 function indicators() {
@@ -2666,9 +2675,9 @@ function indicators() {
     const point=p.box.getWorldPosition(new THREE.Vector3())
     const rear=p===placement.load ? placement.progress : 0
     point.y+=.95+.40*rear
-    point.project(wide===driverView?driver:camera)
+    point.project(walking.active?walking.camera:wide===driverView?driver:camera)
     if(wide===driverView && p===cargo) point.y+=.14
-    if(wide===driverView && (Math.abs(point.x)>1 || Math.abs(point.z)>1)) {
+    if((wide===driverView || walking.active) && (Math.abs(point.x)>1 || Math.abs(point.y)>1 || Math.abs(point.z)>1)) {
       p.tag.hidden=true
       continue
     }
@@ -2717,17 +2726,18 @@ function update() {
       if(lanRole==='host') notifyLanBusiness()
     }
   }
-  const kmh=(Math.abs(velocity)*3.6).toFixed(1).replace('.',',')
+  const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
   const status=kmh+' km/h    ·    '+(shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
-    '    ·    Cassés '+broken+'    ·    '+(carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
+    '    ·    Cassés '+broken+'    ·    '+(walking.active?'À pied':carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
   const target=fork.target
   const tier=tierFor(fork.base)
   updateForkMeters(tier,target)
   updateTask()
+  if(walking.active) return walking.hud()
   const jobHint=handlingView.update()
   const working=inserted(parts)
   const nearbyExit=exits.find(d=>d.load && Math.hypot(d.x-x,d.z-z)<7)
@@ -2776,6 +2786,7 @@ const guide=document.querySelector('#guide')
 const pen=guide.getContext('2d')
 let guideEnabled=true
 function drawGuide() {
+  if(walking.active) {guide.hidden=true;return}
   const t=rect(x,z,heading)
   const local=(b)=>({
     u:(b.x-x)*t.c+(b.z-z)*t.s,
@@ -3935,8 +3946,9 @@ function renderMainView(view,feed=false) {
 function renderStockView(view) {
   // Keep the sorting room out of the floor reflection and auxiliary cameras.
   const draw=()=>renderer.render(scene,view)
-  if(view!==driver) tunnelGags.quiet()
-  const drawMain=view===driver?()=>tunnelGags.render(view,draw):draw
+  const inside=view===driver || view===walking.camera
+  if(!inside) tunnelGags.quiet()
+  const drawMain=inside?()=>tunnelGags.render(view,draw):draw
   if(!lighting.enabled) return drawMain()
   particles.begin(film.fx,activeEvent('outage'))
   try {
@@ -3982,6 +3994,7 @@ function draw() {
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
   const eastRoad=manualDock.vehicle.visible,westRoad=westDock.vehicle.visible
+  const seated=wide===driverView,inside=seated || walking.active
   const roadView=wide===1 && (eastRoad || westRoad)
   const sideMargin=eastRoad && westRoad?24:roadView?17:9
   const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,roadView?22:0,(sideWall+sideMargin)/aspect):Math.max(5.6,5.6/aspect)
@@ -3994,7 +4007,7 @@ function draw() {
   // visible so the driver can still see the physical limits of the aisle.
   for(const row of rows) {
     const distance=row.z-z
-    const alpha=wide===driverView?1:1-THREE.MathUtils.smoothstep(distance,-1.1,.6)
+    const alpha=inside?1:1-THREE.MathUtils.smoothstep(distance,-1.1,.6)
     row.frame.visible=alpha>0
     if(row.alpha===alpha) continue
     row.alpha=alpha
@@ -4018,21 +4031,21 @@ function draw() {
     p.shade.rotation.z=-p.a
     p.shade.material.opacity=.94*(1-THREE.MathUtils.smoothstep(position.y-base,0,.48))
   }
-  const seated=wide===driverView
-  for(const d of baseExits) d.shell.visible=seated
-  reliefDock.cutaway.visible=seated || !reliefDock.load
-  manualDock.view(seated)
-  westDock.view(seated)
+  for(const d of baseExits) d.shell.visible=inside
+  reliefDock.cutaway.visible=inside || !reliefDock.load
+  manualDock.view(inside)
+  westDock.view(inside)
   for(const mesh of outerCab) mesh.visible=!seated
   for(const mesh of standardSlides) mesh.visible=!seated
   workshop?.update(film.models==='6')
   for(const blade of tines) blade.material=graphics.active(seated?darkSteel:bladeFinish)
   for(const stripe of stripes) stripe.visible=seated
-  interior.visible=hall.visible=seated
+  interior.visible=seated
+  hall.visible=inside
   cabMast.visible=seated && !workshop?.active
   forkCameraScreen.hidden=!seated || !forkCameraEnabled || !partInventory('forkcam').has('forkcam')
   southWall.position.z=warehouseSouth()
-  backHall.visible=seated
+  backHall.visible=inside
   northHall.visible=northExtension.visible
   annexHall.visible=annex.visible
   lightBeacon(seated)
@@ -4047,7 +4060,10 @@ function draw() {
   secondaryStats.rear=secondaryStats.shadows=0
   secondaryStats.forkCalls=secondaryStats.forkTriangles=secondaryStats.forkMs=0
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
-  if(seated) renderDriver(aspect)
+  if(walking.active) {
+    walking.prepare(aspect)
+    renderMainView(walking.camera)
+  } else if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   indicators()
   if(lanRole) drawLanTag(seated?driver:camera)
@@ -6652,6 +6668,7 @@ function captureCareer() {
     shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
+    ...(walking.active?{pedestrian:{...walking.state}}:{}),
     x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
@@ -6740,6 +6757,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
 }
 let verifiedJournal=null
 function validCareer(s,reuseJournal=false,reportIssue=null) {
+  if(s.pedestrian!==undefined && !walking.valid(s)) return false
   const list=(a,n)=>Array.isArray(a) && a.length===n
   const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
   const numbers=(o,fields)=>fields.every(k=>Number.isFinite(o[k]))
@@ -7059,7 +7077,8 @@ function restoreCareer(s,view=s.wide) {
   for(const p of resting()) if(!p.outbound && !p.destination) locateStock(p)
   unload(0)
   dispatch(0)
-  if(wide!==driverView) trackPlacement(0)
+  if(s.pedestrian && !lanRole) walking.restore(s.pedestrian)
+  else if(wide!==driverView) trackPlacement(0)
 }
 
 let savedText=null,storageIssue='',nextSave=0
@@ -7564,10 +7583,10 @@ function setupEffects() {
   }
   function spatial(point) {
     if(!point) return {level:1,pan:0}
-    const listener=drivingGuestTruck?lanOther:null
+    const listener=walking.state || (drivingGuestTruck?lanOther:null)
     const dx=point.x-(listener?.x ?? x),dz=point.z-(listener?.z ?? z)
     const distance=Math.hypot(dx,dz)
-    const m=(wide===driverView?driver:camera).matrixWorld.elements
+    const m=(walking.active?walking.camera:wide===driverView?driver:camera).matrixWorld.elements
     // Project on the listener's right, including a glance to the side in the cab.
     const pan=.8*(dx*m[0]+dz*m[2])/Math.max(2.4,distance)
     return {level:1/(1+(distance/10)**1.55),pan,dx,dz,distance}
@@ -8267,7 +8286,7 @@ function updateInspection() {
 inspectButton.onclick=()=>setInspection(info.hidden)
 nextTicket.onclick=cycleTicket
 canvas.addEventListener('click',event=>{
-  if(!front.hidden || menu.open || tablet.open || wide===driverView) return
+  if(!front.hidden || menu.open || tablet.open || wide===driverView || walking.active) return
   const r=canvas.getBoundingClientRect()
   const p=hitCarton(visibleGoods(),2*(event.clientX-r.left)/r.width-1,1-2*(event.clientY-r.top)/r.height)
   if(p) setInspection(true,p)
@@ -8275,7 +8294,7 @@ canvas.addEventListener('click',event=>{
 })
 
 const viewport=document.querySelector('#view')
-const driving=()=>front.hidden && wide===driverView && !menu.open && !tablet.open &&
+const driving=()=>front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
   !document.querySelector('#freight-dialog').open && !document.querySelector('#job-dialog').open
 let pointerState='free'
 async function lockDriverPointer() {
@@ -8311,9 +8330,8 @@ document.addEventListener('pointerlockchange',()=>{
   else if(previous==='releasing') lockDriverPointer()
 })
 function viewLabel() {
-  canvas.setAttribute('aria-label',viewNames[wide])
+  walking.label()
   syncDriverPointer()
-  document.querySelector('#driver-help').hidden=wide!==driverView
 }
 for(const area of [game,menu,front,tablet])
   area.addEventListener('contextmenu',event=>event.preventDefault())
@@ -8321,12 +8339,17 @@ viewport.addEventListener('mousedown',event=>{
   if(!driving() || event.button>2) return
   event.preventDefault()
   lockDriverPointer()
+  if(walking.active) {
+    if(event.button===1) walking.centre()
+    return
+  }
   if(event.button===1) centreLook()
   else handle(event.button===0?1:-1)
 })
 viewport.addEventListener('mousemove',event=>{
   if(!driving()) return
   const speed=.005*sensitivity.valueAsNumber/100
+  if(walking.active) return walking.look(event.movementX*speed,event.movementY*speed)
   head.yaw=clamp(head.yaw+event.movementX*speed,-3.04,3.04)
   head.pitch=clamp(head.pitch-event.movementY*speed,-1.23-lookHeight(),1.34-lookHeight())
   dirty=true
@@ -8385,6 +8408,12 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.key.toLowerCase()==='x' && !lanRole && !benchmarkScene) {
+    e.preventDefault()
+    if(!e.repeat && !freightUi.open && !handlingView.open) walking.toggle()
+    return
+  }
+  if(walking.active && !(careerMode && ['t','l'].includes(key(e)))) return walking.keyDown(e)
   if(wide===driverView) {
     if(e.key.toLowerCase()==='c') {centreLook();return}
     if(e.key==='ArrowLeft' || e.key==='ArrowRight') {
@@ -8465,6 +8494,7 @@ window.addEventListener('keydown',e=>{
   else {instruction='';keys.add(k)}
 })
 window.addEventListener('keyup',e=>{
+  if(walking.active) return walking.keyUp(e)
   if(e.key==='ArrowLeft' && keys.delete('leanLeft')) return
   if(e.key==='ArrowRight' && keys.delete('leanRight')) return
   keys.delete(key(e))
@@ -8533,7 +8563,8 @@ function stepFrame(activeMs,deferUpdate=false) {
       moveHead(dt,0)
       dirty=true
     } else if(wide!==driverView) trackPlacement(dt)
-  } else if(dt>0 && ((lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) || keys.size || steeringInput || lift!==fork.target ||
+  } else if(dt>0 && (walking.busy || (lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) ||
+    keys.size || (!walking.active && steeringInput) || lift!==fork.target ||
     cargo || (charging() && shift.energy<batteryCapacity()) || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
     semi.moving() || inlets.some(i=>i.moving) || exits.some(d=>d.load) ||
     pallets.some(p=>p.loose||p.fall||p.vx||p.vz||p.active && p.motion?.some(Boolean)) ||

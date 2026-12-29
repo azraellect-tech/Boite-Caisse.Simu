@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **17.1, 17.2 et 17.3 sont validées. La 17.4 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.4. La 17.5.1 est en essai.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -17,8 +17,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.1** | **Journées variées · validée** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
-| **17.4** | **Semi-remorques · en essai** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
-| 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
+| **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
+| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · 17.5.1 en essai** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
@@ -98,9 +98,39 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Archiver le portable `37c9471` des gags. Contrôler les sources extraites, le tirage simultané des deux tapis et les essais à deux joueurs sous Electron Linux.
 - [x] Remplacer l’ouverture noire d’E01 et E02 par le fond PBR permanent des animations. Vérifier la continuité du décor à vide, pendant le gag, après livraison et lorsque les gags sont désactivés.
 - [x] Archiver le portable `318b926` du fond permanent et vérifier son contenu par rapport aux sources de la branche d’essai.
+- [x] Validation de l’étape 17.4 par le créateur après le correctif du fond des tapis.
+
+**Contrôles à conserver sous Windows**
+
 - [ ] Sur le portable Windows, examiner les dix scènes avec **G**, puis suivre un colis dans chaque couloir en cabine. Détourner le regard, changer de vue et désactiver les gags sur un seul poste en LAN. Vérifier la discrétion des bruitages et le décompte des deux livraisons.
 - [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
-- [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
+- [ ] Contrôler le gabarit, les manœuvres, l’équilibre et la rémunération des deux tournées en coopération sur deux PC Windows.
+
+### Étape 17.5 · Travail à pied
+
+Le créateur a approuvé cet ordre de développement. Seule la **17.5.1** est en essai sur `essai-journees-17-1`.
+
+| Ordre | Contenu |
+|---|---|
+| **17.5.1** | **Personnage, déplacements, entrée et sortie du chariot** |
+| 17.5.2 | Animations corporelles et synchronisation multijoueur |
+| 17.5.3 | Interactions avec l’environnement |
+| 17.5.4 | Scanner et inspection des marchandises |
+| 17.5.5 | Sanglage et filmage des palettes |
+| 17.5.6 | Transpalette manuel et physique |
+| 17.5.7 | Maintenance et dépannage |
+| 17.5.8 | Intégration dans les missions et équilibrage |
+
+#### 17.5.1 · Personnage et déplacements en solo
+
+[Commandes et conditions de sortie](CONCEPT.md#travail-à-pied--essai-1751) · **X** pour descendre et remonter · **V** pour changer de vue à pied.
+
+- [x] Permettre de quitter le chariot depuis les trois vues en mode libre et en carrière solo. Exiger l’arrêt complet, les lames vides posées au sol en mode Déposer, une place libre à côté de la cabine et un stationnement hors de la semi.
+- [x] Garder le chariot immobile. Permettre au personnage de marcher, de presser le pas et de regarder autour de lui en vue de suivi ou à hauteur des yeux. Reprendre le volant depuis un côté de la cabine.
+- [x] Conserver la tablette en carrière et la reprise à pied en solo. Maintenir les deux joueurs au volant en LAN jusqu’à la 17.5.2.
+- [x] [Tester la marche sous Chromium](tests/pieton.py), notamment la sortie côté opposé, le refus si la cabine est bloquée, les obstacles, la sauvegarde et le retour au volant.
+- [ ] Sur le portable Windows, essayer les deux vues à pied et la remontée de chaque côté. Vérifier les refus de sortie en mouvement, en charge et en espace étroit, puis reprendre une carrière sauvegardée dans une allée.
+- [ ] Faire valider les déplacements et les changements de vue par le créateur.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

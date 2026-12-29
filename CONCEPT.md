@@ -4,9 +4,9 @@
 
 **[Télécharger Quai 07 v0.2.11 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe)**
 
-**Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. La conduite commence en cabine dans tous les modes. **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées de la 17.1](#journées-variées--essai-171). Les [marchandises spéciales de la 17.2](#marchandises-spéciales--essai-172) sont également validées. Les [missions de manutention de la 17.3](#missions-de-manutention--essai-173) sont validées après le correctif du sauvetage. Les [semi-remorques de la 17.4](#semi-remorques--essai-174) sont en essai. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Les étapes 01 à 16 de la [feuille de route](ROADMAP.md) sont intégrées à `main`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173) et les [semi-remorques](#semi-remorques--essai-174). La [17.5.1](#travail-à-pied--essai-1751) ouvre les déplacements à pied en solo. Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -189,6 +189,18 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 **Carrière et LAN.** Dès la première journée variée (J5 en nouvelle partie), ouvrez **Tab → Commandes** le matin. Choisissez la mission du jour à E03 ou E04, ou les deux tournées avant l’heure indiquée. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
 
 **Contrats E03.** L’expansion donne accès aux collectes automatiques des commandes de Galerie Vermeil et Maison Aubépine. Leurs camions ont toujours un tapis embarqué. Une mission de semi et une collecte de commande utilisent la même porte à E03. Terminez l’opération en cours avant d’entamer la suivante. E04 reste indépendant.
+
+### Travail à pied · Essai 17.5.1
+
+Le créateur a validé les semi-remorques et l’[ordre des huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied). La première permet d’explorer le dépôt en **mode libre solo** et en **carrière solo**.
+
+**Descendre.** Garez le chariot hors de la semi, à proximité de l’endroit à examiner. Déposez la charge, dégagez les lames, puis sélectionnez **Déposer** au niveau **Sol**. Attendez l’arrêt du chariot et la fin de la descente des fourches. Appuyez sur **X** depuis la cabine, la vue de suivi ou la vue générale. Le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, déplacez le chariot avant de réessayer.
+
+**Faire le tour d’une palette.** La caméra suit d’abord le personnage. Marchez avec **ZQSD** ou **WASD** et maintenez **Maj** pour presser le pas. La souris oriente le regard. Les flèches **← / →** permettent aussi de tourner. Approchez de la travée par le côté puis appuyez sur **V** pour observer les appuis à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra. Une seconde pression sur **V** retrouve la vue de suivi.
+
+**Reprendre le volant.** Le chariot reste immobilisé pendant votre déplacement. Revenez près d’un côté de la cabine et appuyez sur **X** pour remonter. Les commandes de conduite et de levage redeviennent disponibles.
+
+**En carrière solo**, **Tab** ouvre la tablette à pied. Si vous sauvegardez au milieu d’une allée, **Continuer** vous y ramène à pied. Le chariot reste à sa place. Les déplacements à deux en LAN sont prévus en 17.5.2. Les interactions avec le décor et les outils de manutention à pied viendront ensuite.
 
 ### Étiquettes et fiche du colis
 
@@ -418,7 +430,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **L’essai 17.4 à deux quais utilise le protocole LAN 15**. Les deux postes reçoivent les positions des charges et les états des quais E03 et E04. Les premiers essais à un seul quai utilisent le protocole 14. La 17.3 utilise le protocole 13. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
+Sur deux PC du même réseau, ouvrir le même portable Windows de **Quai 07** et comparer les sept caractères affichés après la version. **Le protocole LAN 15 reste en service pour la 17.5.1.** Les deux pilotes restent au volant en réseau. La coopération à pied est prévue en 17.5.2. Les deux postes reçoivent les positions des charges et les états des quais E03 et E04. Les premiers essais à un seul quai utilisent le protocole 14. La 17.3 utilise le protocole 13. La 17.2 utilise le protocole 12. Les deux pilotes doivent lancer la même révision. La 17.1 utilise le protocole 11 et la version de `main` le protocole 10. Le calendrier et la décision sont communs. Chaque pilote peut répondre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
@@ -514,16 +526,17 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
 | **E** | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
+| **X** | En solo, [descendre à l’arrêt ou remonter à côté de la cabine](#travail-à-pied--essai-1751) |
 | **Z / S** | Avancer / reculer |
-| **Q / D** | Braquer à gauche / à droite |
-| **Maj maintenue** | Mode précision, vitesse et rotation réduites |
+| **Q / D** | Braquer au volant ou se déplacer latéralement à pied |
+| **Maj maintenue** | Au volant, ralentir pour manœuvrer avec précision. À pied, accélérer le pas |
 | **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
-| **V** | Changer de vue dans l’ordre **cabine → suivi trois-quarts → vue générale → cabine** |
+| **V** | Au volant, alterner **cabine → suivi trois-quarts → vue générale → cabine**. À pied, alterner **suivi ↔ première personne** |
 | **Clic gauche / droit** | En cabine, monter / descendre d’un niveau en conservant le mode |
-| **Déplacement de la souris** | En cabine, tourner la tête et regarder vers le haut ou le bas en gardant le réticule au centre |
-| **C** ou **clic molette** | En cabine, recentrer le regard vers les fourches |
-| **← / →** | En cabine, se pencher à gauche ou à droite tant que la touche est maintenue |
+| **Déplacement de la souris** | Orienter le regard en cabine et à pied |
+| **C** ou **clic molette** | À pied, rétablir l’inclinaison de départ de la caméra. En cabine, recentrer le regard vers les fourches |
+| **← / →** | En cabine, se pencher à gauche ou à droite. À pied, tourner |
 | **Tab** | En carrière, ouvrir ou fermer la tablette des commandes sans interrompre le service |
 | **T** | En carrière, avancer au prochain horaire lorsque le bouton **Avancer à** est disponible |
 | **L** | Replier ou afficher le rappel des livraisons en carrière |
@@ -708,7 +721,7 @@ La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant l
 
 ### Poste de conduite à la première personne
 
-Une partie libre, une nouvelle carrière ou une reprise depuis le menu commence en cabine (FPS). **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, l’hôte et l’invité commencent chacun dans leur chariot et changent de vue indépendamment.
+Une partie libre et une nouvelle carrière commencent en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, l’hôte et l’invité commencent chacun dans leur chariot et changent de vue indépendamment.
 
 En cabine, le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
 
@@ -946,9 +959,11 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 52 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les scénarios Python du dossier `tests/`. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
+
+Pour la 17.5.1, lancer `python3 scripts/test_game.py pieton cabine pause sauvegarde`. Sur le portable, vérifier la descente depuis chacune des trois vues, les deux caméras à pied et la remontée. En carrière solo, ouvrir la tablette à pied puis sauvegarder et reprendre pour contrôler la position du personnage et celle du chariot.
 
 Pour la 17.4, `python3 scripts/test_game.py remorques planning quais bruitages` vérifie les deux couloirs, les trois parcours sur chaque quai avec et sans tapis, les blocages, la reprise en plein transfert ou entre deux départs et le forfait unique. `node tests/lan.cjs` couvre les commandes de l’invité, les deux ponts, le départ pendant que le partenaire reste dans l’autre camion et les deux tournées avec un quai motorisé.
 
@@ -994,6 +1009,7 @@ python3 tests/gyrophare.py
 python3 tests/accessoires.py
 python3 tests/roues.py
 python3 tests/chariots.py
+python3 tests/pieton.py
 python3 tests/physique.py
 python3 tests/rayonnages.py
 python3 tests/degagement.py
@@ -1367,3 +1383,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `4d87860` · Fond permanent des tapis** — La paroi bleue du menu G remplace l’ouverture noire à E01 et E02. Le décor reste solidaire de chaque couloir quand les personnages apparaissent ou repartent, y compris après un changement de vue ou de réglage.
 
 **Portable du fond permanent · `318b926`** — Vérification de l’archive Windows x64 et comparaison des fichiers extraits aux sources. Contrôles sous Chromium des deux tapis à vide, pendant et après livraison, de la désactivation locale et de la vue extérieure. Le lancement natif sous Windows reste à vérifier.
+
+**Après `3dc4112` · Étape 17.5.1 en essai** — Le créateur a validé la 17.4 et les huit étapes du travail à pied. En solo, **X** permet de descendre du chariot à vide, lames posées au sol, puis de remonter par un côté de la cabine. Le personnage peut marcher dans le dépôt et alterner entre deux vues. La carrière conserve la position à pied et l’accès à la tablette. La synchronisation des personnages en LAN est prévue pour la 17.5.2.

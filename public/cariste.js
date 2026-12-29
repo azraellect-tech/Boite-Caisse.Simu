@@ -1,0 +1,252 @@
+// Local axes in the depot: +X forward, +Z right. The root always stays at
+// floor level. Only the skeleton moves, never the player's collision volume.
+function createOperator() {
+  const {sin,cos,PI}=Math
+  const link=.415,ankle=.084,hip=.907
+  const {parts,material}=createOperator.uniform ??= tailor()
+  const model=new THREE.Group(),pelvis=new THREE.Group()
+  model.name='Cariste 07'
+  model.add(pelvis)
+  function joint(parent,key,x,y,z) {
+    const mesh=new THREE.Mesh(parts[key],material)
+    mesh.position.set(x,y,z)
+    mesh.name=key
+    mesh.castShadow=mesh.receiveShadow=true
+    parent.add(mesh)
+    return mesh
+  }
+  const chest=joint(pelvis,'veste',0,0,0)
+  const head=joint(chest,'casque',0,.604,0)
+  const sides=[-1,1].map(s=>{
+    const thigh=joint(pelvis,'cuisse'+s,0,0,s*.101)
+    const shin=joint(thigh,'pantalon',0,-link,0)
+    const boot=joint(shin,'chaussure',0,-link,0)
+    const arm=joint(chest,'manche',0,.441,s*.216)
+    const glove=joint(arm,'gant'+s,0,-.282,0)
+    return {s,thigh,shin,boot,arm,glove}
+  })
+  let time=0,walk=0
+  function pose(distance,speed,dt) {
+    time+=dt
+    walk+=(Math.min(1,speed/1.16)-walk)*(1-Math.exp(-dt*18))
+    // One gait cycle covers 1.16 m. A planted foot travels backwards in
+    // local space at the exact rate of the forward movement of the player.
+    const cycle=distance/1.16%1
+    const swing=cos(2*PI*cycle)*walk
+    const breath=.5-.5*cos(2.94*time)
+    const shift=.018*sin(2*PI*cycle)*walk
+    pelvis.position.set(0,hip-.056*swing*swing,shift)
+    chest.position.y=-.003*breath
+    chest.rotation.set(-.6*shift,-.104*swing,-.051*walk)
+    head.rotation.set(.01*sin(time*1.6),.061*swing+.03*sin(time*.8),.048*walk-.013*breath)
+    for(const {s,thigh,shin,boot,arm,glove} of sides) {
+      const t=(cycle+(s<0?.5:0))%1
+      const u=Math.max(0,2*t-1)
+      const reach=walk*(t<=.5 ? .29-1.16*t : -.29+.58*u*u*(3-2*u))
+      const lift=walk*sin(PI*u)
+      const pitch=lift*(-.53+.89*u)
+      const vertical=pelvis.position.y-ankle-.086*lift+Math.min(0,.15*pitch)
+      const height=Math.hypot(vertical,shift)
+      // Two equal links and a forward knee. Compensate at the ankle so
+      // the sole stays horizontal in stance and rolls during the swing.
+      const bend=Math.acos(Math.min(1,Math.hypot(reach,height)/(2*link)))
+      const angle=Math.atan2(reach,height)+bend
+      thigh.rotation.set(Math.atan2(shift,vertical),0,angle)
+      shin.rotation.z=-2*bend
+      boot.quaternion.multiplyQuaternions(thigh.quaternion,shin.quaternion).invert()
+      boot.rotateZ(pitch)
+      boot.rotateY(-s*.065)
+      arm.rotation.set(-s*(.126+.014*breath),0,-.121-.341*s*swing)
+      glove.rotation.z=.208+.117*walk-.053*s*swing
+    }
+  }
+  pose(0,0,0)
+  return {model,pose,boots:sides.map(side=>side.boot)}
+
+  // Sew the rigid pieces once for all players. Every joint is a single
+  // indexed mesh with vertex colours. Units here are millimetres.
+  function tailor() {
+    const parts={}
+    const cloth=0,leather=1,plastic=2,tape=3
+    const navy=0x20384f,seam=0x345570,ink=0x102030,sole=0x141820
+    const lime=0xd4ed29,yellow=0xffbb10,orange=0xff7617,white=0xe6f5f1
+    const skin=0xd48b63,cheek=0xc57454,hair=0x382629
+    // Packed 64 KiB atlas: red microrelief, green roughness, blue metallic.
+    // Successive rows represent woven fabric, leather, ABS and safety tape.
+    const texels=new Uint8Array(128*128*4)
+    const roughness=[211,164,85,69]
+    for(let i=0;i<128*128;i++) {
+      const x=i%128,y=i>>7,k=y>>5
+      const thread=k===cloth ? (x+y)%4<2 ? 48 : -48 : 0
+      const grain=19*sin(i*31.7+sin(i*2.35)*37)
+      texels[i*4]=128+thread+grain
+      texels[i*4+1]=roughness[k]+grain+thread*.24
+      texels[i*4+2]=k===tape?37:0
+      texels[i*4+3]=255
+    }
+    const textile=new THREE.DataTexture(texels,128,128)
+    textile.magFilter=THREE.LinearFilter
+    textile.minFilter=THREE.LinearMipmapLinearFilter
+    textile.generateMipmaps=textile.needsUpdate=true
+    const material=new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:textile,bumpScale:.0006,
+      roughness:1,roughnessMap:textile,metalness:1,metalnessMap:textile})
+    const color=new THREE.Color()
+    const vertices=[],uv=[],colors=[],faces=[]
+    function point(x,y,z,k,u,v) {
+      vertices.push(x*.001,y*.001,z*.001)
+      colors.push(color.r,color.g,color.b)
+      uv.push(u,(k+.08+.84*v)/4)
+    }
+    function finish(key) {
+      const g=new THREE.BufferGeometry()
+      g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+      g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+      g.setIndex(faces)
+      g.computeVertexNormals()
+      parts[key]=g
+      vertices.length=colors.length=uv.length=faces.length=0
+    }
+    // A cross section is [height, fore-aft radius, lateral radius, x, z].
+    // Partial arcs let shoulder strips follow the actual cut of the vest.
+    function shape(c,k,rows,n=12,start=0,end=2*PI) {
+      const ring=end-start===2*PI,step=ring?n:n+1
+      color.setHex(c)
+      for(let j=0;j<rows.length;j++) {
+        const [y,rx,rz,x=0,z=0]=rows[j],base=vertices.length/3
+        for(let i=0;i<step;i++) {
+          const a=start+(end-start)*i/n
+          point(x+rx*cos(a),y,z+rz*sin(a),k,.5+.49*sin(a+.5),j/(rows.length-1))
+          if(j && i<n) {
+            const b=base+i,d=base+(i+1)%step
+            faces.push(b-step,b,d-step,d-step,b,d)
+          }
+        }
+      }
+    }
+    function oval(c,k,x,y,z,rx,ry,rz,n=10) {
+      const rows=[]
+      for(let i=0;i<=6;i++) {
+        const a=PI*(i/6-.5)
+        rows.push([y+ry*sin(a),rx*cos(a),rz*cos(a),x,z])
+      }
+      shape(c,k,rows,n)
+    }
+    function pad(c,k,x,y,z,rx,ry,rz) {
+      shape(c,k,[[y-ry,0,0,x,z],[y-ry,rx*.83,rz*.83,x,z],[y-ry*.84,rx,rz,x,z],
+        [y+ry*.84,rx,rz,x,z],[y+ry,rx*.83,rz*.83,x,z],[y+ry,0,0,x,z]],10)
+    }
+    // The two digits are raised panels on the curved fabric, with no
+    // external font or transparent decals.
+    function badge(x,y,w,sign,slope=0) {
+      const surface=(a,b)=>point(x-sign*a*a*w*.34-b*w*slope,y+b*w,-sign*a*w,plastic,a+.5,b+.5)
+      function quad(a,b,c,d,e=0) {
+        const i=vertices.length/3
+        surface(a,b);surface(c,b);surface(c+e,d);surface(a+e,d)
+        faces.push(i,i+1,i+2,i,i+2,i+3)
+      }
+      color.setHex(ink)
+      for(let i=-4;i<4;i++) quad(i/8,-.35,(i+1)/8,.35)
+      x+=sign*2
+      color.setHex(white)
+      quad(-.379,-.216,-.289,.216)
+      quad(-.157,-.216,-.067,.216)
+      quad(-.289,-.216,-.157,-.129)
+      quad(-.289,.129,-.157,.216)
+      quad(.03,.129,.367,.216)
+      quad(.082,-.216,.19,.129,.177)
+    }
+
+    // Work jacket, high visibility vest, zip, shoulder braces and collar.
+    shape(navy,cloth,[[-93,0,0],[-81,112,162],[-20,143,194],[78,132,180],
+      [228,125,166],[398,128,191],[474,108,203],[515,78,134],[536,62,70]],20)
+    const vest=[[23,145,194],[41,148,193],[146,138,186],[237,135,182],[364,149,207],
+      [432,147,212],[477,126,207],[506,99,167],[522,74,111],[524,56,64]]
+    shape(lime,cloth,vest,24)
+    shape(ink,cloth,[[18,142,191],[22,149,196],[33,149,196]],24)
+    for(const [h,a,b,d,e] of [[85,147,193,142,189],[182,139,186,138,184]]) {
+      shape(orange,cloth,[[h-6,a,b],[h+43,d,e]],24)
+      shape(white,tape,[[h,a+1,b+1],[h+37,d+1,e+1]],24)
+    }
+    const braces=vest.slice(3).map(([h,x,z])=>[h,x+4,z+4])
+    for(const s of [-1,1]) {
+      for(const mid of [s*.62,PI+s*.62]) shape(white,tape,braces,4,mid-.121,mid+.121)
+      oval(navy,cloth,0,440,s*184,87,68,67)
+    }
+    shape(ink,cloth,vest.map(([h,x,z])=>[h,x+7,z]),2,-.048,.048)
+    shape(seam,cloth,[[487,74,92],[551,81,98],[564,72,86],[565,49,65]],16)
+    shape(skin,leather,[[535,63,68],[627,58,65],[660,46,54]],16)
+    pad(ink,plastic,145,398,62,13,35,41)
+    pad(white,tape,155,398,62,6,24,31)
+    pad(orange,plastic,160,397,62,3,7,25)
+    badge(-155,366,142,-1)
+    finish('veste')
+
+    // Face, cropped hair, ears, brow line and the moulded hard hat.
+    shape(skin,leather,[[-11,14,32,55],[-3,54,59,39],[16,80,81,18],[49,100,95,5],
+      [92,106,102,3],[125,104,101,2],[169,101,97],[199,74,76],[207,0,0]],24)
+    shape(hair,leather,[[32,79,79,-8],[48,100,98,-6],[96,114,106,-7],[142,117,107,-7],
+      [179,104,104],[205,79,71]],18,1.21,2*PI-1.21)
+    for(const s of [-1,1]) {
+      oval(skin,leather,-2,79,s*100,23,34,16)
+      oval(cheek,leather,1,80,s*112,13,19,6)
+      oval(hair,leather,35,103,s*93,13,27,9)
+      oval(0xfff4e3,leather,100,104,s*37,10,15,17)
+      oval(ink,plastic,107,104,s*36,6,12,10)
+      oval(white,plastic,112,108,s*35,3,3,3,6)
+      oval(hair,leather,98,129,s*40,8,6,23)
+      oval(0x753e33,leather,104,43,s*18,3,3,10)
+    }
+    oval(skin,leather,108,80,0,14,24,13)
+    oval(cheek,leather,115,72,0,11,11,14)
+    oval(0x753e33,leather,106,41,0,4,4,17)
+    shape(ink,leather,[[141,119,108,-6],[159,121,111,-6]],24)
+    shape(yellow,plastic,[[152,92,99],[156,126,119],[172,133,122],[214,123,116],
+      [246,102,94],[264,75,72],[273,42,49],[274,0,0]],24)
+    shape(0xffa014,plastic,[[151,120,110,1],[153,164,133,26],[159,169,135,25],
+      [164,163,132,25],[168,129,120,3]],24)
+    oval(yellow,plastic,0,235,0,114,44,22,18)
+    for(const s of [-1,1]) oval(yellow,plastic,0,216,57*s,108,49,14,14)
+    badge(129,202,72,1,.265)
+    finish('casque')
+
+    // Padded knees, ankle tapes, reinforced toe and layered tread.
+    shape(navy,cloth,[[-415,70,69],[-380,78,76],[-349,74,71],[-316,80,76,3],
+      [-239,82,79],[-103,89,82],[-15,80,79],[34,29,25]],14)
+    oval(ink,leather,66,2,0,32,87,64)
+    shape(white,tape,[[-298,83,81],[-266,84,82]],14)
+    finish('pantalon')
+    shape(sole,leather,[[-84,0,0,52],[-84,138,74,52],[-78,149,79,52],
+      [-53,149,79,52],[-47,141,76,52],[-47,0,0,52]],18)
+    shape(ink,leather,[[-55,143,75,53],[-15,142,72,52],[1,137,70,49],[11,115,69,34],
+      [46,95,70,7],[79,85,72,-4],[86,0,0]],18)
+    shape(sole,leather,[[-55,64,66,134],[-9,62,64,134],[4,56,60,134],[10,36,41,138],
+      [10,0,0,134]],14)
+    shape(seam,leather,[[42,98,81],[75,96,85],[83,91,85],[85,65,58]],14)
+    for(let i=0;i<3;i++) oval(0x738999,cloth,142-i*13,18+i*10,0,8,5,44,8)
+    finish('chaussure')
+    shape(navy,cloth,[[-313,17,21],[-290,65,57],[-220,70,60],[-98,78,72],[0,84,76],
+      [27,76,67,-2],[51,57,51],[61,32,28],[64,0,0]],14)
+    shape(white,tape,[[-176,78,69],[-146,81,71]],14)
+    shape(seam,cloth,[[-246,72,61],[-231,73,62]],14)
+    finish('manche')
+    for(const s of [-1,1]) {
+      shape(navy,cloth,[[-460,36,46],[-413,79,80],[-356,91,81],[-205,101,88,-7],
+        [-93,113,93,-10],[-33,122,98,-10],[14,105,84,-8],[32,55,49],[42,0,0]],16)
+      pad(seam,cloth,0,-203,s*77,77,80,25)
+      pad(navy,cloth,0,-157,s*95,84,26,17)
+      oval(ink,plastic,0,-160,s*109,9,9,5,8)
+      finish('cuisse'+s)
+      shape(navy,cloth,[[-263,35,35],[-245,51,48],[-117,66,56],[-48,69,60],
+        [8,63,56],[45,37,35],[49,0,0]],14)
+      shape(ink,leather,[[-259,52,48],[-245,58,52],[-208,56,53]],12)
+      shape(orange,cloth,[[-226,58,54],[-217,58,54]],12)
+      oval(ink,leather,2,-304,0,53,70,39,12)
+      oval(seam,leather,2,-298,s*23,47,45,22,12)
+      oval(ink,leather,41,-303,-s*20,24,48,21)
+      for(let i=0;i<4;i++) oval(sole,leather,32-i*22,-355+3*i,0,13,36-2*i,24,8)
+      finish('gant'+s)
+    }
+    return {parts,material}
+  }
+}

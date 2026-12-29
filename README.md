@@ -1,5 +1,18 @@
 # Quai 07
 
+## Essai 17.5.1 · Descendre du chariot
+
+En **mode libre solo** ou en **carrière solo**, vous pouvez faire le tour d’une palette à pied pour voir de combien elle dépasse du rayonnage.
+
+1. Garez le chariot à vide, hors de la semi, avec un côté de la cabine dégagé. Sélectionnez **Déposer** au niveau **Sol** et attendez l’arrêt complet des roues et des fourches.
+2. Appuyez sur **X** pour descendre. Marchez avec **ZQSD** ou **WASD**. Maintenez **Maj** pour accélérer le pas.
+3. Tournez avec la **souris** ou **← / →**. **V** alterne entre la vue derrière le personnage et la vue à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra.
+4. Revenez à côté de la cabine et appuyez sur **X** pour reprendre le volant.
+
+Le chariot reste immobilisé pendant votre absence. En carrière solo, **Tab** ouvre la tablette et vous pouvez sauvegarder puis reprendre à pied. Le jeu à pied en LAN est prévu pour la 17.5.2.
+
+[Guide de la marche](CONCEPT.md#travail-à-pied--essai-1751) · [Les huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied)
+
 ## Essai 17.4 · Semi-remorques
 
 **[Télécharger le portable Windows x64 · v0.2.11 · 318b926](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Fond-tapis-17-4-318b926-Windows-x64.exe)** · Portable non signé · 158,0 Mo
@@ -96,7 +109,7 @@ Dans **Options → Volume des bruitages**, réglez les effets indépendamment de
 
 ## Conduite et graphismes
 
-Les parties commencent en cabine, en solo et en LAN. Appuyez sur **V** pour passer au suivi trois-quarts, à la vue générale, puis revenir en cabine.
+Les nouvelles parties commencent en cabine, en solo et en LAN. Au volant, appuyez sur **V** pour passer au suivi trois-quarts, à la vue générale, puis revenir en cabine.
 
 Le profil **Ultra** est actif au premier lancement. **Options → Profil** propose aussi **Équilibré**, **Économique** et **Personnalisé**. Le jeu mémorise le choix sur chaque PC. **Options → Rendu +** donne accès aux réglages individuels, dont AgX, ACES, les matériaux et l’anticrénelage.
 

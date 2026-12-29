@@ -1121,6 +1121,23 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
  #gag-list button{padding:5px;gap:3px;font-size:12px}
  #gag-list small{font-size:11px}
 }
+#walk-notice{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
+  width:max-content;max-width:90%;padding:.65em 1em;color:#ffcf77;background:#10202ef5;border:1px solid #efae36;
+  border-radius:9px;font-weight:650;text-align:center;font-size:clamp(12px,1.3vw,16px)}
+#walk-meter,.on-foot #forks,.on-foot #view :is(#inspection,#task,#job-hud,#reticle),
+.on-foot #truck-controls,body:not(.on-foot) #foot-controls{display:none}
+.on-foot #walk-meter{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 12px;
+  font-variant-numeric:tabular-nums;background:#142731;border:1px solid #456270;border-radius:8px;
+  padding:7px 16px;color:#ffbf52;min-width:144px}
+#walk-meter svg{grid-row:span 2;width:26px;height:26px}
+#walk-meter small{font-size:11px;letter-spacing:1px;font-weight:750;color:#c9d8df}
+#walk-meter.near{border-color:#5ac9ac;color:#7ce6c4}
+#walk-shortcut{border-left:1px solid #495e69;padding-left:6px;margin-left:6px;color:#ffcf77}
+@media(max-width:1160px){#walk-shortcut{display:none}}
+@media(max-height:460px),(max-width:600px){
+  .on-foot #walk-meter{padding:3px 8px;min-width:114px;font-size:13px;gap:0 6px}
+  .on-foot footer p{font-size:11px}
+}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -1186,10 +1203,11 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <span id="battery-meter" hidden>Batterie 100 %</span>
 <output></output>
 <div id="lan-status" hidden role="status"></div>
-<div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue</span><kbd>V</kbd></div>
+<div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue</span><kbd>V</kbd><span id="walk-shortcut">Descendre<kbd>X</kbd></span></div>
 <button id="pause">Pause · Échap</button>
 </header>
 <div id="view">
+<div role="status" id="walk-notice" hidden></div>
 <div id="film-strip" hidden><span>Actuel</span><span>ACES</span><span>AgX</span></div>
 <div role="status" id="film-hint" hidden></div>
 
@@ -1246,6 +1264,10 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <div id="fork-camera-screen" hidden><span>Caméra des fourches · B</span></div>
 </div>
 <footer>
+<div id="walk-meter" aria-label="Direction et distance du chariot">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 22 22 12 17 2 22Z"/></svg>
+  <small>CHARIOT</small><strong></strong>
+</div>
 <div id="forks" role="group" aria-label="Tableau de bord des fourches">
   <div class="meter" id="mode-meter">
     <small>MODE <kbd>Espace</kbd></small>
@@ -1281,7 +1303,14 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <button id="pause-trial-equipment" hidden>Équipement</button>
 </div>
 <h3>COMMANDES</h3>
-<div class="controls">
+<div class="controls" id="foot-controls">
+<span><kbd>Z S</kbd>Avancer / reculer</span><span><kbd>Q D</kbd>Pas de côté</span>
+<span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris</kbd>Regarder</span>
+<span><kbd>← →</kbd>Tourner</span><span><kbd>C</kbd>Recentrer</span>
+<span><kbd>V</kbd>Changer de vue</span><span><kbd>X</kbd>Remonter en cabine</span>
+<span data-career><kbd>Tab</kbd>Tablette</span><span data-career><kbd>L</kbd>Rappel des livraisons</span>
+</div>
+<div class="controls" id="truck-controls">
 <span><kbd>Z</kbd>Avancer</span><span><kbd>S</kbd>Reculer</span>
 <span><kbd>Q</kbd>Tourner à gauche</span><span><kbd>D</kbd>Tourner à droite</span>
 <span><kbd>Espace</kbd>Porter / Déposer</span><span><kbd>Maj</kbd>Mode précision</span>
@@ -1297,6 +1326,7 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <span id="sideshift-hint" hidden><kbd>J / K · H</kbd>Déporter / centrer les fourches</span>
 <span id="tilt-hint" hidden><kbd>U / O</kbd>Incliner / redresser le mât</span>
 <span id="forkcam-hint" hidden><kbd>B</kbd>Caméra des fourches en cabine</span>
+<span id="walk-hint"><kbd>X</kbd>Descendre à l’arrêt</span>
 </div>
 </div>
 <section id="pause-settings" hidden>
@@ -1720,6 +1750,9 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <script src="gags-animaux.js"></script>
 <script src="gags-gants.js"></script>
 <script src="gags-fantaisie.js"></script>
+<script src="cariste.js"></script>
+<script src="passages.js"></script>
+<script src="pieton.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="lan.js"></script>
