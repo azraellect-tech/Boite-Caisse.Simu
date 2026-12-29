@@ -2,6 +2,8 @@
 
 ## Essai 17.4 · Semi-remorques
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 28c3b13](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Quais-E01-E04-17-4-28c3b13-Windows-x64.exe)** · Portable non signé · 157,9 Mo
+
 Au fond du hangar, **E01 et E02** envoient les colis vers le traitement. Déposez la palette sur le marquage vert et reculez pour libérer le tapis. Les deux couloirs de 19 m fonctionnent en parallèle.
 
 **E03 à l’est et E04 à l’ouest** accueillent les semi-remorques. Pour comparer les deux équipements depuis l’accueil ou le mode libre, ouvrez **F2 → 11 · Deux tournées** et choisissez **E03 chariot · E04 tapis**.

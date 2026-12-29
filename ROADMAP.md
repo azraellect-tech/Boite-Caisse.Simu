@@ -67,6 +67,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.4 · Semi-remorques
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 28c3b13](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Quais-E01-E04-17-4-28c3b13-Windows-x64.exe)** · Portable non signé · 157,9 Mo
+
 **[Essai précédent à un seul quai · Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
 [Guide des deux quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 ou 10 → E03 ou E04 → Équipement du camion** · **F2 → 11 · Deux tournées** · **Tab → Commandes** en carrière.
@@ -85,6 +87,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Conserver la rotation des trois offres sur le quai choisi et proposer deux tournées simultanées dans un seul créneau. Synchroniser les ponts et les tapis en LAN avec le protocole 15.
 - [x] Tester les douze manœuvres, les refus de départ et les deux départs séparés. Reprendre une carrière pendant un transfert et entre les départs. Contrôler le forfait unique de 480 € et 10 XP.
 - [x] Vérifier sous Electron les deux ordres de départ en réseau local. En carrière, l’invité suit les transferts automatiques de M03 et M04 et valide le départ à E04 avant celui d’E03, même après l’arrêt des deux chariots.
+- [x] Archiver le portable `28c3b13` sur la branche d’essai. Comparer les sources extraites et contrôler les quatre quais en solo et en LAN sous Electron Linux.
 - [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
