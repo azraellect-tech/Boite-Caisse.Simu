@@ -3708,8 +3708,9 @@ function updateBayBatch(batch) {
   for(let i=0;i<current.length;i++) {
     const shape=current[i],p=shape.p,old=slots[i]
     p.model.updateMatrix()
-    if(!old || old.p!==p || old.version!==p.ticket.version || old.middle!==shape.slats.visible ||
-       !old.matrix.equals(p.model.matrix)) dirty=true
+    // Film moves the four side labels outwards without changing their ink.
+    if(!old || old.p!==p || old.version!==p.ticket.version || old.wrapped!==controlDesk.wrapped(p) ||
+       old.middle!==shape.slats.visible || !old.matrix.equals(p.model.matrix)) dirty=true
   }
   if(!dirty) return
   batch.enhanced=graphics.enhanced
@@ -3728,6 +3729,7 @@ function updateBayBatch(batch) {
     }
     slot.p=p
     slot.version=p.ticket.version
+    slot.wrapped=controlDesk.wrapped(p)
     slot.middle=slats.visible
     slot.matrix.copy(p.model.matrix)
     p.model.updateMatrixWorld(true)

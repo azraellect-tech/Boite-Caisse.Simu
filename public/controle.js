@@ -2,7 +2,7 @@
 // alone is never the identity of a parcel, on disk or over the network.
 const controlDesk=(()=>{
   const strap=1,wrap=2,secured=new Map(),decorated=new Map()
-  const stock=new Map(),previews=new Map()
+  const stock=new Map(),previews=new Map(),distant=new Map()
   let previous=null
   const pack=p=>p.special?.sku || 'box'
   const canWrap=sku=>['box','FU','PD','SA'].includes(sku)
@@ -184,6 +184,7 @@ const controlDesk=(()=>{
     previews.clear()
     for(const root of decorated.values()) root.removeFromParent()
     decorated.clear()
+    for(const {mesh} of distant.values()) mesh.visible=false
   }
   function save() {
     if(!secured.size) return null
@@ -315,7 +316,8 @@ const controlDesk=(()=>{
       case 'MA': return {band:.269,path:[[.632,.504],[.621,.994],[.578,1.093],[.462,1.246],[.22,1.337]],
         rear:[[.628,.499],[.101,1.099]],rearLeft:[[.628,.499],[.476,1.099]]}
       case 'PD': return {band:.864,path:[[.648,1.232],[.611,1.268]],film:[.648,1.164,1.235,.055]}
-      case 'FU': return {band:.407,path:[[.636,1.277],[.594,1.304]],film:[.636,.636,1.258,.142]}
+      // The rectangular hoops extend almost to the corners of the wrap.
+      case 'FU': return {band:.407,path:[[.636,1.277],[.594,1.304]],film:[.636,.636,1.258,.020]}
       case 'SA': return {band:.469,path:[[.643,1.209],[.586,1.269]],film:[.644,.642,1.225,.112]}
       default: return {band:.537,path:[[.651,1.342],[.62,1.381]],film:[.649,.649,1.338,.036]}
     }
@@ -361,7 +363,7 @@ const controlDesk=(()=>{
     return {mesh,stretch}
   }
   const both=[-1,1]
-  function webbing({band,path,rear,rearLeft}) {
+  function webbing({band,path,rear,rearLeft},simple=false) {
     const vertices=[],uv=[],indices=[]
     for(const s of both) {
       const top=s<0 && rear?rear:path
@@ -374,23 +376,28 @@ const controlDesk=(()=>{
           total+=Math.hypot(x-line[i-1][0],y-line[i-1][1])
           indices.push(k-2,k-1,k,k,k-1,k+1)
         }
-        for(const z of both) vertices.push(x,y,s*band+.032*z)
+        // Keep the orange edge legible after minification, without moving
+        // the deck anchors or cutting through the film at shallow angles.
+        for(const z of both) vertices.push(simple?x*1.008:x,y,s*band+(simple?.044:.032)*z)
         uv.push(0,total*8,1,total*8)
       }
     }
     return geometry(vertices,uv,indices)
   }
-  function sleeves([w,d,h,r]) {
+  function sleeves([w,d,h,r],simple=false) {
     const vertices=[],uv=[],indices=[]
     const perimeter=[]
-    for(let i=0;i<4;i++) for(let j=0;j<=4;j++) {
-      const a=(i+j/4)*Math.PI/2
+    const steps=simple?1:4
+    if(simple) r*=.5
+    for(let i=0;i<4;i++) for(let j=0;j<=steps;j++) {
+      const a=(i+j/steps)*Math.PI/2
       perimeter.push([(i===0 || i===3?w-r:r-w)+r*Math.cos(a),
         (i<2?d-r:r-d)+r*Math.sin(a)])
     }
     perimeter.push(perimeter[0])
     const mid=(h+.257)*.5
-    const rows=[[.257,1.004],[.284,1],[mid-.012,1],[mid,1.005],[mid+.012,1],[h-.018,1],[h,1.004]]
+    const rows=simple?[[.257,1],[h,1]]:
+      [[.257,1.004],[.284,1],[mid-.012,1],[mid,1.005],[mid+.012,1],[h-.018,1],[h,1.004]]
     let distance=0
     for(let i=0;i<perimeter.length;i++) {
       const [x,z]=perimeter[i],k=vertices.length/3
@@ -468,7 +475,8 @@ const controlDesk=(()=>{
     g.morphTargetsRelative=true
     g.morphAttributes.position=[dx,dz].map(data=>new THREE.Float32BufferAttribute(data,3))
   }
-  function rig(sku,p) {
+  function fitRig(root) {
+    const sku=root.name
     if(!stock.has(sku)) {
       const style=routing(sku)
       const web=webbing(style),film=style.film && sleeves(style.film)
@@ -484,9 +492,7 @@ const controlDesk=(()=>{
       if(film) follow(film,sku)
       stock.set(sku,{web,metal:buckles(style),film})
     }
-    const root=new THREE.Group(),paint=materials()
-    root.name=sku
-    if(sku==='box') labels(root,p)
+    const paint=materials()
     for(const [name,shape] of Object.entries(stock.get(sku))) {
       if(!shape) continue
       const mesh=new THREE.Mesh(shape,paint[name])
@@ -495,13 +501,56 @@ const controlDesk=(()=>{
       if(name==='film') mesh.userData.height=routing(sku).film[2]
       root.add(mesh)
     }
-    return root
+  }
+  // The stock renderer may hide the entire pallet to draw a bay in one
+  // batch. Keep the two visible protections independent of those models.
+  // Static geometry only: the morphs and buckles belong to the close rig.
+  function instance(p,sku,part) {
+    const key='protection-'+sku+'-'+part
+    let batch=distant.get(key)
+    if(!batch) {
+      const style=routing(sku)
+      const geometry=part==='web'?webbing(style,true):sleeves(style.film,true)
+      const paint=materials()[part].clone()
+      paint.bumpMap=null
+      // The dark edges of the weave blend into kraft in the smaller mipmaps.
+      if(part==='web') paint.color.setRGB(1.7,.78,.62)
+      const mesh=new THREE.InstancedMesh(geometry,paint,poolLimit)
+      mesh.name=key
+      mesh.receiveShadow=true
+      mesh.count=0
+      scene.add(mesh)
+      batch={mesh,slots:[],used:0,dirty:false}
+      distant.set(key,batch)
+    }
+    const i=batch.used++,matrix=p.model.matrix
+    const slot=batch.slots[i]??=new THREE.Matrix4()
+    if(i<batch.mesh.count && slot.equals(matrix)) return
+    slot.copy(matrix)
+    batch.mesh.setMatrixAt(i,matrix)
+    batch.dirty=true
+  }
+  function finishInstances() {
+    for(const batch of distant.values()) {
+      const {mesh,used}=batch
+      mesh.visible=used>0
+      if(used && (batch.dirty || mesh.count!==used)) {
+        mesh.count=used
+        mesh.instanceMatrix.needsUpdate=true
+        mesh.computeBoundingSphere()
+      }
+      batch.used=0
+      batch.dirty=false
+    }
   }
   function range(p) {
     const eye=walking.state || {x,z}
     return Math.hypot(p.x-eye.x,p.z-eye.z)
   }
-  const near=p=>(!!flags(p) || previews.has(p.id)) && range(p)<7
+  // In the overview the driver may be next to a pallet only 30 pixels wide.
+  const close=distance=>distance<7 && (wide!==1 || walking.active)
+  const near=p=>previews.has(p.id) || (!!flags(p) && close(range(p)))
+  const wrapped=p=>!!(flags(p)&wrap)
   function draw() {
     previews.clear()
     for(const guest of [false,true]) {
@@ -520,6 +569,7 @@ const controlDesk=(()=>{
     }
     for(const id of secured.keys()) show(id)
     for(const id of previews.keys()) if(!secured.has(id)) show(id)
+    finishInstances()
   }
   function show(id) {
     const p=pallets[id-1]
@@ -530,17 +580,30 @@ const controlDesk=(()=>{
     const distance=range(p)
     let root=decorated.get(id)
     if(!root) {
-      if(distance>15) return
-      root=rig(pack(p),p)
+      root=new THREE.Group()
+      root.name=pack(p)
+      if(root.name==='box') labels(root,p)
       p.model.add(root)
       decorated.set(id,root)
     }
     const m=p.surfaces[0]
-    root.visible=distance<15 && p.box.visible && m.visible &&
+    const visible=p.model.visible && p.box.visible && m.visible &&
       m.opacity>=(m.userData.originalOpacity??1)-.01
-    const covered=root.visible && !!(mask&wrap) && distance<9
+    const covered=visible && !!(mask&wrap) && canWrap(root.name)
     root.liftLabels?.(covered)
-    if(root.visible) for(const part of root.children) {
+    // A partner may be wrapping a load across the room. Keep their live
+    // winding shader and the moving cargo's blend weights until settled.
+    const detailed=close(distance) || !!preview || !!(p.motion?.[0] || p.motion?.[2])
+    root.visible=visible && detailed
+    if(!visible) return
+    if(!detailed) {
+      p.model.updateMatrix()
+      if(mask&strap) instance(p,root.name,'web')
+      if(covered) instance(p,root.name,'film')
+      return
+    }
+    if(!root.children.length) fitRig(root)
+    for(const part of root.children) {
       part.visible=part.name==='film'?covered:
         !!(mask&strap) && (part.name==='web' || distance<5)
       if(!part.visible) continue
@@ -566,5 +629,5 @@ const controlDesk=(()=>{
     return clamp(Math.hypot(Math.max(0,Math.abs(dx*r.c+dz*r.s)-r.w),
       Math.max(0,Math.abs(dz*r.c-dx*r.s)-r.d))+.055,.405,.732)
   }
-  return {actions,perform,wrappable,seal,report,save,restore,sync,reset,recycle,valid,strain,impact,mobility,near,draw,reach,ribbon}
+  return {actions,perform,wrappable,seal,report,save,restore,sync,reset,recycle,valid,strain,impact,mobility,near,wrapped,draw,reach,ribbon}
 })()

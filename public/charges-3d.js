@@ -83,8 +83,8 @@ const freightModels=(()=>{
         for(const s of sides) bar(x,.476,z+s*.288,.17,.117,.009,paint,rack)
       }
       for(const y of [.22,.793]) for(const s of sides) {
-        bar(s*.617,y,0,.02,.046,1.24,paint)
-        bar(0,y,s*.617,1.24,.046,.02,paint)
+        bar(s*.617,y,0,.02,.046,1.24,paint,rack)
+        bar(0,y,s*.617,1.24,.046,.02,paint,rack)
       }
     } else if(item.sku==='CI') {
       bar(0,.055,0,1.2,.11,1.2,iron)
