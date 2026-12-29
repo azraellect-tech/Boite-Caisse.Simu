@@ -67,7 +67,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.4 · Semi-remorques
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 6f9c811](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Semi-remorques-17-4-6f9c811-Windows-x64.exe)** · Portable non signé · 135,7 Mo
+**[Télécharger le portable Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
 [Guide de S01 et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 et 10** en mode libre · **Tab → Commandes → Prendre la semi** en carrière.
 
@@ -78,6 +78,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] [Conduire les trois parcours](tests/remorques.py) et [reprendre une carrière](tests/planning.py) sur le pont et pendant sa fermeture. Vérifier que la prime reste unique.
 - [x] Compiler le portable Windows x64 de `6f9c811`, comparer son contenu aux sources, puis contrôler les trois parcours en solo, le pont partagé et la tournée en carrière sous Electron Linux.
 - [x] Conserver la porte et les équipements de S01 après le départ de la semi. Vérifier le pont relevé, le passage bloqué et la réouverture au prochain chargement dans les [essais F2](tests/remorques.py), la [carrière](tests/planning.py) et le [jeu en réseau](tests/lan.cjs).
+- [x] Compiler le correctif `db8873a` et vérifier le portable et le maintien de la porte sur les deux postes de la session LAN locale.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
