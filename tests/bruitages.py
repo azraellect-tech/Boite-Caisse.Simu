@@ -361,6 +361,16 @@ with sync_playwright() as pw:
           return buffer.sampleRate===24000 && buffer===attacks[i%2] && peak>.35 && peak<.95 && !data.at(-1)
         })
     }""")
+    assert ev("""()=>{
+      launch(false,null,driverView,null,{field:7})
+      events.length=attacks.length=0
+      run(890)
+      const cries=events.filter(([kind])=>kind==='pain')
+      if(cries.length!==1 || attacks.length!==1 || walking.state.fall) return false
+      const data=attacks[0].getChannelData(0)
+      const peak=data.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
+      return peak>.45 && peak<.97 && !data.at(-1) && attacks[0].duration>1
+    }""")
     ev("mixWarehouse();document.querySelector('#effects-volume').value=0;document.querySelector('#effects-volume').oninput()")
     wait("peak()<.0001")
     assert ev("localStorage.getItem('quai07.effects')==='0' && JSON.parse(localStorage.getItem('quai07.music')).volume===45")

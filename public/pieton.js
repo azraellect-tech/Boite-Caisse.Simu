@@ -13,6 +13,98 @@ const walking=(()=>{
   let reply=null,lastReply=0,shoulder=0
   const guestHere=()=>lanRole==='guest'
   const other=guest=>guest===guestHere()?remote:state
+  const fallDuration=4.2
+  // Only the host computes impulses and the landing spot. The other
+  // machine animates the joints from the same clock, force and handedness.
+  function knock(guest,dx,dz,speed,origin,source=null) {
+    const p=guest?remote:state
+    if(!p || p.fall || p.board || p.seat || guestHere()) return
+    const angle=Math.atan2(dz,dx),force=clamp(speed/4.5,0,1)
+    let side=(p.z-origin.z)*Math.cos(angle)-(p.x-origin.x)*Math.sin(angle)<0?-1:1
+    const range=1.35+1.85*force
+    floorWork.release(guest)
+    // Near a closed end, deflect the fall along the wall. Reserve space
+    // for the outstretched body beyond the centre of the landing.
+    let heading=angle,best=-Infinity
+    const offset=source?.24:.58
+    for(const delta of [side*offset,-side*offset,side*1.14,-side*1.14,side*1.73,-side*1.73]) {
+      const a=angle+delta,c=Math.cos(a),s=Math.sin(a)
+      const hit=passages.throwStep(p,c*(range+.85),s*(range+.85),guest,source)
+      const free=(hit.x-p.x)*c+(hit.z-p.z)*s
+      const score=free-.38*Math.abs(delta)
+      if(score>best) {best=score;heading=a}
+      if(free>range+.83) break
+    }
+    side=heading<angle?-1:1
+    if(guest) remoteKeys=0
+    else {
+      keys.clear()
+      inform('')
+    }
+    p.speed=p.pace=p.turn=0
+    p.face=wrap(heading)
+    p.fall={t:0,side,force,source,dx:Math.cos(heading)*range,dz:Math.sin(heading)*range}
+    playSharedSound('pain',.94,p)
+    if(lanPeer) inputChanged=true
+    dirty=true
+  }
+  function palletHit(q,oldX,oldZ,dt,oldAngle=q.a) {
+    if((!state && !remote) || guestHere() || !(dt>0)) return
+    const dx=q.x-oldX,dz=q.z-oldZ
+    if(!dx && !dz && oldAngle===q.a) return
+    const before=footprint({x:oldX,z:oldZ,a:oldAngle,special:q.special})
+    for(const guest of passages.hitPallet(footprint(q),before,q.tier))
+      knock(guest,dx,dz,Math.hypot(dx,dz)/dt,before,q.id)
+  }
+  function truckHit(parts,previous,dt,vehicle=null,old=null) {
+    if((!state && !remote) || guestHere() || !(dt>0)) return
+    const a=previous.chassis,b=parts.chassis
+    const da=wrap(b.a-a.a),c=Math.cos(da),s=Math.sin(da)
+    if(a.x===b.x && a.z===b.z && !da) return
+    for(const guest of passages.hitTruck(parts,previous,vehicle,old)) {
+      // Tangential speed at the pedestrian includes the swing of the forks
+      // and the counterweight, even when the axle is stationary.
+      const p=guest?remote:state,u=p.x-a.x,v=p.z-a.z
+      const dx=b.x-a.x+u*(c-1)-v*s,dz=b.z-a.z+v*(c-1)+u*s
+      knock(guest,dx,dz,Math.hypot(dx,dz)/dt,a)
+    }
+  }
+  function getUp(p,guest,dt) {
+    const f=p.fall,prev=f.t
+    f.t=Math.min(fallDuration,f.t+dt)
+    // Strong initial push, then a short slide after the body hits the floor.
+    const glide=t=>1-Math.max(0,1-t/1.3)**2
+    if(prev<1.3) {
+      const k=glide(f.t)-glide(prev)
+      const next=passages.throwStep(p,k*f.dx,k*f.dz,guest,f.source)
+      p.x=next.x
+      p.z=next.z
+    }
+    // A forklift may park on top of the player. Slide out before rising,
+    // then recheck in case the machine moved during the kneeling pose.
+    if(prev<1.3 && f.t>=1.3 || prev<2.45 && f.t>=2.45)
+      f.safe=passages.recovery(p.x,p.z,guest)
+    if(f.safe) {
+      const k=clamp(dt/Math.max(dt,2.7-prev),0,1)
+      p.x+=(f.safe.x-p.x)*k
+      p.z+=(f.safe.z-p.z)*k
+    }
+    if(f.t<fallDuration) return
+    if(!passages.free(p.x,p.z,guest)) {
+      // Last resort when both the impact site and the cab doors have
+      // become surrounded by stock: find clear floor in the main aisle.
+      let point=passages.recovery(p.x,p.z,guest) || passages.exit(guest)
+      for(let z=warehouseSouth()-1;!point && z>north;z-=2)
+        point=passages.recovery(aisleX,z,guest) || passages.recovery(-aisleX,z,guest)
+      if(!point) return
+      p.x=point.x
+      p.z=point.z
+    }
+    p.fall=null
+    if(lanPeer) inputChanged=true
+    if(!guest) viewLabel()
+    dirty=true
+  }
   function inform(text) {
     clearTimeout(timer)
     notice.hidden=!text
@@ -67,7 +159,7 @@ const walking=(()=>{
     if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
     const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
     if(p) {
-      if(p.seat || p.board) return ''
+      if(p.seat || p.board || p.fall) return ''
       if(!passages.canBoard(p.x,p.z,guest)) return 'Rapprochez-vous d’un côté libre de votre cabine.'
       Object.assign(p,{board:true,first:false,side:sideAt(p,t),yaw:wrap(t.heading),pitch:followPitch,speed:0,turn:0})
     } else {
@@ -97,7 +189,7 @@ const walking=(()=>{
     return ''
   }
   function toggle() {
-    if(benchmarkScene || state?.seat || state?.board) return
+    if(benchmarkScene || state?.seat || state?.board || state?.fall) return
     if(guestHere()) {
       if(lanOther) sendLanInput(state?'board':'exit')
       return
@@ -138,13 +230,14 @@ const walking=(()=>{
     } else if(!guest) wide=p.view
   }
   function look(dx,dy) {
-    if(state.board) return
+    if(state.board || state.fall) return
     if(!floorWork.tucking(guestHere())) state.yaw=wrap(state.yaw+dx)
     state.pitch=clamp(state.pitch-dy,-1.24,1.24)
     settle=.7
     dirty=true
   }
   function centre() {
+    if(state.fall) return
     state.pitch=state.first?0:followPitch
     settle=.7
     dirty=true
@@ -155,7 +248,7 @@ const walking=(()=>{
     const k=symbol(e)
     if(!motion.includes(k) && !['v','c',' ','arrowup','arrowdown'].includes(k)) return
     e.preventDefault()
-    if(e.repeat || state.board) return
+    if(e.repeat || state.board || state.fall) return
     if(motion.includes(k)) keys.add('walk:'+k)
     if(k==='v' && !state.seat) {
       state.first=!state.first
@@ -167,7 +260,7 @@ const walking=(()=>{
   function keyUp(e) {keys.delete('walk:'+symbol(e))}
   function mask() {
     let code=0
-    if(state) for(let i=0;i<5;i++) if(keys.has('walk:'+motion[i])) code|=1<<i
+    if(state && !state.fall) for(let i=0;i<5;i++) if(keys.has('walk:'+motion[i])) code|=1<<i
     return code
   }
   function aim(dt) {
@@ -183,6 +276,7 @@ const walking=(()=>{
     p.steps+=distance/operatorStride(operatorRun(p.speed))
   }
   function advance(p,code,dt,guest) {
+    if(p.fall) return getUp(p,guest,dt)
     if(floorWork.tucking(guest)) {
       p.speed=p.pace=p.turn=0
       p.face=p.yaw=floorWork.motion(guest).face
@@ -247,7 +341,7 @@ const walking=(()=>{
     if(remote) advance(remote,remoteKeys,dt,true)
     settle=state && keys.size || remoteKeys ? .7 : Math.max(0,settle-dt)
   }
-  const moving=p=>p && (p.board || p.seat || p.pace || p.turn)
+  const moving=p=>p && (p.fall || p.board || p.seat || p.pace || p.turn)
   function guestStep(dt) {
     if(!state) return
     if(keys.size || settle>0) {
@@ -285,7 +379,7 @@ const walking=(()=>{
       }
       return true
     }
-    if(remote && !remote.board && data.foot) {
+    if(remote && !remote.board && !remote.fall && data.foot) {
       remoteKeys=data.mask
       if(remote.yaw!==data.yaw || remote.pitch!==data.pitch) settle=.7
       if(!floorWork.tucking(true)) remote.yaw=data.yaw
@@ -300,19 +394,24 @@ const walking=(()=>{
   }
   function snapshot(guest) {
     const p=guest?remote:state
-    return p?{pedestrian:{...p}}:{gaze:guest?remoteGaze||undefined:gaze()}
+    if(!p) return {gaze:guest?remoteGaze||undefined:gaze()}
+    const f=p.fall
+    return {pedestrian:{...p,fall:f?{t:f.t,force:f.force,side:f.side}:null}}
   }
   function same(a,b) {
     const u=a.pedestrian,v=b.pedestrian
     if(!u || !v) return !u && !v && a.gaze?.[0]===b.gaze?.[0] && a.gaze?.[1]===b.gaze?.[1]
     return u.x===v.x && u.z===v.z && u.face===v.face && u.speed===v.speed && u.seat===v.seat &&
       u.board===v.board && u.turn===v.turn && u.yaw===v.yaw && u.pitch===v.pitch &&
-      u.first===v.first && u.view===v.view && u.tool===v.tool
+      u.first===v.first && u.view===v.view && u.tool===v.tool && u.fall?.t===v.fall?.t
   }
   function validPose(t) {
     const p=t.pedestrian
     if(!p) return t.gaze===undefined || (Array.isArray(t.gaze) && t.gaze.length===2 &&
       t.gaze.every(n=>Number.isFinite(n) && Math.abs(n)<=Math.PI))
+    const f=p.fall
+    if(f!=null && (p.seat || p.board || !Number.isFinite(f.t) || f.t<0 || f.t>fallDuration ||
+      !Number.isFinite(f.force) || f.force<0 || f.force>1 || ![1,-1].includes(f.side))) return false
     return valid(t) && [p.seat,p.speed,p.steps,p.turn,p.pace].every(Number.isFinite) &&
       Math.abs(p.side)===1 && typeof p.board==='boolean' && p.seat>=0 && p.seat<=1 &&
       p.speed>=0 && p.speed<=4 && p.steps>=0 && p.pace>=0 && p.pace<=3.16 && Math.abs(p.turn)<10
@@ -323,6 +422,7 @@ const walking=(()=>{
     if(next && !state) local({...next})
     else if(!next && state) local(null)
     else if(next) {
+      if(next.fall && !state.fall) {keys.clear();inform('')}
       // Keep local mouse response independent of the network round trip.
       const {yaw,pitch,first,tool}=state
       if(next.board && !state.board) local({...next})
@@ -334,8 +434,9 @@ const walking=(()=>{
     }
   }
   function blend(a,b,t) {
-    if(!a || !b || a.board!==b.board || Math.hypot(a.x-b.x,a.z-b.z)>1.5) return b
+    if(!a || !b || a.board!==b.board || !!a.fall!==!!b.fall || Math.hypot(a.x-b.x,a.z-b.z)>1.5) return b
     const p={...b}
+    if(b.fall) p.fall={...b.fall,t:a.fall.t+(b.fall.t-a.fall.t)*t}
     for(const k of ['x','z','pitch','steps','turn','speed','seat']) p[k]=a[k]+(b[k]-a[k])*t
     for(const k of ['face','yaw']) p[k]=wrap(a[k]+wrap(b[k]-a[k])*t)
     return p
@@ -375,7 +476,7 @@ const walking=(()=>{
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
-      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest))
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall)
     for(const [i,patch] of shadows.entries()) {
       patch.visible=seat<.5
       if(!patch.visible) continue
@@ -393,6 +494,23 @@ const walking=(()=>{
     show(!guest,guest?lanOther?.pedestrian:remote,lanModel?.truck,guest?lanOther?.gaze:remoteGaze,!!partner)
     if(!state) return show(guest,null,truck,null,wide!==driverView && !placement.progress)
     const p=body||state,c=Math.cos(state.yaw),s=Math.sin(state.yaw)
+    if(p.fall) {
+      // Cut away from first person instead of rolling the viewer's head.
+      // Look across the throw, from the side away from the oncoming truck.
+      const {t,side}=p.fall
+      const angle=p.face+side*1.03,u=Math.cos(angle),v=Math.sin(angle)
+      const low=THREE.MathUtils.smoothstep(t,0,.68)*(1-THREE.MathUtils.smoothstep(t,2.7,fallDuration))
+      const d=Math.max(.04,passages.cameraDistance(p.x,p.z,u,v,3.55,guest))
+      const interior=Math.abs(p.x)>sideWall-1
+      camera.position.set(p.x+u*d,ground+(interior?2.16:2.36+Math.max(0,1.8-d)*.37),p.z+v*d)
+      camera.lookAt(p.x,ground+1.07-.76*low,p.z)
+      camera.aspect=aspect
+      camera.fov=65
+      camera.updateProjectionMatrix()
+      operatorHands(camera,false,guest,null)
+      show(guest,p,truck,null,true)
+      return
+    }
     if(!state.first) back=Math.min(back,passages.cameraDistance(p.x,p.z,-c,-s,reach,guest))
     const eyes=state.first || back<.79
     show(guest,p,truck,null,!eyes)
@@ -435,7 +553,8 @@ const walking=(()=>{
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',close)
-    const hint=jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
+    const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
+      jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser')
     if(message.textContent!==hint) message.textContent=hint
@@ -445,5 +564,5 @@ const walking=(()=>{
     get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(remoteKeys || moving(remote))},
     expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
-    camera,reset,toggle,valid,restore,look,centre,keyDown,keyUp,step,prepare,label,hud,inform}
+    camera,reset,toggle,valid,restore,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit}
 })()

@@ -7,7 +7,7 @@ import wave
 
 bank = Path(__file__).resolve().parents[1] / 'public' / 'sons.js'
 names = ['engine', 'rolling', 'lift', 'dieselIdle', 'dieselPull', 'floor', 'rack', 'drop',
-         'jackEffort', 'jackPuff',
+         'jackEffort', 'jackPuff', 'pain',
          *(kind + str(i) for kind in ('steel', 'wood') for i in range(6))]
 prefix = '// PCM mono 24 kHz · scripts/sons.py\nconst warehousePCM='
 rate = 24000

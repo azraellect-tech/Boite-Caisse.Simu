@@ -92,7 +92,7 @@ const semi=(()=>{
     const span=gap+length
     const passage=rect(d.x+d.side*(span-.40)/2,d.z,0,(span+.40)/2,1.77)
     const onBridge=b=>overlaps(b,passage)
-    return !shapes(rect(x,z,heading)).all.some(onBridge) && !opposingTruck()?.all.some(onBridge) &&
+    return !passages.onBridge(d) && !shapes(rect(x,z,heading)).all.some(onBridge) && !opposingTruck()?.all.some(onBridge) &&
       !pallets.some(p=>(p.active || p.fall) && (!handling.taskLoad(p) || assigned(j,-p.bill.number-1)!==d) &&
         onBridge(footprint(p)))
   }
@@ -147,8 +147,10 @@ const semi=(()=>{
     }
     const dest=from[i].depth?pad(d):to[i]
     const rate=2.8*multiplier('conveyor')*dt
+    const oldX=p.x,oldZ=p.z
     p.x=approach(p.x,dest.x,rate)
     p.z=approach(p.z,dest.z,rate)
+    if(dt>0 && (p.x!==oldX || p.z!==oldZ)) walking.palletHit(p,oldX,oldZ,dt)
     if(p.x===dest.x && p.z===dest.z) {
       delete j[field]
       locateStock(p)

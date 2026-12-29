@@ -11,11 +11,13 @@ with sync_playwright() as pw:
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     # Step the simulation deterministically. Emulate a browser without mouse capture.
-    p.add_init_script('window.requestAnimationFrame=()=>0; Element.prototype.requestPointerLock=undefined')
+    p.add_init_script("""window.requestAnimationFrame=()=>0
+      Element.prototype.requestPointerLock=undefined
+      window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
+    """)
     p.goto(url)
     ev, press = p.evaluate, p.keyboard.press
     ev("""() => {
-      window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
       launch(false)
       run(635)
     }""")
@@ -61,7 +63,7 @@ with sync_playwright() as pw:
       return !free(0,0) && !free(0,-1.54) && !canBoard(0,-2.5) &&
         fork.z<-.6 && free(fork.x,fork.z) && !free(2,.31) &&
         Math.abs(slide.x-2)<.00001 && free(slide.x,slide.z) && !free(slide.x,slide.z-.01) &&
-        !free(aisleX,north+.8) && !free(-dockX,0) && !free(sideWall,0) &&
+        free(aisleX,north+.8) && free(-dockX,0) && !free(sideWall,0) &&
         cameraDistance(0,1.2,0,-1,3)<.5
     }""")
     ev('launch(true)')
@@ -208,12 +210,13 @@ with sync_playwright() as pw:
       lanRole='host'
       x=z=heading=0
       lanOther=lanPeer={...readLanTruck(),x:7,heading:Math.PI}
-      walking.restore({x:2.70,z:.305,yaw:0,face:0,pitch:0,first:false,view:driverView},true)
+      walking.restore({x:2.68,z:.305,yaw:0,face:0,pitch:0,first:false,view:driverView},true)
     }""")
-    assert ev('walking.remote && !walking.active && !move(.05,0,0,physicsStep) && !x')
+    # A creeping tine at tangency must still stop, without a knockdown.
+    assert ev('walking.remote && !walking.active && !move(.0001,0,0,physicsStep) && !x && !walking.remote.fall')
     assert ev('move(-.05,0,0,physicsStep) && Math.abs(x+.05)<.00001')
-    ev('x=0; walking.restore({...walking.remote,x:3.26})')
-    assert ev('walking.active && !passages.free(2.70,.305) && passages.move(3.26,.305,-.1,0).x===3.26')
+    ev('x=0; walking.restore({...walking.remote,x:3.24})')
+    assert ev('walking.active && !passages.free(2.68,.305) && passages.move(3.24,.305,-.1,0).x===3.24')
     assert ev("""()=>{
       const door=passages.exit(true)
       const a={...walking.state,yaw:Math.PI-.02}
@@ -225,6 +228,40 @@ with sync_playwright() as pw:
     assert ev('walking.remoteMoving')
     ev('expireLanKeys(lastInput+501)')
     assert ev('!walking.remoteMoving')
+    # Identical sliding pallets, first a close pass, then a direct hit.
+    ev("""()=>{
+      lanRole=lanOther=lanPeer=null
+      launch(false);run(635)
+      x=-6;z=3;heading=0
+      walking.restore({x:0,z:0,yaw:0,face:0,pitch:0,first:false,view:driverView})
+      window.slideAt=z=>Object.assign(pallets[0],{x:-1.52,z,a:0,vx:3.6,vz:0})
+      slideAt(1.1);run(120)
+    }""")
+    assert ev('pallets[0].x>-.3 && !walking.state.fall')
+    ev('slideAt(0);run(10)')
+    assert ev('!walking.state.fall')
+    ev('run(25)')
+    assert ev('walking.state.fall?.t>0 && walking.busy')
+    ev('run(470)')
+    assert ev('walking.state.fall?.t>3.9')
+    ev('run(60)')
+    assert ev('!walking.state.fall && passages.free(walking.state.x,walking.state.z)')
+    # Push a pallet by one foot. The pedestrian is still clear of both tines
+    # when the moving pallet reaches them.
+    ev("""()=>{
+      launch(false);run(635)
+      lanRole='host'
+      x=-5;z=heading=0
+      lanPeer=lanOther={...readLanTruck(),x:7,heading:Math.PI}
+      paintLanTruck(lanPeer)
+      walking.restore({x:.5,z:.305,yaw:0,face:0,pitch:0,first:true,view:driverView},true)
+      Object.assign(pallets[0],{x:-.8,z:.305,a:0})
+      keys.add('z')
+      for(let i=0;i<240 && !walking.remote.fall;i++) simulate(physicsStep)
+      keys.clear()
+      update()
+    }""")
+    assert ev('walking.remote.fall && pallets[0].x>-.55 && x+2.4<-.5')
     assert not errors, errors
     browser.close()
-    print('Marche solo, caméras, pause, tablette, reprise, collisions en duo, accès aux cabines et interpolation vérifiés.')
+    print('Marche solo, caméras, pause, tablette, reprise, collisions en duo, cabines, palettes glissantes et poussées vérifiées.')

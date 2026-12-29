@@ -1,12 +1,14 @@
 # Quai 07
 
-## Essai 17.5.8 · Transpalette de poche
+## Essai 17.5.8 · Chutes sur les quais
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 3d77795](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Timon-17-5-8-3d77795-Windows-x64.exe)** · Portable non signé · 158,1 Mo
+**F2 → Travail à pied → 07 · Chute au quai D01** vous place sur les rouleaux. Restez sur place pour recevoir la palette ou décalez-vous avec **Q** ou **D** pour l’éviter. Relancez l’exercice depuis F2 pour rejouer la scène.
+
+Vous pouvez traverser à pied les zones de réception et de départ. Si une palette ou un chariot en mouvement vous percute, le cariste pousse un cri et part au sol. Après **4,2 secondes**, il se relève tout seul et vous retrouvez votre caméra. En LAN, essayez à tour de rôle de conduire et de traverser l’allée.
 
 **F2 → Travail à pied → 03** vous place face à la palette L001, transpalette sélectionné. En vue extérieure, appuyez sur **E** pour voir d’où le cariste sort son engin. À vide, appuyez à nouveau sur **E** pour le ranger. Le volume du gag se règle avec les bruitages.
 
-**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 19). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 20). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
 **X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 
@@ -20,6 +22,12 @@
 La scanette et le rouleau restent à la ceinture quand vous ne les tenez pas. Chaque joueur dispose de son propre transpalette. Déposez la palette avant de le ranger. En carrière, **Tab → Commandes** indique la mission facultative du jour.
 
 [Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.8 · Transpalette de poche
+
+**[Télécharger le portable Windows x64 · v0.2.11 · 3d77795](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Timon-17-5-8-3d77795-Windows-x64.exe)** · Portable non signé · 158,1 Mo
+
+Cette archive utilise le protocole LAN 19.
 
 ## Archive 17.5.8 · Outils à pied
 

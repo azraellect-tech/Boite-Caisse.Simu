@@ -23,7 +23,8 @@ const floorWork=(()=>{
     ['Manœuvrer le transpalette','Transpalette sélectionné à la molette, E pour le sortir. Espace pour lever L001. Avancez de 1,5 m au moins. À l’arrêt, Espace pour déposer, puis E pour ranger.'],
     ['Dépanner la pompe','Depuis l’arrière du chariot, diagnostiquez le défaut de levage, réparez la pompe puis testez-la.'],
     ['Rétablir le courant','Ouvrez l’armoire Énergie 07. Cherchez la panne, réarmez le circuit et refermez la porte.'],
-    ['Manœuvrer la porte E04','Utilisez la commande murale pour ouvrir le rideau à vide. Attendez la fin de course, puis refermez-le.']
+    ['Manœuvrer la porte E04','Utilisez la commande murale pour ouvrir le rideau à vide. Attendez la fin de course, puis refermez-le.'],
+    ['Chute au quai D01','Une palette arrive droit sur vous. Restez sur les rouleaux pour voir la chute ou faites un pas de côté pour l’éviter. Le cariste se relève tout seul.']
   ]
   const tasks=[
     ['scan','Scanner la référence',1],['inspect','Inspecter le colis',1],
@@ -65,6 +66,7 @@ const floorWork=(()=>{
     if(n===4) {px=2.2;pz=3;yaw=Math.PI}
     if(n===5) {px=4;pz=warehouseSouth()-1.6}
     if(n===6) {px=-sideWall+1.4;pz=-10.26;yaw=Math.PI}
+    if(n===7) {px=inlets[0].x;pz=inlets[0].z;yaw=Math.PI}
     walking.restore({x:px,z:pz,yaw,face:yaw,pitch:-.24,first:false,view:driverView,tool:n<=1?'scanner':n===3?'jack':'hands'})
     changed()
   }
@@ -143,7 +145,7 @@ const floorWork=(()=>{
   const target=id=>id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
     id.startsWith('door-quay')?'E04':'cabinet'
   function options(p,guest) {
-    if(!p || p.board || p.seat) return []
+    if(!p || p.board || p.seat || p.fall) return []
     const handle=jack.actions(p,guest)
     if(jack.held(guest)) return handle
     const items=[...handle,...controlDesk.actions(p,guest),...interventions.actions(p,guest)]
@@ -192,7 +194,7 @@ const floorWork=(()=>{
   }
   function start(guest,id) {
     const p=actor(guest)
-    if(!p || p.board || p.seat || motion(guest) || !permits.test(id)) return
+    if(!p || p.board || p.seat || p.fall || motion(guest) || !permits.test(id)) return
     if(toolFor(id)!==equipped(p)) return notify(guest,'Molette · '+toolNames[toolFor(id)])
     const a=options(p,guest).find(a=>a.id===id)
     if(!a || a.disabled) return notify(guest,a?.disabled || 'Approchez-vous de la commande.')
@@ -430,7 +432,7 @@ const floorWork=(()=>{
   }
   function equip(guest,tool) {
     const p=actor(guest)
-    if(!p || p.board || p.seat || !tools.includes(tool) || equipped(p)===tool || jack.held(guest)) return false
+    if(!p || p.board || p.seat || p.fall || !tools.includes(tool) || equipped(p)===tool || jack.held(guest)) return false
     if(winding(motion(guest))) cancelFilm(guest)
     if(motion(guest)) return false
     p.tool=tool
@@ -464,6 +466,7 @@ const floorWork=(()=>{
   }
   function input(k) {
     if(!['r','e','i',' ','right'].includes(k)) return false
+    if(walking.state?.fall) return true
     const guest=lanRole==='guest'
     if(k==='i') {record.hidden=true;return true}
     if(motion(guest)) {
@@ -499,7 +502,7 @@ const floorWork=(()=>{
   }
   function hud() {
     const p=walking.state,guest=lanRole==='guest'
-    if(!p || p.board || p.seat) {
+    if(!p || p.board || p.seat || p.fall) {
       belt.hidden=actions.hidden=guide.hidden=record.hidden=true
       chosen=''
       return
@@ -532,6 +535,12 @@ const floorWork=(()=>{
       if(run) meter.value=run.progress
     }
     guide.hidden=!training
+    if(training?.n===7) {
+      $('field-compass').hidden=true
+      text('field-count','D01 · Réception')
+      text('field-target',p.fall?'Relevage automatique':inlets[0].load?'Palette en approche':'F2 pour relancer l’essai')
+      return
+    }
     if(training) {
       const t=next(),total=course(training.n).length
       text('field-count',training.done.length+' / '+total+'   ·   '+(t?sessions[t[2]][0]:'Exercice réussi'))
@@ -561,7 +570,7 @@ const floorWork=(()=>{
   function pose(guest) {
     if(jack.held(guest) && !tucking(guest)) return {id:'jack',tool:'jack',progress:1,hands:jack.hands(guest)}
     const p=actor(guest),tool=equipped(p),run=motion(guest)
-    if(!p || p.board || p.seat || !run && tool==='hands') return null
+    if(!p || p.board || p.seat || p.fall || !run && tool==='hands') return null
     return run?{...run,tool}:{id:'idle',tool,progress:0}
   }
   return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,release,disconnect,validRounds,

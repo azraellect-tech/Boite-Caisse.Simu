@@ -150,6 +150,17 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
 
+#### 17.5.8 · Chutes sur les quais
+
+[Guide des chutes](CONCEPT.md#chutes-sur-les-quais) · **F2 → Travail à pied → 07 · Chute au quai D01** · Protocole LAN 20 sur les deux postes.
+
+- [x] Ouvrir à pied les zones de réception D01 et D02, les départs E01 et E02 et les ponts abaissés des semi-remorques E03 et E04. Attendre la sortie des caristes avant de fermer les accès.
+- [x] Détecter les contacts réels avec les palettes et les chariots. Adapter la projection à la direction et à la vitesse du choc, jouer un seul cri et animer les membres jusqu’au relevage automatique.
+- [x] Suspendre les commandes pendant la chute et retrouver la caméra initiale après 4,2 secondes. Dégager le cariste si son point de chute est occupé.
+- [x] Ajouter un exercice indépendant pour essayer le choc et l’esquive sans toucher à la carrière ou au parcours complet.
+- [x] Vérifier les [passages](tests/zones.py), les [six transferts](tests/chutes.py), les [animations](tests/cariste.cjs) et les [chocs entre joueurs](tests/lan.cjs) dans les deux sens.
+- [ ] Vérifier sur deux PC Windows le cri à distance, la fluidité de la projection et le retour en vue subjective et en vue de suivi.
+
 #### 17.5.8 · Transpalette de poche
 
 **[Télécharger le portable Windows x64 · v0.2.11 · 3d77795](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Timon-17-5-8-3d77795-Windows-x64.exe)** · Portable non signé · 158,1 Mo

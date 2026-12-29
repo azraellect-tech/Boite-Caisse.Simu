@@ -63,9 +63,9 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 - **Mécanismes des quais.** À E01 et E02, le tapis accompagne le transfert. Les bruitages du gag viennent du fond du couloir et se déclenchent seulement si le conducteur regarde la scène. À E03 et E04, le bruit des rouleaux accompagne le transfert des camions équipés. Les tapis restent silencieux quand les fourches bloquent leur départ ou pendant une coupure de courant.
 - **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
 - **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les sons fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
-- **Banque sonore.** Les 22 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Le gémissement d’effort et le prout du transpalette sont deux prises distinctes. Le jeu les cale sur le mouvement des mains à la sortie et au rangement. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
+- **Banque sonore.** Les 23 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Le gémissement d’effort et le prout du transpalette sont deux prises distinctes. Le jeu les cale sur le mouvement des mains à la sortie et au rangement. Le cri de douleur part du point d’impact et se règle avec les bruitages. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
 
-#### Répartition des 20 échantillons
+#### Répartition des 23 échantillons
 
 | Sons | Nombre | Identifiants dans la banque |
 |---|---:|---|
@@ -74,8 +74,10 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 | Chocs sur le bois | 6 | `wood0` à `wood5` |
 | Dépose au sol, pose sur un rayon et chute | 3 | `floor`, `rack`, `drop` |
 | Diesel au ralenti et en charge | 2 | `dieselIdle`, `dieselPull` |
+| Effort et gag du transpalette | 2 | `jackEffort`, `jackPuff` |
+| Cri du cariste | 1 | `pain` |
 
-Le bruit du carton, l’avertisseur de recul et les signaux de la tablette sont synthétisés en jeu. Ils s’ajoutent aux 20 échantillons.
+Le bruit du carton, l’avertisseur de recul et les signaux de la tablette sont synthétisés en jeu. Ils s’ajoutent aux 23 échantillons.
 
 ### Journées de carrière
 
@@ -204,7 +206,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Marche en LAN · Essai 17.5.2
 
-**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. Le transpalette de poche utilise le [protocole 19](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. La version avec les chutes utilise le [protocole 20](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
@@ -216,9 +218,17 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 **Reprise en carrière.** Si l’invité revient avec le même profil, il retrouve son chariot et sa position à pied. Une sauvegarde prise pendant la montée ou la descente reprend au sol. Si un obstacle occupe la position enregistrée, le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, le cariste reprend le volant.
 
+### Chutes sur les quais
+
+**Traverser les quais.** Les marquages et les rouleaux de D01, D02, E01 et E02 sont accessibles à pied. À E03 et E04, attendez que le pont soit abaissé pour entrer dans la semi, y compris si elle est équipée d’un tapis. Le départ attend la sortie des deux caristes. Les parois, les portes fermées, les montants et les palettes entreposées restent des obstacles.
+
+**Se faire renverser.** Une palette en mouvement ou un chariot peut vous envoyer au sol. Le sens et la vitesse du choc déterminent la projection. Le cariste pousse un seul cri, tombe de tout son poids, puis prend appui sur les mains et un genou. Le geste en cours s’interrompt. La caméra montre la chute de côté, même en vue subjective. Le jeu vous rend la main au bout de 4,2 secondes avec votre vue initiale. Si un chariot stationne sur le point de chute, le cariste se dégage avant de se relever.
+
+**Essayer sans toucher à la carrière.** Ouvrez **F2 → Travail à pied → 07 · Chute au quai D01**. Restez sur place à la première livraison. Relancez cet exercice et déplacez-vous sur le côté avec **Q** ou **D** pour esquiver la palette. En LAN, un joueur peut aussi traverser devant le chariot de l’autre. L’hôte calcule le contact et la trajectoire, puis chaque poste anime les articulations et joue le cri à la position du choc.
+
 ### Atelier à pied · Essai groupé 17.5
 
-Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. L’hôte commence à pied. L’invité appuie sur **X** pour descendre. Les deux joueurs partagent une seule liste de gestes. Les six exercices permettent de reprendre chaque poste séparément. Relancer F2 réinitialise la scène pour les deux joueurs.
+Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. L’hôte commence à pied. L’invité appuie sur **X** pour descendre. Les deux joueurs partagent une seule liste de gestes. Les exercices 01 à 06 reprennent chaque poste séparément. Le test de chute 07 est indépendant du parcours des 17 gestes. Relancer F2 réinitialise la scène pour les deux joueurs.
 
 **17.5.3 · Choisir son outil.** La **molette** fait défiler les mains libres, la scanette, le rouleau de film noir et le transpalette. La scanette se range à droite de la ceinture et le rouleau à gauche. En vue extérieure, vous voyez l’outil quitter son support quand vous le prenez. En bas à droite, le cadre jaune identifie l’outil sélectionné. Le voyant sous chaque icône est vert si une action est disponible, rouge sinon. À gauche, le carnet des livraisons reste lisible. Le partenaire voit l’outil tenu.
 
@@ -476,7 +486,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Le transpalette de poche utilise le protocole LAN 19.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Les anciennes commandes de l’essai groupé ne sont plus compatibles.
+**Les chutes sur les quais utilisent le protocole LAN 20.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Les versions précédentes ne synchronisent pas les chutes.
 
 Les versions précédentes utilisent les protocoles 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -1479,3 +1489,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **17.5.8 · Transpalette de poche** — Le clic droit commande les gestes à pied. La molette donne accès à quatre outils. La scanette et le rouleau ont chacun un support à la ceinture. La sortie et le rangement du transpalette avec E associent le mouvement des deux bras à deux sons originaux. Chaque cariste dispose de son engin et de son propre suivi de charge. Le protocole LAN 19 synchronise les outils, les gestes et les bruitages. L’exercice 03 démarre face à L001.
 
 **Portable du transpalette de poche · `3d77795`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Avec les fichiers extraits, deux instances Electron sous Linux ont vérifié l’utilisation des outils au clic droit, la pose du film après deux tours, le maniement simultané des deux transpalettes, les quatre paires de bruitages sur chaque poste et la reconnexion en carrière. Le parcours des 17 gestes et les trois primes ont également été vérifiés sous Chromium. Le lancement natif et la fluidité sur deux PC Windows restent à vérifier.
+
+**Après `6b4234c` · Chutes sur les quais** — Ouverture des six zones de transfert à pied. Les palettes en mouvement et les chariots peuvent projeter un cariste au sol. Les articulations réagissent au choc, un cri retentit et le cariste se relève automatiquement. Le protocole LAN 20 partage la chute entre les deux joueurs. L’exercice 07 permet de tester la réception à D01 et l’esquive.

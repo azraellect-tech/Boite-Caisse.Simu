@@ -60,7 +60,7 @@ const validPlayerId=id=>typeof id==='string' && id.length===36 && /^[0-9a-f]{8}-
 let marketLast=0,marketDirty=true,marketView=0,lanSeq=0,lanPendingOrder=null,lanUpgrade=null
 let sentMarket=null,marketRevision=0,soundSerial=0,lastSound=0
 const soundEvents=[]
-const sharedSounds=new Set(['confirm','order','late','floor','rack','carton','strap','jackEffort','jackPuff'])
+const sharedSounds=new Set(['confirm','order','late','floor','rack','carton','strap','jackEffort','jackPuff','pain'])
 function queueLanSound(kind,level,point) {
   if(!lanPeer || !sharedSounds.has(kind)) return
   soundEvents.push({id:++soundSerial,kind,level,x:point?.x,z:point?.z})

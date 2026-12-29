@@ -85,9 +85,24 @@ function createOperator(guest=false) {
   tool.castShadow=tool.receiveShadow=true
   model.add(tool)
   const left=new THREE.Vector3()
-  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed
-  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null) {
+  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag
+  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null) {
     time+=dt
+    if(fall && fall.t<4.2) {
+      if(!rag || fall.t<rag.t || fall.force!==rag.force || fall.side!==rag.side)
+        rag=knockdown(fall.force,fall.side)
+      tool.visible=false
+      if(feed) feed.mesh.visible=false
+      belt.visible=scanner.visible=reel.visible=true
+      walk=fast=gaze=nod=bank=0
+      rag.play(fall.t)
+      return
+    }
+    if(rag) {
+      rag=null
+      pelvis.quaternion.identity()
+      pelvis.position.set(0,hip,0)
+    }
     const hands=action?.hands
     const job=action && !seat && !hands? action.id.split('-')[0]:''
     const progress=action?.progress || 0
@@ -158,7 +173,7 @@ function createOperator(guest=false) {
       const height=Math.hypot(vertical,across)
       const bend=Math.acos(Math.min(1,Math.hypot(reach,height)/(2*link)))
       const angle=Math.atan2(reach,height)+bend
-      thigh.rotation.set(Math.atan2(across,vertical),0,angle)
+      thigh.rotation.set(Math.atan2(across,vertical),0,angle,'XYZ')
       if(seat>0 || pocket) {
         // Turn the knee out around the hip-ankle axis without moving the boot.
         axis.set(reach,-vertical,-across).normalize()
@@ -170,7 +185,7 @@ function createOperator(guest=false) {
       boot.rotateZ(sole)
       boot.rotateY(-s*.065+side*.52*over)
 
-      arm.rotation.set(-s*(.175+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast)
+      arm.rotation.set(-s*(.175+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast,'XYZ')
       glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
       let grasp=0
       if(seat>0) {
@@ -247,6 +262,181 @@ function createOperator(guest=false) {
   }
   pose(0,0,0)
   return {model,pose,boots:sides.map(side=>side.boot)}
+
+  // Articulated fall in the actor frame. The game moves the frame along
+  // the ground. Only vertical and angular impulses act on this skeleton.
+  // Fixed steps make the same hit reproducible after a delayed LAN packet.
+  function knockdown(force,side) {
+    const dt=1/120,dofs=[],limbs=[],edges=[-.118,.118]
+    function coordinate(x,v,moment) {
+      const state={x,v,inv:1/moment}
+      dofs.push(state)
+      return state
+    }
+    const centre=.22
+    const height=coordinate(hip+centre,.67+1.02*force,44)
+    const pitch=coordinate(0,-2.83-1.08*force,3.8)
+    const roll=coordinate(0,side*(.56+.51*force),1.25)
+    for(const limb of sides) {
+      const k=limb.s*side
+      limbs.push({limb,leg:true,z:.101*limb.s,y:-centre,l:link,m:link,
+        a:coordinate(.13,-2.78-.41*force+.88*k,1.34),
+        b:coordinate(-.13,-4.29-.82*force-.83*k,.52)})
+      limbs.push({limb,leg:false,z:.216*limb.s,y:.441-centre,l:.282,m:.331,
+        a:coordinate(-.111,3.4+.68*force+1.71*k,.47),
+        b:coordinate(.112,4.21+1.15*force+.81*k,.23)})
+    }
+    let ticks=0,landed=false
+    function limit(angle,parent,lo,hi) {
+      const d=angle.x-parent.x
+      if(d<lo || d>hi) {
+        angle.x=parent.x+clamp(d,lo,hi)
+        if((angle.v-parent.v)*(d<lo?-1:1)>0) angle.v=parent.v-.16*(angle.v-parent.v)
+      }
+    }
+    // The contact Jacobian distributes a ground reaction up the chain
+    // from a glove, knee or boot to the trunk. Angles are absolute, so a
+    // stopped elbow can still leave the forearm swinging past it.
+    function contact(y,z,r,chain,distal) {
+      const cp=cos(pitch.x),sp=sin(pitch.x),cr=cos(roll.x),sr=sin(roll.x)
+      let gap=height.x+y*cp*cr-z*sr-r
+      const dp=-y*sp*cr,dr=-y*cp*sr-z*cr
+      let speed=height.v+dp*pitch.v+dr*roll.v
+      let weight=height.inv+dp*dp*pitch.inv+dr*dr*roll.inv
+      let da=0,db=0
+      if(chain) {
+        const {a,b,l,m}=chain
+        gap-=l*cos(a.x)
+        da=l*sin(a.x)
+        speed+=da*a.v
+        weight+=da*da*a.inv
+        if(distal) {
+          gap-=m*cos(b.x)
+          db=m*sin(b.x)
+          speed+=db*b.v
+          weight+=db*db*b.inv
+        }
+      }
+      if(gap>=0) return
+      if(!chain) landed=true
+      const push=-gap*.87/weight,hit=speed<0?-speed*(speed<-.81?1.235:1)/weight:0
+      height.x+=push*height.inv
+      height.v+=hit*height.inv
+      pitch.x+=push*dp*pitch.inv
+      pitch.v+=hit*dp*pitch.inv
+      roll.x+=push*dr*roll.inv
+      roll.v+=hit*dr*roll.inv
+      if(chain) {
+        const {a,b}=chain
+        a.x+=push*da*a.inv
+        a.v+=hit*da*a.inv
+        b.x+=push*db*b.inv
+        b.v+=hit*db*b.inv
+      }
+    }
+    // The toe becomes the support point as the sole turns towards the rear.
+    const shoe=(angle,t)=>clamp(.65*angle,-1.31,0)*smoothstep(t,0,.235)
+    const sole=a=>Math.max(.084*cos(a)-.19*sin(a),.078*cos(a)-.201*sin(a))
+    // Ease the last few degrees of extension. A straight joint otherwise
+    // has unbounded angular speed when the supporting limb leaves the floor.
+    const flex=d=>Math.acos(clamp((1+d-Math.hypot(1-d,.12))*.5,0,1))
+    function step() {
+      height.v-=9.81*dt
+      roll.v-=roll.x*dt*14
+      for(const {a,b,leg} of limbs) {
+        if(landed) {
+          a.v-=sin(a.x)*dt*18
+          b.v-=(sin(b.x)*24+(b.x-a.x)*(leg?8:4))*dt
+        }
+      }
+      for(const dof of dofs) {
+        dof.x+=dof.v*dt
+        if(dof!==height) dof.v*=landed?.958:.9988
+      }
+      for(let pass=0;pass<4;pass++) {
+        for(const z of edges) {
+          contact(-centre,z,.172)
+          contact(.214,1.35*z,.158)
+        }
+        contact(.53,0,.17)
+        for(const chain of limbs) {
+          const {a,b,leg,y,z}=chain
+          limit(a,pitch,leg?-.4:-.87,leg?1.82:3.26)
+          limit(b,a,leg?-2.4:.035,leg?-.035:2.38)
+          if(leg && b.x < -2.985) {
+            b.x=-2.985
+            b.v=Math.abs(b.v)*.24
+          }
+          contact(y,z,leg?.114:.072,chain,false)
+          contact(y,z,leg?sole(shoe(b.x,(ticks+1)*dt)):.071,chain,true)
+        }
+      }
+    }
+    function play(t) {
+      this.t=t
+      while(ticks<Math.floor(Math.min(2.65,t)/dt)) {step();ticks++}
+      const ramp=(a,b)=>smoothstep(t,a,b)
+      // Bring the hands under the chest, push off, put one knee under
+      // the hips, plant the other foot, then follow with the trailing leg.
+      const brace=ramp(2.65,3.025),push=ramp(2.96,3.31)
+      const plant=ramp(3.27,3.575),stand=ramp(3.55,4.147),rest=ramp(3.98,4.2)
+      const fallAngle=lerp(pitch.x,-1.175,brace)+.249*push+.322*plant+.604*stand
+      const bank=roll.x*(1-brace)
+      const yaw=side*(.084+.11*force)*ramp(0,.64)*(1-push)
+      const start=height.x-centre*cos(pitch.x)*cos(roll.x)
+      const h=lerp(start,.224,brace)+.296*push+.058*plant+(hip-.578)*stand
+      const rear=.18*push*(1-stand)
+      pelvis.position.set(-rear,h,0)
+      pelvis.rotation.set(bank,yaw,fallAngle,'YXZ')
+      inverse.copy(pelvis.quaternion).invert()
+      chest.position.y=0
+      chest.quaternion.identity()
+      head.rotation.set(0,side*.93*ramp(.19,.62)*(1-brace),.107*ramp(.26,.64)+.37*brace-.477*stand)
+      reel.rotation.set(PI+.129,0,-.077-.22*sin(t*12)*Math.exp(-2*t)*(1-brace),'ZXY')
+      for(const {leg,limb,a,b,z} of limbs) {
+        const {s,thigh,shin,boot,arm,glove}=limb
+        let u=a.x,v=b.x
+        const lead=s===side
+        const spread=ramp(0,.52)
+        if(leg) {
+          const knee=-flex((h-.114)/link)
+          const load=lead?plant:ramp(3.6,4.028)
+          const lift=sin(PI*load)*(lead?.033:.11)
+          const reach=lead?rear:-.38*(1-load)
+          const dy=h-ankle-lift
+          const bend=Math.acos(Math.min(1,Math.hypot(reach,dy)/(2*link)))
+          const aim=Math.atan2(reach,dy)
+          u=lerp(lerp(u,knee,brace),aim+bend,load)
+          v=lerp(lerp(v,-1.84,brace),aim-bend,load)
+          const opening=(lead?.306:.159)*spread*(1-stand)+.32*sin(load*PI)
+          thigh.rotation.set(0,yaw+s*opening,u,'YXZ')
+          thigh.quaternion.premultiply(inverse)
+          const foot=shoe(v,t)*(1-load)
+          if(brace) {
+            const room=(h-link*cos(u)-sole(foot))/link
+            const groundAngle=-Math.acos(clamp(room,-1,1))
+            v=lerp(groundAngle,Math.min(v,groundAngle),smoothstep(load,0,.35))
+          }
+          shin.rotation.z=v-u
+          boot.rotation.set(0,0,foot-v)
+          boot.rotateY(-s*.065*rest)
+        } else {
+          const shoulder=h+.441*cos(fallAngle)*cos(bank)-z*sin(bank)
+          const elbow=flex((shoulder-.083)/.282)
+          const wrist=flex((shoulder-.282*cos(elbow)-.069)/.331)
+          const release=ramp(3.14,3.56)
+          u=lerp(lerp(u,elbow,brace),lead?.45:-.36,release)
+          v=lerp(lerp(v,wrist,brace),lead?1.02:.432,release)
+          const opening=(lead?.89-.31*force:.846+.32*force)*spread*(1-brace)+.255*brace*(1-stand)
+          arm.rotation.set(0,yaw-s*opening,lerp(u,-.121,stand),'YXZ')
+          arm.quaternion.premultiply(inverse)
+          arm.rotateX(-s*.182*(1-spread+stand))
+          glove.rotation.set(0,0,lerp(v-u,.208,stand))
+        }
+      }
+    }
+    return {play,t:0,side,force}
+  }
 
   // Sew the rigid pieces once for all players. Every joint is a single
   // indexed mesh with vertex colours. Units here are millimetres.

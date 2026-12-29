@@ -144,7 +144,7 @@ const lanPhysics=(()=>{
   // truck into a pallet. Allow withdrawal from an existing shallow overlap.
   function clearAt(candidate,old=null) {
     const next=parts(candidate),prev=old && parts(old)
-    if(passages.blocks(next,prev,candidate,old)) return false
+    if(passages.blocks(next,prev,candidate,old,!!old && (walking.active || !!walking.remote))) return false
     if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
     if(inRack(next.chassis) || next.all.some((b,i)=>outside(b)||rackContact(b,prev?.all[i]))) return false
     const base=candidate.truckPose?.y||0
@@ -563,6 +563,9 @@ const lanPhysics=(()=>{
         rollback(pair[i],old[i])
         undoFork(pair[i],old[i])
         clearSlide(i)
+      } else if(!walking.active || !walking.remote) {
+        // A failed attempt against a parked forklift never hits a walker.
+        walking.truckHit(parts(pair[i]),parts(old[i]),dt,pair[i],old[i])
       }
       commit(pair,false)
       return

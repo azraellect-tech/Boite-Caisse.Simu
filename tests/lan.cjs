@@ -157,7 +157,8 @@ async function testLan() {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>front.hidden && lanRole==='host')
       await joinGame(guest)
-      await wait(guest,v=>careerMode===v,career)
+      // The first shared frame can still be compiling on a software GPU.
+      await wait(guest,v=>careerMode===v,career,headless?60000:20000)
     }
     await join(false)
     await guest.keyboard.down('z')
@@ -199,6 +200,76 @@ async function testLan() {
     await guest.keyboard.press('x')
     await together(()=>!walking.active && !walking.remote)
     console.log('Marche simultanée, commandes séparées, regard et retour au volant OK')
+    await Promise.all(both.map(page=>page.evaluate(()=>{
+      window.cues=[]
+      window.cries=[]
+      const play=effects.play
+      effects.play=(kind,...args)=>{
+        if(kind.startsWith('jack')) cues.push(kind)
+        if(kind==='pain') cries.push([args[0],args[1]?.x,args[1]?.z])
+        return play(kind,...args)
+      }
+    })))
+    // The left step of the parked forklift puts the player in the path of
+    // the other truck's right tine. Neither client injects an impact event.
+    for(const guestWalks of [true,false]) {
+      const [pedestrian,driver]=guestWalks?[guest,host]:[host,guest]
+      await host.evaluate(guestWalks=>{
+        const parked={x:0,z:1.507,heading:0},approach={x:-5,z:0,heading:0}
+        setLanTruck({...readLanTruck(),...(guestWalks?approach:parked)})
+        Object.assign(lanPeer,guestWalks?parked:approach)
+        paintLanTruck(lanPeer)
+        update();sendLanState()
+      },guestWalks)
+      await wait(pedestrian,()=>x===0 && z===1.507)
+      await pedestrian.keyboard.press('x')
+      await wait(pedestrian,()=>walking.active && !walking.state.seat)
+      if(!guestWalks) await pedestrian.keyboard.press('v')
+      await pedestrian.evaluate(()=>walking.look(Math.PI/2-walking.state.yaw,0))
+      await wait(driver,first=>walking.remote?.first===first && Math.sin(walking.remote.yaw)>.99,guestWalks)
+      assert.ok(await pedestrian.evaluate(()=>!walking.state.fall && Math.abs(walking.state.z-.305)<.001))
+      await driver.keyboard.down('z')
+      try {
+        await wait(host,()=>(walking.state || walking.remote)?.fall)
+      } finally {
+        await driver.keyboard.up('z')
+      }
+      await together(()=>(walking.state || walking.remote)?.fall?.t>.2)
+      const fall=()=>{
+        const {force,side}=(walking.state || walking.remote).fall
+        return [force,side]
+      }
+      assert.deepEqual(await driver.evaluate(fall),await pedestrian.evaluate(fall))
+      assert.ok(await pedestrian.evaluate(first=>{
+        walking.prepare(1.7)
+        return walking.state.first===first && walking.camera.fov===65
+      },guestWalks))
+      await together(()=>(walking.state || walking.remote)?.fall?.t>3)
+      await together(()=>!!(walking.state || walking.remote) && !(walking.state || walking.remote).fall)
+      await wait(driver,()=>!velocity && !!walking.remote)
+      const sounds=await host.evaluate(()=>cries)
+      assert.equal(sounds.length,guestWalks?1:2)
+      assert.ok(sounds.at(-1).every(Number.isFinite) && sounds.at(-1)[0]>0)
+      assert.deepEqual(await guest.evaluate(()=>cries),sounds)
+      assert.ok(await pedestrian.evaluate(first=>{
+        walking.prepare(1.7)
+        return walking.state.first===first && walking.camera.fov===(first?68:58)
+      },guestWalks))
+      const steps=await pedestrian.evaluate(()=>walking.state.steps)
+      await pedestrian.keyboard.down('s')
+      await wait(driver,n=>walking.remote.steps>n,steps)
+      await pedestrian.keyboard.up('s')
+      await together(()=>!(walking.state || walking.remote).speed)
+      // Put the recovered pedestrian at their own step for the return trip.
+      await host.evaluate(guestWalks=>{
+        Object.assign(guestWalks?walking.remote:walking.state,passages.exit(guestWalks))
+        update();sendLanState()
+      },guestWalks)
+      await wait(pedestrian,()=>passages.canBoard(walking.state.x,walking.state.z,lanRole==='guest'))
+      await pedestrian.keyboard.press('x')
+      await together(()=>!walking.active && !walking.remote)
+    }
+    console.log('Chocs réciproques sur piéton, cri unique, relevage, caméras et reprise de la marche OK')
     await host.keyboard.press('F2')
     await host.locator('#field-tab').click()
     await host.locator('[data-field="0"]').click()
@@ -260,14 +331,6 @@ async function testLan() {
       update();sendLanState()
     })
     await wait(guest,()=>walking.state.x===-5)
-    await Promise.all(both.map(page=>page.evaluate(()=>{
-      window.cues=[]
-      const play=effects.play
-      effects.play=(kind,...args)=>{
-        if(kind.startsWith('jack')) cues.push(kind)
-        return play(kind,...args)
-      }
-    })))
     await guest.evaluate(()=>{walking.state.yaw=0})
     await scroll(guest,-100)
     await together(()=>floorWork.pose(true)?.tool==='jack')

@@ -47,7 +47,21 @@ const passages=(()=>{
     const c=Math.cos(a),s=Math.sin(a)
     return visit(rect(x+offsetY*m[4],z+offsetY*m[6],a,extent(c,s),extent(-s,c)))
   }
-  function nearby(px,pz,reach,guest,camera=false,skipJack=false) {
+  function onBridge(d) {
+    // Include a fallen operator. The leveller must stay down while the
+    // operator gets up, even though moving vehicles can now pass over them.
+    const inside=p=>p && d.side*(p.x-d.x)>-.4-radius && Math.abs(p.z-d.z)<1.77+radius
+    return !!(inside(walking.other(true)) || inside(walking.other(false)))
+  }
+  const trailerEnd=()=>sideWall+semi.gap+semi.length-.12
+  function radiusAt(px,pz) {
+    // A centred pallet leaves 48 cm per side in the trailer. Allow a
+    // sideways squeeze so a person behind the cargo can still leave.
+    if(Math.abs(px)<sideWall-.55) return radius
+    const d=px>0?semi.east:semi.west
+    return Math.abs(pz-d.z)<semi.half && semi.open(d) ? .21 : radius
+  }
+  function nearby(px,pz,reach,guest,camera=false,skipJack=false,throwing=false,source=null) {
     const list=[],bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
     function add(b) {
       if(Math.abs(b.x-px)<=reach+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d &&
@@ -62,30 +76,33 @@ const passages=(()=>{
     }
     add(housing)
     if(charger.visible) add(rect(sideWall-.5,chargeZ,0,.25,.42))
-    for(const d of inlets) {
-      if(!camera) add(d.area)
+    // Floor markings, rollers and the travel reservations used by the
+    // vehicle AI have no standing height. Only the jambs block a crossing.
+    for(const d of inlets)
       for(const sign of [-1,1]) add(rect(d.x-1.82,d.z+1.41*sign,0,.14,.12))
-    }
-    // Conveyor footprints are reserved from the sill to the near edge.
-    // The lens can look across them. The dock posts are solid in both modes.
-    function gate(frame,length) {
+    function gate(frame) {
       for(const sign of [-1,1]) add(offset(frame,sign*1.86,.13,.115,.15))
-      if(!camera && length) add(offset(frame,0,length/2,exitWidth/2,length/2))
     }
-    const job=handling.latest()
-    for(const d of exits) {
-      if(d===reliefDock && semi.active(job,semi.east)) continue
-      gate(d.frame,1.96+exitDepth/2)
-      if(!camera && d.area) add(d.area)
-    }
+    for(const d of baseExits) gate(d.frame)
+    const job=handling.current()
     for(const d of semi.docks) {
-      const feed=semi.active(job,d) && semi.powered(job,d)
-      gate(rect(d.x,d.z,d.side*Math.PI/2),feed?4.14:0)
+      gate(rect(d.x,d.z,d.side*Math.PI/2))
+      // The trailer floor is flush once the bridge (or belt) is down.
+      // Split the side wall into two solids flanking the open passage.
+      if(!semi.open(d)) continue
+      const start=sideWall-.2,end=trailerEnd(),cx=d.side*(start+end)/2
+      for(const sign of [-1,1]) {
+        const edge=d.z+sign*semi.half,limit=sign>0?warehouseSouth():north
+        add(rect(cx,(edge+limit)/2,0,(end-start)/2,Math.abs(limit-edge)/2))
+      }
     }
     for(const p of pallets) {
+      if(throwing && (p===source || p.id===source || p.inbound || p.outbound || p.loose || p.lanLoose ||
+        p.fall || p.lanBroken || p.vx || p.vz || jack.carries(p) ||
+        p.bill && (job?.feed===-p.bill.number || job?.feed2===-p.bill.number))) continue
       const split=detached(p)
       if(split) tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0,bottom,top,add)
-      if(!p.active || p===cargo || p===lanOther?.cargo) continue
+      if(!p.active && !p.inbound || p===cargo || p===lanOther?.cargo) continue
       const high=(split || p.lost) ? .32 : palletHeight
       if(p.loose || p.lanLoose) {
         tilted(p.model,p.a,palletWidth/2,high/2,freight.span(p)/2,high/2,bottom,top,add)
@@ -97,6 +114,7 @@ const passages=(()=>{
       add(footprint(p))
     }
 
+    if(throwing) return list
     for(const s of [localTruck(),lanOther]) {
       if(!s) continue
       const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
@@ -106,14 +124,14 @@ const passages=(()=>{
     // A point with an extra radius gives an exact moving disk against
     // disk test, also for the other player's path past the cab door.
     const other=walking.other(guest)
-    if(other) list.push({...rect(other.x,other.z,0,0,0),round:radius})
+    if(other && !other.fall) list.push({...rect(other.x,other.z,0,0,0),round:radiusAt(other.x,other.z)})
     return list
   }
 
   // Sweep a disk continuously against oriented boxes. A flat face clips
   // only motion into the obstacle. Each rounded corner is a circle, so a
   // diagonal movement around a pallet does not catch on its bounding box.
-  function sweep(solids,px,pz,dx,dz,probe,escape=false) {
+  function sweep(solids,px,pz,dx,dz,probe,escape=false,walls=true) {
     const hit={t:1,x:0,z:0},speed2=dx*dx+dz*dz
     function contact(t,nx,nz) {
       if(t>=-epsilon && t<hit.t) {
@@ -122,15 +140,17 @@ const passages=(()=>{
         hit.z=nz
       }
     }
-    // The outer walls include the mouths of all doors, even open trailers.
     function wall(gap,motion,nx,nz) {
       if(gap < -epsilon && !escape) contact(0,nx,nz)
       else if(motion<0) contact(Math.max(0,gap)/-motion,nx,nz)
     }
-    wall(sideWall-.2-probe-px,-dx,-1,0)
-    wall(sideWall-.2-probe+px, dx, 1,0)
-    wall(pz-north-.2-probe, dz,0, 1)
-    wall(warehouseSouth()-.2-probe-pz,-dz,0,-1)
+    if(walls) {
+      const end=d=>semi.open(d)?trailerEnd():sideWall-.2
+      wall(end(semi.east)-probe-px,-dx,-1,0)
+      wall(end(semi.west)-probe+px, dx, 1,0)
+      wall(pz-north-.2-probe, dz,0, 1)
+      wall(warehouseSouth()-.2-probe-pz,-dz,0,-1)
+    }
     for(const box of solids) {
       const {c,s,w,d}=box,r=probe+(box.round||0)
       const u=(px-box.x)*c+(pz-box.z)*s,v=(pz-box.z)*c-(px-box.x)*s
@@ -173,7 +193,7 @@ const passages=(()=>{
   }
   function free(px,pz,guest=false) {
     return Number.isFinite(px) && Number.isFinite(pz) &&
-      sweep(nearby(px,pz,radius,guest),px,pz,0,0,radius).t===1
+      sweep(nearby(px,pz,radius,guest),px,pz,0,0,radiusAt(px,pz)).t===1
   }
   // The target is on the parcel itself. A few centimetres of tolerance
   // allow a label just inside a shelf edge to remain accessible.
@@ -187,10 +207,9 @@ const passages=(()=>{
     const solids=nearby(p.x,p.z,radius+Math.hypot(dx,dz),guest,false,held)
     return sweep(solids,p.x,p.z,dx,dz,radius,held).t===1
   }
-  function move(px,pz,dx,dz,guest=false) {
-    const solids=nearby(px,pz,radius+Math.hypot(dx,dz),guest)
+  function slide(solids,px,pz,dx,dz) {
     for(let i=0;i<5 && dx*dx+dz*dz>epsilon*epsilon;i++) {
-      const hit=sweep(solids,px,pz,dx,dz,radius,true)
+      const hit=sweep(solids,px,pz,dx,dz,radiusAt(px,pz),true)
       px+=dx*hit.t
       pz+=dz*hit.t
       if(hit.t===1) break
@@ -199,6 +218,40 @@ const passages=(()=>{
       dz=(dz-hit.z*into)*(1-hit.t)
     }
     return {x:px,z:pz}
+  }
+  function move(px,pz,dx,dz,guest=false) {
+    return slide(nearby(px,pz,radius+Math.hypot(dx,dz),guest),px,pz,dx,dz)
+  }
+  function throwStep(p,dx,dz,guest=false,source=null) {
+    const solids=nearby(p.x,p.z,radius+Math.hypot(dx,dz),guest,false,false,true,source)
+    return slide(solids,p.x,p.z,dx,dz)
+  }
+  function recovery(px,pz,guest=false,avoid=[]) {
+    if(!Number.isFinite(px) || !Number.isFinite(pz)) return null
+    // Sample one local scene, then search outwards for shoulder room.
+    // A close but narrow opening is preferable to a distant relocation.
+    const reach=5.4,comfort=radius+.16
+    const all=nearby(px,pz,reach+comfort,guest)
+    for(const box of avoid) if(box) all.push(box)
+    const fits=(x,z,r)=>sweep(all,x,z,0,0,r).t===1
+    if(fits(px,pz,comfort)) return {x:px,z:pz}
+    const fixed=nearby(px,pz,reach+radius,guest,false,false,true)
+    let spare=null
+    for(let i=0;i<=30;i++) {
+      const d=reach*i/30,n=Math.max(1,Math.ceil(2*Math.PI*d/.17))
+      if(spare && d>spare.d+.72) break
+      for(let j=0;j<n;j++) {
+        const a=2*Math.PI*j/n,dx=d*Math.cos(a),dz=d*Math.sin(a)
+        const x=px+dx,z=pz+dz
+        if(!fits(x,z,radiusAt(x,z))) continue
+        // A vehicle can move over a fallen operator. A wall, pallet or
+        // rack must never turn a get-up into a shortcut through scenery.
+        if(sweep(fixed,px,pz,dx,dz,radiusAt(px,pz),true).t<1) continue
+        if(fits(x,z,comfort)) return {x,z}
+        if(!spare) spare={x,z,d}
+      }
+    }
+    return spare?{x:spare.x,z:spare.z}:null
   }
   // The door is between the fore and aft pillars, above the tread plate.
   // Local -Z is the driver's left. Never jump over clutter to a clear spot.
@@ -246,12 +299,46 @@ const passages=(()=>{
     return u>0 && v>0?Math.hypot(u,v):Math.max(u,v)
   }
   function blocksPerson(p,box,before) {
-    if(!p) return false
+    if(!p || p.fall) return false
     const distance=clearanceTo(p,box)
-    return distance<radius-epsilon && (!before || distance<clearanceTo(p,before)-epsilon)
+    return distance<radiusAt(p.x,p.z)-epsilon && (!before || distance<clearanceTo(p,before)-epsilon)
   }
-  function blocks(parts,previous=null,state=null,old=null) {
-    const host=walking.other(true),guest=walking.other(false)
+  const vulnerable=p=>!!p && !p.fall && !p.board && !(p.seat>0)
+  function blocker(p,ignoreWalking) {
+    return p && !p.fall && !(ignoreWalking && vulnerable(p))?p:null
+  }
+  function hits(p,box,before) {
+    if(blocksPerson(p,box,before)) return true
+    if(!before) return false
+    // Relative movement also catches a pallet crossing the whole player
+    // during a long frame. Separating an existing contact is not a hit.
+    const dx=before.x-box.x,dz=before.z-box.z
+    const r=radiusAt(p.x,p.z)
+    return dx*dx+dz*dz>r*r && clearanceTo(p,before)>=r-epsilon &&
+      sweep([before],p.x,p.z,dx,dz,r,true,false).t<1
+  }
+  function hitTruck(parts,previous=null,state=null,old=null) {
+    const host=walking.other(true),guest=walking.other(false),struck=[]
+    if(!vulnerable(host) && !vulnerable(guest)) return struck
+    state??=localTruck()
+    const before=previous && volumes(previous,old || state)
+    const next=volumes(parts,state)
+    const contact=p=>vulnerable(p) && next.some((b,i)=>hits(p,b,before?.[i]))
+    if(contact(host)) struck.push(false)
+    if(contact(guest)) struck.push(true)
+    return struck
+  }
+  function hitPallet(box,before=null,tier=0) {
+    const struck=[]
+    if(tier!==0) return struck
+    for(const guest of [false,true]) {
+      const p=walking.other(!guest)
+      if(vulnerable(p) && hits(p,box,before)) struck.push(guest)
+    }
+    return struck
+  }
+  function blocks(parts,previous=null,state=null,old=null,ignoreWalking=false) {
+    const host=blocker(walking.other(true),ignoreWalking),guest=blocker(walking.other(false),ignoreWalking)
     if(!host && !guest && !jack.near(parts.chassis)) return false
     state??=localTruck()
     const before=previous && volumes(previous,old || state)
@@ -288,9 +375,11 @@ const passages=(()=>{
     }
     return true
   }
-  function blocksPallet(box,before,tier=0) {
-    return tier===0 && (blocksPerson(walking.other(true),box,before) ||
-      blocksPerson(walking.other(false),box,before) || jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
+  function blocksPallet(box,before,tier=0,ignoreWalking=false) {
+    return tier===0 && (blocksPerson(blocker(walking.other(true),ignoreWalking),box,before) ||
+      blocksPerson(blocker(walking.other(false),ignoreWalking),box,before) ||
+      jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
   }
-  return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible}
+  return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible,
+    hitTruck,hitPallet,throwStep,recovery,onBridge}
 })()

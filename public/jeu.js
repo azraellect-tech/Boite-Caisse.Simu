@@ -1473,8 +1473,8 @@ const rackSolids=rows.flatMap(row=>row.solids)
 function rackContact(b,previous) {
   return rackSolids.some(s=>obstructs(b,s,previous))
 }
-function rackBlocks(parts,previous) {
-  if(passages.blocks(parts,previous)) return true
+function rackBlocks(parts,previous,canHit=false) {
+  if(passages.blocks(parts,previous,null,null,canHit)) return true
   if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) return true
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
   // The host solves both vehicle motions together, after both drivers have moved.
@@ -1523,13 +1523,14 @@ function hits(parts,b,tier=0,previous,report,height=lift,base=0) {
 // A dock reserves a single pallet until it reaches the pickup position.
 // Only the exposed area is locked while the conveyor is extending.
 function replenish() {
-  if(shift.exercise || floorWork.training) return
+  const demo=floorWork.training?.n===7
+  if(shift.exercise || floorWork.training && (!demo || freeSerial)) return
   if(!careerMode && freight.trial && freeSerial) return
   if(careerMode && (!shift.pending || activeEvent('outage'))) return
   const parts=shapes(rect(x,z,heading))
   const alternate=careerMode && dayPlan(shift.day)!==legacyPlan && issuedCount(shift)%2
   for(const inlet of alternate?[inlets[1],inlets[0]]:inlets) {
-    if(!careerMode && freight.trial && freeSerial) break
+    if(!careerMode && (freight.trial || demo) && freeSerial) break
     if(inlet.moving || jack.intersects(inlet.area) || parts.all.some(b=>overlaps(inlet.area,b)) ||
       opposingTruck()?.all.some(b=>overlaps(inlet.area,b)) || resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
     if(careerMode && !shift.pending) break
@@ -1580,9 +1581,13 @@ function unload(dt) {
     paintReceiving(inlet)
     const p=inlet.load
     if(p) {
+      // Reconstruct the start of this belt stroke, even if a recycled
+      // pallet record still contains the coordinates of an old delivery.
+      const last=clamp((t-dt*multiplier('conveyor')-.85)/2.3,0,1)
       p.x=inlet.x-3.25*(1-progress)
       p.z=inlet.z
       p.a=0
+      if(progress>last) walking.palletHit(p,inlet.x-3.25*(1-last),inlet.z,dt)
       if(progress===1) {
         p.inbound=false
         p.active=true
@@ -1697,8 +1702,10 @@ function dispatch(dt) {
     const across=d.startAcross*(1-centering)
     const depth=d.startDepth-advance-(t>leavingAt?distance:0)
     const position=offset(d.frame,across,depth)
+    const oldX=p.x,oldZ=p.z
     p.x=position.x
     p.z=position.z
+    if(dt>0 && t>extendedAt && !p.shipped) walking.palletHit(p,oldX,oldZ,dt)
     if(t>=stowedAt) d.area=null
     if(t>=leavingAt && !p.shipped) {
       p.shipped=true
@@ -1742,7 +1749,7 @@ function approach(value,target,step) {
 }
 // On a grazing contact, let the truck and load move together along the
 // touching face. Never change their relative pose or bypass a solid post.
-function slideAlongPost(load,dx,dz,previous) {
+function slideAlongPost(load,dx,dz,previous,canHit) {
   const travel=Math.hypot(dx,dz)
   for(const [u,v] of [[load.c,load.s],[-load.s,load.c],[0,1],[1,0]]) {
     const tangent=dx*u+dz*v
@@ -1750,21 +1757,19 @@ function slideAlongPost(load,dx,dz,previous) {
     const sx=tangent*u,sz=tangent*v
     const t=rect(x+sx,z+sz,heading)
     const parts=shapes(t)
-    if(!rackBlocks(parts,previous)) return {t,parts,dx:sx,dz:sz}
+    if(!rackBlocks(parts,previous,canHit)) return {t,parts,dx:sx,dz:sz}
   }
 }
-function move(dx,dz,da,dt) {
+function move(dx,dz,da,dt,deferHit=false) {
   if(dx||dz||da) instruction=''
   const others=resting()
   const previous=shapes(rect(x,z,heading))
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
   if(tandem.active && !tandem.clear(t)) return false
-  if(passages.blocks(parts,previous)) {
-    instruction='Piéton à proximité · Laissez le passage libre.'
-    return false
-  }
-  if(rackBlocks(parts,previous)) {
+  const canHit=dt>0 && Math.hypot(dx,dz,da*1.2)>=dt*.02
+  if(rackBlocks(parts,previous,canHit)) {
+    if(passages.blocks(parts,previous,null,null,canHit)) return false
     if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) {
       instruction=semi.wall({x}).id+' · Abaissez les fourches avant d’entrer dans la semi.'
       return false
@@ -1775,7 +1780,7 @@ function move(dx,dz,da,dt) {
     effects.contact('chariot contre obstacle',metal?'metal':'wall',speed,truckMass+loadMass(),cargo || {x,z},
       ()=>impactContacts.truck(parts,previous))
     if(!cargo || tandem.active || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
-    const glide=slideAlongPost(parts.load,dx,dz,previous)
+    const glide=slideAlongPost(parts.load,dx,dz,previous,canHit)
     if(!glide) {
       instruction='Vérifiez les montants. Si la palette reste coincée, déposez-la puis ouvrez sa fiche avec I.'
       return false
@@ -1813,21 +1818,24 @@ function move(dx,dz,da,dt) {
     da*=ratio
     t=rect(x+dx,z+dz,heading+da)
     parts=shapes(t)
-    if(rackBlocks(parts,previous)) return false
+    if(rackBlocks(parts,previous,canHit)) return false
     const pushed=[]
     for(const p of contacts) {
       const px=p.x+dx+(Math.cos(da)-1)*(p.x-x)-Math.sin(da)*(p.z-z)
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
       const b=footprint({x:px,z:pz,a:p.a+da,special:p.special})
       const before=footprint(p)
-      if(passages.blocksPallet(b,before,p.tier) || palletBlocked(b,before) || others.some(q=>q.tier===p.tier &&
+      if(passages.blocksPallet(b,before,p.tier,canHit) || palletBlocked(b,before) || others.some(q=>q.tier===p.tier &&
         !contacts.includes(q) && obstructs(b,footprint(q),before))) return false
       pushed.push({p,px,pz})
     }
     for(const {p,px,pz} of pushed) {
+      const oldX=p.x,oldZ=p.z,oldAngle=p.a
       Object.assign(p,{vx:(px-p.x)/dt,vz:(pz-p.z)/dt,x:px,z:pz,a:p.a+da,pushed:true})
+      if(canHit) walking.palletHit(p,oldX,oldZ,dt,oldAngle)
     }
   }
+  if(canHit && !deferHit) walking.truckHit(parts,previous,dt)
   x=t.x
   z=t.z
   heading=t.a
@@ -1861,7 +1869,7 @@ function slide(dt) {
     const blockedByRack=rackContact(b,before)
     const atLimit=outside(b)
     const hitPeer=other?.all.some(solid=>obstructs(b,solid,before))
-    if(passages.blocksPallet(b,before,p.tier)) {p.vx=p.vz=0;continue}
+    if(passages.blocksPallet(b,before,p.tier,true)) {p.vx=p.vz=0;continue}
     if(blockedByRack || atLimit || hitPeer || hits(parts,b,p.tier) ||
       others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
       markImpact(p,speed)
@@ -1871,6 +1879,7 @@ function slide(dt) {
     } else {
       p.x=b.x
       p.z=b.z
+      walking.palletHit(p,before.x,before.z,dt)
       reassessSupport(p)
     }
   }
@@ -1910,8 +1919,8 @@ function drive(dt,worldStep=true) {
   const reverseGain=rollback ? .32+.20*Math.min(1,-velocity/limit) : 1
   const yawInput=velocity<0?-turn*reverseGain:turn
   omega=approach(omega,yawInput*steering,(turn?4.8:9*multiplier('tires'))*dt)
-  if(omega&&!move(0,0,omega*dt,dt)) omega=0
-  if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt)) velocity=0
+  if(omega&&!move(0,0,omega*dt,dt,!worldStep)) omega=0
+  if(velocity&&!move(velocity*dt*Math.cos(heading),velocity*dt*Math.sin(heading),0,dt,!worldStep)) velocity=0
   if(cargo?.withdrawing && !inserted(shapes(rect(x,z,heading)))) cargo.withdrawing=false
   if(worldStep) slide(dt)
   const forward=(x-startX)*Math.cos(heading)+(z-startZ)*Math.sin(heading)
@@ -5022,7 +5031,7 @@ function truckBusy(load,speed,turn,height,base,carry) {
   return !!load || !!speed || !!turn || height!==base+(carry?clearance:0)
 }
 function canSkip() {
-  return !floorWork.busy && !semi.moving() && !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
+  return !walking.state?.fall && !floorWork.busy && !semi.moving() && !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
     !truckBusy(cargo,velocity,omega,lift,fork.base,fork.carry) &&
     (activeEvent('outage') || (!inlets.some(d=>d.moving) && !exits.some(d=>d.load))) &&
     !pallets.some(p=>p.fall || p.vx || p.vz || (p.loose && (p.loose.broken || p.loose.stackRest<=.45)))

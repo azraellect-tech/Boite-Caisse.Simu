@@ -43,7 +43,8 @@ const handlingView=(()=>{
     'M2 3h4l4 14h12M7 17h3M8 20h1m10 0h1M12 14V8h8v6z',
     'M4 20a2 2 0 0 1 0-3l8-8a6 6 0 0 1 7-7l-4 4 3 3 4-4a6 6 0 0 1-7 7l-8 8a2 2 0 0 1-3 0Z',
     'M14 2 4 14h7l-1 8 10-13h-7Z',
-    'M3 21V3h18v18M6 7h12M6 11h12M6 15h12'
+    'M3 21V3h18v18M6 7h12M6 11h12M6 15h12',
+    'M2 19h20M2 7h6v6H2zM11 8l5 4 2-3m-7 7 5-4 5 3M17 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0'
   ]
   const stations=floorWork.sessions.map(([label],i)=>`<button data-field="${i}"><b>${i?'0'+i:'★'}</b>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"
@@ -53,6 +54,22 @@ const handlingView=(()=>{
     for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.field===n))
     chooser.hidden=$('semi-drive').hidden=true
     const [title,brief]=floorWork.sessions[n]
+    if(n===7) {
+      $('job-map').innerHTML=`<rect width="440" height="216" rx="8" fill="#10242f"/>
+        <g transform="translate(24 42)">
+          <path d="M0 0H212V132H0Z" fill="#273c49" stroke="#90a8b2" stroke-width="3"/>
+          <path d="M12 66H206" stroke="#57707b" stroke-width="116" stroke-dasharray="9 6"/>
+          <rect x="34" y="26" width="82" height="80" rx="4" fill="#daaa73" stroke="#ffe0a2" stroke-width="2"/>
+          <path d="M75 26v80" stroke="#a5764a" stroke-width="10"/>
+          <path d="M149 49l16 17-16 17m25-34 16 17-16 17" stroke="#ffbf47" stroke-width="5" fill="none"/>
+          <circle cx="266" cy="66" r="13" fill="#ffbf47"/>
+          <path d="M266 9v20m-8-10 8-10 8 10m-8 104v-20m-8 10 8 10 8-10" stroke="#8bf1dc" stroke-width="3" fill="none"/>
+          <text x="298" y="72" fill="#ffcf77" font-size="16" font-weight="700">VOUS</text>
+        </g>`
+      $('job-summary').innerHTML=`<small>ESSAI LIBRE · SOLO OU LAN</small><h3>${title}</h3>
+        <p>${brief}</p><p class="job-keys"><span><kbd>Q / D</kbd>Se décaler</span><span><kbd>F2</kbd>Relancer l’essai</span></p>`
+      return
+    }
     const steps=floorWork.course(n)
     const points=[[70,61],[219,61],[368,61],[368,158],[219,158],[70,158]]
     const names=['Étiquette','Protection','Transpalette','Pompe','Énergie 07','Quai E04']
