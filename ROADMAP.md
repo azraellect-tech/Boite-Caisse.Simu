@@ -152,6 +152,8 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 
 #### 17.5.8 · Chutes sur les quais
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 5707478](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Chutes-17-5-8-5707478-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
 [Guide des chutes](CONCEPT.md#chutes-sur-les-quais) · **F2 → Travail à pied → 07 · Chute au quai D01** · Protocole LAN 20 sur les deux postes.
 
 - [x] Ouvrir à pied les zones de réception D01 et D02, les départs E01 et E02 et les ponts abaissés des semi-remorques E03 et E04. Attendre la sortie des caristes avant de fermer les accès.
@@ -159,6 +161,7 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Suspendre les commandes pendant la chute et retrouver la caméra initiale après 4,2 secondes. Dégager le cariste si son point de chute est occupé.
 - [x] Ajouter un exercice indépendant pour essayer le choc et l’esquive sans toucher à la carrière ou au parcours complet.
 - [x] Vérifier les [passages](tests/zones.py), les [six transferts](tests/chutes.py), les [animations](tests/cariste.cjs) et les [chocs entre joueurs](tests/lan.cjs) dans les deux sens.
+- [x] Compiler le portable Windows x64 de `5707478` et vérifier les fichiers extraits. Contrôler les chutes sur les six quais sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
 - [ ] Vérifier sur deux PC Windows le cri à distance, la fluidité de la projection et le retour en vue subjective et en vue de suivi.
 
 #### 17.5.8 · Transpalette de poche

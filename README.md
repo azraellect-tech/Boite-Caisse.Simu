@@ -2,6 +2,8 @@
 
 ## Essai 17.5.8 · Chutes sur les quais
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 5707478](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Chutes-17-5-8-5707478-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
 **F2 → Travail à pied → 07 · Chute au quai D01** vous place sur les rouleaux. Restez sur place pour recevoir la palette ou décalez-vous avec **Q** ou **D** pour l’éviter. Relancez l’exercice depuis F2 pour rejouer la scène.
 
 Vous pouvez traverser à pied les zones de réception et de départ. Si une palette ou un chariot en mouvement vous percute, le cariste pousse un cri et part au sol. Après **4,2 secondes**, il se relève tout seul et vous retrouvez votre caméra. En LAN, essayez à tour de rôle de conduire et de traverser l’allée.
