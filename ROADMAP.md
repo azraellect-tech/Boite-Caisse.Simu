@@ -77,6 +77,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Conserver la rotation des sept missions internes et le choix exclusif du matin. Enregistrer les travaux en cours et les rémunérations. Partager le quai en LAN avec le protocole 14.
 - [x] [Conduire les trois parcours](tests/remorques.py) et [reprendre une carrière](tests/planning.py) sur le pont et pendant sa fermeture. Vérifier que la prime reste unique.
 - [x] Compiler le portable Windows x64 de `6f9c811`, comparer son contenu aux sources, puis contrôler les trois parcours en solo, le pont partagé et la tournée en carrière sous Electron Linux.
+- [x] Conserver la porte et les équipements de S01 après le départ de la semi. Vérifier le pont relevé, le passage bloqué et la réouverture au prochain chargement dans les [essais F2](tests/remorques.py), la [carrière](tests/planning.py) et le [jeu en réseau](tests/lan.cjs).
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

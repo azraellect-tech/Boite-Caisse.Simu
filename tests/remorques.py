@@ -19,6 +19,13 @@ with sync_playwright() as pw:
     p.goto(url)
     ev = p.evaluate
     ev("""()=>{
+      window.checkShut=occupied=>{
+        const {site,door,plate,vehicle}=manualDock
+        check(site.parent===scene && site.visible && door.parent===site && door.visible &&
+          door.position.y===0 && door.children.every(panel=>panel.visible),'Porte S01 fermée et visible')
+        check(plate.visible && plate.rotation.x>1.5 && vehicle.visible===occupied &&
+          outside(rect(sideWall,0,0,.2,.2)),'Pont relevé et seuil fermé')
+      }
       // Follow each itinerary entirely using throttle, steering, brakes and
       // hydraulics, including backing down the full length of the trailer.
       window.go=distance=>{
@@ -84,6 +91,7 @@ with sync_playwright() as pw:
         p.locator('#job-start').dispatch_event('click')
         assert ev("""semi.active() && !semi.open() && outside(rect(sideWall,0,0,.2,.2)) &&
           !handling.progress(handling.current(),readLanTruck()).ready""")
+        ev('checkShut(true)')
         p.keyboard.press('e')
         ev("""()=>{
           run(175)
@@ -91,6 +99,8 @@ with sync_playwright() as pw:
           run(75)
           check(semi.open() && !outside(rect(sideWall,0,0,.2,.2)) &&
             outside(rect(sideWall,1.1,0,.2,.2)) && outside(rect(sideWall+14.5,0,0,.2,.2)),'Parois')
+          check(!manualDock.door.children.some(panel=>panel.visible) &&
+            manualDock.plate.rotation.x===0,'Porte ouverte et pont à plat')
           check(!act(),'Manifeste incomplet')
           if(handling.current().id===7) {
             go(14.1-x)
@@ -129,9 +139,20 @@ with sync_playwright() as pw:
           check(!semi.open() && semi.moving() && !act(),'Retrait du pont')
           run(245)
           check(!handling.current() && handling.latest().done && !pallets.some(handling.taskLoad),'Départ')
+          checkShut(true)
           run(365)
-          check(!semi.active() && outside(rect(sideWall,0,0,.2,.2)),'Quai condamné')
+          check(!semi.active(),'Camion parti')
+          checkShut(false)
         }""")
         assert not errors, errors
         print('S01 ·', ev('handling.definition(handling.latest()).name'), 'OK')
+    ev("""()=>{
+      launch(false,null,driverView,null,8)
+      check(act(),'Nouvelle tournée')
+      run(250)
+      check(semi.open(),'Réouverture')
+      launch(false,null,driverView,null,0)
+      checkShut(false)
+    }""")
+    assert not errors, errors
     browser.close()

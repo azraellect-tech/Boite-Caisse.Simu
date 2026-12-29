@@ -173,7 +173,13 @@ with sync_playwright() as pw:
       launch(true,parseCareer(savedText))
       run(370)
       check(statement(5).cash-cash===280 && !semi.active() && !pallets.some(handling.taskLoad),'Départ repris')
+      const closedDock=()=>manualDock.site.visible && !manualDock.vehicle.visible &&
+        manualDock.door.children.every(panel=>panel.visible) && manualDock.plate.rotation.x>1.5
+      check(closedDock(),'Porte S01 après départ')
+      launch(true,captureCareer())
+      check(closedDock(),'Porte S01 après rechargement')
       launch(true,morning)
+      check(closedDock(),'Porte S01 avant toute mission')
       openOrders()
     }""")
     print('S01 en carrière, reprise sur le pont et pendant le retrait, sécurité et paiement unique OK')

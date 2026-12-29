@@ -105,11 +105,10 @@ const semi=(()=>{
 // lights and the two shutters use the same timeline as the collision gate.
 function createManualDock() {
   const {gap,length,half}=semi
-  const site=new THREE.Group(),wall=new THREE.Group()
+  const site=new THREE.Group()
   site.position.x=sideWall
   site.rotation.y=-Math.PI/2
   scene.add(site)
-  site.visible=false
   const door=shutter(site,3.54,3.15,0,0x718494)
   dockHardware(site,'out',0,0,0)
   const overhead=new THREE.Group()
@@ -127,6 +126,7 @@ function createManualDock() {
   for(let i=0;i<11;i++) box(plate,0,.005,-.08-i*.108,2.09,.009,.023,0x81949e)
   const trailer=semiTrailer(-1,length-4.69)
   const {vehicle,cutaway,wheels,rear}=trailer
+  vehicle.visible=false
   site.add(vehicle)
   // Load rails, rub strips and recessed interior lights.
   for(const s of [-1,1]) {
@@ -160,18 +160,22 @@ function createManualDock() {
   const solids=[deck,obstacle(.16,3,2.6,sideWall+span,1.5,0),
     ...[-1,1].map(s=>obstacle(span,3,.1,sideWall+span/2,1.5,s*(half+.05)))]
   for(const body of solids) world.removeBody(body)
+  let lastRamp
   function update() {
-    const job=handling.latest(),show=semi.active(job)
-    if(site.visible!==show) {
-      site.visible=show
-      wall.visible=!show
+    // The warehouse door and leveller are permanent. An empty bay has the
+    // same closed pose as the end of a departure, even on a fresh load.
+    const job=handling.latest(),occupied=semi.active(job)
+    const t=occupied?job.ramp:8
+    if(t===lastRamp) return
+    lastRamp=t
+    if(vehicle.visible!==occupied) {
+      vehicle.visible=occupied
       for(const body of solids) {
-        if(show) world.addBody(body)
+        if(occupied) world.addBody(body)
         else world.removeBody(body)
       }
     }
-    if(!show) return
-    const t=job.ramp,phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
+    const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
     const opened=phase(0,1)-phase(4,5)
     openShutter(door,3.15,opened)
     openShutter(rear,2.68,opened)
@@ -186,7 +190,7 @@ function createManualDock() {
     cutaway.visible=seated || !semi.open()
     overhead.visible=cutaway.visible
   }
-  return {site,wall,vehicle,door,plate,view,update}
+  return {site,vehicle,door,plate,view,update}
 }
 
 function semiDiagram(index) {

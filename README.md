@@ -10,7 +10,7 @@ Depuis l’accueil ou le mode libre, ouvrez **F2**. Les trois parcours de **S01*
 2. **09 · Charger une tournée**. Entrez droit avec **Maj** et les fourches basses. Chargez M01 au fond, M02 au centre et M03 côté porte. Vérifiez que le curseur de répartition des masses est dans le vert.
 3. **10 · Échanger les lots**. Sortez M01 avant de charger M02 et M03.
 
-Après chaque parcours, ramenez les chariots dans l’entrepôt, dégagez les lames du pont et appuyez sur **E** à vide pour autoriser le départ. **V** donne une vue extérieure en coupe.
+Après chaque parcours, ramenez les chariots dans l’entrepôt, dégagez les lames du pont et appuyez sur **E** à vide pour autoriser le départ. Le pont se relève et la porte de S01 se ferme. Le quai reste visible après le départ du camion. **V** donne une vue extérieure en coupe.
 
 En LAN, utilisez le même portable sur les deux postes (protocole 14). L’hôte choisit le parcours F2 après la connexion du partenaire. En carrière, la semi se réserve le matin dans **Tab → Commandes → Prendre la semi** dès le jour 5 d’une nouvelle partie. Exportez votre carrière avant l’essai si vous comptez revenir à une version précédente.
 

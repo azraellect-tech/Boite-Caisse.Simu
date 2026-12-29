@@ -2901,7 +2901,7 @@ const driver=new THREE.PerspectiveCamera(72,1,.035,100)
 const interior=new THREE.Group(), hall=new THREE.Group()
 const southWall=new THREE.Group(),northHall=new THREE.Group(),annexHall=new THREE.Group()
 const backHall=new THREE.Group(),reliefWall=new THREE.Group()
-hall.add(southWall,northHall,annexHall,reliefWall,manualDock.wall)
+hall.add(southWall,northHall,annexHall,reliefWall)
 backWall.add(backHall)
 truck.add(driver,interior)
 scene.add(hall)
@@ -2948,7 +2948,7 @@ function buildHall() {
     hallWindows(northHall,sx,(expandedNorth+compactNorth)/2,angle,expansionDepth)
     hallWindows(annexHall,sx,(south+annexSouth)/2,angle,expansionDepth)
   }
-  function sideSpan(parent,side,start,end) {
+  function sideSpan(parent,side,start,end,base=0) {
     const sx=side*(sideWall+.10),centre=(start+end)/2,width=end-start
     // Keep the 32 cladding ribs at a one-metre pitch, even above E03.
     // Only the bottom 3.5 m of that bay are removed when the dock opens.
@@ -2963,11 +2963,13 @@ function buildHall() {
         uv.setXY(i,side>0?u:1-u,(low+(high-low)*uv.getY(i))/8)
       }
     }
-    const removable=parent===reliefWall || parent===manualDock.wall
-    panel(parent,0,removable?3.5:8)
+    const removable=parent===reliefWall
+    panel(parent,base,removable?3.5:8)
     if(removable) panel(hall,3.5,8)
-    box(parent,sx-side*.11,.55,centre,.04,1.1,width,beam)
-    box(parent,sx-side*.11,1.25,centre,.04,.12,width,yellow)
+    if(!base) {
+      box(parent,sx-side*.11,.55,centre,.04,1.1,width,beam)
+      box(parent,sx-side*.11,1.25,centre,.04,.12,width,yellow)
+    }
     box(removable?hall:parent,sx-side*.11,5.27,centre,.04,.42,width,beam)
   }
   function crossbeam(parent,z) {
@@ -2985,9 +2987,9 @@ function buildHall() {
     const opening=1.77
     const spans=side<0?[[compactNorth,south,hall]]:[
       [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,-opening,hall],
-      [-opening,opening,manualDock.wall],[opening,south,hall],
+      [-opening,opening,hall,3.5],[opening,south,hall],
       [sideDockZ-opening,sideDockZ+opening,reliefWall]]
-    for(const [start,end,parent] of spans) sideSpan(parent,side,start,end)
+    for(const [start,end,parent,base] of spans) sideSpan(parent,side,start,end,base)
     for(let z=compactNorth+2;z<south;z+=4) {
       const parent=side>0 && Math.abs(z-sideDockZ)<opening?reliefWall:hall
       box(parent,sx-side*.14,4,z,.09,8,.12,beam)
@@ -3896,7 +3898,7 @@ function draw() {
   truckShadow.position.set(x,.037,z)
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
-  const roadView=wide===1 && manualDock.site.visible
+  const roadView=wide===1 && manualDock.vehicle.visible
   const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,roadView?22:0,(sideWall+(roadView?17:9))/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight

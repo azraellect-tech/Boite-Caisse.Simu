@@ -162,7 +162,7 @@ Les références **M01 à M03** identifient les charges confiées pour les missi
 
 ### Semi-remorques · Essai 17.4
 
-Dans **F2**, sélectionnez une mission de **08 à 10**. Le schéma montre les palettes à sortir en vert et le chargement à constituer en jaune. Le quai **S01** se trouve sur le mur latéral, entre l’allée A et le sud du dépôt. Une semi de 13,5 m y attend le temps de la mission. Les sorties automatiques E01, E02 et E03 gardent leur fonctionnement habituel.
+Dans **F2**, sélectionnez une mission de **08 à 10**. Le schéma montre les palettes à sortir en vert et le chargement à constituer en jaune. Le quai **S01** est installé en permanence sur le mur latéral, entre l’allée A et le sud du dépôt. Une semi de 13,5 m y attend le temps de la mission. En dehors des missions, la porte de l’entrepôt reste fermée, le pont relevé et les feux rouges. Les sorties automatiques E01, E02 et E03 gardent leur fonctionnement habituel.
 
 | F2 | Manœuvre | Forfait en carrière |
 |---|---|---|
@@ -1295,3 +1295,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `e49056e` · Étape 17.4 en essai** — Le créateur a validé la 17.3. Le quai S01 accueille une semi-remorque manœuvrable depuis le dépôt. F2 donne accès au déchargement, à la tournée et à l’échange de lots. Le pont, les portes et les collisions partagent le même cycle. Les essais de conduite ont conduit à rapprocher les repères de l’axe du quai pour dégager les virages près du rayonnage A. Le contrôle final vérifie les palettes, les arrêts, le centre de gravité et les deux chariots. La carrière conserve le choix du matin, la reprise et le paiement unique. Le protocole LAN passe à 14.
 
 **Portable des semi-remorques · `6f9c811`** — Le jeu extrait du portable x64 correspond aux sources. Les trois parcours de conduite ont été réalisés en solo avec les commandes du jeu. Deux instances Electron sur un même ordinateur sous Linux ont partagé le pont, le contrôle des lames et la validation de la tournée en carrière. Le test LAN reproduit aussi l’arrivage groupé lors du passage simulé au jour 6. Les essais natifs sur deux PC Windows restent à faire.
+
+**Après `8f4d52f` · Porte du quai S01** — En fin de mission, le mur latéral réapparaissait à la place du quai. Les éléments fixes du bâtiment restent désormais en place avant, pendant et après chaque mission. Seul le camion quitte le quai. La porte et le pont retrouvent leur position fermée même en cas de changement de mission ou de reprise de carrière. Le cadrage général s’élargit uniquement en présence d’une semi.

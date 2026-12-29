@@ -446,7 +446,7 @@ async function testLan() {
     await host.keyboard.press('F2')
     await host.locator('[data-job="9"]').click()
     await host.locator('#job-start').click()
-    await wait(guest,()=>shift.exercise?.id===9 && manualDock.site.visible &&
+    await wait(guest,()=>shift.exercise?.id===9 && manualDock.vehicle.visible &&
       pallets[0].bill.s01==='RÉCEPTION' && pallets[2].bill.s01==='ARRÊT 1')
     await guest.keyboard.press('e')
     for(const page of [host,guest]) await wait(page,()=>semi.open())
@@ -467,8 +467,12 @@ async function testLan() {
     await guest.keyboard.up('s')
     await wait(host,()=>!lanPeer.velocity && handling.progress(shift.exercise,readLanTruck()).ready)
     await guest.keyboard.press('e')
-    for(const page of [host,guest]) await wait(page,()=>shift.exercise.done && !semi.active() &&
-      !pallets.some(handling.taskLoad) && !manualDock.site.visible)
+    const closedS01=()=>!semi.active() && manualDock.site.visible && !manualDock.vehicle.visible &&
+      manualDock.door.children.every(panel=>panel.visible) && manualDock.plate.rotation.x>1.5
+    for(const page of [host,guest]) {
+      await wait(page,()=>shift.exercise.done && !pallets.some(handling.taskLoad))
+      await wait(page,closedS01)
+    }
     console.log('S01 partagé, pont commandé par l’invité, lames sur le seuil et départ synchronisé OK')
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
@@ -1008,6 +1012,7 @@ async function testLan() {
     await guest.keyboard.press('e')
     for(const page of [host,guest]) await wait(page,c=>handling.latest()?.done===6 &&
       statement(6).cash===c+360 && !pallets.some(handling.taskLoad),startCash)
+    for(const page of [host,guest]) await wait(page,closedS01)
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[1].done))
     console.log('Tournée S01 de carrière choisie, ouverte et validée par l’invité OK')
     assert.deepEqual(errors, [])
