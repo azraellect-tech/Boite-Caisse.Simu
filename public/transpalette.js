@@ -3,93 +3,136 @@
 const jack=(()=>{
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const axle=2.31,rise=.095,capacity=1500
-  const home={x:-5,z:6.1,a:0}
-  let unit=null,model=null,speed=0,turn=0
-  function place(x,z,a) {
-    unit={x,z,a:wrap(a),owner:null,raised:false,load:null,number:null,u:0,v:0,angle:0,spin:0}
-    speed=turn=0
-  }
-  function reset() {
-    place(home.x,home.z,home.a)
-    if(model) model.root.visible=false
-  }
-  const held=(guest=false)=>unit?.owner===Number(guest)
-  const raised=()=>!!unit?.raised
-  const yaw=(guest=false)=>held(guest)?unit.a:null
-  const carries=p=>!!p && unit?.load===p.id && unit.number===p.bill?.number
+  // Slot 0 always belongs to the host, slot 1 to the guest. The
+  // inventory contains no collider or world coordinates while folded.
+  const units=[null,null],drives=[{speed:0,turn:0},{speed:0,turn:0}]
+  const held=(guest=false)=>!!units[+guest]
+  const raised=(guest=false)=>!!units[+guest]?.raised
+  const yaw=(guest=false)=>units[+guest]?.a??null
+  const state=(guest=false)=>units[+guest]?{...units[+guest]}:null
+  const carrier=p=>p && units.find(u=>u && u.load===p.id && u.number===p.bill?.number)
+  const carries=p=>!!carrier(p)
   const frame=s=>rect(s.x,s.z,s.a)
-  function current() {
+  function current(unit) {
     if(!unit?.load) return null
     const p=pallets[unit.load-1]
-    return carries(p) && p.active?p:null
+    return p?.active && carrier(p)===unit?p:null
   }
-  function save() {
-    if(!unit || !unit.raised && unit.owner===null && unit.x===home.x && unit.z===home.z && unit.a===home.a) return null
-    return {...unit}
+  function hide(drive) {
+    const root=drive.model?.root
+    if(root?.parent) root.removeFromParent()
   }
-  function valid(s) {
-    if(s==null) return true
-    if(![s.x,s.z,s.a,s.u,s.v,s.angle,s.spin].every(Number.isFinite) ||
+  function clearSlot(i) {
+    hide(drives[i])
+    units[i]=null
+    drives[i].turn=drives[i].speed=0
+  }
+  function reset() {
+    clearSlot(0)
+    clearSlot(1)
+  }
+  const save=()=>units.some(Boolean)?[state(false),state(true)]:null
+  // Accept the former shared jack, including a parked unit. Only the
+  // two driver slots are emitted by current builds.
+  const saved=s=>s==null?[]:Array.isArray(s)?s.filter(Boolean):[s]
+  function validUnit(s) {
+    if(!s || ![s.x,s.z,s.a,s.u,s.v,s.angle,s.spin].every(Number.isFinite) ||
       Math.abs(s.x)>sideWall || s.z<expandedNorth || s.z>annexSouth || Math.abs(s.a)>Math.PI ||
       Math.abs(s.spin)>Math.PI || ![null,0,1].includes(s.owner)) return false
     if(s.raised!==undefined && typeof s.raised!=='boolean') return false
     if(s.load===null) return s.number===null && s.u===0 && s.v===0 && s.angle===0
-    // Older versions could not leave the forks raised without a driver.
     return (s.raised===true || s.raised===undefined && s.owner!==null) &&
       Number.isInteger(s.load) && s.load>=1 && s.load<=poolLimit &&
       Number.isSafeInteger(s.number) && s.number!==0 && s.u>=1.8 && s.u<=2.16 &&
       Math.abs(s.v)<=.15 && Math.abs(s.angle)<=Math.PI
   }
-  function sync(s) {
-    if(s==null) reset()
-    else if(valid(s)) unit={...s,raised:s.raised??!!s.load}
+  function valid(data) {
+    if(data==null) return true
+    if(!Array.isArray(data)) return validUnit(data)
+    if(data.length!==2 || data[0]?.load && data[0].load===data[1]?.load) return false
+    for(let i=0;i<2;i++) {
+      const s=data[i]
+      if(s!==null && (!validUnit(s) || s.owner!==i)) return false
+    }
+    return true
   }
-  function restore(s) {
+  function sync(data) {
+    if(!valid(data)) return
+    const list=saved(data)
+    for(let i=0;i<2;i++) {
+      const s=list.find(q=>q.owner===i)
+      if(s) units[i]={...s,raised:s.raised??!!s.load}
+      else if(units[i]) clearSlot(i)
+    }
+  }
+  function restore(data) {
     reset()
-    if(s) sync(s)
-    if(!unit.load) return
-    const p=current()
-    if(!p || !restingFloor(p) || p.mass>capacity) return reset()
-    const expected=location(frame(unit),p)
-    if(Math.hypot(p.x-expected.x,p.z-expected.z)>.03 || Math.abs(wrap(p.a-expected.a))>.01) return reset()
-    p.bay=p.tiedBay=null
-    align(p)
+    sync(data)
+    // A former parked jack has no owner. Its load is already restored
+    // on the floor by the stock ledger. Never claim it for another driver.
+    for(const unit of units) {
+      if(!unit?.load) continue
+      const p=current(unit)
+      if(!p || !restingFloor(p) || p.mass>capacity) {clearSlot(unit.owner);continue}
+      const expected=location(frame(unit),unit,p)
+      if(Math.hypot(p.x-expected.x,p.z-expected.z)>.03 || Math.abs(wrap(p.a-expected.a))>.01) {
+        clearSlot(unit.owner)
+        continue
+      }
+      p.bay=p.tiedBay=null
+      align(unit,p)
+    }
   }
 
-  // Distinct contact volumes for the tiller, pump casing, blades and load.
-  // Empty blades can pass through the slots between real wood blocks.
+  // Distinct contact volumes for the pump casing, blades and tiller.
   function body(t) {
-    return [offset(t,.855,0,.305,.367),offset(t,1.79,-.305,.65,.072),offset(t,1.79,.305,.65,.072)]
+    return [offset(t,.855,0,.305,.367),offset(t,1.79,-.305,.65,.072),offset(t,1.79,.305,.65,.072),
+      offset(t,.58,0,.158,.233)]
   }
-  function solids(camera=false) {
-    if(!unit || benchmarkScene) return []
-    const t=frame(unit)
-    const grip=offset(t,.58,0,.158,.233)
-    return camera?[grip]:[...body(t),grip]
+  // The tool swings past the right hip while still small. Check its
+  // path only on deployment so a driver can always fold it away again.
+  function deployment(t) {
+    return [...body(t),offset(t,-.365,.44,.175,.245),offset(t,.04,.605,.40,.285),
+      offset(t,.60,.4,.35,.4)]
+  }
+  function solids(camera=false,skip=null) {
+    const list=[]
+    if(benchmarkScene) return list
+    for(const unit of units) {
+      if(!unit || skip!==null && unit.owner===+skip) continue
+      const parts=body(frame(unit))
+      if(camera) list.push(parts[3])
+      else list.push(...parts)
+    }
+    return list
+  }
+  const near=point=>!benchmarkScene && units.some(u=>u && Math.hypot(point.x-u.x,point.z-u.z)<=6.6)
+  function obstacles() {
+    const fixed=solids()
+    for(const unit of units) {
+      const p=current(unit)
+      if(p) fixed.push(footprint(p))
+    }
+    return fixed
   }
   function intersects(b) {
-    if(!b || !unit || benchmarkScene) return false
-    const p=current()
-    return solids().some(q=>overlaps(b,q)) || !!p && overlaps(b,footprint(p))
+    return !!b && !benchmarkScene && units.some(Boolean) && obstacles().some(q=>overlaps(b,q))
   }
-  const near=point=>unit && !benchmarkScene && Math.hypot(point.x-unit.x,point.z-unit.z)<=6.6
   function blocks(parts,previous) {
     if(!near(parts.chassis)) return false
-    const fixed=solids()
-    const load=current()
-    if(load) fixed.push(footprint(load))
+    const fixed=obstacles()
     return parts.all.some((b,i)=>fixed.some(q=>obstructs(b,q,previous?.all[i])))
   }
   function bearing(t,p) {
     const dx=p.x-t.x,dz=p.z-t.z
     return {u:dx*t.c+dz*t.s,v:dz*t.c-dx*t.s,angle:wrap(p.a-t.a)}
   }
-  function location(t,p) {
+  function location(t,unit,p) {
     const at=offset(t,unit.u,unit.v)
     return footprint({...at,a:wrap(t.a+unit.angle),special:p.special})
   }
-  function align(p) {
-    const {x,z,a}=location(frame(unit),p)
+  function align(unit,p) {
+    const {x,z,a}=location(frame(unit),unit,p)
     Object.assign(p,{x,z,a})
   }
   function touchFeet(blade,b,p,previous) {
@@ -102,10 +145,10 @@ const jack=(()=>{
       !p.outbound && !p.destination && !p.inbound && !p.shipped &&
       p!==cargo && p!==lanOther?.cargo && Math.hypot(p.vx,p.vz)<.01
   }
-  function pickup() {
+  function pickup(unit) {
     const t=frame(unit),parts=body(t)
     for(const p of pallets) {
-      if(!p.bill || !restingFloor(p)) continue
+      if(!p.bill || carries(p) || !restingFloor(p)) continue
       const {u,v,angle}=bearing(t,p)
       if(u<1.8 || u>2.16 || Math.abs(v)>.15 || Math.abs(Math.sin(angle*2))>.36 ||
         freight.span(p)>1.4 && Math.abs(Math.sin(angle))>.18) continue
@@ -123,7 +166,7 @@ const jack=(()=>{
   }
   // An empty stroke is possible, but never through the edge of a badly
   // positioned pallet, a moving shipment or a load already on a truck.
-  function underDeck() {
+  function underDeck(unit) {
     const [,left,right]=body(frame(unit))
     return pallets.some(p=>{
       if(!p.active || p.tier && !p.loose || p===cargo || p===lanOther?.cargo) return false
@@ -132,33 +175,43 @@ const jack=(()=>{
     })
   }
   function clear(t,from,load,guest) {
-    const next=body(t),old=body(from)
+    const unit=units[+guest]
+    const next=from?body(t):deployment(t),old=from?body(from):[]
     if(load) {
-      next.push(location(t,load))
+      next.push(location(t,unit,load))
       old.push(footprint(load))
     }
     if(!passages.clearJack(next,old,guest)) return false
-    if(next.some((b,i)=>semi.enters(b) || outside(b) || rackContact(b,old[i]))) return false
+    if(next.some((b,i)=>semi.enters(b) || outside(b) || rackContact(b,old[i]) || !from && inRack(b))) return false
     for(const p of pallets) {
       if(!p.active || p===load || p===cargo || p===lanOther?.cargo ||
         p.tier && !p.loose || Math.hypot(p.x-t.x,p.z-t.z)>4.4) continue
       const b=footprint(p)
       if(obstructs(next[0],b,old[0])) return false
-      if(load && obstructs(next[3],b,old[3])) return false
+      for(let i=3;i<next.length;i++) if(obstructs(next[i],b,old[i])) return false
       for(const i of [1,2]) {
         if(!overlaps(next[i],b)) continue
-        if(unit.raised || p.loose) {
+        if(unit?.raised || p.loose || p.lanLoose || carries(p) || !from && !restingFloor(p)) {
           if(obstructs(next[i],b,old[i])) return false
         } else if(touchFeet(next[i],b,p,old[i])) return false
       }
     }
-    return passages.path(from,t,guest)
+    return !from || passages.path(from,t,guest)
   }
-
-  // Parking leaves hydraulic pressure unchanged. A lost connection,
-  // however, still returns the load to stock rather than abandoning it.
-  function drop(ship) {
-    const p=current()
+  function deployable(p,guest) {
+    const t=rect(p.x,p.z,p.yaw)
+    if(!clear(t,null,null,guest)) return false
+    // The host serialises requests. A pending action reserves the space
+    // for the other player's unfolding jack, not the whole warehouse.
+    const other=walking.other(guest)
+    if(other && floorWork.motion(!guest)?.id==='jack-grab') {
+      const queued=deployment(rect(other.x,other.z,other.yaw))
+      if(deployment(t).some(b=>queued.some(q=>overlaps(b,q)))) return false
+    }
+    return true
+  }
+  function drop(unit,ship) {
+    const p=current(unit)
     Object.assign(unit,{raised:false,load:null,number:null,u:0,v:0,angle:0})
     if(!p) return
     p.tier=0
@@ -175,43 +228,46 @@ const jack=(()=>{
     }
   }
   function release(guest=false) {
-    if(!held(guest)) return
-    drop(false)
-    unit.owner=null
-    speed=turn=0
+    const unit=units[+guest]
+    if(unit) drop(unit,false)
+    clearSlot(+guest)
   }
   function actions(p,guest=false) {
-    if(!unit || !p || p.seat || p.board) return []
-    const action=(id,label,hint,seconds,disabled)=>({id:'jack-'+id,label,hint,seconds,x:unit.x,z:unit.z,disabled})
-    if(!held(guest)) {
-      if(Math.hypot(p.x-unit.x,p.z-unit.z)>1.1) return []
-      const reason=unit.owner!==null?'Timon déjà tenu par votre collègue.':
-        !passages.path(p,unit,guest)?'Dégagez l’accès derrière le timon.':undefined
-      return [action('grab','Saisir le transpalette','Z / S pousser ou tirer · Q / D tourner',.35,reason)]
+    if(!p || p.seat || p.board) return []
+    const unit=units[+guest]
+    const action=(id,label,hint,seconds,disabled)=>({id:'jack-'+id,label,hint,seconds,x:p.x,z:p.z,disabled})
+    if(!unit) {
+      const reason=deployable(p,guest)?undefined:'Dégagez la droite et les 2,45 m devant vous, ou alignez les bras sous la palette.'
+      return [action('grab','Sortir le transpalette','Orientez le regard dans le sens des fourches.',1.65,reason)]
     }
-    const load=current(),candidate=unit.raised?null:pickup()
+    const {speed,turn}=drives[+guest]
+    const load=current(unit),candidate=unit.raised?null:pickup(unit)
     const stop=Math.abs(speed)+Math.abs(turn)>.01?'Immobilisez le transpalette.':undefined
     const list=[]
     if(unit.raised) list.push(action('drop',load?'Déposer la palette':'Baisser les bras',
       load?load.bill.ref+' · Abaisser les bras au sol':'Bras levés à vide',.64,stop))
     else list.push(action('lift',candidate?'Lever la palette':'Lever les bras',
       candidate?candidate.bill.ref+' · '+candidate.mass+' kg':'À vide · Abaissez les bras pour enfourcher une palette.',
-      1.35,stop || (!candidate && underDeck()?'Centrez les deux bras sous une palette libre au sol.':
+      1.35,stop || (!candidate && underDeck(unit)?'Centrez les deux bras sous une palette libre au sol.':
         candidate?.mass>capacity?'Charge supérieure à 1 500 kg.':undefined)))
-    list.push(action('release','Lâcher le timon',unit.raised?'Les bras resteront levés.':'Reprendre la marche à pied',.25,stop))
+    list.push(action('release','Ranger le transpalette','Reprendre la marche à pied.',1.65,
+      stop || (load?'Déposez la palette avec Espace avant de ranger le transpalette.':undefined)))
     return list
   }
   function perform(id,p,guest=false) {
     const item=actions(p,guest).find(a=>a.id===id)
     if(!item || item.disabled) return false
-    speed=turn=p.speed=p.pace=p.turn=0
+    const index=+guest
+    drives[index].speed=drives[index].turn=p.speed=p.pace=p.turn=0
     if(id==='jack-grab') {
-      unit.owner=Number(guest)
-      p.x=unit.x;p.z=unit.z;p.face=p.yaw=unit.a
-      return 'Timon en main · Espace pour lever ou baisser, E pour lâcher.'
+      const a=wrap(p.yaw)
+      units[index]={x:p.x,z:p.z,a,owner:index,raised:false,load:null,number:null,u:0,v:0,angle:0,spin:0}
+      p.face=p.yaw=a
+      return 'Timon en main · Espace pour lever ou baisser, E pour ranger.'
     }
+    const unit=units[index]
     if(id==='jack-lift') {
-      const parcel=pickup()
+      const parcel=pickup(unit)
       unit.raised=true
       if(!parcel) return 'Bras levés à vide.'
       Object.assign(unit,bearing(frame(unit),parcel),{load:parcel.id,number:parcel.bill.number})
@@ -220,12 +276,12 @@ const jack=(()=>{
       return parcel.bill.ref+' · Palette levée de 9,5 cm.'
     }
     if(id==='jack-drop') {
-      const loaded=!!current()
-      drop(true)
+      const loaded=!!current(unit)
+      drop(unit,true)
       return loaded?'Palette déposée · Reculez pour retirer les bras.':'Bras abaissés.'
     }
-    unit.owner=null
-    return unit.raised?'Transpalette stationné · Bras levés.':'Transpalette stationné.'
+    clearSlot(index)
+    return 'Transpalette rangé.'
   }
 
   // Turn about the load rollers. Forward motion and yaw can each be
@@ -233,8 +289,10 @@ const jack=(()=>{
   function advance(p,code,dt,guest=false) {
     if(!held(guest)) return false
     if(!(dt>0)) return true
-    const load=current()
-    if(unit.load && !load) drop(false)
+    const unit=units[+guest],drive=drives[+guest]
+    let {speed,turn}=drive
+    const load=current(unit)
+    if(unit.load && !load) drop(unit,false)
     const ratio=1/(1+(load?.mass||0)/1200)
     const push=(code&1)-((code>>2)&1),steer=((code>>3)&1)-((code>>1)&1)
     const limit=(code&16?1.88:1.42)*ratio*(push<0?.84:1)
@@ -256,7 +314,9 @@ const jack=(()=>{
     }
     const delta=wrap(t.a-unit.a),distance=Math.hypot(t.x-unit.x,t.z-unit.z)
     Object.assign(unit,{x:t.x,z:t.z,a:t.a,spin:wrap(unit.spin+speed*dt/.106)})
-    if(load) align(load)
+    drive.speed=speed
+    drive.turn=turn
+    if(load) align(unit,load)
     if(load?.motion) {
       // The centre of rotation is at the rollers, ahead of the load.
       // Use the accepted motion, including a stop against a solid object.
@@ -378,58 +438,99 @@ const jack=(()=>{
       panel(-.017,.869,.059,.03,.021,.099,.009,red)
       bar(-.025,.822,0,.025,.068,.018,red,0,0,.26)
     })
-    scene.add(root)
     root.traverse(configureShadows)
-    graphics.apply(root)
     return {root,shaft,wheels,rollers,carriage,steering,links}
   }
   const length=Math.hypot(.428,.805),restAngle=Math.atan2(.428,.805)
-  function motion() {
-    return unit.owner===null?null:floorWork.motion(unit.owner===1)
+  // The hand path and the tool share this grip-centred transform. The
+  // miniature clears the belt on the right, unfolds down to the floor,
+  // then extends its channels horizontally between the pallet blocks.
+  // Time, grip x/y/z, yaw, pitch, length/height/width in operator space.
+  const unfolding=[
+    [.345,-.313,.875,.202,Math.PI,.52,.001,.001,.001],
+    [.36,-.348,.88,.2332,Math.PI,.52,.05,.05,.05],
+    [.44,-.286,.97,.357,2.4,.31,.12,.15,.13],
+    [.54,.06,1.116,.438,1.08,.22,.21,.24,.25],
+    [.635,.322,1.033,.205,.28,.12,.272,.43,.48],
+    [.70,.4,.96,.033,0,0,.305,.61,.72],
+    [.79,.442,.85,0,0,0,.36,.778,1],
+    [.85,.442,1.09,0,0,0,1,1,1],
+    [.887,.442,1.044,0,0,0,1,.958,1],
+    [.928,.442,1.106,0,0,0,1,1.014,1],
+    [1,.442,1.09,0,0,0,1,1,1]
+  ]
+  function gesture(id,progress) {
+    const t=id==='jack-release'?1-progress:progress
+    let i=1
+    while(i<unfolding.length-1 && t>unfolding[i][0]) i++
+    const a=unfolding[i-1],b=unfolding[i]
+    const f=THREE.MathUtils.smoothstep(t,a[0],b[0])
+    const [,x,y,z,yaw,pitch,sx,sy,sz]=a.map((v,k)=>v+(b[k]-v)*f)
+    const hand=sign=>({x:x-sign*.164*sz*Math.sin(yaw),y,z:z+sign*.164*sz*Math.cos(yaw)})
+    return {x,y,z,yaw,pitch,sx,sy,sz,left:hand(-1),right:hand(1),visible:t>.345}
   }
-  function angle() {
-    if(unit.owner===null) return .085
-    const action=motion()
+  function angle(action) {
     return restAngle+(action?.id==='jack-lift'?.235*Math.sin(3*Math.PI*action.progress)**2:0)
   }
   function hands(guest=false) {
     if(!held(guest)) return null
-    const a=angle()
+    const a=angle(floorWork.motion(guest))
     return {x:.87-Math.sin(a)*length,y:.285+Math.cos(a)*length,z:.164}
   }
-  function elevation() {
-    const action=motion()
+  function elevation(unit) {
+    const action=floorWork.motion(unit.owner===1)
     if(action?.id==='jack-drop') return rise*(1-action.progress)
     return unit.load?rise:0
   }
   function pose(p) {
-    p.model.position.set(p.x,ground+elevation(),p.z)
+    p.model.position.set(p.x,ground+elevation(carrier(p)),p.z)
     p.model.rotation.set(0,-p.a,0,'YXZ')
   }
-  function draw(operator) {
-    if(!unit || benchmarkScene) {
-      if(model) model.root.visible=false
-      return
-    }
-    if(!model) model=build()
+  function drawOne(guest,operator) {
+    const drive=drives[+guest],unit=units[+guest],action=floorWork.motion(guest)
+    const changing=action?.id==='jack-grab' || action?.id==='jack-release'
+    const g=changing && operator && gesture(action.id,action.progress)
+    if(benchmarkScene || (g?!g.visible:!unit)) return hide(drive)
+    const model=drive.model??=build()
     const {root,shaft,wheels,rollers,carriage,steering,links}=model
-    root.visible=true
-    // On the guest the handle and the character use the same interpolated
-    // pose. Never move the authoritative unit to render an in-between frame.
-    const driver=unit.owner!==null && operator
-    root.position.set(driver?driver.x:unit.x,ground,driver?driver.z:unit.z)
-    root.rotation.y=driver?-driver.face:-unit.a
-    shaft.rotation.z=angle()
-    const action=motion(),clearance=.24-.144
-    let lift=unit.raised?clearance+rise:0
-    if(action?.id==='jack-lift') lift=(underDeck()?clearance:clearance+rise)*action.progress
-    if(action?.id==='jack-drop') lift=unit.load?clearance+elevation():lift*(1-action.progress)
+    if(!root.parent) {
+      graphics.apply(root)
+      root.name=guest?'Transpalette invité':'Transpalette manuel'
+      scene.add(root)
+    }
+    // Use the interpolated performer on a client. Position the grip with
+    // the same transform as the hands, before unfolding around its centre.
+    if(g) {
+      const a=operator.face,c=Math.cos(a),s=Math.sin(a)
+      root.rotation.set(0,-a-g.yaw,g.pitch,'YXZ')
+      root.scale.set(g.sx,g.sy,g.sz)
+      root.position.set(-.442*g.sx,-1.09*g.sy,0).applyQuaternion(root.quaternion)
+      root.position.x+=operator.x+c*g.x-s*g.z
+      root.position.z+=operator.z+s*g.x+c*g.z
+      root.position.y+=ground+g.y
+    } else {
+      const p=operator || unit
+      root.scale.setScalar(1)
+      root.position.set(p.x,ground,p.z)
+      root.rotation.set(0,-(p.face??unit.a),0,'YXZ')
+    }
+    shaft.rotation.z=angle(action)
+    const clearance=.24-.144
+    let lift=unit?.raised?clearance+rise:0
+    if(action?.id==='jack-lift' && unit) lift=(underDeck(unit)?clearance:clearance+rise)*action.progress
+    if(action?.id==='jack-drop' && unit) lift=unit.load?clearance+elevation(unit):lift*(1-action.progress)
+    if(action?.id==='jack-release') lift*=1-THREE.MathUtils.smoothstep(action.progress,0,.15)
     carriage.position.y=lift
     links.rotation.z=-Math.asin((.038+lift)/.237)
-    steering.rotation.y=turn*.82
-    wheels.rotation.z=-unit.spin
-    rollers.rotation.z=-2*unit.spin
+    steering.rotation.y=drive.turn*.82
+    wheels.rotation.z=-(unit?.spin||0)
+    rollers.rotation.z=2*wheels.rotation.z
   }
-  return {place,reset,held,raised,yaw,carries,save,valid,sync,restore,solids,blocks,intersects,near,
+  function draw(pedestrian) {
+    const client=lanRole==='guest'
+    drawOne(false,client?lanOther?.pedestrian:walking.state)
+    drawOne(true,client?pedestrian || walking.state:walking.remote)
+  }
+  return {reset,held,raised,yaw,carries,state,save,saved,valid,sync,restore,solids,blocks,intersects,near,gesture,
     release,actions,perform,advance,draw,pose,hands}
 })()

@@ -149,6 +149,19 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Compiler le portable Windows x64 de `e2967f0` et vérifier les fichiers extraits. Contrôler la marche à deux en service libre et en carrière sous Electron Linux à partir de ces fichiers.
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
+
+#### 17.5.8 · Transpalette de poche
+
+[Commandes et parcours](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied → 03** · Protocole LAN 19 sur les deux postes.
+
+- [x] Utiliser le clic droit pour les gestes à pied et conserver les commandes au volant.
+- [x] Montrer à la ceinture la scanette et le rouleau inutilisés. Ajouter le transpalette à la molette et son voyant de disponibilité.
+- [x] Animer la sortie et le rangement avec **E**. Caler le gémissement et le prout sur le geste dans les deux sens.
+- [x] Garder le levage et la descente sur **Espace**. Vérifier le dégagement, empêcher le rangement en charge et préserver les anciennes sauvegardes.
+- [x] Attribuer à chaque joueur un transpalette et suivre les deux charges indépendamment.
+- [x] Contrôler les mains sur les poignées et les outils à la ceinture [sur les deux modèles](tests/cariste.cjs). Vérifier [les commandes et les sons en LAN](tests/lan.cjs) avec deux instances Electron.
+- [ ] Vérifier sur deux PC Windows le geste, le volume à distance, le maniement simultané en allée et la reprise de carrière.
+
 #### 17.5.8 · Correctif des outils à pied
 
 **[Télécharger le portable Windows x64 · v0.2.11 · a7da5b9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Outils-17-5-8-a7da5b9-Windows-x64.exe)** · Portable non signé · 158,0 Mo
@@ -161,7 +174,7 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Séparer la prise et le lâcher du timon (**E**) du levage et de la dépose (**Espace**) à vide et en charge.
 - [x] Contrôler le parcours des 17 gestes et la synchronisation des outils, du film et du transpalette dans deux instances Electron sous Linux.
 - [x] Compiler le portable Windows x64 de `a7da5b9` et vérifier les fichiers extraits. Contrôler le parcours complet sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
-- [ ] Vérifier sur deux PC la lisibilité des outils en FPS et TPS, le passage du timon en charge et le filmage dans un espace étroit.
+- [ ] Vérifier sur deux PC la lisibilité des outils en FPS et TPS, la visibilité du timon en charge et le filmage dans un espace étroit.
 
 #### 17.5.3 à 17.5.8 · Essai groupé
 
@@ -177,7 +190,7 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] **17.5.8** · Intégrer trois missions facultatives en rotation, une prime par service et une progression commune. Proposer le [parcours des 17 gestes](tests/atelier.py) et six exercices séparés.
 - [x] Vérifier sous Chromium les 17 gestes et les trois primes sur trois jours de carrière. Vérifier avec deux instances Electron sous Linux le relevé privé, les protections partagées et le transfert au transpalette par l’invité.
 - [x] Compiler le portable Windows x64 de `9d71f00` et vérifier les fichiers extraits. Contrôler le parcours complet sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
-- [ ] Tester sur deux PC Windows le parcours complet, les rôles inversés, le timon partagé, la déconnexion en charge et les commandes de quai.
+- [ ] Tester sur deux PC Windows le parcours complet, les rôles inversés, les deux transpalettes, la déconnexion en charge et les commandes de quai.
 - [ ] Vérifier sur trois jours de carrière le temps consacré aux gestes, les protections et les primes. Recueillir la validation du créateur pour les étapes 17.5.2 à 17.5.8.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

@@ -12,6 +12,41 @@ function heldTool(action) {
 }
 // Quick backward stroke of the tensioner, followed by its spring return.
 const ratchetPull=u=>Math.sin(4*Math.PI*u)**2
+// One reversible gesture in the operator's frame. Both hands reach back,
+// the right pulls the folded jack around the hip, and the left catches it
+// before the forks spring open. The actual grips come from the tool rig.
+function pocketJack(action) {
+  if(action?.id!=='jack-grab' && action?.id!=='jack-release') return null
+  const t=action.id==='jack-grab'?action.progress:1-action.progress
+  const {smoothstep,lerp}=THREE.MathUtils
+  const ease=(a,b)=>smoothstep(t,a,b)
+  const rear=ease(.01,.20)*(1-ease(.39,.63))
+  const tug=ease(.14,.34)*(1-ease(.345,.418))
+  const pop=ease(.34,.422)*(1-ease(.423,.565))
+  const catchBar=ease(.56,.78)*(1-ease(.79,.85))
+  const ready=ease(.56,.71)
+  const bounce=ease(.856,.887)*(1-ease(.887,.929))
+  const crouch=.041*rear+.12*tug+.151*catchBar+.04*bounce
+  const roll=.033*rear-.079*pop
+  const tilt=.235*rear+.084*tug-.249*pop+.12*ready+.168*catchBar
+  const twist=.25*rear+.29*pop
+  const {left,right}=jack.gesture(action.id,action.progress)
+  const palm=(s,grip)=>{
+    const reach=ease(.012,.153),behind=ease(.121,.24)
+    const spring=s<0?ease(.33,.51):0
+    const close=s<0?ease(.515,.695):ease(.29,.352)
+    const x=lerp(-.016,-.317,reach)+(s<0?.399*ease(.376,.51):0)
+    const y=.753+.109*behind-.119*tug+.49*spring
+    const z=s*(.307+.094*Math.sin(Math.PI*reach)-.236*behind+.505*spring)
+    grip.x=lerp(x,grip.x,close)
+    grip.y=lerp(y,grip.y,close)
+    grip.z=lerp(z,grip.z,close)
+  }
+  palm(-1,left)
+  palm(1,right)
+  return {left,right,rear,pop,crouch,roll,tilt,twist,t,
+    take:ease(0,.086),grabbing:ease(.035,.22)*(1-ease(.42,.64))}
+}
 function createOperator(guest=false) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
@@ -29,6 +64,10 @@ function createOperator(guest=false) {
   }
   const chest=joint(pelvis,'veste',0,0,0)
   const head=joint(chest,'casque',0,.604,0)
+  const belt=joint(pelvis,'ceinture',0,0,0)
+  const scanner=joint(belt,'scan',-.173,-.025,.183)
+  scanner.rotation.set(-.04,-.26,.105,'YXZ')
+  const reel=joint(belt,'wrap',-.167,-.013,-.179)
   const sides=[-1,1].map(s=>{
     const thigh=joint(pelvis,'cuisse'+s,0,0,s*.101)
     const shin=joint(thigh,'pantalon',0,-link,0)
@@ -52,7 +91,8 @@ function createOperator(guest=false) {
     const hands=action?.hands
     const job=action && !seat && !hands? action.id.split('-')[0]:''
     const progress=action?.progress || 0
-    const active=job && job!=='idle'
+    const pocket=!seat && pocketJack(action)
+    const active=job && job!=='idle' && !pocket
     const implement=!seat && heldTool(action)
     const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
     const stroke=sin(PI*progress*4),pull=ratchetPull(progress)
@@ -76,19 +116,27 @@ function createOperator(guest=false) {
     const moving=walk*free
     const swing=cos(2*PI*(cycle+.07*fast))*moving
     const breath=.5-.5*cos((2.94+.34*fast)*time)
-    const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb
+    const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb+(pocket?.roll || 0)
     const rise=smoothstep(seat,.35,.64)
-    const crouch=.064*climb*(1-rise)+(placing?.238*(1-progress):low?.154+.038*stroke:.015)*use
+    const crouch=.064*climb*(1-rise)+(pocket?pocket.crouch:(placing?.238*(1-progress):low?.154+.038*stroke:.015)*use)
     const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise-crouch
     pelvis.position.set(0,hipHeight,shift)
-    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+(hands?.12:0)
-    const twistBody=.273*gaze*(1-.83*seated)+(low?.14*stroke*use:0)
+    // Both holsters belong to the hips, independent of the jacket twist.
+    // A held tool always leaves an empty loop on the belt.
+    belt.visible=seat<.5
+    scanner.visible=implement!=='scan'
+    reel.visible=implement!=='wrap'
+    reel.rotation.set(PI+.129+.034*swing,0,-.077+.095*swing-.16*(pocket?.pop || 0),'ZXY')
+    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+
+      (pocket?pocket.tilt:hands?.12:0)
+    const glance=pocket?pocket.rear:0,jerk=pocket?pocket.pop:0
+    const twistBody=.273*gaze*(1-.83*seated)*(1-glance)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
     chest.position.y=-.004*breath
     chest.rotation.set(-.6*shift+.107*bank*moving-.23*side*climb,
       -.112*swing-twistBody+.46*side*climb,-tilt+.157*nod*free,'YXZ')
-    head.rotation.set(.013*sin(time*1.6)+.07*side*climb,
-      .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)+.32*side*climb,
-      .88*tilt-.014*breath+.76*nod-.427*climb-(low?.49:.27)*use,'YXZ')
+    head.rotation.set(.013*sin(time*1.6)+.07*side*climb+.23*glance-.347*jerk,
+      .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)*(1-glance)-1.12*glance+.32*side*climb,
+      .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk,'YXZ')
     inverse.copy(chest.quaternion).invert()
     for(const {s,thigh,shin,boot,arm,glove} of sides) {
       const t=(cycle+(s<0?.5:0))%1
@@ -111,10 +159,10 @@ function createOperator(guest=false) {
       const bend=Math.acos(Math.min(1,Math.hypot(reach,height)/(2*link)))
       const angle=Math.atan2(reach,height)+bend
       thigh.rotation.set(Math.atan2(across,vertical),0,angle)
-      if(seat>0) {
+      if(seat>0 || pocket) {
         // Turn the knee out around the hip-ankle axis without moving the boot.
         axis.set(reach,-vertical,-across).normalize()
-        twist.setFromAxisAngle(axis,s*(.415*phase+.16*over))
+        twist.setFromAxisAngle(axis,s*(.415*phase+.16*over+2.72*(pocket?.crouch || 0)))
         thigh.quaternion.premultiply(twist)
       }
       shin.rotation.z=-2*bend
@@ -122,7 +170,7 @@ function createOperator(guest=false) {
       boot.rotateZ(sole)
       boot.rotateY(-s*.065+side*.52*over)
 
-      arm.rotation.set(-s*(.126+.014*breath),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast)
+      arm.rotation.set(-s*(.175+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast)
       glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
       let grasp=0
       if(seat>0) {
@@ -135,6 +183,10 @@ function createOperator(guest=false) {
         target.set(lerp((inside?-.643:.525)-doorX,.511,wheel),
           lerp(inside?1.179:1.381,1.086,wheel)-hipHeight,
           lerp(.51*side-doorZ,-.205+s*.14,wheel))
+      } else if(pocket) {
+        const palm=s<0?pocket.left:pocket.right
+        grasp=pocket.take
+        target.set(palm.x,palm.y-hipHeight,palm.z)
       } else if(hands) {
         grasp=1
         target.set(hands.x,hands.y-hipHeight,s*hands.z)
@@ -162,7 +214,8 @@ function createOperator(guest=false) {
         // Keep the elbows below and outside the wrists, even as the
         // driver changes grip and the hands cross shoulder height.
         axis.copy(target).normalize()
-        guide.set(0,-1,s*.6)
+        const back=pocket?.grabbing || 0
+        guide.set(-.31*back,-1+.42*back,s*(.6+.64*back))
         guide.addScaledVector(axis,-guide.dot(axis)).normalize()
         guide.multiplyScalar(sin(shoulder)).addScaledVector(axis,cos(shoulder))
         upper.setFromUnitVectors(down,guide)
@@ -400,6 +453,49 @@ function createOperator(guest=false) {
         ring++
       }
     }
+    // Load-bearing nylon belt, stitched borders and two small lanyard
+    // rings. Both empty sockets stay visible when the tools are in use.
+    const alloy=0xb6c8cf
+    shape(ink,cloth,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
+    for(const y of [-32,15]) shape(seam,cloth,[[y,155,204],[y+5,155,204]],32)
+    casing(alloy,tape,156,-8,0,17,51,86,6)
+    casing(sole,plastic,165,-8,0,8,36,65,4)
+    casing(orange,plastic,169,-8,0,6,16,42,3)
+    for(const s of [-1,1]) {
+      for(const mid of [s*.61,PI+s*.396,PI+s*1.12])
+        shape(navy,leather,[[-46,145,192],[-34,161,211],[23,161,211],[32,148,193]],3,mid-.095,mid+.095)
+      const z=s*62
+      casing(seam,leather,-155,-12,z,19,64,28,5)
+      oval(alloy,tape,-166,3,z,3,5,5,8)
+      const ring=new THREE.TorusGeometry(18,3.8,5,14)
+      const pos=ring.attributes.position,start=vertices.length/3
+      color.setHex(alloy)
+      for(let i=0;i<pos.count;i++) point(-165+pos.getZ(i),-43+pos.getY(i),z-pos.getX(i),tape,.5,.5)
+      for(const i of ring.index.array) faces.push(start+i)
+      ring.dispose()
+      // Reinforced loops link the two tool carriers to the side webbing.
+      casing(ink,leather,-107,-15,s*160,108,66,59,12)
+      casing(seam,cloth,-112,7,s*161,96,11,63,5)
+      casing(lime,tape,-122,-1,s*192,39,9,4,1)
+      oval(alloy,tape,-96,-24,s*190,6,6,4,8)
+    }
+    function socket(x,z,r,rows) {
+      for(const [color,k,y,h,extra] of rows) {
+        const outer=r+extra
+        shape(color,k,[[y,r,r,x,z],[y,outer-2,outer-2,x,z],[y+2,outer,outer,x,z],
+          [y+h-2,outer,outer,x,z],[y+h,outer-2,outer-2,x,z],[y+h,r,r,x,z],[y,r,r,x,z]],16)
+      }
+    }
+    // The pistol grip slips into a leather cup. The inverted film
+    // dispenser hangs from a steel ring and swings freely below it.
+    socket(-172,183,33,[[ink,leather,-127,133,12],[seam,cloth,-100,32,14],
+      [alloy,tape,-5,13,16],[orange,cloth,-93,9,15]])
+    casing(sole,leather,-170,-133,183,89,21,89,15)
+    socket(-167,-179,34,[[alloy,tape,-38,27,10],[ink,leather,-31,13,12],
+      [alloy,tape,8,17,10]])
+    casing(navy,leather,-129,-7,-179,34,79,56,8)
+    casing(orange,plastic,-209,-25,-179,16,17,23,4)
+    finish('ceinture')
     // Each handheld tool is a single coloured mesh. Millimetre zero
     // coincides with the grip, so switching hands never changes its pivot.
     for(const key of ['scan','inspect','strap','wrap','service']) {
@@ -486,20 +582,22 @@ function operatorHands(camera,eyes,guest,action) {
   root.visible=true
   if(view.feed) view.feed.mesh.visible=false
   for(const hand of hands) hand.material=material
-  if(action.hands) {
+  const pocket=pocketJack(action)
+  if(action.hands || pocket && pocket.t>=.14) {
     // Both grips belong to the moving tiller in world space. Looking
     // around or pumping the handle must not detach the gloves.
-    const p=walking.state,grip=action.hands
+    const p=walking.state
     root.position.set(p.x,ground,p.z)
     root.rotation.set(0,-p.face,0)
     root.scale.setScalar(1)
     tool.visible=false
     for(let i=0;i<2;i++) {
       const hand=hands[i],s=i?1:-1
-      hand.visible=true
+      const grip=pocket?(i?pocket.right:pocket.left):action.hands
+      hand.visible=!pocket || grip.x>.02
       aim.set(.852,-.424,-s*.287).normalize()
       hand.quaternion.setFromUnitVectors(down,aim)
-      hand.position.set(grip.x,grip.y,s*grip.z).addScaledVector(aim,-.331)
+      hand.position.set(grip.x,grip.y,pocket?grip.z:s*grip.z).addScaledVector(aim,-.331)
     }
     return
   }
@@ -509,7 +607,7 @@ function operatorHands(camera,eyes,guest,action) {
   root.scale.setScalar(.36)
   const {sin,PI}=Math,{smoothstep,lerp}=THREE.MathUtils
   const name=heldTool(action),job=action.id.split('-')[0],u=action.progress || 0
-  const work=job==='idle'?0:smoothstep(u,0,.12)*(1-smoothstep(u,.91,1))
+  const work=pocket?smoothstep(pocket.t,0,.14):job==='idle'?0:smoothstep(u,0,.12)*(1-smoothstep(u,.91,1))
   const spread=Math.min(.325,.206*camera.aspect)
   const swing=.004*sin(performance.now()*.003)
   const pull=ratchetPull(u)
@@ -521,7 +619,11 @@ function operatorHands(camera,eyes,guest,action) {
     const film=name==='wrap',binding=job==='strap'
     const reach=film?.566:.481
     let height=-.248,forward=.569,side=.14
-    if(binding) {
+    if(pocket) {
+      forward=.207
+      height=-.421
+      side=.493
+    } else if(binding) {
       forward=i?.547-.141*pull:.645
       height=i?-.179+.04*pull:-.123
       side=i?.108+.07*pull:.135

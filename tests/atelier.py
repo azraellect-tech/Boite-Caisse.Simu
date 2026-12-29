@@ -49,8 +49,14 @@ with sync_playwright() as pw:
         assert ev('walking.state.tool') == expected
         assert ev("document.querySelector('#field-tools [aria-pressed=true]').dataset.tool") == expected
 
+    def use(button=2):
+        ev("button=>viewport.dispatchEvent(new MouseEvent('mousedown',{button,bubbles:true,cancelable:true}))",button)
+
     wheel(-100,'hands')
     press('e')
+    use(0)
+    assert ev('!floorWork.motion(false)') and p.locator('#field-key').text_content() == 'Clic droit'
+    use()
     assert ev('floorWork.motion(false).id.startsWith("strap-")')
     p.keyboard.down('s')
     ev('run(48)')
@@ -59,10 +65,10 @@ with sync_playwright() as pw:
     assert ev('!floorWork.motion(false) && !controlDesk.save()')
     ev('launch(false,null,driverView,null,{field:0})')
 
-    def complete(n,key='e'):
+    def complete(n,key=None):
         for _ in range(n):
             before = ev('floorWork.training.done.length')
-            press(key)
+            press(key) if key else use()
             ev('run(380)')
             assert ev('floorWork.training.done.length') == before+1, ev('floorWork.training')
 
@@ -74,8 +80,9 @@ with sync_playwright() as pw:
     wheel(-100,'hands')
     complete(1)
     assert ev("!document.querySelector('[data-tool=hands]').classList.contains('usable')")
+    wheel(-100,'jack')
     wheel(-100,'film')
-    press('e')
+    use()
     ev('walking.look(12.57,0);run(450)')
     assert ev("floorWork.motion(false).progress===0 && controlDesk.save()[0][2]===1")
     ev('lap(true)')
@@ -85,9 +92,12 @@ with sync_playwright() as pw:
     ev('lap(false);lap(false)')
     assert ev('!floorWork.motion(false) && floorWork.training.done.length===4')
     assert ev('controlDesk.save()[0][2]===3')
-    wheel(100,'hands')
+    wheel(100,'jack')
     ev('stand(-5,6.1,0)')
-    complete(1)
+    use()
+    press('Space')
+    assert ev('!floorWork.motion(false) && !jack.save()')
+    complete(1,'e')
     complete(1,'Space')
     assert ev('jack.carries(pallets[0])')
     p.keyboard.down('z')
@@ -95,7 +105,8 @@ with sync_playwright() as pw:
     p.keyboard.up('z')
     ev('run(100)')
     complete(1,'Space')
-    complete(1)
+    complete(1,'e')
+    wheel(100,'hands')
     assert ev('!jack.held(false) && pallets[0].x>-1.58')
     ev('stand(2.2,3,Math.PI)')
     complete(3)
@@ -107,28 +118,33 @@ with sync_playwright() as pw:
     assert ev('floorWork.training.done.length===17 && !activeEvent("outage")')
     assert 'réussi' in p.locator('#field-count').text_content()
     ev('launch(false,null,driverView,null,{field:2})')
+    wheel(-100,'jack')
     wheel(-100,'film')
-    press('e')
-    ev('walkTo(1,-1.15)')
-    press('e')
-    assert ev('!floorWork.motion(false) && !controlDesk.save()')
+    use()
     press('e')
     assert ev('!!floorWork.motion(false)')
-    wheel(100,'hands')
+    ev('walkTo(1,-1.15)')
+    use()
+    assert ev('!floorWork.motion(false) && !controlDesk.save()')
+    use()
+    assert ev('!!floorWork.motion(false)')
+    wheel(100,'jack')
     assert ev('!floorWork.motion(false) && !controlDesk.save()')
     ev('launch(false,null,driverView,null,{field:2})')
+    wheel(-100,'jack')
     wheel(-100,'film')
     # Displacing a load or walking away breaks the film. Spinning time,
     # changing tools or switching to the same slot cannot grant the bonus.
-    press('e')
+    use()
     ev('pallets[0].x+=.02;run(3)')
     assert ev('!floorWork.motion(false) && !controlDesk.save()')
-    press('e')
+    use()
     ev("keys.add('walk:s');run(150);keys.clear()")
     assert ev('!floorWork.motion(false) && !controlDesk.save()')
     ev('launch(false,null,driverView,null,{field:2})')
+    wheel(-100,'jack')
     wheel(-100,'film')
-    press('e')
+    use()
     ev('lap(true);lap(true)')
     assert ev('!floorWork.motion(false) && controlDesk.save()[0][2]===2')
     assert ev("""()=>{
@@ -184,6 +200,7 @@ with sync_playwright() as pw:
       if(!q) return false
       Object.assign(q,{x:-3.08,z:6.1,a:0})
       stand(-5,6.1,0)
+      floorWork.equip(false,'jack')
       act('jack-grab')
       act('jack-lift')
       act('jack-drop')
@@ -212,7 +229,7 @@ with sync_playwright() as pw:
     }""")
     wheel(100,'scanner')
     press('r')
-    press('e')
+    use()
     ev('run(180)')
     for w,h in [(640,360),(1024,576),(1280,720),(1920,1080)]:
         p.set_viewport_size({'width':w,'height':h})

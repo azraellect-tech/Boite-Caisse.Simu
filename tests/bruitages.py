@@ -345,11 +345,27 @@ with sync_playwright() as pw:
       driver.matrixWorld.copy(direction)
       return right>.09 && left<-.09
     }""")
+    assert ev("""()=>{
+      launch(false,null,driverView,null,{field:3})
+      events.length=attacks.length=0
+      for(const id of ['jack-grab','jack-release']) {
+        floorWork.input('e')
+        run(120)
+        if(floorWork.pose(false)?.id!==id) return false
+        run(130)
+      }
+      const names=events.filter(([kind])=>kind.startsWith('jack')).map(e=>e[0])
+      return names.join()==='jackEffort,jackPuff,jackEffort,jackPuff' && attacks.length===4 &&
+        new Set(attacks).size===2 && attacks.every((buffer,i)=>{
+          const data=buffer.getChannelData(0), peak=data.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
+          return buffer.sampleRate===24000 && buffer===attacks[i%2] && peak>.35 && peak<.95 && !data.at(-1)
+        })
+    }""")
     ev("mixWarehouse();document.querySelector('#effects-volume').value=0;document.querySelector('#effects-volume').oninput()")
     wait("peak()<.0001")
     assert ev("localStorage.getItem('quai07.effects')==='0' && JSON.parse(localStorage.getItem('quai07.music')).volume===45")
     p.reload()
     assert ev("document.querySelector('#effects-volume').value==='0' && document.querySelector('#effects-percent').textContent==='0 %'")
     assert not errors, errors
-    print('Traction, roulement, camions, recul, levage, 12 impacts acier et bois, carton, LAN et volume OK')
+    print('Traction, roulement, camions, recul, levage, 12 impacts acier et bois, carton, transpalette, LAN et volume OK')
     browser.close()

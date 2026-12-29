@@ -35,6 +35,18 @@ const passages=(()=>{
     }
     return solids
   }
+  // A carton can be metres away from its original pallet. Use the same
+  // projected extents for walking and for unfolding the pallet jack.
+  const detached=p=>p.fall || p.loose?.carton || (p.lanBroken && p.box.parent===scene)
+  function tilted(mesh,a,w,h,d,offsetY,bottom,top,visit) {
+    const m=new THREE.Matrix4().makeRotationFromQuaternion(mesh.quaternion).elements
+    const {x,y,z}=mesh.position
+    const mid=y+offsetY*m[5],dy=w*Math.abs(m[1])+h*Math.abs(m[5])+d*Math.abs(m[9])
+    if(mid-dy>=top || mid+dy<=bottom) return
+    const extent=(u,v)=>w*Math.abs(m[0]*u+m[2]*v)+h*Math.abs(m[4]*u+m[6]*v)+d*Math.abs(m[8]*u+m[10]*v)
+    const c=Math.cos(a),s=Math.sin(a)
+    return visit(rect(x+offsetY*m[4],z+offsetY*m[6],a,extent(c,s),extent(-s,c)))
+  }
   function nearby(px,pz,reach,guest,camera=false,skipJack=false) {
     const list=[],bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
     function add(b) {
@@ -70,24 +82,13 @@ const passages=(()=>{
       const feed=semi.active(job,d) && semi.powered(job,d)
       gate(rect(d.x,d.z,d.side*Math.PI/2),feed?4.14:0)
     }
-    // Include each detached carton independently. Use the projected extent
-    // of a tilted load instead of its original level and upright footprint.
-    function tilted(mesh,a,w,h,d,offsetY) {
-      const m=new THREE.Matrix4().makeRotationFromQuaternion(mesh.quaternion).elements
-      const {x,y,z}=mesh.position
-      const mid=y+offsetY*m[5],dy=w*Math.abs(m[1])+h*Math.abs(m[5])+d*Math.abs(m[9])
-      if(mid-dy>=top || mid+dy<=bottom) return
-      const extent=(u,v)=>w*Math.abs(m[0]*u+m[2]*v)+h*Math.abs(m[4]*u+m[6]*v)+d*Math.abs(m[8]*u+m[10]*v)
-      const c=Math.cos(a),s=Math.sin(a)
-      add(rect(x+offsetY*m[4],z+offsetY*m[6],a,extent(c,s),extent(-s,c)))
-    }
     for(const p of pallets) {
-      const split=p.fall || p.loose?.carton || (p.lanBroken && p.box.parent===scene)
-      if(split) tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0)
+      const split=detached(p)
+      if(split) tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0,bottom,top,add)
       if(!p.active || p===cargo || p===lanOther?.cargo) continue
       const high=(split || p.lost) ? .32 : palletHeight
       if(p.loose || p.lanLoose) {
-        tilted(p.model,p.a,palletWidth/2,high/2,freight.span(p)/2,high/2)
+        tilted(p.model,p.a,palletWidth/2,high/2,freight.span(p)/2,high/2,bottom,top,add)
         continue
       }
       const y=ground+tiers[p.tier]
@@ -101,7 +102,7 @@ const passages=(()=>{
       const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
       volumes(parts,s,camera).forEach(add)
     }
-    if(!skipJack) jack.solids(camera).forEach(add)
+    jack.solids(camera,skipJack?guest:null).forEach(add)
     // A point with an extra radius gives an exact moving disk against
     // disk test, also for the other player's path past the cab door.
     const other=walking.other(guest)
@@ -264,7 +265,22 @@ const passages=(()=>{
     const other=walking.other(guest)
     if(next.some((b,i)=>blocksPerson(other,b,old?.[i]))) return false
     const blocked=q=>next.some((b,i)=>obstructs(b,q,old?.[i]))
+    if(jack.solids(false,guest).some(blocked)) return false
     if(charger.visible && blocked(rect(sideWall-.5,chargeZ,0,.25,.42))) return false
+    for(const p of pallets) {
+      const split=detached(p)
+      if(split && tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0,ground,ground+palletHeight,blocked)) return false
+      if(p.active && (p.loose || p.lanLoose)) {
+        const h=(split || p.lost)?.16:palletHeight/2
+        if(tilted(p.model,p.a,palletWidth/2,h,freight.span(p)/2,h,ground,ground+palletHeight,blocked)) return false
+      }
+    }
+    for(const d of inlets) for(const side of [-1,1])
+      if(blocked(rect(d.x-1.82,d.z+1.41*side,0,.14,.12))) return false
+    for(const d of exits) for(const side of [-1,1])
+      if(blocked(offset(d.frame,side*1.86,.13,.115,.15))) return false
+    for(const d of semi.docks) for(const side of [-1,1])
+      if(blocked(rect(d.x-d.side*.13,d.z+1.86*side,0,.15,.115))) return false
     for(const s of [localTruck(),lanOther]) {
       if(!s) continue
       const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)

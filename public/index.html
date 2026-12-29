@@ -1134,6 +1134,7 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 #walk-meter.near{border-color:#5ac9ac;color:#7ce6c4}
 #walk-shortcut{border-left:1px solid #495e69;padding-left:6px;margin-left:6px;color:#ffcf77}
 #foot-controls{gap:9px 14px}
+#foot-controls kbd{flex:none}
 #foot-controls .tool-help{grid-column:1/-1;background:#0d1d26;border-radius:8px;
   padding:10px 12px;color:#c5d6e0;font-size:13px;line-height:1.4}
 .tool-help strong,.job-keys kbd{color:#ffcb72}
@@ -1147,6 +1148,22 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
   #foot-controls{gap:5px 12px;font-size:13px}
   #foot-controls .tool-help{font-size:12px;padding:7px 10px}
   #foot-controls kbd{padding:1px 3px}
+}
+@media (max-height:420px) or (max-width:470px){
+  .on-foot #pause-menu{padding:8px 14px}
+  #pause-menu #pause-main #foot-controls{gap:2px 8px;font-size:11px}
+  #foot-controls span{gap:5px}
+  #foot-controls kbd{padding:0 3px;min-width:28px;font-size:11px;line-height:1.1}
+  #foot-controls .tool-help{padding:4px 6px;font-size:11px;line-height:1.26}
+}
+@media(max-width:470px){
+  #pause-menu #pause-main #foot-controls{grid-template-columns:1fr}
+  .on-foot #pause-menu h2,.on-foot #pause-main h3{margin:4px 0 6px}
+  .on-foot #pause-main h3{padding-top:6px}
+}
+@media(max-height:345px),(max-width:470px) and (max-height:650px){
+  .on-foot #pause-main h3{display:none}
+  .on-foot #foot-controls{margin-top:5px}
 }
 #field-switch{display:flex;gap:7px;margin:12px 0 0}
 #field-switch button{border:1px solid #456270;background:#152b39;color:#cfdee3;padding:7px 12px;font-size:14px;white-space:normal}
@@ -1183,12 +1200,15 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 #field-report div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #355061;
   padding:.28em 0;color:#d0dfe6}
 #field-report b{color:#fff;text-align:right}
-#field-action{width:fit-content;max-width:min(clamp(265px,24cqw,338px),100%);padding:.54em .76em;
+#field-action{width:fit-content;max-width:min(clamp(280px,24cqw,368px),100%);padding:.54em .76em;
   line-height:1.24;font-variant-numeric:tabular-nums}
 #field-action div{display:flex;align-items:center;gap:.55em}
 #field-number{margin-left:auto;white-space:nowrap;color:#8aeed6;font-size:.92em;font-weight:700}
 #field-action kbd{font:bold .9em system-ui;min-width:1.72em;padding:.1em .33em;border-width:1px 1px 2px}
 #field-key{background:#ffbf47;border-color:#ffc86b #ffc86b #d2871c;color:#12242f}
+#field-trigger{display:flex;align-items:center;gap:.32em;flex:none}
+#field-trigger svg{width:1.28em;height:1.68em}
+#field-trigger:has(#field-key:empty),#field-deck:has([data-tool=jack][aria-pressed=true]) #field-trigger svg{display:none}
 #field-action :is(kbd,p,small):empty{display:none}
 #field-action p,#field-report p{line-height:1.32;margin:.35em 0 0;font-size:.94em;color:#ccdde5}
 #field-action.blocked p{color:#ffcb83}
@@ -1215,17 +1235,28 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 #field-tools [data-tool]::after{content:'';width:.13em;height:.13em;border-radius:50%;
   background:radial-gradient(circle at 38% 30%,white -20%,var(--led) 54%,#12191d 145%);
   box-shadow:0 0 0 1px #09151c,0 0 6px color-mix(in srgb,var(--led) 75%,transparent)}
+@container (width < 1220px){
+  #field-more svg{display:none}
+  #field-action div{gap:.42em}
+}
 @container (height < 465px) or (width < 790px){
   #field-report,#field-action,#field-guide{font-size:11px;padding:6px 9px}
   #field-report div{padding:2px 0}
   #field-report strong{margin-bottom:4px}
-  #field-tools{font-size:41px}
+  #field-tools{font-size:clamp(34px,5.5cqw,41px);gap:3px;padding:3px}
   .on-foot #field-panel,#field-deck{gap:5px}
-  #field-action{max-width:min(228px,100%)}
+  #field-action{max-width:min(clamp(168px,34cqw,238px),100%)}
+  #field-trigger svg{display:none}
 }
 @container (500px <= width < 790px){
-  .on-foot #view #delivery-hud{max-width:33%}
-  .on-foot #view:has(#delivery-hud:not([hidden])) #field-panel{max-width:62%}
+  .on-foot #view #delivery-hud{max-width:30%}
+  .on-foot #view:has(#delivery-hud:not([hidden])) #field-panel{max-width:65%}
+}
+@container (width < 665px){
+  #field-action:has(#field-more:not([hidden])) #field-number{display:none}
+}
+@container (width < 350px){
+  #field-tools{font-size:30px}
 }
 @container (height < 345px){
   #field-report{font-size:10px;padding:4px 7px;line-height:1.18}
@@ -1245,6 +1276,29 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 }
 @media(max-width:780px),(max-height:520px){
  #field-switch button{font-size:12px;padding:5px}
+}
+@media(max-height:620px){
+  #job-dialog:has(#field-tab[aria-pressed=true]){padding:9px 14px}
+  #field-switch:has(#field-tab[aria-pressed=true])+.job-layout{margin-top:7px}
+}
+@media(max-height:555px),(max-width:670px){
+  #job-dialog:has(#field-tab[aria-pressed=true]) #job-map{display:none}
+}
+@media(max-height:420px) and (min-width:540px){
+  #job-dialog:has(#field-tab[aria-pressed=true]){
+    max-height:96dvh;
+    & .freight-heading div{display:none}
+    & #close-jobs{position:absolute;top:8px;right:14px;padding:4px 10px}
+    & #field-switch{margin:0}
+    & .job-layout{grid-template-columns:37% 1fr}
+    & #job-list{display:flex;gap:3px}
+    & #job-list button{font-size:11px;padding:4px 6px}
+    & #job-list svg{display:none}
+    & #job-detail{gap:4px}
+    & #job-summary p,& #job-note{font-size:11px;margin:4px 0 0;gap:3px 7px}
+    & #job-summary h3{padding:4px 0 0;font-size:15px}
+    & #job-start{padding:5px 10px;font-size:13px}
+  }
 }
 @media(max-width:1160px){#walk-shortcut{display:none}}
 @media(max-height:460px),(max-width:600px){
@@ -1336,7 +1390,15 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <div id="field-deck">
     <aside id="field-action" hidden>
       <div>
-        <kbd id="field-key">E</kbd><strong id="field-title"></strong><small id="field-number"></small>
+        <span id="field-trigger">
+          <svg viewBox="0 0 18 24" fill="none" stroke="#cfdee3" stroke-width="1.7" aria-hidden="true">
+            <rect x="1.5" y="1" width="15" height="22" rx="7.5"/>
+            <path d="M1.5 10.5h15M9 10V1"/>
+            <path fill="#ffbf47" stroke="#ffbf47" stroke-linejoin="round" d="M10 1.4q6.3.8 6.3 7v1.3H10Z"/>
+          </svg>
+          <kbd id="field-key">Clic droit</kbd>
+        </span>
+        <strong id="field-title"></strong><small id="field-number"></small>
         <small id="field-more" aria-label="R · Changer de geste"><kbd>R</kbd>
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 8a7 7 0 0 1 13-1M17 3v5h-5m5 4a7 7 0 0 1-13 1M3 17v-5h5"/>
@@ -1389,6 +1451,25 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
             <ellipse cx="21.5" cy="11" rx="12.5" ry="5.6" fill="#303947" stroke="#ecfaff" stroke-width="2"/>
             <ellipse cx="21.5" cy="11" rx="5.5" ry="2.6" fill="#1a1109" stroke="#f7bd78" stroke-width="2.4"/>
           </g>
+        </svg>
+      </span>
+      <span data-tool="jack" role="button" aria-pressed="false" aria-label="Transpalette manuel">
+        <svg viewBox="0 0 64 52" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+          <path fill="#182632" stroke="#c6d8e6" stroke-width="2.6"
+            d="M15 31 9 16 3 10Q0 5 5 3l11-1q6 0 4 6l-5 7 6 15Z"/>
+          <path fill="#526b79" stroke="#101c29" stroke-width="1.8" d="M6 7 16 6l-4 6Z"/>
+          <path stroke="#ff784c" stroke-width="2" d="M8 5h7"/>
+          <path fill="#ffb132" stroke="#ffd679" stroke-width="1.6"
+            d="m18 27 9-5 6 12 27-4 2 3-32 6-4-7-2 2Z"/>
+          <path stroke="#ad5616" stroke-width="2" d="m33 38 27-5"/>
+          <g fill="#283946" stroke="#e89261" stroke-width="2">
+            <circle cx="55" cy="36" r="2.7"/><circle cx="50" cy="45" r="3.3"/>
+          </g>
+          <path fill="#ff971c" stroke="#ffcf67" stroke-width="1.9" d="m17 27 7-1 6 16 24-3 3 4-31 4-6-10Z"/>
+          <path fill="#273c4d" stroke="#afc7d7" stroke-width="2" d="m11 30 9-1 2 10H11Z"/>
+          <circle cx="16" cy="42" r="7" fill="#172632" stroke="#ed7547" stroke-width="2.5"/>
+          <circle cx="16" cy="42" r="3.2" fill="#e1e9ee"/>
+          <path stroke="#ffefd0" stroke-width="1.8" d="m31 43 21-3"/>
         </svg>
       </span>
     </div>
@@ -1490,18 +1571,18 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 </div>
 <h3>COMMANDES</h3>
 <div class="controls" id="foot-controls">
-<span><kbd>Molette</kbd>Changer d’outil</span><span><kbd>R</kbd>Changer de geste</span>
-<span><kbd>E</kbd>Agir, saisir ou lâcher</span><span><kbd>Espace</kbd>Lever ou baisser le transpalette</span>
-<span><kbd>I</kbd>Fermer la fiche</span><span><kbd>F2</kbd>Exercices en mode libre</span>
+<span><kbd>Molette</kbd>Choisir l’outil</span><span><kbd>Clic droit</kbd>Utiliser l’outil</span>
+<span><kbd>R</kbd>Changer de geste</span><span><kbd>I</kbd>Fermer la fiche</span>
+<span><kbd>E</kbd>Sortir / ranger le transpalette</span><span><kbd>Espace</kbd>Lever ou baisser la charge</span>
 <p class="tool-help">
-  <strong>Mains libres</strong> pour sangler ou saisir le timon.
+  <strong>Mains libres</strong> pour sangler ou dépanner.
   <strong>Scanette</strong> pour scanner ou inspecter.
-  Avec le <strong>rouleau</strong>, appuyez sur E puis faites deux tours du colis.<br>
+  Avec le <strong>rouleau</strong>, clic droit puis deux tours du colis dans le même sens.<br>
   Le voyant est <em>vert si l’outil est utilisable</em>, <em>rouge sinon</em>.
 </p>
 <span><kbd>Z S</kbd>Avancer / reculer</span><span><kbd>Q D</kbd>Pas de côté</span>
-<span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris</kbd>Regarder</span>
-<span><kbd>← →</kbd>Tourner</span><span><kbd>C</kbd>Recentrer</span>
+<span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris / ← →</kbd>Regarder</span>
+<span><kbd>F2</kbd>Exercices en mode libre</span><span><kbd>C</kbd>Recentrer</span>
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>X</kbd>Remonter en cabine</span>
 <span data-career><kbd>Tab</kbd>Tablette</span><span data-career><kbd>L</kbd>Rappel des livraisons</span>
 </div>

@@ -63,7 +63,7 @@ const walking=(()=>{
       first,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
-    if(jack.held(guest)) return 'Relâchez le timon avec E avant de remonter.'
+    if(jack.held(guest)) return 'Rangez le transpalette avec E avant de remonter.'
     if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
     const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
     if(p) {
@@ -132,13 +132,14 @@ const walking=(()=>{
       const next=land(point,t,p.view)
       next.seat=0
       if(clear) Object.assign(next,save(p))
+      if(jack.held(guest)) next.tool='jack'
       if(guest) remote=next
       else local(next)
     } else if(!guest) wide=p.view
   }
   function look(dx,dy) {
     if(state.board) return
-    state.yaw=wrap(state.yaw+dx)
+    if(!floorWork.tucking(guestHere())) state.yaw=wrap(state.yaw+dx)
     state.pitch=clamp(state.pitch-dy,-1.24,1.24)
     settle=.7
     dirty=true
@@ -182,6 +183,11 @@ const walking=(()=>{
     p.steps+=distance/operatorStride(operatorRun(p.speed))
   }
   function advance(p,code,dt,guest) {
+    if(floorWork.tucking(guest)) {
+      p.speed=p.pace=p.turn=0
+      p.face=p.yaw=floorWork.motion(guest).face
+      return
+    }
     if(jack.held(guest) && jack.advance(p,code,dt,guest)) return
     // Approach the actual step before reaching for the posts. If a
     // partner walks into the gap, leave the player standing outside.
@@ -282,7 +288,7 @@ const walking=(()=>{
     if(remote && !remote.board && data.foot) {
       remoteKeys=data.mask
       if(remote.yaw!==data.yaw || remote.pitch!==data.pitch) settle=.7
-      remote.yaw=data.yaw
+      if(!floorWork.tucking(true)) remote.yaw=data.yaw
       remote.pitch=data.pitch
       remote.first=data.first
       if(!remote.seat && data.tool!==remote.tool) floorWork.equip(true,data.tool)
@@ -429,9 +435,9 @@ const walking=(()=>{
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',close)
-    const hint=jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E lâcher le timon':
+    const hint=jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
-      'ZQSD marcher · Maj accélérer · Souris ou ← → tourner · Molette choisir l’outil'
+      'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser')
     if(message.textContent!==hint) message.textContent=hint
   }
   return {get active(){return !!state},get remote(){return remote},get reply(){return reply},

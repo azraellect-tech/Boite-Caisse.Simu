@@ -7100,8 +7100,8 @@ function restoreCareer(s,view=s.wide) {
   floorWork.restore(s.field)
   if(s.pedestrian && lanRole!=='guest') walking.restore(s.pedestrian)
   else if(wide!==driverView) trackPlacement(0)
-  if(!walking.active) jack.release(false)
-  if(!lanRole) jack.release(true)
+  if(!walking.active) floorWork.release(false)
+  if(!lanRole) floorWork.release(true)
 }
 
 let savedText=null,storageIssue='',nextSave=0
@@ -8365,6 +8365,7 @@ viewport.addEventListener('mousedown',event=>{
   lockDriverPointer()
   if(walking.active) {
     if(event.button===1) walking.centre()
+    else if(event.button===2 && !benchmarkScene && !document.querySelector('dialog[open]')) floorWork.input('right')
     return
   }
   if(event.button===1) centreLook()

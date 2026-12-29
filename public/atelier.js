@@ -4,22 +4,23 @@ const floorWork=(()=>{
   const actions=$('field-action'),guide=$('field-guide'),record=$('field-report')
   const permits=/^[a-zA-Z0-9-]{1,40}$/
   const roles=[false,true]
-  const tools=['hands','scanner','film']
-  const toolNames={hands:'Mains libres',scanner:'Scanette',film:'Film noir'}
+  const tools=['hands','scanner','film','jack']
+  const toolNames={hands:'Mains libres',scanner:'Scanette',film:'Film noir',jack:'Transpalette'}
   const belt=$('field-tools')
   const icons=[...belt.querySelectorAll('[data-tool]')]
-  const toolFor=id=>/^(scan|inspect)-/.test(id)?'scanner':id.startsWith('wrap-')?'film':'hands'
+  const toolFor=id=>/^(scan|inspect)-/.test(id)?'scanner':id.startsWith('wrap-')?'film':id.startsWith('jack-')?'jack':'hands'
   const winding=run=>!!run?.id.startsWith('wrap-')
   const equipped=p=>p?.tool || 'hands'
   const actor=guest=>guest===(lanRole==='guest')?walking.state:walking.remote
   const motion=guest=>pending[+guest]
+  const tucking=guest=>motion(guest)?.id==='jack-grab' || motion(guest)?.id==='jack-release'
   let pending=[null,null],training=null,chosen='',receipt=null,serial=0,seen=0
   let timer=0,stamp=0,previous=-1,settling=false
   const sessions=[
     ['Parcours complet','Scannez L001. Changez d’outil à la molette et suivez la flèche jusqu’au quai E04. À deux, vous pouvez vous répartir les postes.'],
     ['Scanner et inspecter','Relevez la référence et la destination, puis contrôlez le colis. Les deux fiches donnent des renseignements différents.'],
-    ['Sangler et filmer','Mains libres, sanglez L001. Choisissez le rouleau à la molette. Fixez le film avec E puis faites deux tours dans le même sens.'],
-    ['Manœuvrer le transpalette','E pour saisir le timon. Espace pour lever L001. Avancez de 1,5 m au moins. À l’arrêt, Espace pour déposer, puis E pour lâcher.'],
+    ['Sangler et filmer','Mains libres, sanglez L001 au clic droit. Choisissez le rouleau à la molette. Clic droit pour fixer le film puis deux tours dans le même sens.'],
+    ['Manœuvrer le transpalette','Transpalette sélectionné à la molette, E pour le sortir. Espace pour lever L001. Avancez de 1,5 m au moins. À l’arrêt, Espace pour déposer, puis E pour ranger.'],
     ['Dépanner la pompe','Depuis l’arrière du chariot, diagnostiquez le défaut de levage, réparez la pompe puis testez-la.'],
     ['Rétablir le courant','Ouvrez l’armoire Énergie 07. Cherchez la panne, réarmez le circuit et refermez la porte.'],
     ['Manœuvrer la porte E04','Utilisez la commande murale pour ouvrir le rideau à vide. Attendez la fin de course, puis refermez-le.']
@@ -27,8 +28,8 @@ const floorWork=(()=>{
   const tasks=[
     ['scan','Scanner la référence',1],['inspect','Inspecter le colis',1],
     ['strap','Sangler la palette',2],['wrap','Filmer le colis',2],
-    ['jack-grab','Saisir le timon',3],['jack-lift','Lever la palette',3],
-    ['jack-drop','Déplacer de 1,5 m et déposer',3],['jack-release','Relâcher le timon',3],
+    ['jack-grab','Sortir le transpalette face à L001',3],['jack-lift','Lever la palette',3],
+    ['jack-drop','Déplacer de 1,5 m et déposer',3],['jack-release','Ranger le transpalette',3],
     ['service-check','Contrôler la pompe',4],['service-repair','Réparer la pompe',4],
     ['service-test','Tester la pompe',4],['door-open','Ouvrir l’armoire',5],
     ['repair-diagnose','Diagnostiquer la coupure',5],['repair-reset','Rétablir le courant',5],
@@ -40,7 +41,12 @@ const floorWork=(()=>{
   const jackStart=[-5,6.1]
   function goal(k) {
     if(k<=2) return pallets[0]
-    if(k===3) return jack.save() || {x:jackStart[0],z:jackStart[1]}
+    if(k===3) {
+      const p=walking.state
+      if(!jack.held(lanRole==='guest') && Math.hypot(p.x-jackStart[0],p.z-jackStart[1])>.25)
+        return {x:jackStart[0],z:jackStart[1]}
+      return pallets[0]
+    }
     if(k===4) return {x:x-1.6*Math.cos(heading),z:z-1.6*Math.sin(heading)}
     if(k===5) return {x:4,z:warehouseSouth()-.35}
     return {x:-sideWall+.3,z:-10.26}
@@ -53,14 +59,13 @@ const floorWork=(()=>{
       const p=pallets[0]
       assignShipment(p,shipment(++freeSerial,masses[0],false))
       Object.assign(p,{x:-3.08,z:6.1,a:0,tier:0,active:true})
-      jack.place(...jackStart,0)
       if(n===3) { [px,pz]=jackStart; yaw=0 }
     }
     if(!n || n===4 || n===5) interventions.exercise(!n?'all':n===4?'pumpFault':'outage')
     if(n===4) {px=2.2;pz=3;yaw=Math.PI}
     if(n===5) {px=4;pz=warehouseSouth()-1.6}
     if(n===6) {px=-sideWall+1.4;pz=-10.26;yaw=Math.PI}
-    walking.restore({x:px,z:pz,yaw,face:yaw,pitch:-.24,first:false,view:driverView,tool:n<=1?'scanner':'hands'})
+    walking.restore({x:px,z:pz,yaw,face:yaw,pitch:-.24,first:false,view:driverView,tool:n<=1?'scanner':n===3?'jack':'hands'})
     changed()
   }
   // Optional daily task, no new purchase or time limit. Amounts are
@@ -100,14 +105,15 @@ const floorWork=(()=>{
     const t=today()
     return `<div class="job-terms field-round"><div><strong>À pied · ${name} · ${amount} € et ${xp} XP</strong>
       <p>${t?'Mission réussie à '+clockLabel(t.time)+' · Prime créditée.':brief}</p>
-      <small>${t?'Service terminé pour cette mission.':'Facultatif · X pour descendre, molette pour choisir l’outil, E pour agir. Une prime par jour pour l’équipe.'}</small></div></div>`
+      <small>${t?'Service terminé pour cette mission.':'Facultatif · X pour descendre, molette pour choisir, clic droit pour agir, E pour sortir ou ranger le transpalette. Une prime par jour pour l’équipe.'}</small></div></div>`
   }
-  let checks={},pickup=null
-  function track(id,loaded) {
+  let checks={},pickups=[null,null]
+  function track(id,loaded,guest) {
+    const pickup=pickups[+guest]
     const p=loaded && pallets.find(p=>p.id===loaded)
-    if(id==='jack-lift' && p) pickup={id:loaded,x:p.x,z:p.z}
+    if(id==='jack-lift' && p) pickups[+guest]={id:loaded,x:p.x,z:p.z}
     const moved=id==='jack-drop' && p && pickup?.id===loaded && Math.hypot(p.x-pickup.x,p.z-pickup.z)>=1.5
-    if(id==='jack-drop') pickup=null
+    if(id==='jack-drop') pickups[+guest]=null
     if(training) {
       const t=course(training.n).find(t=>matches(id,t[0]))
       if(t && !training.done.includes(t[0]) && (id!=='jack-drop' || moved) &&
@@ -144,7 +150,7 @@ const floorWork=(()=>{
     const distance=a=>Math.hypot(a.x-p.x,a.z-p.z)
     const other=motion(!guest)
     if(other) for(const item of items) {
-      if(!item.id.startsWith('service') && target(item.id)===target(other.id))
+      if(!item.id.startsWith('service') && !item.id.startsWith('jack-') && target(item.id)===target(other.id))
         item.disabled='Votre partenaire intervient déjà ici.'
     }
     return items.sort((a,b)=>distance(a)-distance(b))
@@ -152,7 +158,6 @@ const floorWork=(()=>{
   function choose(items) {
     const target=next()?.[0]
     return items.find(a=>a.id===chosen) || (target && items.find(a=>matches(a.id,target) && !a.disabled)) ||
-      items.find(a=>a.id==='jack-grab' && !a.disabled) ||
       items.find(a=>!a.disabled) || items[0]
   }
   function feedback(result) {
@@ -191,7 +196,7 @@ const floorWork=(()=>{
     if(toolFor(id)!==equipped(p)) return notify(guest,'Molette · '+toolNames[toolFor(id)])
     const a=options(p,guest).find(a=>a.id===id)
     if(!a || a.disabled) return notify(guest,a?.disabled || 'Approchez-vous de la commande.')
-    const face=id.startsWith('jack')?p.face:Math.atan2(a.z-p.z,a.x-p.x)
+    const face=id==='jack-grab'?p.yaw:id.startsWith('jack')?p.face:Math.atan2(a.z-p.z,a.x-p.x)
     const run={id,label:a.label,x:p.x,z:p.z,face,progress:0,seconds:Math.max(.25,a.seconds || .6)}
     if(winding(run)) {
       const q=pallets[Number(id.split('-')[1])-1]
@@ -237,7 +242,7 @@ const floorWork=(()=>{
   }
   function finish(guest,run,p) {
     const id=run.id
-    const loaded=jack.save()?.load
+    const loaded=jack.state(guest)?.load
     let result
     if(winding(run)) result=controlDesk.seal(pallets[run.slot],id)
     else {
@@ -247,7 +252,7 @@ const floorWork=(()=>{
       result=tool.perform(id,p,guest)
     }
     if(!result) return notify(guest,'Action indisponible. Vérifiez la position.')
-    const bonus=track(id,id==='jack-lift'?jack.save()?.load:loaded)
+    const bonus=track(id,id==='jack-lift'?jack.state(guest)?.load:loaded,guest)
     const report=/^(scan|inspect)/.test(id)?controlDesk.report(id):null
     if(!guest) chosen=''
     notify(guest,bonus || (report?'':result),report)
@@ -258,7 +263,7 @@ const floorWork=(()=>{
       saveCareer()
     }
     if(lanPeer) inputChanged=true
-    playSharedSound('confirm',.36,p)
+    if(id!=='jack-grab' && id!=='jack-release') playSharedSound('confirm',.36,p)
   }
   function step(dt) {
     interventions.step(dt)
@@ -274,7 +279,14 @@ const floorWork=(()=>{
         pending[+guest]=null
         if(p) notify(guest,'Action interrompue en mouvement.')
       } else {
-        run.progress=Math.min(1,run.progress+dt/run.seconds)
+        const before=run.progress
+        run.progress=Math.min(1,before+dt/run.seconds)
+        // Cross each cue once on the host's simulation clock, even after a pause.
+        if(tucking(guest)) {
+          const out=run.id==='jack-grab',effort=out?.23:.52,puff=out?.36:.64
+          if(before<effort && run.progress>=effort) playSharedSound('jackEffort',.52,p)
+          if(before<puff && run.progress>=puff) playSharedSound('jackPuff',.53,p)
+        }
         if(run.progress===1) {
           pending[+guest]=null
           finish(guest,run,p)
@@ -286,17 +298,20 @@ const floorWork=(()=>{
     stamp++
     dirty=true
   }
-  function disconnect() {
-    pending[1]=null
-    jack.release(true)
-    receipt=null
-    if(!jack.save()?.load) pickup=null
+  function release(guest) {
+    pending[+guest]=pickups[+guest]=null
+    jack.release(guest)
     changed()
+  }
+  function disconnect() {
+    release(true)
+    receipt=null
   }
   function reset() {
     pending=[null,null]
     lastScroll=scroll=0
-    pickup=training=receipt=null
+    pickups=[null,null]
+    training=receipt=null
     previous=-1
     serial=seen=0
     checks={}
@@ -311,8 +326,14 @@ const floorWork=(()=>{
   }
   function save() {
     const tools=jack.save(),equipment=interventions.save(),loads=controlDesk.save()
-    return tools || loads || equipment || pickup || Object.keys(checks).length?
-      {tools,equipment,loads,pickup,day:shift.day,checks:{...checks}}:undefined
+    return tools || loads || equipment || Object.keys(checks).length?
+      {tools,equipment,loads,pickups:pickups.slice(),day:shift.day,checks:{...checks}}:undefined
+  }
+  function validPickups(w) {
+    const matches=(p,id)=>p==null || !!id && p.id===id && [p.x,p.z].every(Number.isFinite)
+    if(!matches(w.pickup,w.tools?.load)) return false // Former shared transpalette
+    return w.pickups===undefined || Array.isArray(w.pickups) && w.pickups.length===2 &&
+      w.pickups.every((p,i)=>matches(p,w.tools?.[i]?.load))
   }
   function valid(s) {
     const w=s.field
@@ -320,10 +341,11 @@ const floorWork=(()=>{
     if(!w || !s.shift || !Array.isArray(s.pallets) || !jack.valid(w.tools) ||
       !interventions.valid(w.equipment) || w.equipment?.drill || !controlDesk.valid(w.loads,s.pallets) ||
       !Number.isSafeInteger(w.day) || w.day<1 || w.day>s.shift.day) return false
-    const load=w.tools?.load
-    if(load && (load===s.cargo?.id || load===s.fleet?.guest?.load?.id ||
-        !s.pallets.some(p=>p?.id===load && p.active && !p.lost && !p.fall && !p.loose && !p.tier))) return false
-    if(w.pickup && (!load || w.pickup.id!==load || ![w.pickup.x,w.pickup.z].every(Number.isFinite))) return false
+    if(!validPickups(w)) return false
+    for(const {load} of jack.saved(w.tools)) {
+      if(load && (load===s.cargo?.id || load===s.fleet?.guest?.load?.id ||
+          !s.pallets.some(p=>p?.id===load && p.active && !p.lost && !p.fall && !p.loose && !p.tier))) return false
+    }
     return !!w.checks && typeof w.checks==='object' && !Array.isArray(w.checks) &&
       Object.entries(w.checks).every(([k,v])=>/^-?\d+$/.test(k) && Number.isInteger(v) && v>0 && v<8)
   }
@@ -332,7 +354,10 @@ const floorWork=(()=>{
     interventions.restore(w.equipment)
     controlDesk.restore(w.loads)
     jack.restore(w.tools)
-    pickup=w.pickup && {...w.pickup}
+    pickups=roles.map(guest=>{
+      const origin=w.pickups?.[+guest] || w.pickup
+      return origin && origin.id===jack.state(guest)?.load?{...origin}:null
+    })
     checks=w.day===shift.day?{...w.checks}:{}
     changed()
   }
@@ -349,13 +374,13 @@ const floorWork=(()=>{
     settling=active || interventions.busy
     if(!update && !active && !tools && !equipment && !result && !final) return
     const data={tools,equipment}
-    if(active) data.active=pending.map(r=>r && {id:r.id,label:r.label,progress:r.progress,
+    if(active) data.active=pending.map(r=>r && {id:r.id,label:r.label,progress:r.progress,face:r.face,
       ...(winding(r)?{startAngle:r.startAngle,direction:r.direction}:{})})
     if(result) data.result=result
     if(update) {
       data.loads=controlDesk.save()
       data.training=training
-      if(training) data.pickup=pickup
+      if(training) data.pickups=pickups.slice()
     }
     return data
   }
@@ -365,11 +390,11 @@ const floorWork=(()=>{
        w.loads!==undefined && !controlDesk.valid(w.loads)) return false
     if(w.active && (!Array.isArray(w.active) || w.active.length!==2 ||
        !w.active.every(a=>!a || permits.test(a.id) && typeof a.label==='string' && Number.isFinite(a.progress) &&
-         a.progress>=0 && a.progress<=1 && (!winding(a) || Number.isFinite(a.startAngle) &&
+         Number.isFinite(a.face) && a.progress>=0 && a.progress<=1 && (!winding(a) || Number.isFinite(a.startAngle) &&
           Math.abs(a.startAngle)<=Math.PI && Math.abs(a.direction)===1)))) return false
     if(w.result && (!Number.isSafeInteger(w.result.serial) || typeof w.result.msg!=='string' ||
        w.result.report && (!Array.isArray(w.result.report.rows) || !w.result.report.rows.every(Array.isArray)))) return false
-    if(w.pickup && ![w.pickup.x,w.pickup.z].every(Number.isFinite)) return false
+    if(!validPickups(w)) return false
     return !w.training || Number.isInteger(w.training.n) && !!sessions[w.training.n] && Array.isArray(w.training.done) &&
       w.training.done.length<=tasks.length && w.training.done.every(k=>tasks.some(t=>t[0]===k))
   }
@@ -384,16 +409,19 @@ const floorWork=(()=>{
     const before=jack.yaw(true)
     jack.sync(w.tools)
     const after=jack.yaw(true)
-    if(after!=null && walking.state) {
+    if(tucking(true) && walking.state) {
+      walking.state.tool='jack'
+      walking.state.yaw=motion(true).face
+    } else if(after!=null && walking.state) {
       // The player may have scrolled while the grab was in transit.
       // The tiller always occupies both hands until it is released.
-      walking.state.tool='hands'
+      walking.state.tool='jack'
       if(before==null) walking.state.yaw=after
       else walking.look(after-before,0)
     }
     interventions.sync(w.equipment)
     if(w.loads!==undefined) controlDesk.sync(w.loads)
-    if(w.training!==undefined) {training=w.training;pickup=w.pickup || null}
+    if(w.training!==undefined) {training=w.training;pickups=w.pickups || [null,null]}
     if(w.result && w.result.serial>seen) {
       chosen=''
       seen=w.result.serial
@@ -435,11 +463,11 @@ const floorWork=(()=>{
     }
   }
   function input(k) {
-    if(!['r','e','i',' '].includes(k)) return false
+    if(!['r','e','i',' ','right'].includes(k)) return false
     const guest=lanRole==='guest'
     if(k==='i') {record.hidden=true;return true}
     if(motion(guest)) {
-      if(k==='e' && winding(motion(guest))) {
+      if(k==='right' && winding(motion(guest))) {
         if(guest) sendLanInput(undefined,'unwrap')
         else cancelFilm(false)
         hud()
@@ -447,12 +475,12 @@ const floorWork=(()=>{
       return true
     }
     const p=walking.state,held=jack.held(guest)
-    if((held && k==='r') || (!held && k===' ')) return true
+    if(equipped(p)==='jack' ? k!=='e' && !(held && k===' ') : k!=='right' && k!=='r') return true
     const all=options(p,guest),items=all.filter(a=>toolFor(a.id)===equipped(p))
-    const a=held?items.find(a=>a.id===(k==='e'?'jack-release':jack.raised()?'jack-drop':'jack-lift')):choose(items)
+    const a=held?items.find(a=>a.id===(k==='e'?'jack-release':jack.raised(guest)?'jack-drop':'jack-lift')):choose(items)
     if(!a) {
-      const alt=choose(all)
-      walking.inform(alt?'Molette · '+toolNames[toolFor(alt.id)]:'Approchez-vous d’une palette, du timon ou d’une commande.')
+      const alt=choose(all.filter(a=>toolFor(a.id)!=='jack'))
+      walking.inform(alt?'Molette · '+toolNames[toolFor(alt.id)]:'Approchez-vous d’une palette ou d’une commande.')
       return true
     }
     if(k==='r') chosen=items[(items.indexOf(a)+1)%items.length].id
@@ -492,9 +520,9 @@ const floorWork=(()=>{
       const meter=$('field-time')
       const film=winding(run),lift=a?.id==='jack-lift'||a?.id==='jack-drop'
       actions.classList.toggle('wrapping',film)
-      text('field-key',run?'':lift?'Espace':'E')
+      text('field-key',run?'':lift?'Espace':tool==='jack'?'E':'Clic droit')
       text('field-title',run?.label || a.label)
-      text('field-details',film?'Tournez autour du colis · E pour annuler':
+      text('field-details',film?'Tournez autour du colis · Clic droit pour annuler':
         run?'Restez en place pendant le geste.':a.disabled || a.hint)
       text('field-number',film?'Tour '+(run.progress<.5?'1':'2')+' / 2':
         run?Math.floor(run.progress*100)+' %':items.length>1 && !held?(items.indexOf(a)+1)+' / '+items.length:'')
@@ -514,8 +542,9 @@ const floorWork=(()=>{
         const q=goal(t[2]),dx=q.x-p.x,dz=q.z-p.z
         arrow.style.transform='rotate('+(Math.atan2(dz,dx)-p.yaw)+'rad)'
         const distance=Math.hypot(dx,dz)
-        const extra=t[0]==='jack-drop' && pickup && jack.save()?.load?
-          ' · '+(Math.floor(10*Math.hypot(pallets[0].x-pickup.x,pallets[0].z-pickup.z))/10).toFixed(1)+' m':
+        const pickup=pickups[+guest],load=pickup && pallets[pickup.id-1]
+        const extra=t[0]==='jack-drop' && load && jack.state(guest)?.load===pickup.id?
+          ' · '+(Math.floor(10*Math.hypot(load.x-pickup.x,load.z-pickup.z))/10).toFixed(1)+' m':
           distance>1.6?' · '+distance.toFixed(1)+' m':''
         const required=toolFor(t[0]+'-')
         const hint=required!==tool && !held && !run?' · Molette → '+toolNames[required]:''
@@ -526,17 +555,17 @@ const floorWork=(()=>{
   function draw(pedestrian) {
     if(benchmarkScene) return
     interventions.draw()
-    jack.draw(lanRole==='guest'?(jack.held(true)?pedestrian:lanOther?.pedestrian):null)
+    jack.draw(pedestrian)
     controlDesk.draw()
   }
   function pose(guest) {
-    if(jack.held(guest)) return {id:'jack',tool:'hands',progress:1,hands:jack.hands(guest)}
+    if(jack.held(guest) && !tucking(guest)) return {id:'jack',tool:'jack',progress:1,hands:jack.hands(guest)}
     const p=actor(guest),tool=equipped(p),run=motion(guest)
     if(!p || p.board || p.seat || !run && tool==='hands') return null
     return run?{...run,tool}:{id:'idle',tool,progress:0}
   }
-  return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,disconnect,validRounds,
-    tools,equip,wheel,cancelFilm,motion,pose,start,input,hud,pay,card,changed,get training(){return training},
+  return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,release,disconnect,validRounds,
+    tools,equip,wheel,cancelFilm,motion,tucking,pose,start,input,hud,pay,card,changed,get training(){return training},
     get close(){return !actions.hidden},
     get busy(){return !!(pending[0] || pending[1] || interventions.busy)},
     get sending(){return !!receipt || settling || previous!==stamp || this.busy}}

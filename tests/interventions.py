@@ -1,4 +1,4 @@
-"""Commandes E, sécurités du quai et interventions sur les pannes planifiées."""
+"""Clic droit, sécurités du quai et interventions sur les pannes planifiées."""
 from shutil import which
 from playwright.sync_api import sync_playwright
 from standalone import root
@@ -26,14 +26,21 @@ with sync_playwright() as pw:
       exerciseField(4)
     }""")
 
+    viewport = p.locator('#view')
+
     def perform(action, ticks=260):
-        press('e')
+        assert p.locator('#field-key').text_content() == 'Clic droit'
+        viewport.dispatch_event('mousedown', {'button': 2, 'buttons': 2})
         assert ev('floorWork.motion(false)?.id') == action, action
         ev('run('+str(ticks)+')')
         assert action in ev('floorWork.training.done'), action
 
     assert ev("activeEvent('pumpFault') && !interventions.perform('service-test',testRear())")
     assert ev("!interventions.perform('service-check',{...testRear(),yaw:0})")
+    # E is reserved for the pallet jack, even in front of a service panel.
+    press('e')
+    viewport.dispatch_event('mousedown', {'button': 0, 'buttons': 1})
+    assert not ev('floorWork.motion(false)')
     perform('service-check')
     perform('service-repair')
     assert ev("activeEvent('pumpFault') && interventions.pumpBoost()===1")

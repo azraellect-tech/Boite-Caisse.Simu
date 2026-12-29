@@ -63,7 +63,7 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 - **Mécanismes des quais.** À E01 et E02, le tapis accompagne le transfert. Les bruitages du gag viennent du fond du couloir et se déclenchent seulement si le conducteur regarde la scène. À E03 et E04, le bruit des rouleaux accompagne le transfert des camions équipés. Les tapis restent silencieux quand les fourches bloquent leur départ ou pendant une coupure de courant.
 - **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
 - **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les sons fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
-- **Banque sonore.** Les 20 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
+- **Banque sonore.** Les 22 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Le gémissement d’effort et le prout du transpalette sont deux prises distinctes. Le jeu les cale sur le mouvement des mains à la sortie et au rangement. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
 
 #### Répartition des 20 échantillons
 
@@ -204,7 +204,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Marche en LAN · Essai 17.5.2
 
-**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. Le correctif des outils à pied utilise le [protocole 18](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. Le transpalette de poche utilise le [protocole 19](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
@@ -220,21 +220,23 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. L’hôte commence à pied. L’invité appuie sur **X** pour descendre. Les deux joueurs partagent une seule liste de gestes. Les six exercices permettent de reprendre chaque poste séparément. Relancer F2 réinitialise la scène pour les deux joueurs.
 
-**17.5.3 · Choisir son outil.** La **molette** fait défiler les mains libres, la scanette et le rouleau de film noir. En bas à droite, le cadre jaune identifie l’outil sélectionné. Le voyant sous chaque icône est vert si une action est disponible, rouge sinon. À gauche, le carnet des livraisons reste lisible. Le partenaire voit l’outil tenu.
+**17.5.3 · Choisir son outil.** La **molette** fait défiler les mains libres, la scanette, le rouleau de film noir et le transpalette. La scanette se range à droite de la ceinture et le rouleau à gauche. En vue extérieure, vous voyez l’outil quitter son support quand vous le prenez. En bas à droite, le cadre jaune identifie l’outil sélectionné. Le voyant sous chaque icône est vert si une action est disponible, rouge sinon. À gauche, le carnet des livraisons reste lisible. Le partenaire voit l’outil tenu.
 
-Avec **R**, choisissez entre les gestes d’un même outil. **E** lance le geste indiqué. Pour les gestes sur place, attendez la fin de la barre avant de repartir. L’hôte vérifie la portée et l’état de la cible. Un seul cariste travaille sur un colis à la fois.
+Avec **R**, choisissez entre les gestes d’un même outil. Un **clic droit** lance le geste indiqué pour les mains libres, la scanette ou le rouleau. Au transpalette, utilisez **E** et **Espace**. Pour les gestes sur place, attendez la fin de la barre avant de repartir. L’hôte vérifie la portée et l’état de la cible. Un seul cariste travaille sur un colis à la fois.
 
-**17.5.4 · Lire une étiquette et inspecter.** Avec la scanette, **E** lit l’étiquette. **R** permet de choisir l’inspection. Le scanner identifie le colis, sa commande et sa destination. Une référence accessible au premier étage peut être lue depuis l’allée. La lecture compte aussi pour la mission d’inventaire. Pour l’inspection détaillée, descendez le lot au sol. Le rapport donne l’état de la charge, les protections en place et un conseil pour la prochaine prise. **I** ferme le relevé personnel.
+**17.5.4 · Lire une étiquette et inspecter.** Avec la scanette, faites un **clic droit** pour lire l’étiquette. **R** permet de choisir l’inspection. Le scanner identifie le colis, sa commande et sa destination. Une référence accessible au premier étage peut être lue depuis l’allée. La lecture compte aussi pour la mission d’inventaire. Pour l’inspection détaillée, descendez le lot au sol. Le rapport donne l’état de la charge, les protections en place et un conseil pour la prochaine prise. **I** ferme le relevé personnel.
 
-**17.5.5 · Protéger la marchandise.** Choisissez les mains libres et appuyez sur **E** près d’une palette au sol. Le cariste tend les sangles à deux mains. Le sanglage réduit les contraintes dues à l’inclinaison.
+**17.5.5 · Protéger la marchandise.** Choisissez les mains libres et faites un **clic droit** près d’une palette au sol. Le cariste tend les sangles à deux mains. Le sanglage réduit les contraintes dues à l’inclinaison.
 
-Pour filmer, prenez le rouleau noir à la molette. Près d’une palette compatible, appuyez sur **E** pour fixer le film. Marchez deux fois autour de la même charge, dans l’un ou l’autre sens. Le repère central de la jauge marque la fin du premier tour. La rotation de la caméra seule ne compte pas. Revenir en arrière déroule le film. Une nouvelle pression sur **E**, un changement d’outil, un éloignement excessif ou le déplacement de la palette interrompt le travail. La protection est acquise à la fin du deuxième tour.
+Pour filmer, prenez le rouleau noir à la molette. Près d’une palette compatible, faites un **clic droit** pour fixer le film. Marchez deux fois autour de la même charge, dans l’un ou l’autre sens. Le repère central de la jauge marque la fin du premier tour. La rotation de la caméra seule ne compte pas. Revenir en arrière déroule le film. Un nouveau **clic droit**, un changement d’outil, un éloignement excessif ou le déplacement de la palette interrompt le travail. La protection est acquise à la fin du deuxième tour.
 
 Le film limite les efforts brusques. Les deux renforcements peuvent se cumuler sur une palette de cartons. Les liquides continuent de balloter, les charges peuvent toujours basculer et les dommages déjà subis restent acquis. L’outil précise pourquoi il faut laisser certaines marchandises découvertes.
 
-**17.5.6 · Transpalette manuel.** Le timon se trouve d’abord près du mur sud du dépôt initial, du côté de D02. Mains libres, appuyez sur **E** pour saisir le timon. **Z / S** poussent ou tirent, **Q / D** font pivoter l’engin et **Maj** accélère le pas. Centrez les deux lames sous la palette. À l’arrêt, **Espace** lève ou abaisse les bras, à vide comme en charge. La capacité est de 1 500 kg et la levée de 9,5 cm. La masse ralentit la marche et le braquage.
+**17.5.6 · Transpalette manuel.** Choisissez le transpalette à la molette, regardez dans le sens des fourches et appuyez sur **E**. Laissez 2,45 m de dégagement devant vous et de la place à droite pour le geste, ou alignez les fourches sous la palette. Le cariste se penche et sort un transpalette miniature de son pantalon. L’engin prend sa taille normale quand le cariste le ramène devant lui. Pour observer le geste, lancez **F2 → Travail à pied → 03** en vue extérieure. **Z / S** poussent ou tirent, **Q / D** font pivoter l’engin et **Maj** accélère le pas. Centrez les deux lames sous la palette. À l’arrêt, **Espace** lève ou abaisse les bras, à vide comme en charge. La capacité est de 1 500 kg et la levée de 9,5 cm. La masse ralentit la marche et le braquage.
 
-Dans le parcours, avancez d’au moins 1,5 m, arrêtez-vous et déposez la palette avec **Espace**. **E** relâche le timon. Si vous le lâchez en charge, les bras restent levés et votre partenaire peut reprendre la manœuvre. En cas de déconnexion du conducteur invité, la palette est reposée au sol.
+Dans le parcours, avancez d’au moins 1,5 m, arrêtez-vous et déposez la palette avec **Espace**. À vide et à l’arrêt, **E** range le transpalette avec le geste inverse, accompagné du même duo de bruitages. Rangez-le avant de changer d’outil ou de remonter en cabine.
+
+En LAN, chaque cariste possède son propre transpalette. Les deux peuvent manœuvrer en même temps. L’hôte contrôle la place disponible, les charges et la distance parcourue par chacun. Si l’invité se déconnecte, sa palette est reposée au sol. À la reprise d’une ancienne carrière, l’engin tenu reste à son conducteur. Si l’ancien engin était garé, la charge reste au sol à sa position enregistrée.
 
 **17.5.7 · Intervenir sur une panne.** À l’arrière du chariot, contrôlez la pompe. En cas de défaut, purgez puis vérifiez la pression. En prévention, nettoyez le filtre. L’entretien ou le dépannage terminé donne 5 % de vitesse de levage supplémentaire sur ce chariot pour le service. Pour rétablir l’alimentation commune, ouvrez l’armoire Énergie 07 sur le mur sud, testez les circuits, réarmez le relais et refermez. En carrière, le retour automatique du courant reste possible. Le bouton côté gauche du quai E04 manœuvre le rideau à vide. La barrière reste fermée et une réservation de semi prend la priorité.
 
@@ -474,7 +476,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Le correctif des outils à pied utilise le protocole LAN 18.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Les anciennes commandes de l’essai groupé ne sont plus compatibles.
+**Le transpalette de poche utilise le protocole LAN 19.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Les anciennes commandes de l’essai groupé ne sont plus compatibles.
 
 Les versions précédentes utilisent les protocoles 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -573,8 +575,9 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
 | **E** au volant | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
-| **Molette** à pied | Passer des mains libres à la scanette ou au rouleau de film |
-| **E** à pied | Agir, saisir ou lâcher le timon, fixer le film ou annuler un filmage en cours |
+| **Molette** à pied | Choisir les mains libres, la scanette, le rouleau de film ou le transpalette |
+| **Clic droit** à pied | Utiliser l’outil sélectionné, intervenir à mains libres ou annuler le filmage en cours |
+| **E** à pied | Sortir le transpalette sélectionné ou le ranger à vide, à l’arrêt |
 | **R** et **I** à pied | Choisir le geste suivant et fermer le relevé du scanner |
 | **F2** à l’accueil ou en mode libre | Choisir une mission ou ouvrir le [parcours à pied](#atelier-à-pied--essai-groupé-175). En LAN, l’hôte lance la scène |
 | **X** | En solo et en LAN, [descendre à l’arrêt ou remonter à côté de sa propre cabine](#travail-à-pied--essai-1751) |
@@ -1470,3 +1473,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `c3906e6` · Commandes et outils à pied** — La descente suit le type de vue du chariot. La molette sélectionne les outils et le HUD sépare les gestes des livraisons. La scanette et le rouleau restent visibles en main, les deux mains tendent les sangles. Le film noir nécessite deux tours réels autour du colis. Le timon et le levage du transpalette ont chacun leur touche. Le protocole LAN passe à 18.
 
 **Portable des outils à pied · `a7da5b9`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Avec les fichiers extraits, deux instances Electron sous Linux ont vérifié les outils des deux joueurs, la pose du film après deux tours, le levage avec Espace et la reconnexion en carrière. Le parcours des 17 gestes et les trois primes ont également été vérifiés sous Chromium. Le lancement natif et la fluidité sur deux PC Windows restent à vérifier.
+
+**17.5.8 · Transpalette de poche** — Le clic droit commande les gestes à pied. La molette donne accès à quatre outils. La scanette et le rouleau ont chacun un support à la ceinture. La sortie et le rangement du transpalette avec E associent le mouvement des deux bras à deux sons originaux. Chaque cariste dispose de son engin et de son propre suivi de charge. Le protocole LAN 19 synchronise les outils, les gestes et les bruitages. L’exercice 03 démarre face à L001.

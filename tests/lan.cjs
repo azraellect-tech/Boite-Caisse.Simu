@@ -215,17 +215,19 @@ async function testLan() {
     await wait(guest,()=>walking.state.x===-1.7)
     const scroll=(page,deltaY)=>page.evaluate(deltaY=>
       window.dispatchEvent(new WheelEvent('wheel',{deltaY,cancelable:true})),deltaY)
+    const use=page=>page.evaluate(()=>
+      viewport.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true,cancelable:true})))
     await scroll(guest,100)
     await together(()=>floorWork.pose(true)?.tool==='scanner')
-    await guest.keyboard.press('e')
+    await use(guest)
     await together(()=>floorWork.training.done.includes('scan'))
     await wait(guest,()=>!document.querySelector('#field-report').hidden)
     assert.ok(await host.locator('#field-report').isHidden())
-    await host.keyboard.press('e')
+    await use(host)
     await together(()=>floorWork.training.done.includes('inspect'))
     await scroll(guest,-100)
     await together(()=>!floorWork.pose(true))
-    await guest.keyboard.press('e')
+    await use(guest)
     await together(()=>controlDesk.save()?.[0][2]===1)
     await host.evaluate(()=>{
       Object.assign(walking.remote,{x:-6,z:5})
@@ -233,7 +235,7 @@ async function testLan() {
     })
     await scroll(host,100)
     await together(()=>floorWork.pose(false)?.tool==='film')
-    await host.keyboard.press('e')
+    await use(host)
     await together(()=>floorWork.motion(false)?.progress===0)
     const lap=()=>host.evaluate(()=>{
       const p=walking.state,q=pallets[0]
@@ -258,8 +260,25 @@ async function testLan() {
       update();sendLanState()
     })
     await wait(guest,()=>walking.state.x===-5)
+    await Promise.all(both.map(page=>page.evaluate(()=>{
+      window.cues=[]
+      const play=effects.play
+      effects.play=(kind,...args)=>{
+        if(kind.startsWith('jack')) cues.push(kind)
+        return play(kind,...args)
+      }
+    })))
+    await guest.evaluate(()=>{walking.state.yaw=0})
+    await scroll(guest,-100)
+    await together(()=>floorWork.pose(true)?.tool==='jack')
     await guest.keyboard.press('e')
     await together(()=>jack.held(true))
+    await together(()=>cues.join()==='jackEffort,jackPuff')
+    // The host can deploy a second unit without taking the guest's.
+    await host.evaluate(()=>Object.assign(walking.state,{x:2,z:5,yaw:0,face:0}))
+    await scroll(host,100)
+    await host.keyboard.press('e')
+    await together(()=>jack.held(false) && jack.held(true))
     await guest.keyboard.press('Space')
     await together(()=>jack.carries(pallets[0]))
     await guest.keyboard.down('z')
@@ -269,8 +288,11 @@ async function testLan() {
     await guest.keyboard.press('Space')
     await together(()=>floorWork.training.done.includes('jack-drop') && !jack.carries(pallets[0]))
     await guest.keyboard.press('e')
-    await together(()=>!jack.held(true))
-    console.log('F2, outils des deux joueurs, relevé privé, deux tours de film et transpalette de l’invité OK')
+    await together(()=>!jack.held(true) && jack.held(false))
+    await host.keyboard.press('e')
+    await together(()=>!jack.save())
+    await together(()=>cues.join()===Array(4).fill('jackEffort,jackPuff').join())
+    console.log('F2, outils au clic droit, relevé privé, deux tours de film, deux transpalettes et sons synchronisés OK')
     await leave()
     await join(true)
     await Promise.all(both.map(page=>page.keyboard.press('x')))

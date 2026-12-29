@@ -67,9 +67,10 @@ const handlingView=(()=>{
           <path transform="translate(-12 -12)" d="${symbols[i+1]}" stroke-width="1.9" fill="none" stroke-linejoin="round"/>
           <text y="41" stroke="none" fill="${color}" text-anchor="middle" font-family="system-ui" font-weight="650" font-size="12">${i+1} · ${names[i]}</text></g>`
       }).join('')
-    const keys=[['Molette','Choisir l’outil'],['E',n===3?'Saisir ou lâcher le timon':'Agir']]
+    const keys=[['Molette',n===3?'Choisir le transpalette':'Choisir l’outil']]
+    if(n!==3) keys.push(['Clic droit','Utiliser l’outil'])
     if(!n || n===1 || n===5) keys.push(['R','Changer de geste'])
-    if(!n || n===3) keys.push(['Espace','Lever ou baisser le transpalette'])
+    if(!n || n===3) keys.push(['E','Sortir / ranger le transpalette'],['Espace','Lever / baisser'])
     if(!n || n===1 || n===2) keys.push(['I','Fermer la fiche'])
     $('job-summary').innerHTML=`<small>${steps.length} GESTES  ·  SOLO OU LAN</small><h3>${title}</h3>
       <p>${brief}</p><p class="job-keys">${keys.map(([key,label])=>

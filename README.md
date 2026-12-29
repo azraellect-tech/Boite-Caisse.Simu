@@ -1,22 +1,29 @@
 # Quai 07
 
-## Essai 17.5.8 · Outils à pied
+## Essai 17.5.8 · Transpalette de poche
 
-**[Télécharger le portable Windows x64 · v0.2.11 · a7da5b9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Outils-17-5-8-a7da5b9-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+**F2 → Travail à pied → 03** vous place face à la palette L001, transpalette sélectionné. En vue extérieure, appuyez sur **E** pour voir d’où le cariste sort son engin. À vide, appuyez à nouveau sur **E** pour le ranger. Le volume du gag se règle avec les bruitages.
 
-**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 18). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 19). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
 **X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 
 | Outil | Commandes |
 |---|---|
-| Mains libres | **E** pour sangler au sol, utiliser les commandes ou saisir et lâcher le timon. Une fois le timon en main, **Espace** lève ou baisse les bras. |
-| Scanette | **E** pour scanner, **R** pour choisir l’inspection, **I** pour fermer la fiche. |
-| Film noir | **E** pour fixer le film. Faites deux tours complets en restant près de la palette. Revenir en arrière défait le film. **E** permet d’annuler. |
+| Mains libres | **Clic droit** pour sangler, ouvrir une porte ou intervenir sur une panne. |
+| Scanette | **Clic droit** pour lire l’étiquette ou inspecter, **R** pour choisir le geste, **I** pour fermer la fiche. |
+| Film noir | **Clic droit** pour fixer le film ou annuler. Faites deux tours dans le même sens en restant près de la palette. |
+| Transpalette | **E** pour le sortir devant vous ou le ranger à vide. **Espace** pour lever ou abaisser les bras à l’arrêt. |
 
-En carrière, **Tab → Commandes** indique la mission facultative du jour. Le transpalette se trouve près du mur sud du dépôt initial, du côté de D02.
+La scanette et le rouleau restent à la ceinture quand vous ne les tenez pas. Chaque joueur dispose de son propre transpalette. Déposez la palette avant de le ranger. En carrière, **Tab → Commandes** indique la mission facultative du jour.
 
 [Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.8 · Outils à pied
+
+**[Télécharger le portable Windows x64 · v0.2.11 · a7da5b9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Outils-17-5-8-a7da5b9-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
+Cette archive utilise le protocole LAN 18 et les anciennes commandes à pied.
 
 ## Archive 17.5.8 · Premier essai groupé
 
