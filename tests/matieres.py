@@ -52,12 +52,22 @@ with sync_playwright() as pw:
     # The driver code holds references outside the Three.js scene tree.
     page.evaluate("""() => {
       fade(first.surfaces,.42)
+      // Some permanent props already use standard materials in Classic.
+      // Check the actual references, including objects outside the main camera.
+      const base=new Map()
+      scene.traverse(m=>{if(m.isMesh) base.set(m,{material:m.material,geometry:m.geometry})})
+      window.checkClassic=()=>{
+        for(const [m,initial] of base) {
+          if(m.material!==initial.material || m.geometry!==initial.geometry) return false
+        }
+        return true
+      }
       window.checkLive=()=>first.surfaces.includes(first.box.children[0].material) &&
         first.surfaces.every(m=>m.transparent && !m.depthWrite && m.opacity===.42) &&
         beaconLens.material.emissiveIntensity===1.8 && cabSurfaces.includes(beaconLens.material) &&
         truckPaintSurfaces.every(m=>cabSurfaces.includes(m))
     }""")
-    for i in range(2):
+    for i in range(3):
         detailed.check()
         high = page.evaluate('measure()')
         assert page.evaluate('checkLive()')
@@ -120,10 +130,17 @@ with sync_playwright() as pw:
         classic.check()
         after = page.evaluate('measure()')
         assert page.evaluate('checkLive()')
-        assert after == before, (after, before)
+        # The first floor reflection uploads permanent geometry outside the
+        # main frustum. Both subsequent round trips must reuse those buffers.
+        if i == 0:
+            assert after['textures'] == before['textures'] and after['triangles'] == before['triangles'], (after, before)
+            warmed = after
+        else:
+            assert after == warmed, (after, warmed)
+        assert page.evaluate('checkClassic()')
         assert page.evaluate("""() => {
           let hidden=true
-          scene.traverse(m=>{if(m.material?.isMeshStandardMaterial || m.userData.detail && m.visible) hidden=false})
+          scene.traverse(m=>{if(graphics.original(m.material)!==m.material || m.userData.detail && m.visible) hidden=false})
           return hidden && !graphics.detailed && paving.map===finish.slab && !paving.normalMap &&
             first.box.children[0].material.map===finish.carton && tines.every(m=>m.geometry===cube)
         }""")
@@ -171,6 +188,6 @@ with sync_playwright() as pw:
           }
       }
     }""")
-    print('Classique', before, 'Détaillé · PBR', high, 'Bardage et ouverture E03 OK')
+    print('Classique', before, 'Détaillé · PBR', high, 'Retour classique', after, 'Bardage et ouverture E03 OK')
     assert not errors, errors
     browser.close()

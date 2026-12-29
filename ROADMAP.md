@@ -2,11 +2,11 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 16** sont intégrées à `main`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.5.1. Les étapes 17.5.2 à 17.5.8 sont réunies pour un essai groupé.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 17.5.8** sont intégrées à `main` depuis `0da60b2`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.5.1. Les étapes 17.5.2 à 17.5.8 sont réunies pour un essai groupé.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
-**Publication Windows.** La [v0.2.11 · e86aa35](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35) a passé les [47 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52373832885). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.11-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe).
+**Publication Windows précédente.** La [v0.2.11 · e86aa35](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35) a passé les [47 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52373832885). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.11-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe).
 
 ## Étape 17 · Diversifier la carrière
 
@@ -149,6 +149,11 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Compiler le portable Windows x64 de `e2967f0` et vérifier les fichiers extraits. Contrôler la marche à deux en service libre et en carrière sous Electron Linux à partir de ces fichiers.
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
+
+#### 17.5.8 · Corrections sur `main`
+
+- [x] Séparer la fiche colis du guide des fourches en cabine et adapter les jauges aux petites fenêtres. Vérifier les six panneaux et le contenu de la fiche sur huit formats dans [Fiabilité](tests/fiabilite.py).
+- [x] Contrôler le retour aux matériaux et géométries d’origine dès la première bascule, puis la stabilité des compteurs WebGL après le premier reflet dans [Matières](tests/matieres.py).
 
 #### 17.5.8 · Recharge manuelle
 

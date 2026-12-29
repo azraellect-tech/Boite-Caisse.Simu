@@ -1,14 +1,14 @@
 # Quai 07
 
-## Essai 17.5.8 · Recharge manuelle
+**[Télécharger Quai 07 · Windows x64 · v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)** · Portable non signé · [Publications précédentes](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases)
 
-**[Télécharger le portable Windows x64 · v0.2.11 · a8df184](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Recharge-17-5-8-a8df184-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+## 17.5.8 · Recharge manuelle
 
 **F2 → Travail à pied → 08 · Recharger le chariot** démarre devant la borne à 32 %. Avec les mains libres, utilisez le **clic droit** pour prendre la fiche puis la brancher au-dessus de la roue arrière gauche. L’écran indique le pourcentage et les secondes restantes. Débranchez et raccrochez la fiche de la même façon.
 
 Pour essayer l’arrachement, remontez avec **X** et avancez sans débrancher. La borne affiche **ERREUR** et la fiche reste coincée. En carrière, la réparation se fait au changement de journée. Relancez l’exercice avec **F2** pour recommencer en service libre.
 
-[Guide de la recharge](CONCEPT.md#brancher-le-chariot) · En LAN, utilisez la révision `a8df184` sur les deux postes.
+[Guide de la recharge](CONCEPT.md#brancher-le-chariot) · En LAN, vérifiez que les deux postes affichent la même révision dans le menu.
 
 ### Visibilité des renforts
 

@@ -373,7 +373,7 @@ main[inert]{visibility:hidden}
  #client,#goods{padding-inline:.6em}
  #reference{font-size:1.45em}
 }
-@container (height < 265px){
+@container (height < 310px){
  #inspection{font-size:10px}
  #inspection dl{gap:0;margin-top:.1em;padding-block:.15em}
  #inspection button{padding-block:.12em}
@@ -906,10 +906,10 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
    left:33.5%;right:auto;max-width:33%}
 }
 @container (width < 740px){
- #view:not(.driving):has(#guide:not([hidden])) #parcel-info{max-width:30cqw}
+ #view:has(#guide:not([hidden])) #parcel-info{max-width:30cqw}
  #view:not(.driving):has(#parcel-info:not([hidden])):has(#guide:not([hidden])) .delivery-row small:last-child{display:none}
 }
-@container (height < 560px){
+@container (height < 680px){
  /* Reserve the space between the tablet button and the mast camera. */
  #view.driving:has(#parcel-info:not([hidden])) #guide{
    left:2%;right:auto;top:calc(2% + 46px);bottom:auto;max-width:min(29%,calc(70cqh - 53px))}

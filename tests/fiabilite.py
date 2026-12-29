@@ -176,7 +176,8 @@ with sync_playwright() as pw:
       x=inlets[0].x+3.1;z=inlets[0].z;heading=Math.PI;update();draw()""")
     for key in ['b','i']:
         press(key)
-    for w,h in [(640,420),(800,600),(1024,600),(1280,720),(1366,768),(1920,1080)]:
+    sizes = [(640,420),(640,480),(800,600),(1024,600),(1280,720),(1366,720),(1366,768),(1920,1080)]
+    for w,h in sizes:
         page.set_viewport_size({'width':w,'height':h})
         assert ev("""()=>{
           update();scene.updateMatrixWorld(true);draw()
@@ -184,10 +185,12 @@ with sync_playwright() as pw:
           driver.updateMatrixWorld(true);draw()
           const panels=[inspection,guide,forkCameraScreen,deliveryHud,ordersToggle,document.querySelector('#reticle')]
           const sizes=panels.map(el=>el.getBoundingClientRect())
-          return !ticket.hidden && sizes.every((a,i)=>a.width && a.height && a.bottom<=innerHeight &&
+          return !ticket.hidden && inspection.scrollWidth<=inspection.clientWidth &&
+            inspection.scrollHeight<=inspection.clientHeight &&
+            sizes.every((a,i)=>a.width && a.height && a.bottom<=innerHeight &&
             sizes.slice(i+1).every(b=>a.left>=b.right || a.right<=b.left || a.top>=b.bottom || a.bottom<=b.top))
         }"""), (w,h,ev("""[ticket.hidden,...[inspection,guide,forkCameraScreen,deliveryHud,ordersToggle,
           document.querySelector('#reticle')].map(e=>[e.id,e.getBoundingClientRect().toJSON()])]"""))
     assert not errors, errors
-    print('Cabine avec fiche, guide, caméra, commandes et réticule sur six formats OK')
+    print(f'Cabine avec fiche, guide, caméra, commandes et réticule sur {len(sizes)} formats OK')
     browser.close()
