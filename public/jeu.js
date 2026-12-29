@@ -1606,6 +1606,7 @@ const dockedAt=3.3, extendedAt=4.4, loadedAt=6.9, stowedAt=7.8
 const sealedAt=8.7, leavingAt=9, goneAt=11.35, closedAt=12.35
 function resetExit(d) {
   Object.assign(d,{time:0,load:null,area:null})
+  if(d.tunnel) d.gag=undefined
   openShutter(d.door,3.15,d.tunnel?1:0)
   if(d.vehicle) {
     openShutter(d.rear,2.68,1)
@@ -1614,8 +1615,9 @@ function resetExit(d) {
   d.belt.visible=false
   for(const slat of d.slats) slat.visible=false
 }
-function startShipment(d,p) {
+function startShipment(d,p,gag) {
   d.load=p
+  if(d.tunnel) d.gag=gag??tunnelGags.roll()
   d.startX=p.x
   d.startZ=p.z
   const {frame}=d,dx=p.x-frame.x,dz=p.z-frame.z
@@ -1714,6 +1716,7 @@ function dispatch(dt) {
       if(next && !dockWaiting(d)) startShipment(d,next)
     }
   }
+  tunnelGags.pair()
 }
 function departureHint(d) {
   if(activeEvent('outage')) return d.id+' · Chargement suspendu par la coupure électrique.'
@@ -3934,10 +3937,14 @@ function renderMainView(view,feed=false) {
   })
 }
 function renderStockView(view) {
-  if(!lighting.enabled) return renderer.render(scene,view)
+  // Keep the sorting room out of the floor reflection and auxiliary cameras.
+  const draw=()=>renderer.render(scene,view)
+  if(view!==driver) tunnelGags.quiet()
+  const drawMain=view===driver?()=>tunnelGags.render(view,draw):draw
+  if(!lighting.enabled) return drawMain()
   particles.begin(film.fx,activeEvent('outage'))
   try {
-    lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror)
+    lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror,drawMain)
   } finally {particles.end()}
 }
 // Match the projection and drawing buffer to the actual play area.
@@ -6656,6 +6663,7 @@ function captureCareer() {
     angle:beacon.rotation.y,pallets:pallets.map(savePallet),
     inlets:inlets.map(d=>({id:d.id,time:d.time,load:idOf(d.load),moving:d.moving})),
     exits:exits.map(d=>({id:d.id,time:d.time,load:idOf(d.load),
+      ...(d.gag!==undefined?{gag:d.gag}:{}),
       startX:d.load?d.startX:0,startZ:d.load?d.startZ:0}))
   }
   if(lanPeer) {
@@ -6807,6 +6815,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
       (d.load!==null && (!d.moving || !byId(s.pallets,d.load)?.inbound))) return false
   }
   for(const d of s.exits) {
+    if(d.gag!==undefined && (!d.load || !byId(savedExits,d.id)?.tunnel || !tunnelGags.valid(d.gag))) return false
     if(!numbers(d,['time','startX','startZ']) || d.time<0 || d.time>=closedAt ||
       (d.load!==null && byId(s.pallets,d.load)?.shipped!==(d.time>=leavingAt))) return false
   }
@@ -7038,14 +7047,14 @@ function restoreCareer(s,view=s.wide) {
     conveyor(d,0,0)
   }
   for(const d of exits) {
-    const {load,time,startX,startZ}=byId(s.exits,d.id)
+    const {load,time,startX,startZ,gag}=byId(s.exits,d.id)
     if(!load) continue
     // Rebuild the belt path from the original deposit, not the current
     // position on the belt. The shipped flag survives the departure.
     const p=byId(pallets,load)
     p.x=startX
     p.z=d===reliefDock?resumeSideZ(startZ):startZ
-    startShipment(d,p)
+    startShipment(d,p,gag)
     d.time=time
     if(time>dockedAt && time<stowedAt) d.area=d.path
   }
@@ -7608,9 +7617,15 @@ function setupEffects() {
     if(pan) pan.pan.value=position.pan
     gain.gain.value=amount*position.level
     const variation=take===name ? .07 : .032
-    source.playbackRate.value=1+variation*(2*Math.random()-1)
+    const gag=name.startsWith('gag-')
+    if(!gag) source.playbackRate.value=1+variation*(2*Math.random()-1)
     shots.add(source)
     source.start()
+    if(gag) return ()=>{
+      if(!shots.has(source)) return
+      gain.gain.setTargetAtTime(0,context.currentTime,.012)
+      source.stop(context.currentTime+.06)
+    }
   }
   function contact(key,name,speed,mass,point,locate) {
     if(speed<.23) return
@@ -7684,6 +7699,7 @@ function setupEffects() {
   }
   return {play,contact,mix}
 }
+tunnelGags.registerSounds()
 const effects=setupEffects()
 
 function addTraction(channels,id,speed,point=null,powered=false) {

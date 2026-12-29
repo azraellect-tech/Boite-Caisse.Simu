@@ -388,7 +388,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     lamp.axis.setFromMatrixPosition(beam.target.matrixWorld).sub(lamp.origin).normalize()
     lamp.power.copy(beam.color).multiplyScalar(beam.intensity/10)
   }
-  function render(view,sun,beam,remote,north,south,wall,prepareStock,stockMirror) {
+  function render(view,sun,beam,remote,north,south,wall,prepareStock,stockMirror,drawMain) {
     const {width,height}=renderer.domElement
     if(width!==size.x || height!==size.y) resize(width,height)
     view.updateWorldMatrix(true,false)
@@ -396,7 +396,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     try {
       mainPass.value=true
       renderer.setRenderTarget(frame)
-      renderer.render(scene,view)
+      drawMain()
     } finally {
       mainPass.value=false
       renderer.setRenderTarget(null)

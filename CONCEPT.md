@@ -38,7 +38,7 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Nouvelle carrière | Ouvre le briefing de « Les débuts ». Démarrer le jour 1 à 8 h après confirmation du remplacement si une partie existe déjà. |
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. **Échap → Équipement** ouvre les essais de pièces. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
-| Options | Choisir le niveau de graphismes, la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Le profil du jeu conserve le niveau de graphismes, le volume musical, la sourdine et le volume des bruitages. Les autres réglages restent actifs pendant la session. |
+| Options | Choisir le niveau de graphismes, la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Le profil du jeu conserve le niveau de graphismes, les gags des tapis, le volume musical, la sourdine et le volume des bruitages. Les autres réglages restent actifs pendant la session. |
 | Quitter | Ferme la fenêtre depuis le menu principal. **Quitter** dans la pause sauvegarde la carrière et revient d’abord au menu principal. |
 
 En partie, **Échap → Options** donne accès aux mêmes réglages. Les changements prennent effet sans redémarrage. **Retour à la pause** ou **Échap** revient aux commandes de la pause. **Continuer** reprend la partie et rend le contrôle de la caméra en cabine.
@@ -60,7 +60,7 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 - **Force des chocs.** Le bois et l’acier disposent chacun de trois intensités avec deux prises alternées par intensité. La vitesse relative est pondérée par la racine carrée de la masse rapportée à 740 kg. Les seuils de vitesse équivalente sont 1,6 et 4,2 m/s. Le volume varie aussi à l’intérieur de chaque plage. Un choc important prolonge la vibration de l’acier. Le bois reste bref. La dépose au sol, la pose sur un rayon et la chute d’une palette ont des sons distincts.
 - **Camions E03 et E04.** Les diesels restent au ralenti pendant la manutention à quai. On entend la montée en régime puis l’éloignement du tracteur au départ. En carrière, la semi de collecte des commandes E03 recule jusqu’à la porte à chaque appel.
 - **Écoute depuis le chariot.** La source sonore suit la cabine du camion. En s’éloignant, on entend moins le claquement des injecteurs et le volume baisse. La vitesse relative du chariot et du camion modifie légèrement la hauteur du son par effet Doppler. La direction stéréo suit la vue du joueur.
-- **Mécanismes des quais.** Seul le tapis s’entend à E01 et E02. À E03 et E04, le bruit des rouleaux accompagne le transfert des camions équipés. Les tapis restent silencieux quand les fourches bloquent leur départ ou pendant une coupure de courant.
+- **Mécanismes des quais.** À E01 et E02, le tapis accompagne le transfert. Les bruitages du gag viennent du fond du couloir et se déclenchent seulement si le conducteur regarde la scène. À E03 et E04, le bruit des rouleaux accompagne le transfert des camions équipés. Les tapis restent silencieux quand les fourches bloquent leur départ ou pendant une coupure de courant.
 - **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
 - **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les sons fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
 - **Banque sonore.** Les 20 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
@@ -162,7 +162,7 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 
 ### Semi-remorques · Essai 17.4
 
-**E01 et E02 · Traitement.** Au fond du dépôt, deux tapis conduisent les colis vers le traitement dans des couloirs de 19 m. Vous déposez la palette sur le marquage vert et reculez pour libérer le tapis. Aucun camion ne dessert ces lignes.
+**E01 et E02 · Traitement.** Au fond du dépôt, deux tapis conduisent les colis vers le traitement dans des couloirs de 19 m. Vous déposez la palette sur le marquage vert et reculez pour libérer le tapis. En cabine, gardez un œil sur le [fond du couloir](#gags-des-tapis). Aucun camion ne dessert ces lignes.
 
 **E03 et E04 · Transport routier.** Les semi-remorques de 13,5 m accostent à l’est près de la recharge (E03) et à l’ouest entre les rayonnages A et B (E04). À E04, alignez le centre du chariot sur les deux traits jaunes avant de pivoter à pleine charge. Chaque porte reste en place après le départ de son camion.
 
@@ -462,11 +462,35 @@ Les sorties de traitement **E01** à gauche et **E02** à droite possèdent chac
 1. Déposez la palette au sol, son centre sur la zone verte. Le quai la réserve.
 2. Reculez. Le tapis attend le dégagement des deux chariots, de leurs fourches et des autres palettes.
 3. Le tapis s’étend sous la charge, la recentre sans la faire pivoter et l’entraîne dans le couloir. Le passage est protégé pendant le mouvement.
-4. Le colis est compté une seule fois à sa transmission au traitement. Il poursuit son trajet sous le capot de tri. Une seconde palette déposée après le retrait du tapis attend le cycle suivant.
+4. Le transfert au traitement compte une seule fois à 9 s sur l’horloge du tapis, quel que soit le gag. Une seconde palette déposée après le retrait du tapis attend le cycle suivant.
 
 Pour une commande de transport à **E03**, la dépose appelle une semi à tapis embarqué. Le camion recule, attend le dégagement de la zone, charge la palette, ferme son volet et repart. Les [missions de semi-remorques](#semi-remorques--essai-174) à E03 et E04 exigent une validation du chargement complet.
 
 En vue de suivi, la caméra s’oriente vers le portail depuis le côté extérieur de l’allée et élargit le cadre pendant le transfert. Le joueur conserve les commandes. La consigne en bas de l’écran indique l’étape en cours à proximité du quai.
+
+### Gags des tapis
+
+En cabine, reculez dans l’axe d’**E01** ou d’**E02** et visez le fond du couloir. À **8,30 s** du cycle, un gag de **4 s** prend le relais. Il n’y a ni alerte ni changement de caméra. Si vous détournez le regard, le transfert continue. Les vues extérieures, les rétroviseurs et la caméra des fourches ne montrent pas la scène.
+
+**Options → Gags des tapis** active ou masque ces scènes et leurs bruitages sur votre PC. Le réglage est actif par défaut. Pour les examiner hors partie, appuyez sur **G à l’accueil**. Chacun des dix boutons lance une scène en boucle avec une palette d’essai, deux pour le duel. Utilisez **Pause**, **Lecture** et **Rejouer** ou déplacez le curseur pour examiner un geste au centième de seconde. **Échap** ou **G** ferme le menu. La carrière reste intacte.
+
+À chaque départ, le jeu tire un gag indépendamment des commandes et des incidents.
+
+| Gag | Probabilité | Ce qui arrive au colis |
+|---|---:|---|
+| La main géante | 25 % | Une main gantée s’y reprend à deux fois. Un pouce levé approuve la prise. |
+| Le tube pneumatique | 20 % | Le colis coince dans l’embout avant de filer dans le coude transparent. |
+| Manipulation délicate | 15 % | Un gant de boxe expédie le colis. Le panneau confirme la délicatesse du geste. |
+| Le canard cariste | 12 % | Un canard casqué tente de garder son petit chariot en équilibre. |
+| Enlèvement extraterrestre | 10 % | Un rayon soulève la palette et l’aspire dans une soucoupe. |
+| Le colis livreur | 8 % | Un carton en uniforme consulte sa montre et repart au pas de course avec son diable. |
+| Curling sur palette | 5 % | Des manchots balaient la glace devant la palette sous l’œil de l’arbitre. |
+| Le magicien | 4 % | Le colis disparaît dans un chapeau. Un lapin en sort et emporte le chapeau. |
+| Livraison express | 1 % | Un escargot déploie les deux turbines de sa coquille. |
+
+**Duo ultra rare · Pierre, feuille, café.** Si les deux palettes arrivent au fond d’E01 et d’E02 à un pas de physique près (1/120 s, soit environ 8,3 ms), le duel remplace les deux tirages. Les gants se disputent la pause café. Le perdant récupère les deux palettes. Chaque quai conserve sa livraison et son échéance.
+
+La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l’hôte transmet ces deux valeurs. Chaque pilote choisit où regarder et peut masquer les scènes indépendamment. Le gag ne change ni la durée du cycle, ni les dégâts, ni le montant versé.
 
 ### Exemple de manœuvre au 2e étage
 
@@ -485,6 +509,7 @@ En vue de suivi, la caméra s’oriente vers le portail depuis le côté extéri
 |---|---|
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
 | **F2** | Choisir une mission de manutention ou une semi-remorque depuis l’accueil ou le mode libre |
+| **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
 | **E** | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
 | **Z / S** | Avancer / reculer |
@@ -789,6 +814,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `desktop/lan.cjs` et `desktop/preload.cjs` | Connexion TCP IPv4 et passerelle entre le réseau et la fenêtre du jeu |
 | `public/manutention.js` et `public/missions.js` | Règles des missions, choix du créneau, charges internes, sélecteur F2, plan et guidage |
 | `public/remorques.js` | Missions E03 et E04, tapis embarqués, répartition des charges, limites des remorques, ponts, éclairage, sons et plans de chargement |
+| `public/gags.js` | Tirage à E01 et E02, coïncidence des arrivées, visibilité en cabine, matériaux PBR, tube pneumatique, bruitages et aperçu hors partie |
+| `public/gags-gants.js`, `public/gags-animaux.js` et `public/gags-fantaisie.js` | Modèles articulés et animations des neuf autres scènes de traitement |
 | `public/marchandises.js`, `public/charges-3d.js`, `public/essais-charges.js` et `public/tandem.js` | Charges spéciales, modèles, essais F1 et portage à deux |
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
@@ -864,6 +891,8 @@ La vue principale est calculée en HDR linéaire. Les zones très lumineuses ali
 
 Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
+**Gags des tapis.** La scène 3D utilise des textures procédurales de couleur, de normales et de rugosité partagées par finition. La trame du tissu, le grain du carton, le cuir des gants et les métaux réfléchissent différemment la lumière. Seul le rendu principal en cabine applique la pose animée au modèle du colis, puis rétablit sa transformation. La physique conserve la trajectoire du tapis. Le champ facultatif `exits[].gag` contient l’identifiant de la scène en cours. Lors de la reprise d’une ancienne sauvegarde, le jeu tire un gag pour chaque palette déjà en transit sur E01 ou E02. La préférence locale `quai07.tunnelGags` reste indépendante de la carrière.
+
 **Animation du train roulant.** À chaque pas de simulation, `drive` mesure la translation longitudinale et la variation du cap après résolution des contacts. `animateWheels` en déduit la rotation de chaque roue avec un rayon de 33 cm et une voie de 1,14 m. L’empattement de 1,42 m sert à différencier les angles de braquage. Cette représentation visuelle ne simule pas le glissement individuel de chaque pneu.
 
 **Commandes des fourches.** `fork.base` indique la hauteur du niveau choisi, `fork.carry` le mode, `fork.target` leur combinaison et `lift` la position physique en cours. `updateForkMeters` actualise les deux afficheurs.
@@ -915,7 +944,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 ### Vérifier une modification
 
-`npm run test:game` lance les 51 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
+`npm run test:game` lance les 52 scénarios Python. Pour en isoler un, utiliser par exemple `python3 scripts/test_game.py consolidation`. Le scénario de consolidation compare les départs à 5, 30 et 60 images/s et après un gel simulé de trois secondes. Il couvre les avertissements de l’horloge, la recharge, les remplacements, le redressement, les sauvegardes et la caméra sur cinq tailles de fenêtre. Le scénario `fiabilite` reproduit le saut vers 12 h 42, contrôle le refus d’une palette manquante, la casse en réserve, la séparation des bilans, la réutilisation et la vérification du journal, la lecture et l’export des copies compactes, la stabilité d’une pile et la visibilité en cabine sur six formats. Le scénario `reprise` vérifie les imports, l’annulation après redémarrage, la saturation du stockage, les bilans, la remise à zéro du panier, les retards, les deux vues extérieures sur douze formats et les calculs du journal.
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
 
@@ -967,6 +996,7 @@ python3 tests/physique.py
 python3 tests/rayonnages.py
 python3 tests/degagement.py
 python3 tests/quais.py
+python3 tests/gags.py
 python3 tests/pause.py
 python3 tests/camera.py
 python3 tests/cabine.py
@@ -1008,6 +1038,7 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 - **Physique** couvre les quatre côtés de la palette, le guidage, les chocs, la levée, la conduite, la casse et les livraisons.
 - **Dégagement** vérifie le retrait près des montants aux trois niveaux, la séparation des palettes, le retrait à vide, le choix du sol libre, l’annulation, la confirmation et la reprise de carrière.
 - **Rayonnages** couvre le contact par un bord ou un coin aux trois niveaux, le départage des surfaces, les angles à 45°, les poses à cheval, les poussées, les 108 cycles de rangement et de reprise, les contacts obliques et frontaux avec les montants, la descente prématurée, les deux palettes voisines, le porte-à-faux, le centre de gravité, les chutes et l’empilement.
+- **Gags** contrôle les dix boutons, les textures PBR des objets, la pause au curseur et le redémarrage. Il vérifie les intervalles du tirage et le déclenchement du duo avec zéro, un ou deux pas d’écart. Le scénario reprend une carrière avant et après le paiement et vérifie que chaque livraison compte une seule fois. Il contrôle aussi l’angle de vue, la désactivation locale et la restitution de chaque palette après le rendu.
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Cabine** vérifie le démarrage au volant, le cycle des trois vues avec **V**, les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro. Avant de simuler la perte du pointeur, le test attend que Chromium et le jeu aient tous deux confirmé la capture.
@@ -1322,3 +1353,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `20a79a6` · Étape 17.4, traitement et transport** — Deux convoyeurs de 19 m emmènent les palettes au traitement depuis E01 et E02. Les semi-remorques occupent E03 et E04. La tablette distingue les chargements au chariot et les transferts par tapis embarqué. F2 donne le choix de l’équipement de chaque camion. La sauvegarde et le jeu en réseau suivent les transferts, y compris pendant une coupure. Les contrats E03 restent liés à L’expansion.
 
 **Portable des quatre quais · `28c3b13`** — Les fichiers extraits du portable correspondent aux sources. Sous Electron Linux, les essais ont couvert le transfert simultané sur les deux lignes de traitement, les manœuvres au chariot, le déchargement sur tapis et la validation des deux tournées en LAN. Le lancement natif sous Windows reste à confirmer.
+
+**Après `f1dd160` · Étape 17.4, gags des tapis** — Neuf scènes 3D avec matériaux PBR et bruitages ponctuent les transferts à E01 et E02. Une arrivée simultanée déclenche un dixième gag commun. Le pilote doit regarder au fond du couloir depuis la cabine. La touche **G** à l’accueil permet de revoir chaque scène hors partie. La reprise et le LAN conservent le tirage de l’hôte. Chaque poste garde sa préférence d’affichage.

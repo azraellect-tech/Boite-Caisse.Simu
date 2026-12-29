@@ -88,6 +88,10 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 - [x] Tester les douze manœuvres, les refus de départ et les deux départs séparés. Reprendre une carrière pendant un transfert et entre les départs. Contrôler le forfait unique de 480 € et 10 XP.
 - [x] Vérifier sous Electron les deux ordres de départ en réseau local. En carrière, l’invité suit les transferts automatiques de M03 et M04 et valide le départ à E04 avant celui d’E03, même après l’arrêt des deux chariots.
 - [x] Archiver le portable `28c3b13` sur la branche d’essai. Comparer les sources extraites et contrôler les quatre quais en solo et en LAN sous Electron Linux.
+- [x] Animer le fond des couloirs E01 et E02 pendant quatre secondes à partir de 8,30 s du cycle. Réserver les neuf [gags et leurs bruitages](CONCEPT.md#gags-des-tapis) au pilote qui regarde dans l’axe depuis la cabine. Texturer les modèles 3D en PBR.
+- [x] Remplacer les deux tirages par **Pierre, feuille, café** quand les arrivées coïncident à un pas de physique près (1/120 s). Conserver le choix en sauvegarde et en LAN, avec une seule livraison comptée par palette.
+- [x] Proposer les dix scènes hors partie avec **G à l’accueil**, lecture, pause, reprise au curseur et redémarrage. Mémoriser **Options → Gags des tapis** sur chaque PC. Ajouter le [scénario de tirage et de reprise](tests/gags.py).
+- [ ] Sur le portable Windows, examiner les dix scènes avec **G**, puis suivre un colis dans chaque couloir en cabine. Détourner le regard, changer de vue et désactiver les gags sur un seul poste en LAN. Vérifier la discrétion des bruitages et le décompte des deux livraisons.
 - [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
@@ -158,7 +162,7 @@ Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2d
 
 Ces contrôles complètent les mesures automatiques. Ils servent à évaluer le confort sonore sur le matériel du joueur.
 
-- [ ] En mode libre, déposer une palette à E01 puis E02. Vérifier le son du tapis seul. Dans F2 → 11, se rapprocher des camions à E03 et E04 puis s’éloigner. Écouter chaque ralenti et chaque départ.
+- [ ] En mode libre, décocher **Gags des tapis**, déposer une palette à E01 puis E02 et vérifier le son du tapis seul. Dans F2 → 11, se rapprocher des camions à E03 et E04 puis s’éloigner. Écouter chaque ralenti et chaque départ.
 - [ ] Écouter en cabine sous Windows, d’abord sans musique à 65 % de bruitages. Accélérer, relâcher, lever et abaisser une charge. En mode libre, comparer une approche lente avec Maj et deux approches plus rapides sur un montant. Toucher ensuite le pied de palette puis le colis. Vérifier le confort avec la musique habituelle.
 
 ## Étape 14 · Préparer la journée suivante

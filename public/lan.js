@@ -759,6 +759,7 @@ function sendLanState(periodic=false,time=performance.now()) {
     career:careerMode,day:shift.day,elapsed:shift.elapsed,market:sendMarket?nextLanMarket():null,marketRevision,
     inlets:inlets.map(d=>({time:d.time,moving:d.moving,load:idOf(d.load)})),
     exits:exits.map(d=>({time:d.time,load:idOf(d.load),length:d.length??0,startDepth:d.startDepth??0,
+      gag:d.gag,
       path:d.load?[d.path.x,d.path.z,d.path.a,d.path.w,d.path.d]:null}))}
   lanBridge.sendState(lastWorld)
 }
@@ -831,7 +832,8 @@ function validLanWorld(state) {
     !!state.guest.carryingTruck===(state.host.truckPose?.phase==='carried') &&
     (!state.host.load || state.host.load.id!==state.guest.load?.id) &&
     docks(state.inlets,inlets.length,inlets.length) && docks(state.exits,2,3) &&
-    state.exits.every(d=>[d.length,d.startDepth].every(Number.isFinite) && (d.load===null || finiteVector(d.path,5))) &&
+    state.exits.every((d,i)=>(d.gag===undefined || i<2 && d.load!==null && tunnelGags.valid(d.gag)) &&
+      [d.length,d.startDepth].every(Number.isFinite) && (d.load===null || finiteVector(d.path,5))) &&
     Number.isSafeInteger(state.delivered) && state.delivered>=0 &&
     Number.isSafeInteger(state.broken) && state.broken>=0
 }
@@ -920,7 +922,7 @@ function applyLanWorld(state) {
     const dock=exits[i]
     if(dock.load && dock.load.id!==data.load) dock.load.outbound=null
     if(data.load===null) return resetExit(dock)
-    Object.assign(dock,{...data,load:byId(pallets,data.load),path:rect(...data.path)})
+    Object.assign(dock,{gag:undefined,...data,load:byId(pallets,data.load),path:rect(...data.path)})
     dock.load.outbound=dock
     paintDeparture(dock)
   })

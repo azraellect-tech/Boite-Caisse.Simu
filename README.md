@@ -6,6 +6,10 @@
 
 Au fond du hangar, **E01 et E02** envoient les colis vers le traitement. Déposez la palette sur le marquage vert et reculez pour libérer le tapis. Les deux couloirs de 19 m fonctionnent en parallèle.
 
+**Qui récupère les colis ?** Restez en cabine dans l’axe du tapis et regardez le fond du couloir. À 8,30 s du cycle, vous avez quatre secondes pour le découvrir. Neuf scènes sont possibles. Si les deux palettes arrivent presque au même instant, une dixième scène réunit les deux livraisons. La rémunération reste identique, même si vous manquez le spectacle.
+
+**Pour tester les dix gags**, appuyez sur **G à l’accueil**. Choisissez une scène, mettez-la en pause ou déplacez le curseur. **Lecture** reprend l’animation et **Rejouer** la relance du début. **Échap** revient à l’accueil. Ces essais se font hors partie. En jeu, chaque pilote peut décocher **Options → Gags des tapis** sur son PC. [Voir les probabilités et le déclenchement du duo](CONCEPT.md#gags-des-tapis).
+
 **E03 à l’est et E04 à l’ouest** accueillent les semi-remorques. Pour comparer les deux équipements depuis l’accueil ou le mode libre, ouvrez **F2 → 11 · Deux tournées** et choisissez **E03 chariot · E04 tapis**.
 
 | Exercice F2 | Travail à réaliser |
@@ -84,7 +88,7 @@ Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol.
 
 - **Chariot.** Le moteur électrique est plus grave et plus discret. Relâchez l’accélérateur pour entendre le roulement des pneus. La pompe hydraulique réagit au poids de la charge et au sens du mouvement.
 - **Manutention.** Les fourches produisent un choc mat sur le bois, un claquement sur le carton et une vibration métallique sur l’acier. Le bois et l’acier ont chacun six variantes, réparties entre trois intensités. La dépose au sol, la pose sur un rayon et la chute ont chacune leur son.
-- **Quais.** À E01 et E02, le tapis s’entend pendant le transfert vers le traitement. À E03 et E04, les moteurs diesel tournent au ralenti pendant le chargement et reprennent des tours au départ. La position des camions et celle du chariot déterminent la direction et le volume du moteur.
+- **Quais.** À E01 et E02, le tapis s’entend pendant le transfert vers le traitement. Les bruitages des gags se déclenchent quand vous regardez au fond du couloir. À E03 et E04, les moteurs diesel tournent au ralenti pendant le chargement et reprennent des tours au départ. La position des camions et celle du chariot déterminent la direction et le volume du moteur.
 
 Dans **Options → Volume des bruitages**, réglez les effets indépendamment de la musique. Le réglage initial est de **65 %**. Le jeu conserve vos préférences et vos sauvegardes. [Détails des bruitages](CONCEPT.md#bruitages)
 

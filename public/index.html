@@ -180,6 +180,10 @@ main[inert]{visibility:hidden}
 #career-note{font-size:clamp(13px,1vw,18px);color:#bfccd6}
 .sheet button{font-size:clamp(14px,1.14vw,21px);border-radius:4px;padding:.7em}
 #settings-controls{display:grid;gap:inherit;min-width:0}
+.tunnel-settings{display:grid;gap:inherit}
+@media(max-height:500px){
+ #settings-controls .tunnel-settings{display:flex;justify-content:space-between;font-size:12px}
+}
 #pause-settings{display:grid;gap:clamp(6px,1.3dvh,12px)}
 #pause-settings label{font-size:clamp(13px,1.9dvh,16px);line-height:1.35;color:#e3eaf0}
 #pause-main .actions{gap:clamp(4px,1.3vw,8px)}
@@ -1080,6 +1084,43 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #film-strip:not([hidden]){inset:0;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;align-items:end;padding-bottom:3%}
 #film-strip span,#film-hint{background:#071821ed;border:1px solid #ffc060;padding:6px 12px;border-radius:5px}
 #film-hint{bottom:8%;left:50%;transform:translateX(-50%);text-align:center}
+#open-gags{position:fixed;right:3vw;bottom:calc(10vh + 12em);z-index:4;color:#aff4e2;background:#102633f5;border-color:#56ac9f}
+body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{display:none}
+#gag-dialog{width:min(94vw,930px,128dvh);min-width:min(94vw,710px);padding:clamp(14px,2.7vh,26px);
+ background:#101f2a;color:#ecf6f7;border-color:#49626b;font:500 14px system-ui}
+#gag-dialog::backdrop{background:#04121bd4;backdrop-filter:blur(6px)}
+#gag-dialog header,.gag-caption,.gag-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#gag-dialog header small{color:#8debd6;letter-spacing:.15em;font-size:11px;font-weight:800}
+#gag-dialog h2{margin:3px 0 0;font:800 clamp(21px,3.8vh,32px)/1.1 system-ui;letter-spacing:-.03em}
+#gag-close{padding:0;width:36px;height:36px;font-size:22px;background:#1a303d}
+.gag-layout{display:grid;grid-template-columns: minmax(290px,40fr) minmax(0,60fr);margin-top:clamp(10px,2vh,20px);gap:clamp(12px,2vw,24px)}
+#gag-list{display:grid;grid-template-rows:repeat(10,1fr);gap:clamp(3px,.7vh,7px)}
+#gag-list button{display:flex;align-items:center;gap:10px;background:#18303e;border-color:#354f5e;color:#e3eff4;
+ text-align:left;padding:5px 11px;font-size:clamp(13px,1.52vw,15px);white-space:normal;line-height:1.15}
+#gag-list b,#gag-time{font:600 13px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#9eb8c2}
+#gag-list small{margin-left:auto;color:#8cead8;font-size:13px;font-weight:700;white-space:nowrap}
+#gag-list button:last-child{border-color:#9c7d43}
+#gag-list button:last-child small{color:#ffc86b}
+#gag-list button[aria-pressed=true]{color:#10232b;background:#ffbc43;border-color:#ffd58b}
+#gag-list button[aria-pressed=true] *{color:#233136}
+.gag-layout section{display:flex;flex-direction:column;align-items:stretch;min-width:0;background:#0a1822;border:1px solid #375563;border-radius:10px;overflow:hidden}
+#gag-view{height:auto;max-height:calc(91dvh - 186px);min-height:222px;object-fit:contain;flex:1}
+.gag-caption{padding:10px 14px 0;font-size:16px}
+#gag-time{white-space:nowrap}
+#gag-seek{margin:6px 14px 7px;accent-color:#ffbe47;cursor:pointer;width:auto}
+.gag-actions{padding:0 14px 12px;justify-content:flex-start}
+.gag-actions button{background:#1c3544;border-color:#435e6c;padding:6px 13px}
+#gag-play{min-width:88px;color:#052631;background:#97ecd7;border-color:#97ecd7}
+.gag-actions small{color:#b6cdd6;margin-left:auto}
+@media(max-width:800px){#open-gags{font-size:13px;bottom:calc(10vh + 13.5em);padding:8px}}
+@media(max-width:670px){
+ #open-gags{top:2vh;left:calc(4vw + 17.5em);right:auto;bottom:auto;font-size:12px;padding:5px}
+ #open-gags span,.gag-actions small,#gag-list b{display:none}
+ .gag-layout{grid-template-columns:1fr}
+ #gag-list{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr)}
+ #gag-list button{padding:5px;gap:3px;font-size:12px}
+ #gag-list small{font-size:11px}
+}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -1434,7 +1475,10 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
           <label><input type="radio" name="graphics" value="classic"><span>Classique</span></label>
           <label><input type="radio" name="graphics" value="detailed" checked><span>Détaillé · PBR</span></label>
         </div>
-        <label id="lighting-label" title="Halos lumineux, reflets sur le béton et faisceaux dans l’air">Éclairage immersif <input id="lighting-option" type="checkbox" checked></label>
+        <div class="tunnel-settings">
+          <label id="lighting-label" title="Halos lumineux, reflets sur le béton et faisceaux dans l’air">Éclairage immersif <input id="lighting-option" type="checkbox" checked></label>
+          <label>Gags des tapis <input id="tunnel-option" type="checkbox" checked></label>
+        </div>
         <div class="profile-row">
           <label>Profil <select id="graphics-profile" aria-label="Profil graphique"></select></label>
           <button id="film-open">Rendu +</button>
@@ -1539,6 +1583,21 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 </dialog>
 <button id="open-bench">Benchmark · F10</button>
 <button id="open-jobs" aria-label="Missions et semi-remorques · F2"><span>Missions et semi-remorques · </span>F2</button>
+<button id="open-gags" aria-label="Gags des tapis · G"><span>Gags des tapis · </span>G</button>
+<dialog id="gag-dialog" aria-labelledby="gag-title">
+  <header><div><small>QUAI 07 &nbsp; / &nbsp; E01 + E02</small><h2 id="gag-title">Gags des tapis</h2></div>
+    <button id="gag-close" aria-label="Fermer" title="Fermer (Échap)">×</button></header>
+  <div class="gag-layout">
+    <div id="gag-list" role="group" aria-label="Scènes de fin de tapis"></div>
+    <section>
+      <canvas id="gag-view" width="848" height="744" aria-label="Aperçu 3D du fond du tunnel"></canvas>
+      <div class="gag-caption"><strong id="gag-name"></strong><output id="gag-time"></output></div>
+      <input id="gag-seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Temps en secondes">
+      <div class="gag-actions"><button id="gag-play">Pause</button><button id="gag-restart">Rejouer</button>
+        <small>Essai hors partie</small></div>
+    </section>
+  </div>
+</dialog>
 <dialog id="job-dialog" aria-labelledby="job-heading">
   <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
     <h2 id="job-heading">Missions et semi-remorques</h2></div>
@@ -1657,6 +1716,10 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 <script src="tandem.js"></script>
 <script src="planning.js"></script>
 <script src="carriere.js"></script>
+<script src="gags.js"></script>
+<script src="gags-animaux.js"></script>
+<script src="gags-gants.js"></script>
+<script src="gags-fantaisie.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="lan.js"></script>
