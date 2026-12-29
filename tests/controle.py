@@ -19,6 +19,7 @@ with sync_playwright() as pw:
       launch(false,null,driverView,null,{field:2})
       window.pickTask=(kind,actor=walking.state)=>controlDesk.actions(actor).find(a=>a.id.startsWith(kind+'-'))
       window.actTask=kind=>{
+        floorWork.equip(false,['scan','inspect'].includes(kind)?'scanner':'hands')
         const option=pickTask(kind)
         if(!option || option.disabled) throw Error(kind+' · '+option?.disabled)
         floorWork.start(false,option.id)
@@ -38,13 +39,16 @@ with sync_playwright() as pw:
     assert ev("!controlDesk.save()")
     ev("""()=>{
       const a=pickTask('strap')
+      floorWork.equip(false,'hands')
       floorWork.start(false,a.id)
       walking.state.x+=.22
       floorWork.step(3)
       walking.state.x-=.22
     }""")
     assert ev('!controlDesk.save()')
-    ev("actTask('strap');actTask('wrap')")
+    ev("actTask('strap')")
+    assert ev("!controlDesk.perform(pickTask('wrap').id,walking.state)")
+    ev("controlDesk.seal(pallets[0],pickTask('wrap').id);floorWork.draw()")
     assert ev('controlDesk.save()') == [[1, 1, 3]]
     assert ev("!!pickTask('strap').disabled && !!pickTask('wrap').disabled")
     assert ev("""()=>{
@@ -77,7 +81,7 @@ with sync_playwright() as pw:
           const baseline=move()
           const strap=pickTask('strap',actor),film=pickTask('wrap',actor)
           if(!strap || !film || !controlDesk.perform(strap.id,actor)) return false
-          const wrapped=!!controlDesk.perform(film.id,actor)
+          const wrapped=!!controlDesk.seal(q,film.id)
           if(wrapped!==['SA','PD','FU'].includes(sku)) return false
           const final=move()
           controlDesk.draw()
@@ -120,7 +124,7 @@ with sync_playwright() as pw:
       const q=pallets[0],actor=beside(q)
       for(const kind of ['strap','wrap']) {
         const a=pickTask(kind,actor)
-        if(!a || !controlDesk.perform(a.id,actor)) throw Error(kind)
+        if(!a || !(kind==='wrap'?controlDesk.seal(q,a.id):controlDesk.perform(a.id,actor))) throw Error(kind)
       }
       window.stored=captureCareer()
     }""")

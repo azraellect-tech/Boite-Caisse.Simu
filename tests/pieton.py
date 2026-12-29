@@ -26,6 +26,10 @@ with sync_playwright() as pw:
         assert ev('walking.state.seat>.45 && walking.state.seat<.55')
         ev('run(66)')
         assert ev('walking.active && driving() && passages.canBoard(walking.state.x,walking.state.z)')
+        assert ev('walking.state.first') == (mode == 3)
+        press('v')
+        assert ev('walking.state.first') == (mode != 3)
+        # Switching the on-foot camera never overwrites the driving view.
         press('x')
         ev('run(135)')
         assert ev('!walking.active') and ev('wide') == mode
@@ -66,7 +70,16 @@ with sync_playwright() as pw:
     parked = ev(truck)
     press('x')
     ev('run(135);walking.prepare(1.7)')
+    assert ev("!scene.getObjectByName('Cariste 07')?.visible && walking.state.first && walking.camera.fov===68")
+    assert ev("""()=>{
+      if(!floorWork.equip(false,'scanner')) return false
+      walking.prepare(1.7)
+      return scene.getObjectByName('Outils en main')?.visible
+    }""")
+    press('v')
+    ev('walking.prepare(1.7)')
     assert ev("scene.getObjectByName('Cariste 07').visible && !walking.state.first")
+    assert ev("!scene.getObjectByName('Outils en main').visible && walking.state.tool==='scanner'")
     press('x')
     ev('run(135)')
     p.keyboard.down('z')
@@ -90,7 +103,7 @@ with sync_playwright() as pw:
     press('Tab')
     press('x')
     assert ev('walking.active && !tablet.open && info.hidden')
-    press('v')
+    assert ev('walking.state.first')
     ev("""()=>{
       viewport.dispatchEvent(new MouseEvent('mousemove',{movementX:125,movementY:55}))
       walking.prepare(1.7)
@@ -144,7 +157,52 @@ with sync_playwright() as pw:
     ev('for(let i=0;i<90;i++) simulate(physicsStep)')
     assert ev('!walking.busy && !walking.speed && !keys.size')
     ev('walking.prepare(1.7);reset()')
-    assert ev("!walking.active && !scene.getObjectByName('Cariste 07').visible")
+    assert ev("!walking.active && !scene.getObjectByName('Cariste 07')?.visible")
+    # Two continuous laps around L001 in the complete workshop course.
+    # Respect the tiller on the west side and the south wall on the return.
+    assert ev("""()=>{
+      launch(false,null,driverView,null,{field:0})
+      const {x,z}=pallets[0]
+      let p=walking.state
+      for(let lap=0;lap<2;lap++) {
+        for(const [u,v] of [[-1.92,-1.15],[-1.92,1.15],[1.14,1.15],[1.14,-1.15],[0,-1.15]]) {
+          p=passages.move(p.x,p.z,x+u-p.x,z+v-p.z)
+          if(!passages.free(p.x,p.z) || Math.hypot(p.x-x-u,p.z-z-v)>.001) return false
+        }
+      }
+      return true
+    }""")
+    # The host must pass along the camera requested by a dismounting
+    # guest. A late host snapshot must not override a local V press.
+    assert ev("""()=>{
+      for(const view of [driverView,0,1]) {
+        lanRole=null
+        lanOther=lanPeer=null
+        launch(false)
+        lanRole='host'
+        x=z=heading=0
+        lanOther=lanPeer={...readLanTruck(),x:7,heading:Math.PI}
+        walking.receive({request:'exit',view})
+        if(!walking.remote || walking.remote.first!==(view===driverView)) return false
+        for(let i=0;i<135;i++) walking.step(physicsStep)
+        const pose=walking.snapshot(true)
+        if(walking.same(pose,{pedestrian:{...pose.pedestrian,first:!pose.pedestrian.first}})) return false
+        walking.receive({request:'board',view})
+        for(let i=0;i<180;i++) walking.step(physicsStep)
+        if(walking.remote) return false
+        lanRole='guest'
+        walking.sync(pose,{})
+        if(walking.state.first!==(view===driverView)) return false
+        walking.keyDown({key:'v',preventDefault(){}})
+        walking.sync(pose,{})
+        if(walking.state.first===(view===driverView)) return false
+        walking.sync({},{})
+        if(walking.active || wide!==view) return false
+      }
+      lanRole=null
+      lanOther=lanPeer=null
+      return true
+    }""")
     ev("""()=>{
       launch(false)
       lanRole='host'

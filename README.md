@@ -1,17 +1,26 @@
 # Quai 07
 
-## Essai groupé 17.5 · Travail à pied
+## Essai 17.5.8 · Outils à pied
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 9d71f00](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Atelier-17-5-8-9d71f00-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 18). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
-**F2 → Travail à pied → Parcours complet** lance les 17 gestes sur une scène de mode libre, sans toucher à la carrière. Les six autres choix commencent directement au poste concerné. Sur deux PC, utilisez le même portable (protocole LAN 17). L’hôte ouvre F2 après la connexion en service libre. Une fois le parcours lancé, l’invité appuie sur **X** pour descendre.
+**X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 
-- **E** lance le geste affiché. Restez sur place jusqu’à la fin de la barre. **R** sélectionne une autre action. **I** ferme le relevé.
-- Près de L001, scannez, inspectez, sanglez et filmez. Derrière le timon du transpalette, appuyez sur **E** pour saisir puis sur **E** pour lever. Avancez d’au moins 1,5 m, arrêtez-vous et déposez la palette. Relâchez ensuite le timon.
-- Contrôlez la pompe à l’arrière du chariot. Rétablissez le courant à l’armoire Énergie 07 puis manœuvrez le rideau E04. La flèche de l’exercice indique le prochain poste.
-- En carrière, consultez **Tab → Commandes** pour connaître la mission facultative du jour. Le transpalette se trouve près du mur sud du dépôt initial, du côté de D02.
+| Outil | Commandes |
+|---|---|
+| Mains libres | **E** pour sangler au sol, utiliser les commandes ou saisir et lâcher le timon. Une fois le timon en main, **Espace** lève ou baisse les bras. |
+| Scanette | **E** pour scanner, **R** pour choisir l’inspection, **I** pour fermer la fiche. |
+| Film noir | **E** pour fixer le film. Faites deux tours complets en restant près de la palette. Revenir en arrière défait le film. **E** permet d’annuler. |
+
+En carrière, **Tab → Commandes** indique la mission facultative du jour. Le transpalette se trouve près du mur sud du dépôt initial, du côté de D02.
 
 [Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.8 · Premier essai groupé
+
+**[Ancien portable Windows x64 · v0.2.11 · 9d71f00](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Atelier-17-5-8-9d71f00-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
+Cette archive utilise le protocole LAN 17 et les anciennes commandes du transpalette.
 
 ## Archive 17.5.2 · Deux caristes à pied
 

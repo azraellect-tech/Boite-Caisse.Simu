@@ -6,7 +6,7 @@ const jack=(()=>{
   const home={x:-5,z:6.1,a:0}
   let unit=null,model=null,speed=0,turn=0
   function place(x,z,a) {
-    unit={x,z,a:wrap(a),owner:null,load:null,number:null,u:0,v:0,angle:0,spin:0}
+    unit={x,z,a:wrap(a),owner:null,raised:false,load:null,number:null,u:0,v:0,angle:0,spin:0}
     speed=turn=0
   }
   function reset() {
@@ -14,6 +14,7 @@ const jack=(()=>{
     if(model) model.root.visible=false
   }
   const held=(guest=false)=>unit?.owner===Number(guest)
+  const raised=()=>!!unit?.raised
   const yaw=(guest=false)=>held(guest)?unit.a:null
   const carries=p=>!!p && unit?.load===p.id && unit.number===p.bill?.number
   const frame=s=>rect(s.x,s.z,s.a)
@@ -23,7 +24,7 @@ const jack=(()=>{
     return carries(p) && p.active?p:null
   }
   function save() {
-    if(!unit || unit.owner===null && unit.x===home.x && unit.z===home.z && unit.a===home.a) return null
+    if(!unit || !unit.raised && unit.owner===null && unit.x===home.x && unit.z===home.z && unit.a===home.a) return null
     return {...unit}
   }
   function valid(s) {
@@ -31,19 +32,21 @@ const jack=(()=>{
     if(![s.x,s.z,s.a,s.u,s.v,s.angle,s.spin].every(Number.isFinite) ||
       Math.abs(s.x)>sideWall || s.z<expandedNorth || s.z>annexSouth || Math.abs(s.a)>Math.PI ||
       Math.abs(s.spin)>Math.PI || ![null,0,1].includes(s.owner)) return false
+    if(s.raised!==undefined && typeof s.raised!=='boolean') return false
     if(s.load===null) return s.number===null && s.u===0 && s.v===0 && s.angle===0
-    return s.owner!==null && Number.isInteger(s.load) && s.load>=1 && s.load<=poolLimit &&
+    // Older versions could not leave the forks raised without a driver.
+    return (s.raised===true || s.raised===undefined && s.owner!==null) &&
+      Number.isInteger(s.load) && s.load>=1 && s.load<=poolLimit &&
       Number.isSafeInteger(s.number) && s.number!==0 && s.u>=1.8 && s.u<=2.16 &&
       Math.abs(s.v)<=.15 && Math.abs(s.angle)<=Math.PI
   }
   function sync(s) {
     if(s==null) reset()
-    else if(valid(s)) unit={...s}
+    else if(valid(s)) unit={...s,raised:s.raised??!!s.load}
   }
   function restore(s) {
     reset()
-    if(!s || !valid(s)) return
-    unit={...s}
+    if(s) sync(s)
     if(!unit.load) return
     const p=current()
     if(!p || !restingFloor(p) || p.mass>capacity) return reset()
@@ -118,6 +121,16 @@ const jack=(()=>{
     }
     return null
   }
+  // An empty stroke is possible, but never through the edge of a badly
+  // positioned pallet, a moving shipment or a load already on a truck.
+  function underDeck() {
+    const [,left,right]=body(frame(unit))
+    return pallets.some(p=>{
+      if(!p.active || p.tier && !p.loose || p===cargo || p===lanOther?.cargo) return false
+      const b=footprint(p)
+      return overlaps(left,b) || overlaps(right,b)
+    })
+  }
   function clear(t,from,load,guest) {
     const next=body(t),old=body(from)
     if(load) {
@@ -134,7 +147,7 @@ const jack=(()=>{
       if(load && obstructs(next[3],b,old[3])) return false
       for(const i of [1,2]) {
         if(!overlaps(next[i],b)) continue
-        if(load || p.loose) {
+        if(unit.raised || p.loose) {
           if(obstructs(next[i],b,old[i])) return false
         } else if(touchFeet(next[i],b,p,old[i])) return false
       }
@@ -142,11 +155,11 @@ const jack=(()=>{
     return passages.path(from,t,guest)
   }
 
-  // A loaded pallet is bound to the jack only while a player holds it.
-  // Dropping, including at a disconnect, returns it to normal stock rules.
+  // Parking leaves hydraulic pressure unchanged. A lost connection,
+  // however, still returns the load to stock rather than abandoning it.
   function drop(ship) {
     const p=current()
-    Object.assign(unit,{load:null,number:null,u:0,v:0,angle:0})
+    Object.assign(unit,{raised:false,load:null,number:null,u:0,v:0,angle:0})
     if(!p) return
     p.tier=0
     p.vx=p.vz=0
@@ -176,14 +189,16 @@ const jack=(()=>{
         !passages.path(p,unit,guest)?'Dégagez l’accès derrière le timon.':undefined
       return [action('grab','Saisir le transpalette','Z / S pousser ou tirer · Q / D tourner',.35,reason)]
     }
-    const load=current(),candidate=load?null:pickup()
+    const load=current(),candidate=unit.raised?null:pickup()
     const stop=Math.abs(speed)+Math.abs(turn)>.01?'Immobilisez le transpalette.':undefined
     const list=[]
-    if(load) list.push(action('drop','Déposer la palette',load.bill.ref+' · Abaisser les bras au sol',.64,stop))
-    else list.push(action('lift','Lever la palette',candidate?candidate.bill.ref+' · '+candidate.mass+' kg':
-      'Glissez les deux bras sous la palette.',1.35,stop || (!candidate?'Centrez les deux bras sous une palette libre au sol.':
-        candidate.mass>capacity?'Charge supérieure à 1 500 kg.':undefined)))
-    list.push(action('release','Lâcher le timon','Reprendre la marche à pied',.25,stop || (load?'Déposez la palette avant de lâcher le timon.':undefined)))
+    if(unit.raised) list.push(action('drop',load?'Déposer la palette':'Baisser les bras',
+      load?load.bill.ref+' · Abaisser les bras au sol':'Bras levés à vide',.64,stop))
+    else list.push(action('lift',candidate?'Lever la palette':'Lever les bras',
+      candidate?candidate.bill.ref+' · '+candidate.mass+' kg':'À vide · Abaissez les bras pour enfourcher une palette.',
+      1.35,stop || (!candidate && underDeck()?'Centrez les deux bras sous une palette libre au sol.':
+        candidate?.mass>capacity?'Charge supérieure à 1 500 kg.':undefined)))
+    list.push(action('release','Lâcher le timon',unit.raised?'Les bras resteront levés.':'Reprendre la marche à pied',.25,stop))
     return list
   }
   function perform(id,p,guest=false) {
@@ -193,19 +208,24 @@ const jack=(()=>{
     if(id==='jack-grab') {
       unit.owner=Number(guest)
       p.x=unit.x;p.z=unit.z;p.face=p.yaw=unit.a
-      return 'Timon en main · Z / S pour pousser ou tirer, Q / D pour tourner.'
+      return 'Timon en main · Espace pour lever ou baisser, E pour lâcher.'
     }
     if(id==='jack-lift') {
       const parcel=pickup()
-      if(!parcel) return false
+      unit.raised=true
+      if(!parcel) return 'Bras levés à vide.'
       Object.assign(unit,bearing(frame(unit),parcel),{load:parcel.id,number:parcel.bill.number})
       Object.assign(parcel,{bay:null,tiedBay:null,pushed:false,vx:0,vz:0})
       tabletDirty=true
       return parcel.bill.ref+' · Palette levée de 9,5 cm.'
     }
-    if(id==='jack-drop') {drop(true);return 'Palette déposée · Reculez pour retirer les bras.'}
-    release(guest)
-    return 'Transpalette stationné.'
+    if(id==='jack-drop') {
+      const loaded=!!current()
+      drop(true)
+      return loaded?'Palette déposée · Reculez pour retirer les bras.':'Bras abaissés.'
+    }
+    unit.owner=null
+    return unit.raised?'Transpalette stationné · Bras levés.':'Transpalette stationné.'
   }
 
   // Turn about the load rollers. Forward motion and yaw can each be
@@ -401,14 +421,15 @@ const jack=(()=>{
     root.rotation.y=driver?-driver.face:-unit.a
     shaft.rotation.z=angle()
     const action=motion(),clearance=.24-.144
-    const pumping=action?.id==='jack-lift'
-    const raised=pumping?clearance*action.progress:unit.load?clearance+elevation():0
-    carriage.position.y=raised
-    links.rotation.z=-Math.asin((.038+raised)/.237)
+    let lift=unit.raised?clearance+rise:0
+    if(action?.id==='jack-lift') lift=(underDeck()?clearance:clearance+rise)*action.progress
+    if(action?.id==='jack-drop') lift=unit.load?clearance+elevation():lift*(1-action.progress)
+    carriage.position.y=lift
+    links.rotation.z=-Math.asin((.038+lift)/.237)
     steering.rotation.y=turn*.82
     wheels.rotation.z=-unit.spin
     rollers.rotation.z=-2*unit.spin
   }
-  return {place,reset,held,yaw,carries,save,valid,sync,restore,solids,blocks,intersects,near,
+  return {place,reset,held,raised,yaw,carries,save,valid,sync,restore,solids,blocks,intersects,near,
     release,actions,perform,advance,draw,pose,hands}
 })()

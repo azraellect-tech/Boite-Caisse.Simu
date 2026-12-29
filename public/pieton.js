@@ -32,6 +32,7 @@ const walking=(()=>{
   function reset() {
     disconnect()
     figures.forEach(hide)
+    if(state) operatorHands(camera,false,guestHere(),null)
     state=null
     document.body.classList.remove('on-foot')
     settle=0
@@ -57,12 +58,12 @@ const walking=(()=>{
     return (p.z-t.z)*Math.cos(t.heading)-(p.x-t.x)*Math.sin(t.heading)<0?-1:1
   }
   function land(point,t,view) {
-    const side=sideAt(point,t)
-    return {x:point.x,z:point.z,yaw:wrap(t.heading-side*.22),face:wrap(t.heading),pitch:followPitch,
-      first:false,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
+    const side=sideAt(point,t),first=view===driverView
+    return {x:point.x,z:point.z,yaw:wrap(t.heading-side*.22),face:wrap(t.heading),pitch:first?0:followPitch,
+      first,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
-    if(jack.held(guest)) return 'Déposez la palette et relâchez le timon avant de remonter.'
+    if(jack.held(guest)) return 'Relâchez le timon avec E avant de remonter.'
     if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
     const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
     if(p) {
@@ -111,14 +112,15 @@ const walking=(()=>{
   // firm ground, even when the last save happened halfway up a step.
   function save(p=state) {
     if(!p) return
-    const {x,z,yaw,face,pitch,first,view}=p
-    return {x,z,yaw,face,pitch,first,view}
+    const {x,z,yaw,face,pitch,first,view,tool}=p
+    return {x,z,yaw,face,pitch,first,view,tool}
   }
   function valid(s) {
     const p=s.pedestrian
     return !!p && !s.cargo && !s.load && !s.truckPose && !s.carryingTruck && !s.velocity && !s.omega &&
       !s.carry && !s.base && !s.lift && !s.liftSpeed &&
       [p.x,p.z,p.yaw,p.face,p.pitch].every(Number.isFinite) && typeof p.first==='boolean' &&
+      (p.tool===undefined || floorWork.tools.includes(p.tool)) &&
       [0,1,3].includes(p.view) && Math.abs(p.yaw)<=Math.PI && Math.abs(p.face)<=Math.PI &&
       p.pitch>=-1.24 && p.pitch<=1.24
   }
@@ -214,6 +216,7 @@ const walking=(()=>{
     const length=Math.hypot(forward,side)
     p.pace=approach(p.pace,length?(code&16?3.15:1.62):0,dt*12)
     p.speed=0
+    const action=floorWork.motion(guest)
     let facing=p.face
     if(length) {
       const a=p.yaw+Math.atan2(side,forward),d=p.pace*dt
@@ -222,8 +225,9 @@ const walking=(()=>{
       stride(p,moved,dt)
       p.x=next.x
       p.z=next.z
-      facing=a
-    } else if(floorWork.motion(guest)) facing=floorWork.motion(guest).face
+      // Side-step around the load without pointing the film roll away.
+      facing=action?.id.startsWith('wrap-')?action.face:a
+    } else if(action) facing=action.face
     else if(Math.abs(wrap(p.yaw-p.face))>1.18) facing=p.yaw
     const delta=clamp(wrap(facing-p.face),-9*dt,9*dt)
     p.face=wrap(p.face+delta)
@@ -256,10 +260,11 @@ const walking=(()=>{
   function input(request) {
     if(!state && !request && !gaze()) return
     return {request,mask:mask(),foot:!!state,first:!!state?.first,view:state?.view??wide,
+      tool:state?state.tool || 'hands':undefined,
       yaw:state?.yaw??head.yaw,pitch:state?.pitch??head.pitch}
   }
   function receive(data) {
-    const before=remoteKeys,previousGaze=remoteGaze
+    const before=remoteKeys,previousGaze=remoteGaze,beforeTool=remote?.tool
     remoteKeys=0
     remoteGaze=null
     if(!data) {
@@ -280,11 +285,12 @@ const walking=(()=>{
       remote.yaw=data.yaw
       remote.pitch=data.pitch
       remote.first=data.first
+      if(!remote.seat && data.tool!==remote.tool) floorWork.equip(true,data.tool)
     } else if(!remote && !data.foot && data.view===driverView && (data.yaw || data.pitch)) {
       remoteGaze=[Math.round(data.yaw*100)/100,Math.round(data.pitch*100)/100]
     }
     if(previousGaze?.[0]!==remoteGaze?.[0] || previousGaze?.[1]!==remoteGaze?.[1]) settle=.7
-    return before!==remoteKeys
+    return before!==remoteKeys || beforeTool!==remote?.tool
   }
   function snapshot(guest) {
     const p=guest?remote:state
@@ -294,7 +300,8 @@ const walking=(()=>{
     const u=a.pedestrian,v=b.pedestrian
     if(!u || !v) return !u && !v && a.gaze?.[0]===b.gaze?.[0] && a.gaze?.[1]===b.gaze?.[1]
     return u.x===v.x && u.z===v.z && u.face===v.face && u.speed===v.speed && u.seat===v.seat &&
-      u.board===v.board && u.turn===v.turn && u.yaw===v.yaw && u.pitch===v.pitch
+      u.board===v.board && u.turn===v.turn && u.yaw===v.yaw && u.pitch===v.pitch &&
+      u.first===v.first && u.view===v.view && u.tool===v.tool
   }
   function validPose(t) {
     const p=t.pedestrian
@@ -311,9 +318,9 @@ const walking=(()=>{
     else if(!next && state) local(null)
     else if(next) {
       // Keep local mouse response independent of the network round trip.
-      const {yaw,pitch,first}=state
+      const {yaw,pitch,first,tool}=state
       if(next.board && !state.board) local({...next})
-      else Object.assign(state,next,next.board?{}:{yaw,pitch,first})
+      else Object.assign(state,next,next.board?{}:{yaw,pitch,first,tool})
     }
     if(result && result.id>lastReply) {
       lastReply=result.id
@@ -373,6 +380,7 @@ const walking=(()=>{
     }
   }
   function prepare(aspect,body=state) {
+    if(!state || benchmarkScene) operatorHands(camera,false,guestHere(),null)
     if(benchmarkScene) return
     const guest=guestHere()
     const partner=lanRole && lanOther && lanModel
@@ -403,6 +411,7 @@ const walking=(()=>{
     camera.aspect=aspect
     camera.fov=eyes?68:58
     camera.updateProjectionMatrix()
+    operatorHands(camera,eyes,guest,eyes?floorWork.pose(guest):null)
   }
   function label() {
     document.querySelector('#walk-hint').hidden=benchmarkScene
@@ -420,9 +429,9 @@ const walking=(()=>{
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',close)
-    const hint=jack.held(guestHere())?'Z / S pour pousser ou tirer · Q / D pour tourner · E pour agir · R pour choisir':
+    const hint=jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E lâcher le timon':
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
-      'ZQSD pour marcher · Maj pour accélérer le pas · Souris ou ← → pour tourner'
+      'ZQSD marcher · Maj accélérer · Souris ou ← → tourner · Molette choisir l’outil'
     if(message.textContent!==hint) message.textContent=hint
   }
   return {get active(){return !!state},get remote(){return remote},get reply(){return reply},

@@ -25,15 +25,14 @@ with sync_playwright() as pw:
     assert ev('jack.held(false) && !jack.held(true) && !jack.carries(pallets[0])')
     press('x')
     assert ev('walking.active && !walking.state.board')
-    press('e')
+    press('Space')
     ev('run(28)')
     assert ev('jack.hands(false).y<1 && !jack.carries(pallets[0])')
     ev('run(150);jack.pose(pallets[0])')
     assert ev("""()=>{
       const p=pallets[0]
       return jack.carries(p) && !resting().includes(p) && !handling.stable(p) &&
-        Math.abs(p.model.position.y-ground-.095)<1e-6 &&
-        !jack.perform('jack-release',walking.state)
+        Math.abs(p.model.position.y-ground-.095)<1e-6 && jack.raised()
     }""")
     p.keyboard.down('z')
     ev('run(300)')
@@ -41,12 +40,60 @@ with sync_playwright() as pw:
     p.keyboard.up('z')
     ev('run(45)')
     assert ev('pallets[0].x>-1.58 && Math.abs(pallets[0].x-walking.state.x-1.92)<1e-6')
-    press('e')
+    press('Space')
     ev('run(90)')
     press('e')
     ev('run(40)')
     assert ev("""floorWork.training.done.length===4 && !jack.held(false) &&
         resting().includes(pallets[0]) && pallets[0].tier===0 && handling.stable(pallets[0])""")
+
+    # E parks the handle independently of the hydraulic circuit. A
+    # colleague can take over, or a saved session can resume at the handle.
+    ev("practice()")
+    for key, frames in [('e', 55), ('Space', 180), ('e', 42)]:
+        press(key)
+        ev('run('+str(frames)+')')
+    assert ev("""()=>{
+      const state=jack.save()
+      if(state.owner!==null || !jack.valid(state) || !jack.carries(pallets[0])) return false
+      jack.reset()
+      jack.restore(state)
+      if(!jack.raised() || jack.held() || jack.held(true) || !jack.carries(pallets[0])) return false
+      const partner={...walking.state}
+      walking.state.z-=1.4
+      if(!jack.perform('jack-grab',partner,true) || !jack.held(true) || !jack.carries(pallets[0])) return false
+      if(!jack.perform('jack-release',partner,true)) return false
+      walking.state.z=partner.z
+      return jack.raised() && !jack.held(true) && jack.carries(pallets[0])
+    }""")
+    press('e')
+    ev('run(55)')
+    press('Space')
+    ev('run(90)')
+    assert ev('!jack.raised() && jack.held() && !jack.carries(pallets[0])')
+
+    # Empty forks rise and lower with Space too. The raised ends hit the
+    # pallet rather than passing into its deck, then fit again once lowered.
+    p.keyboard.down('s')
+    ev('run(250)')
+    p.keyboard.up('s')
+    ev('run(55)')
+    press('Space')
+    ev('run(180)')
+    assert ev('jack.raised() && !jack.carries(pallets[0])')
+    p.keyboard.down('z')
+    ev('run(215)')
+    p.keyboard.up('z')
+    ev('run(45)')
+    assert ev('walking.state.x<-6.219 && walking.state.x>-6.24')
+    press('Space')
+    ev('run(90)')
+    assert ev('!jack.raised()')
+    p.keyboard.down('z')
+    ev('run(130)')
+    p.keyboard.up('z')
+    ev('run(45)')
+    assert ev('walking.state.x>-5.1')
 
     # A guest may take a free jack. Loaded stock cannot be stolen, parked
     # inside a forklift or moved across another pallet or a pedestrian.
@@ -65,10 +112,13 @@ with sync_playwright() as pw:
       p.inbound=false
       if(!lift()) return false
       const state=jack.save()
-      if(!jack.valid(state) || jack.valid({...state,u:10}) || jack.valid({...state,owner:null})) return false
+      if(!jack.valid(state) || jack.valid({...state,u:10}) || jack.valid({...state,raised:false})) return false
+      const legacy={...state}
+      delete legacy.raised
+      if(!jack.valid(legacy)) return false
       jack.sync(null)
-      jack.sync(state)
-      if(!jack.held(true) || !jack.carries(p) || jack.held(false)) return false
+      jack.sync(legacy)
+      if(!jack.held(true) || !jack.raised() || !jack.carries(p) || jack.held(false)) return false
       Object.assign(q,{x:-.7,z:6.1,a:0,tier:0,active:true})
       for(let i=0;i<320;i++) jack.advance(guest,1,physicsStep,true)
       if(p.x<-2.15 || overlaps(footprint(p),footprint(q))) return false

@@ -1272,7 +1272,8 @@ if(lanBridge) {
       if(message.view<=sentFrame) ackFrame=Math.max(ackFrame,message.view)
       const changed=walking.receive(message.operator)
       if(message.task && message.operator?.foot && !message.operator.request) {
-        floorWork.start(true,message.task)
+        if(message.task==='unwrap') floorWork.cancelFilm(true)
+        else floorWork.start(true,message.task)
         inputChanged=true
       }
       if(changed || message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true

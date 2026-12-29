@@ -196,7 +196,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 **Descendre.** Garez le chariot hors de la semi, à proximité de l’endroit à examiner. Déposez la charge, dégagez les lames, puis sélectionnez **Déposer** au niveau **Sol**. Attendez l’arrêt du chariot et la fin de la descente des fourches. Appuyez sur **X** depuis la cabine, la vue de suivi ou la vue générale. Le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, déplacez le chariot avant de réessayer.
 
-**Faire le tour d’une palette.** La caméra suit d’abord le personnage. Marchez avec **ZQSD** ou **WASD** et maintenez **Maj** pour presser le pas. La souris oriente le regard. Les flèches **← / →** permettent aussi de tourner. Approchez de la travée par le côté puis appuyez sur **V** pour observer les appuis à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra. Une seconde pression sur **V** retrouve la vue de suivi.
+**Faire le tour d’une palette.** En quittant la cabine avec **X**, vous passez en première personne (FPS). Depuis les deux vues extérieures du chariot, vous passez en vue de suivi (TPS). Marchez avec **ZQSD** ou **WASD** et maintenez **Maj** pour presser le pas. La souris oriente le regard. Les flèches **← / →** permettent aussi de tourner. Depuis la vue de suivi, approchez de la travée par le côté puis appuyez sur **V** pour observer les appuis à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra. Une seconde pression sur **V** retrouve la vue de suivi.
 
 **Reprendre le volant.** Le chariot reste immobilisé pendant votre déplacement. La flèche et la distance indiquent où le retrouver. Revenez à moins d’un mètre du marchepied, d’un côté dégagé de votre cabine, et appuyez sur **X** pour remonter. Les commandes de conduite et de levage redeviennent disponibles.
 
@@ -204,7 +204,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Marche en LAN · Essai 17.5.2
 
-**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. L’essai groupé utilise le [protocole 17](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. Le correctif des outils à pied utilise le [protocole 18](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
@@ -220,13 +220,21 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les deux joueurs rejoignent d’abord le service libre. L’hôte choisit ensuite l’exercice. La carrière suspendue reste intacte. L’hôte commence à pied. L’invité appuie sur **X** pour descendre. Les deux joueurs partagent une seule liste de gestes. Les six exercices permettent de reprendre chaque poste séparément. Relancer F2 réinitialise la scène pour les deux joueurs.
 
-**17.5.3 · Commander sur place.** À pied, approchez-vous de la commande et orientez le regard vers elle. **R** parcourt les actions disponibles. Appuyez une fois sur **E** et restez en place pendant la barre de progression. Vous pouvez interrompre le geste en vous éloignant. Le serveur vérifie la portée et l’état de la cible au début et à la fin. Deux personnes ne peuvent pas prendre le même outil en même temps.
+**17.5.3 · Choisir son outil.** La **molette** fait défiler les mains libres, la scanette et le rouleau de film noir. En bas à droite, le cadre jaune identifie l’outil sélectionné. Le voyant sous chaque icône est vert si une action est disponible, rouge sinon. À gauche, le carnet des livraisons reste lisible. Le partenaire voit l’outil tenu.
 
-**17.5.4 · Lire une étiquette et inspecter.** Le scanner identifie le colis, sa commande et sa destination. Une référence accessible au premier étage peut être lue depuis l’allée. La lecture compte aussi pour la mission d’inventaire. Pour l’inspection détaillée, descendez le lot au sol. Le rapport donne l’état de la charge, les protections en place et un conseil pour la prochaine prise. **I** ferme le relevé personnel.
+Avec **R**, choisissez entre les gestes d’un même outil. **E** lance le geste indiqué. Pour les gestes sur place, attendez la fin de la barre avant de repartir. L’hôte vérifie la portée et l’état de la cible. Un seul cariste travaille sur un colis à la fois.
 
-**17.5.5 · Protéger la marchandise.** Au sol, le sanglage réduit les contraintes dues à l’inclinaison. Le film limite les efforts brusques. Les deux renforcements peuvent se cumuler sur une palette de cartons. Les liquides continuent de balloter, les charges peuvent toujours basculer et les dommages déjà subis restent acquis. L’outil précise pourquoi il faut laisser certaines marchandises découvertes.
+**17.5.4 · Lire une étiquette et inspecter.** Avec la scanette, **E** lit l’étiquette. **R** permet de choisir l’inspection. Le scanner identifie le colis, sa commande et sa destination. Une référence accessible au premier étage peut être lue depuis l’allée. La lecture compte aussi pour la mission d’inventaire. Pour l’inspection détaillée, descendez le lot au sol. Le rapport donne l’état de la charge, les protections en place et un conseil pour la prochaine prise. **I** ferme le relevé personnel.
 
-**17.5.6 · Transpalette manuel.** Le timon se trouve d’abord près du mur sud du dépôt initial, du côté de D02. Saisissez-le avec **E**. **Z / S** poussent ou tirent, **Q / D** font pivoter l’engin et **Maj** accélère le pas. Centrez les deux lames sous la palette. À l’arrêt, levez avec **E**. Capacité de 1 500 kg, levée de 9,5 cm. La masse ralentit la marche et le braquage. Arrêtez-vous pour déposer, dégagez les lames en reculant puis relâchez le timon avec **R** et **E**. Le transpalette est partagé. Son conducteur doit le libérer avant de reprendre le chariot.
+**17.5.5 · Protéger la marchandise.** Choisissez les mains libres et appuyez sur **E** près d’une palette au sol. Le cariste tend les sangles à deux mains. Le sanglage réduit les contraintes dues à l’inclinaison.
+
+Pour filmer, prenez le rouleau noir à la molette. Près d’une palette compatible, appuyez sur **E** pour fixer le film. Marchez deux fois autour de la même charge, dans l’un ou l’autre sens. Le repère central de la jauge marque la fin du premier tour. La rotation de la caméra seule ne compte pas. Revenir en arrière déroule le film. Une nouvelle pression sur **E**, un changement d’outil, un éloignement excessif ou le déplacement de la palette interrompt le travail. La protection est acquise à la fin du deuxième tour.
+
+Le film limite les efforts brusques. Les deux renforcements peuvent se cumuler sur une palette de cartons. Les liquides continuent de balloter, les charges peuvent toujours basculer et les dommages déjà subis restent acquis. L’outil précise pourquoi il faut laisser certaines marchandises découvertes.
+
+**17.5.6 · Transpalette manuel.** Le timon se trouve d’abord près du mur sud du dépôt initial, du côté de D02. Mains libres, appuyez sur **E** pour saisir le timon. **Z / S** poussent ou tirent, **Q / D** font pivoter l’engin et **Maj** accélère le pas. Centrez les deux lames sous la palette. À l’arrêt, **Espace** lève ou abaisse les bras, à vide comme en charge. La capacité est de 1 500 kg et la levée de 9,5 cm. La masse ralentit la marche et le braquage.
+
+Dans le parcours, avancez d’au moins 1,5 m, arrêtez-vous et déposez la palette avec **Espace**. **E** relâche le timon. Si vous le lâchez en charge, les bras restent levés et votre partenaire peut reprendre la manœuvre. En cas de déconnexion du conducteur invité, la palette est reposée au sol.
 
 **17.5.7 · Intervenir sur une panne.** À l’arrière du chariot, contrôlez la pompe. En cas de défaut, purgez puis vérifiez la pression. En prévention, nettoyez le filtre. L’entretien ou le dépannage terminé donne 5 % de vitesse de levage supplémentaire sur ce chariot pour le service. Pour rétablir l’alimentation commune, ouvrez l’armoire Énergie 07 sur le mur sud, testez les circuits, réarmez le relais et refermez. En carrière, le retour automatique du courant reste possible. Le bouton côté gauche du quai E04 manœuvre le rideau à vide. La barrière reste fermée et une réservation de semi prend la priorité.
 
@@ -466,9 +474,9 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**L’essai groupé 17.5 utilise le protocole LAN 17.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Si l’un des postes utilise encore la 17.5.2 ou une version antérieure, mettre les deux postes à jour avant la connexion.
+**Le correctif des outils à pied utilise le protocole LAN 18.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Les anciennes commandes de l’essai groupé ne sont plus compatibles.
 
-Les versions précédentes utilisent les protocoles 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
+Les versions précédentes utilisent les protocoles 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
 Les deux postes reçoivent les positions des caristes, des chariots et des charges ainsi que les états des quais E03 et E04. Les deux pilotes partagent le même calendrier et chacun peut répondre à une offre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
@@ -565,14 +573,15 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
 | **E** au volant | Commander le pont ou le tapis de mission à E03 ou E04, autoriser le départ, relever une référence, regrouper, remplacer ou valider |
-| **E** à pied | Lancer le geste proposé à proximité. Attendre la fin de la barre avant de repartir |
+| **Molette** à pied | Passer des mains libres à la scanette ou au rouleau de film |
+| **E** à pied | Agir, saisir ou lâcher le timon, fixer le film ou annuler un filmage en cours |
 | **R** et **I** à pied | Choisir le geste suivant et fermer le relevé du scanner |
 | **F2** à l’accueil ou en mode libre | Choisir une mission ou ouvrir le [parcours à pied](#atelier-à-pied--essai-groupé-175). En LAN, l’hôte lance la scène |
 | **X** | En solo et en LAN, [descendre à l’arrêt ou remonter à côté de sa propre cabine](#travail-à-pied--essai-1751) |
 | **Z / S** | Avancer / reculer |
 | **Q / D** | Braquer au volant ou se déplacer latéralement à pied |
 | **Maj maintenue** | Au volant, ralentir pour manœuvrer avec précision. À pied, accélérer le pas |
-| **Espace** | Basculer entre **Porter** et **Déposer** au niveau sélectionné |
+| **Espace** | Au volant, basculer entre **Porter** et **Déposer** au niveau sélectionné. Au transpalette, lever ou baisser les bras |
 | **↑ / ↓** | Changer d’un niveau par pression en conservant le mode choisi |
 | **V** | Au volant, alterner **cabine → suivi trois-quarts → vue générale → cabine**. À pied, alterner **suivi ↔ première personne** |
 | **Clic gauche / droit** | En cabine, monter / descendre d’un niveau en conservant le mode |
@@ -877,7 +886,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
-| `public/atelier.js` | Exercices à pied, gestes chronométrés, missions, primes et échanges LAN |
+| `public/atelier.js` | Exercices à pied, outils, gestes, tours de film, missions, primes et échanges LAN |
 | `public/controle.js` | Lecture, inspection et protections par référence |
 | `public/transpalette.js` | Timon, roulement, collision, portage et dépose au sol |
 | `public/interventions.js` | Armoire, volet E04, diagnostic et entretien des pompes |
@@ -1011,7 +1020,7 @@ Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai
 
 Les onze scénarios sur page autonome utilisent le [chargeur commun](tests/standalone/__init__.py). Il intègre les scripts locaux dans l’ordre de `public/index.html`, dont `planning.js` et `carriere.js` avant `jeu.js`. Seul le catalogue de modèles GLB et son chargeur sont écartés pour ces essais sans accès aux ressources externes.
 
-Pour le test groupé, utiliser `python3 scripts/test_game.py atelier controle interventions transpalette pieton`. Le scénario `node tests/lan.cjs --walk` ouvre deux instances Electron sur le même poste. Le scénario vérifie la marche simultanée, les commandes indépendantes, le retour au volant, la tablette et la reprise de carrière après déconnexion.
+Pour le test groupé, utiliser `python3 scripts/test_game.py atelier controle interventions transpalette pieton`. Le scénario `node tests/lan.cjs --walk` ouvre deux instances Electron sur le même poste. Il vérifie la marche simultanée, les changements d’outil, le scanner individuel, la progression des deux tours, le transfert au transpalette, le retour au volant et la reprise de carrière après déconnexion.
 
 Sur deux PC Windows, lancer la même révision en service libre, puis en carrière LAN. Essayer de descendre ensemble, marcher à des allures différentes et se croiser. À pied, vérifier que **X** refuse la remontée dans le chariot de l’autre joueur. Remonter chacun son tour et observer le partenaire depuis la cabine. Contrôler les collisions à petite vitesse dans les deux rôles.
 
@@ -1455,3 +1464,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `bb76ff8` · Essai groupé 17.5.3 à 17.5.8** — Ajout des interactions de proximité, du scanner, de l’inspection, des protections, du transpalette manuel et des interventions techniques. Le menu F2 réunit le parcours de 17 gestes et les six exercices. Une mission quotidienne facultative peut être accomplie en équipe. Le protocole LAN passe à 17. La validation groupée reste ouverte.
 
 **Portable du parcours à pied · `9d71f00`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Avec les fichiers extraits, deux instances Electron sous Linux ont vérifié le scanner individuel, les protections partagées, le transfert au transpalette par l’invité et la reconnexion en carrière. Le parcours des 17 gestes et les trois primes ont également été vérifiés sous Chromium. Le lancement natif et la fluidité sur deux PC Windows restent à vérifier.
+
+**Après `c3906e6` · Commandes et outils à pied** — La descente suit le type de vue du chariot. La molette sélectionne les outils et le HUD sépare les gestes des livraisons. La scanette et le rouleau restent visibles en main, les deux mains tendent les sangles. Le film noir nécessite deux tours réels autour du colis. Le timon et le levage du transpalette ont chacun leur touche. Le protocole LAN passe à 18.

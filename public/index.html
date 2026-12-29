@@ -344,7 +344,7 @@ main[inert]{visibility:hidden}
 #orders-toggle svg,.tablet-brand svg{width:1.4em;height:1.4em;fill:none;stroke:#ffbf47;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 #orders-toggle kbd,#leave-tablet kbd{font:bold .9em monospace;min-width:0;padding:.1em .3em;border-bottom-width:2px}
 #view.driving #orders-toggle{pointer-events:none}
-#view:has(#inspection.left) #orders-toggle{left:auto;right:1.5%}
+body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.5%}
 #orders-alert,#incident-count{border-radius:1em;font-size:.85em;padding:.1em .55em;background:#384854;color:#ecf0f3}
 #orders-alert:not(:empty),#incident-count.alert{background:#ff9775;color:#2c1710}
 #orders-alert:empty,#incident-count:empty{display:none}
@@ -1133,33 +1133,110 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 #walk-meter small{font-size:11px;letter-spacing:1px;font-weight:750;color:#c9d8df}
 #walk-meter.near{border-color:#5ac9ac;color:#7ce6c4}
 #walk-shortcut{border-left:1px solid #495e69;padding-left:6px;margin-left:6px;color:#ffcf77}
+#foot-controls{gap:9px 14px}
+#foot-controls .tool-help{grid-column:1/-1;background:#0d1d26;border-radius:8px;
+  padding:10px 12px;color:#c5d6e0;font-size:13px;line-height:1.4}
+.tool-help strong,.job-keys kbd{color:#ffcb72}
+.tool-help em{font-weight:bold;font-style:normal;color:#7fefb4}
+.tool-help em+em{color:#ff9186}
+#job-summary .job-keys{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:.7em 0 0;
+  color:#d5e5ee;font-size:13px}
+.job-keys span{display:inline-flex;gap:5px;align-items:center}
+.job-keys kbd{padding:1px 5px;min-width:22px;border-bottom-width:2px;font-size:12px}
+@media (max-height:740px) or (max-width:470px){
+  #foot-controls{gap:5px 12px;font-size:13px}
+  #foot-controls .tool-help{font-size:12px;padding:7px 10px}
+  #foot-controls kbd{padding:1px 3px}
+}
 #field-switch{display:flex;gap:7px;margin:12px 0 0}
 #field-switch button{border:1px solid #456270;background:#152b39;color:#cfdee3;padding:7px 12px;font-size:14px;white-space:normal}
 #field-switch button[aria-pressed=true]{color:#10202a;background:#ffbf47;border-color:#ffbf47}
 #field-switch b{margin-left:7px}
 #field-switch+.job-layout{margin-top:12px}
 #job-list button[data-field="0"] b{color:#ffbf47}
-#view :is(#field-action,#field-guide,#field-report){position:absolute;z-index:4;pointer-events:none;
-  color:#edf9ff;background:#0d202cf2;border-radius:9px;border:1px solid #547485;
-  padding:12px 15px;box-shadow:0 6px 20px #06141c38;font-size:clamp(12px,1vw,15px)}
-#field-action{left:16px;bottom:16px;width:min(330px,44%);border-left:3px solid #7ae9d5!important}
-#field-action div,#field-guide:not([hidden]){display:flex;gap:10px;align-items:center}
-#field-action div small{margin-left:auto;white-space:nowrap;color:#8aeed6;font-weight:700}
-#field-action kbd{font-weight:750;margin:0}
-#field-action div kbd{background:#ffbf47;color:#12242f;border:0;padding:4px 8px}
-#field-action p,#field-report p{line-height:1.35;margin:6px 0 0;font-size:.96em;color:#d4e4eb}
-#field-action.blocked p{color:#ffc364}
-#field-more:not([hidden]){display:block;color:#a6c4d2;margin-top:8px;font-size:.9em}
-#field-time{width:100%;height:8px;accent-color:#83edd6;margin-top:7px}
-#field-guide{left:16px;top:16px;max-width:45%}
-#field-compass{font-size:26px;color:#ffbf47}
+/* Keep the left rail free for orders and deliveries. The report, short
+   messages and tool belt share the right rail without covering one another. */
+#field-panel{display:contents}
+.on-foot #field-panel{position:absolute;z-index:4;inset:2.5% 1.5% 2.5% auto;
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+  pointer-events:none;max-width:96%;width:max-content}
+.on-foot #view:has(#delivery-hud:not([hidden])) #field-panel{max-width:calc(95% - min(288px,48%))}
+.on-foot #view #delivery-hud{left:1.5%;right:auto;max-width:48%}
+.on-foot #view #orders-toggle{left:1.5%;right:auto}
+.on-foot #field-panel::before{content:'';order:1;flex:1}
+body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
+#field-deck{order:3;display:flex;align-items:end;justify-content:flex-end;gap:8px;max-width:100%;
+  flex-wrap:wrap;flex-shrink:0}
+.on-foot #walk-notice{order:2;position:static;transform:none;width:fit-content;
+  max-width:min(360px,100%);font-size:clamp(11px,1cqw,14px);padding:.5em .8em}
+#field-guide,#field-report,#field-action,#field-tools{pointer-events:none;color:#edf9ff;
+  background:#0d202cf2;border-radius:9px;border:1px solid #547485;
+  box-shadow:0 3px 12px #06141c38;font-size:clamp(12px,1cqw,15px)}
+#field-guide{position:absolute;top:2.5%;left:1.5%;max-width:45%;z-index:4;
+  display:flex;gap:.8em;align-items:center;padding:.67em 1em}
+#field-compass{font-size:1.8em;color:#ffbf47}
 #field-guide small,#field-report small{display:block;color:#89edda;font-weight:700;letter-spacing:.04em}
 #field-guide strong,#field-report strong{display:block;margin-top:3px}
-#field-report{right:16px;bottom:16px;width:min(360px,44%)}
-#field-report strong{font-size:1.16em;margin-bottom:8px}
-#field-report div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #304756;padding:5px 0;color:#d0dfe6}
+#field-report{width:min(350px,46cqw);max-width:100%;padding:.85em 1em;overflow:auto;scrollbar-width:thin}
+#field-report small::after{content:'I · Fermer';float:right;color:#c5d5db;letter-spacing:normal;margin-left:6px}
+#field-report strong{font-size:1.14em;margin-bottom:.5em}
+#field-report div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #355061;
+  padding:.28em 0;color:#d0dfe6}
 #field-report b{color:#fff;text-align:right}
-.on-foot #walk-notice{bottom:auto;top:19%;max-width:72%;font-size:13px}
+#field-action{width:fit-content;max-width:min(clamp(265px,24cqw,338px),100%);padding:.54em .76em;
+  line-height:1.24;font-variant-numeric:tabular-nums}
+#field-action div{display:flex;align-items:center;gap:.55em}
+#field-number{margin-left:auto;white-space:nowrap;color:#8aeed6;font-size:.92em;font-weight:700}
+#field-action kbd{font:bold .9em system-ui;min-width:1.72em;padding:.1em .33em;border-width:1px 1px 2px}
+#field-key{background:#ffbf47;border-color:#ffc86b #ffc86b #d2871c;color:#12242f}
+#field-action :is(kbd,p,small):empty{display:none}
+#field-action p,#field-report p{line-height:1.32;margin:.35em 0 0;font-size:.94em;color:#ccdde5}
+#field-action.blocked p{color:#ffcb83}
+#field-more{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:1em;color:#c7e0ed}
+#field-more svg{width:1.15em;height:1.15em}
+#field-time{display:block;appearance:none;width:100%;height:5px;border:none;border-radius:3px;
+  background:#355466;color:#79ebca;accent-color:currentColor;margin-top:.52em;overflow:hidden}
+#field-time::-webkit-progress-bar{background:transparent}
+#field-time::-webkit-progress-value{background:currentColor;border-radius:3px}
+#field-time::-moz-progress-bar{background:currentColor}
+#field-action.wrapping #field-time{height:7px;mask:linear-gradient(to right,#000 calc(50% - 1.5px),
+  transparent 0 calc(50% + 1.5px),#000 0)}
+/* Small enamel pictograms stay readable over both the sunlit floor and
+   the dark aisles. Only the border indicates selection, never the LEDs. */
+#field-tools{display:flex;align-items:center;gap:4px;padding:4px;border-color:#637b88;
+  background:linear-gradient(#1b303df7,#091821fa);font-size:clamp(43px,3.55cqw,60px)}
+#field-tools [data-tool]{--led:#ff554b;display:flex;align-items:center;justify-content:center;
+  gap:.07em;flex-direction:column;width:1em;height:1.07em;border-radius:6px;
+  border:2px solid transparent;background:#253e4b7a}
+#field-tools [aria-pressed=true]{border-color:#ffbf47;background:linear-gradient(#674a27,#342b23);
+  box-shadow:inset 0 0 0 1px #392a19,0 0 5px #ffbd4422}
+#field-tools svg{width:.9em;height:.72em;display:block}
+#field-tools [data-tool].usable{--led:#53f996}
+#field-tools [data-tool]::after{content:'';width:.13em;height:.13em;border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,white -20%,var(--led) 54%,#12191d 145%);
+  box-shadow:0 0 0 1px #09151c,0 0 6px color-mix(in srgb,var(--led) 75%,transparent)}
+@container (height < 465px) or (width < 790px){
+  #field-report,#field-action,#field-guide{font-size:11px;padding:6px 9px}
+  #field-report div{padding:2px 0}
+  #field-report strong{margin-bottom:4px}
+  #field-tools{font-size:41px}
+  .on-foot #field-panel,#field-deck{gap:5px}
+  #field-action{max-width:min(228px,100%)}
+}
+@container (500px <= width < 790px){
+  .on-foot #view #delivery-hud{max-width:33%}
+  .on-foot #view:has(#delivery-hud:not([hidden])) #field-panel{max-width:62%}
+}
+@container (height < 345px){
+  #field-report{font-size:10px;padding:4px 7px;line-height:1.18}
+  #field-report div{padding:0}
+  #field-report strong{margin:1px 0}
+  #field-report p{margin-top:2px;line-height:1.16}
+}
+@container (height < 250px){
+  .on-foot #field-panel{gap:3px}
+  #field-panel:has(#field-report:not([hidden])) #field-action:not(.wrapping) p{display:none}
+}
 .field-round{border-color:#3e887d}
 @media(max-height:820px) and (min-width:671px){
   #job-list button{padding:3px 8px;font-size:14px}
@@ -1168,15 +1245,17 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 }
 @media(max-width:780px),(max-height:520px){
  #field-switch button{font-size:12px;padding:5px}
- #view :is(#field-action,#field-guide,#field-report){padding:6px 9px;font-size:11px}
- #field-action{left:6px;bottom:6px}#field-guide{left:6px;top:6px}#field-report{right:6px;bottom:6px}
- #field-report div{padding:2px 0}
- #field-guide small,#field-more kbd{font-size:10px}
 }
 @media(max-width:1160px){#walk-shortcut{display:none}}
 @media(max-height:460px),(max-width:600px){
   .on-foot #walk-meter{padding:3px 8px;min-width:114px;font-size:13px;gap:0 6px}
   .on-foot footer p{font-size:11px}
+}
+@media(max-height:430px) and (min-width:540px) and (max-width:780px){
+  .on-foot header :is(.version,#driver-help){display:none}
+  .on-foot header,.on-foot footer{padding-block:3px}
+  .on-foot footer{flex-wrap:nowrap}
+  .on-foot footer p{order:0;flex:1}
 }
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -1247,18 +1326,74 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 <button id="pause">Pause · Échap</button>
 </header>
 <div id="view">
-<div role="status" id="walk-notice" hidden></div>
 <aside id="field-guide" hidden>
   <span id="field-compass" aria-hidden="true">↑</span>
   <div><small id="field-count"></small><strong id="field-target"></strong></div>
 </aside>
-<aside id="field-action" hidden>
-  <div><kbd>E</kbd><strong id="field-title"></strong><small id="field-number"></small></div>
-  <p id="field-details"></p>
-  <progress id="field-time" max="1" hidden></progress>
-  <small id="field-more"><kbd>R</kbd> Action suivante</small>
-</aside>
-<aside id="field-report" role="status" hidden></aside>
+<div id="field-panel">
+  <aside id="field-report" role="status" hidden></aside>
+  <div role="status" id="walk-notice" hidden></div>
+  <div id="field-deck">
+    <aside id="field-action" hidden>
+      <div>
+        <kbd id="field-key">E</kbd><strong id="field-title"></strong><small id="field-number"></small>
+        <small id="field-more" aria-label="R · Changer de geste"><kbd>R</kbd>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 8a7 7 0 0 1 13-1M17 3v5h-5m5 4a7 7 0 0 1-13 1M3 17v-5h5"/>
+          </svg>
+        </small>
+      </div>
+      <p id="field-details"></p>
+      <progress id="field-time" aria-label="Progression du geste" max="1" hidden></progress>
+    </aside>
+    <div id="field-tools" role="group" aria-label="Outils à pied · Molette pour changer" hidden>
+      <span data-tool="hands" role="button" aria-pressed="true" aria-label="Mains libres">
+        <svg viewBox="0 0 64 52" aria-hidden="true">
+          <g id="field-glove" transform="rotate(-12 18 29)" stroke-linejoin="round" stroke-linecap="round">
+            <path fill="#dbeaf0" stroke="#f6feff" stroke-width="1.7" d="M8 40C5 34 3 30 3 23v-9a2 2 0 0 1 4 0v7V9a2.3 2.3 0 0 1 4.6 0v10V6a2.4 2.4 0 0 1 4.8 0v13V9a2.3 2.3 0 1 1 4.6 0v17l4-6c2.3-3.1 6-.8 4 3l-5 12-4 5Z"/>
+            <path fill="#91aab8" d="M8 26q6-3 11 0l-2 5 1 7H9Z"/>
+            <path fill="none" stroke="#415c70" stroke-width="1.8" d="M7 13v8m4.6-12v11m4.8-12v12m4.6 6q-5 2-4 8"/>
+            <rect x="6" y="39" width="16" height="8" rx="2" fill="#ffb331" stroke="#704222" stroke-width="1.4"/>
+            <path stroke="#fff1ba" stroke-width="1.8" d="M9 42h10"/>
+          </g>
+          <use href="#field-glove" transform="translate(64) scale(-1 1)"/>
+        </svg>
+      </span>
+      <span data-tool="scanner" role="button" aria-pressed="false" aria-label="Scanette">
+        <svg viewBox="0 0 64 52" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+          <path fill="#ff504d" opacity=".23" d="m41 14 20-8v22l-20-9Z"/>
+          <path fill="#1e303e" stroke="#d3e2ea" stroke-width="2.5" d="M4 13Q4 6 13 6h22l7 4v13l-8 3H23l-5 14 3 4v3H5v-6l6-15-6-3Z"/>
+          <path fill="#ffc149" d="M6 13q0-5 8-5h20l4 3v8H12l-6-2Z"/>
+          <path fill="#73929f" d="M13 25h7l-6 15H8ZM7 42h11v3H7Z"/>
+          <path fill="#ffc149" d="M24 28h6l-4 6h-4Z"/>
+          <path stroke="#496070" stroke-width="2" d="M11 12v3m5-3v3m5-3v3"/>
+          <path stroke="#ff645c" stroke-width="3.6" d="M41 12v9"/>
+          <path stroke="#fff" stroke-width="2" d="M50 7v18m6-18v18m6-18v18"/>
+          <path stroke="#ff544c" stroke-width="2.5" d="M41 16h22"/>
+        </svg>
+      </span>
+      <span data-tool="film" role="button" aria-pressed="false" aria-label="Rouleau de film noir">
+        <svg viewBox="0 0 64 52" aria-hidden="true" stroke-linejoin="round">
+          <defs>
+            <linearGradient id="field-wrap">
+              <stop stop-color="#0a0e14"/><stop offset=".23" stop-color="#526376"/>
+              <stop offset=".37" stop-color="#242b37"/><stop offset=".8" stop-color="#06090e"/>
+              <stop offset="1" stop-color="#445466"/>
+            </linearGradient>
+          </defs>
+          <g transform="rotate(10 31 26)">
+            <path d="M22 11Q43 10 54 3v32q-9 7-32 10Z" fill="#101620" stroke="#a9c2d1" stroke-width="2"/>
+            <path d="M37 18q8-2 14-6m-15 9q8-2 15-6M35 37q10-2 16-6" fill="none" stroke="#617483" stroke-width="1.5"/>
+            <path d="M9 11c0-7 25-7 25 0v33c0 7-25 7-25 0Z" fill="url(#field-wrap)" stroke="#d4e5e9" stroke-width="2"/>
+            <path d="M10 26q10 3 23-1M10 39q10 4 23-1" fill="none" stroke="#758397"/>
+            <ellipse cx="21.5" cy="11" rx="12.5" ry="5.6" fill="#303947" stroke="#ecfaff" stroke-width="2"/>
+            <ellipse cx="21.5" cy="11" rx="5.5" ry="2.6" fill="#1a1109" stroke="#f7bd78" stroke-width="2.4"/>
+          </g>
+        </svg>
+      </span>
+    </div>
+  </div>
+</div>
 <div id="film-strip" hidden><span>Actuel</span><span>ACES</span><span>AgX</span></div>
 <div role="status" id="film-hint" hidden></div>
 
@@ -1355,8 +1490,15 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 </div>
 <h3>COMMANDES</h3>
 <div class="controls" id="foot-controls">
-<span><kbd>E</kbd>Agir sur place</span><span><kbd>R</kbd>Action suivante</span>
-<span><kbd>I</kbd>Fermer le relevé</span><span><kbd>F2</kbd>Exercices en mode libre</span>
+<span><kbd>Molette</kbd>Changer d’outil</span><span><kbd>R</kbd>Changer de geste</span>
+<span><kbd>E</kbd>Agir, saisir ou lâcher</span><span><kbd>Espace</kbd>Lever ou baisser le transpalette</span>
+<span><kbd>I</kbd>Fermer la fiche</span><span><kbd>F2</kbd>Exercices en mode libre</span>
+<p class="tool-help">
+  <strong>Mains libres</strong> pour sangler ou saisir le timon.
+  <strong>Scanette</strong> pour scanner ou inspecter.
+  Avec le <strong>rouleau</strong>, appuyez sur E puis faites deux tours du colis.<br>
+  Le voyant est <em>vert si l’outil est utilisable</em>, <em>rouge sinon</em>.
+</p>
 <span><kbd>Z S</kbd>Avancer / reculer</span><span><kbd>Q D</kbd>Pas de côté</span>
 <span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris</kbd>Regarder</span>
 <span><kbd>← →</kbd>Tourner</span><span><kbd>C</kbd>Recentrer</span>

@@ -149,11 +149,22 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Compiler le portable Windows x64 de `e2967f0` et vérifier les fichiers extraits. Contrôler la marche à deux en service libre et en carrière sous Electron Linux à partir de ces fichiers.
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
+#### 17.5.8 · Correctif des outils à pied
+
+[Commandes et parcours](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied** · Protocole LAN 18 sur les deux postes.
+
+- [x] Conserver la première personne à la sortie de cabine et la vue de suivi à la sortie des deux vues extérieures.
+- [x] Sélectionner à la molette les mains libres, la scanette et le rouleau noir. Séparer les livraisons des icônes et des voyants de disponibilité.
+- [x] Animer le serrage à deux mains et poser le film au rythme de deux tours autour de la même palette. Vérifier les retours en arrière, l’annulation et les deux sens de marche.
+- [x] Séparer la prise et le lâcher du timon (**E**) du levage et de la dépose (**Espace**) à vide et en charge.
+- [x] Contrôler le parcours des 17 gestes et la synchronisation des outils, du film et du transpalette dans deux instances Electron sous Linux.
+- [ ] Vérifier sur deux PC la lisibilité des outils en FPS et TPS, le passage du timon en charge et le filmage dans un espace étroit.
+
 #### 17.5.3 à 17.5.8 · Essai groupé
 
 **[Télécharger le portable Windows x64 · v0.2.11 · 9d71f00](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Atelier-17-5-8-9d71f00-Windows-x64.exe)** · Portable non signé · 158,0 Mo
 
-[Parcours à pied et objectifs de carrière](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied** · Protocole LAN 17 sur les deux postes.
+[Parcours à pied et objectifs de carrière](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied** · Archive du premier essai, protocole LAN 17.
 
 - [x] **17.5.3** · Proposer les gestes accessibles à proximité. Ouvrir et fermer l’armoire Énergie 07 et le rideau E04 hors réservation. Maintenir le seuil protégé.
 - [x] **17.5.4** · Lire l’étiquette, inspecter l’état au sol et relever les références de la mission d’inventaire depuis l’allée.

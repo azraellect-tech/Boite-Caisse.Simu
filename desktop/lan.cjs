@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 17
+const revision = 18
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -58,6 +58,7 @@ function read(socket, consume, limit = maxFrame) {
 
 function validOperator(p) {
   return p === undefined || (p && [undefined, 'exit', 'board'].includes(p.request) &&
+    (p.foot ? ['hands','scanner','film'].includes(p.tool) : p.tool===undefined) &&
     Number.isInteger(p.mask) && p.mask >= 0 && p.mask <= 31 &&
     typeof p.foot === 'boolean' && typeof p.first === 'boolean' && [0, 1, 3].includes(p.view) &&
     Number.isFinite(p.yaw) && Math.abs(p.yaw) <= Math.PI &&

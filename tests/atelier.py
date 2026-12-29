@@ -16,6 +16,27 @@ with sync_playwright() as pw:
     ev("""()=>{
       window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
       window.stand=(x,z,a)=>{Object.assign(walking.state,{x,z,yaw:a,face:a});update()}
+      // Walk with the real speed limit and collision solver. Change only
+      // the heading to steer around the tiller and past the south wall.
+      window.walkTo=(u,v)=>{
+        const q=pallets[0],p=walking.state
+        keys.add('walk:z')
+        for(let i=0;i<380;i++) {
+          const dx=q.x+u-p.x,dz=q.z+v-p.z
+          if(Math.hypot(dx,dz)<.016) break
+          if(i===379) throw Error('Blocked at '+[p.x,p.z,u,v])
+          p.yaw=Math.atan2(dz,dx)
+          simulate(physicsStep)
+        }
+        keys.clear()
+        run(20)
+      }
+      window.lap=reverse=>{
+        const corners=[[-1.92,-1.15],[-1.92,1.15],[1.14,1.15],[1.14,-1.15]]
+        if(reverse) corners.reverse()
+        for(const [u,v] of corners) walkTo(u,v)
+        walkTo(reverse?.03:-.03,-1.15)
+      }
     }""")
     press('F2')
     p.locator('#field-tab').dispatch_event('click')
@@ -23,8 +44,12 @@ with sync_playwright() as pw:
     p.locator('#job-start').dispatch_event('click')
     assert ev('walking.active && floorWork.training.n===0 && activeEvent("outage")')
     # A gesture aborted by moving away must never secure the load.
-    press('r')
-    press('r')
+    def wheel(delta, expected):
+        ev('d=>window.dispatchEvent(new WheelEvent("wheel",{deltaY:d,cancelable:true}))',delta)
+        assert ev('walking.state.tool') == expected
+        assert ev("document.querySelector('#field-tools [aria-pressed=true]').dataset.tool") == expected
+
+    wheel(-100,'hands')
     press('e')
     assert ev('floorWork.motion(false).id.startsWith("strap-")')
     p.keyboard.down('s')
@@ -34,10 +59,10 @@ with sync_playwright() as pw:
     assert ev('!floorWork.motion(false) && !controlDesk.save()')
     ev('launch(false,null,driverView,null,{field:0})')
 
-    def complete(n):
+    def complete(n,key='e'):
         for _ in range(n):
             before = ev('floorWork.training.done.length')
-            press('e')
+            press(key)
             ev('run(380)')
             assert ev('floorWork.training.done.length') == before+1, ev('floorWork.training')
 
@@ -45,16 +70,32 @@ with sync_playwright() as pw:
     assert 'L001' in p.locator('#field-report').text_content()
     press('i')
     assert p.locator('#field-report').is_hidden()
-    complete(3)
+    complete(1)
+    wheel(-100,'hands')
+    complete(1)
+    assert ev("!document.querySelector('[data-tool=hands]').classList.contains('usable')")
+    wheel(-100,'film')
+    press('e')
+    ev('walking.look(12.57,0);run(450)')
+    assert ev("floorWork.motion(false).progress===0 && controlDesk.save()[0][2]===1")
+    ev('lap(true)')
+    assert ev("Math.abs(floorWork.motion(false).progress-.5)<.01")
+    ev('lap(false)')
+    assert ev("floorWork.motion(false).progress<.01")
+    ev('lap(false);lap(false)')
+    assert ev('!floorWork.motion(false) && floorWork.training.done.length===4')
     assert ev('controlDesk.save()[0][2]===3')
+    wheel(100,'hands')
     ev('stand(-5,6.1,0)')
-    complete(2)
+    complete(1)
+    complete(1,'Space')
     assert ev('jack.carries(pallets[0])')
     p.keyboard.down('z')
     ev('run(300)')
     p.keyboard.up('z')
     ev('run(100)')
-    complete(2)
+    complete(1,'Space')
+    complete(1)
     assert ev('!jack.held(false) && pallets[0].x>-1.58')
     ev('stand(2.2,3,Math.PI)')
     complete(3)
@@ -65,6 +106,31 @@ with sync_playwright() as pw:
     complete(2)
     assert ev('floorWork.training.done.length===17 && !activeEvent("outage")')
     assert 'réussi' in p.locator('#field-count').text_content()
+    ev('launch(false,null,driverView,null,{field:2})')
+    wheel(-100,'film')
+    press('e')
+    ev('walkTo(1,-1.15)')
+    press('e')
+    assert ev('!floorWork.motion(false) && !controlDesk.save()')
+    press('e')
+    assert ev('!!floorWork.motion(false)')
+    wheel(100,'hands')
+    assert ev('!floorWork.motion(false) && !controlDesk.save()')
+    ev('launch(false,null,driverView,null,{field:2})')
+    wheel(-100,'film')
+    # Displacing a load or walking away breaks the film. Spinning time,
+    # changing tools or switching to the same slot cannot grant the bonus.
+    press('e')
+    ev('pallets[0].x+=.02;run(3)')
+    assert ev('!floorWork.motion(false) && !controlDesk.save()')
+    press('e')
+    ev("keys.add('walk:s');run(150);keys.clear()")
+    assert ev('!floorWork.motion(false) && !controlDesk.save()')
+    ev('launch(false,null,driverView,null,{field:2})')
+    wheel(-100,'film')
+    press('e')
+    ev('lap(true);lap(true)')
+    assert ev('!floorWork.motion(false) && controlDesk.save()[0][2]===2')
     assert ev("""()=>{
       launch(true)
       if(!buySupplies(supplyNeeds(dispatchList(shift.day)).rows.map(r=>r.missing))) return false
@@ -75,6 +141,7 @@ with sync_playwright() as pw:
       Object.assign(q,{x:2,z:3,a:0})
       walking.restore({x:3.3,z:3,yaw:Math.PI,face:Math.PI,pitch:0,first:false,view:driverView})
       window.operation=kind=>{
+        floorWork.equip(false,kind==='strap'?'hands':'scanner')
         const item=controlDesk.actions(walking.state).find(a=>a.id.startsWith(kind+'-'))
         if(!item || item.disabled) throw Error(kind)
         floorWork.start(false,item.id)
@@ -84,10 +151,10 @@ with sync_playwright() as pw:
       operation('scan')
       operation('inspect')
       const s=captureCareer()
-      if(s.shift.rounds || !validCareer(s)) return false
+      if(s.shift.rounds || !validCareer(s) || s.pedestrian.tool!=='scanner') return false
       launch(true,parseCareer(JSON.stringify(s)))
+      if(walking.state.tool!=='scanner' || validCareer({...s,pedestrian:{...s.pedestrian,tool:'unknown'}})) return false
       operation('strap')
-      operation('wrap')
       const account=statement(1)
       const stored=captureCareer()
       if(!validCareer(stored) || account.cash!==first.cash+35 || account.xp!==first.xp+5) return false
@@ -133,6 +200,32 @@ with sync_playwright() as pw:
       return statement(3).cash===third.cash+45 && statement(3).xp===third.xp+6 &&
         statement(3).entries.filter(e=>e.label.startsWith('À pied')).length===1
     }""")
+    # Keep the actual delivery list, report and LEDs on screen together.
+    ev("""()=>{
+      launch(true)
+      buySupplies(supplyNeeds(dispatchList(shift.day)).rows.map(r=>r.missing))
+      advanceClock(nextEvent()-shift.elapsed)
+      run(660)
+      Object.assign(pallets[0],{x:2,z:3,a:0})
+      walking.restore({x:3.3,z:3,yaw:Math.PI,face:Math.PI,pitch:-.24,first:false,view:driverView})
+      update()
+    }""")
+    wheel(100,'scanner')
+    press('r')
+    press('e')
+    ev('run(180)')
+    for w,h in [(640,360),(1024,576),(1280,720),(1920,1080)]:
+        p.set_viewport_size({'width':w,'height':h})
+        assert ev("""()=>{
+          const ids=['field-action','field-tools','field-report','delivery-hud']
+          const boxes=ids.map(id=>document.getElementById(id).getBoundingClientRect())
+          return boxes.every((a,i)=>a.width && a.height && a.left>=0 && a.right<=innerWidth &&
+            a.top>=0 && a.bottom<=innerHeight && boxes.slice(i+1).every(b=>
+              a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top))
+        }"""), (w,h)
+    press('Escape')
+    ev('window.dispatchEvent(new WheelEvent("wheel",{deltaY:100}))')
+    assert ev("menu.open && walking.state.tool==='scanner'")
     assert not errors, errors
     browser.close()
     print('F2 · 17 gestes, annulation, relevés, prime commune unique et reprise à mi-contrôle OK')

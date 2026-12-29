@@ -1,19 +1,25 @@
-// Foot actions are timed by the host. A request names the operation and
-// target. Its reach, duration, effect and result are always computed here.
+// The host checks both timed gestures and the actual path around a load.
 const floorWork=(()=>{
   const $=id=>document.getElementById(id)
   const actions=$('field-action'),guide=$('field-guide'),record=$('field-report')
   const permits=/^[a-zA-Z0-9-]{1,40}$/
   const roles=[false,true]
+  const tools=['hands','scanner','film']
+  const toolNames={hands:'Mains libres',scanner:'Scanette',film:'Film noir'}
+  const belt=$('field-tools')
+  const icons=[...belt.querySelectorAll('[data-tool]')]
+  const toolFor=id=>/^(scan|inspect)-/.test(id)?'scanner':id.startsWith('wrap-')?'film':'hands'
+  const winding=run=>!!run?.id.startsWith('wrap-')
+  const equipped=p=>p?.tool || 'hands'
   const actor=guest=>guest===(lanRole==='guest')?walking.state:walking.remote
   const motion=guest=>pending[+guest]
   let pending=[null,null],training=null,chosen='',receipt=null,serial=0,seen=0
   let timer=0,stamp=0,previous=-1,settling=false
   const sessions=[
-    ['Parcours complet','Commencez sur la palette L001. Suivez la flèche vers le timon, la pompe, l’armoire et le quai E04. À deux, vous pouvez vous répartir les postes.'],
+    ['Parcours complet','Scannez L001. Changez d’outil à la molette et suivez la flèche jusqu’au quai E04. À deux, vous pouvez vous répartir les postes.'],
     ['Scanner et inspecter','Relevez la référence et la destination, puis contrôlez le colis. Les deux fiches donnent des renseignements différents.'],
-    ['Sangler et filmer','Posez les sangles et appliquez le film sur L001. Inspectez ensuite le colis pour vérifier les protections.'],
-    ['Manœuvrer le transpalette','Saisissez le timon et levez L001. Avancez de 1,5 m au moins. Déposez la palette et relâchez le timon.'],
+    ['Sangler et filmer','Mains libres, sanglez L001. Choisissez le rouleau à la molette. Fixez le film avec E puis faites deux tours dans le même sens.'],
+    ['Manœuvrer le transpalette','E pour saisir le timon. Espace pour lever L001. Avancez de 1,5 m au moins. À l’arrêt, Espace pour déposer, puis E pour lâcher.'],
     ['Dépanner la pompe','Depuis l’arrière du chariot, diagnostiquez le défaut de levage, réparez la pompe puis testez-la.'],
     ['Rétablir le courant','Ouvrez l’armoire Énergie 07. Cherchez la panne, réarmez le circuit et refermez la porte.'],
     ['Manœuvrer la porte E04','Utilisez la commande murale pour ouvrir le rideau à vide. Attendez la fin de course, puis refermez-le.']
@@ -54,7 +60,7 @@ const floorWork=(()=>{
     if(n===4) {px=2.2;pz=3;yaw=Math.PI}
     if(n===5) {px=4;pz=warehouseSouth()-1.6}
     if(n===6) {px=-sideWall+1.4;pz=-10.26;yaw=Math.PI}
-    walking.restore({x:px,z:pz,yaw,face:yaw,pitch:-.24,first:false,view:driverView})
+    walking.restore({x:px,z:pz,yaw,face:yaw,pitch:-.24,first:false,view:driverView,tool:n<=1?'scanner':'hands'})
     changed()
   }
   // Optional daily task, no new purchase or time limit. Amounts are
@@ -94,7 +100,7 @@ const floorWork=(()=>{
     const t=today()
     return `<div class="job-terms field-round"><div><strong>À pied · ${name} · ${amount} € et ${xp} XP</strong>
       <p>${t?'Mission réussie à '+clockLabel(t.time)+' · Prime créditée.':brief}</p>
-      <small>${t?'Service terminé pour cette mission.':'Facultatif · X pour descendre, E pour agir, R pour choisir. Un seul paiement par jour pour l’équipe.'}</small></div></div>`
+      <small>${t?'Service terminé pour cette mission.':'Facultatif · X pour descendre, molette pour choisir l’outil, E pour agir. Une prime par jour pour l’équipe.'}</small></div></div>`
   }
   let checks={},pickup=null
   function track(id,loaded) {
@@ -105,6 +111,7 @@ const floorWork=(()=>{
     if(training) {
       const t=course(training.n).find(t=>matches(id,t[0]))
       if(t && !training.done.includes(t[0]) && (id!=='jack-drop' || moved) &&
+          (id!=='jack-lift' || p) && (id!=='jack-release' || training.done.includes('jack-drop')) &&
           (id!=='door-close' || !activeEvent('outage'))) training.done.push(t[0])
     }
     if(!careerMode || today() || shift.elapsed>=closing) return
@@ -127,17 +134,25 @@ const floorWork=(()=>{
       return 'Prime d’équipe · +'+rounds[k][2]+' € et +'+rounds[k][3]+' XP'
     }
   }
+  const target=id=>id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
+    id.startsWith('door-quay')?'E04':'cabinet'
   function options(p,guest) {
     if(!p || p.board || p.seat) return []
     const handle=jack.actions(p,guest)
     if(jack.held(guest)) return handle
     const items=[...handle,...controlDesk.actions(p,guest),...interventions.actions(p,guest)]
     const distance=a=>Math.hypot(a.x-p.x,a.z-p.z)
+    const other=motion(!guest)
+    if(other) for(const item of items) {
+      if(!item.id.startsWith('service') && target(item.id)===target(other.id))
+        item.disabled='Votre partenaire intervient déjà ici.'
+    }
     return items.sort((a,b)=>distance(a)-distance(b))
   }
   function choose(items) {
     const target=next()?.[0]
     return items.find(a=>a.id===chosen) || (target && items.find(a=>matches(a.id,target) && !a.disabled)) ||
+      items.find(a=>a.id==='jack-grab' && !a.disabled) ||
       items.find(a=>!a.disabled) || items[0]
   }
   function feedback(result) {
@@ -173,27 +188,64 @@ const floorWork=(()=>{
   function start(guest,id) {
     const p=actor(guest)
     if(!p || p.board || p.seat || motion(guest) || !permits.test(id)) return
+    if(toolFor(id)!==equipped(p)) return notify(guest,'Molette · '+toolNames[toolFor(id)])
     const a=options(p,guest).find(a=>a.id===id)
-    const other=motion(!guest)
-    const target=id=>id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
-      id.startsWith('service')?'pump'+guest:id.startsWith('door-quay')?'E04':'cabinet'
-    if(!a || a.disabled || other && !id.startsWith('service') && target(other.id)===target(id)) {
-      notify(guest,a?.disabled || (other?'Votre partenaire intervient déjà ici.':'Approchez-vous de la commande.'))
-      return
-    }
+    if(!a || a.disabled) return notify(guest,a?.disabled || 'Approchez-vous de la commande.')
     const face=id.startsWith('jack')?p.face:Math.atan2(a.z-p.z,a.x-p.x)
-    pending[+guest]={id,label:a.label,x:p.x,z:p.z,face,progress:0,seconds:Math.max(.25,a.seconds || .6)}
+    const run={id,label:a.label,x:p.x,z:p.z,face,progress:0,seconds:Math.max(.25,a.seconds || .6)}
+    if(winding(run)) {
+      const q=pallets[Number(id.split('-')[1])-1]
+      if(!controlDesk.wrappable(q,id)) return
+      const angle=Math.atan2(p.z-q.z,p.x-q.x)
+      Object.assign(run,{slot:q.id-1,cx:q.x,cz:q.z,rotation:q.a,startAngle:angle,angle,swept:0,direction:1,
+        label:'Filmer la palette'})
+    }
+    pending[+guest]=run
     if(!guest) {record.hidden=true;walking.inform('')}
     dirty=true
   }
+  function cancelFilm(guest,reason='Film retiré.') {
+    if(!winding(motion(guest))) return
+    pending[+guest]=null
+    if(lanRole!=='guest') notify(guest,reason)
+    changed()
+  }
+  function wind(guest,run,p,dt) {
+    const q=pallets[run.slot]
+    if(!controlDesk.wrappable(q,run.id) || q.x!==run.cx || q.z!==run.cz || q.a!==run.rotation)
+      return cancelFilm(guest,'Film interrompu · La charge a bougé.')
+    const r=footprint(q),dx=p.x-q.x,dz=p.z-q.z
+    const u=Math.abs(dx*r.c+dz*r.s)-r.w,v=Math.abs(dz*r.c-dx*r.s)-r.d
+    // Measure slack from the rotated pallet edge. Leave enough room to
+    // walk behind the tiller. Camera spin and teleports cannot add turns.
+    const gap=Math.hypot(Math.max(0,u),Math.max(0,v))
+    if(!gap || gap>1.85 || Math.hypot(p.x-run.x,p.z-run.z)>Math.min(.24,dt*3.2+.001))
+      return cancelFilm(guest,'Film interrompu · Restez près de la palette.')
+    const angle=Math.atan2(dz,dx),delta=angle-run.angle
+    run.angle=angle
+    run.x=p.x
+    run.z=p.z
+    run.face=Math.atan2(-dz,-dx)
+    // Signed winding cancels backtracking, including across the ±π seam.
+    run.swept+=Math.atan2(Math.sin(delta),Math.cos(delta))
+    run.direction=run.swept<0?-1:1
+    run.progress=Math.min(1,Math.abs(run.swept)/(4*Math.PI))
+    if(run.progress>=1-1e-10) {
+      pending[+guest]=null
+      finish(guest,run,p)
+    }
+  }
   function finish(guest,run,p) {
     const id=run.id
-    const a=options(p,guest).find(a=>a.id===id)
-    if(!a || a.disabled) return notify(guest,a?.disabled || 'Cible hors de portée.')
-    const desk=/^(scan|inspect|strap|wrap)/.test(id)
-    const tool=desk?controlDesk:id.startsWith('jack')?jack:interventions
     const loaded=jack.save()?.load
-    const result=tool.perform(id,p,guest)
+    let result
+    if(winding(run)) result=controlDesk.seal(pallets[run.slot],id)
+    else {
+      const a=options(p,guest).find(a=>a.id===id)
+      if(!a || a.disabled) return notify(guest,a?.disabled || 'Cible hors de portée.')
+      const tool=/^(scan|inspect|strap)/.test(id)?controlDesk:id.startsWith('jack')?jack:interventions
+      result=tool.perform(id,p,guest)
+    }
     if(!result) return notify(guest,'Action indisponible. Vérifiez la position.')
     const bonus=track(id,id==='jack-lift'?jack.save()?.load:loaded)
     const report=/^(scan|inspect)/.test(id)?controlDesk.report(id):null
@@ -214,6 +266,10 @@ const floorWork=(()=>{
       const run=motion(guest)
       if(!run) continue
       const p=actor(guest)
+      if(p && !p.board && !p.seat && winding(run)) {
+        wind(guest,run,p,dt)
+        continue
+      }
       if(!p || p.board || p.seat || Math.hypot(run.x-p.x,run.z-p.z)>.17) {
         pending[+guest]=null
         if(p) notify(guest,'Action interrompue en mouvement.')
@@ -239,13 +295,14 @@ const floorWork=(()=>{
   }
   function reset() {
     pending=[null,null]
+    lastScroll=scroll=0
     pickup=training=receipt=null
     previous=-1
     serial=seen=0
     checks={}
     chosen=''
     settling=false
-    record.hidden=guide.hidden=actions.hidden=true
+    record.hidden=guide.hidden=actions.hidden=belt.hidden=true
     clearTimeout(timer)
     jack.reset()
     controlDesk.reset()
@@ -292,7 +349,8 @@ const floorWork=(()=>{
     settling=active || interventions.busy
     if(!update && !active && !tools && !equipment && !result && !final) return
     const data={tools,equipment}
-    if(active) data.active=pending.map(r=>r && {id:r.id,label:r.label,progress:r.progress})
+    if(active) data.active=pending.map(r=>r && {id:r.id,label:r.label,progress:r.progress,
+      ...(winding(r)?{startAngle:r.startAngle,direction:r.direction}:{})})
     if(result) data.result=result
     if(update) {
       data.loads=controlDesk.save()
@@ -307,7 +365,8 @@ const floorWork=(()=>{
        w.loads!==undefined && !controlDesk.valid(w.loads)) return false
     if(w.active && (!Array.isArray(w.active) || w.active.length!==2 ||
        !w.active.every(a=>!a || permits.test(a.id) && typeof a.label==='string' && Number.isFinite(a.progress) &&
-         a.progress>=0 && a.progress<=1))) return false
+         a.progress>=0 && a.progress<=1 && (!winding(a) || Number.isFinite(a.startAngle) &&
+          Math.abs(a.startAngle)<=Math.PI && Math.abs(a.direction)===1)))) return false
     if(w.result && (!Number.isSafeInteger(w.result.serial) || typeof w.result.msg!=='string' ||
        w.result.report && (!Array.isArray(w.result.report.rows) || !w.result.report.rows.every(Array.isArray)))) return false
     if(w.pickup && ![w.pickup.x,w.pickup.z].every(Number.isFinite)) return false
@@ -326,6 +385,9 @@ const floorWork=(()=>{
     jack.sync(w.tools)
     const after=jack.yaw(true)
     if(after!=null && walking.state) {
+      // The player may have scrolled while the grab was in transit.
+      // The tiller always occupies both hands until it is released.
+      walking.state.tool='hands'
       if(before==null) walking.state.yaw=after
       else walking.look(after-before,0)
     }
@@ -338,16 +400,67 @@ const floorWork=(()=>{
       feedback(w.result)
     }
   }
+  function equip(guest,tool) {
+    const p=actor(guest)
+    if(!p || p.board || p.seat || !tools.includes(tool) || equipped(p)===tool || jack.held(guest)) return false
+    if(winding(motion(guest))) cancelFilm(guest)
+    if(motion(guest)) return false
+    p.tool=tool
+    if(guest===(lanRole==='guest')) {
+      chosen=''
+      record.hidden=true
+      walking.inform('')
+    }
+    dirty=true
+    return true
+  }
+  let scroll=0,lastScroll=0
+  function wheel(event) {
+    const guest=lanRole==='guest'
+    // Treat small touchpad deltas as one notch and normal wheels as a
+    // single change even if the operating system reports several lines.
+    const d=event.deltaY
+    const initial=!lastScroll || event.timeStamp-lastScroll>160 || scroll*d<0
+    if(initial) scroll=0
+    lastScroll=event.timeStamp
+    scroll+=d
+    if(!initial && !event.deltaMode && Math.abs(scroll)<14) return
+    scroll=0
+    const index=tools.indexOf(equipped(walking.state))
+    const tool=tools[(index+Math.sign(d)+tools.length)%tools.length]
+    if(equip(guest,tool)) {
+      if(guest) sendLanInput()
+      else if(lanPeer) inputChanged=true
+      hud()
+    }
+  }
   function input(k) {
-    if(!['r','e','i'].includes(k)) return false
+    if(!['r','e','i',' '].includes(k)) return false
     const guest=lanRole==='guest'
     if(k==='i') {record.hidden=true;return true}
-    if(motion(guest)) return true
-    const items=options(walking.state,guest),a=choose(items)
-    if(!a) {walking.inform('Approchez-vous d’une palette, du timon ou d’une commande.');return true}
+    if(motion(guest)) {
+      if(k==='e' && winding(motion(guest))) {
+        if(guest) sendLanInput(undefined,'unwrap')
+        else cancelFilm(false)
+        hud()
+      }
+      return true
+    }
+    const p=walking.state,held=jack.held(guest)
+    if((held && k==='r') || (!held && k===' ')) return true
+    const all=options(p,guest),items=all.filter(a=>toolFor(a.id)===equipped(p))
+    const a=held?items.find(a=>a.id===(k==='e'?'jack-release':jack.raised()?'jack-drop':'jack-lift')):choose(items)
+    if(!a) {
+      const alt=choose(all)
+      walking.inform(alt?'Molette · '+toolNames[toolFor(alt.id)]:'Approchez-vous d’une palette, du timon ou d’une commande.')
+      return true
+    }
     if(k==='r') chosen=items[(items.indexOf(a)+1)%items.length].id
     else if(a.disabled) walking.inform(a.disabled)
-    else if(guest) sendLanInput(undefined,a.id)
+    else if(guest) {
+      record.hidden=true
+      sendLanInput(undefined,a.id)
+    }
     else start(false,a.id)
     hud()
     return true
@@ -359,20 +472,33 @@ const floorWork=(()=>{
   function hud() {
     const p=walking.state,guest=lanRole==='guest'
     if(!p || p.board || p.seat) {
-      actions.hidden=guide.hidden=record.hidden=true
+      belt.hidden=actions.hidden=guide.hidden=record.hidden=true
       chosen=''
       return
     }
-    const run=motion(guest)
-    const items=run?[]:options(p,guest),a=choose(items)
+    const run=motion(guest),held=jack.held(guest),tool=equipped(p)
+    const all=run?[]:options(p,guest),items=all.filter(a=>toolFor(a.id)===tool)
+    const a=choose(items)
+    belt.hidden=false
+    for(const icon of icons) {
+      const id=icon.dataset.tool
+      const on=id===tool
+      if(icon.getAttribute('aria-pressed')!==String(on)) icon.setAttribute('aria-pressed',String(on))
+      icon.classList.toggle('usable',run?on:all.some(a=>toolFor(a.id)===id && !a.disabled))
+    }
     if(chosen && a?.id!==chosen) chosen=''
     actions.hidden=!a && !run
     if(!actions.hidden) {
       const meter=$('field-time')
+      const film=winding(run),lift=a?.id==='jack-lift'||a?.id==='jack-drop'
+      actions.classList.toggle('wrapping',film)
+      text('field-key',run?'':lift?'Espace':'E')
       text('field-title',run?.label || a.label)
-      text('field-details',run?'Restez en place pendant le geste.':a.disabled || a.hint)
-      text('field-number',run?Math.floor(run.progress*100)+' %':items.length>1?(items.indexOf(a)+1)+' / '+items.length:'')
-      $('field-more').hidden=!!run || items.length<2
+      text('field-details',film?'Tournez autour du colis · E pour annuler':
+        run?'Restez en place pendant le geste.':a.disabled || a.hint)
+      text('field-number',film?'Tour '+(run.progress<.5?'1':'2')+' / 2':
+        run?Math.floor(run.progress*100)+' %':items.length>1 && !held?(items.indexOf(a)+1)+' / '+items.length:'')
+      $('field-more').hidden=held || !!run || items.length<2
       actions.classList.toggle('blocked',!!a?.disabled)
       meter.hidden=!run
       if(run) meter.value=run.progress
@@ -391,7 +517,9 @@ const floorWork=(()=>{
         const extra=t[0]==='jack-drop' && pickup && jack.save()?.load?
           ' · '+(Math.floor(10*Math.hypot(pallets[0].x-pickup.x,pallets[0].z-pickup.z))/10).toFixed(1)+' m':
           distance>1.6?' · '+distance.toFixed(1)+' m':''
-        text('field-target',t[1]+extra.replace('.',','))
+        const required=toolFor(t[0]+'-')
+        const hint=required!==tool && !held && !run?' · Molette → '+toolNames[required]:''
+        text('field-target',t[1]+extra.replace('.',',')+hint)
       }
     }
   }
@@ -402,10 +530,13 @@ const floorWork=(()=>{
     controlDesk.draw()
   }
   function pose(guest) {
-    return jack.held(guest)?{id:'jack',progress:1,hands:jack.hands(guest)}:motion(guest)
+    if(jack.held(guest)) return {id:'jack',tool:'hands',progress:1,hands:jack.hands(guest)}
+    const p=actor(guest),tool=equipped(p),run=motion(guest)
+    if(!p || p.board || p.seat || !run && tool==='hands') return null
+    return run?{...run,tool}:{id:'idle',tool,progress:0}
   }
   return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,disconnect,validRounds,
-    motion,pose,start,input,hud,pay,card,changed,get training(){return training},
+    tools,equip,wheel,cancelFilm,motion,pose,start,input,hud,pay,card,changed,get training(){return training},
     get close(){return !actions.hidden},
     get busy(){return !!(pending[0] || pending[1] || interventions.busy)},
     get sending(){return !!receipt || settling || previous!==stamp || this.busy}}

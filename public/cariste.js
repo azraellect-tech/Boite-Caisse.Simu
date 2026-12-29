@@ -2,6 +2,16 @@
 // floor level. Only the skeleton moves, never the player's collision volume.
 const operatorStride=fast=>1.30+.54*fast
 const operatorRun=speed=>THREE.MathUtils.smoothstep(speed,1.66,3.04)
+function heldTool(action) {
+  if(!action || action.hands) return ''
+  const task=action.id.split('-')[0]
+  if(task==='strap' || task==='service' || task==='wrap' || task==='scan') return task
+  if(action.tool==='scanner') return 'scan'
+  if(action.tool==='film') return 'wrap'
+  return task==='inspect'?'inspect':''
+}
+// Quick backward stroke of the tensioner, followed by its spring return.
+const ratchetPull=u=>Math.sin(4*Math.PI*u)**2
 function createOperator(guest=false) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
@@ -35,16 +45,23 @@ function createOperator(guest=false) {
   const tool=new THREE.Mesh(parts.scan,material)
   tool.castShadow=tool.receiveShadow=true
   model.add(tool)
-  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0
+  const left=new THREE.Vector3()
+  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed
   function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null) {
     time+=dt
     const hands=action?.hands
     const job=action && !seat && !hands? action.id.split('-')[0]:''
-    const u=action?.progress || 0
-    const use=job?smoothstep(u,0,.19)*(1-smoothstep(u,.82,1)):0
-    const stroke=sin(PI*u*4)
+    const progress=action?.progress || 0
+    const active=job && job!=='idle'
+    const implement=!seat && heldTool(action)
+    const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
+    const stroke=sin(PI*progress*4),pull=ratchetPull(progress)
+    const placing=job==='wrap',binding=job==='strap'
+    const carry=implement==='scan' || implement==='wrap'
+    const edge=(placing || binding)?controlDesk.reach(action.id,model):.51
     const low=job==='strap' || job==='wrap' || job==='inspect' || job==='service'
     tool.visible=false
+    if(feed) feed.mesh.visible=false
     const response=1-Math.exp(-dt*16)
     const seated=smoothstep(seat,.62,1)
     const climb=smoothstep(seat,.03,.38)*(1-smoothstep(seat,.64,1))
@@ -61,7 +78,7 @@ function createOperator(guest=false) {
     const breath=.5-.5*cos((2.94+.34*fast)*time)
     const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb
     const rise=smoothstep(seat,.35,.64)
-    const crouch=.064*climb*(1-rise)+(low?.154+.038*stroke:.015)*use
+    const crouch=.064*climb*(1-rise)+(placing?.238*(1-progress):low?.154+.038*stroke:.015)*use
     const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise-crouch
     pelvis.position.set(0,hipHeight,shift)
     const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+(hands?.12:0)
@@ -121,13 +138,21 @@ function createOperator(guest=false) {
       } else if(hands) {
         grasp=1
         target.set(hands.x,hands.y-hipHeight,s*hands.z)
-      } else if(use && (s===1 || job==='wrap' || job==='strap')) {
-        grasp=use
+      } else if((use || carry) && (s===1 || placing || binding)) {
+        grasp=s===1 && carry?1:use
         const brace=s<0
-        const y=brace?1.14:job==='scan'?1.26:job==='wrap'?.84+.22*stroke:
-          job==='strap'?.806+.076*sin(PI*u*8):low?.944+.084*stroke:1.28+.07*stroke
-        target.set(brace?.524:.475+.037*stroke,y-hipHeight,
-          s*.149+(job==='wrap'?.139*cos(4*PI*u):0))
+        const resting=implement==='scan'?1.254:1.027
+        let x=.46,y=job==='scan'?1.25:low?.944+.084*stroke:1.28+.07*stroke,z=s*.149
+        if(placing) {
+          x=edge-(brace?.05:.13)
+          y=(brace?.871:.617)+.415*smoothstep(progress,.25,.74)
+          z=s*.146
+        } else if(binding) {
+          x=edge-(brace?.032:.132+.114*pull)
+          y=brace?.978:.874+.072*pull
+          z=brace?-.123:.116+.076*pull
+        }
+        target.set(lerp(.279+.028*swing,x,use),lerp(resting+.024*swing,y,use)-hipHeight,lerp(s*.412,z,use))
       }
       if(grasp) {
         target.z-=shift
@@ -145,17 +170,24 @@ function createOperator(guest=false) {
         lower.setFromUnitVectors(down,axis).premultiply(twist.copy(upper).invert())
         arm.quaternion.slerp(upper,grasp)
         glove.quaternion.slerp(lower,grasp)
-        if(s===1 && ['scan','inspect','strap','wrap','service'].includes(job)) {
-          // Place the implement at the solved palm, even if a gesture
-          // approaches the limit of reach and the elbow straightens.
-          tool.visible=true
-          tool.geometry=parts[job]
-          tool.scale.setScalar(Math.min(1,grasp*4))
-          tool.position.set(0,-.331,0).applyQuaternion(glove.quaternion).add(glove.position)
+        const tension=(binding || placing) && use>.55
+        if(tension || s===1 && implement) {
+          // Read the solved palms, including the limits on arm reach.
+          const grip=s===1?tool.position:left
+          grip.set(0,-.331,0).applyQuaternion(glove.quaternion).add(glove.position)
             .applyQuaternion(arm.quaternion).add(arm.position)
             .applyQuaternion(chest.quaternion).add(chest.position).add(pelvis.position)
-          const angle=job==='wrap'?-.055:job==='strap'?-.26+.37*sin(8*PI*u):-.13+.096*stroke
-          tool.rotation.set(0,chest.rotation.y,angle,'YXZ')
+        }
+        if(s===1 && implement) {
+          tool.visible=true
+          tool.geometry=parts[implement]
+          tool.scale.setScalar(Math.min(1,grasp*4))
+          const angle=implement==='wrap'?-.055:binding?-.28+.53*pull:lerp(.104,-.18+.09*stroke,use)
+          tool.rotation.set(0,implement==='wrap'?progress*PI*32:chest.rotation.y+.18,angle,'ZXY')
+          if(tension) {
+            feed??=controlDesk.ribbon(model)
+            feed.stretch(left,tool,placing,pull)
+          }
         }
       }
     }
@@ -347,31 +379,177 @@ function createOperator(guest=false) {
       for(let i=0;i<4;i++) oval(sole,leather,32-i*22,-355+3*i,0,13,36-2*i,24,8)
       finish('gant'+s)
     }
+    // Rounded casings have flat faces for the screen, scan window and ribs.
+    function casing(c,k,x,y,z,w,h,d,r) {
+      color.setHex(c)
+      const b=Math.min(r,h*.28),n=16
+      let ring=0
+      for(const [dy,width,depth] of [[-h/2,0,0],[-h/2,w/2-b,d/2-b],[-h/2+b,w/2,d/2],
+        [h/2-b,w/2,d/2],[h/2,w/2-b,d/2-b],[h/2,0,0]]) {
+        const l=Math.min(r,width,depth),start=vertices.length/3
+        for(let i=0;i<n;i++) {
+          const q=i>>2,a=(q+i%4/3)*PI/2
+          const u=(q===0 || q===3?1:-1)*(width-l)+l*cos(a)
+          const v=(q<2?1:-1)*(depth-l)+l*sin(a)
+          point(x+u,y+dy,z+v,k,.5+u/w,ring/5)
+          if(ring) {
+            const j=start+i,m=start+(i+1)%n
+            faces.push(j-n,j,m-n,m-n,j,m)
+          }
+        }
+        ring++
+      }
+    }
     // Each handheld tool is a single coloured mesh. Millimetre zero
     // coincides with the grip, so switching hands never changes its pivot.
     for(const key of ['scan','inspect','strap','wrap','service']) {
       pad(ink,leather,0,0,0,24,93,24)
       if(key==='wrap') {
-        pad(orange,plastic,0,115,0,59,13,59)
-        pad(0xc9eef4,plastic,0,209,0,54,93,54)
-        for(let i=0;i<5;i++) pad(white,tape,0,133+i*38,0,55,4,55)
-        pad(0x1e8fa7,plastic,0,304,0,48,8,48)
-        pad(navy,plastic,0,318,0,24,13,24)
+        const disc=(y,r,h,c,k=plastic)=>shape(c,k,[[y,0,0],[y,r,r],[y+h,r,r],[y+h,0,0]],32)
+        disc(-98,29,10,orange)
+        disc(78,57,14,orange)
+        disc(92,43,9,0x9ea9b7,tape)
+        disc(101,65,278,0x141923)
+        for(let i=0;i<16;i++) disc(105+i*17,65.6,i%4?2:4,i%4?0x1b2029:0x282f38,tape)
+        disc(379,63,3,0x282e36)
+        disc(382,34,6,0xc79962,cloth)
+        disc(388,26,2,ink)
+        disc(390,20,17,0x455b67,tape)
+        disc(407,23,8,orange)
+      } else if(key==='scan') {
+        casing(orange,plastic,12,108,0,184,99,118,15)
+        casing(0x141d2a,leather,85,110,0,67,102,125,13)
+        casing(0x293f4c,plastic,116,112,0,14,72,109,6)
+        casing(0xff3d37,tape,124,111,0,6,19,89,2)
+        casing(0x152635,leather,-68,112,0,52,102,121,11)
+        casing(0x485c71,plastic,-93,112,0,10,77,102,4)
+        casing(0x092439,plastic,-100,112,0,7,70,95,3)
+        casing(0x4effc8,tape,-105,136,0,3,7,76,1)
+        for(let i=0;i<14;i++) casing(0xccfff5,tape,-105,109,i*5.5-36,3,26,i%4?2:4,.6)
+        for(const z of [-29,0,29]) casing(z?0x405972:orange,plastic,-95,71,z,8,8,19,2)
+        for(const s of [-1,1]) {
+          casing(ink,leather,6,112,s*59,53,48,8,4)
+          for(let j=0;j<4;j++) casing(0x50687d,plastic,-9+j*10,112,s*64,4,33,5,1)
+        }
+        casing(orange,plastic,27,42,0,18,29,25,5)
+        casing(0x1f3849,leather,0,-94,0,74,25,69,7)
+        casing(orange,plastic,0,-105,0,67,9,63,3)
       } else if(key==='service') {
         pad(white,tape,0,114,0,15,53,11)
         for(const s of [-1,1]) oval(white,tape,s*22,163,0,14,35,12)
       } else if(key==='strap') {
-        pad(orange,plastic,49,71,0,79,18,23)
-        for(const s of [-1,1]) pad(white,tape,120,31,s*20,24,58,8)
-        pad(ink,leather,121,-13,0,26,23,31)
+        casing(orange,plastic,49,71,0,158,36,55,7)
+        for(const s of [-1,1]) {
+          casing(0x94a2af,tape,115,31,s*26,53,110,11,4)
+          oval(0x354858,tape,115,51,s*34,14,14,7)
+        }
+        casing(ink,leather,121,-13,0,53,49,64,5)
+        casing(0xff671d,cloth,152,-18,0,14,27,58,5)
       } else {
         pad(orange,plastic,8,90,0,79,43,53)
         pad(navy,leather,43,94,0,64,33,49)
-        pad(key==='scan'?0xee3441:0xfff0a3,tape,105,95,0,9,key==='scan'?10:29,37)
+        pad(0xfff0a3,tape,105,95,0,9,29,37)
         pad(0x54f5d6,tape,-61,95,0,13,21,31)
       }
       finish(key)
     }
     return {parts,material}
+  }
+}
+
+// The first-person pair uses the very same gloves, tools and materials as
+// the external model. Only the walking camera renders layer 1. Keeping the
+// assembly within the walking radius clears walls at very short distances.
+function operatorHands(camera,eyes,guest,action) {
+  let view=operatorHands.view
+  if(!eyes || !action) {
+    if(view) view.root.visible=false
+    return
+  }
+  const key=guest?'visitor':'uniform'
+  if(!createOperator[key]) createOperator(guest)
+  const {parts,material}=createOperator[key]
+  if(!view) {
+    const root=new THREE.Group()
+    root.name='Outils en main'
+    function piece(name) {
+      const m=new THREE.Mesh(parts[name],material)
+      m.layers.set(1)
+      root.add(m)
+      return m
+    }
+    const hands=[piece('gant-1'),piece('gant1')],tool=piece('scan')
+    scene.add(root)
+    view=operatorHands.view={root,hands,tool,down:new THREE.Vector3(0,-1,0),aim:new THREE.Vector3(),left:new THREE.Vector3()}
+  }
+  const {root,hands,tool,down,aim}=view
+  root.visible=true
+  if(view.feed) view.feed.mesh.visible=false
+  for(const hand of hands) hand.material=material
+  if(action.hands) {
+    // Both grips belong to the moving tiller in world space. Looking
+    // around or pumping the handle must not detach the gloves.
+    const p=walking.state,grip=action.hands
+    root.position.set(p.x,ground,p.z)
+    root.rotation.set(0,-p.face,0)
+    root.scale.setScalar(1)
+    tool.visible=false
+    for(let i=0;i<2;i++) {
+      const hand=hands[i],s=i?1:-1
+      hand.visible=true
+      aim.set(.852,-.424,-s*.287).normalize()
+      hand.quaternion.setFromUnitVectors(down,aim)
+      hand.position.set(grip.x,grip.y,s*grip.z).addScaledVector(aim,-.331)
+    }
+    return
+  }
+  root.position.copy(camera.position)
+  root.quaternion.copy(camera.quaternion)
+  root.rotateY(Math.PI/2)
+  root.scale.setScalar(.36)
+  const {sin,PI}=Math,{smoothstep,lerp}=THREE.MathUtils
+  const name=heldTool(action),job=action.id.split('-')[0],u=action.progress || 0
+  const work=job==='idle'?0:smoothstep(u,0,.12)*(1-smoothstep(u,.91,1))
+  const spread=Math.min(.325,.206*camera.aspect)
+  const swing=.004*sin(performance.now()*.003)
+  const pull=ratchetPull(u)
+  tool.visible=!!name
+  for(let i=0;i<2;i++) {
+    const hand=hands[i],s=i?1:-1
+    hand.visible=i===1 || !name || job==='strap' || job==='wrap'
+    if(!hand.visible) continue
+    const film=name==='wrap',binding=job==='strap'
+    const reach=film?.566:.481
+    let height=-.248,forward=.569,side=.14
+    if(binding) {
+      forward=i?.547-.141*pull:.645
+      height=i?-.179+.04*pull:-.123
+      side=i?.108+.07*pull:.135
+    } else if(film) {
+      forward=i?.531:.593
+      height=(i?-.299:-.158)+.049*(u-.5)+.01*sin(4*PI*u)
+      side=i?.235:.153
+    } else if(job==='scan') {
+      height=-.171
+      side=.135
+    }
+    const x=lerp(reach,forward,work)
+    const y=lerp(name?(film?-.297:-.229):-.265,height,work)+swing
+    const z=s*lerp(spread,side,work)
+    aim.set(.85,i?.207:.574,-s*.397).normalize()
+    hand.quaternion.setFromUnitVectors(down,aim)
+    hand.position.set(x,y,z).addScaledVector(aim,-.331)
+    if(!i) view.left.set(x,y,z)
+    if(i && name) {
+      tool.material=material
+      tool.geometry=parts[name]
+      tool.position.set(x,y,z)
+      tool.rotation.set(film?-.09:0,film?u*32*PI:.24,
+        film?-.04:binding?-.29+.51*pull:-.215+.086*work,'ZXY')
+      if((binding || job==='wrap') && work>.36) {
+        view.feed??=controlDesk.ribbon(root,1)
+        view.feed.stretch(view.left,tool,film,pull)
+      }
+    }
   }
 }

@@ -2,7 +2,7 @@
 // alone is never the identity of a parcel, on disk or over the network.
 const controlDesk=(()=>{
   const strap=1,wrap=2,secured=new Map(),decorated=new Map()
-  const stock=new Map()
+  const stock=new Map(),previews=new Map()
   let previous=null
   const pack=p=>p.special?.sku || 'box'
   const canWrap=sku=>['box','FU','PD','SA'].includes(sku)
@@ -87,7 +87,7 @@ const controlDesk=(()=>{
     const stop=reach || (p.bill.half?'Regroupez les deux demi-lots à l’atelier.':'')
     offer('strap','Renforcer le sanglage','Moins d’usure quand la charge penche.',2.35,
       stop || (mask&strap?'Sangles de renfort déjà posées.':''))
-    offer('wrap','Filmer la palette','Limite les efforts brusques et maintient le lot.',2.85,
+    offer('wrap','Fixer le film','Faites ensuite deux tours de la palette.',0,
       stop || films[sku] || (mask&wrap?'Film déjà posé.':''))
     return result
   }
@@ -136,6 +136,17 @@ const controlDesk=(()=>{
     }
     return {title:(scan?'Étiquette':'Inspection')+' · '+b.ref,subtitle:b.goods,rows,hint}
   }
+  // Keep the original load locked while walking. A nearer label, the
+  // tiller or a change of viewing direction must not divert the film.
+  function wrappable(p,id) {
+    return available(p) && !p.tier && !p.bill.half && canWrap(pack(p)) &&
+      token('wrap',p)===id && !(flags(p)&wrap)
+  }
+  function seal(p,id) {
+    if(lanRole==='guest' || !wrappable(p,id)) return false
+    secured.set(p.id,[p.id,p.bill.number,flags(p)|wrap])
+    return p.bill.ref+' · Deux tours terminés. Film posé.'
+  }
   function perform(id,actor,guest=false) {
     if(lanRole==='guest') return false
     const offer=actions(actor,guest).find(a=>a.id===id)
@@ -148,9 +159,9 @@ const controlDesk=(()=>{
       if(kind==='scan' && handling.scan(p)) return b.ref+' · Inventaire mis à jour.'
       return b.ref+(kind==='scan'?' · Étiquette lue.':' · Inspection terminée.')
     }
-    const mask=flags(p)|(kind==='strap'?strap:wrap)
-    secured.set(p.id,[p.id,b.number,mask])
-    return b.ref+(kind==='strap'?' · Sangles de renfort posées.':' · Film de maintien posé.')
+    if(kind!=='strap') return false
+    secured.set(p.id,[p.id,b.number,flags(p)|strap])
+    return b.ref+' · Sangles de renfort posées.'
   }
   function report(id) {
     if(previous?.id===id) return previous.report
@@ -159,6 +170,7 @@ const controlDesk=(()=>{
     return describe(p,id.startsWith('scan-'))
   }
   function recycle(p) {
+    previews.delete(p.id)
     if(secured.delete(p.id)) floorWork.changed()
     decorated.get(p.id)?.removeFromParent()
     decorated.delete(p.id)
@@ -166,6 +178,7 @@ const controlDesk=(()=>{
   function reset() {
     previous=null
     secured.clear()
+    previews.clear()
     for(const root of decorated.values()) root.removeFromParent()
     decorated.clear()
   }
@@ -208,7 +221,7 @@ const controlDesk=(()=>{
   }
 
   // One shared PBR set. Warp and weft belong to the orange webbing, long
-  // translucent ridges follow the direction of the stretch film. No lights,
+  // glossy ridges follow the direction of the stretch film. No lights,
   // shadow casters or per-frame textures are added to the warehouse.
   let finishes
   function materials() {
@@ -235,19 +248,51 @@ const controlDesk=(()=>{
     }
     const web=new THREE.MeshStandardMaterial({map:texture(yarn,true),bumpMap:texture(yarn),
       bumpScale:.00038,roughness:.82,side:THREE.DoubleSide})
-    const ripples=(x,y)=>{
+    const relief=(x,y)=>{
       const a=2*Math.PI*x/n
-      const t=y+1.9*Math.sin(a)+.9*Math.sin(2*a+y*.09817)
-      const folds=Math.pow(.5+.5*Math.cos(t*Math.PI/16),14)
-      const wrinkle=12*Math.sin(2.11*t)+6*Math.sin(1.47*t)
-      return [157+wrinkle,225+wrinkle,239+wrinkle,48+wrinkle+105*folds]
+      const t=(y+1.9*Math.sin(a)+.9*Math.sin(2*a+y*Math.PI/32))*Math.PI/64
+      const folds=Math.pow(.5+.5*Math.cos(t*4),18)
+      return 68*folds+19*Math.sin(43*t)+13*Math.sin(30*t)+12*Math.cos(8*t+a)
     }
-    const film=new THREE.MeshStandardMaterial({map:texture(ripples,true),
-      bumpMap:texture(ripples),bumpScale:.0018,roughness:.28,metalness:.06,
-      transparent:true,depthWrite:false,opacity:.91})
+    const film=new THREE.MeshStandardMaterial({map:texture((x,y)=>{
+      const v=relief(x,y)*.16
+      return [17+v,21+v,29+v,255]
+    },true),bumpMap:texture((x,y)=>[128+relief(x,y),0,0,255]),
+      bumpScale:.0012,roughness:.29,metalness:.05})
     const metal=new THREE.MeshStandardMaterial({roughness:.38,metalness:.46,vertexColors:true})
-    finishes={web,film,metal}
+    // The single ply stretched between the gloves still transmits light.
+    const ply=film.clone()
+    ply.side=THREE.DoubleSide
+    ply.transparent=true
+    ply.opacity=.62
+    ply.depthWrite=false
+    finishes={web,film,metal,ply}
     return finishes
+  }
+  // Each operator lays one belt per revolution. Clip the same geometry
+  // and UVs as the permanent sleeve, including its rounded corners.
+  const spools=[]
+  function windingFilm(preview,p,h) {
+    const index=Number(preview.guest)
+    if(!spools[index]) {
+      const sheet=materials().film.clone(),travel=new THREE.Vector4()
+      sheet.onBeforeCompile=shader=>{
+        shader.uniforms.travel={value:travel}
+        shader.vertexShader='varying vec3 rollPoint;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>','#include <begin_vertex>\nrollPoint=position;')
+        shader.fragmentShader='varying vec3 rollPoint; uniform vec4 travel;\n'+shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',`
+          #include <clipping_planes_fragment>
+          float arc=mod((atan(rollPoint.z,rollPoint.x)-travel.x)*travel.y,6.28318530718);
+          if(arc/6.28318530718+step(travel.w,rollPoint.y)>travel.z) discard;
+        `)
+      }
+      spools[index]={sheet,travel}
+    }
+    const {sheet,travel}=spools[index]
+    const {startAngle,direction,progress}=preview.action
+    travel.set(startAngle-p.a,direction,progress*2,(h+.257)*.5)
+    return sheet
   }
   // Coordinates from the pallet base. Each kind has a bearing surface of
   // its own. Never run webbing through an axle, a valve or the glass panes.
@@ -280,6 +325,38 @@ const controlDesk=(()=>{
     g.computeVertexNormals()
     return g
   }
+  // The left glove feeds the web through the ratchet, or pinches the
+  // film as it unrolls. Its free span straightens with each lever stroke.
+  function ribbon(parent,layer=0) {
+    const n=8,g=new THREE.PlaneGeometry(1,1,1,n)
+    const {position,uv}=g.attributes,paint=materials()
+    const mesh=new THREE.Mesh(g,paint.web)
+    mesh.layers.set(layer)
+    mesh.frustumCulled=false
+    parent.add(mesh)
+    const end=new THREE.Vector3()
+    function stretch(left,tool,roll,pull) {
+      mesh.visible=true
+      mesh.material=roll?paint.ply:paint.web
+      if(roll) end.set(.069,.233,0)
+      else end.set(.145,-.013,0).applyQuaternion(tool.quaternion)
+      end.add(tool.position)
+      for(let i=0;i<=n;i++) {
+        const t=i/n,bend=t*(1-t)*4
+        const x=left.x*(1-t)+end.x*t+.034*bend
+        const y=left.y*(1-t)+end.y*t-bend*(roll?.016:.061*(1-pull))
+        const z=left.z*(1-t)+end.z*t
+        const width=roll?.029+.10*t:.027
+        position.setXYZ(i*2,x,y-width,z)
+        position.setXYZ(i*2+1,x,y+width,z)
+        uv.setXY(i*2,roll?t:0,roll?0:3*t)
+        uv.setXY(i*2+1,roll?t:1,roll?.5:3*t)
+      }
+      position.needsUpdate=uv.needsUpdate=true
+      g.computeVertexNormals()
+    }
+    return {mesh,stretch}
+  }
   const both=[-1,1]
   function webbing({band,path,rear,rearLeft}) {
     const vertices=[],uv=[],indices=[]
@@ -309,23 +386,43 @@ const controlDesk=(()=>{
         (i<2?d-r:r-d)+r*Math.sin(a)])
     }
     perimeter.push(perimeter[0])
+    const mid=(h+.257)*.5
+    const rows=[[.257,1.004],[.284,1],[mid-.012,1],[mid,1.005],[mid+.012,1],[h-.018,1],[h,1.004]]
     let distance=0
     for(let i=0;i<perimeter.length;i++) {
       const [x,z]=perimeter[i],k=vertices.length/3
       if(i) {
         distance+=Math.hypot(x-perimeter[i-1][0],z-perimeter[i-1][1])
-        for(let j=0;j<3;j++) {
-          const a=k-4+j
-          indices.push(a,a+1,a+4,a+4,a+1,a+5)
+        for(let j=0;j<rows.length-1;j++) {
+          const a=k-rows.length+j,b=k+j
+          indices.push(a,a+1,b,b,a+1,b+1)
         }
       }
-      // A folded edge catches the light at the top and the bottom.
-      for(const [y,b] of [[.257,1.004],[.284,1],[h-.018,1],[h,1.004]]) {
+      // Folded edges catch the light at both ends and at the overlap.
+      for(const [y,b] of rows) {
         vertices.push(x*b,y,z*b)
         uv.push(distance*.89,y*1.52)
       }
     }
     return geometry(vertices,uv,indices)
+  }
+  // Reuse the printed carton label outside the opaque film. Special loads
+  // already display their shipping labels on separate metal brackets.
+  function labels(root,p) {
+    const sides=[]
+    for(const node of p.box.children) {
+      if(node.geometry!==ticketShape || !node.position.x && !node.position.z) continue
+      const axis=node.position.x?'x':'z'
+      sides.push({node,axis,rest:node.position[axis]})
+    }
+    let lifted=false
+    root.liftLabels=on=>{
+      if(lifted===on) return
+      lifted=on
+      for(const {node,axis,rest} of sides)
+        node.position[axis]=on?.655*Math.sign(rest):rest
+    }
+    root.addEventListener('removed',()=>root.liftLabels(false))
   }
   // Fixed end plates, pawl, axle and short blue handle. All hardware on
   // one parcel shares one draw call, and only the near model carries it.
@@ -368,21 +465,31 @@ const controlDesk=(()=>{
     g.morphTargetsRelative=true
     g.morphAttributes.position=[dx,dz].map(data=>new THREE.Float32BufferAttribute(data,3))
   }
-  function rig(sku) {
+  function rig(sku,p) {
     if(!stock.has(sku)) {
       const style=routing(sku)
       const web=webbing(style),film=style.film && sleeves(style.film)
       follow(web,sku)
+      const a=web.attributes.position,slack=[]
+      for(let i=0;i<a.count;i++) {
+        const h=Math.max(0,a.getY(i)-.277)
+        slack.push(a.getX(i)*h*.105,h*.081,0)
+      }
+      web.morphTargetsRelative=true
+      web.morphAttributes.position??=[]
+      web.morphAttributes.position.push(new THREE.Float32BufferAttribute(slack,3))
       if(film) follow(film,sku)
       stock.set(sku,{web,metal:buckles(style),film})
     }
     const root=new THREE.Group(),paint=materials()
     root.name=sku
+    if(sku==='box') labels(root,p)
     for(const [name,shape] of Object.entries(stock.get(sku))) {
       if(!shape) continue
       const mesh=new THREE.Mesh(shape,paint[name])
       mesh.name=name
       mesh.receiveShadow=true
+      if(name==='film') mesh.userData.height=routing(sku).film[2]
       root.add(mesh)
     }
     return root
@@ -391,39 +498,70 @@ const controlDesk=(()=>{
     const eye=walking.state || {x,z}
     return Math.hypot(p.x-eye.x,p.z-eye.z)
   }
-  const near=p=>!!flags(p) && range(p)<7
+  const near=p=>(!!flags(p) || previews.has(p.id)) && range(p)<7
   function draw() {
+    previews.clear()
+    for(const guest of [false,true]) {
+      const action=floorWork.pose(guest)
+      if(!action || !/^(strap|wrap)-/.test(action.id)) continue
+      const [kind,slot]=action.id.split('-'),p=pallets[Number(slot)-1]
+      if(!intact(p) || action.id!==token(kind,p)) continue
+      // The host reserves the whole load for one operator at a time.
+      previews.set(p.id,{[kind]:{action,guest}})
+    }
     for(const [id,root] of decorated) {
       const p=pallets[id-1]
-      if(intact(p) && flags(p) && pack(p)===root.name) continue
+      if(intact(p) && (flags(p) || previews.has(id)) && pack(p)===root.name) continue
       root.removeFromParent()
       decorated.delete(id)
     }
-    for(const [id] of secured) {
-      const p=pallets[id-1]
-      if(!intact(p)) continue
-      const mask=flags(p)
-      if(!mask) continue
-      const distance=range(p)
-      let root=decorated.get(id)
-      if(!root) {
-        if(distance>15) continue
-        root=rig(pack(p))
-        p.model.add(root)
-        decorated.set(id,root)
+    for(const id of secured.keys()) show(id)
+    for(const id of previews.keys()) if(!secured.has(id)) show(id)
+  }
+  function show(id) {
+    const p=pallets[id-1]
+    if(!intact(p)) return
+    const done=flags(p),preview=previews.get(id)
+    const mask=done | (preview?.strap?strap:0) | (preview?.wrap?wrap:0)
+    if(!mask) return
+    const distance=range(p)
+    let root=decorated.get(id)
+    if(!root) {
+      if(distance>15) return
+      root=rig(pack(p),p)
+      p.model.add(root)
+      decorated.set(id,root)
+    }
+    const m=p.surfaces[0]
+    root.visible=distance<15 && p.box.visible && m.visible &&
+      m.opacity>=(m.userData.originalOpacity??1)-.01
+    const covered=root.visible && !!(mask&wrap) && distance<9
+    root.liftLabels?.(covered)
+    if(root.visible) for(const part of root.children) {
+      part.visible=part.name==='film'?covered:
+        !!(mask&strap) && (part.name==='web' || distance<5)
+      if(!part.visible) continue
+      const weights=part.morphTargetInfluences
+      if(weights?.length>=2 && p.motion) {
+        weights[0]=p.motion[0]
+        weights[1]=p.motion[2]
       }
-      const m=p.surfaces[0]
-      root.visible=distance<15 && p.box.visible && m.visible &&
-        m.opacity>=(m.userData.originalOpacity??1)-.01
-      if(root.visible) for(const part of root.children) {
-        part.visible=part.name==='film'?!!(mask&wrap) && distance<9:
-          !!(mask&strap) && (part.name==='web' || distance<5)
-        if(part.visible && part.morphTargetInfluences && p.motion) {
-          part.morphTargetInfluences[0]=p.motion[0]
-          part.morphTargetInfluences[1]=p.motion[2]
-        }
+      if(part.name==='web') {
+        const u=preview?.strap && !(done&strap)?preview.strap.action.progress:1
+        weights[weights.length-1]=(1-u)*(1-.56*ratchetPull(u))
+      }
+      if(part.name==='film') {
+        part.material=preview?.wrap && !(done&wrap)?
+          windingFilm(preview.wrap,p,part.userData.height):materials().film
       }
     }
   }
-  return {actions,perform,report,save,restore,sync,reset,recycle,valid,strain,impact,mobility,near,draw}
+  function reach(id,model) {
+    const p=pallets[Number(id.split('-')[1])-1]
+    if(!p) return .52
+    const dx=model.position.x-p.x,dz=model.position.z-p.z,r=footprint(p)
+    return clamp(Math.hypot(Math.max(0,Math.abs(dx*r.c+dz*r.s)-r.w),
+      Math.max(0,Math.abs(dz*r.c-dx*r.s)-r.d))+.055,.405,.732)
+  }
+  return {actions,perform,wrappable,seal,report,save,restore,sync,reset,recycle,valid,strain,impact,mobility,near,draw,reach,ribbon}
 })()

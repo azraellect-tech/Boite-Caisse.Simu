@@ -174,6 +174,7 @@ async function testLan() {
     await wait(host,()=>!lanPeer.lift)
     await guest.keyboard.press('x')
     await together(arriving)
+    await together(()=>walking.state.first && walking.remote.first)
     const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
     const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])
     // Release locally, so the distance to the step does not depend on
@@ -192,7 +193,7 @@ async function testLan() {
     await guest.keyboard.press('v')
     await guest.evaluate(()=>walking.look(.4,.1))
     const yaw=await guest.evaluate(()=>walking.state.yaw)
-    await wait(host,a=>walking.remote.first && walking.remote.yaw===a,yaw)
+    await wait(host,a=>!walking.remote.first && walking.remote.yaw===a,yaw)
     await host.keyboard.press('x')
     await together(()=>lanRole==='host'?!walking.active && !!walking.remote:walking.active && !walking.remote)
     await guest.keyboard.press('x')
@@ -212,15 +213,45 @@ async function testLan() {
       update();sendLanState()
     })
     await wait(guest,()=>walking.state.x===-1.7)
+    const scroll=(page,deltaY)=>page.evaluate(deltaY=>
+      window.dispatchEvent(new WheelEvent('wheel',{deltaY,cancelable:true})),deltaY)
+    await scroll(guest,100)
+    await together(()=>floorWork.pose(true)?.tool==='scanner')
     await guest.keyboard.press('e')
     await together(()=>floorWork.training.done.includes('scan'))
     await wait(guest,()=>!document.querySelector('#field-report').hidden)
     assert.ok(await host.locator('#field-report').isHidden())
     await host.keyboard.press('e')
     await together(()=>floorWork.training.done.includes('inspect'))
+    await scroll(guest,-100)
+    await together(()=>!floorWork.pose(true))
     await guest.keyboard.press('e')
     await together(()=>controlDesk.save()?.[0][2]===1)
+    await host.evaluate(()=>{
+      Object.assign(walking.remote,{x:-6,z:5})
+      update();sendLanState()
+    })
+    await scroll(host,100)
+    await together(()=>floorWork.pose(false)?.tool==='film')
     await host.keyboard.press('e')
+    await together(()=>floorWork.motion(false)?.progress===0)
+    const lap=()=>host.evaluate(()=>{
+      const p=walking.state,q=pallets[0]
+      for(const [u,v] of [[-1.92,-1.15],[-1.92,1.15],[1.14,1.15],[1.14,-1.15],[-.03,-1.15]]) {
+        keys.add('walk:z')
+        for(let i=0;i<380;i++) {
+          const dx=q.x+u-p.x,dz=q.z+v-p.z
+          if(Math.hypot(dx,dz)<.016) break
+          p.yaw=Math.atan2(dz,dx)
+          simulate(physicsStep)
+        }
+        keys.clear()
+      }
+      update();sendLanState()
+    })
+    await lap()
+    await together(()=>Math.abs(floorWork.motion(false)?.progress-.5)<.01 && controlDesk.save()?.[0][2]===1)
+    await lap()
     await together(()=>controlDesk.save()?.[0][2]===3)
     await host.evaluate(()=>{
       Object.assign(walking.remote,{x:-5,z:6.1,yaw:0,face:0})
@@ -229,17 +260,17 @@ async function testLan() {
     await wait(guest,()=>walking.state.x===-5)
     await guest.keyboard.press('e')
     await together(()=>jack.held(true))
-    await guest.keyboard.press('e')
+    await guest.keyboard.press('Space')
     await together(()=>jack.carries(pallets[0]))
     await guest.keyboard.down('z')
     await together(()=>pallets[0].x>-1.5)
     await guest.keyboard.up('z')
     await together(()=>!jack.actions(lanRole==='host'?walking.remote:walking.state,true)[0].disabled)
-    await guest.keyboard.press('e')
+    await guest.keyboard.press('Space')
     await together(()=>floorWork.training.done.includes('jack-drop') && !jack.carries(pallets[0]))
     await guest.keyboard.press('e')
     await together(()=>!jack.held(true))
-    console.log('F2 groupé, relevé privé, protection partagée et transfert manuel par l’invité OK')
+    console.log('F2, outils des deux joueurs, relevé privé, deux tours de film et transpalette de l’invité OK')
     await leave()
     await join(true)
     await Promise.all(both.map(page=>page.keyboard.press('x')))

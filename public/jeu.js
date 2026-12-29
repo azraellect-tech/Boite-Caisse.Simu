@@ -8378,6 +8378,12 @@ viewport.addEventListener('mousemove',event=>{
   head.pitch=clamp(head.pitch-event.movementY*speed,-1.23-lookHeight(),1.34-lookHeight())
   dirty=true
 })
+window.addEventListener('wheel',event=>{
+  if(!walking.active || !driving() || benchmarkScene || event.ctrlKey || event.altKey || event.metaKey ||
+    !event.deltaY || document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  floorWork.wheel(event)
+},{passive:false})
 const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const forkAdjustKeys={j:'sideshift',k:'sideshift',h:'sideshift',u:'tilt',o:'tilt'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
