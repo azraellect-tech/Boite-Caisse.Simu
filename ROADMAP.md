@@ -152,6 +152,8 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 
 #### 17.5.8 · Transpalette de poche
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 3d77795](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Timon-17-5-8-3d77795-Windows-x64.exe)** · Portable non signé · 158,1 Mo
+
 [Commandes et parcours](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied → 03** · Protocole LAN 19 sur les deux postes.
 
 - [x] Utiliser le clic droit pour les gestes à pied et conserver les commandes au volant.
@@ -160,6 +162,7 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Garder le levage et la descente sur **Espace**. Vérifier le dégagement, empêcher le rangement en charge et préserver les anciennes sauvegardes.
 - [x] Attribuer à chaque joueur un transpalette et suivre les deux charges indépendamment.
 - [x] Contrôler les mains sur les poignées et les outils à la ceinture [sur les deux modèles](tests/cariste.cjs). Vérifier [les commandes et les sons en LAN](tests/lan.cjs) avec deux instances Electron.
+- [x] Compiler le portable Windows x64 de `3d77795` et vérifier les fichiers extraits. Contrôler le parcours complet sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
 - [ ] Vérifier sur deux PC Windows le geste, le volume à distance, le maniement simultané en allée et la reprise de carrière.
 
 #### 17.5.8 · Correctif des outils à pied
