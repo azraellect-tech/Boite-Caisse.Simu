@@ -1,4 +1,4 @@
-"""Ponts, manœuvres complètes au clavier, manifestes et départs S01 et S02."""
+"""Ponts, manœuvres complètes au clavier, manifestes et départs E03 et E04."""
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -22,7 +22,7 @@ with sync_playwright() as pw:
       window.checkShut=occupied=>{
         const {site,door,plate,vehicle}=manualDock
         check(site.parent===scene && site.visible && door.parent===site && door.visible &&
-          door.position.y===0 && door.children.every(panel=>panel.visible),'Porte S01 fermée et visible')
+          door.position.y===0 && door.children.every(panel=>panel.visible),'Porte E03 fermée et visible')
         check(plate.visible && plate.rotation.x>1.5 && vehicle.visible===occupied &&
           outside(rect(sideWall,0,0,.2,.2)),'Pont relevé et seuil fermé')
       }
@@ -48,9 +48,9 @@ with sync_playwright() as pw:
         check(Math.abs(gap())<.005 && !broken,'Pivot '+[x,z,heading,target])
       }
       window.act=()=>handling.act(handling.current()?.day,readLanTruck())
-      window.statusS01=()=>handling.progress(handling.current(),readLanTruck())
+      window.statusE03=()=>handling.progress(handling.current(),readLanTruck())
       window.transfer=i=>{
-        const {items,dock}=statusS01(),{p,site,target}=items[i]
+        const {items,dock}=statusE03(),{p,site,target}=items[i]
         // Clear the ends of A and B before pivoting with a loaded fork.
         const across=dock===semi.west?13.65:12.1
         const X=()=>x*dock.side,Z=()=>(z-dock.z)*dock.side
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
         }
         check(!broken && cargo===p,'Transit '+i)
         handle();run(155)
-        check(!cargo && statusS01().items[i].done && !act(),'Dépose '+i+' '+[p.x,p.z])
+        check(!cargo && statusE03().items[i].done && !act(),'Dépose '+i+' '+[p.x,p.z])
         if(site.depth) {
           go(X()-across)
           toward(-Math.sign(tz)*Math.PI/2);go(Math.abs(Z()))
@@ -117,24 +117,24 @@ with sync_playwright() as pw:
             handle(-1);run(180)
           }
           for(let i=0;i<handling.size(handling.current());i++) transfer(i)
-          const status=statusS01()
+          const status=statusE03()
           check(status.ready && status.manifest.balanced && !broken,'Manifeste')
           const other=pallets.find(p=>!p.active)
           const before={x:other.x,z:other.z,a:other.a}
           Object.assign(other,{x:sideWall+.8,z:0,a:0,active:true})
           check(!act(),'Palette étrangère sur le pont')
-          other.z=sideDockZ
-          check(semi.clear(semi.east),'Le passage de la navette E03 ne bloque pas S01')
+          other.z=westDockZ
+          check(semi.clear(semi.east),'Un autre passage ne bloque pas E03')
           Object.assign(other,before,{active:false})
           if(handling.current().id===8) {
             // Invalid positions must never authorize departure.
             const [a,b,c]=status.items.map(it=>it.p)
             check(status.manifest.mass===2840 && status.manifest.aboard===3,'Tonnage')
             ;[a.x,c.x]=[c.x,a.x]
-            check(!statusS01().manifest.ordered && !act(),'Premier arrêt inaccessible')
+            check(!statusE03().manifest.ordered && !act(),'Premier arrêt inaccessible')
             ;[a.x,c.x]=[c.x,a.x]
             for(const item of [a,b,c]) item.x-=1
-            check(!statusS01().manifest.balanced && statusS01().count===3 && !act(),'Déséquilibre')
+            check(!statusE03().manifest.balanced && statusE03().count===3 && !act(),'Déséquilibre')
             for(const item of [a,b,c]) item.x+=1
           }
           go(18.9-x)
@@ -153,26 +153,26 @@ with sync_playwright() as pw:
           checkShut(false)
         }""")
         assert not errors, errors
-        print('S01 ·', ev('handling.definition(handling.latest()).name'), 'OK')
+        print('E03 ·', ev('handling.definition(handling.latest()).name'), 'OK')
     for n in (7,8,9):
         p.keyboard.press('F2')
         p.locator(f'[data-job="{n}"]').dispatch_event('click')
-        p.locator('[data-bay="S02"]').dispatch_event('click')
+        p.locator('[data-bay="E04"]').dispatch_event('click')
         p.locator('#job-start').dispatch_event('click')
         ev("""()=>{
           const d=semi.west,j=handling.current()
-          check(j.dock==='S02' && westDock.vehicle.visible && !manualDock.vehicle.visible,'Choix S02')
-          check(act(),'Déployer à S02')
+          check(j.dock==='E04' && westDock.vehicle.visible && !manualDock.vehicle.visible,'Choix E04')
+          check(act(),'Déployer à E04')
           run(255)
           check(!semi.open(semi.east) && semi.open(d) && !outside(rect(d.x,d.z,0,.2,.2)) &&
-            outside(rect(d.x,d.z+1.1,0,.2,.2)) && outside(rect(d.x-14.5,d.z,0,.2,.2)),'Parois S02')
+            outside(rect(d.x,d.z+1.1,0,.2,.2)) && outside(rect(d.x-14.5,d.z,0,.2,.2)),'Parois E04')
           for(let i=0;i<handling.size(j);i++) transfer(i)
-          check(statusS01().ready && act(),'Expédier à S02')
+          check(statusE03().ready && act(),'Expédier à E04')
           run(610)
           check(j.done && !semi.active() && westDock.site.visible && !westDock.vehicle.visible &&
-            westDock.door.children.every(panel=>panel.visible) && westDock.plate.rotation.x>1.5,'Porte S02')
+            westDock.door.children.every(panel=>panel.visible) && westDock.plate.rotation.x>1.5,'Porte E04')
         }""")
-        print('S02 ·', ev('handling.definition(handling.latest()).name'), 'OK')
+        print('E04 ·', ev('handling.definition(handling.latest()).name'), 'OK')
     p.keyboard.press('F2')
     p.locator('[data-job="10"]').dispatch_event('click')
     p.locator('#job-start').dispatch_event('click')
@@ -180,28 +180,114 @@ with sync_playwright() as pw:
       const j=handling.current()
       check(j.ramp===-1 && j.ramp2===-1 && act(),'Deux tournées')
       run(250)
-      check(!semi.open(semi.west) && semi.open(semi.east),'S02 fermé')
+      check(!semi.open(semi.west) && semi.open(semi.east),'E04 fermé')
       const east={x,z,heading}
       x=-3.5;z=semi.west.z;heading=Math.PI
-      check(act(),'Ouvrir S02 séparément')
+      check(act(),'Ouvrir E04 séparément')
       run(250)
       check(semi.docks.every(semi.open),'Deux ponts')
       transfer(0);transfer(1)
-      const extra=statusS01().allItems[0].p,origin={x:extra.x,z:extra.z}
+      const extra=statusE03().allItems[0].p,origin={x:extra.x,z:extra.z}
       Object.assign(extra,{x:semi.west.x-1.4,z:semi.west.z})
-      check(!act(),'Palette S01 dans S02')
+      check(!act(),'Palette E03 dans E04')
       Object.assign(extra,origin)
-      check(act(),'S02 part en premier')
+      check(act(),'E04 part en premier')
       run(620)
       check(!j.done && semi.open(semi.east) && !westDock.vehicle.visible &&
-        pallets.filter(handling.taskLoad).length===2,'S01 reste ouvert')
+        pallets.filter(handling.taskLoad).length===2,'E03 reste ouvert')
       ;({x,z,heading}=east)
       transfer(0);transfer(1)
       check(act(),'Départ du second camion')
       run(625)
       check(j.done && !semi.active() && !pallets.some(handling.taskLoad),'Deux départs')
     }""")
-    print('Deux tournées, contrôle des palettes et départ de S02 avant S01 OK')
+    print('Deux tournées, contrôle des palettes et départ de E04 avant E03 OK')
+    for dock in ('E03','E04'):
+        for n in (7,8,9):
+            p.keyboard.press('F2')
+            p.locator(f'[data-job="{n}"]').dispatch_event('click')
+            p.locator(f'[data-bay="{dock}"]').dispatch_event('click')
+            p.locator('#semi-gear').select_option('1')
+            p.locator('#job-start').dispatch_event('click')
+            ev("""()=>{
+              const j=handling.current(),d=semi.primary(j),rig=d===semi.east?manualDock:westDock
+              const pad=semi.pad(d),field=semi.feedKey(d),status=()=>handling.progress(j,readLanTruck())
+              check(semi.powered(j,d) && act(),'Tapis proposé')
+              x=d.side*9
+              run(245)
+              check(semi.open(d) && rig.feed.visible && outside(rect(d.x,d.z,0,.2,.2)),'Interdire le chariot')
+              for(const {p,site,target,i} of status().items) {
+                if(!site.depth) {
+                  if(i===0) {
+                    x=site.x-4.1*d.side;z=site.z;heading=site.a
+                    go(2.21);handle();run(155)
+                    check(cargo===p,'Prise pour chargement au tapis')
+                    go(d.side*(pad.x-x)-cargo.u)
+                    handle();run(155)
+                    check(!cargo && semi.onPad(p,d) && !j[field],'Fourches sur le tapis')
+                    go(-3.85)
+                  } else {
+                    Object.assign(p,{x:pad.x,z:pad.z})
+                    stepFrame(16)
+                    check(j[field]===i+1,'Redémarrage du tapis à l’arrêt')
+                  }
+                  run(20)
+                  check(j[field]===i+1 && !act(),'Chargement en cours')
+                }
+                const event=activeEvent,before=p.x
+                try {
+                  activeEvent=name=>name==='outage'
+                  run(24)
+                  check(p.x===before,'Coupure du tapis')
+                } finally {activeEvent=event}
+                run(710)
+                if(site.depth) {
+                  check(semi.onPad(p,d) && !j[field],'Déchargement automatique')
+                  Object.assign(p,{x:target.x,z:target.z})
+                }
+                check(status().items[i].done && !j[field],'Transfert '+i)
+              }
+              check(status().ready && act(),'Départ équipé')
+              run(625)
+              check(j.done && !semi.active() && !pallets.some(handling.taskLoad) &&
+                !rig.feed.visible && rig.door.children.every(panel=>panel.visible),'Fin du chargement')
+            }""")
+            print(dock, '· tapis ·', ev('handling.definition(handling.latest()).name'), 'OK')
+    p.keyboard.press('F2')
+    p.locator('[data-job="10"]').dispatch_event('click')
+    p.locator('#semi-gear').select_option('3')
+    p.locator('#job-start').dispatch_event('click')
+    ev("""()=>{
+      const j=handling.current()
+      check(j.drive===3 && act(),'Deux camions équipés')
+      x=-9;z=semi.west.z;heading=Math.PI
+      check(act(),'Ouverture du deuxième quai')
+      run(260)
+      const load=(i,d)=>{
+        const pad=semi.pad(d)
+        Object.assign(handling.unit(i),{x:pad.x,z:pad.z})
+      }
+      load(1,semi.east)
+      load(2,semi.west)
+      stepFrame(16)
+      check(!j.feed && j.feed2===3,'Une erreur de séquence à E03 ne bloque pas E04')
+      const site=semi.plan(j).from[1]
+      Object.assign(handling.unit(1),{x:site.x,z:site.z})
+      load(0,semi.east)
+      run(60)
+      check(j.feed===1 && j.feed2===3,'Tapis simultanés')
+      run(620)
+      load(1,semi.east)
+      load(3,semi.west)
+      run(360)
+      check(semi.docks.every(d=>handling.progress(j,readLanTruck(),d).ready),'Deux chargements équilibrés')
+      check(act(),'Départ équipé à E04')
+      x=9;z=heading=0
+      check(act(),'Départ équipé à E03')
+      run(610)
+      check(j.done && !semi.active() && !pallets.some(handling.taskLoad),'Fin des deux tapis')
+    }""")
+    print('Deux tapis simultanés et refus d’une palette hors séquence OK')
     ev("""()=>{
       launch(false,null,driverView,null,8)
       check(act(),'Nouvelle tournée')

@@ -467,18 +467,18 @@ async function testLan() {
     await guest.keyboard.up('s')
     await wait(host,()=>!lanPeer.velocity && handling.progress(shift.exercise,readLanTruck()).ready)
     await guest.keyboard.press('e')
-    const closedS01=()=>!semi.active() && manualDock.site.visible && !manualDock.vehicle.visible &&
+    const closedE03=()=>!semi.active() && manualDock.site.visible && !manualDock.vehicle.visible &&
       manualDock.door.children.every(panel=>panel.visible) && manualDock.plate.rotation.x>1.5
     for(const page of [host,guest]) {
       await wait(page,()=>shift.exercise.done && !pallets.some(handling.taskLoad))
-      await wait(page,closedS01)
+      await wait(page,closedE03)
     }
-    console.log('S01 partagé, pont commandé par l’invité, lames sur le seuil et départ synchronisé OK')
+    console.log('E03 partagé, pont commandé par l’invité, lames sur le seuil et départ synchronisé OK')
     await host.keyboard.press('F2')
     await host.locator('[data-job="10"]').click()
     await host.locator('#job-start').click()
     await wait(guest,()=>semi.double(shift.exercise) && x<0 && z===semi.west.z &&
-      westDock.vehicle.visible && pallets[3].bill?.semiDock==='S02')
+      westDock.vehicle.visible && pallets[3].bill?.semiDock==='E04')
     await guest.keyboard.press('e')
     for(const page of [host,guest]) await wait(page,()=>semi.open(semi.west) && !semi.open(semi.east))
     await host.keyboard.press('e')
@@ -503,7 +503,7 @@ async function testLan() {
     for(const page of [host,guest]) await wait(page,()=>shift.exercise.done && !semi.active() &&
       !pallets.some(handling.taskLoad) && manualDock.site.visible && westDock.site.visible &&
       westDock.door.children.every(panel=>panel.visible))
-    console.log('Deux tournées LAN, départ S01 avec invité dans S02 puis départ S02 OK')
+    console.log('Deux tournées LAN, départ E03 avec invité dans E04 puis départ E04 OK')
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
@@ -1014,13 +1014,13 @@ async function testLan() {
     await host.evaluate(()=>{
       for(const order of ordersOn(5)) if(!reservations.has(order.index)) reservations.set(order.index,[])
       // Reproduce the client-supplied groupage from the real overnight
-      // transition before testing S01 on the next morning.
+      // transition before testing E03 on the next morning.
       shift.supply=planning.nextSupply(6,shift)
       shift.day=6
       shift.elapsed=0
       x=11;z=heading=0
       Object.assign(lanPeer,{x:12,z:3.7,heading:0})
-      if(!validCareer(captureCareer())) throw Error('Carrière J6 invalide avant la mission S01')
+      if(!validCareer(captureCareer())) throw Error('Carrière J6 invalide avant la mission E03')
       notifyLanBusiness()
       sendLanState()
     })
@@ -1042,9 +1042,9 @@ async function testLan() {
     await guest.keyboard.press('e')
     for(const page of [host,guest]) await wait(page,c=>handling.latest()?.done===6 &&
       statement(6).cash===c+360 && !pallets.some(handling.taskLoad),startCash)
-    for(const page of [host,guest]) await wait(page,closedS01)
+    for(const page of [host,guest]) await wait(page,closedE03)
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[1].done))
-    console.log('Tournée S01 de carrière choisie, ouverte et validée par l’invité OK')
+    console.log('Tournée E03 de carrière choisie, ouverte et validée par l’invité OK')
     // Let the game release the groupage, close reservations and carry its
     // remaining inventory forward before opening the two-dock offer.
     await host.evaluate(()=>advanceClock(closing-shift.elapsed,true))
@@ -1053,7 +1053,7 @@ async function testLan() {
     await wait(host,()=>shift.day===7 && front.hidden && lanPeer)
     await host.evaluate(()=>{
       x=12;z=heading=0
-      Object.assign(lanPeer,{x:-12,z:semi.west.z,heading:Math.PI})
+      Object.assign(lanPeer,{x:-9,z:semi.west.z,heading:Math.PI})
       if(!validCareer(captureCareer())) throw Error('Carrière J7 invalide avant les deux tournées')
       notifyLanBusiness()
       sendLanState()
@@ -1067,8 +1067,20 @@ async function testLan() {
     await host.keyboard.press('e')
     for(const page of [host,guest]) await wait(page,()=>semi.docks.every(semi.open))
     await host.evaluate(()=>{
-      for(const {p,target} of handling.progress(handling.current(),readLanTruck()).allItems)
+      const j=handling.current()
+      if(j.drive!==2) throw Error('Tapis attendu en E04')
+      for(const {p,target} of handling.progress(j,readLanTruck(),semi.east).items)
         Object.assign(p,{x:target.x,z:target.z})
+      const pad=semi.pad(semi.west)
+      Object.assign(handling.unit(2),{x:pad.x,z:pad.z})
+      update()
+      sendLanState()
+    })
+    await wait(guest,()=>handling.current()?.feed2===3 && handling.unit(2)?.x < -15)
+    await wait(host,()=>!handling.current()?.feed2 && handling.unit(2)?.x < -27)
+    await host.evaluate(()=>{
+      const pad=semi.pad(semi.west)
+      Object.assign(handling.unit(3),{x:pad.x,z:pad.z})
       update()
       sendLanState()
     })
@@ -1080,7 +1092,7 @@ async function testLan() {
     for(const page of [host,guest]) await wait(page,c=>handling.latest()?.done===7 && !semi.active() &&
       statement(7).cash===c+480 && !pallets.some(handling.taskLoad),pairCash)
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[2].done))
-    console.log('Deux tournées en carrière, S02 avant S01 et forfait LAN unique OK')
+    console.log('Deux tournées en carrière, E04 avant E03 et forfait LAN unique OK')
     assert.deepEqual(errors, [])
     console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
   } catch (error) {

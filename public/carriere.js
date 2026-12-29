@@ -91,7 +91,7 @@ const careerPace=(()=>{
   const stages=[
     ['equipment','Première amélioration'],
     ['cash','10 000 € en caisse'],
-    ['dock','Ouverture d’E03'],
+    ['dock','Contrats de transport à E03'],
     ['depot','Rachat du dépôt']
   ]
   const fresh=()=>({ms:0,duo:0,partial:false,marks:{}})

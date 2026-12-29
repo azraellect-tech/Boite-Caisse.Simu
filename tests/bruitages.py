@@ -207,64 +207,71 @@ with sync_playwright() as pw:
       wide=driverView;driver.matrixWorld.identity()
       ship(exit,pallets[0]);mixWarehouse()
     }""")
-    assert ev("channels.some(c=>c[0]===exits[0].id+'door' && c[2]>0)")
-    assert ev('truckSounds(exits[0])') == []
-    ev('dispatch(2);mixWarehouse()')
-    assert ev('truckSounds(exits[0])') == ['dieselIdle', 'dieselPull']
-    assert ev("channels.find(c=>c[0]==='E01-truck')[4].vz>0")
-    # The forks still block the conveyor. The idling truck must remain audible.
+    # Neither processing line has a truck, diesel or closing shutter.
+    assert ev("!active('door') && !active('dieselIdle') && !active('dieselPull')")
     ev('dispatch(8);dispatch(5);mixWarehouse()')
     assert ev("exits[0].time===dockedAt && !active('belt')")
-    assert ev('truckSounds(exits[0])') == ['dieselIdle']
-    settle()
-    near = ev('[peak(),diesels[0].filter.frequency.value,diesels[0].voice.playbackRate.value]')
-    assert .006 < near[0] < .05 and ev('soundPeak().frequency<200'), near
-    ev('z+=18;x+=9;mixWarehouse()')
-    settle()
-    far = ev('[peak(),diesels[0].filter.frequency.value,diesels[0].pan.pan.value]')
-    assert 0 < far[0] < near[0]*.6 and far[1] < near[1]*.5 and far[2] < -.1, (near,far)
-    ev('velocity=5;mixWarehouse()')
-    settle()
-    assert ev('diesels[0].voice.playbackRate.value') > near[2]+.008
-    ev('velocity=0;dispatch(4.5-dockedAt);mixWarehouse()')
-    assert ev("channels.some(c=>c[0]===exits[0].id+'belt' && c[2]>0)")
-    assert ev('truckSounds(exits[0])') == ['dieselIdle']
-    ev('dispatch(leavingAt+1-4.5);mixWarehouse()')
-    assert ev('truckSounds(exits[0])') == ['dieselIdle', 'dieselPull']
-    assert ev("channels.find(c=>c[0]==='E01-truck')[4].vz<0")
-    ev('dispatch(goneAt-leavingAt);mixWarehouse()')
-    assert ev('truckSounds(exits[0])') == []
+    ev('x=z=0;dispatch(1.5);mixWarehouse()')
+    assert ev("channels.some(c=>c[0]==='E01belt' && c[2]>0)")
     ev("""() => {
       reset();run(600);x=0;z=3
       for(const [i,d] of baseExits.entries()) ship(d,pallets[i])
-      dispatch(2);mixWarehouse()
+      dispatch(5);mixWarehouse()
     }""")
-    assert ev('baseExits.map(truckSounds)') == [['dieselIdle', 'dieselPull']]*2
-    assert ev("""() => {
-      const [a,b]=channels.filter(c=>c[1]==='dieselIdle')
-      return a[3]!==b[3] && a[4].x<0 && b[4].x>0
+    assert ev('baseExits.map(truckSounds)') == [[],[]]
+    assert ev("channels.filter(c=>c[1]==='belt' && c[2]>0).length===2 && !active('dieselIdle')")
+    ev("""() => {
+      reset();run(600);syncCampaignDock(true)
+      x=reliefDock.x-2;z=reliefDock.z;heading=0
+      wide=driverView;driver.matrixWorld.identity()
+      ship(reliefDock,pallets[0]);mixWarehouse()
     }""")
-    # A power cut freezes the truck in the yard. The engine can still idle.
+    assert ev("channels.some(c=>c[0]==='E03door' && c[2]>0)")
+    assert ev('truckSounds(reliefDock)') == []
+    ev('dispatch(2);mixWarehouse()')
+    assert ev('truckSounds(reliefDock)') == ['dieselIdle', 'dieselPull']
+    assert ev("channels.find(c=>c[0]==='E03-truck')[4].vx<0")
+    # A power cut freezes a truck in the yard. The engine can still idle.
     assert ev("""() => {
       const event=activeEvent
       try {
         activeEvent=name=>name==='outage'
         dispatch(1);mixWarehouse()
-        return baseExits.every(d=>d.time===2 && truckSounds(d).join()==='dieselIdle') &&
+        return reliefDock.time===2 && truckSounds(reliefDock).join()==='dieselIdle' &&
           !active('belt') && !active('door')
       } finally { activeEvent=event }
     }""")
-    ev('dispatch(2);mixWarehouse()')
-    assert ev('baseExits.map(truckSounds)') == [['dieselIdle']]*2
+    ev('dispatch(8);dispatch(5);mixWarehouse()')
+    assert ev("reliefDock.time===dockedAt && !active('belt')")
+    assert ev('truckSounds(reliefDock)') == ['dieselIdle']
+    settle()
+    near = ev('[peak(),diesels[0].filter.frequency.value,diesels[0].voice.playbackRate.value]')
+    assert .002 < near[0] < .05 and ev('soundPeak().frequency<200'), near
+    ev('x=-14;z=-15;mixWarehouse()')
+    settle()
+    far = ev('[peak(),diesels[0].filter.frequency.value,diesels[0].pan.pan.value]')
+    assert 0 < far[0] < near[0]*.6 and far[1] < near[1]*.5 and far[2]>.1, (near,far)
+    ev('velocity=5;mixWarehouse()')
+    settle()
+    assert ev('diesels[0].voice.playbackRate.value') > near[2]+.008
+    ev('velocity=0;dispatch(4.5-dockedAt);mixWarehouse()')
+    assert ev("channels.some(c=>c[0]==='E03belt' && c[2]>0)")
+    assert ev('truckSounds(reliefDock)') == ['dieselIdle']
+    ev('dispatch(leavingAt+1-4.5);mixWarehouse()')
+    assert ev('truckSounds(reliefDock)') == ['dieselIdle', 'dieselPull']
+    assert ev("channels.find(c=>c[0]==='E03-truck')[4].vx>0")
+    ev('dispatch(goneAt-leavingAt);mixWarehouse()')
+    assert ev('truckSounds(reliefDock)') == []
+    ev('syncCampaignDock(false);launch(false,null,driverView,null,10);mixWarehouse()')
+    assert ev("""() => {
+      const [a,b]=channels.filter(c=>c[1]==='dieselIdle')
+      return a[0]==='E03-diesel' && b[0]==='E04-diesel' && a[4].x>0 && b[4].x<0
+    }""")
     ev('pauseGame()')
     wait('peak()<.0001')
     ev('playGame();mixWarehouse()')
     wait('peak()>.002')
-    ev('reset();run(600);syncCampaignDock(true);ship(reliefDock,pallets[0]);dispatch(2);mixWarehouse()')
-    assert ev('truckSounds(reliefDock)') == ['engine', 'rolling']
-    assert ev("!active('dieselIdle') && !active('dieselPull')")
-    ev('syncCampaignDock(false)')
-    print('Diesel E01/E02, attente, chargement, distance, effet Doppler, départ, pause et E03 OK')
+    print('Tapis E01/E02, diesels E03/E04, attente, chargement, distance, effet Doppler, départ et pause OK')
     ev('launch(true)')
     assert ev("""() => {
       velocity=1

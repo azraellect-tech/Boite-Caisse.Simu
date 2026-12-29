@@ -2,19 +2,29 @@
 
 ## Essai 17.4 · Semi-remorques
 
-**[Télécharger le portable Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
+Au fond du hangar, **E01 et E02** envoient les colis vers le traitement. Déposez la palette sur le marquage vert et reculez pour libérer le tapis. Les deux couloirs de 19 m fonctionnent en parallèle.
 
-Depuis l’accueil ou le mode libre, ouvrez **F2**. Les trois parcours de **S01** sont prêts à jouer sans importer de sauvegarde.
+**E03 à l’est et E04 à l’ouest** accueillent les semi-remorques. Pour comparer les deux équipements depuis l’accueil ou le mode libre, ouvrez **F2 → 11 · Deux tournées** et choisissez **E03 chariot · E04 tapis**.
 
-1. **08 · Décharger la semi**. À l’arrêt et à vide, appuyez sur **E** pour déployer le pont. Attendez le feu vert. Prenez M01, ressortez en marche arrière et déposez-la sur Réception 1. Allez chercher M02 au fond.
-2. **09 · Charger une tournée**. Entrez droit avec **Maj** et les fourches basses. Chargez M01 au fond, M02 au centre et M03 côté porte. Vérifiez que le curseur de répartition des masses est dans le vert.
-3. **10 · Échanger les lots**. Sortez M01 avant de charger M02 et M03.
+| Exercice F2 | Travail à réaliser |
+|---|---|
+| 08 · Décharger la semi | Sortez M01 puis M02 vers leurs repères de réception. |
+| 09 · Charger une tournée | Chargez M01 au fond, M02 au centre et M03 côté porte. |
+| 10 · Échanger les lots | Sortez M01 avant de charger M02 et M03. |
+| 11 · Deux tournées | Chargez M01 puis M02 à E03 et M03 puis M04 à E04. Chaque camion peut partir séparément. |
 
-Après chaque parcours, ramenez les chariots dans l’entrepôt, dégagez les lames du pont et appuyez sur **E** à vide pour autoriser le départ. Le pont se relève et la porte de S01 se ferme. Le quai reste visible après le départ du camion. **V** donne une vue extérieure en coupe.
+Approchez du quai à vide et à l’arrêt. Appuyez sur **E** puis attendez le feu vert.
 
-En LAN, utilisez le même portable sur les deux postes (protocole 14). L’hôte choisit le parcours F2 après la connexion du partenaire. En carrière, la semi se réserve le matin dans **Tab → Commandes → Prendre la semi** dès le jour 5 d’une nouvelle partie. Exportez votre carrière avant l’essai si vous comptez revenir à une version précédente.
+- **Au chariot**, entrez par le pont, fourches basses. **Maj** permet de rouler au pas et **V** de voir la remorque en coupe. Vérifiez la répartition des masses avant le départ.
+- **Avec tapis embarqué**, restez dans le dépôt. Déposez ou reprenez chaque palette au seuil. Reculez pour laisser le convoyeur travailler.
 
-[Guide du quai et tarifs](CONCEPT.md#semi-remorques--essai-174) · [Roadmap](ROADMAP.md#étape-174--semi-remorques)
+Une fois le chargement terminé, dégagez le passage et appuyez sur **E** à vide et à l’arrêt pour autoriser le départ. La porte du dépôt reste en place.
+
+En carrière, **Tab → Commandes** indique l’équipement du camion avant la réservation dès le jour 5 d’une nouvelle partie. Les collectes sous contrat à E03 restent liées au chapitre L’expansion. En LAN, utilisez la même révision sur les deux postes (protocole 15). L’hôte choisit le parcours F2 après la connexion du partenaire.
+
+[Guide des quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · [Roadmap](ROADMAP.md#étape-174--semi-remorques)
+
+**[Archive de l’essai à un seul quai S01 · Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
 ## Essai 17.3 · Missions de manutention
 
@@ -72,7 +82,7 @@ Pour une première prise, approchez de côté avec **Maj + Z**, fourches au sol.
 
 - **Chariot.** Le moteur électrique est plus grave et plus discret. Relâchez l’accélérateur pour entendre le roulement des pneus. La pompe hydraulique réagit au poids de la charge et au sens du mouvement.
 - **Manutention.** Les fourches produisent un choc mat sur le bois, un claquement sur le carton et une vibration métallique sur l’acier. Le bois et l’acier ont chacun six variantes, réparties entre trois intensités. La dépose au sol, la pose sur un rayon et la chute ont chacune leur son.
-- **Départs E01 et E02.** Les camions diesel passent au ralenti pendant le chargement et reprennent des tours au départ. Leur position et celle du chariot déterminent la direction et le volume du moteur. Le camion d’E03 reste électrique.
+- **Quais.** À E01 et E02, le tapis s’entend pendant le transfert vers le traitement. À E03 et E04, les moteurs diesel tournent au ralenti pendant le chargement et reprennent des tours au départ. La position des camions et celle du chariot déterminent la direction et le volume du moteur.
 
 Dans **Options → Volume des bruitages**, réglez les effets indépendamment de la musique. Le réglage initial est de **65 %**. Le jeu conserve vos préférences et vos sauvegardes. [Détails des bruitages](CONCEPT.md#bruitages)
 

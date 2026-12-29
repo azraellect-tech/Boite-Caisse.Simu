@@ -130,6 +130,7 @@ with sync_playwright() as pw:
       shift.campaignDockDay===4 && ordersOn(4).filter(o=>o.dock==='E03').map(o=>o.code).join()==='C5-4,C3-4'""")
     assert 'Quai E03' in page.locator('.contract').filter(has_text='Galerie Vermeil').inner_text()
     assert 'Quai E03' in page.locator('.contract').filter(has_text='Maison Aubépine').inner_text()
+    assert 'Camion avec tapis' in page.locator('.contract').filter(has_text='Maison Aubépine').inner_text()
     choose('#show-campaign')
     assert 'La croissance' in page.locator('#campaign-tab [aria-current="step"]').inner_text()
     evaluate('closeOrders();at(600)')

@@ -17,7 +17,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.1** | **Journées variées · validée** | Préparer une journée calme ou chargée, absorber un arrivage groupé, choisir ses missions et s’adapter à des imprévus espacés. |
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
-| **17.4** | **Semi-remorques · en essai** | Charger et décharger au chariot à S01 et S02. Préparer deux tournées en respectant les arrêts et la répartition des masses. Vérifier les deux départs en solo et en LAN. |
+| **17.4** | **Semi-remorques · en essai** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | 17.5 | Travail à pied | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
@@ -69,21 +69,23 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 **[Essai précédent à un seul quai · Windows x64 · v0.2.11 · db8873a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Porte-S01-17-4-db8873a-Windows-x64.exe)** · Portable non signé · 157,9 Mo
 
-[Guide des deux quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 ou 10 → S01 ou S02** · **F2 → 11 · Deux tournées** · **Tab → Commandes** en carrière.
+[Guide des deux quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · **F2 → 08, 09 ou 10 → E03 ou E04 → Équipement du camion** · **F2 → 11 · Deux tournées** · **Tab → Commandes** en carrière.
 
-- [x] Ouvrir un quai latéral S01 indépendant des sorties automatiques. Modéliser la semi de 13,5 m, le pont mobile, les volets, la signalisation et le départ du tracteur diesel.
+- [x] Ouvrir le premier quai de semi à l’est (S01 dans le premier essai, désormais E03). Modéliser la semi de 13,5 m, le pont mobile, les volets, la signalisation et le départ du tracteur diesel.
 - [x] Décharger deux palettes, charger une tournée à deux arrêts et échanger des lots. Montrer le plan du chargement, l’arrêt sur les étiquettes et le centre de gravité des charges embarquées.
 - [x] Bloquer le passage pendant la manœuvre du pont et avec les fourches hautes. Vérifier les positions, l’accès au premier arrêt, la répartition des masses, les deux chariots et les lames avant le départ.
 - [x] Conserver la rotation des sept missions internes et le choix exclusif du matin. Enregistrer les travaux en cours et les rémunérations. Partager le quai en LAN avec le protocole 14.
 - [x] [Conduire les trois parcours](tests/remorques.py) et [reprendre une carrière](tests/planning.py) sur le pont et pendant sa fermeture. Vérifier que la prime reste unique.
 - [x] Compiler le portable Windows x64 de `6f9c811`, comparer son contenu aux sources, puis contrôler les trois parcours en solo, le pont partagé et la tournée en carrière sous Electron Linux.
-- [x] Conserver la porte et les équipements de S01 après le départ de la semi. Vérifier le pont relevé, le passage bloqué et la réouverture au prochain chargement dans les [essais F2](tests/remorques.py), la [carrière](tests/planning.py) et le [jeu en réseau](tests/lan.cjs).
+- [x] Conserver la porte et les équipements du quai est après le départ de la semi. Vérifier le pont relevé, le passage bloqué et la réouverture au prochain chargement dans les [essais F2](tests/remorques.py), la [carrière](tests/planning.py) et le [jeu en réseau](tests/lan.cjs).
 - [x] Compiler le correctif `db8873a` et vérifier le portable et le maintien de la porte sur les deux postes de la session LAN locale.
-- [x] Ouvrir S02 entre A et B à l’ouest. Garder les deux portes après les départs. Distinguer les navettes à rouleaux des quais E et les semi-remorques à plancher plat des quais S.
-- [x] Conserver la rotation des trois offres sur le quai choisi et proposer deux tournées simultanées dans un seul créneau. Guider chaque pilote selon le quai et la palette. Synchroniser les deux ponts en LAN avec le protocole 15.
-- [x] Tester les six manœuvres au clavier et les deux départs séparés. Reprendre une carrière entre les départs. Contrôler le forfait unique de 480 € et 10 XP.
-- [x] Vérifier sous Electron avec deux pilotes en réseau local les deux ordres de départ, d’abord en jeu libre puis en carrière après le passage au jour 7. Contrôler que les rouleaux des navettes attendent le retrait des fourches.
-- [ ] En LAN sur deux PC Windows, charger chacun une semi et faire partir le premier camion pendant que le partenaire reste dans le second. Vérifier la fermeture des deux portes après départ.
+- [x] Transférer les commandes E01 et E02 sur deux convoyeurs indépendants vers le traitement. Retirer les camions et leurs diesels des couloirs de 19 m.
+- [x] Réserver les deux quais latéraux aux semi-remorques. E03 à l’est partage sa porte avec les collectes sous contrat de L’expansion. E04 ouvre à l’ouest entre A et B.
+- [x] Afficher l’équipement du camion sur la tablette avant la réservation et sur la fiche du colis de mission. Proposer le choix dans F2. Le tapis embarqué avance les palettes une à une après dégagement des fourches.
+- [x] Conserver la rotation des trois offres sur le quai choisi et proposer deux tournées simultanées dans un seul créneau. Synchroniser les ponts et les tapis en LAN avec le protocole 15.
+- [x] Tester les douze manœuvres, les refus de départ et les deux départs séparés. Reprendre une carrière pendant un transfert et entre les départs. Contrôler le forfait unique de 480 € et 10 XP.
+- [x] Vérifier sous Electron les deux ordres de départ en réseau local. En carrière, l’invité suit les transferts automatiques de M03 et M04 et valide le départ à E04 avant celui d’E03, même après l’arrêt des deux chariots.
+- [ ] En LAN sur deux PC Windows, charger chacun une semi. Essayer une tournée mixte, inverser les équipements, puis vérifier les deux portes après les départs.
 - [ ] Valider en jeu le gabarit, les manœuvres, l’équilibre, la rémunération et la coopération sur deux PC Windows avant la 17.5.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
@@ -144,7 +146,7 @@ Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2d
 - [x] Séparer le roulement de la traction et adapter la pompe à la montée en charge et à la descente.
 - [x] Distinguer le bois des pieds et des planches, le carton des colis et l’acier des rayonnages. Prévoir deux prises par intensité pour les chocs légers, moyens et forts sur le bois et le métal.
 - [x] Reproduire le matériau et la force du contact à distance, même si l’hôte coupe ses particules. Garder la musique et le réglage de volume indépendants.
-- [x] Sonoriser les poids lourds d’E01 et E02 avec un diesel qui ralentit à la mise à quai et reprend des tours au départ. Faire varier le son selon la distance et la vitesse relative des véhicules. Conserver la motorisation électrique du chariot et d’E03.
+- [x] Sonoriser les poids lourds (E01 et E02 à la sortie de la 0.2.8, E03 et E04 depuis l’essai 17.4) avec un diesel qui ralentit à la mise à quai et reprend des tours au départ. Faire varier le son selon la distance et la vitesse relative des véhicules. Conserver la motorisation électrique du chariot.
 - [x] Vérifier les [bruitages en jeu](tests/bruitages.py), y compris le ralenti de deux camions simultanés, l’attente des fourches, la coupure de courant et la reprise au départ. Sur le trajet d’essai de 14 m, le niveau du ralenti baisse d’environ 8 dB et revient à son niveau initial au retour.
 
 **Publication Windows.** La [v0.2.8 · 986295d](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-986295d) a passé les [43 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52318177784). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.8-Windows-x64.exe) a la même empreinte SHA-256 que le téléchargement officiel. Les tests LAN automatisés utilisent deux instances sur le même PC.
@@ -153,7 +155,7 @@ Les [bruitages](CONCEPT.md#bruitages) de `cb7543e` et les moteurs diesel de `b2d
 
 Ces contrôles complètent les mesures automatiques. Ils servent à évaluer le confort sonore sur le matériel du joueur.
 
-- [ ] En mode libre, déposer une palette à E01 et laisser les fourches engagées quelques secondes. Écouter le ralenti puis dégager le tapis. Refaire la manœuvre à E02 et s’éloigner pendant le chargement. Vérifier que le moteur reste audible sans masquer les fourches.
+- [ ] En mode libre, déposer une palette à E01 puis E02. Vérifier le son du tapis seul. Dans F2 → 11, se rapprocher des camions à E03 et E04 puis s’éloigner. Écouter chaque ralenti et chaque départ.
 - [ ] Écouter en cabine sous Windows, d’abord sans musique à 65 % de bruitages. Accélérer, relâcher, lever et abaisser une charge. En mode libre, comparer une approche lente avec Maj et deux approches plus rapides sur un montant. Toucher ensuite le pied de palette puis le colis. Vérifier le confort avec la musique habituelle.
 
 ## Étape 14 · Préparer la journée suivante
@@ -227,7 +229,7 @@ Le [multijoueur LAN](CONCEPT.md#multijoueur-lan) permet de partager la carrière
 |---|---|---|
 | Les débuts | Terminer une commande et clôturer une journée. | Débloquer l’achat du moteur de traction rapide. |
 | L’indépendance | Atteindre 10 000 € de trésorerie. | Obtenir une remise de 1 000 € sur l’extension sud si elle reste à acheter. |
-| L’expansion | Signer les cinq contrats et achever une nouvelle commande sous contrat pendant le chapitre. | Ouvrir le quai E03. |
+| L’expansion | Signer les cinq contrats et achever une nouvelle commande sous contrat pendant le chapitre. | Débloquer les collectes sous contrat à E03. |
 | La croissance | Livrer à E03 et atteindre cinq étoiles. | Débloquer l’offre de rachat. |
 | L’empire | Payer 50 000 € au bilan, avec jusqu’à deux acomptes de 15 000 €. | Devenir propriétaire, conserver le stock et les contrats, arrêter de payer le loyer le lendemain. |
 

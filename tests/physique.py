@@ -231,7 +231,7 @@ with sync_playwright() as playwright:
         check(delivered===i-1 && exit.load,'await pickup')
         run(105,'s');run(1400)
         check(delivered===i,'delivery')
-        check(!exit.load && !exit.vehicle.visible,'dock reset')
+        check(!exit.load && !exit.vehicle && !exit.belt.visible,'processing lane reset')
       }
       console.log('OK')
     }""")

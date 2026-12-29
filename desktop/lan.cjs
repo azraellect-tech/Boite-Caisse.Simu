@@ -74,7 +74,7 @@ function validCommand(message) {
     case 'jobStep':
       return Number.isSafeInteger(message.date) && message.date>0 && message.date<=message.day &&
         Number.isInteger(message.task) && message.task>=0 && message.task<=10 &&
-        (message.dock===undefined || message.action==='job' && message.dock==='S02' && message.task>=7 && message.task<=9)
+        (message.dock===undefined || message.action==='job' && message.dock==='E04' && message.task>=7 && message.task<=9)
     case 'special':
       return Number.isSafeInteger(message.date) && message.date>=message.day && message.date<=message.day+3
     case 'mission':

@@ -123,13 +123,16 @@ with sync_playwright() as pw:
       window.cost=supplyNeeds(dispatchList(5)).cost
       check(shift.elapsed===0 && dayPlan(5).events.includes(opening()-45*minuteMs),'Alerte')
     }""")
+    assert 'E03 · Au chariot' in p.locator('[data-start-semi="5"]').inner_text()
+    assert 'E04 · Tapis embarqué' in p.locator('[data-start-west="5"]').inner_text()
+    assert 'Tapis vers traitement' in p.locator('#order-content').inner_text()
     p.locator('[data-start-semi="5"]').dispatch_event('click')
     ev("""()=>{
       const step=()=>handling.act(5,readLanTruck())
       const run=n=>{for(let i=0;i<n;i++) simulate(physicsStep)}
       const j=handling.current()
       check(j.id===7 && handling.semiFor(6,shift)===8 && handling.semiFor(7,shift)===9 &&
-        !handling.begin(5) && !freight.accept(5) && !storageIssue,'Rotation S01 et offre exclusive')
+        !handling.begin(5) && !freight.accept(5) && !storageIssue,'Rotation E03 et offre exclusive')
       closeOrders()
       x=12;z=heading=0
       const start=captureCareer()
@@ -139,7 +142,7 @@ with sync_playwright() as pw:
       ]) {
         const data=structuredClone(start)
         mutate(data.shift.jobs[0])
-        check(!validCareer(data),'Import S01 incohérent '+mutate)
+        check(!validCareer(data),'Import E03 incohérent '+mutate)
       }
       check(step(),'Déployer')
       run(110)
@@ -169,34 +172,41 @@ with sync_playwright() as pw:
       launch(true,captureCareer())
       run(150)
       check(!handling.current() && !step() && statement(5).cash-cash===280 && statement(5).xp-xp===10 &&
-        !storageIssue && validCareer(captureCareer()),'Paiement S01 unique')
+        !storageIssue && validCareer(captureCareer()),'Paiement E03 unique')
       launch(true,parseCareer(savedText))
       run(370)
       check(statement(5).cash-cash===280 && !semi.active() && !pallets.some(handling.taskLoad),'Départ repris')
       const closedDock=()=>manualDock.site.visible && !manualDock.vehicle.visible &&
         manualDock.door.children.every(panel=>panel.visible) && manualDock.plate.rotation.x>1.5
-      check(closedDock(),'Porte S01 après départ')
+      check(closedDock(),'Porte E03 après départ')
       launch(true,captureCareer())
-      check(closedDock(),'Porte S01 après rechargement')
+      check(closedDock(),'Porte E03 après rechargement')
       launch(true,morning)
-      check(closedDock(),'Porte S01 avant toute mission')
+      check(closedDock(),'Porte E03 avant toute mission')
       openOrders()
     }""")
-    print('S01 en carrière, reprise sur le pont et pendant le retrait, sécurité et paiement unique OK')
+    print('E03 en carrière, reprise sur le pont et pendant le retrait, sécurité et paiement unique OK')
     p.locator('[data-start-west="5"]').dispatch_event('click')
     ev("""()=>{
       closeOrders()
       const step=()=>handling.act(5,readLanTruck())
       const run=n=>{for(let i=0;i<n;i++) simulate(physicsStep)}
       const j=handling.current(),d=semi.west
-      check(j.dock==='S02' && j.id===7 && validCareer(captureCareer()),'Offre sur le quai ouest')
+      check(j.dock==='E04' && j.id===7 && validCareer(captureCareer()),'Offre sur le quai ouest')
       x=-12;z=d.z;heading=Math.PI
       check(step(),'Pont ouest')
       run(255)
-      x=-18.7
+      x=-9
+      run(75)
       const inside=captureCareer()
-      check(validCareer(inside),'Reprise S02')
-      inside.shift.jobs[0].dock='S01'
+      check(j.feed2===1 && validCareer(inside),'Déchargement automatique E04')
+      launch(true,inside)
+      run(275)
+      check(semi.onPad(handling.unit(0),d) && !handling.current().feed2,'Reprise du tapis E04')
+      const trapped=captureCareer()
+      trapped.x=-18.7
+      check(!validCareer(trapped),'Interdiction de pénétrer dans le camion équipé')
+      inside.shift.jobs[0].dock='E03'
       check(!validCareer(inside),'Import mauvais quai')
       launch(true,morning)
       openOrders()
@@ -216,7 +226,7 @@ with sync_playwright() as pw:
       run(145)
       const start=captureCareer()
       check(validCareer(start) && j.ramp===2 && j.ramp2<2,'Deux ponts décalés')
-      for(const mutate of [j=>delete j.ramp2,j=>j.ramp2=5,j=>j.ramp2=2.2,j=>j.dock='S02']) {
+      for(const mutate of [j=>delete j.ramp2,j=>j.ramp2=5,j=>j.ramp2=2.2,j=>j.dock='E04']) {
         const s=structuredClone(start)
         mutate(s.shift.jobs[0])
         check(!validCareer(s),'État double invalide '+mutate)
@@ -232,11 +242,11 @@ with sync_playwright() as pw:
       check(step(),'Premier départ')
       run(260)
       check(statement(5).cash===cash && handling.current() && pallets.filter(handling.taskLoad).length===2 &&
-        !storageIssue && validCareer(captureCareer()),'Reprise après départ à S01')
+        !storageIssue && validCareer(captureCareer()),'Reprise après départ à E03')
       launch(true,parseCareer(savedText))
       run(400)
       x=-12;z=semi.west.z;heading=Math.PI
-      check(!manualDock.vehicle.visible && semi.open(semi.west) && !step(),'Manifeste repris à S02')
+      check(!manualDock.vehicle.visible && semi.open(semi.west) && !step(),'Manifeste repris à E04')
       unload()
       check(step(),'Deuxième départ')
       run(630)
@@ -246,7 +256,7 @@ with sync_playwright() as pw:
       launch(true,morning)
       openOrders()
     }""")
-    print('S02 et deux tournées, sauvegarde entre les départs, vérification des manifestes et forfait unique OK')
+    print('E04 et deux tournées, sauvegarde entre les départs, vérification des manifestes et forfait unique OK')
     p.locator('[data-start-job="5"]').dispatch_event('click')
     ev("""()=>{
       const j=handling.current(),slot=freight.alternative(5)

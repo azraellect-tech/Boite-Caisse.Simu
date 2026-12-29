@@ -4,7 +4,24 @@ const handlingView=(()=>{
   const dialog=$('job-dialog'),list=$('job-list'),offer=$('job-offer')
   const hud=$('job-hud'),needle=$('job-arrow')
   const chooser=$('semi-bay')
-  let selected=7,bay
+  const gear=$('semi-gear')
+  let selected=7,bay,singleAuto=false,pairDrive=0
+  const drive=()=>semi.double({id:selected})?pairDrive:singleAuto?semi.bit(semi.primary({dock:bay})):0
+  gear.onchange=()=>{
+    if(semi.double({id:selected})) pairDrive=+gear.value
+    else singleAuto=!!+gear.value
+    select(selected)
+  }
+  function equipmentText(j) {
+    return semi.bays(j).map(d=>d.id+' · '+semi.mode(j,d)).join('  /  ')
+  }
+  function instructions(j) {
+    const task=handling.definition(j)
+    if(!j.drive || semi.double(j)) return task.brief
+    if(task.kind==='unload') return 'Le tapis sort M01 puis M02. Reprenez chaque palette au seuil et rangez-la sur son repère.'
+    if(task.kind==='swap') return 'Retirez M01 du tapis, puis déposez M02 et M03 à tour de rôle. Reculez entre les transferts.'
+    return 'Déposez M01, puis M02 et M03 sur le tapis. Reculez après chaque dépose. Le camion range les palettes.'
+  }
   const icons=[
     'M3 5h18v14H3zM9 5v14m6-14v14M3 12h18',
     'M3 8h17l-4-4m4 12H3l4 4',
@@ -23,15 +40,21 @@ const handlingView=(()=>{
     const task=handling.catalog[index]
     for(const button of list.children) button.setAttribute('aria-pressed',String(+button.dataset.job===index))
     const j={id:index,layout:0}
+    $('semi-drive').hidden=!semi.is(j)
     chooser.hidden=!semi.is(j) || semi.double(j)
     if(!chooser.hidden) j.dock=bay
     const {from,to}=handling.plan(j)
     if(semi.is(j)) {
       for(const b of chooser.children) b.setAttribute('aria-pressed',String(b.dataset.bay===semi.primary(j).id))
-      $('job-map').innerHTML=semiDiagram(index,j.dock)
-      $('job-summary').innerHTML=`<small>${semi.double(j)?'S01 + S02':semi.primary(j).id}  ·  ${from.length} PALETTES  ·  SOLO OU LAN</small>
-        <h3>${task.name}</h3><p>${task.brief}</p>
-        <p>Le plancher plat de la semi exige un chariot. Les navettes des quais E ont des rouleaux motorisés.</p>`
+      const options=semi.double(j)?['Deux camions sans tapis','E03 tapis · E04 chariot','E03 chariot · E04 tapis','Deux tapis embarqués']:
+        ['Au chariot','Tapis embarqué']
+      gear.innerHTML=options.map((name,i)=>`<option value="${i}">${name}</option>`).join('')
+      gear.value=String(semi.double(j)?pairDrive:Number(singleAuto))
+      j.drive=drive()
+      $('job-map').innerHTML=semiDiagram(index,j.dock,j.drive)
+      $('job-summary').innerHTML=`<small>${semi.double(j)?'E03 + E04':semi.primary(j).id}  ·  ${from.length} PALETTES  ·  SOLO OU LAN</small>
+        <h3>${task.name}</h3><p>${instructions(j)}</p>
+        <p>${semi.double(j)?equipmentText(j):j.drive?'Tapis embarqué · Restez dans le dépôt.':'Plancher plat · Entrez au chariot, fourches basses.'}</p>`
       return
     }
     const px=x=>220+x*15,py=z=>139+z*6.2
@@ -67,7 +90,7 @@ const handlingView=(()=>{
   chooser.onclick=e=>{
     const button=e.target.closest('button')
     if(!button) return
-    bay=button.dataset.bay==='S02'?'S02':undefined
+    bay=button.dataset.bay==='E04'?'E04':undefined
     select(selected)
   }
   list.onclick=e=>{
@@ -112,7 +135,8 @@ const handlingView=(()=>{
       lanHeld=[]
       lanActions.length=0
     }
-    launch(false,null,driverView,null,chooser.hidden?selected:{id:selected,dock:bay})
+    launch(false,null,driverView,null,semi.is({id:selected})?
+      {id:selected,dock:chooser.hidden?undefined:bay,drive:drive()}:selected)
   }
   function card(day) {
     const j=handling.byDay(day) || (day===shift.day && handling.current())
@@ -123,16 +147,17 @@ const handlingView=(()=>{
       `En cours depuis J${j.day} · E pour agir à l’arrêt. La mission peut se poursuivre demain.`):
       `À choisir le jour ${day} avant ${clockLabel(slot.at)} · Cette mission remplace ${slot.qty} × ${products[slot.owner].goods} et exclut le lot spécial. Charges fournies par le client.`
     const road=handling.semiFor(day,shift),next=handling.catalog[road]
-    const label=semi.is(j)?semi.bays(j).map(d=>d.id).join(' + '):'Manutention'
+    const label=semi.is(j)?equipmentText(j):'Manutention'
     const pair=handling.catalog[handling.doubleId]
+    const fleet={id:handling.doubleId,drive:handling.equipment(day,handling.doubleId)}
     return `<div class="job-terms"><div><strong>${label} · ${task.name} · ${euros.format(task.pay)}</strong>
-      <p>${task.brief}</p><small>${details}</small></div>
+      <p>${semi.is(j)?instructions(j):task.brief}</p><small>${details}</small></div>
       ${handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`+
       (j?'':`<div class="job-terms"><div><strong>Semi · ${next.name} · ${euros.format(next.pay)}</strong>
-        <p>${next.brief}</p><small>Au choix, un seul quai ou deux tournées de deux palettes chacune. Pont avec E.</small></div>
+        <p>${equipmentText(fleet)}</p><small>Avec tapis, prenez ou déposez les palettes au seuil. Au chariot, entrez dans la remorque. E pour ouvrir et valider.</small></div>
         ${handling.eligible(day)?`<div class="semi-actions">
-          <button class="primary" data-start-semi="${day}">S01 · Est</button>
-          <button class="primary" data-start-west="${day}">S02 · Ouest</button>
+          <button class="primary" data-start-semi="${day}">E03 · ${semi.mode(fleet,semi.east)}</button>
+          <button class="primary" data-start-west="${day}">E04 · ${semi.mode(fleet,semi.west)}</button>
           <button data-start-pair="${day}">Deux tournées · ${euros.format(pair.pay)}</button></div>`:''}</div>`)
   }
   let previous=''
@@ -151,12 +176,12 @@ const handlingView=(()=>{
     const date=Number(startJob ?? startSemi ?? startWest ?? startPair)
     if(!tablet.open || orderTab!=='orders' || date!==orderDay || !handling.eligible(date)) return
     const task=startPair?handling.doubleId:startJob?handling.idFor(date,shift):handling.semiFor(date,shift)
-    const dock=startWest?'S02':undefined
+    const dock=startWest?'E04':undefined
     if(lanRole==='guest') return requestLanOrder({action:'job',date,task,dock})
     if(handling.begin(date,task,dock)) {
       effects.play('confirm',.63)
       renderOrders(true)
-    } else button.closest('.job-terms').querySelector('small').textContent='Zone occupée. Dégagez les emplacements de départ et les accès avant de réessayer.'
+    } else button.closest('.job-terms').querySelector('small').textContent='Zone occupée. Attendez la fin du transfert ou dégagez les accès.'
   }
   function interact() {
     const j=handling.current()
@@ -179,7 +204,7 @@ const handlingView=(()=>{
         new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}))
       mesh.rotation.x=-Math.PI/2
       scene.add(mesh)
-      plates.push(mesh)
+      plates[index]=mesh
     }
     const mesh=plates[index]
     mesh.visible=true
@@ -226,7 +251,7 @@ const handlingView=(()=>{
     const j=handling.latest()
     delete hud.dataset.s01
     $('semi-trim').hidden=true
-    for(const mesh of plates) mesh.visible=false
+    for(const mesh of plates) if(mesh) mesh.visible=false
     if(!j || j.done && !shift.exercise && (j.done!==shift.day || shift.elapsed-j.time>7000)) {
       hud.hidden=true
       return ''
@@ -249,34 +274,58 @@ const handlingView=(()=>{
     const idle=!work && cargo || truckPose || carryingTruck || cargo?.lost || cargo?.damage>.65 || instruction
     if(manifest && !missing) {
       const near=semi.canAct(driver,dock)
+      const auto=semi.powered(j,dock)
       const tell=(step,hint,at=null)=>{
-        display(dock.id+' · '+title,step,at)
+        display(dock.id+' · '+(auto?'Tapis embarqué · '+count+'/'+items.length:title),step,at)
         return idle?'':hint
       }
       if(ramp===-1) {
-        if(!near) return tell('Rejoindre '+dock.id,'Approchez du quai à vide pour déployer le pont.',dock)
+        if(!near) return tell('Rejoindre '+dock.id,'Approchez du quai à vide pour ouvrir la remorque.',dock)
         if(!semi.clear(dock,j)) return tell('Seuil occupé','Reculez et dégagez le passage devant '+dock.id+'.',dock)
-        if(cargo) return tell('E · Pont à déployer','Reposez la palette puis commandez le pont à vide.',dock)
-        return tell('E · Déployer le pont','À l’arrêt et à vide, appuyez sur E. Attendez le feu vert.')
+        if(cargo) return tell('E · Ouvrir le quai','Reposez la palette puis ouvrez le quai à vide.',dock)
+        return tell(auto?'E · Activer le tapis':'E · Déployer le pont','À l’arrêt et à vide, appuyez sur E. Attendez le feu vert.')
       }
-      if(ramp!==2) return tell(ramp<2?'Ouverture du quai':'Retrait du pont','Feu rouge · Restez en retrait pendant la manœuvre.')
+      if(ramp!==2) return tell(ramp<2?'Ouverture du quai':'Fermeture du quai','Feu rouge · Restez en retrait pendant la manœuvre.')
       if(manifest.expected) {
         const {mass,centre,balanced,expected,aboard}=manifest
         const trim=$('semi-trim'),bar=trim.querySelector('i')
         trim.hidden=false
         trim.toggleAttribute('data-balanced',!!mass && balanced)
         $('semi-weight').textContent=`À bord ${aboard}/${expected} · ${mass} kg`+
-          (mass?` · ${balanced?'Équilibré':centre<semi.length/2?'Trop côté porte':'Trop au fond'}`:'')
+          (mass && (!auto || aboard===expected && !j[semi.feedKey(dock)])?
+            ` · ${balanced?'Équilibré':centre<semi.length/2?'Trop côté porte':'Trop au fond'}`:'')
         bar.hidden=!mass
         if(mass) bar.style.setProperty('--trim',(centre/semi.length*100)+'%')
+      }
+      if(auto) {
+        const pad=semi.pad(dock),next=items.find(it=>!it.done)
+        const n=j[semi.feedKey(dock)]
+        if(activeEvent('outage')) return tell('Tapis hors tension','Le transfert reprendra au retour du courant.',pad)
+        if(n) return tell('Transfert de '+handling.ref(n-1),'Tapis en marche. Laissez le seuil libre.',pad)
+        if(next) {
+          const {p,site,target,i}=next,ref=handling.ref(i)
+          mark(4,pad,ref+' · TAPIS','#71ffe0')
+          const wrong=pallets.find(q=>q!==p && handling.stable(q) && semi.onPad(q,dock))
+          if(wrong) return tell('Retirer '+wrong.bill.ref,'Libérez le tapis pour '+ref+'.',wrong)
+          if(p===lanOther?.cargo) return tell('Coéquipier · '+ref,'Laissez votre coéquipier terminer la manœuvre.',p)
+          if(site.depth) {
+            if(p===cargo) return tell(ref+' → '+target.label,'Déposez la palette à sa réception.',target)
+            if(dock.side*p.x>sideWall) return tell('Dégager le tapis','Reculez pour laisser sortir '+ref+'.',pad)
+            return tell('Prendre '+ref,'Reprenez la palette au seuil du camion.',p)
+          }
+          if(p===cargo) return tell(semi.onPad(p,dock)?'Espace · Déposer '+ref:ref+' → Tapis',
+            'Déposez au centre du tapis, puis reculez pour déclencher le chargement.',pad)
+          if(semi.onPad(p,dock)) return tell('Dégager le tapis','Retirez les fourches et libérez le seuil.',pad)
+          return tell('Prendre '+ref,'Présentez '+ref+' sur le tapis. Respectez l’ordre de chargement.',p)
+        }
       }
       if(!manifest.ordered) return tell('Ordre à corriger','Replacez '+handling.ref(items.at(-1).i)+' côté porte. Le premier arrêt doit rester accessible.',dock)
       if(!first) {
         if(!manifest.balanced) return tell('Répartir la charge',manifest.centre<semi.length/2?
           'Avancez une palette vers le fond. Visez le centre vert.':'Rapprochez une palette de la porte. Visez le centre vert.',dock)
-        if(!ready) return tell('Libérer le pont','Dégagez le seuil, les chariots et toute palette étrangère à ce chargement.',dock)
-        return near?tell('E · Autoriser le départ','À vide et à l’arrêt, appuyez sur E pour retirer le pont et fermer la semi.'):
-          tell('Rejoindre '+dock.id,'Revenez à proximité du pont pour valider.',dock)
+        if(!ready) return tell('Libérer le quai','Dégagez le seuil, les chariots et toute palette étrangère à ce chargement.',dock)
+        return near?tell('E · Autoriser le départ','À vide et à l’arrêt, appuyez sur E pour fermer la semi.'):
+          tell('Rejoindre '+dock.id,'Revenez à proximité du quai pour valider.',dock)
       }
       const {p,site,target,i}=first
       const aboard=work && cargo===p,ref=handling.ref(i)
@@ -315,7 +364,7 @@ const handlingView=(()=>{
     }
     display(title,detail,point)
     if(idle) return ''
-    if(work && exits.some(d=>onExit(cargo,d))) return 'Charge de mission · Aucun départ par camion.'
+    if(work && exits.some(d=>d.portal.visible && onExit(cargo,d))) return 'Charge de mission · Suivez le repère de la mission.'
     if(kind==='machine' && work) return 'Alignez le moteur avec les flèches du socle. Abaissez la machine avant la dépose.'
     if(j.packed) return 'Palette reconstituée · Rangez M01 en '+target.label+'.'
     return brief

@@ -496,42 +496,48 @@ function openShutter(door,height,progress) {
   door.position.y=height*progress
   for(const panel of door.children) panel.visible=panel.position.y+door.position.y<height
 }
-function semiTrailer(side,extension=0,cutSide=1) {
-  // The yard is lower than the warehouse. The trailer floor meets the sill.
+// A full-length rig can have a plain deck or an integrated powered bed.
+// The batch rotates only while the load is actually travelling.
+function rollerBed(parent,length) {
+  const radius=.058,count=Math.floor(length/.14)
+  const bank=new THREE.InstancedMesh(new THREE.CylinderGeometry(radius,radius,2.29,12),
+    material(0x99acba,'metal'),count)
+  const axle=new THREE.Matrix4().makeRotationZ(Math.PI/2),spin=new THREE.Matrix4()
+  let previous
+  const turn=advance=>{
+    if(previous===advance) return
+    previous=advance
+    spin.makeRotationX(-advance/radius).multiply(axle)
+    for(let i=0;i<count;i++) bank.setMatrixAt(i,spin.setPosition(0,ground-radius,-.09-i*.14))
+    bank.instanceMatrix.needsUpdate=true
+  }
+  turn(0)
+  bank.name='Plancher à rouleaux'
+  bank.userData.noShadow=true
+  parent.add(bank)
+  return turn
+}
+function semiTrailer(side,cutSide=1) {
   const vehicle=new THREE.Group()
   const paint=side<0 ? 0x00899d : 0xe95529
   const ivory=0xe6ece7, glass=0x143348
   const wheels=[]
   const cutaway=new THREE.Group(),cab=new THREE.Group()
   vehicle.add(cutaway,cab)
+  const bodyLength=semi.length,extension=bodyLength-4.69
   cab.position.z=-extension
-  const bodyLength=4.69+extension
   const center=-2.35-extension/2
-  let turnRollers
   box(vehicle,0,-.933,-3.6-extension/2,2.52,.009,6.81+extension,0x1d303b)
   box(vehicle,0,-.25,-3.6-extension/2,1.64,.34,6.98+extension,steel)
-  box(vehicle,0,extension?-.065:-.115,-2.36-extension/2,2.72,.21,4.76+extension,0x617484)
-  // Only short shuttle bodies have driven rollers. Their crowns meet the
-  // retractable conveyor at floor level. One batch per vehicle.
-  if(!extension) {
-    const radius=.052
-    const bank=new THREE.InstancedMesh(new THREE.CylinderGeometry(radius,radius,2.32,12),
-      material(0x99acba,'metal'),35)
-    const axle=new THREE.Matrix4().makeRotationZ(Math.PI/2),spin=new THREE.Matrix4()
-    let previous
-    turnRollers=advance=>{
-      if(previous===advance) return
-      previous=advance
-      spin.makeRotationX(-advance/radius).multiply(axle)
-      for(let i=0;i<bank.count;i++) bank.setMatrixAt(i,spin.setPosition(0,-.007,-.112-i*.13))
-      bank.instanceMatrix.needsUpdate=true
-    }
-    turnRollers(0)
-    bank.name='Plancher à rouleaux'
-    bank.userData.detail=true
-    vehicle.add(bank)
-    vehicle.add(sign('NAVETTE',0,1.42,-4.59,1.88,'#8fffd0'))
-    for(const s of [-1,1]) box(vehicle,1.19*s,.023,-2.35,.044,.058,4.54,0x4bddab)
+  const deck=box(vehicle,0,-.065,-2.36-extension/2,2.72,.21,4.76+extension,0x617484)
+  const powered=new THREE.Group()
+  vehicle.add(powered)
+  const turnRollers=rollerBed(powered,bodyLength-.14)
+  for(const s of [-1,1]) box(powered,1.16*s,.026,-bodyLength/2,.045,.054,bodyLength-.14,0x4bddab)
+  powered.add(sign('TAPIS',0,1.73,-bodyLength+.15,1.58,'#8fffd0'))
+  function equip(enabled) {
+    powered.visible=enabled
+    deck.position.y=enabled?-.13:-.065
   }
   box(vehicle,0,1.38,-4.66-extension,2.72,2.76,.12,0x51677a)
   box(cutaway,0,2.76,center,2.8,.12,bodyLength+.09,ivory)
@@ -560,7 +566,7 @@ function semiTrailer(side,extension=0,cutSide=1) {
     box(cab,s*1.28,.75,-6.05,.05,.1,.4,ivory)
     box(cab,s*1.39,1.52,-6.68,.22,.46,.17,steel)
     box(cab,s*1.04,.34,-7,.35,.2,.08,ivory)
-    for(const z of extension?[-2.2,-3.25,-4.3,-4.14-extension,-6.18-extension]:[-.85,-1.89,-4.14,-6.18]) {
+    for(const z of [-2.2,-3.25,-4.3,-4.14-extension,-6.18-extension]) {
       const axle=new THREE.Group()
       axle.position.set(s*1.16,-.51,z)
       vehicle.add(axle)
@@ -571,10 +577,43 @@ function semiTrailer(side,extension=0,cutSide=1) {
     }
   }
   const rear=shutter(vehicle,2.47,2.68,.02,0xc0ccd0)
-  return {vehicle,rear,wheels,cutaway,turnRollers,surfaces:fadeMaterials(vehicle)}
+  return {vehicle,rear,wheels,cutaway,turnRollers,equip,surfaces:fadeMaterials(vehicle)}
 }
 const exitWidth=3.06, exitDepth=2.68
-const sideDockZ=-12.6
+const sideDockZ=0,westDockZ=-12.6
+// The two processing lines continue through the back wall. Cut away
+// their roof and near walls in exterior views so the load stays visible.
+function processingLine(portal) {
+  const tunnel=new THREE.Group(),shell=new THREE.Group()
+  portal.add(tunnel)
+  tunnel.add(shell)
+  const length=19,mid=-length/2
+  box(tunnel,0,-.17,mid,3.54,.32,length,steel)
+  box(tunnel,0,.012,mid,2.84,.041,length,0x172a31)
+  box(shell,0,3.16,mid,3.56,.16,length,steel)
+  for(const s of [-1,1]) {
+    box(shell,1.74*s,1.53,mid,.10,3.08,length,0x9caeb6)
+    box(tunnel,1.49*s,.076,mid,.12,.17,length,0x526472)
+    box(tunnel,1.49*s,.166,mid,.076,.02,length,0x75edc1)
+    for(let i=0;i<5;i++) {
+      const along=-1.9-i*3.47
+      box(shell,1.64*s,1.56,along,.1,3.12,.14,steel)
+      box(shell,1.41*s,2.96,along,.22,.07,1.62,0xffffef)
+      box(tunnel,1.49*s,.18,along,.088,.012,.43,yellow)
+    }
+  }
+  // The belt runs beneath a hood into the unlit sorting line.
+  box(tunnel,0,2.58,-17.8,3.55,1.17,2.4,0x203441)
+  for(const s of [-1,1]) box(tunnel,s*1.6,.99,-17.8,.34,2,2.4,0x203441)
+  box(tunnel,0,1,-19.09,3.52,2.02,.16,0x07121a)
+  tunnel.add(sign('TRAITEMENT',0,2.3,-16.58,2.32,'#92ffce'))
+  const strips=new THREE.InstancedMesh(cube,material(0x617d82,'rubber'),63)
+  const m=new THREE.Matrix4().makeScale(2.76,.009,.071)
+  for(let i=0;i<strips.count;i++) strips.setMatrixAt(i,m.setPosition(0,.039,-.1-i*.28))
+  strips.userData.noShadow=true
+  tunnel.add(strips)
+  return {tunnel,shell,strips,surfaces:[]}
+}
 function shippingDock(id,side,wallX=side*aisleX,wallZ=north,angle=0) {
   const frame=rect(wallX,wallZ,angle)
   const {x,z}=offset(frame,0,1.96)
@@ -582,42 +621,40 @@ function shippingDock(id,side,wallX=side*aisleX,wallZ=north,angle=0) {
   portal.position.set(wallX,0,wallZ)
   portal.rotation.y=-angle
   scene.add(portal)
+  const processing=angle===0
   const green=0x39ffac
   const door=shutter(portal,3.54,3.15,0,0x718494)
   dockHardware(portal,'out',0,0,0)
   box(portal,0,3.32,0,4,.46,.43,0x193b48)
   box(portal,0,3.074,.095,3.54,.114,.05,safetyStrip)
   for(const s of [-1,1]) box(portal,1.584*s,3.32,.236,.502,.123,.082,0xffffef)
-  portal.add(sign(id+'  /  AUTO',0,3.32,.22,2.4,'#7cffc0'))
+  portal.add(sign(id+(processing?' / TRI':' / TAPIS'),0,3.32,.22,2.4,'#7cffc0'))
   portal.add(floor(0,1.96,exitWidth,exitDepth,green,.018))
   portal.add(floor(0,1.96,2.85,2.47,0x23505a,.024))
-  portal.add(sign('NAVETTE',0,.030,2.9,1.98,'white',true))
+  portal.add(sign(processing?'TRAITEMENT':'CAMION',0,.030,2.9,2.34,'white',true))
   for(const s of [-1,1]) {
     box(portal,1.86*s,1.58,0,.22,3.16,.44,steel)
     for(let j=0;j<5;j++) box(portal,1.86*s,.14+j*.26,.24,.22,.13,.07,yellow)
     for(let j=0;j<2;j++)
       box(portal,.23*s,.030,1.18+j*.42,.57,.003,.12,green).rotation.y=-s*.51
   }
-  // Fade the road into the backdrop beyond the reversing lane.
-  const lane=new THREE.PlaneGeometry(5.25,22)
-  const asphalt=new THREE.Color(0x435361)
-  const end=scene.background
-  lane.setAttribute('color',new THREE.Float32BufferAttribute(
-    [end,end,asphalt,asphalt].flatMap(c=>c.toArray()),3))
-  const road=new THREE.Mesh(lane,new THREE.MeshBasicMaterial({vertexColors:true}))
-  road.rotation.x=-Math.PI/2
-  road.position.set(0,-.94,-11)
-  portal.add(road)
-  for(const s of [-1,1]) for(let i=0;i<9;i++)
-    box(portal,1.76*s,-.93,-1.05-i*1.55,.09,.01,.84,0xa2b4bb)
-  const trailer=semiTrailer(side)
-  portal.add(trailer.vehicle)
+  let transport
+  if(processing) {
+    transport=processingLine(portal)
+    openShutter(door,3.15,1)
+  } else {
+    transport=semiTrailer(side)
+    transport.equip(true)
+    box(portal,0,-1.03,-17,6.6,.18,34,0x354854)
+    for(const s of [-1,1]) box(portal,1.67*s,-.93,-16,.09,.01,31,0xffd57a)
+    portal.add(transport.vehicle)
+  }
   const belt=new THREE.Group()
   portal.add(belt)
   box(belt,0,.032,.5,2.66,.006,1,rubber)
   for(const s of [-1,1]) box(belt,1.34*s,.038,.5,.065,.01,1,yellow)
   const slats=Array.from({length:24},()=>box(portal,0,.04,0,2.58,.008,.083,0x8cabb5))
-  return {id,x,z,frame,portal,door,belt,slats,...trailer}
+  return {id,x,z,frame,portal,door,belt,slats,...transport}
 }
 const baseExits=[shippingDock('E01',-1),shippingDock('E02',1)]
 const reliefDock=shippingDock('E03',1,sideWall,sideDockZ,Math.PI/2)
@@ -627,9 +664,8 @@ function dockHasOpened(s) {
   return s.campaignDockDay!==undefined
 }
 function syncCampaignDock(open=careerMode && dockHasOpened(shift)) {
-  if(open===reliefDock.portal.visible) return
+  if(open===exits.includes(reliefDock)) return
   reliefDock.portal.visible=open
-  reliefWall.visible=!open
   dirty=true
   if(open) {
     resetExit(reliefDock)
@@ -771,7 +807,7 @@ function assignShipment(p,bill) {
   }
   if(bill.s01) {
     ctx.font='900 41px sans-serif'
-    ctx.fillText(bill.semiDock || 'S01',270,240,105)
+    ctx.fillText(bill.semiDock || 'E03',270,240,105)
   }
   for(let i=0;!bill.incident && i<(bill.s01?32:bill.code?22:48);i++) {
     const w=2+(bill.ref.charCodeAt(i%bill.ref.length)+i)%5
@@ -1335,7 +1371,7 @@ const housing=rect(-dockX-3,2.2,0,1.22,3.83)
 function outside(b) {
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
   return (Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 && !semi.inside(b)) ||
-    b.z-extent<north+.2 || b.z+extent>warehouseSouth()-.2 || overlaps(housing,b) ||
+    b.z-extent<north+.2 || b.z+extent>warehouseSouth()-.2 || overlaps(housing,b) || semi.protectedArea(b) ||
     exits.some(d=>d.area && overlaps(d.area,b)) ||
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
@@ -1570,9 +1606,12 @@ const dockedAt=3.3, extendedAt=4.4, loadedAt=6.9, stowedAt=7.8
 const sealedAt=8.7, leavingAt=9, goneAt=11.35, closedAt=12.35
 function resetExit(d) {
   Object.assign(d,{time:0,load:null,area:null})
-  openShutter(d.door,3.15,0)
-  openShutter(d.rear,2.68,1)
-  d.vehicle.visible=d.belt.visible=false
+  openShutter(d.door,3.15,d.tunnel?1:0)
+  if(d.vehicle) {
+    openShutter(d.rear,2.68,1)
+    d.vehicle.visible=false
+  }
+  d.belt.visible=false
   for(const slat of d.slats) slat.visible=false
 }
 function startShipment(d,p) {
@@ -1594,26 +1633,33 @@ function startShipment(d,p) {
 function paintDeparture(d) {
   const t=d.time
   const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
-  openShutter(d.door,3.15,phase(0,1)-phase(goneAt,closedAt))
-  const distance=12*(1-phase(1,dockedAt)+phase(leavingAt,goneAt))
-  d.vehicle.visible=distance<12
-  d.vehicle.position.z=-.08-distance
-  if(d.vehicle.visible) {
-    fade(d.surfaces,1-THREE.MathUtils.smoothstep(distance,9,12))
-    for(const wheel of d.wheels) wheel.rotation.x=-distance/.43
+  let distance=0
+  if(d.vehicle) {
+    openShutter(d.door,3.15,phase(0,1)-phase(goneAt,closedAt))
+    distance=12*(1-phase(1,dockedAt)+phase(leavingAt,goneAt))
+    d.vehicle.visible=distance<12
+    d.vehicle.position.z=-.08-distance
+    if(d.vehicle.visible) {
+      fade(d.surfaces,1-THREE.MathUtils.smoothstep(distance,9,12))
+      for(const wheel of d.wheels) wheel.rotation.x=-distance/.43
+    }
+    openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
   }
   const length=d.length*(phase(dockedAt,extendedAt)-phase(loadedAt,stowedAt))
   d.belt.visible=length>0
   d.belt.scale.z=length
   const travel=phase(extendedAt,loadedAt)
-  const advance=(d.startDepth+1.6)*travel
-  d.turnRollers(advance)
+  // The same clock and payment boundary survive old careers. The
+  // downstream belt carries the load all the way under the sorting hood.
+  const advance=d.tunnel?(d.startDepth+18)*clamp((t-extendedAt)/(goneAt-extendedAt),0,1):
+    (d.startDepth+6.75)*travel
+  if(d.tunnel) d.strips.position.z=.14-advance%.28
+  else d.turnRollers(advance)
   d.slats.forEach((slat,i)=>{
     const offset=(i+1)*.18-advance%.18
     slat.position.z=offset
     slat.visible=offset<length
   })
-  openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
   return {advance,distance,centering:phase(extendedAt,extendedAt+.76)}
 }
 function playSharedSound(kind,level,point) {
@@ -1623,7 +1669,7 @@ function playSharedSound(kind,level,point) {
 function dispatch(dt) {
   if(dt>0 && activeEvent('outage')) return
   for(const d of exits) {
-    if(!d.load && !dockWaiting(d)) {
+    if(!d.load && d.portal.visible && !dockWaiting(d)) {
       const queued=resting().find(p=>p.destination===d && p.tier===0 && onExit(p,d))
       if(queued) startShipment(d,queued)
     }
@@ -1659,7 +1705,7 @@ function dispatch(dt) {
       if(careerMode && p.bill?.dock===d.id) playSharedSound('confirm',.48,d)
       recordOutcome(p,d.id)
     }
-    if(p.shipped && distance>=9) p.active=false
+    if(p.shipped && (d.tunnel?t>=goneAt:distance>=9)) p.active=false
     if(t>=closedAt) {
       p.outbound=null
       resetExit(d)
@@ -1675,9 +1721,11 @@ function departureHint(d) {
   const t=d.time
   if(t<=dockedAt && shapes(rect(x,z,heading)).all.some(b=>overlaps(d.path,b)))
     return d.id+' · Reculez avec S pour dégager le tapis.'
-  const status=t<1?'Ouverture du hangar':t<dockedAt?'Mise à quai de la navette':
+  if(d.tunnel) return d.id+' · '+(t<=dockedAt?'Contrôle de la zone':t<extendedAt?'Mise en route du tapis':
+    t<leavingAt?'Transfert vers le traitement':'Colis transmis au traitement')
+  const status=t<1?'Ouverture du hangar':t<dockedAt?'Mise à quai du camion':
     t===dockedAt?'Dégagez le tapis':t<extendedAt?'Déploiement du tapis':
-    t<loadedAt?'Transfert sur les rouleaux de la navette':t<stowedAt?'Retrait du tapis':
+    t<loadedAt?'Chargement par tapis embarqué':t<stowedAt?'Retrait du tapis':
     t<leavingAt?'Fermeture de la remorque':t<goneAt?'Départ du camion':'Fermeture du hangar'
   return d.id+' · '+status
 }
@@ -2250,7 +2298,7 @@ function lower(tier,base=tiers[tier],{requestShipment=true}={}) {
     }
     cargo.destination=null
     if(requestShipment && tier===0 && !handling.taskLoad(cargo)) {
-      const d=exits.find(d=>onExit(cargo,d))
+      const d=exits.find(d=>d.portal.visible && onExit(cargo,d))
       if(d && !d.load && !dockWaiting(d)) startShipment(d,cargo)
       else if(d) cargo.destination=d
     }
@@ -2650,6 +2698,9 @@ function updateForkMeters(tier,target) {
 }
 function update() {
   dirty=true
+  // The E03 contract lane and its booked trailer share one opening.
+  reliefDock.portal.visible=exits.includes(reliefDock) && !semi.active(handling.latest(),semi.east)
+  manualDock.site.visible=!reliefDock.portal.visible
   manualDock.update()
   westDock.update()
   if(trialBattery) updateBatteryMeter()
@@ -2701,6 +2752,8 @@ function update() {
     working?'Reculez pour changer d’étage.':
     !cargo && fork.carry?'Pour prendre une palette, engagez les fourches en mode Déposer.':
     cargo && tier>0?'Pour expédier, revenez au sol avec ↓. Pour stocker, avancez vers une étagère.':
+    cargo && !handling.taskLoad(cargo) && semi.active(handling.latest(),semi.east) && onExit(cargo,reliefDock)?
+      'E03 réservé à la mission. Attendez le départ de la semi avant de déposer une commande.':
     cargo?.bill?.received && !cargo.bill.code && exits.some(d=>onExit(cargo,d))?
       'Aucune commande · Un départ maintenant coûte 50 €.':
     cargo && exits.some(d=>onExit(cargo,d))?'Espace pour déposer le colis, puis S pour dégager le tapis.':
@@ -2815,7 +2868,8 @@ function fadeMaterials(group,copies=new Map()) {
 function configureShadows(mesh) {
   if(!mesh.isMesh || mesh.material.isMeshBasicMaterial) return
   mesh.receiveShadow=true
-  mesh.castShadow=!mesh.userData.detail && (mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0))
+  mesh.castShadow=!mesh.userData.detail && !mesh.userData.noShadow &&
+    (mesh.parent!==scene || (mesh.scale.y>.1 && mesh.position.y>0))
 }
 scene.traverse(configureShadows)
 const cabCopies=new Map(),cabSurfaces=fadeMaterials(truck,cabCopies)
@@ -2929,8 +2983,8 @@ const viewNames={[driverView]:'Vue conducteur',0:'Vue trois-quarts',1:'Vue gén�
 const driver=new THREE.PerspectiveCamera(72,1,.035,100)
 const interior=new THREE.Group(), hall=new THREE.Group()
 const southWall=new THREE.Group(),northHall=new THREE.Group(),annexHall=new THREE.Group()
-const backHall=new THREE.Group(),reliefWall=new THREE.Group()
-hall.add(southWall,northHall,annexHall,reliefWall)
+const backHall=new THREE.Group()
+hall.add(southWall,northHall,annexHall)
 backWall.add(backHall)
 truck.add(driver,interior)
 scene.add(hall)
@@ -2992,14 +3046,12 @@ function buildHall() {
         uv.setXY(i,side>0?u:1-u,(low+(high-low)*uv.getY(i))/8)
       }
     }
-    const removable=parent===reliefWall
-    panel(parent,base,removable?3.5:8)
-    if(removable) panel(hall,3.5,8)
+    panel(parent,base,8)
     if(!base) {
       box(parent,sx-side*.11,.55,centre,.04,1.1,width,beam)
       box(parent,sx-side*.11,1.25,centre,.04,.12,width,yellow)
     }
-    box(removable?hall:parent,sx-side*.11,5.27,centre,.04,.42,width,beam)
+    box(parent,sx-side*.11,5.27,centre,.04,.42,width,beam)
   }
   function crossbeam(parent,z) {
     box(parent,0,7.7,z,2*sideWall,.38,.2,beam)
@@ -3014,17 +3066,13 @@ function buildHall() {
   for(const side of [-1,1]) {
     const sx=side*(sideWall+.10)
     const opening=1.77
-    const spans=side<0?[
-      [compactNorth,sideDockZ-opening,hall],[sideDockZ-opening,sideDockZ+opening,hall,3.5],
-      [sideDockZ+opening,south,hall]]:[
-      [compactNorth,sideDockZ-opening,hall],[sideDockZ+opening,-opening,hall],
-      [-opening,opening,hall,3.5],[opening,south,hall],
-      [sideDockZ-opening,sideDockZ+opening,reliefWall]]
-    for(const [start,end,parent,base] of spans) sideSpan(parent,side,start,end,base)
+    const bayZ=side<0?westDockZ:sideDockZ
+    sideSpan(hall,side,compactNorth,bayZ-opening)
+    sideSpan(hall,side,bayZ-opening,bayZ+opening,3.5)
+    sideSpan(hall,side,bayZ+opening,south)
     for(let z=compactNorth+2;z<south;z+=4) {
-      if(side<0 && Math.abs(z-sideDockZ)<opening) continue
-      const parent=side>0 && Math.abs(z-sideDockZ)<opening?reliefWall:hall
-      box(parent,sx-side*.14,4,z,.09,8,.12,beam)
+      if(Math.abs(z-bayZ)<opening) continue
+      box(hall,sx-side*.14,4,z,.09,8,.12,beam)
     }
   }
   for(const [parent,start,end] of [[northHall,expandedNorth,compactNorth],[annexHall,south,annexSouth]]) {
@@ -3968,6 +4016,8 @@ function draw() {
     p.shade.material.opacity=.94*(1-THREE.MathUtils.smoothstep(position.y-base,0,.48))
   }
   const seated=wide===driverView
+  for(const d of baseExits) d.shell.visible=seated
+  reliefDock.cutaway.visible=seated || !reliefDock.load
   manualDock.view(seated)
   westDock.view(seated)
   for(const mesh of outerCab) mesh.visible=!seated
@@ -4011,8 +4061,9 @@ function renderExterior(aspect,halfHeight,cx,cz) {
   const focus=new THREE.Vector3(cx,framing,cz)
   const eye=new THREE.Vector3(8,16.35-(wide===1?0:8*atRack),16).normalize()
   // Look from the outer edge of either aisle, keeping the driver and
-  // the reversing trailer visible together. Ease out as the driver leaves.
+  // the processing line or semi-trailer visible during the transfer.
   if(wide===0) for(const d of exits) {
+    if(!d.portal.visible) continue
     const nearDoor=1-THREE.MathUtils.smoothstep(Math.hypot(x-d.x,z-d.z),4.8,9)
     if(!nearDoor) continue
     const loading=THREE.MathUtils.smoothstep(Math.min(d.time,closedAt-d.time),0,1.35)
@@ -4020,7 +4071,7 @@ function renderExterior(aspect,halfHeight,cx,cz) {
     const weight=nearDoor*loading
     eye.lerp(new THREE.Vector3(side*.78,.84,1).normalize(),nearDoor).normalize()
     focus.z-=nearDoor*1.1
-    focus.lerp(new THREE.Vector3(d.x,.85,north+.25),weight)
+    focus.lerp(new THREE.Vector3(d.tunnel?d.x:sideWall,.85,d.tunnel?north+.25:d.z),weight)
     camera.zoom=THREE.MathUtils.lerp(camera.zoom,halfHeight/Math.max(6.6,6.6/aspect),weight)
   }
   placeCamera(focus,eye,aspect)
@@ -4644,8 +4695,8 @@ const stockPlans=calls.map((orders,i)=>({
 const operatingEvents=[
   {id:'urgent',title:'Commande urgente',at:190,until:275,
     description:'Une palette de papeterie demandée au pied levé. Préparez-la pour E02.'},
-  {id:'truckDelay',title:'Camion de départ retardé',at:100,until:190,dock:'E02',
-    description:'Le quai E02 accepte les dépôts. Le chargement attend l’arrivée du camion.'},
+  {id:'truckDelay',title:'Traitement retardé',at:100,until:190,dock:'E02',
+    description:'Le tapis E02 accepte les dépôts. Les palettes attendent la reprise du traitement.'},
   {id:'cancel',title:'Commande annulée',at:145,until:145,
     description:'La dernière commande du jour est annulée. Les palettes achetées restent en réserve.'},
   {id:'pumpFault',title:'Pression hydraulique réduite',at:195,until:255,
@@ -5631,7 +5682,7 @@ const chapters=[
   {name:'L’indépendance',goal:'Atteindre 10 000 € de trésorerie',
     reward:'1 000 € de remise sur l’annexe sud'},
   {name:'L’expansion',goal:'Signer les cinq contrats et terminer une nouvelle commande sous contrat dans ce chapitre',
-    reward:'Ouverture du quai E03 sur le mur est'},
+    reward:'Accès aux contrats de transport à E03'},
   {name:'La croissance',goal:'Livrer au quai E03 et atteindre 5 étoiles de réputation',
     reward:'Déblocage de l’offre de rachat'},
   {name:'L’empire',goal:'Racheter le dépôt pour 50 000 € au bilan, en une fois ou par acomptes',
@@ -5759,7 +5810,7 @@ function renderFinance() {
     </div>
     <div class="ledger">
       <div class="ledger-title">Opérations du jour <span>Ouverture · ${euros.format(cash-net+spent)}</span></div>
-      ${items || '<p>Aucune opération. Le premier paiement arrive au départ du camion.</p>'}
+      ${items || '<p>Aucune opération. Le premier paiement arrive au transfert du colis.</p>'}
       ${spent?`<div class="ledger-total">Variation de trésorerie <b class="${color(net-spent)}">${signedMoney(net-spent)}</b></div>`:''}
       <div class="ledger-total">Résultat du jour <b class="${color(net)}">${signedMoney(net)}</b></div>
     </div>
@@ -5824,6 +5875,7 @@ function renderOrderLine(line) {
     <div><span class="${tone}">${line.text}</span>
     ${line.incidentNumber?incidentAction(line.incidentNumber,line.ref):''}</div></div>`
 }
+const shippingMethod=dock=>dock==='E03'?'Camion avec tapis':'Tapis vers traitement'
 function orderCard(order) {
   const lines=orderHistory(order).map(n=>orderLine(order,n))
   const forecast=order.dueDay && !reservations.has(order.index)
@@ -5847,12 +5899,12 @@ function orderCard(order) {
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
     <div class="refs">${lines.map(renderOrderLine).join('')}</div>
     <div class="route-time"><small>${euros.format(order.rate*order.size)}</small>
-      ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong><small>Navette auto</small></div>
+      ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
     <div class="order-top">
-      <div><small>Commande n° ${order.code} · Navette auto</small><h3>${order.client}</h3></div>
+      <div><small>Commande n° ${order.code} · ${shippingMethod(order.dock)}</small><h3>${order.client}</h3></div>
       <b>${order.dock}</b>
     </div>
     <div class="order-terms">
@@ -6292,7 +6344,7 @@ function renderContractMission(order) {
   const missing=order.size-refs.length
   const late=delivered<order.size && isLate(order,shift.day,shift.elapsed)
   return `<section class="contract-mission">
-    <div><strong>Commande ${order.code}</strong><small>Jour ${order.day} · Quai ${order.dock} · Échéance ${order.due}</small></div>
+    <div><strong>Commande ${order.code}</strong><small>Jour ${order.day} · Quai ${order.dock} · ${shippingMethod(order.dock)} · Échéance ${order.due}</small></div>
     <div class="contract-progress"><strong>${delivered} / ${order.size} palettes livrées</strong>
       ${missing?`<small>${missing} à réserver</small>`:''}
       ${late?'<small class="warning">Échéance dépassée</small>':''}</div>
@@ -6310,7 +6362,7 @@ function renderContracts(panel,orders) {
     <ol>
       <li><strong>Stock.</strong> Achetez les produits manquants et gardez-les en réserve.</li>
       <li><strong>Réservation.</strong> À l’ouverture, repérez les références dans <b>Commandes</b>.</li>
-      <li><strong>Expédition.</strong> Déposez les palettes au quai indiqué. Le paiement se fait au départ du camion.</li>
+      <li><strong>Expédition.</strong> Déposez les palettes au quai indiqué. Le paiement se fait au transfert du colis.</li>
     </ol>
     <button type="button" data-contract-shop>Ouvrir la boutique</button>
   </section>`
@@ -6326,7 +6378,7 @@ function renderContracts(panel,orders) {
         <h3>${offer.client}</h3><span class="contract-state"${signed?' data-signed':''}>${label}</span></div>
       <dl class="contract-terms">
         <div><dt>À préparer</dt><dd>${offer.size} ${offer.size===1?'palette':'palettes'} · ${product.goods}</dd></div>
-        <div><dt>À expédier</dt><dd>Quai ${dock} · Échéance ${clockLabel(offer.deadline*minuteMs)}</dd></div>
+        <div><dt>À expédier</dt><dd>Quai ${dock} · ${shippingMethod(dock)} · Échéance ${clockLabel(offer.deadline*minuteMs)}</dd></div>
         <div><dt>Recette à l’heure</dt><dd>${euros.format(offer.rate*offer.size)} par commande</dd><small>Retard · −20 %</small></div>
       </dl>
       ${missions.map(renderContractMission).join('')}
@@ -6452,11 +6504,11 @@ function renderOrders(live=false) {
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
-    contracts:'Cinq signatures débloquent le quai E03 au chapitre L’expansion.',
+    contracts:'Cinq signatures débloquent les contrats à E03 au chapitre L’expansion.',
     shop:'« À acheter » indique les besoins du jour, reports inclus. La réserve et les colis en route sont déjà déduits.',
     stock:'Un coin de palette suffit à tout niveau. À égalité, les deux travées sont indiquées. Départ sans commande · −50 €.',
     orders:orderDay>=shift.stockDay?'Achetez les produits dans la boutique. +25 € par colis en rayon à l’ouverture de la commande et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
-      'Validation au départ du camion, au quai prévu.',
+      'Validation au transfert du colis, au quai prévu.',
     incidents:'Traitez les alertes une par une. Les incidents traités restent dans le journal.',
     finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €',
     campaign:'Les objectifs et les succès sont sauvegardés avec cette carrière.',
@@ -6646,6 +6698,9 @@ function validSupply(s) {
 }
 // Read the saved building, independently of the scene currently on screen.
 // Test centres, not the whole footprint. Overhangs and stacks are legal.
+// Old contracts used the east opening between A and B. Remap just an
+// in-flight conveyor origin, never the positions of free-standing stock.
+const resumeSideZ=z=>Math.abs(z-westDockZ)<=exitWidth/2?z-westDockZ:z
 function savedPositionIssue(s,rowCount,savedExits) {
   const back=rowCount>=3?expandedNorth:compactNorth
   const frontWall=rowCount===4?annexSouth:south
@@ -6654,7 +6709,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
   const inside=(x,z,load=null)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall ||
     docks.some(d=>{
       const t=semi.time(job,d)
-      return (t===2 || t<5 && load && semi.assigned(job,-load.bill.number-1)===d) &&
+      return (t===2 && !semi.powered(job,d) || t<5 && load && semi.assigned(job,-load.bill.number-1)===d) &&
         d.side*x>sideWall && d.side*x<=sideWall+semi.gap+semi.length && Math.abs(z-d.z)<=semi.half
     })
   if(!inside(s.x,s.z)) return 'Chariot hors du dépôt'
@@ -6667,7 +6722,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
     const departure=s.exits.find(d=>d.load===p.id)
     if(departure) {
       const dock=byId(savedExits,departure.id)
-      const z=departure.startZ+(dock===reliefDock?0:north-back)
+      const z=dock===reliefDock?resumeSideZ(departure.startZ):departure.startZ+north-back
       if(onExit({x:departure.startX,z},dock)) continue
       return p.bill.ref+' · départ hors du quai '+dock.id
     }
@@ -6989,7 +7044,7 @@ function restoreCareer(s,view=s.wide) {
     // position on the belt. The shipped flag survives the departure.
     const p=byId(pallets,load)
     p.x=startX
-    p.z=startZ
+    p.z=d===reliefDock?resumeSideZ(startZ):startZ
     startShipment(d,p)
     d.time=time
     if(time>dockedAt && time<stowedAt) d.area=d.path
@@ -7648,7 +7703,7 @@ function liftSound(id,speed,mass,point=null) {
   return [id,'lift',level*Math.sqrt(flow),rate,point]
 }
 
-function addTruckSound(channels,d,diesel,stopped) {
+function addTruckSound(channels,d,stopped) {
   const t=d.time
   if(t<=1 || t>=goneAt) return
   const approaching=t<dockedAt
@@ -7656,12 +7711,8 @@ function addTruckSound(channels,d,diesel,stopped) {
   const progress=clamp((t-(approaching?1:leavingAt))/duration,0,1)
   // Signed derivative of paintDeparture's 12 m move, along the dock axis.
   const speed=stopped ? 0 : (approaching?1:-1)*72*progress*(1-progress)/duration*multiplier('conveyor')
-  const cab=offset(d.frame,0,d.vehicle.position.z-5.95)
+  const cab=offset(d.frame,0,d.vehicle.position.z-semi.length-1.26)
   const id=d.id+'-truck'
-  if(!diesel) {
-    if(speed) addTraction(channels,id,Math.abs(speed),cab)
-    return
-  }
   cab.vx=-d.frame.s*speed
   cab.vz=d.frame.c*speed
   const phase=(a,b)=>THREE.MathUtils.smoothstep(t,a,b)
@@ -7671,7 +7722,7 @@ function addTruckSound(channels,d,diesel,stopped) {
     .68*phase(1,1.58)*(1-phase(1.86,dockedAt)) :
     phase(leavingAt-.20,leavingAt+.65)*(1-.18*phase(leavingAt+1.25,goneAt))
   const fade=phase(1,1.38)*(1-phase(goneAt-.87,goneAt))
-  const rate=(d.id==='E01' ? .97 : 1.015)*(1+.81*effort)
+  const rate=1.015*(1+.81*effort)
   // Match the pulse rates of both samples (33 Hz at idle, 58 Hz under load).
   channels.push([id,'dieselIdle',fade*(.225-.055*effort),rate,cab],
     [id+'-pull','dieselPull',fade*.405*effort,rate/1.74,cab])
@@ -7699,14 +7750,12 @@ function mixWarehouse() {
   }
   for(const d of exits) {
     if(!d.load) continue
-    const diesel=baseExits.includes(d)
-    addTruckSound(channels,d,diesel,outage)
+    if(d.vehicle) addTruckSound(channels,d,outage)
     if(outage) continue
-    const door=d.time<1 || d.time>goneAt || (d.time>=stowedAt && d.time<sealedAt)
-    const belt=d.time>dockedAt && d.time<stowedAt
-    // Keep the tonal whine of the dock mechanisms below the diesel at idle.
-    if(door) channels.push([d.id+'door','door',diesel ? .06 : .33,diesel ? .36 : .90,d])
-    if(belt) channels.push([d.id+'belt','belt',diesel ? .045 : .30,diesel ? .48 : 1.08,d])
+    const door=d.vehicle && (d.time<1 || d.time>goneAt || (d.time>=stowedAt && d.time<sealedAt))
+    const belt=d.time>dockedAt && d.time<(d.tunnel?goneAt:stowedAt)
+    if(door) channels.push([d.id+'door','door',.06,.36,d])
+    if(belt) channels.push([d.id+'belt','belt',d.tunnel ? .16 : .065,d.tunnel ? .84 : .56,d])
   }
   semi.sound(channels)
   effects.mix(channels)
@@ -8164,10 +8213,14 @@ function updateInspection() {
       goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
       deadline:!b.dock?'Aucune demande':b.day?'J'+(b.dueDay || b.day)+' · '+b.due:'Mode libre'}
-    if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai '+(b.semiDock || 'S01'):'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
+    if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai '+(b.semiDock || 'E03'):'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
     if(b.s01) {
-      const target=handling.plan(handling.current()).to[-1-b.number]
-      handlingHint.textContent=b.ref+' → '+target.label+' · Gardez les fourches basses sur le pont.'
+      const j=handling.current(),i=-1-b.number,d=semi.assigned(j,i)
+      const target=handling.plan(j).to[i]
+      handlingHint.textContent=semi.powered(j,d)?
+        (target.depth?'Tapis embarqué · Déposez '+b.ref+' au seuil et reculez.':
+          'Tapis embarqué · Reprenez '+b.ref+' au seuil et déposez-la sur '+target.label+'.'):
+        b.ref+' → '+target.label+' · Au chariot, fourches basses sur le pont.'
     }
     for(const [id,value] of Object.entries(fields)) document.getElementById(id).textContent=value
   }
@@ -8482,6 +8535,11 @@ function stepFrame(activeMs,deferUpdate=false) {
     // the HUD once per displayed LAN frame, including the final stop.
     if(deferUpdate) refresh=true
     else update()
+  } else if(dt>0 && handling.current()?.drive) {
+    // Both trucks may be stationary when a pallet becomes available
+    // (opening, saved game, hand-off or restored power). Start the belt
+    // without waking the whole physics world while the threshold is busy.
+    handling.advanceDock(dt)
   }
   if(careerMode && lanRole!=='guest' && activeMs>0) {
     advanceClock(activeMs)

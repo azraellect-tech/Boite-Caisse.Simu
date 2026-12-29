@@ -17,7 +17,7 @@ const handling=(()=>{
     {name:'Préparer une commande mixte',pay:225,kind:'mix',goods:['IN','TE'],
       brief:'Réunissez informatique et textile dans la zone de préparation. Une référence par emplacement, puis E pour valider.'}
   ]
-  // Keep the 17.3 rotation (including old saved jobs) independent of S01.
+  // Keep the rotation of the seven internal jobs and older careers.
   const internalCount=catalog.length
   catalog.push(...semi.catalog)
   const doubleId=catalog.findIndex(t=>t.kind==='double')
@@ -32,6 +32,11 @@ const handling=(()=>{
   const idFor=(day,s)=>(day-planning.start(s))%internalCount
   const semiFor=(day,s)=>internalCount+(day-planning.start(s))%(doubleId-internalCount)
   const offered=(id,day,s)=>id===idFor(day,s) || id===semiFor(day,s) || id===doubleId
+  // The carrier, not the player, supplies the equipment in career mode.
+  function equipment(day,id,dock,s=shift) {
+    const powered=(day-planning.start(s))%2?semi.east:semi.west
+    return semi.bays({id,dock}).includes(powered)?semi.bit(powered):0
+  }
   const size=j=>j.packed?1:definition(j).goods.length
   const unit=i=>pallets.find(p=>p.bill?.number===-i-1)
   const carrying=p=>p && (p===cargo || p===lanOther?.cargo)
@@ -111,16 +116,17 @@ const handling=(()=>{
     locateStock(p)
     return p
   }
-  function create(day,id,layout,dock) {
+  function create(day,id,layout,dock,drive) {
     const j={day,id,layout,scans:0,missing:0,packed:false}
     if(semi.is(j)) j.ramp=-1
     if(semi.double(j)) j.ramp2=-1
     if(dock===semi.west.id) j.dock=dock
+    if(drive) j.drive=drive
     return j
   }
   function practice(request) {
     if(request==null) return
-    const j=shift.exercise=create(shift.day,request.id??request,0,request.dock)
+    const j=shift.exercise=create(shift.day,request.id??request,0,request.dock,request.drive)
     const {from}=plan(j)
     from.forEach((site,i)=>placeUnit(j,i,site))
     if(semi.is(j)) {
@@ -142,9 +148,11 @@ const handling=(()=>{
   function begin(day,id=idFor(day,shift),dock) {
     if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift)) return false
     if(dock!==undefined && (dock!==semi.west.id || id!==semiFor(day,shift))) return false
+    if(semi.bays({id,dock}).includes(semi.east) && (reliefDock.load ||
+      pallets.some(p=>p.active && p.destination===reliefDock))) return false
     if(poolLimit-pallets.length+pallets.filter(usable).length<catalog[id].goods.length) return false
     for(let n=0;n<6;n++) {
-      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/internalCount))%6,dock)
+      const j=create(day,id,(n+Math.floor((day-planning.start(shift))/internalCount))%6,dock,equipment(day,id,dock))
       const {from,to}=plan(j)
       if(!from.every(empty) || semi.is(j) && !to.every(t=>t.depth || empty(t))) continue
       j.start=shift.elapsed
@@ -177,6 +185,10 @@ const handling=(()=>{
     const j=current()
     if(!j || !taskLoad(p)) return
     const bit=1<<(-1-p.bill.number)
+    if(semi.is(j)) {
+      const field=semi.feedKey(semi.assigned(j,-1-p.bill.number))
+      if(j[field]===-p.bill.number) delete j[field]
+    }
     j.missing|=bit
     j.scans&=~bit
     if(lanRole==='host') notifyLanBusiness()
@@ -217,7 +229,7 @@ const handling=(()=>{
     const inserted=parts=>parts?.blades.some(b=>items.some(({p})=>p && overlaps(b,footprint(p))))
     const unsafe=blocked || inserted(shapes(rect(x,z,heading))) || inserted(opposingTruck())
     const manifest=dock?semi.review(items,dock):null
-    const ready=!pending.length && !extra && !unsafe && !missing &&
+    const ready=!pending.length && !extra && !unsafe && !missing && !(dock && j[semi.feedKey(dock)]) &&
       (!manifest || ((ramp===2 || ramp===5) && manifest.complete && manifest.ordered &&
         manifest.balanced && semi.clear(dock,j)))
     return {items,allItems,dock,ramp,missing,first,extra,ready,unsafe,manifest,count:items.length-pending.length}
@@ -310,12 +322,13 @@ const handling=(()=>{
       const missing=!!(j.missing & (1<<i))
       if(!p) {if(!missing) return false;continue}
       const expected=bill(j,i)
+      if(p.bill.semiDock!==expected.semiDock) return false
       if(!Object.keys(expected).every(key=>p.bill[key]===expected[key]) ||
         p.bill.code!==undefined || p.bill.received!==undefined ||
         !!(p.lost || p.loose?.broken || p.fall)!==missing || !missing && !p.active) return false
     }
     return true
   }
-  return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,
+  return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,unit,stable,equipment,
     eligible,begin,replaced,removed,lost,progress,aimed,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
 })()

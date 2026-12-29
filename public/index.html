@@ -957,6 +957,8 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #semi-bay button,.semi-actions button{white-space:normal;flex:1;padding:8px 12px;font-size:14px}
 #semi-bay button{background:#152c3a;color:#c6d9e3;border:1px solid #456274}
 #semi-bay button[aria-pressed=true]{background:#42331f;border-color:#ffc15a;color:#ffce7f}
+#semi-drive:not([hidden]){display:flex;align-items:center;gap:12px;color:#c7e4f0;font-weight:600;font-size:14px}
+#semi-drive select{flex:1;min-width:0;background:#183342;border:1px solid #587888;border-radius:6px;color:white;padding:7px}
 .job-terms .semi-actions{flex:1 1 232px}
 .semi-actions button:last-child{flex-basis:100%}
 #job-map{display:block;width:100%;max-height:29vh;min-height:136px;background:#0b1821;border:1px solid #324c5d;border-radius:10px}
@@ -982,7 +984,13 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #semi-trim i::after{content:'';position:absolute;left:var(--trim);top:-3px;background:currentColor;border:1px solid #122129;width:4px;height:10px;border-radius:2px}
 #semi-trim[hidden],#semi-trim i[hidden]{display:none}
 @media(max-height:820px) and (min-width:671px){#job-dialog{padding:16px 21px}#job-list button{padding:4px 8px}#job-list{gap:4px}#job-list svg{height:21px}}
-@container (width < 920px){#job-hud{top:auto;bottom:3%;max-width:38%;padding:6px 9px;gap:6px;font-size:11px}}
+@container (width < 920px){
+ #job-hud{top:auto;bottom:3%;max-width:38%;padding:6px 9px;gap:6px;font-size:11px}
+}
+@container (550px <= width < 920px){
+ #view:has(#delivery-hud:not([hidden]) #delivery-rows:not([hidden])) #job-hud{left:72%}
+ #view:has(#fork-camera-screen:not([hidden]),#guide.left:not([hidden]),#inspection.left #parcel-info:not([hidden])) #job-hud{left:28%}
+}
 @container (width < 550px){#job-hud{max-width:60%;left:34%}#view:has(#job-hud:not([hidden])) #delivery-rows{display:none}}
 @media(max-width:800px){#open-jobs{font-size:13px;padding:8px;bottom:calc(10vh + 9em)}}
 @media(max-width:670px){#open-jobs{top:2vh;left:calc(4vw + 13.6em);right:auto;bottom:auto;font-size:12px;padding:5px}
@@ -1539,9 +1547,12 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
     <div id="job-list" role="group" aria-label="Choisir une mission"></div>
     <div id="job-detail">
       <div id="semi-bay" role="group" aria-label="Quai de chargement" hidden>
-        <button data-bay="S01">S01 · Est</button>
-        <button data-bay="S02">S02 · Ouest entre A et B</button>
+        <button data-bay="E03">E03 · Est</button>
+        <button data-bay="E04">E04 · Ouest entre A et B</button>
       </div>
+      <label id="semi-drive" hidden>Équipement du camion
+        <select id="semi-gear" aria-label="Équipement des camions"></select>
+      </label>
       <svg id="job-map" role="img" aria-label="Plan de la mission" viewBox="0 0 440 216"></svg>
       <div id="job-summary" aria-live="polite"></div>
       <button id="job-start" class="primary">Démarrer la mission</button>

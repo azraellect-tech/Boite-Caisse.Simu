@@ -162,7 +162,7 @@ with sync_playwright() as pw:
             ray.set(eye,new THREE.Vector3(sideWall,y,z).sub(eye).normalize())
             // Exclude the end caps behind the inner wall when looking obliquely.
             const hits=ray.intersectObjects(sheets,false).filter(hit=>hit.face.normal.x<-.99)
-            const opening=open && Math.abs(dz)<1.77 && y<3.5
+            const opening=Math.abs(dz)<1.77 && y<3.5
             if(new Set(hits.map(h=>h.object)).size!==(opening?0:1))
               throw Error('Recouvrement ou trou au quai E03 · '+[open,y,z,offset])
             if(!opening && (Math.abs(hits[0].uv.x-(z-compactNorth)/32)>1e-6 ||
