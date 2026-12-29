@@ -152,12 +152,15 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 
 #### 17.5.8 · Recharge manuelle
 
+**[Télécharger le portable Windows x64 · v0.2.11 · a8df184](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Recharge-17-5-8-a8df184-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
 [Guide de la recharge](CONCEPT.md#brancher-le-chariot) · **F2 → Travail à pied → 08 · Recharger le chariot** · LAN 22
 
 - [x] Prendre la fiche sur le côté de la borne et la brancher sur le flanc gauche du chariot, au-dessus de la roue arrière. Animer les mains, le câble et la trappe.
 - [x] Afficher la disponibilité, le chariot connecté, la charge et les secondes restantes. Suspendre la recharge pendant une coupure.
 - [x] Déclencher le bruit électrique et les étincelles au départ si la fiche reste engagée. Conserver la fiche coincée et la borne en erreur jusqu’au lendemain.
 - [x] [Tester les quatre gestes](tests/recharge.py), les deux capacités, la sauvegarde et le passage au lendemain. [Vérifier en LAN](tests/lan.cjs) la borne partagée, l’arrachement, la déconnexion et le changement de profil invité.
+- [x] Vérifier le portable Windows x64 de `a8df184` et tester les fichiers extraits sous Chromium et Electron, en solo et en LAN.
 - [ ] Sur deux PC Windows, vérifier la lisibilité et le volume du claquement depuis les deux chariots. Comparer un départ débranché et un départ branché.
 
 #### 17.5.8 · Visibilité des renforts

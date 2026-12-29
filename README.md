@@ -1,8 +1,16 @@
 # Quai 07
 
-## Essai 17.5.8 · Visibilité des renforts
+## Essai 17.5.8 · Recharge manuelle
 
-**[Télécharger le portable Windows x64 · v0.2.11 · b3a3c33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Renforts-17-5-8-b3a3c33-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+**[Télécharger le portable Windows x64 · v0.2.11 · a8df184](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Recharge-17-5-8-a8df184-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
+**F2 → Travail à pied → 08 · Recharger le chariot** démarre devant la borne à 32 %. Avec les mains libres, utilisez le **clic droit** pour prendre la fiche puis la brancher au-dessus de la roue arrière gauche. L’écran indique le pourcentage et les secondes restantes. Débranchez et raccrochez la fiche de la même façon.
+
+Pour essayer l’arrachement, remontez avec **X** et avancez sans débrancher. La borne affiche **ERREUR** et la fiche reste coincée. En carrière, la réparation se fait au changement de journée. Relancez l’exercice avec **F2** pour recommencer en service libre.
+
+[Guide de la recharge](CONCEPT.md#brancher-le-chariot) · En LAN, utilisez la révision `a8df184` sur les deux postes.
+
+### Visibilité des renforts
 
 **F2 → Travail à pied → 02 · Sangler et filmer** permet de vérifier le rendu sur L001. Posez les sangles orange et le film noir, puis reculez dans l’allée. Les deux protections restent visibles à distance et en vue générale, y compris sur les palettes regroupées dans les rayonnages.
 
@@ -22,13 +30,13 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 
 **F2 → Travail à pied → 03** vous place face à la palette L001, transpalette sélectionné. En vue extérieure, appuyez sur **E** pour voir d’où le cariste sort son engin. À vide, appuyez à nouveau sur **E** pour le ranger. Le volume du gag se règle avec les bruitages.
 
-**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 21). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 22). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
 **X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 
 | Outil | Commandes |
 |---|---|
-| Mains libres | **Clic droit** pour sangler, ouvrir une porte ou intervenir sur une panne. |
+| Mains libres | **Clic droit** pour brancher la fiche, sangler, ouvrir une porte ou intervenir sur une panne. |
 | Scanette | **Clic droit** pour lire l’étiquette ou inspecter, **R** pour choisir le geste, **I** pour fermer la fiche. |
 | Film noir | **Clic droit** pour fixer le film ou annuler. Faites deux tours dans le même sens en restant près de la palette. |
 | Transpalette | **E** pour le sortir devant vous ou le ranger à vide. **Espace** pour lever ou abaisser les bras à l’arrêt. |
@@ -36,6 +44,10 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 La scanette et le rouleau restent à la ceinture quand vous ne les tenez pas. Chaque joueur dispose de son propre transpalette. Déposez la palette avant de le ranger. En carrière, **Tab → Commandes** indique la mission facultative du jour.
 
 [Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.8 · Visibilité des renforts
+
+**[Télécharger le portable Windows x64 · v0.2.11 · b3a3c33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Renforts-17-5-8-b3a3c33-Windows-x64.exe)** · Portable non signé · 158,2 Mo
 
 ## Archive 17.5.8 · État des colis
 
