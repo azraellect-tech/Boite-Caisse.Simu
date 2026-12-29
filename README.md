@@ -2,6 +2,8 @@
 
 ## Essai 17.5.8 · État des colis
 
+**[Télécharger le portable Windows x64 · v0.2.11 · cf45e2e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Etat-17-5-8-cf45e2e-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
 **F1 → Vitrage vertical** permet de faire un essai à D01 sans toucher à la carrière. Prenez la palette et approchez doucement d’un mur. Reculez puis recommencez avec un peu d’élan. **I** affiche les points du colis et les sangles séparément. Comparez avec les **Tuyaux longs**, plus résistants aux impacts.
 
 Les petits contacts à moins de 3,6 km/h sont sans dégâts. Les chocs plus rapides abîment le contenu. Redresser la charge préserve les sangles, mais les points perdus ne reviennent pas. À zéro, le colis casse. Si la palette vide reste sur les fourches, libérez-la avec **Espace**.

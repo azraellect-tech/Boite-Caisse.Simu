@@ -152,11 +152,14 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 
 #### 17.5.8 · État des colis
 
+**[Télécharger le portable Windows x64 · v0.2.11 · cf45e2e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Etat-17-5-8-cf45e2e-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
 - [x] Donner aux sangles un seuil commun d’environ 17° et limiter l’influence du poids à ±8 %. Garder les particularités d’équilibre et les renforts.
 - [x] Attribuer 100, 140 ou 180 points au contenu selon sa fragilité. Mesurer les chocs contre les charges, le décor, les chariots et les piétons. Ignorer les petits contacts et regrouper les impacts simultanés.
 - [x] Afficher les jauges en jeu, distinguer le contenu des sangles sur la fiche et retrouver l’état depuis la scanette et le stock. Déclencher une seule casse à zéro.
 - [x] Conserver le plein tarif jusqu’à 30 % de dégâts. Appliquer la décote au colis livré et conserver son montant après recyclage de la palette ou reprise de la carrière.
 - [x] Vérifier les [chocs](tests/etat_chocs.py), les [jauges](tests/etat_ui.py), la [facturation](tests/etat_prix.py), les [sauvegardes](tests/etat_reprise.py) et la [reconnexion LAN](tests/lan.cjs) avec le protocole 21.
+- [x] Compiler le portable Windows x64 de `cf45e2e` et vérifier les fichiers extraits. Contrôler les chocs, les jauges, les comptes et la reprise sous Chromium puis la reconnexion avec deux instances Electron sous Linux à partir de ces fichiers.
 - [ ] Vérifier sur deux PC Windows le niveau de tolérance des chocs et la lecture des jauges en cabine et à pied. Contrôler le prix net après une livraison de l’invité.
 
 #### 17.5.8 · Chutes sur les quais
