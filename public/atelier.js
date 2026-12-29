@@ -177,9 +177,14 @@ const floorWork=(()=>{
       line('strong',report.title)
       for(const [key,value] of report.rows) {
         const row=document.createElement('div')
-        const val=document.createElement('b')
-        val.textContent=value
-        row.append(key,val)
+        if(key==='État' && typeof value==='string' && /^\d{1,3} \/ [1-9]\d{0,2}$/.test(value)) {
+          const [points,max]=value.split('/').map(Number)
+          row.innerHTML=parcelMeter(points,max)
+        } else {
+          const val=document.createElement('b')
+          val.textContent=value
+          row.append(key,val)
+        }
         record.append(row)
       }
       line('p',report.hint)
@@ -500,7 +505,9 @@ const floorWork=(()=>{
     const node=$(id)
     if(node.textContent!==value) node.textContent=value
   }
+  let focus=null
   function hud() {
+    focus=null
     const p=walking.state,guest=lanRole==='guest'
     if(!p || p.board || p.seat || p.fall) {
       belt.hidden=actions.hidden=guide.hidden=record.hidden=true
@@ -510,6 +517,8 @@ const floorWork=(()=>{
     const run=motion(guest),held=jack.held(guest),tool=equipped(p)
     const all=run?[]:options(p,guest),items=all.filter(a=>toolFor(a.id)===tool)
     const a=choose(items)
+    const id=run?.id || all.find(item=>item.id.startsWith('scan-'))?.id
+    if(id && target(id).startsWith('load')) focus=Number(id.split('-')[1])
     belt.hidden=false
     for(const icon of icons) {
       const id=icon.dataset.tool
@@ -575,7 +584,7 @@ const floorWork=(()=>{
   }
   return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,release,disconnect,validRounds,
     tools,equip,wheel,cancelFilm,motion,tucking,pose,start,input,hud,pay,card,changed,get training(){return training},
-    get close(){return !actions.hidden},
+    get close(){return !actions.hidden},get focus(){return focus},
     get busy(){return !!(pending[0] || pending[1] || interventions.busy)},
     get sending(){return !!receipt || settling || previous!==stamp || this.busy}}
 })()

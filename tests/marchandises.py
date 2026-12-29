@@ -38,11 +38,9 @@ with sync_playwright() as pw:
             (p.rig.items.tour || p.rig.object).children.filter(o=>o.geometry===ticketShape).length===4,sku+' arrivage')
           check(footprint(p).d===item.span/2 && neighbours[0].shapes[0].halfExtents.z===item.span/2,sku+' largeur')
           if(sku==='MA') check(p.cg.z===.2,'Moteur décentré')
-          if(sku==='VI') {
-            strain(p,0,.2,9)
-            check(p.damage>.3,'Fragilité du verre')
-            p.damage=0
-          }
+          strain(p,.22,.2)
+          check(!p.damage && !p.wear,sku+' mêmes sangles sous le seuil')
+          if(sku==='VI') check(parcelHealth.points(p)===100,'Résistance du verre')
           if(sku==='TU') {
             z=.99;x=p.x+1.84
             const grip=support(0)

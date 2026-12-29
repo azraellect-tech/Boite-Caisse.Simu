@@ -150,6 +150,15 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [ ] Sur deux PC Windows, sortir ensemble, se croiser dans une allée et vérifier la fluidité des mouvements. Essayer de monter dans le chariot du partenaire, puis reprendre chacun son véhicule.
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
 
+#### 17.5.8 · État des colis
+
+- [x] Donner aux sangles un seuil commun d’environ 17° et limiter l’influence du poids à ±8 %. Garder les particularités d’équilibre et les renforts.
+- [x] Attribuer 100, 140 ou 180 points au contenu selon sa fragilité. Mesurer les chocs contre les charges, le décor, les chariots et les piétons. Ignorer les petits contacts et regrouper les impacts simultanés.
+- [x] Afficher les jauges en jeu, distinguer le contenu des sangles sur la fiche et retrouver l’état depuis la scanette et le stock. Déclencher une seule casse à zéro.
+- [x] Conserver le plein tarif jusqu’à 30 % de dégâts. Appliquer la décote au colis livré et conserver son montant après recyclage de la palette ou reprise de la carrière.
+- [x] Vérifier les [chocs](tests/etat_chocs.py), les [jauges](tests/etat_ui.py), la [facturation](tests/etat_prix.py), les [sauvegardes](tests/etat_reprise.py) et la [reconnexion LAN](tests/lan.cjs) avec le protocole 21.
+- [ ] Vérifier sur deux PC Windows le niveau de tolérance des chocs et la lecture des jauges en cabine et à pied. Contrôler le prix net après une livraison de l’invité.
+
 #### 17.5.8 · Chutes sur les quais
 
 **[Télécharger le portable Windows x64 · v0.2.11 · 5707478](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Chutes-17-5-8-5707478-Windows-x64.exe)** · Portable non signé · 158,2 Mo

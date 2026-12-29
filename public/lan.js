@@ -252,6 +252,7 @@ function nextLanMarket() {
 function applyLanBusiness(market,elapsed) {
   if(!market?.calendar || !Array.isArray(market.calendar.supply?.lots) ||
      !Array.isArray(market.reservations) || !Array.isArray(market.outcomes) ||
+     !market.outcomes.every(validOutcomeCondition) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
   if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
@@ -712,10 +713,11 @@ function changedLanLoads(total,full) {
   const changes=[]
   for(let i=0;i<total;i++) {
     const p=pallets[i],prev=sentLoads[i],number=p.bill?.number ?? 0
+    const wear=p.wear??0
     const assignment=assigned.get(number)
     const detached=p.box.parent===scene
     const broken=!!(p.fall?.landed || p.loose?.broken)
-    if(!full && prev && number===prev.number && assignment===sentAssignments[i] &&
+    if(!full && prev && number===prev.number && wear===prev.wear && assignment===sentAssignments[i] &&
        (!p.motion || p.motion.every((v,k)=>prev.motion?.[k]===v)) &&
        p.x===prev.x && p.z===prev.z && p.a===prev.a && p.tier===prev.tier && p.damage===prev.damage &&
        p.active===prev.active && p.inbound===prev.inbound && p.shipped===prev.shipped &&
@@ -723,7 +725,7 @@ function changedLanLoads(total,full) {
        idOf(p.bay)===prev.bay && idOf(p.tiedBay)===prev.tiedBay && idOf(p.destination)===prev.destination &&
        sameLanTransform(p.model,prev) && detached===!!prev.carton && (!detached || sameLanTransform(p.box,prev.carton))) continue
     if(p.active || p.inbound) pose(p)
-    const data={slot:i,number,x:p.x,z:p.z,a:p.a,tier:p.tier,damage:p.damage,
+    const data={slot:i,number,x:p.x,z:p.z,a:p.a,tier:p.tier,damage:p.damage,wear,
       ...(p.motion?{motion:[...p.motion]}:{}),
       active:p.active,inbound:p.inbound,shipped:p.shipped,lost:p.lost,sorted:p.sorted,loose:!!p.loose,
       bay:idOf(p.bay),tiedBay:idOf(p.tiedBay),destination:idOf(p.destination),broken,
@@ -816,6 +818,7 @@ function decodeLanTruck(state) {
 }
 function validLanLoad(p,job) {
   return p && freight.validMotion(p.motion) && Number.isSafeInteger(p.number) &&
+    Number.isSafeInteger(p.wear) && p.wear>=0 && (!p.wear || p.number!==0) &&
     (p.number>=0 || !!job && p.number>=-handling.size(job)) &&
     [0,1,2].includes(p.tier) && [p.x,p.z,p.a,p.damage].every(Number.isFinite) &&
     finiteVector(p.position,3) && finiteVector(p.quaternion,4) &&
@@ -911,19 +914,25 @@ function applyLanWorld(state) {
   movingLoads.clear()
   for(const data of state.loads) {
     const i=data.slot
-    receivedLoads[i]=data
     const p=pallets[i]
     const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')+
       (data.number<0?':'+job.day+':'+job.id+':'+job.packed+':'+(job.dock || ''):'')
-    if(p.lanIdentity!==identity) {
+    // The limit depends on the product, known only after merging the
+    // current order book. Never trust a capacity supplied by the sender.
+    const changed=p.lanIdentity!==identity
+    const bill=!changed?p.bill:data.number<0?handling.bill(job,-1-data.number):
+      data.number?shipment(data.number,masses[i%masses.length],careerMode):null
+    if(!validParcelWear(data.wear,bill,data.lost || data.broken || data.carton)) return requestLanRepair(state)
+    receivedLoads[i]=data
+    if(p.wear!==data.wear) tabletDirty=true
+    if(changed) {
       p.lanIdentity=identity
-      assignShipment(p,data.number<0?handling.bill(job,-1-data.number):
-        data.number?shipment(data.number,masses[i%masses.length],careerMode):null)
+      assignShipment(p,bill)
     }
     freight.restore(p,data.motion)
     p.lanMoving=!!state.base && (p.x!==data.x || p.z!==data.z || p.a!==data.a || p.tier!==data.tier)
     if(p.lanMoving) movingLoads.add(p)
-    Object.assign(p,pick(data,['x','z','a','tier','damage']),{
+    Object.assign(p,pick(data,['x','z','a','tier','damage','wear']),{
       active:!!data.active,inbound:!!data.inbound,lost:!!data.lost,shipped:!!data.shipped,
       bay:byId(bays,data.bay),tiedBay:byId(bays,data.tiedBay),destination:byId(exits,data.destination),
       outbound:null,sorted:!!data.sorted,lanLoose:!!data.loose,lanBroken:!!data.broken

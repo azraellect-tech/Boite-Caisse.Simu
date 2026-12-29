@@ -110,7 +110,8 @@ with sync_playwright() as pw:
           to.forEach((site,i)=>transfer(i,site))
           if(n===3) {
             check(pallets[0].collar?.parent===pallets[0].model,'Cadre de transport')
-            check(step() && j.packed && !j.done && pallets[0].mass===1080 &&
+            pallets[1].wear=35
+            check(step() && j.packed && !j.done && pallets[0].mass===1080 && pallets[0].wear===35 && !pallets[1].wear &&
               pallets[0].box.scale.y===1 && !pallets[0].collar.parent && !pallets[1].bill,'Assemblage')
             transfer(0,handling.plan(j).to[0])
           }
@@ -142,10 +143,18 @@ with sync_playwright() as pw:
       handle();run(140)
       check(cargo===p,'Reprise après accident')
       steerFor(340,'z')
-      check(cargo.lost && cargo.hit && broken===1,'Choc frontal à pleine vitesse')
+      check(cargo.hit && cargo.wear>0 && !cargo.lost && !broken && cargo.damage===.52,
+        'Un choc frontal abîme la verrerie sans faire sauter les sangles')
+      const loss=cargo.wear
+      steerFor(90,'z')
+      check(cargo.wear===loss,'Poussée continue sans second choc')
+      for(let i=0;i<10 && !cargo.lost;i++) {
+        steerFor(130,'s');run(95);steerFor(230,'z')
+      }
+      check(cargo.lost && !parcelHealth.points(p) && broken===1,'Casse après plusieurs chocs')
       check(!step() && shift.exercise.missing===1,'Attente de dégagement')
       handle();run(760);park()
-      check(!cargo && step() && !step() && p.active && p.x===site.x && p.bill.ref==='M01','Remplacement')
+      check(!cargo && step() && !step() && p.active && p.x===site.x && p.bill.ref==='M01' && !p.wear,'Remplacement')
       const d=exits[0]
       transfer(0,{...d,tier:0,a:0})
       dispatch(15)

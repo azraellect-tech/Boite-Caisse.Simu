@@ -9,7 +9,8 @@ async function testLan() {
   const root = resolve(__dirname, '..')
   const cadence = process.argv.includes('--cadence')
   const onFoot = process.argv.includes('--walk')
-  const path = process.argv.slice(2).find(arg => !['--cadence','--walk'].includes(arg))
+  const parcelState = process.argv.includes('--etat')
+  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat'].includes(arg))
   const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
@@ -25,7 +26,7 @@ async function testLan() {
     const args = executablePath ? [] : [target || root]
     args.push(`--user-data-dir=${profile}`)
     if (headless) args.push('--ozone-platform=headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader')
-    if (headless && onFoot) args.push('--disable-gpu-compositing')
+    if (headless && (onFoot || parcelState)) args.push('--disable-gpu-compositing')
     const app = await _electron.launch({ executablePath, args, chromiumSandbox: process.platform === 'win32' })
     apps.add(app)
     const page = await app.firstWindow()
@@ -141,6 +142,55 @@ async function testLan() {
     },{own,other})
   }
 
+  async function checkParcelState(host,guest) {
+    await host.locator('#lan-host-career').click()
+    await wait(host,()=>careerMode && front.hidden && lanRole==='host')
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && shift.day===1,undefined,headless?60000:20000)
+    await host.evaluate(()=>{
+      advanceClock(95*minuteMs)
+      if(!buySupplies([1,0,0,0,0,0,0])) throw Error('Achat Q001')
+      advanceClock(transit);unload(5)
+      update();sendLanState()
+    })
+    await wait(guest,()=>stockItems()[0]?.bill.dock==='E01')
+    await guest.evaluate(()=>{openOrders();selectOrderTab('stock')})
+    const meter=guest.locator('.stock-line .parcel-vitals')
+    assert.equal(await meter.getAttribute('data-points'),'180')
+    // Nothing moves. Only wear changes. This must send one stock row
+    // without re-sending the order ledger or waiting for the next minute.
+    const delta=await host.evaluate(()=>{
+      const p=stockItems()[0]
+      p.wear=parcelHealth.max(p)/2
+      sendLanState()
+      return [lastWorld.base>0,lastWorld.loads.length,lastWorld.loads[0]?.wear,!!lastWorld.market]
+    })
+    assert.deepEqual(delta,[true,1,90,false])
+    await wait(guest,()=>document.querySelector('.stock-line .parcel-vitals')?.dataset.points==='90')
+    assert.ok(await guest.evaluate(()=>parcelHealth.percent(stockItems()[0])===50))
+    await guest.evaluate(()=>{closeOrders();closeLanGame()})
+    await wait(host,()=>!lanPeer && parseCareer(savedText)?.pallets.some(p=>p.wear===90))
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && stockItems()[0]?.wear===90)
+    await host.evaluate(()=>{
+      const p=stockItems()[0],d=exits[0]
+      Object.assign(p,{x:d.x,z:d.z,a:0})
+      startShipment(d,p)
+      dispatch(closedAt+1)
+      saveCareer();sendLanState()
+    })
+    await wait(guest,()=>outcomes.get(1)?.condition===50)
+    const payment=()=>{
+      const {cash,entries}=statement(1)
+      const entry=entries.find(e=>e.category==='delivery')
+      return [cash,entry.amount,entry.cut]
+    }
+    const result=await host.evaluate(payment)
+    assert.ok(result[2]>0)
+    assert.deepEqual(await guest.evaluate(payment),result)
+    assert.ok(await host.evaluate(()=>parseCareer(savedText)?.outcomes[0]?.condition===50))
+    console.log('État des colis en LAN, variation à l’arrêt, tablette, reconnexion et décote commune OK')
+  }
   async function walkTogether(host,guest) {
     const both=[host,guest]
     for(const page of both) {
@@ -379,6 +429,11 @@ async function testLan() {
   try {
     let host = await open()
     let guest = await open()
+    if(parcelState) {
+      await checkParcelState(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(onFoot) {
       await walkTogether(host,guest)
       assert.deepEqual(errors,[])

@@ -712,6 +712,66 @@ const straps=new THREE.MeshPhongMaterial({color:0xffe6a8,map:finish.paper})
 // A model slot can be reused by several deliveries. The number belongs to
 // the arriving load and follows it through storage, transport and dispatch.
 const masses=[740,940,650,850,1020,780]
+// The contents lose points permanently. Strap strain is independent and
+// can recover while the load is upright. Both travel with the same bill.
+const parcelHealth=(()=>{
+  const max=p=>p.bill?.fragility==='Très élevée'?100:p.bill?.fragility==='Élevée'?140:180
+  const points=p=>Math.max(0,max(p)-(p.wear||0))
+  const percent=p=>points(p)?Math.max(1,Math.floor(100*points(p)/max(p))):0
+  const rate=pct=>pct>=70?0:Math.min(25,Math.ceil((70-pct)*25/70))
+  const discount=p=>rate(percent(p))
+  let time=0
+  const recent=new WeakMap(),depleted=new Set()
+  function reset(p) {
+    p.wear=0
+    recent.delete(p)
+    depleted.delete(p)
+  }
+  function hit(p,speed) {
+    if(!p?.bill || !p.active || p.lost || p.shipped || p.loose?.broken || p.fall ||
+       lanRole==='guest' || !Number.isFinite(speed) || speed<1) return
+    // Both tines, multiple contact points and the slide immediately after
+    // a shove describe one blow. Charge only the strongest impulse.
+    const loss=Math.max(1,Math.round(Math.min(38,(speed-.9)*(2+speed))*controlDesk.impact(p)))
+    const last=recent.get(p)
+    const prior=last && time-last.time<.35?last.loss:0
+    recent.set(p,{time,loss:Math.max(loss,prior)})
+    if(loss<=prior) return
+    p.hit=true
+    p.wear=Math.min(max(p),(p.wear||0)+loss-prior)
+    tabletDirty=true
+    if(!points(p)) depleted.add(p)
+  }
+  // Never add a rigid body inside a Cannon contact callback. Finish the
+  // movement first, then invalidate the load before it can be delivered.
+  function resolve() {
+    for(const p of depleted) {
+      if(!p.active || p.lost || p.loose?.broken || p.shipped || points(p)) continue
+      if(p.outbound) {
+        resetExit(p.outbound)
+        p.outbound=null
+      }
+      p.destination=null
+      if(jack.carries(p)) jack.release(jack.state(true)?.load===p.id)
+      if(p===cargo || p===lanOther?.cargo) {
+        // Keep the empty pallet on its actual driver's forks.
+        p.lost=true
+        p.box.visible=false
+      } else {
+        if(!p.loose) freePallet(p,tiers[p.tier])
+        p.loose.broken=true
+        p.loose.age=0
+        locateStock(p,[])
+      }
+      for(const band of p.box.children.slice(1,3)) band.visible=false
+      broken++
+      playSharedSound('carton',.9,p)
+      recordOutcome(p,null)
+    }
+    depleted.clear()
+  }
+  return {max,points,percent,rate,discount,hit,reset,resolve,advance(dt){time+=dt}}
+})()
 const destinations=[
   {client:'Ateliers Marceau',goods:'Fournitures',value:1250,fragility:'Standard',dock:'E01',due:'11:00'},
   {client:'Technova',goods:'Informatique',value:4800,fragility:'Élevée',dock:'E02',due:'14:30'}
@@ -1769,16 +1829,25 @@ function move(dx,dz,da,dt,deferHit=false) {
   if(tandem.active && !tandem.clear(t)) return false
   const canHit=dt>0 && Math.hypot(dx,dz,da*1.2)>=dt*.02
   if(rackBlocks(parts,previous,canHit)) {
-    if(passages.blocks(parts,previous,null,null,canHit)) return false
+    const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
+    if(passages.blocks(parts,previous,null,null,canHit)) {
+      if(canHit) jack.struck(parts,previous,speed,cargo)
+      return false
+    }
     if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) {
       instruction=semi.wall({x}).id+' · Abaissez les fourches avant d’entrer dans la semi.'
       return false
     }
     const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
-    const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
-    markImpact(cargo,speed)
+    // A counterweight or a blade can hit first without touching the
+    // goods. Use the actual face and its normal, even with particles off.
+    const faces=cargo && speed>=1?impactContacts.truck(parts,previous):null
+    if(faces) for(const hit of faces) if(hit.part===3) {
+      const vx=dx-da*(hit.z-z),vz=dz+da*(hit.x-x)
+      markImpact(cargo,Math.abs(vx*hit.nx+vz*hit.nz)/dt)
+    }
     effects.contact('chariot contre obstacle',metal?'metal':'wall',speed,truckMass+loadMass(),cargo || {x,z},
-      ()=>impactContacts.truck(parts,previous))
+      ()=>faces || impactContacts.truck(parts,previous))
     if(!cargo || tandem.active || da || velocity>=0 || !posts.some(p=>overlaps(parts.load,p))) return false
     const glide=slideAlongPost(parts.load,dx,dz,previous,canHit)
     if(!glide) {
@@ -1803,8 +1872,13 @@ function move(dx,dz,da,dt,deferHit=false) {
     const carried=contacts.reduce((sum,p)=>sum+p.mass*Math.max(0,
       da?Math.sign(da)*((p.x-x)*p.vz-(p.z-z)*p.vx)/radius:
       Math.sign(velocity)*(p.vx*t.c+p.vz*t.s)),0)
-    for(const p of contacts) markImpact(p,speed-carried/mass)
-    markImpact(cargo,speed-carried/mass)
+    if(canHit) for(const p of contacts) {
+      const relative=da?Math.hypot(dx/dt-omega*(p.z-z)-p.vx,dz/dt+omega*(p.x-x)-p.vz):
+        Math.hypot(dx/dt-p.vx,dz/dt-p.vz)
+      markImpact(p,relative)
+      if(parts.load && Math.abs(lift-slack-tiers[p.tier])<palletHeight &&
+         obstructs(parts.load,footprint(p),previous.load)) markImpact(cargo,relative)
+    }
     effects.contact('chariot contre palette','carton',speed-carried/mass,mass,contacts[0],
       ()=>impactContacts.truck(parts,previous,{pallets:contacts}))
     if(contacts.some(p=>p.outbound)) return false
@@ -1870,9 +1944,14 @@ function slide(dt) {
     const atLimit=outside(b)
     const hitPeer=other?.all.some(solid=>obstructs(b,solid,before))
     if(passages.blocksPallet(b,before,p.tier,true)) {p.vx=p.vz=0;continue}
-    if(blockedByRack || atLimit || hitPeer || hits(parts,b,p.tier) ||
-      others.some(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))) {
+    const target=others.find(q=>q!==p&&q.tier===p.tier&&obstructs(b,footprint(q),before))
+    if(blockedByRack || atLimit || hitPeer || hits(parts,b,p.tier) || target) {
       markImpact(p,speed)
+      if(target) markImpact(target,speed)
+      if(parts.load && Math.abs(lift-slack-tiers[p.tier])<palletHeight &&
+         obstructs(b,parts.load,before)) markImpact(cargo,speed)
+      if(other?.load && Math.abs(lanOther.lift-slack-tiers[p.tier])<palletHeight &&
+         obstructs(b,other.load,before)) markImpact(lanOther.cargo,speed)
       effects.contact('palette '+p.id,blockedByRack || hitPeer?'metal':atLimit?'wall':'carton',speed,p.mass,p,
         ()=>impactContacts.sliding(p,b,before,parts,other,others))
       p.vx=p.vz=0
@@ -1934,7 +2013,7 @@ function loadMass() {
 }
 function addPallet() {
   const index=pallets.length%kraftTones.length
-  const p={id:pallets.length+1,model:parcel()}
+  const p={id:pallets.length+1,model:parcel(),wear:0}
   p.shade=contactPatch(1.81,1.81,.94,finish.footShade)
   p.mass=masses[index]
   // Local centre of mass in metres from the pallet base.
@@ -1945,7 +2024,8 @@ function addPallet() {
   p.special=null
   p.box=p.model.userData.carton
   p.tag=document.createElement('div')
-  p.tag.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none'
+  p.tag.className='parcel-tag'
+  p.tag.hidden=true
   document.querySelector('#view').append(p.tag)
   p.model.traverse(configureShadows)
   p.ticket=attachTickets(p.box)
@@ -2054,6 +2134,8 @@ function listenToLoad(p,body) {
     const sound=warehouseFloors.includes(target)?(speed>1.45?'drop':'floor'):
       (target.mass>0 || neighbours.includes(target)?'carton':'metal')
     markImpact(p,speed)
+    const other=neighbours.indexOf(target)
+    if(other>=0) markImpact(pallets[other],speed)
     effects.contact('palette '+p.id,sound,speed,body.mass,p,()=>{
       const hit=event.contact,first=hit.bi===body
       const {x,y,z}=body.position.vadd(first?hit.ri:hit.rj)
@@ -2217,6 +2299,7 @@ function stepLoose(dt) {
   }
 }
 function recycle(p) {
+  parcelHealth.reset(p)
   controlDesk.recycle(p)
   const shape=stockLevels.get(p)
   if(shape) shape.history.length=0
@@ -2402,10 +2485,7 @@ function balance(dt,accel,angularAccel,verticalAccel) {
     Math.min(.74,Math.asin(Math.min(1,travelAboveSupport/sideDrop))),dt)
   if(p.lost) return
   const tilt=Math.hypot(pitch.q+nose.q+bend-mastTilt,roll.q+lean.q)
-  // Keep the full fork torque for balance. On the rescue pallet, use chassis
-  // braking and cornering for strap wear so a pivot is not a second impact.
-  const acceleration=p.bill?.incident?Math.hypot(accel,omega*velocity):Math.hypot(ax,az)
-  if(p.damage<1) strain(p,tilt,dt,contact*acceleration)
+  if(p.damage<1) strain(p,tilt,dt)
   if(p.damage>=1) rupture(p)
 }
 function cargoWarning(p) {
@@ -2413,16 +2493,12 @@ function cargoWarning(p) {
     (p.special?'Vitrage en danger. Abaissez la charge et ralentissez.':'Verrerie en danger. Ralentissez et abaissez les fourches.') :
     'Charge instable ! Ralentissez et abaissez les fourches pour préserver les sangles.'
 }
-function strain(p,tilt,dt,acceleration=0) {
-  const glass=productFor(p.bill)?.glass
-  const rescue=p.bill?.incident && !p.loose
-  const limit=rescue || p.special?.sku==='FU' ? .21 : glass ? .16 : .29
-  const stress=tilt>limit ? (.125+tilt*.3)*p.mass/800*(glass?2.4:1) : -.23
-  // Smooth movements below the limit are safe. Braking and cornering
-  // loads above it add damage even on level forks.
-  const threshold=rescue?4.5:3.4
-  const shock=glass?Math.max(0,acceleration-threshold)*.36:0
-  p.damage=clamp(p.damage+controlDesk.strain(p,stress,shock)*dt,p.bill?.incident ? .52 : 0,1)
+function strain(p,tilt,dt) {
+  // Braking and steering already affect tilt through the fork supports.
+  // The same straps hold all goods. Weight changes wear by at most 8%.
+  const weight=clamp(1+(p.mass-900)/5000,.92,1.08)
+  const stress=tilt>.29?(.125+tilt*.3)*weight:-.23
+  p.damage=clamp(p.damage+controlDesk.strain(p,stress,0)*dt,p.bill?.incident ? .52 : 0,1)
 }
 function setChassisPose(model,px,pz,angle,roll,pitch,air) {
   if(air) {
@@ -2644,6 +2720,7 @@ function advanceForkAdjustments(dt) {
   if(cargo) Object.assign(cargo,{x:moved.load.x,z:moved.load.z})
 }
 function simulate(dt) {
+  parcelHealth.advance(dt)
   handling.advanceDock(dt)
   const pair=lanRole==='host' && lanPeer?lanPhysics.beforeStep():null
   if(pair && !tandem.active) stepLanDriver(dt)
@@ -2672,45 +2749,129 @@ function simulate(dt) {
     slide(dt)
     replenish()
   }
+  parcelHealth.resolve()
   unload(dt)
   dispatch(dt)
   balance(dt,clamp((velocity-before)/dt,-12,12),clamp((omega-yaw)/dt,-10,10),
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
+  parcelHealth.resolve()
   for(const p of pallets) if(p.motion && p.active && !p.loose && p!==cargo && p!==lanOther?.cargo && !jack.carries(p) &&
     p.motion.some(Boolean)) freight.react(p,dt,0,0)
   for(const p of pallets) if(p.fall) fall(p,dt)
   animateBeacon(dt)
   walking.step(dt)
+  parcelHealth.resolve()
   floorWork.step(dt)
   if(walking.active) return
   if(wide===driverView) moveHead(dt,(velocity-before)/dt)
   else trackPlacement(dt)
 }
+function parcelMeter(points,max,ref='') {
+  const ratio=100*points/max
+  const color=ratio<35?'#ff8372':ratio<70?'#ffbf47':'#66e6bc'
+  return `<span class="parcel-vitals" data-points="${points}" data-max="${max}" style="--level:${ratio}%;--ink:${color}">
+    ${ref?`<strong>${ref.replace(/[^\w-]/g,'')}</strong>`:''}État <em>${points} / ${max}</em></span>`
+}
+function parcelMeters(p,tag=false) {
+  const straps=clamp(100-Math.round(100*p.damage),0,100)
+  const discount=!tag && careerMode && !handling.taskLoad(p)?parcelHealth.discount(p):0
+  return parcelMeter(parcelHealth.points(p),parcelHealth.max(p),tag?p.bill.ref:'')+
+    `<span class="parcel-straps" style="--level:${straps}%;--ink:${straps<35?'#ff8372':'#91cdee'}">Sangles <em>${straps} %</em></span>`+
+    (discount?`<span class="parcel-discount">Décote −${discount} %</span>`:'')
+}
+function refreshMeters(node,p,tag=false) {
+  const key=[p.bill.ref,parcelHealth.points(p),parcelHealth.max(p),Math.round(100*p.damage)].join(':')
+  if(node.dataset.reading===key) return
+  node.dataset.reading=key
+  node.innerHTML=parcelMeters(p,tag)
+}
+const markerPoint=new THREE.Vector3()
+const markerObstacles=document.querySelectorAll('#inspection,#pin,#orders-toggle,#delivery-hud,#guide,#fork-camera-screen,'+
+  '#job-hud,#task,#lan-tag,#walk-notice,#field-action,#field-report,#field-tools,#field-guide,#reticle,#skip-warning')
+let activeTags=[]
 function indicators() {
-  for(const p of pallets) {
-    const angry=p.fall?.landed || p.loose?.broken || (lanRole==='guest' && p.lanBroken)
-    p.tag.hidden=!angry && !(p.loose && p.damage>0) && (p!==cargo || p.lost)
-    if(p.active && !p.lost && p.damage>=.25) p.tag.hidden=false
-    if(p.tag.hidden) continue
-    const point=p.box.getWorldPosition(new THREE.Vector3())
-    const rear=p===placement.load ? placement.progress : 0
-    point.y+=.95+.40*rear
-    point.project(walking.active?walking.camera:wide===driverView?driver:camera)
-    if(wide===driverView && p===cargo) point.y+=.14
-    if((wide===driverView || walking.active) && (Math.abs(point.x)>1 || Math.abs(point.y)>1 || Math.abs(point.z)>1)) {
-      p.tag.hidden=true
-      continue
-    }
-    p.tag.style.left=clamp(50+50*point.x,8,92)+'%'
-    p.tag.style.top='max(42px,'+clamp(50-50*point.y,16-6*rear,96)+'%)'
-    const n=Math.round(100*p.damage)
-    const color=n>65?'#ff5743':n>0?'#ffc140':'#57eab0'
-    const html=angry?
-      '<div style="background:white;border:3px solid #101820;border-radius:50%;padding:4px 14px;font-size:34px">😡</div><div style="margin:-6px auto;width:0;border:10px solid transparent;border-top:14px solid white"></div>':
-      '<div style="padding:6px 10px;background:#10202eee;border-radius:6px;font:bold 12px system-ui;color:white">SANGLES · '+(100-n)+' %<div style="background:#5b4444;margin-top:4px;height:5px"><div style="height:100%;width:'+(100-n)+'%;background:'+color+'"></div></div></div>'
-    if(p.label!==html) {p.tag.innerHTML=html;p.label=html}
+  const foot=walking.state,guest=lanRole==='guest',cab=!foot && wide===driverView
+  const load=foot?jack.state(guest)?.load:cargo?.id
+  const px=foot?.x??x,pz=foot?.z??z,c=Math.cos(heading),s=Math.sin(heading)
+  const view=foot?walking.camera:cab?driver:camera
+  const candidates=[]
+  let focus
+  // Only project local stock. A stopped carrier keeps its own readout even
+  // with the forks above the windscreen. The open ticket replaces the tags.
+  if(!benchmarkScene && !foot?.fall && !foot?.board && !foot?.seat) for(const p of pallets) {
+    // A fallen carton remains attached to the scene for 3.5 s even if
+    // the empty pallet has already been released and hidden.
+    const landed=p.fall?.landed
+    if(!landed && (!p.active || !p.bill || p.shipped || !p.model.visible)) continue
+    const carried=p.id===load
+    const dx=p.x-px,dz=p.z-pz,d2=dx*dx+dz*dz
+    if(!landed && !carried && d2>49) continue
+    const angry=landed || p.loose?.broken || (guest && p.lanBroken) || (p.lost && !parcelHealth.points(p))
+    if(!angry && (!info.hidden || p.lost || p.outbound || !p.box.visible)) continue
+    const worn=angry || parcelHealth.points(p)<parcelHealth.max(p) || p.damage>=.25 || (p.loose && p.damage>0)
+    const target=foot && p.id===floorWork.focus
+    const forward=dx*c+dz*s,lateral=dz*c-dx*s
+    const near=!foot && forward>0 && forward<4.3 && Math.abs(lateral)<1.25
+    if(!carried && !worn && !target && !near && !cab) continue
+    const point=p.box.getWorldPosition(markerPoint)
+    const {x:worldX,y:height,z:worldZ}=point
+    point.project(view)
+    if(!carried && (Math.abs(point.x)>1 || Math.abs(point.y)>1 || Math.abs(point.z)>1)) continue
+    const aim=cab && Math.abs(point.x)<.17 && Math.abs(point.y)<.22
+    const picked=target || aim || near
+    if(!carried && !worn && !picked) continue
+    const score=carried?-100:target?-90:angry?-80:aim?-60+Math.hypot(point.x,point.y):
+      near?-40+Math.hypot(forward-2,lateral,tiers[p.tier]-lift):d2
+    const outside=carried && (Math.abs(point.x)>1 || Math.abs(point.z)>1)
+    const u=outside?.5:(1+point.x)/2
+    const rear=p===placement.load ? .40*placement.progress : 0
+    point.set(worldX,height+.86+rear,worldZ).project(view)
+    const item={p,angry,score,u,v:outside?0:(1-point.y)/2}
+    if(carried || worn) candidates.push(item)
+    else if(!focus || score<focus.score) focus=item
   }
+  if(focus) candidates.push(focus)
+  const shown=[]
+  if(candidates.length) {
+    const bounds=viewport.getBoundingClientRect()
+    const {width,height}=bounds
+    const small=width<700 || height<390
+    const limit=small?1:width<950 || height<550?2:3
+    const occupied=[]
+    for(const node of markerObstacles) if(!node.hidden) {
+      const r=node.getBoundingClientRect()
+      if(r.width && r.height) occupied.push(r)
+    }
+    for(const {p,angry,u,v} of candidates.sort((a,b)=>a.score-b.score)) {
+      const w=angry?66:small?130:152,h=angry?54:small?45:54
+      const left=Math.round(clamp(u*width-w/2,6,width-w-6))
+      const y=Math.round(clamp(v*height-h-6,6,height-h-6))
+      // Stay above the same carton. Suppress a secondary label rather than
+      // letting it cover a neighbour, the aiming cross or another instrument.
+      const options=p.id===load?[y,y-h-8,y+h+8,8,height-h-8]:[y,y-h-8]
+      const top=options.find(t=>{
+        if(t<6 || t+h>height-6) return false
+        const l=bounds.left+left,b=bounds.top+t
+        return !occupied.some(r=>r.left<l+w+5 && r.right>l-5 && r.top<b+h+5 && r.bottom>b-5)
+      })
+      if(top===undefined) continue
+      const tag=p.tag
+      if(angry) {
+        if(tag.dataset.reading!=='lost') {
+          tag.dataset.reading='lost'
+          tag.textContent='😡'
+        }
+      } else refreshMeters(tag,p,true)
+      if(tag.hidden) tag.hidden=false
+      tag.style.transform='translate3d('+left+'px,'+top+'px,0)'
+      shown.push(tag)
+      occupied.push({left:bounds.left+left,right:bounds.left+left+w,top:bounds.top+top,bottom:bounds.top+top+h})
+      if(shown.length===limit) break
+    }
+  }
+  for(const tag of activeTags) if(!shown.includes(tag)) tag.hidden=true
+  activeTags=shown
 }
 function updateForkMeters(tier,target) {
   const mode=fork.carry?'Porter':'Déposer'
@@ -2771,7 +2932,8 @@ function update() {
     instruction || (charging() && activeEvent('outage')?'Station hors tension · Recharge à la fin de la coupure.':
       charging() && shift.energy<batteryCapacity()?'Recharge en cours · Restez à l’arrêt.':
       batteryEmpty()?'Batterie vide · Rejoignez la zone RECHARGE en marche lente.':'') ||
-    (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?'Sangles rompues ! Espace pour libérer la palette.':
+    (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?
+      (cargo.wear>=parcelHealth.max(cargo)?'Colis cassé !':'Sangles rompues !')+' Espace pour libérer la palette.':
     cargo?.damage>.05?cargoWarning(cargo):
     nearbyExit && !cargo?departureHint(nearbyExit):
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
@@ -4088,10 +4250,10 @@ function draw(pedestrian=walking.state) {
     renderMainView(walking.camera)
   } else if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
-  indicators()
   if(lanRole) drawLanTag(walking.active?walking.camera:seated?driver:camera)
   drawGuide()
   updateInspection()
+  indicators()
   dirty=false
 }
 function renderExterior(aspect,halfHeight,cx,cz) {
@@ -5145,20 +5307,23 @@ function closingOrders() {
   const rows=[...indices].sort((a,b)=>a-b).map(index=>{
     const order=orderInfo(index)
     let valid=0,late=0
-    const pending=[],failed=[],unknown=[]
+    const pending=[],failed=[],unknown=[],reductions=[]
     for(const n of orderHistory(order)) {
       const line=orderLine(order,n)
       const event=outcomes.get(n)
       if(line.valid) {
         valid++
         if(line.issue) late++
-      } else if(event) failed.push(line.ref+(event.dock?' mauvais quai':' cassé'))
+        if(line.payment?.cut && event.day===shift.day)
+          reductions.push(line.ref+' · '+conditionDetail(event.condition,line.payment))
+      } else if(event) failed.push(line.ref+(event.dock?' mauvais quai':
+        event.day===shift.day && event.day>=economyStart?' cassé (−100 €)':' cassé'))
       else if(n>issued || remaining.has(n)) pending.push(line.ref)
       else unknown.push(line.ref)
     }
     const waiting=order.size-orderRefs(order).length
     if(waiting) pending.push(waiting+(failed.length?' à remplacer':' en attente de stock'))
-    return {order,valid,late,pending,failed,unknown}
+    return {order,valid,late,pending,failed,unknown,reductions}
   })
   return {rows,queued,inTransit,carry}
 }
@@ -5199,16 +5364,17 @@ function renderReport() {
   const {cash,net,rating,xp,entries,spent}=statement(shift.day)
   const incidents=issues.length
   const sums={supplies:0,delivery:0,bonus:0,penalty:0,expense:0}
-  let earned=0,change=0
+  let earned=0,change=0,cuts=0
   for(const entry of entries) {
     if(entry.category==='equipment') continue
     sums[entry.category]+=entry.amount
+    cuts+=entry.cut || 0
     earned+=entry.xp
     change+=entry.change
   }
   const tone=n=>n<0?'cost':n>0?'gain':''
   const money=(title,n)=>`<div class="report-row">${title}<b class="${tone(n)}">${signedMoney(n)}</b></div>`
-  const orders=rows.map(({order,valid,late,pending,failed,unknown})=>{
+  const orders=rows.map(({order,valid,late,pending,failed,unknown,reductions})=>{
     const details=[]
     if(pending.length) details.push('Report · '+pending.join(', '))
     if(failed.length) details.push(failed.join(' · '))
@@ -5217,6 +5383,7 @@ function renderReport() {
     return `<div class="result-order" data-dock="${order.dock}">
       <div><b>${order.client}</b><em class="${valid===order.size?'gain':failed.length?'cost':''}">${valid} / ${order.size} colis</em></div>
       <span>N° ${order.code} · ${order.dock} · ${details.join(' · ') || 'À l’heure'}</span>
+      ${reductions.map(label=>`<span>${label}</span>`).join('')}
     </div>`
   }).join('')
   document.querySelector('#report').innerHTML=`
@@ -5243,7 +5410,9 @@ function renderReport() {
       <div class="report-box">
         <div class="report-label">Finances <span>Jour ${shift.day}</span></div>
         ${shift.day<economyStart?'<small>Comptabilité à partir du prochain jour.</small>':
-          money('Livraisons',sums.delivery)+money('Primes',sums.bonus)+money('Pénalités',sums.penalty)+
+          money('Livraisons',sums.delivery)+
+          (cuts?`<small>Décotes déjà déduites pour colis abîmés · ${euros.format(cuts)}</small>`:'')+
+          money('Primes',sums.bonus)+money('Pénalités',sums.penalty)+
           money('Marchandises',sums.supplies)+money('Frais fixes',sums.expense)+money('Résultat net',net)+
           (spent?money(spent<0?'Aide au redressement':'Investissements',-spent)+money('Variation de trésorerie',net-spent):'')}
       </div>
@@ -5549,11 +5718,19 @@ function updateOrderAlert() {
 function incidentInstruction(number,issue) {
   return `Q${String(number).padStart(3,'0')} · ${issue} · Tab pour les détails`
 }
+// A pallet slot may be recycled before the accounts are opened. Keep the
+// condition at handoff in the immutable receipt, including in LAN games.
+function validOutcomeCondition(e) {
+  return !!e && (e.condition===undefined || Number.isInteger(e.condition) &&
+    e.condition>=0 && e.condition<=100 && (e.dock===null)===(e.condition===0))
+}
 function recordOutcome(p,dock) {
   if(handling.taskLoad(p)) return handling.lost(p)
   if(!careerMode || !p.bill || outcomes.has(p.bill.number)) return
   const event={number:p.bill.number,day:shift.day,elapsed:shift.elapsed,dock,sorted:p.sorted,
-    intact:!!dock && !p.hit && p.damage<.05}
+    intact:!!dock && !p.hit && !p.wear && p.damage<.05}
+  const condition=dock?parcelHealth.percent(p):0
+  if(condition<100) event.condition=condition
   outcomes.set(event.number,event)
   if(p.bill.code && p.bill.dock!==dock) reserveStock()
   tabletDirty=true
@@ -5582,6 +5759,21 @@ const currentExpenses=day=>ownsDepotBefore(day)?expenses.slice(1):
 const punctuality=100,safetyBonus=150
 const stars=n=>(n/100).toFixed(2).replace('.',',')
 const signedMoney=n=>(n>0?'+':'')+euros.format(n)
+// Called only for a delivery to the intended customer. Apply any delay
+// first, keep bonuses separate and book a single net payment. Whole-euro
+// rounding must neither erase a small reduction nor exceed the 25% cap.
+function deliveryPayment(order,event) {
+  const late=isLate(order,event.day,event.elapsed)
+  const base=late?order.rate*.8:order.rate
+  const rate=parcelHealth.rate(event.condition??100)
+  const amount=rate?Math.max(Math.ceil(base*.75),Math.min(base-1,Math.round(base*(100-rate)/100))):base
+  return {late,amount,rate,cut:base-amount}
+}
+function conditionDetail(condition,payment) {
+  if(condition===undefined || condition===100) return ''
+  return 'État '+condition+' %'+(payment?.rate?
+    ' · Décote −'+payment.rate+' % (−'+euros.format(payment.cut)+')':'')
+}
 // A replay, a new day and a LAN resync all replace the shift. Cache only
 // settled trading results. Expenses, investments and today's movements
 // still use the current ownership, equipment and bank records.
@@ -5621,7 +5813,7 @@ function statement(day) {
       openingTotals={shift,day,start:economyStart,proceeds:account.cash-initialCash,
         sales:account.sales,rating:account.rating,xp:account.xp,pending:new Map(punctualCounts)}
     }
-    function post(time,label,amount,reputation=0,xp=0,category='delivery') {
+    function post(time,label,amount,reputation=0,xp=0,category='delivery',cut=0) {
       const change=clamp(account.rating+reputation,0,500)-account.rating
       account.cash+=amount
       account.rating+=change
@@ -5629,7 +5821,9 @@ function statement(day) {
       if(category==='delivery') account.sales+=amount
       if(date===day) {
         account.net+=amount
-        account.entries.push({time,label,amount,change,xp,category})
+        const entry={time,label,amount,change,xp,category}
+        if(cut) entry.cut=cut
+        account.entries.push(entry)
       }
     }
     let intact=true,deliveredHere=false
@@ -5639,17 +5833,19 @@ function statement(day) {
       const ref='Q'+String(event.number).padStart(3,'0')+' · '
       if(!event.dock) {
         intact=false
-        post(time,ref+'Casse',-100,-30,0,'penalty')
+        post(time,ref+'Casse · Colis perdu, aucun paiement',-100,-30,0,'penalty')
       } else if(!order.dock) {
         post(time,ref+'Expédition sans commande',-50,-20,0,'penalty')
       } else if(event.dock!==order.dock) {
         post(time,ref+'Erreur de quai '+event.dock,-50,-20,0,'penalty')
       } else {
         deliveredHere=true
-        if(isLate(order,date,event.elapsed)) {
-          post(time,ref+'Retard (−20 %)',order.rate*.8,-10,5)
-        } else {
-          post(time,ref+order.client,order.rate,5,10)
+        const payment=deliveryPayment(order,event)
+        const {late,amount,cut}=payment
+        const label=late?'Retard (−20 %)':order.client
+        const detail=date===day && conditionDetail(event.condition,payment)
+        post(time,ref+label+(detail?' · '+detail:''),amount,late?-10:5,late?5:10,'delivery',cut)
+        if(!late) {
           const premium=planning.bonus(order,event)
           if(premium) post(time,ref+'Mission · '+order.client,premium,0,0,'bonus')
           if(event.sorted && order.day>=shift.flowDay && (order.dueDay || event.number===order.first))
@@ -5812,10 +6008,7 @@ function noteCleanStorage(p) {
   }
 }
 function markImpact(p,speed) {
-  if(p && speed>=.6) p.hit=true
-  // A hard contact transfers its impulse once, independently of the time step.
-  if(speed>2.8 && p?.bill?.incident && (p===cargo || p===lanOther?.cargo) && !p.lost)
-    p.damage=Math.min(1,p.damage+(speed-2.8)*.45*controlDesk.impact(p))
+  parcelHealth.hit(p,speed)
 }
 const achievements=[
   {name:'Premier salaire',label:'Clôturer une journée avec une livraison conforme',target:1,value:m=>Number(m.worked)},
@@ -5865,7 +6058,9 @@ function renderFinance() {
         ${orderDay>=shift.stockDay?'+'+euros.format(sortingBonus)+' par colis en rayon au moment de la demande, livré à temps.':dayPlan(orderDay)===hourlyPlan?'+'+euros.format(sortingBonus)+' par rangement demandé suivi d’une livraison à temps.':''}
         +${euros.format(safetyBonus)} à 18 h sans casse avec au moins une livraison au bon quai.</div>
       <div><b>Frais à 18 h · ${euros.format(currentExpenses(orderDay).reduce((sum,[,cost])=>sum+cost,0))}</b>
-        ${currentExpenses(orderDay).map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}</div>
+        ${currentExpenses(orderDay).map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}
+        <b>État à la livraison</b>Sous 70 %, le client paie jusqu’à 25 % de moins pour le colis abîmé.
+        La décote s’applique après le retard éventuel, hors primes. En cas de perte, seule la pénalité de casse s’applique.</div>
     </div>`
   document.querySelector('#order-summary').textContent=closed?'Journée clôturée':'Journée en cours'
 }
@@ -5874,11 +6069,16 @@ function orderLine(order,n,locationOnly=false) {
   const event=outcomes.get(n)
   if(event) {
     const time=(event.day===order.day?'':'J'+event.day+' · ')+clockLabel(event.elapsed)
-    const valid=event.dock===order.dock
+    const valid=!!event.dock && event.dock===order.dock
     const issue=!!incidentText(event)
     const status=!event.dock?'Cassé':!valid?'Mauvais quai '+event.dock:issue?'Livré en retard':'Livré'
+    const payment=valid && event.day>=economyStart?deliveryPayment(order,event):null
+    const detail=payment?conditionDetail(event.condition,payment):''
+    const amount=payment?.cut?' · '+euros.format(payment.amount)+' versés':
+      !event.dock && event.day>=economyStart?' · Perte −100 €':''
     const bonus=event.sorted && !issue?' · +'+sortingBonus+' €':''
-    return {ref,valid,issue,incidentNumber:issue?n:null,text:status+' · '+time+bonus}
+    return {ref,valid,issue,payment,incidentNumber:issue?n:null,
+      text:status+' · '+time+(detail?' · '+detail:'')+amount+bonus}
   }
   const p=pallets.find(item=>item.bill?.number===n)
   const loose=p?.loose || (lanRole==='guest' && p?.lanLoose)
@@ -5901,6 +6101,10 @@ function orderLine(order,n,locationOnly=false) {
     const inlet=inlets.find(d=>d.load===p || overlaps(d.area,footprint(p)))
     text=inlet?'Réception · '+inlet.id:loose?'En mouvement':'Au sol'
   } else text='Manquant'
+  if(!locationOnly && p?.active && !p.lost && !p.loose?.broken && order.dock) {
+    const rate=parcelHealth.discount(p)
+    if(rate) text+=' · État '+parcelHealth.percent(p)+' % · Décote −'+rate+' %'
+  }
   if(!locationOnly && (p?.bill?.sort || p?.sorted) && !p.destination && !p.outbound && (!loose || p.bay) && p.active) {
     if(p.bill.sort && p.bill.day===shift.day && shift.elapsed<order.ready) {
       const target=p!==cargo && p.bay?'Jusqu’à':'Ranger avant'
@@ -5936,6 +6140,8 @@ function orderCard(order) {
   if(missing) lines.push({ref:'×'+missing,text:forecast?'À réserver':replaced?'Remplacement à prévoir · Boutique':'En attente de stock'})
   const product=productFor(order)
   const target=order.code===contractOrderFocus?' data-contract-target tabindex="-1"':''
+  const settled=count===order.size && lines.some(line=>line.payment?.cut)
+  const payment=settled?lines.reduce((sum,line)=>sum+(line.payment?.amount || 0),0):order.rate*order.size
   if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}"
     data-order-code="${order.code}"${target} style="--route:${product.color}">
     <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
@@ -5944,8 +6150,8 @@ function orderCard(order) {
       ${order.group?'<small class="mission-pay">Groupage · Marchandises fournies</small>':''}
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
     <div class="refs">${lines.map(renderOrderLine).join('')}</div>
-    <div class="route-time"><small>${euros.format(order.rate*order.size)}</small>
-      ${product.handling?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
+    <div class="route-time"><small>${euros.format(payment)}${settled?' versés':''}</small>
+      ${product.handling?`<small>Tarif · ${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
@@ -5956,7 +6162,7 @@ function orderCard(order) {
     <div class="order-terms">
       <div><small>Marchandise</small><span>${order.goods}</span></div>
       <div><small>Échéance</small><span>${order.due}</span></div>
-      <div><small>Rémunération</small><span>${euros.format(order.rate*order.size)}</span></div>
+      <div><small>${settled?'Versé hors primes':'Rémunération'}</small><span>${euros.format(payment)}</span></div>
     </div>
     <div class="order-progress">
       <span class="${late?'warning':''}">${status}</span>
@@ -6237,7 +6443,8 @@ function renderStock(panel) {
           const order=orderFor(b.number)
           const location=orderLine(order,b.number,true).text
           return `<div class="stock-line"><strong>${b.ref}</strong><small>Lot J${b.received || b.day}</small>
-            <span>${location}</span><b>${b.dock?'N° '+order.code+' · '+b.dock:'En réserve'}</b></div>`
+            <span>${location}</span><b>${b.dock?'N° '+order.code+' · '+b.dock:'En réserve'}</b>
+            <div class="stock-state">${parcelMeters(p)}</div></div>`
         }).join('')}
       </section>`
     }).join('')+(tracking && !visible.length?'<p>Aucun colis correspondant.</p>':'')
@@ -6425,7 +6632,7 @@ function renderContracts(panel,orders) {
       <dl class="contract-terms">
         <div><dt>À préparer</dt><dd>${offer.size} ${offer.size===1?'palette':'palettes'} · ${product.goods}</dd></div>
         <div><dt>À expédier</dt><dd>Quai ${dock} · ${shippingMethod(dock)} · Échéance ${clockLabel(offer.deadline*minuteMs)}</dd></div>
-        <div><dt>Recette à l’heure</dt><dd>${euros.format(offer.rate*offer.size)} par commande</dd><small>Retard · −20 %</small></div>
+        <div><dt>Recette à l’heure</dt><dd>${euros.format(offer.rate*offer.size)} par commande</dd><small>Retard · −20 %<br>État sous 70 % · jusqu’à −25 % par colis</small></div>
       </dl>
       ${missions.map(renderContractMission).join('')}
       <div class="contract-status">
@@ -6546,7 +6753,8 @@ function renderOrders(live=false) {
     const handled=handledIncidents.has(e.number)
     return `<div class="incident${handled?' handled':''}">
       <div><small>${clockLabel(e.elapsed)} · ${order.code?'N° '+order.code:'Réserve'} · ${order.client || order.goods}</small>
-      <strong>${ref}</strong> · ${incidentText(e)}</div>${incidentAction(e.number,ref)}</div>`
+      <strong>${ref}</strong> · ${incidentText(e)}
+      ${!e.dock && e.day>=economyStart?'<small>Aucun paiement · Pénalité de casse −100 €</small>':''}</div>${incidentAction(e.number,ref)}</div>`
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
@@ -6670,12 +6878,20 @@ const bodyFields=['position','quaternion','velocity','angularVelocity']
 function saveBody(body) {
   return bodyFields.map(k=>body[k].toArray())
 }
+// Wear is counted in points, independently of strap tension (damage).
+// A load can remain on screen after losing its last point, until recycled.
+function validParcelWear(wear,bill,broken) {
+  if(wear===0) return true
+  if(!bill || !Number.isSafeInteger(wear) || wear<0) return false
+  const max=parcelHealth.max({bill})
+  return wear<max || (wear===max && !!broken)
+}
 function savePallet(p) {
   const {fall:f,loose:l,box}=p
   return {
     id:p.id,bill:p.bill,...pick(p,palletNumbers),...pick(p,palletFlags),
     ...(p.motion?{motion:[...p.motion]}:{}),
-    bay:idOf(p.bay),destination:idOf(p.destination),hit:!!p.hit,
+    bay:idOf(p.bay),destination:idOf(p.destination),hit:!!p.hit,wear:p.wear??0,
     fall:f && {dir:f.dir.toArray(),vy:f.vy,speed:f.speed,age:f.age,landed:f.landed,
       start:f.start?.toArray(),end:f.end?.toArray(),y:f.y,
       position:box.position.toArray(),rotation:box.quaternion.toArray()},
@@ -6917,6 +7133,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   for(const p of s.pallets) {
     const {loose:l,fall:f,bill}=p
     if(!freight.validMotion(p.motion)) return false
+    if(p.wear!==undefined && !validParcelWear(p.wear,bill,p.lost || l?.broken || f)) return false
     if(bill===null) {
       if(p.active || p.inbound || p.shipped || f || l) return false
     } else if(handling.taskLoad(p)) {
@@ -6993,7 +7210,8 @@ function checkJournal(s,issued,first,count,contractCount,savedExits) {
   if(reviewed.size!==handled.length) return false
   let settled=0
   for(const e of s.outcomes) {
-    if((e.intact!==undefined && typeof e.intact!=='boolean') || typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued ||
+    if(!validOutcomeCondition(e) || (e.intact!==undefined && typeof e.intact!=='boolean') ||
+       typeof e.sorted!=='boolean' || !Number.isSafeInteger(e.number) || e.number<1 || e.number>issued ||
        !Number.isSafeInteger(e.day) || e.day>s.shift.day ||
        e.day<(openingDays.get(links.get(e.number)) ?? orderFor(e.number,s.shift,links).day) ||
        !Number.isFinite(e.elapsed) || e.elapsed<0 || e.elapsed>closing || (e.dock!==null && !byId(savedExits,e.dock))) return false
@@ -7013,6 +7231,7 @@ function restorePallet(p,s) {
   freight.restore(p,s.motion)
   Object.assign(p,pick(s,palletNumbers),pick(s,palletFlags))
   p.hit=!!s.hit
+  p.wear=s.wear??0
   p.bay=byId(bays,s.bay)
   p.destination=byId(exits,s.destination)
   if(l) {
@@ -7061,6 +7280,7 @@ function restoreCareer(s,view=s.wide) {
   for(const e of s.outcomes) {
     const event=pick(e,['number','day','elapsed','dock','sorted'])
     if(e.intact!==undefined) event.intact=e.intact
+    if(e.condition!==undefined) event.condition=e.condition
     outcomes.set(e.number,event)
   }
   for(const number of s.handledIncidents || []) handledIncidents.add(number)
@@ -7149,6 +7369,7 @@ function packLot(l) {
 function packOutcome(e) {
   const row=[e.number,e.day,e.elapsed,e.dock,e.sorted]
   if(e.intact!==undefined) row.push(e.intact)
+  if(e.condition!==undefined) row[6]=e.condition
   return row
 }
 // The compact rows are independent copies. Compare every column before
@@ -7163,7 +7384,7 @@ function matchesLedger({issuedLots,events},lots,end,outcomes) {
   for(let i=0;i<events.length;i++) {
     const r=events[i],e=outcomes[i]
     if(e.number!==r[0] || e.day!==r[1] || e.elapsed!==r[2] ||
-       e.dock!==r[3] || e.sorted!==r[4] || e.intact!==r[5]) return false
+       e.dock!==r[3] || e.sorted!==r[4] || e.intact!==r[5] || e.condition!==r[6]) return false
   }
   return true
 }
@@ -7182,9 +7403,14 @@ function expandLedger(data) {
     return {first,product,qty,price,day,elapsed}
   })
   data.outcomes=data.outcomes.map(row=>{
-    if(!Array.isArray(row) || (row.length!==5 && row.length!==6)) throw Error('Résultat incomplet')
-    const [number,day,elapsed,dock,sorted,intact]=row
-    return {number,day,elapsed,dock,sorted,intact}
+    if(!Array.isArray(row) || row.length<5 || row.length>7) throw Error('Résultat incomplet')
+    const [number,day,elapsed,dock,sorted,intact,condition]=row
+    const event={number,day,elapsed,dock,sorted,intact}
+    if(row.length===7) {
+      if(intact===null) delete event.intact
+      event.condition=condition
+    }
+    return event
   })
   data.version=10
 }
@@ -8222,7 +8448,7 @@ function setInspection(open,chosen=null) {
 function visibleGoods() {
   const view=wide===driverView?driver:camera
   return pallets.filter(p=>{
-    if(!p.bill || p.lost || p.shipped || p.loose?.broken || !p.model.visible || !p.box.visible) return false
+    if(!p.bill || p.lost || p.shipped || p.loose?.broken || p.lanBroken || !p.model.visible || !p.box.visible) return false
     const point=p.box.getWorldPosition(new THREE.Vector3()).project(view)
     return p===cargo || (Math.abs(point.x)<=1 && Math.abs(point.y)<=1 && Math.abs(point.z)<=1)
   })
@@ -8263,6 +8489,7 @@ function updateInspection() {
   const pinned=goods.find(p=>p.bill===pinnedBill)
   if(!pinned) pinnedBill=null
   const p=pinned || closestCarton(goods)
+  refreshMeters(document.querySelector('#ticket-state'),p)
   const b=p.bill
   if(selected!==p || pin.textContent!==b.ref) {
     selected=p

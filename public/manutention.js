@@ -261,6 +261,9 @@ const handling=(()=>{
       j[semi.key(j,dock)]=3
     } else if(task.kind==='repack' && !j.packed) {
       j.packed=true
+      // Combining two half-lots must not repair the more damaged half.
+      items[0].p.wear=Math.max(items[0].p.wear,items[1].p.wear)
+      items[0].p.hit ||= items[1].p.hit
       recycle(items[1].p)
       assignShipment(items[0].p,bill(j,0))
       // The reference is unchanged but the mass and the carton both change.

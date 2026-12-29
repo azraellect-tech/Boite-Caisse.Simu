@@ -123,6 +123,16 @@ const jack=(()=>{
     const fixed=obstacles()
     return parts.all.some((b,i)=>fixed.some(q=>obstructs(b,q,previous?.all[i])))
   }
+  function struck(parts,previous,speed,load) {
+    if(speed<1 || !near(parts.chassis)) return
+    for(const unit of units) {
+      const p=current(unit)
+      if(!p) continue
+      const b=footprint(p)
+      if(parts.all.some((part,i)=>obstructs(part,b,previous.all[i]))) markImpact(p,speed)
+    }
+    if(load && obstacles().some(q=>obstructs(parts.load,q,previous.load))) markImpact(load,speed)
+  }
   function bearing(t,p) {
     const dx=p.x-t.x,dz=p.z-t.z
     return {u:dx*t.c+dz*t.s,v:dz*t.c-dx*t.s,angle:wrap(p.a-t.a)}
@@ -174,26 +184,39 @@ const jack=(()=>{
       return overlaps(left,b) || overlaps(right,b)
     })
   }
-  function clear(t,from,load,guest) {
+  function clear(t,from,load,guest,speed=0) {
     const unit=units[+guest]
     const next=from?body(t):deployment(t),old=from?body(from):[]
     if(load) {
       next.push(location(t,unit,load))
       old.push(footprint(load))
     }
-    if(!passages.clearJack(next,old,guest)) return false
-    if(next.some((b,i)=>semi.enters(b) || outside(b) || rackContact(b,old[i]) || !from && inRack(b))) return false
+    // Only the moving tool can damage goods. A deployment preview has
+    // no speed, and a collision at the handle never counts against a load.
+    function stop(i,p) {
+      if(speed>=1) {
+        if(p) markImpact(p,speed)
+        if(load && i===next.length-1) markImpact(load,speed)
+      }
+      return false
+    }
+    if(!passages.clearJack(next,old,guest)) {
+      if(load && speed>=1 && !passages.clearJack([next.at(-1)],[old.at(-1)],guest)) return stop(next.length-1)
+      return false
+    }
+    const obstacle=next.findIndex((b,i)=>semi.enters(b) || outside(b) || rackContact(b,old[i]) || !from && inRack(b))
+    if(obstacle>=0) return stop(obstacle)
     for(const p of pallets) {
       if(!p.active || p===load || p===cargo || p===lanOther?.cargo ||
         p.tier && !p.loose || Math.hypot(p.x-t.x,p.z-t.z)>4.4) continue
       const b=footprint(p)
-      if(obstructs(next[0],b,old[0])) return false
-      for(let i=3;i<next.length;i++) if(obstructs(next[i],b,old[i])) return false
+      if(obstructs(next[0],b,old[0])) return stop(0,p)
+      for(let i=3;i<next.length;i++) if(obstructs(next[i],b,old[i])) return stop(i,p)
       for(const i of [1,2]) {
         if(!overlaps(next[i],b)) continue
         if(unit?.raised || p.loose || p.lanLoose || carries(p) || !from && !restingFloor(p)) {
-          if(obstructs(next[i],b,old[i])) return false
-        } else if(touchFeet(next[i],b,p,old[i])) return false
+          if(obstructs(next[i],b,old[i])) return stop(i,p)
+        } else if(touchFeet(next[i],b,p,old[i])) return stop(i,p)
       }
     }
     return !from || passages.path(from,t,guest)
@@ -304,12 +327,12 @@ const jack=(()=>{
     if(turn) {
       const a=wrap(t.a+turn*dt)
       const trial=rect(t.x+axle*(t.c-Math.cos(a)),t.z+axle*(t.s-Math.sin(a)),a)
-      if(clear(trial,t,load,guest)) t=trial
+      if(clear(trial,t,load,guest,Math.abs(turn)*axle)) t=trial
       else turn=0
     }
     if(speed) {
       const trial=offset(t,speed*dt,0)
-      if(clear(trial,t,load,guest)) t=trial
+      if(clear(trial,t,load,guest,Math.abs(speed))) t=trial
       else speed=0
     }
     const delta=wrap(t.a-unit.a),distance=Math.hypot(t.x-unit.x,t.z-unit.z)
@@ -531,6 +554,6 @@ const jack=(()=>{
     drawOne(false,client?lanOther?.pedestrian:walking.state)
     drawOne(true,client?pedestrian || walking.state:walking.remote)
   }
-  return {reset,held,raised,yaw,carries,state,save,saved,valid,sync,restore,solids,blocks,intersects,near,gesture,
+  return {reset,held,raised,yaw,carries,state,save,saved,valid,sync,restore,solids,blocks,struck,intersects,near,gesture,
     release,actions,perform,advance,draw,pose,hands}
 })()

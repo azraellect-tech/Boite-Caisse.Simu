@@ -134,7 +134,6 @@ const freight=(()=>{
       let v=clamp(m[i+1]+dt*((i?az:ax)*recoil-spring*m[i]-damping*m[i+1]),-3,3)
       m[i]=clamp(m[i]+v*dt,-limit,limit)
       if(Math.abs(m[i])>=limit && v*m[i]>0) {
-        if(sku==='BO' && Math.abs(v)>.38) p.damage=clamp(p.damage+Math.abs(v)*.15,0,1)
         v*=-.28
       }
       m[i+1]=v

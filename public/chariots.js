@@ -120,7 +120,7 @@ const lanPhysics=(()=>{
     const point=offset(b,x/patch.length,z/patch.length)
     const load=a.kind==='load'?a:b.kind==='load'?b:null
     const y=(low+high)/2
-    return {depth,nx,nz,ny:0,x:point.x,z:point.z,y,
+    return {depth,nx,nz,ny:0,x:point.x,z:point.z,y,loads:(a.kind==='load'?1:0)|(b.kind==='load'?2:0),
       part:a.part??b.part??2,surface:!load?'metal':y-load.low<=.32?'wood':'cardboard'}
   }
   function collision(a,b) {
@@ -205,7 +205,7 @@ const lanPhysics=(()=>{
         drift[i].z+=delta*(h.nz-forward*t.s)
         if(normal*sign>=-1e-4 || !s.velocity || Math.sign(s.velocity)!==Math.sign(old[i].velocity)) drift[i].time=.4
         s.omega=clamp(s.omega+sign*impulse*arm/inertia,-2.8,2.8)
-        markImpact(s.cargo,speed)
+        if(h.points.some(point=>point.loads & (1<<i))) markImpact(s.cargo,speed)
       }
       effects.contact('chariots entre eux','metal',speed,truckMass,h,()=>h.points.slice(0,2))
     }
@@ -559,7 +559,14 @@ const lanPhysics=(()=>{
       const i=walking.active?1:0
       clearSlide(1-i)
       driftStep(pair[i],i,dt)
-      if(collision(...pair)) {
+      const parkedHit=collision(...pair)
+      if(parkedHit) {
+        if(parkedHit.points.some(point=>point.loads & (1<<i))) {
+          const s=pair[i]
+          const arm=(parkedHit.x-s.x)*parkedHit.nz-(parkedHit.z-s.z)*parkedHit.nx
+          const normal=Math.cos(s.heading)*parkedHit.nx+Math.sin(s.heading)*parkedHit.nz
+          markImpact(s.cargo,Math.abs(s.velocity*normal+s.omega*arm))
+        }
         rollback(pair[i],old[i])
         undoFork(pair[i],old[i])
         clearSlide(i)

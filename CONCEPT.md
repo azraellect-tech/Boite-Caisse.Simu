@@ -160,7 +160,7 @@ L’hôte conduit les deux chariots à vitesse réduite et la charge reste basse
 
 Les références **M01 à M04** identifient les charges confiées pour les missions. Elles ne déclenchent aucun départ automatique à E01, E02 ou E03 et restent hors des achats, des ventes, des réservations et des succès de rangement. Le champ facultatif `shift.jobs` conserve les dates, les emplacements, les relevés, les casses, le regroupement et la fin du travail. Le forfait est recalculé à la lecture. Exportez votre partie avant l’essai pour la conserver sur une ancienne version.
 
-**Sauver un chargement.** Vous pouvez pivoter sur place, corriger la direction et tourner en roulant. Gardez les lames basses et ralentissez avant un virage serré. **Maj** permet de rouler au pas. La tension accumulée se résorbe en conduite douce, jusqu’aux 48 % de sangles d’origine. Un choc violent, une forte inclinaison ou un virage prolongé à pleine vitesse peuvent toujours casser le lot.
+**Sauver un chargement.** Vous pouvez pivoter sur place, corriger la direction et tourner en roulant. Gardez les lames basses et ralentissez avant un virage serré. **Maj** permet de rouler au pas. La tension accumulée se résorbe en conduite douce, jusqu’aux 48 % de sangles d’origine. À chaque choc, surveillez les points de la verrerie. Une inclinaison prolongée peut aussi rompre les sangles.
 
 ### Semi-remorques · Essai 17.4
 
@@ -206,7 +206,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 ### Marche en LAN · Essai 17.5.2
 
-**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. La version avec les chutes utilise le [protocole 20](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
+**Lancez la même révision sur les deux PC.** La 17.5.2 utilise le protocole 16. La version avec l’état des colis utilise le [protocole 21](#multijoueur-lan). L’hôte et l’invité peuvent quitter leur chariot en service libre comme en carrière, avec les [mêmes commandes et conditions de sortie](#travail-à-pied--essai-1751) qu’en solo.
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
@@ -240,7 +240,7 @@ Avec **R**, choisissez entre les gestes d’un même outil. Un **clic droit** la
 
 Pour filmer, prenez le rouleau noir à la molette. Près d’une palette compatible, faites un **clic droit** pour fixer le film. Marchez deux fois autour de la même charge, dans l’un ou l’autre sens. Le repère central de la jauge marque la fin du premier tour. La rotation de la caméra seule ne compte pas. Revenir en arrière déroule le film. Un nouveau **clic droit**, un changement d’outil, un éloignement excessif ou le déplacement de la palette interrompt le travail. La protection est acquise à la fin du deuxième tour.
 
-Le film limite les efforts brusques. Les deux renforcements peuvent se cumuler sur une palette de cartons. Les liquides continuent de balloter, les charges peuvent toujours basculer et les dommages déjà subis restent acquis. L’outil précise pourquoi il faut laisser certaines marchandises découvertes.
+Le film réduit les dégâts des chocs de 35 % avant arrondi. Les deux renforcements peuvent se cumuler sur une palette de cartons. Les liquides continuent de balloter, les charges peuvent toujours basculer et les dommages déjà subis restent acquis. L’outil précise pourquoi il faut laisser certaines marchandises découvertes.
 
 **17.5.6 · Transpalette manuel.** Choisissez le transpalette à la molette, regardez dans le sens des fourches et appuyez sur **E**. Laissez 2,45 m de dégagement devant vous et de la place à droite pour le geste, ou alignez les fourches sous la palette. Le cariste se penche et sort un transpalette miniature de son pantalon. L’engin prend sa taille normale quand le cariste le ramène devant lui. Pour observer le geste, lancez **F2 → Travail à pied → 03** en vue extérieure. **Z / S** poussent ou tirent, **Q / D** font pivoter l’engin et **Maj** accélère le pas. Centrez les deux lames sous la palette. À l’arrêt, **Espace** lève ou abaisse les bras, à vide comme en charge. La capacité est de 1 500 kg et la levée de 9,5 cm. La masse ralentit la marche et le braquage.
 
@@ -277,7 +277,21 @@ Sur les quatre côtés du carton et le dessus, le code produit et la couleur du 
 | EL | Électroménager | Jaune | 45 € | Centrale Ménager | 3 000 € | Standard |
 | VE | Verrerie | Bleu glacier | 90 € | Verrerie du Canal | 6 500 € | Très élevée |
 
-La valeur déclarée représente la marchandise. L’électroménager pèse 1 300 kg par palette, ralentit l’accélération et la levée, et allonge le freinage à vitesse égale. La verrerie pèse 740 kg. Ses sangles se dégradent dès environ 9° d’inclinaison, contre 17° pour les autres colis. Les fortes accélérations latérales ou longitudinales augmentent aussi son indicateur de casse. Sur un trajet doux, l’indicateur se résorbe. Les classes de fragilité des cinq premiers produits restent descriptives.
+La valeur déclarée représente la marchandise. L’électroménager pèse 1 300 kg par palette, ralentit l’accélération et la levée, et allonge le freinage à vitesse égale. La verrerie pèse 740 kg. La fragilité détermine combien de points le contenu peut perdre avant de casser.
+
+### État des colis
+
+| Fragilité | Points au départ | Exemples |
+|---|---:|---|
+| Très élevée | 100 | Verrerie, vitrage vertical |
+| Élevée | 140 | Informatique, bobine, citerne, machine |
+| Standard | 180 | Fournitures, textiles, électroménager, tuyaux |
+
+**En conduite.** Une jauge accompagne la charge portée et les colis proches à surveiller. La fiche **I** donne les points restants et la tenue des sangles. Le stock de la tablette et la scanette permettent aussi de contrôler la marchandise. La jauge d’état passe du vert à l’orange sous 70 %, puis au rouge sous 35 %.
+
+**En cas de choc.** À moins de 1 m/s de vitesse d’impact, le colis garde tous ses points. Au-delà, la perte augmente avec la vitesse et se limite à 38 points par coup. Deux fourches qui touchent ensemble, ou plusieurs contacts à moins de 0,35 s d’intervalle, comptent pour le plus fort choc sur ce colis. Une palette peut être heurtée au sol ou cogner un obstacle, une autre charge, un chariot ou un piéton pendant son transport. Un coup sur le contrepoids seul épargne le colis porté à l’avant.
+
+**Après le choc.** Les dégâts restent acquis. Renforcer les sangles ou filmer le colis le protège pour la suite. À zéro point, la marchandise casse une seule fois. Si la palette reste sur les fourches, appuyez sur **Espace** pour la libérer. Le regroupement de deux demi-lots conserve l’état du plus abîmé.
 
 ### Tablette des commandes
 
@@ -387,6 +401,7 @@ La carrière commence avec **200 €**, une réputation de **3 étoiles sur 5** 
 
 Le transfert au traitement ou le départ du camion déclenche le paiement ou la pénalité de quai. La casse est enregistrée dès la rupture. Chaque référence produit un seul de ces résultats. La réputation est limitée à l’intervalle de 0 à 5 étoiles. Les charges peuvent rendre la trésorerie négative. Le joueur peut encore livrer ses réserves, mais il doit disposer du montant de ses achats pour se réapprovisionner. Si la trésorerie ne suffit plus à acheter le produit le moins cher et qu’il ne reste aucune palette en stock, en route ou à expédier, le bilan signale l’arrêt de l’entreprise. **Redresser l’entreprise** permet une fois par carrière de ramener le solde à 200 € après confirmation, en solo ou par l’hôte LAN. Les équipements et les contrats sont conservés. Une sauvegarde antérieure ou une nouvelle carrière restent possibles depuis le menu.
 
+- **État à la livraison.** À partir de 70 % d’état, le client paie le plein tarif. En dessous, la décote augmente jusqu’à 25 % du montant dû après un éventuel retard. Le calcul se fait par colis au bon quai, contrats compris. Le jeu arrondit à l’euro avec au moins 1 € de réduction dès que le seuil est franchi, en respectant le plafond. Exemple à 50 % d’état, une prestation à 50 € rapporte 46 €. Les primes et les forfaits de manutention restent séparés. Une mission qui exige une livraison intacte conserve sa condition sans choc. Une perte pour casse entraîne la pénalité habituelle sans décote supplémentaire.
 - **Rangement.** Chaque colis qui compte en stock dans une travée au moment de la réservation rapporte **25 €** de plus si l’expédition a lieu à temps au bon quai. Les trois niveaux conviennent. Un colis gardé au sol peut être livré au tarif normal après réservation.
 - **Ponctualité.** Chaque commande prioritaire d’informatique livrée entièrement à temps au quai demandé rapporte **100 €** au dernier départ, même si les départs ont lieu sur deux jours. Les primes de mission se cumulent avec les primes habituelles.
 - **Sans casse.** À 18 h, le joueur reçoit **150 €** s’il a livré au moins un colis au bon quai et n’a rien cassé ce jour-là. Une journée sans activité ne donne aucune prime.
@@ -457,7 +472,7 @@ La carrière solo et la carrière LAN de l’hôte disposent chacune de leur pro
 
 Le champ facultatif `campaign.pace` conserve le temps de service et les premiers franchissements. Lors de la reprise d’une ancienne carrière, les jalons déjà acquis portent la mention **Acquis avant le suivi**. Les durées suivantes commencent à la reprise et restent signalées comme partielles.
 
-- **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau et l’état des sangles. Une chute ou une levée peut reprendre en cours de mouvement. À la reprise, le jeu recalcule la travée des palettes posées selon le niveau et la position, même pour les anciennes sauvegardes. Les positions, le passage antérieur en stock et les primes déjà attribuées sont conservés.
+- **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau, l’état des sangles et les points perdus par le contenu. Les anciennes sauvegardes sans points démarrent avec le contenu à plein état et conservent les montants déjà versés. Une chute ou une levée peut reprendre en cours de mouvement. À la reprise, le jeu recalcule la travée des palettes posées selon le niveau et la position, même pour les anciennes sauvegardes. Les positions, le passage antérieur en stock et les primes déjà attribuées sont conservés.
 - **Quais.** Chaque tapis ou camion reprend son cycle avec la même palette. Le départ d’un camion déjà compté ne déclenche aucune nouvelle livraison. L’enregistrement à 18 h conserve aussi les livraisons déjà comptées dont le camion est encore visible.
 - **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour archiver la partie lisible et commencer une nouvelle carrière. **Recommencer** demande confirmation, vide le panier et le message d’achat, puis affiche **Les débuts** au jour 1 avec 200 €. L’archive, les réglages et la peinture sont conservés. Le mode libre ne sauvegarde rien.
 - **Sauvegardes.** Depuis le menu principal, choisir **Options → Sauvegardes** pour le solo ou **Multijoueur LAN → Sauvegardes et nouvelle carrière LAN** pour la partie hébergée. Chaque écriture est vérifiée. Le jeu garde la copie précédente, les deux derniers bilans distincts de l’entreprise et la dernière carrière archivée. Un nouveau départ confirmé archive la partie lisible puis réinitialise ses bilans de secours. Dès la restauration, les mentions **Autre carrière** et **Origine inconnue** distinguent les anciens bilans de ceux de la partie active. Choisir **Exporter** pour conserver un fichier JSON daté du jour de jeu. **Restaurer** ou importer un fichier valide du même mode demande confirmation. La reprise LAN vérifie le profil de l’hôte. Les achats restent associés à chaque pilote.
@@ -486,7 +501,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Les chutes sur les quais utilisent le protocole LAN 20.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Les versions précédentes ne synchronisent pas les chutes.
+**L’état des colis utilise le protocole LAN 21.** Sur les deux PC du même réseau, lancer la même révision de **Quai 07**. Comparer les sept caractères affichés après la version. Seul l’hôte calcule les dégâts et le montant payé. Les deux postes reçoivent le même état, y compris après reconnexion.
 
 Les versions précédentes utilisent les protocoles 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -853,7 +868,7 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 - **Sur une tablette.** La dépose reste possible même si un coin dépasse. Toute palette qui dépasse passe en simulation de corps rigide, même si elle est déjà comptée en stock. Les pieds, le plateau, le carton, les montants, les autres charges et les lames peuvent entrer en contact. Les fourches peuvent encore retenir l’ensemble jusqu’au retrait du chariot.
 - **Au bord.** Un faible porte-à-faux peut rester stable. Deux charges au même endroit peuvent se comporter différemment selon leur centre de gravité. Une palette presque droite et accessible peut être reprise. Le jeu suit la zone touchée pendant le mouvement. Une palette droite et calme au niveau de la tablette pendant plus de 0,45 s sans appui des fourches revient au régime de collision normal, à sa position réelle.
 - **Sur une autre charge.** Dans l’allée, descendre avec ↓ au-dessus du carton au sol. En mode Porter, les fourches s’arrêtent juste au-dessus de lui. Espace permet de poser la deuxième palette puis de la reprendre à cette hauteur. Après plus de 0,45 s de contact stable sans appui des fourches, **T** redevient disponible. La palette du dessus reste un corps physique et peut tomber si son support bouge. Le jeu revérifie l’appui après une reprise. Cet empilement n’est pas à lui seul un passage en stock. L’empilement arbitraire sur plusieurs hauteurs reste hors du périmètre testé.
-- **Sangles.** La jauge indique le pourcentage restant. Au-delà d’environ 17° d’inclinaison, l’usure augmente avec la masse, l’angle et la durée. Redresser la charge à temps permet de récupérer de la marge. À zéro, le carton se détache. Un pied coincé sur le rebord peut ainsi laisser le carton suspendu jusqu’à la rupture.
+- **Sangles.** La jauge indique le pourcentage restant. Le seuil est d’environ 17° pour tous les produits. Au-delà, la tension augmente avec l’angle et la durée. Le poids module cette usure de −8 % à +8 % autour de 900 kg. Les appuis et le centre de gravité influencent toujours l’équilibre. Redresser la charge à temps permet de récupérer de la marge. À zéro, le carton se détache. Un pied coincé sur le rebord peut ainsi laisser le carton suspendu jusqu’à la rupture.
 - **Casse.** Une charge libre tombée d’un niveau supérieur peut aussi casser au contact du sol. Le compteur augmente une fois. Une bulle de BD avec un visage furieux 😡 apparaît et le colis cassé disparaît après environ 3,5 s. Si la palette vide reste sur les fourches après une rupture, **Espace** la libère.
 
 ### Points à préserver lors des essais
@@ -1115,7 +1130,8 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 - **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
-- **Produits** vérifie le panier sur huit formats, les prix, les quantités, le budget, les quais bloqués, les réservations, le passage de nuit, la migration des versions 8 et 9, le freinage et la levée de l’électroménager et la fragilité de la verrerie.
+- **État des colis.** `python3 scripts/test_game.py etat_chocs etat_ui etat_prix etat_reprise` vérifie les contacts, les jauges, les versements et la reprise. `node tests/lan.cjs --etat` vérifie le partage des points et des comptes après reconnexion avec deux instances Electron.
+- **Produits** vérifie le panier sur huit formats, les prix, les quantités, le budget, les quais bloqués, les réservations, le passage de nuit, la migration des versions 8 et 9, le freinage et la levée de l’électroménager et le comportement des sangles de la verrerie.
 - **Stock** vérifie la tablette en direct jusqu’à la clôture, la conservation du défilement, la sauvegarde automatique, huit jours de mouvements, puis six jours avec 77 colis achetés et livrés à partir du budget initial, les demandes croisées, la quantité réservée par produit, les prévisions, les sorties prématurées, les ruptures de stock, la migration depuis la version 7 et huit formats de tablette.
 - **Flux** vérifie rétroactivement les dix horaires, les cinq commandes, la tablette sur huit formats, le rangement avec les fourches, les départs directs, le retard, la prime unique et le report de la file.
 - **Journées** vérifie l’horloge sur huit formats, les deux anciens arrivages, le passage au calendrier de stock, la pause à 17 h 59, les sauvegardes avant et après 18 h, le stock conservé, les livraisons à cheval sur deux jours, la poursuite après six départs, le mode libre et la migration du format précédent.
@@ -1495,3 +1511,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `6b4234c` · Chutes sur les quais** — Ouverture des six zones de transfert à pied. Les palettes en mouvement et les chariots peuvent projeter un cariste au sol. Les articulations réagissent au choc, un cri retentit et le cariste se relève automatiquement. Le protocole LAN 20 partage la chute entre les deux joueurs. L’exercice 07 permet de tester la réception à D01 et l’esquive.
 
 **Portable des chutes sur les quais · `5707478`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Avec les fichiers extraits, deux instances Electron sous Linux ont vérifié les chocs entre piéton et chariot dans les deux sens, le cri unique par poste, le relevage, le retour à la caméra initiale et la reconnexion en carrière. Sous Chromium, les tests ont couvert le choc et l’esquive à D01 ainsi que les transferts sur les six quais. Le lancement natif et la fluidité sur deux PC Windows restent à vérifier.
+
+**Après `810c0c0` · État des colis** — La verrerie et les autres produits suivent la même règle de rupture des sangles. Les impacts réduisent les points du contenu selon leur violence. Le jeu affiche séparément les deux jauges et adapte le versement à l’état constaté au départ. Les anciennes carrières gardent leurs résultats. Le protocole LAN 21 transmet les dégâts et la décote aux deux postes.

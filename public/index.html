@@ -292,6 +292,47 @@ main[inert]{visibility:hidden}
  #day{font-size:10px} #skip{font-size:11px;padding:6px}
 }
 @media(max-width:420px){header:has(#shift:not([hidden])) #driver-help{display:none}}
+/* Parcel integrity and lashing tension are independent. The marker on the
+   first rail is the 70% threshold for the delivery discount. */
+.parcel-vitals,.parcel-straps{display:flex;align-items:center;gap:.45em;position:relative;
+ white-space:nowrap;line-height:1.2;padding-bottom:.53em;font-weight:650;font-variant-numeric:tabular-nums;color:#cedee6}
+.parcel-vitals em,.parcel-straps em{margin-left:auto;font-style:normal;color:var(--ink);font-weight:750}
+.parcel-vitals::after,.parcel-straps::after{content:'';position:absolute;inset:auto 0 0;height:.35em;border-radius:4px;
+ background:linear-gradient(90deg,var(--ink) var(--level),#435868 var(--level))}
+.parcel-vitals::before{content:'';position:absolute;left:70%;bottom:0;height:.35em;width:2px;background:#10202eb8;z-index:1}
+.parcel-straps{font-size:.92em;color:#adc6d6}
+.parcel-discount{color:#ffbf69;font-size:.95em;font-weight:700;white-space:nowrap}
+.parcel-tag{position:absolute;left:0;top:0;pointer-events:none;display:grid;align-content:space-between;
+ width:152px;height:54px;padding:5px 9px;border-radius:7px;border:1px solid #76909f;
+ font:12px system-ui;background:#0d202cf5;box-shadow:0 2px 6px #0005}
+.parcel-tag strong{font:800 1.06em monospace;color:#ffbf47}
+.parcel-tag::after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;
+ border:5px solid transparent;border-top-color:#76909f}
+.parcel-tag[data-reading="lost"]{display:grid;place-content:center;background:white;border:3px solid #101820;
+ border-radius:50%;width:66px;height:54px;font-size:34px}
+.parcel-tag[data-reading="lost"]::after{border-top-color:white}
+#ticket-state,.stock-state{display:grid;gap:.35em;min-width:0}
+#ticket-state{margin:.65em 1em 0}
+.stock-state{flex:0 0 10.5em;font-size:.9em}
+@container (width < 700px) or (height < 390px){
+ .parcel-tag{width:130px;height:45px;padding:4px 7px;font-size:10px}
+}
+@container (height < 440px) or (width < 700px){
+ #ticket-state{margin:.4em .65em 0;gap:.24em}
+}
+@container (height < 310px){
+ #inspection #parcel-info{width:20em}
+ #ticket-state{margin-top:.22em;gap:.15em .85em;grid-template-columns:1.13fr 1fr}
+ #ticket-state .parcel-straps{font-size:.96em}
+ #ticket-state .parcel-discount{grid-column:1/-1}
+}
+@container (height < 210px){
+ #inspection #parcel-info:has(.parcel-discount){width:29em}
+ #ticket-state:has(.parcel-discount){grid-template-columns:1.13fr 1fr auto}
+ #ticket-state .parcel-discount{grid-column:auto}
+ #ticket-state .parcel-vitals,#ticket-state .parcel-straps{padding-bottom:.34em;line-height:1}
+ #ticket-state .parcel-vitals::before,#ticket-state .parcel-vitals::after,#ticket-state .parcel-straps::after{height:.24em}
+}
 #inspection,#pin{position:absolute;z-index:2;--route:#ffbf47}
 #inspection{right:1.5%;top:2%;max-height:96%;font-size:clamp(12px,1vw,15px);
  background:#101e29f5;color:#f5f8fa;border:1px solid #718491;border-radius:9px;
@@ -691,7 +732,8 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
  .stock-group>div:first-child span{max-width:38%;text-align:right}
  .stock-line{display:grid;grid-template-columns:auto 1fr}
  .stock-line b,.stock-line small{text-align:right}
- .stock-line span{max-width:11em}
+ .stock-line>span{max-width:11em}
+ .stock-state{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:.35em 1.3em}
 }
 @media(max-width:375px){
  #tablet .tablet-nav button{font-size:.88em}
@@ -1200,6 +1242,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 #field-report div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #355061;
   padding:.28em 0;color:#d0dfe6}
 #field-report b{color:#fff;text-align:right}
+#field-report .parcel-vitals{flex:1}
 #field-action{width:fit-content;max-width:min(clamp(280px,24cqw,368px),100%);padding:.54em .76em;
   line-height:1.24;font-variant-numeric:tabular-nums}
 #field-action div{display:flex;align-items:center;gap:.55em}
@@ -1241,7 +1284,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 }
 @container (height < 465px) or (width < 790px){
   #field-report,#field-action,#field-guide{font-size:11px;padding:6px 9px}
-  #field-report div{padding:2px 0}
+  #field-report div{padding:1px 0}
   #field-report strong{margin-bottom:4px}
   #field-tools{font-size:clamp(34px,5.5cqw,41px);gap:3px;padding:3px}
   .on-foot #field-panel,#field-deck{gap:5px}
@@ -1258,6 +1301,10 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 @container (width < 350px){
   #field-tools{font-size:30px}
 }
+@container (width < 490px){
+  #field-report{font-size:10px;overflow-wrap:anywhere}
+  #field-report div{gap:4px}
+}
 @container (height < 345px){
   #field-report{font-size:10px;padding:4px 7px;line-height:1.18}
   #field-report div{padding:0}
@@ -1266,6 +1313,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 }
 @container (height < 250px){
   .on-foot #field-panel{gap:3px}
+  #field-report{line-height:1.09}
   #field-panel:has(#field-report:not([hidden])) #field-action:not(.wrapping) p{display:none}
 }
 .field-round{border-color:#3e887d}
@@ -1508,6 +1556,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
       <div id="routing"><strong id="reference"></strong><span id="dock"></span></div>
       <strong id="client"></strong>
       <div id="goods"></div>
+      <div id="ticket-state"></div>
       <div id="freight-hint" hidden></div>
       <div id="sort-hint" hidden></div>
       <dl>

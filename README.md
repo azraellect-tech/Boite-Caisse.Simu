@@ -1,8 +1,14 @@
 # Quai 07
 
-## Essai 17.5.8 · Chutes sur les quais
+## Essai 17.5.8 · État des colis
 
-**[Télécharger le portable Windows x64 · v0.2.11 · 5707478](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Chutes-17-5-8-5707478-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+**F1 → Vitrage vertical** permet de faire un essai à D01 sans toucher à la carrière. Prenez la palette et approchez doucement d’un mur. Reculez puis recommencez avec un peu d’élan. **I** affiche les points du colis et les sangles séparément. Comparez avec les **Tuyaux longs**, plus résistants aux impacts.
+
+Les petits contacts à moins de 3,6 km/h sont sans dégâts. Les chocs plus rapides abîment le contenu. Redresser la charge préserve les sangles, mais les points perdus ne reviennent pas. À zéro, le colis casse. Si la palette vide reste sur les fourches, libérez-la avec **Espace**.
+
+**En carrière**, le tarif reste entier à partir de **70 %** d’état. En dessous, la fiche annonce la décote, plafonnée à 25 % pour un colis livré. À 50 % d’état, une livraison à 50 € rapporte 46 €. Le montant versé figure dans **Tab → Finances**.
+
+### À pied et en duo
 
 **F2 → Travail à pied → 07 · Chute au quai D01** vous place sur les rouleaux. Restez sur place pour recevoir la palette ou décalez-vous avec **Q** ou **D** pour l’éviter. Relancez l’exercice depuis F2 pour rejouer la scène.
 
@@ -10,7 +16,7 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 
 **F2 → Travail à pied → 03** vous place face à la palette L001, transpalette sélectionné. En vue extérieure, appuyez sur **E** pour voir d’où le cariste sort son engin. À vide, appuyez à nouveau sur **E** pour le ranger. Le volume du gag se règle avec les bruitages.
 
-**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 20). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 21). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
 **X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 
@@ -24,6 +30,12 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 La scanette et le rouleau restent à la ceinture quand vous ne les tenez pas. Chaque joueur dispose de son propre transpalette. Déposez la palette avant de le ranger. En carrière, **Tab → Commandes** indique la mission facultative du jour.
 
 [Guide et primes](CONCEPT.md#atelier-à-pied--essai-groupé-175) · [Avancement et essais](ROADMAP.md#étape-175--travail-à-pied)
+
+## Archive 17.5.8 · Chutes sur les quais
+
+**[Télécharger le portable Windows x64 · v0.2.11 · 5707478](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Chutes-17-5-8-5707478-Windows-x64.exe)** · Portable non signé · 158,2 Mo
+
+Cette archive utilise le protocole LAN 20.
 
 ## Archive 17.5.8 · Transpalette de poche
 

@@ -53,20 +53,27 @@ const walking=(()=>{
     const dx=q.x-oldX,dz=q.z-oldZ
     if(!dx && !dz && oldAngle===q.a) return
     const before=footprint({x:oldX,z:oldZ,a:oldAngle,special:q.special})
-    for(const guest of passages.hitPallet(footprint(q),before,q.tier))
-      knock(guest,dx,dz,Math.hypot(dx,dz)/dt,before,q.id)
+    for(const guest of passages.hitPallet(footprint(q),before,q.tier)) {
+      const speed=Math.hypot(dx,dz)/dt
+      // Automatic conveyors are outside the driver's control.
+      if(!q.inbound && !q.outbound && (q.pushed || q.vx || q.vz)) markImpact(q,speed)
+      knock(guest,dx,dz,speed,before,q.id)
+    }
   }
   function truckHit(parts,previous,dt,vehicle=null,old=null) {
     if((!state && !remote) || guestHere() || !(dt>0)) return
     const a=previous.chassis,b=parts.chassis
     const da=wrap(b.a-a.a),c=Math.cos(da),s=Math.sin(da)
     if(a.x===b.x && a.z===b.z && !da) return
-    for(const guest of passages.hitTruck(parts,previous,vehicle,old)) {
+    const loadContacts=[]
+    for(const guest of passages.hitTruck(parts,previous,vehicle,old,loadContacts)) {
       // Tangential speed at the pedestrian includes the swing of the forks
       // and the counterweight, even when the axle is stationary.
       const p=guest?remote:state,u=p.x-a.x,v=p.z-a.z
       const dx=b.x-a.x+u*(c-1)-v*s,dz=b.z-a.z+v*(c-1)+u*s
-      knock(guest,dx,dz,Math.hypot(dx,dz)/dt,a)
+      const speed=Math.hypot(dx,dz)/dt
+      if(loadContacts.includes(guest)) markImpact(vehicle?vehicle.cargo:cargo,speed)
+      knock(guest,dx,dz,speed,a)
     }
   }
   function getUp(p,guest,dt) {

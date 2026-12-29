@@ -317,15 +317,21 @@ const passages=(()=>{
     return dx*dx+dz*dz>r*r && clearanceTo(p,before)>=r-epsilon &&
       sweep([before],p.x,p.z,dx,dz,r,true,false).t<1
   }
-  function hitTruck(parts,previous=null,state=null,old=null) {
+  function hitTruck(parts,previous=null,state=null,old=null,loadContacts=null) {
     const host=walking.other(true),guest=walking.other(false),struck=[]
     if(!vulnerable(host) && !vulnerable(guest)) return struck
     state??=localTruck()
     const before=previous && volumes(previous,old || state)
     const next=volumes(parts,state)
-    const contact=p=>vulnerable(p) && next.some((b,i)=>hits(p,b,before?.[i]))
-    if(contact(host)) struck.push(false)
-    if(contact(guest)) struck.push(true)
+    function check(p,visitor) {
+      if(!vulnerable(p)) return
+      if(next[3] && hits(p,next[3],before?.[3])) {
+        loadContacts?.push(visitor)
+        struck.push(visitor)
+      } else if(next.some((b,i)=>i!==3 && hits(p,b,before?.[i]))) struck.push(visitor)
+    }
+    check(host,false)
+    check(guest,true)
     return struck
   }
   function hitPallet(box,before=null,tier=0) {

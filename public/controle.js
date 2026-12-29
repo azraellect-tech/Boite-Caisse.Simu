@@ -101,6 +101,9 @@ const controlDesk=(()=>{
     const rows=[]
     const add=(label,value)=>rows.push([label,String(value)])
     let hint=p.special?.handling || 'Centrez les fourches et gardez la charge basse en déplacement.'
+    add('État',parcelHealth.points(p)+' / '+parcelHealth.max(p))
+    const rate=careerMode && !handling.taskLoad(p)?parcelHealth.discount(p):0
+    if(rate) add('Décote','−'+rate+' %')
     if(scan) {
       add('Client',b.client || 'Non attribué')
       add('Commande',b.code || (handling.taskLoad(p)?'Mission':b.dock?'Expédition directe':'Réserve'))

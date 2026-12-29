@@ -176,15 +176,16 @@ with sync_playwright() as pw:
     }""")
     assert ev("""() => {
       const [heavy,glass]=pallets
-      strain(glass,.1,3,2)
-      if(glass.damage!==0) return false
-      strain(glass,.02,.1,10)
-      if(glass.damage<.1) return false
+      if(parcelHealth.max(glass)!==100 || parcelHealth.max(heavy)!==180) return false
       for(let i=0;i<360;i++) {
         strain(heavy,.22,1/120)
         strain(glass,.22,1/120)
       }
-      return heavy.damage===0 && glass.damage===1
+      if(heavy.damage!==0 || glass.damage!==0) return false
+      strain(heavy,.4,1)
+      strain(glass,.4,1)
+      return glass.damage>0 && heavy.damage>glass.damage && heavy.damage<glass.damage*1.15 &&
+        !heavy.wear && !glass.wear
     }""")
     assert not errors,errors
     print('Migration des commandes, reprise du lot, levée, freinage et fragilité OK')
