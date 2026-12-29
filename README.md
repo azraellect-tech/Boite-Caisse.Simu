@@ -1,5 +1,18 @@
 # Quai 07
 
+## Essai 17.6 · Parc de véhicules
+
+Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. Les six engins sont disponibles en service libre. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
+
+- **Transpalette électrique et gerbeur** · Comparez la levée au sol et le rangement au premier étage.
+- **Rétractable** · Déployez le mât avec **M**, déposez la palette et rentrez le mât avec **M**.
+- **Diesel et pinces** · Essayez une charge de 1 000 kg, puis une palette simple bien centrée entre les mâchoires.
+- **Tracteur** · À l’arrêt, utilisez **Espace** pour atteler la remorque. Suivez la flèche jusqu’au cercle et dételez.
+
+[Tarifs, défis et commandes](CONCEPT.md#parc-de-véhicules--essai-176) · [Feuille de route](ROADMAP.md) · En LAN, utilisez la même révision sur les deux postes.
+
+## Version publiée sur main
+
 **[Télécharger Quai 07 · Windows x64 · v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)** · Portable non signé · [Publications précédentes](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases)
 
 ## 17.5.8 · Recharge manuelle
@@ -30,7 +43,7 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 
 **F2 → Travail à pied → 03** vous place face à la palette L001, transpalette sélectionné. En vue extérieure, appuyez sur **E** pour voir d’où le cariste sort son engin. À vide, appuyez à nouveau sur **E** pour le ranger. Le volume du gag se règle avec les bruitages.
 
-**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 22). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 23 pour la 17.6). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
 **X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 

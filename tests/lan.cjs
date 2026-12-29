@@ -11,7 +11,8 @@ async function testLan() {
   const onFoot = process.argv.includes('--walk')
   const parcelState = process.argv.includes('--etat')
   const chargingStation = process.argv.includes('--recharge')
-  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge'].includes(arg))
+  const vehiclePool = process.argv.includes('--parc')
+  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge','--parc'].includes(arg))
   const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
@@ -141,6 +142,204 @@ async function testLan() {
       return lanModel && matches(read(truckPaintSurfaces,beaconLens,beam,halo),palettes.own) &&
         matches(read(lanModel.paintSurfaces,lanModel.lens,lanModel.beam,lanModel.halo),palettes.other)
     },{own,other})
+  }
+
+  async function checkVehiclePool(host,guest) {
+    const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))
+    async function join(career=false) {
+      await host.locator(career?'#lan-host-career':'#lan-host').click()
+      await wait(host,()=>lanRole==='host' && front.hidden)
+      await joinGame(guest)
+      await both(c=>careerMode===c && front.hidden,career)
+    }
+    async function leave() {
+      await host.evaluate(()=>closeLanGame())
+      await wait(guest,()=>!lanRole && !front.hidden)
+    }
+    async function order(item,type) {
+      const seq=await guest.evaluate(([id,type])=>{
+        const reply=yard.action(id,type)
+        if(!reply.ok || !lanPendingOrder) throw Error(id+' / '+type+' · '+reply.text)
+        return lanPendingOrder.id
+      },[item,type])
+      await wait(guest,()=>!lanPendingOrder)
+      const reply=await host.evaluate(()=>lastReceipt)
+      assert.equal(reply.id,seq)
+      assert.ok(reply.ok,reply.text)
+    }
+    // Both exits and entries use X and the actual host's boarding rules.
+    // Skip only the walk across the warehouse, to a checked free doorway.
+    async function board(id,second=true) {
+      const page=second?guest:host
+      await page.keyboard.press('x')
+      await wait(page,()=>walking.active && !walking.state.seat)
+      const door=await host.evaluate(([id,second])=>{
+        const v=yard.position(id,second)
+        if(!v || v.active) throw Error('Stationnement attendu pour '+id)
+        const frame=rect(v.x,v.z,v.heading)
+        const point=[-1.2,1.2].map(z=>offset(frame,-.055,z)).find(t=>passages.free(t.x,t.z,second))
+        if(!point) throw Error('Accès à la cabine de '+id)
+        const {x,z}=point
+        Object.assign(second?walking.remote:walking.state,{x,z})
+        update();sendLanState()
+        return {x,z}
+      },[id,second])
+      await wait(page,t=>walking.state?.x===t.x && walking.state.z===t.z,door)
+      await page.keyboard.press('x')
+      await both(([id,second])=>yard.current(second)===id && !walking.active && !walking.remote,[id,second])
+      assert.equal(await page.evaluate(()=>readLanTruck().vehicle),id)
+    }
+    await join()
+    await order('retract','select')
+    await board('retract')
+    assert.ok(await host.evaluate(()=>!yard.action('retract','select').ok && lanPeer.vehicle==='retract'))
+    await guest.evaluate(()=>{
+      window.mastPackets=[]
+      const apply=applyLanWorld
+      applyLanWorld=s=>{
+        if(s.yardMotion) mastPackets.push([s.yardMotion.reach,!!s.yard])
+        apply(s)
+      }
+    })
+    await guest.keyboard.press('m')
+    await both(()=>yard.motion().reach===1)
+    await guest.keyboard.press('m')
+    await both(()=>yard.motion().reach===0)
+    assert.ok(await guest.evaluate(()=>mastPackets.some(([v,full])=>v>0 && v<1 && !full)))
+    assert.ok(await host.evaluate(()=>{
+      sendLanState()
+      return !!lastWorld.base && !lastWorld.yard && !lastWorld.yardMotion
+    }))
+    await order('tracteur','select')
+    await board('tracteur')
+    await guest.keyboard.press('Space')
+    await both(()=>yard.motion().trailer?.attached)
+    const at=await host.evaluate(()=>yard.motion().trailer)
+    await guest.keyboard.down('z')
+    try {
+      await both(t=>{
+        const p=yard.motion().trailer
+        return p?.attached && Math.hypot(p.x-t.x,p.z-t.z)>.15
+      },at)
+    } finally { await guest.keyboard.up('z') }
+    await wait(host,()=>!lanPeer.velocity && !lanHeld.length)
+    await guest.keyboard.press('Space')
+    await both(()=>yard.motion().trailer?.attached===false)
+    assert.deepEqual(await guest.evaluate(()=>yard.motion().trailer),await host.evaluate(()=>yard.motion().trailer))
+    console.log('Parc libre partagé, attribution exclusive, mât rétractable et remorque synchronisés OK')
+    await order('gerbeur','select')
+    await board('gerbeur')
+    await guest.keyboard.press('ArrowUp')
+    await wait(host,()=>lanPeer.base===tiers[1])
+    await guest.keyboard.press('ArrowUp')
+    await wait(guest,()=>fork.base===tiers[1] && lift===tiers[1])
+    await guest.keyboard.press('ArrowDown')
+    await wait(guest,()=>!lift && !liftSpeed)
+    await order('pince','select')
+    await board('pince')
+    await guest.keyboard.press('Space')
+    await both(()=>yard.motion().clamp===1)
+    await guest.keyboard.press('Space')
+    await both(()=>yard.motion().clamp===0)
+    await wait(guest,()=>!lift && !liftSpeed)
+    await order('diesel','select')
+    await board('diesel')
+    await host.evaluate(()=>{lanPeer.energy=34;sendLanState()})
+    await wait(guest,()=>shift.energy===34)
+    await order('diesel','service')
+    await wait(guest,()=>shift.energy===100 && yard.cost('diesel')===0)
+    console.log('Gerbeur limité au premier étage, pinces et plein du diesel par l’invité OK')
+    await leave()
+    await join(true)
+    await host.evaluate(()=>{
+      shift.energy=67
+      lanPeer.energy=48
+      sendLanState()
+    })
+    await guest.keyboard.press('p')
+    await guest.locator('#fleet-list [data-vehicle="elec"]').click()
+    await guest.locator('#fleet-main').click()
+    await guest.locator('#fleet-main').click()
+    await wait(guest,()=>!lanPendingOrder && document.querySelector('#fleet-notice').dataset.state==='ok')
+    await guest.keyboard.press('Escape')
+    await both(()=>statement(shift.day).cash===80 && yard.wire().purchases.length===1)
+    // Even a direct duplicate bypassing the guest's catalogue is denied.
+    await guest.evaluate(()=>requestLanOrder({action:'vehicle',item:'elec',type:'buy'}))
+    await wait(guest,()=>!lanPendingOrder)
+    assert.ok(await host.evaluate(()=>!lastReceipt.ok && statement(shift.day).cash===80))
+    await order('elec','mission')
+    await board('elec')
+    await both(()=>yard.wire().job?.id==='elec' && yard.current(false)==='base')
+    assert.ok(await host.evaluate(()=>{
+      saveCareer()
+      const copy=parseCareer(savedText)
+      if(!copy || copy.fleet.guest.vehicle!=='elec' || copy.yard.active[1]!=='elec') return false
+      copy.fleet.guest.vehicle='diesel'
+      return !validCareer(copy)
+    }))
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer && yard.current(true)==='base' && lanParked?.energy===48)
+    assert.ok(await host.evaluate(()=>shift.energy===67 && !lanParked.pedestrian &&
+      !!parseCareer(savedText) && yard.action('elec','select').ok))
+    await joinGame(guest)
+    await wait(guest,()=>careerMode && !walking.active && shift.energy===48 && yard.current()==='base')
+    await board('elec',false)
+    await leave()
+    await join(true)
+    await both(()=>yard.current(false)==='elec' && yard.current(true)==='base' &&
+      yard.wire().job?.id==='elec' && statement(shift.day).cash===80)
+    assert.equal(await guest.evaluate(()=>shift.energy),48)
+    console.log('Achat par l’invité, refus du doublon, retour des batteries, transfert et reprise du défi commun OK')
+    // Finance the diesel with the five real orders of the first shift.
+    // Keep the host on an electric unit and the guest on a thermal one.
+    await host.evaluate(()=>{
+      for(const [minute,index] of [[95,0],[145,1],[214,2],[282,3],[490,2]]) {
+        advanceClock(minute*minuteMs-shift.elapsed)
+        const qty=Array(7).fill(0)
+        qty[index]=1
+        if(!buySupplies(qty)) throw Error('Achat du lot de '+minute+' min')
+        advanceClock(transit)
+        unload(5)
+        const p=stockItems().find(p=>p.bill.dock)
+        if(!p) throw Error('Commande non préparée à '+minute+' min')
+        const dock=exits.find(d=>d.id===p.bill.dock)
+        Object.assign(p,{x:dock.x,z:dock.z,tier:0,bay:null})
+        startShipment(dock,p)
+        dispatch(12.4)
+      }
+      sendLanState()
+    })
+    await both(()=>delivered===5 && statement(shift.day).cash>=yard.spec('diesel').price)
+    await order('diesel','buy')
+    await order('diesel','select')
+    await board('diesel')
+    await host.evaluate(()=>{
+      shift.energy=22
+      lanPeer.energy=37
+      advanceClock(closing-shift.elapsed)
+    })
+    await both(()=>!front.hidden && shift.elapsed===closing)
+    await host.locator('#next-day').click()
+    await both(()=>front.hidden && shift.day===2 && yard.current(true)==='diesel' &&
+      yard.position('elec').energy===100 && yard.position('base',true).energy===100)
+    assert.equal(await guest.evaluate(()=>shift.energy),37)
+    const original=sessions.get(guest).profile
+    await leave()
+    await shutdown(guest)
+    guest=await open()
+    await join(true)
+    await both(()=>yard.current(true)==='base' && yard.wire().reserve.diesel===37)
+    await order('diesel','select')
+    await board('diesel')
+    assert.equal(await guest.evaluate(()=>shift.energy),37)
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer && yard.current(true)==='base')
+    await shutdown(guest)
+    guest=await open(original)
+    await joinGame(guest)
+    await both(()=>yard.current(false)==='elec' && yard.current(true)==='base' && yard.wire().reserve.diesel===37)
+    assert.equal(await guest.evaluate(()=>shift.energy),100)
+    console.log('Nouvelle journée LAN, recharge électrique, gazole conservé, départ de l’hôte et nouveau partenaire OK')
   }
 
   async function checkChargingStation(host,guest) {
@@ -546,6 +745,11 @@ async function testLan() {
   try {
     let host = await open()
     let guest = await open()
+    if(vehiclePool) {
+      await checkVehiclePool(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(chargingStation) {
       await checkChargingStation(host,guest)
       assert.deepEqual(errors,[])

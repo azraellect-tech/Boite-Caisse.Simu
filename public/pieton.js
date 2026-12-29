@@ -169,11 +169,15 @@ const walking=(()=>{
     const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
     if(p) {
       if(p.seat || p.board || p.fall) return ''
+      const denied=yard.switchSeat(p,t,guest)
+      if(denied) return denied
       if(!passages.canBoard(p.x,p.z,guest)) return 'Rapprochez-vous d’un côté libre de votre cabine.'
       Object.assign(p,{board:true,first:false,side:sideAt(p,t),yaw:wrap(t.heading),pitch:followPitch,speed:0,turn:0})
     } else {
       if(Math.abs(t.velocity)+Math.abs(t.omega)>.001 || t.truckPose || t.carryingTruck ||
         (lanPeer && (lanPhysics.busy() || tandem.active))) return 'Immobilisez le chariot avant de descendre.'
+      if(yard.current(guest)==='retract' && yard.out) return 'Rentrez le mât avec M avant de descendre.'
+      if(yard.current(guest)==='tracteur' && yard.coupled) return 'Dételez avec Espace avant de descendre.'
       if(t.cargo) return 'Déposez la charge avant de descendre.'
       if(t.carry || t.base || t.lift || t.liftSpeed) return 'Posez les fourches au sol en mode Déposer.'
       if(shapes(rect(t.x,t.z,t.heading),null,t.sideShift,t.mastTilt,t.lift).all.some(semi.enters))

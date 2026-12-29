@@ -34,6 +34,7 @@ p{color:#a7e6d5;font-size:clamp(13px,1.4vw,16px)}
 .ticks i{height:4px;background:currentColor;opacity:.22;border-radius:1px}
 [data-level="0"] i:last-child,[data-level="1"] i:nth-child(2),[data-level="2"] i:first-child{opacity:1;box-shadow:0 0 5px #86e2ec66}
 #level-meter .readout{gap:6px}
+#level-meter[data-towing] .ticks,#forks:has([data-towing]) .readout svg{display:none}
 #travel:empty{display:none}
 #travel{margin-left:auto;font-size:15px}
 #pause::before{content:"";display:inline-block;width:3px;height:.8em;border-inline:3px solid;margin-right:8px;vertical-align:-.02em}
@@ -2088,6 +2089,9 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="recharge.js"></script>
 <script src="borne.js"></script>
 <script src="atelier.js"></script>
+<script src="parc.js"></script>
+<script src="parc-3d.js"></script>
+<script src="parc-ui.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="lan.js"></script>

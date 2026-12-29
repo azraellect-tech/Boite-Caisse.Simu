@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 17.5.8 de la [feuille de route](ROADMAP.md) sont intégrées à `main` depuis `0da60b2`. Le créateur a validé les [journées variées](#journées-variées--essai-171), les [marchandises spéciales](#marchandises-spéciales--essai-172), les [missions de manutention](#missions-de-manutention--essai-173), les [semi-remorques](#semi-remorques--essai-174) et la [marche en solo](#travail-à-pied--essai-1751). L’[essai groupé](#atelier-à-pied--essai-groupé-175) inclut la marche en LAN et toutes les étapes jusqu’à la 17.5.8, avec la [recharge manuelle](#brancher-le-chariot). Conserver `essai-journees-17-1` jusqu’à la fin du développement des nouveautés, avec un portable distinct par essai.
+**Avancement** — Le créateur a validé les étapes 17.1 à 17.5.8, intégrées à `main`. La révision `650c756` est le point de départ de la branche `essai-17.6`. Le [parc de véhicules](#parc-de-véhicules--essai-176) y réunit les huit parties de la 17.6 pour un essai groupé. Voir la [feuille de route](ROADMAP.md).
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -191,6 +191,29 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 **Carrière et LAN.** Dès la première journée variée (J5 en nouvelle partie), ouvrez **Tab → Commandes** le matin. Choisissez la mission du jour à E03 ou E04, ou les deux tournées avant l’heure indiquée. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
 
 **Contrats E03.** L’expansion donne accès aux collectes automatiques des commandes de Galerie Vermeil et Maison Aubépine. Leurs camions ont toujours un tapis embarqué. Une mission de semi et une collecte de commande utilisent la même porte à E03. Terminez l’opération en cours avant d’entamer la suivante. E04 reste indépendant.
+
+### Parc de véhicules · Essai 17.6
+
+**P** ouvre le garage en service libre et en carrière, au volant ou à pied. Les touches **↑ ↓** sélectionnent un véhicule et **← →** font tourner son aperçu. En service libre, les six engins sont disponibles sans achat. En carrière, le garage demande une confirmation avant de débiter la caisse commune. Choisir ensuite l’engin pour le faire livrer à proximité, dans un espace libre. Un engin déjà sur place reste là où il a été laissé. La flèche indique le chemin.
+
+**X** permet de descendre à l’arrêt, fourches basses, sans charge et hors de la semi. Approchez à pied d’un flanc libre et appuyez à nouveau sur **X**. Pour retrouver le chariot de départ, choisissez le chariot électrique dans le garage. Chaque poste garde sa propre base. Les six autres engins existent chacun en un seul exemplaire pour toute l’équipe. Débranchez le câble avant de changer de véhicule. La fiche arrachée bloque le changement jusqu’au lendemain.
+
+| Engin | Achat | Limite | Défi | Prime |
+|---|---:|---|---|---:|
+| Transpalette électrique | 120 € | 1 100 kg · sol | Déplacer une palette de 5 m et la reposer au sol | 35 € |
+| Gerbeur | 235 € | 1 150 kg · premier étage | Ranger au premier étage d’un rayon | 55 € |
+| Mât rétractable | 460 € | 1 350 kg · deux étages | Ranger en hauteur avec le mât sorti | 85 € |
+| Gros diesel | 530 € | 2 500 kg · deux étages | Déplacer au moins 1 000 kg sur 4 m | 95 € |
+| Chariot à pinces | 385 € | 1 350 kg · deux étages | Déplacer une palette simple de 4 m entre les mâchoires | 70 € |
+| Tracteur | 610 € | Remorque chargée de 1 900 kg | Arrêter la remorque à moins de 2 m du centre de la cible et dételer | 110 € |
+
+**Espace** lève ou pose. Les flèches changent de niveau dans les limites du mât. Sur le rétractable, **M** déploie ou rentre le mât de 65 cm. Une obstruction arrête le mouvement. Une nouvelle pression inverse la course. La vitesse est réduite mât sorti. Sur le chariot à pinces, alignez les deux lames sous une palette simple. La fermeture accompagne la prise. Les mâchoires stabilisent la charge latéralement. Les tuyaux longs et palettes doubles dépassent l’ouverture.
+
+**Tracteur** — La première livraison place la flèche de la remorque derrière le crochet. À l’arrêt, **Espace** attelle ou dételle. Pour reprendre la remorque, alignez le crochet à moins de 72 cm de la flèche. L’essieu suit le virage et la remorque peut se mettre en travers en marche arrière. Avancez pour la réaligner. Le repère de dépose vise le centre de la remorque. Cette remorque de parc est distincte des semi-remorques des missions E03 et E04.
+
+**Défis et frais** — Lancez le défi avant la prise. La distance correspond à l’écart entre prise et dépose. Le colis doit être stable et n’avoir subi aucun nouveau dégât. On peut abandonner sans frais. Une seule mission de parc est active pour l’équipe. En carrière chaque défi paie une seule fois par journée, même si les deux joueurs interviennent. Les achats, les révisions et les primes figurent dans les finances. Les engins spécialisés s’usent en roulant et en levant, plus vite en charge. La perte de performance commence au-delà de 60 % d’usure. La révision rétablit les performances et fait le plein des deux diesels. Les électriques utilisent la borne et retrouvent leur autonomie le lendemain.
+
+**Sauvegarde et LAN** — Les anciennes carrières commencent avec le chariot habituel. Le champ facultatif `yard` conserve les achats, les frais et primes, les véhicules garés, l’affectation des engins, l’état des accessoires et le défi. L’hôte décide des opérations et envoie les mouvements intermédiaires séparément. Si un invité part avec un engin partagé, celui-ci retourne en réserve. L’hôte peut le rappeler. Le véhicule personnel reste lié au poste.
 
 ### Travail à pied · Essai 17.5.1
 
@@ -514,7 +537,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**La recharge manuelle utilise le protocole LAN 22.** Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**La 17.6 utilise le protocole LAN 23.** La version précédente avec recharge manuelle utilise le protocole 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -609,6 +632,8 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 
 | Commande | Effet |
 |---|---|
+| **P** | Ouvrir ou fermer le garage du parc |
+| **M** | Sortir ou rentrer le mât rétractable |
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
 | **G** | À l’accueil, examiner les dix [gags des tapis](#gags-des-tapis) hors partie |
 | **Maj + F2** | Changer l’occlusion graphique pendant la conduite |
@@ -1170,6 +1195,8 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 - **Quais** vérifie la réception, la circulation, la suppression de l’ancien départ, les deux portails, la livraison directe, le retrait des fourches, les mouvements des tapis et des camions, les cycles simultanés ou successifs, la pause et la remise à zéro.
 - **Caméra** vérifie le cadrage du chariot et de la charge aux trois niveaux, la transparence, le retour de la vue arrière à la reprise, le recul, une nouvelle approche, la priorité temporaire de la vue générale et la réinitialisation.
 - **Cabine** vérifie le démarrage au volant, le cycle des trois vues avec **V**, les clics à vide et en charge, l’annulation du menu contextuel, les deux rétroviseurs, le regard, le volant, le centrage du réticule sur six tailles de fenêtre, le verrouillage du pointeur, son refus, la pause, la sortie et la remise à zéro. Avant de simuler la perte du pointeur, le test attend que Chromium et le jeu aient tous deux confirmé la capture.
+- **Parc** et **Parc UI** vérifient les engins, la circulation, le retour à pied, les défis, la comptabilité, les sauvegardes et le garage. `node tests/lan.cjs --parc` contrôle les deux postes avec deux instances Electron.
+
 - **Matières** vérifie les deux menus, la mémorisation locale, les modèles PBR, les espaces de couleur, les canaux ORM, les reflets, le vernis et les nouvelles palettes. Trois allers-retours sur une scène fixe vérifient la restauration des matériaux et géométries d’origine, les textures, les triangles et les données de jeu dès le premier retour. Après le premier reflet, les compteurs WebGL de chaque mode doivent rester identiques sur les deux répétitions. Le test LAN vérifie que les deux PC peuvent afficher des niveaux différents tout en partageant les couleurs des chariots.
 - **Éclairage** lit les pixels des trois effets, vérifie la position de la caméra réfléchie, la résolution des images et le retour au PBR seul. Il couvre les deux menus, le changement de taille de la fenêtre et le rendu avec et sans ombres dynamiques. Un second chariot créé avec le code du LAN permet de vérifier la couleur de son faisceau puis son extinction au départ du partenaire.
 - **Fourches** vérifie au clavier les six positions à vide et en charge, les changements en mouvement, la conservation de la charge en hauteur et le tableau de bord sur huit tailles de fenêtre.
@@ -1553,3 +1580,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Portable pour la recharge manuelle · `a8df184`** — Vérification de l’archive Windows x64 et comparaison de tous les fichiers de `public` et `desktop` aux sources. Sur les fichiers extraits, Chromium a validé les quatre gestes, les deux capacités, la rupture et le lendemain. Deux instances Electron sous Linux ont vérifié le partage de la borne, le retour de l’invité et le changement de profil. Le lancement natif et la conduite sur deux PC Windows restent à vérifier.
 
 **Après `0da60b2` · Corrections sur `main`** — En cabine, le guide des fourches laisse la fiche colis lisible avec les deux jauges, même dans une petite fenêtre. Le contrôle des matériaux distingue les éléments permanents des variantes du mode Détaillé. Il vérifie la restitution des références d’origine et la stabilité des ressources après le premier reflet du sol.
+
+**Après `650c756` · Parc de véhicules 17.6** — Validation de 17.5 par le créateur. Nouvelle branche `essai-17.6`, garage partagé, six modèles spécialisés avec différentes capacités et motorisations, stationnement physique, six défis d’équipe et coûts de fonctionnement. Les modules `parc.js`, `parc-3d.js` et `parc-ui.js` gèrent respectivement la simulation et les comptes, les modèles articulés et le garage. Le protocole LAN passe à 23. L’hôte envoie aussi le jour du parc lors d’une connexion ou d’une reprise de carrière.

@@ -1020,6 +1020,7 @@ charger.add(sign('RECHARGE',chargeX,.039,chargeZ+1.34,2.38,'#a1fadb',true))
 chargeVisual.install()
 charger.visible=false
 function batteryCapacity(guest) {
+  if(yard.current(guest)!=='base') return 100
   return partInventory('battery',guest).has('battery')?150:100
 }
 function batteryActive() {
@@ -1034,6 +1035,7 @@ function charging() {
     !liftSpeed && (lift===fork.target || (lift<fork.target && shift.energy<2))
 }
 function updateBattery(dt,previousLift) {
+  yard.condition(dt,previousLift)
   if(!batteryActive()) return
   const charge=charging() && !activeEvent('outage')?recharge.rate:0
   const consumption=(.082*Math.abs(velocity)+.033*Math.abs(omega))*dt+.27*Math.abs(lift-previousLift)
@@ -1317,6 +1319,8 @@ function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function reset(keepTrialEquipment=false,exercise=null) {
+  yard.reset()
+  fleetUI.reset()
   walking.reset()
   recharge.reset()
   floorWork.reset()
@@ -1535,6 +1539,7 @@ function rackContact(b,previous) {
   return charger.visible && obstructs(b,chargerBase,previous) || rackSolids.some(s=>obstructs(b,s,previous))
 }
 function rackBlocks(parts,previous,canHit=false) {
+  if(parts.all.some((b,i)=>yard.blocks(b,previous?.all[i],yard.current()==='tracteur' && yard.coupled))) return true
   if(passages.blocks(parts,previous,null,null,canHit)) return true
   if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) return true
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
@@ -1545,17 +1550,18 @@ function rackBlocks(parts,previous,canHit=false) {
 function opposingTruck() {
   if(!lanOther) return null
   return shapes(rect(lanOther.x,lanOther.z,lanOther.heading),lanOther.cargo,
-    lanOther.sideShift,lanOther.mastTilt,lanOther.lift)
+    lanOther.sideShift,lanOther.mastTilt,lanOther.lift,lanOther.vehicle)
 }
 function forkReach(u,height,tilt) {
   return pivotX+(u-pivotX)*Math.cos(tilt)-height*Math.sin(tilt)
 }
-function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift) {
+function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift,vehicle=yard.current()) {
   const chassis=offset(t,-.09,0,1.16,.71)
-  const reach=forkReach(pivotX+.68,height,tilt)
-  const blades=[-.305,.305].map(v=>offset(t,reach,v+side,.68*Math.cos(tilt),.0575))
+  const extension=yard.boost(vehicle)
+  const reach=extension+forkReach(pivotX+.68,height,tilt)
+  const blades=[-.305,.305].map(v=>vehicle==='tracteur'?offset(t,0,v,.01,.01):offset(t,reach,v+side,.68*Math.cos(tilt),.0575))
   const load=loadOnForks && footprint({
-    ...offset(t,forkReach(loadOnForks.u,height,tilt),loadOnForks.v+side),a:t.a+loadOnForks.angle,special:loadOnForks.special
+    ...offset(t,extension+forkReach(loadOnForks.u,height,tilt),loadOnForks.v+side),a:t.a+loadOnForks.angle,special:loadOnForks.special
   })
   return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
 }
@@ -1592,7 +1598,7 @@ function replenish() {
   const alternate=careerMode && dayPlan(shift.day)!==legacyPlan && issuedCount(shift)%2
   for(const inlet of alternate?[inlets[1],inlets[0]]:inlets) {
     if(!careerMode && (freight.trial || demo) && freeSerial) break
-    if(inlet.moving || jack.intersects(inlet.area) || parts.all.some(b=>overlaps(inlet.area,b)) ||
+    if(inlet.moving || yard.blocks(inlet.area) || jack.intersects(inlet.area) || parts.all.some(b=>overlaps(inlet.area,b)) ||
       opposingTruck()?.all.some(b=>overlaps(inlet.area,b)) || resting().some(p=>overlaps(inlet.area,footprint(p)))) continue
     if(careerMode && !shift.pending) break
     let next=pallets.find(p=>!p.active && !p.outbound && !p.fall && !p.inbound &&
@@ -1860,7 +1866,11 @@ function move(dx,dz,da,dt,deferHit=false) {
     dx=glide.dx
     dz=glide.dz
   }
+  const tow=yard.current()==='tracteur' && yard.coupled
+  const trailer=tow?yard.follow(t):null
+  if(trailer===false) {instruction='Remorque bloquée · Redressez le tracteur.';return false}
   const contacts=others.filter(p=>hits(parts,footprint(p),p.tier,previous))
+  if(tow && contacts.length) return false
   if(contacts.length) {
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
     const radius=da?Math.max(...contacts.map(p=>Math.hypot(p.x-x,p.z-z))):1
@@ -1910,6 +1920,7 @@ function move(dx,dz,da,dt,deferHit=false) {
       if(canHit) walking.palletHit(p,oldX,oldZ,dt,oldAngle)
     }
   }
+  yard.followCommit(trailer)
   if(canHit && !deferHit) walking.truckHit(parts,previous,dt)
   x=t.x
   z=t.z
@@ -1918,7 +1929,7 @@ function move(dx,dz,da,dt,deferHit=false) {
   return true
 }
 function palletBlocked(b,previous) {
-  return outside(b) || rackContact(b,previous) ||
+  return yard.blocks(b,previous) || outside(b) || rackContact(b,previous) ||
     !!opposingTruck()?.all.some(solid=>obstructs(b,solid,previous))
 }
 // Contact determines the inventory entry, never the physical support.
@@ -1969,22 +1980,24 @@ function drive(dt,worldStep=true) {
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
   const speed=Number(keys.has('z'))-Number(keys.has('s'))
   const slow=keys.has('shift') || tandem.active || cargo?.special?.sku==='PD'
-  const ratio=truckMass/(truckMass+loadMass()+(carryingTruck?lanPhysics.mass(lanOther):0))
-  const topSpeed=5.025*ratio*(partInventory('truck').has('truck')?1.12:1)
-  const limit=batteryEmpty()?.65:slow ? .75 : topSpeed*(speed>0?multiplier('traction'):1)
-  const steering=slow?.42:1.75*ratio
+  const v=yard.spec(),base=v.id==='base',towing=v.id==='tracteur' && yard.coupled
+  const mass=v.id==='diesel'?4400:v.id==='elec'?1200:truckMass
+  const ratio=mass/(mass+loadMass()+(towing?1900:0)+(carryingTruck?lanPhysics.mass(lanOther):0))
+  const topSpeed=(base?5.025:v.speed/3.6)*ratio*(base && partInventory('truck').has('truck')?1.12:1)*yard.health()
+  const limit=batteryEmpty()?.65:slow || yard.boost(v.id)>.03 ? .75 : topSpeed*(speed>0 && base?multiplier('traction'):1)
+  const steering=(slow?.42:1.75*ratio)*v.steer
   const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
   const gain=multiplier(braking?'brakes':'tires')
   const initialSpeed=velocity
   const coasting=lanPeer && lanPhysics.coasting(drivingGuestTruck)
-  velocity=approach(velocity,speed*limit,(speed?3.6*multiplier('truck'):coasting?1.65:6)*ratio*gain*dt)
+  velocity=approach(velocity,speed*limit,(speed?3.6*v.accel*(base?multiplier('truck'):1):coasting?1.65:6)*ratio*gain*dt)
   if(truckPose) {
     // Let the motor and wheels spin, without driving the centre of mass.
     omega=0
     animateWheels(dt,turn,velocity*dt,0)
     return
   }
-  if(batteryActive() && braking && recharge.phase()!=='broken' && partInventory('regen').has('regen')) {
+  if(batteryActive() && !v.fuel && braking && recharge.phase()!=='broken' && partInventory('regen').has('regen')) {
     // Measure controlled deceleration before obstacle contact can alter speed.
     const remaining=initialSpeed*velocity>0?velocity:0
     const recovered=.0065*Math.max(0,initialSpeed**2-remaining**2)
@@ -2218,7 +2231,9 @@ function trackLooseStock(p,upright,touching) {
   return flat && !!p.bay
 }
 const mastAxis=vec(0,0,1)
-function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt) {
+function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt,vehicle=yard.current()) {
+  const noMast=vehicle==='tracteur' || vehicle==='elec'
+  carriage.collisionFilterMask=vehicle==='tracteur'?0:-1
   syncCollider(cab,model)
   cab.shapes.slice(1).forEach((shape,i)=>{
     const y=1.15+mastHeight/2
@@ -2228,8 +2243,8 @@ function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt) {
       shape.updateBoundingSphereRadius()
     }
     const rail=cab.shapeOffsets[i+1]
-    rail.x=forkReach(.98,y-pivotY,tilt)
-    rail.y=pivotY+(y-pivotY)*Math.cos(tilt)+(.98-pivotX)*Math.sin(tilt)
+    rail.x=yard.boost(vehicle)+forkReach(.98,y-pivotY,tilt)
+    rail.y=noMast?-y:pivotY+(y-pivotY)*Math.cos(tilt)+(.98-pivotX)*Math.sin(tilt)
     cab.shapeOrientations[i+1].setFromAxisAngle(mastAxis,tilt)
   })
   cab.updateBoundingRadius()
@@ -2239,11 +2254,12 @@ function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt) {
 }
 function stepLoose(dt) {
   if(!pallets.some(p=>p.loose) && !(lanPeer && lanPhysics.falling())) return
+  yard.syncObstacles()
   alignForks()
   alignTruckColliders(cab,carriage,truck,forks,mast.position.y,mastTilt)
   if(lanOther && lanModel?.colliders) {
     const {cab,carriage}=lanModel.colliders
-    alignTruckColliders(cab,carriage,lanModel.truck,lanModel.forks,lanModel.mast.position.y,lanOther.mastTilt)
+    alignTruckColliders(cab,carriage,lanModel.truck,lanModel.forks,lanModel.mast.position.y,lanOther.mastTilt,lanOther.vehicle)
   }
   pallets.forEach((p,i)=>{
     const body=neighbours[i]
@@ -2321,13 +2337,15 @@ function recycle(p) {
   for(const band of p.box.children.slice(1,3)) band.visible=true
 }
 function support(tier,base=tiers[tier]) {
+  if(yard.current()==='tracteur') return
+  const extension=yard.boost(yard.current())
   const t=rect(x,z,heading)
   for(const p of pallets) {
     if(!p.active || p===cargo || p===lanOther?.cargo || jack.carries(p) || p.outbound || p.tier!==tier) continue
     if((p.loose?.base ?? tiers[tier])!==base) continue
     if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
       p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
-    const u=(p.x-x)*t.c+(p.z-z)*t.s
+    const u=(p.x-x)*t.c+(p.z-z)*t.s-extension
     const v=(p.z-z)*t.c-(p.x-x)*t.s-sideShift
     const angle=p.a-heading
     const b=freight.plate(p)
@@ -2336,7 +2354,7 @@ function support(tier,base=tiers[tier]) {
     for(const side of [-.305,.305]) {
       for(let i=0;i<=34;i++) {
         const d=1.04+i*.04
-        if(overlaps(b,offset(t,d,side+sideShift,.019,.055))) contacts.push([d,side])
+        if(overlaps(b,offset(t,extension+d,side+sideShift,.019,.055))) contacts.push([d,side])
       }
     }
     if(!contacts.length) continue
@@ -2348,6 +2366,7 @@ function support(tier,base=tiers[tier]) {
 function handle(step=0,render=true) {
   if(walking.parked) return
   if(lanRole==='guest' && render) return queueLanFork(step)
+  if(yard.command(step)) {if(render) update();return}
   if(tandem.active) {
     if(!step) tandem.release()
     else instruction='Transport en tandem · Gardez la charge basse.'
@@ -2399,6 +2418,7 @@ function lower(tier,base=tiers[tier],{requestShipment=true}={}) {
       cargo.vx=cargo.vz=0
       noteCleanStorage(cargo)
     }
+    if(requestShipment) yard.deposit(cargo,tier)
     cargo.destination=null
     if(requestShipment && tier===0 && !handling.taskLoad(cargo)) {
       const d=exits.find(d=>d.portal.visible && onExit(cargo,d))
@@ -2464,13 +2484,13 @@ function balance(dt,accel,angularAccel,verticalAccel) {
   yawTransfer+=(angularAccel-yawTransfer)*(-Math.expm1(-dt/.085))
   const side=v+sideShift
   const ax=omega*omega*u+yawTransfer*side-accel
-  const az=omega*omega*side-yawTransfer*u-omega*velocity
+  const az=(omega*omega*side-yawTransfer*u-omega*velocity)*(yard.current()==='pince'?1-.68*yard.pressure:1)
   const reach=clamp(u,p.back,p.front)-1.04
   // Equivalent cantilever slope from deflection F L³ / (3 EI).
   const stiffness=1.25e6*(p.right-p.left>.2?2:1)
   bend=clamp(weight*reach*reach/(3*stiffness),0,.009)
   const arm=h+cg.height
-  const forwardMoment=weight*(u-.66)+mass*ax*arm*contact
+  const forwardMoment=weight*(u+yard.boost(yard.current())-.66)+mass*ax*arm*contact
   const lateralMoment=weight*side+mass*az*arm*contact
   settle(nose,clamp(forwardMoment/(1.1e6*multiplier('counterweight')),-.012,.03),18,dt)
   settle(lean,clamp(lateralMoment/(1.6e6*multiplier('counterweight')),-.025,.025),14,dt)
@@ -2512,6 +2532,7 @@ function setChassisPose(model,px,pz,angle,roll,pitch,air) {
 }
 function alignForks() {
   setChassisPose(truck,x,z,heading,lean.q,nose.q,truckPose)
+  mastPivot.position.x=pivotX+yard.boost(yard.current())
   alignMast(mastPivot,mast,middleMast,forks,lift,sideShift,mastTilt,bend)
   forks.updateWorldMatrix(true,false)
 }
@@ -2607,8 +2628,8 @@ function advanceLift(dt) {
   }
   // Hydraulic force reserve and pump flow limit the loaded ascent.
   const mass=loadMass()
-  const capacity=14500*multiplier('truck')
-  const speed=gap>0 ? .98*(activeEvent('pumpFault')?.55:1)*multiplier('pump')*interventions.pumpBoost()*(1-mass*gravity/(2*capacity)) : .84
+  const capacity=yard.current()==='base'?14500*multiplier('truck'):Math.max(14500,(yard.spec().capacity+150)*11)
+  const speed=gap>0 ? .98*yard.spec().pump*yard.health()*(activeEvent('pumpFault')?.55:1)*multiplier('pump')*interventions.pumpBoost()*(1-mass*gravity/(2*capacity)) : .84
   const acceleration=gap>0 ? Math.min(3.2,capacity/(mass+100)-gravity) : 3.2
   // The cooperative lift has a reduced flow, independent of pallet ratings.
   const desired=Math.sign(gap)*Math.min(speed*(carryingTruck ? .61 : 1),Math.sqrt(2*3.2*Math.abs(gap)))
@@ -2677,6 +2698,7 @@ function advanceLift(dt) {
     const g=support(tier,stack?palletHeight:tiers[tier])
     if(g) {
       const {p,...contact}=g
+      if(yard.refuse(g)) {lift=old;liftSpeed=0;return}
       if(tandem.wait(g,tier)) {
         lift=old
         liftSpeed=0
@@ -2684,6 +2706,7 @@ function advanceLift(dt) {
       }
       removeBody(p)
       cargo=p
+      yard.pick(p)
       tabletDirty=true
       cargo.destination=null
       cargo.withdrawing=inRack(footprint(p))
@@ -2696,6 +2719,8 @@ function advanceLift(dt) {
   }
 }
 function advanceForkAdjustments(dt) {
+  yard.adjustment(dt)
+  if(yard.current()==='tracteur') return
   const powered=!batteryEmpty()
   const slide=Number(keys.has('k'))-Number(keys.has('j'))
   const shiftTarget=keys.has('h')?0:clamp(sideShift+slide*.18*dt,-sideShiftLimit,sideShiftLimit)
@@ -2876,12 +2901,18 @@ function indicators() {
   activeTags=shown
 }
 function updateForkMeters(tier,target) {
-  const mode=fork.carry?'Porter':'Déposer'
-  const height=fork.base===palletHeight?'Sur colis':tierName[tier]
+  const towing=yard.current()==='tracteur'
+  if(towing!==levelMeter.hasAttribute('data-towing')) {
+    levelMeter.toggleAttribute('data-towing',towing)
+    levelMeter.querySelector('small').innerHTML=towing?'ACTION <kbd>Espace</kbd>':'NIVEAU <kbd>↑ ↓</kbd>'
+    modeMeter.querySelector('small').innerHTML=towing?'ATTELAGE':'MODE <kbd>Espace</kbd>'
+  }
+  const mode=towing?(yard.coupled?'Attelé':'Libre'):fork.carry?'Porter':'Déposer'
+  const height=towing?(yard.coupled?'Dételer':'Atteler'):fork.base===palletHeight?'Sur colis':tierName[tier]
   const travel=target===lift?'':target>lift?'↑':'↓'
   if(modeLabel.textContent!==mode) {
     modeLabel.textContent=mode
-    modeMeter.toggleAttribute('data-carry',fork.carry)
+    modeMeter.toggleAttribute('data-carry',towing?yard.coupled:fork.carry)
   }
   if(heightLabel.textContent!==height) heightLabel.textContent=height
   if(travelLabel.textContent!==travel) travelLabel.textContent=travel
@@ -2922,6 +2953,7 @@ function update() {
   updateForkMeters(tier,target)
   updateTask()
   floorWork.hud()
+  fleetUI.update()
   if(walking.active) return walking.hud()
   const jobHint=handlingView.update()
   const working=inserted(parts)
@@ -2937,6 +2969,7 @@ function update() {
       (cargo.wear>=parcelHealth.max(cargo)?'Colis cassé !':'Sangles rompues !')+' Espace pour libérer la palette.':
     cargo?.damage>.05?cargoWarning(cargo):
     nearbyExit && !cargo?departureHint(nearbyExit):
+    fleetUI.hint()?fleetUI.hint():
     !cargo && lift===target && (lift===palletHeight || tiers.includes(lift)) && support(tierFor(lift),lift)?'Espace pour reprendre la palette ou reculez pour retirer les fourches.':
     lift!==target?'Fourches en mouvement…':
     cargo && !fork.carry?'Palette sur les fourches. ↓ pour descendre ou Espace pour repasser en mode Porter.':
@@ -2971,7 +3004,7 @@ const guide=document.querySelector('#guide')
 const pen=guide.getContext('2d')
 let guideEnabled=true
 function drawGuide() {
-  if(walking.active) {guide.hidden=true;return}
+  if(walking.active || yard.current()==='tracteur') {guide.hidden=true;return}
   const t=rect(x,z,heading)
   const local=(b)=>({
     u:(b.x-x)*t.c+(b.z-z)*t.s,
@@ -3354,7 +3387,8 @@ function updateDial() {
   const speed=Math.abs(velocity)*3.6
   const label=speed.toFixed(1).replace('.',',')
   const gear=velocity<-.01?'R':velocity>.01?'D':'N'
-  const state=[gear,label,fork.carry,heightLabel.textContent,travelLabel.textContent].join()
+  const towing=yard.current()==='tracteur'
+  const state=[yard.current(),yard.coupled,gear,label,fork.carry,heightLabel.textContent,travelLabel.textContent].join()
   if(dialState===state) return
   dialState=state
   const ctx=dial.getContext('2d')
@@ -3376,9 +3410,9 @@ function updateDial() {
   }
   ctx.fillStyle='#37505c'
   ctx.fillRect(309,26,4,248)
-  write('MODE',339,55,30,'#afc8cf')
-  write(fork.carry?'PORTER':'DÉPOSER',337,125,54,amber)
-  write('NIVEAU '+travelLabel.textContent,339,194,30,'#afc8cf')
+  write(towing?'ATTELAGE':'MODE',339,55,30,'#afc8cf')
+  write(towing?modeLabel.textContent.toUpperCase():fork.carry?'PORTER':'DÉPOSER',337,125,54,amber)
+  write(towing?'ESPACE':'NIVEAU '+travelLabel.textContent,339,194,30,'#afc8cf')
   write(heightLabel.textContent.toUpperCase(),337,262,46,cyan)
   screen.needsUpdate=true
 }
@@ -4230,7 +4264,7 @@ function draw(pedestrian=walking.state) {
   interior.visible=seated
   hall.visible=inside
   cabMast.visible=seated && !workshop?.active
-  forkCameraScreen.hidden=!seated || !forkCameraEnabled || !partInventory('forkcam').has('forkcam')
+  forkCameraScreen.hidden=yard.current()==='tracteur' || !seated || !forkCameraEnabled || !partInventory('forkcam').has('forkcam')
   southWall.position.z=warehouseSouth()
   backHall.visible=inside
   northHall.visible=northExtension.visible
@@ -4249,12 +4283,14 @@ function draw(pedestrian=walking.state) {
   floorWork.draw(pedestrian)
   walking.prepare(aspect,pedestrian)
   chargeVisual.draw()
+  yard.draw(seated)
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
   if(walking.active) {
     renderMainView(walking.camera)
   } else if(seated) renderDriver(aspect)
   else renderExterior(aspect,halfHeight,cx,cz)
   if(lanRole) drawLanTag(walking.active?walking.camera:seated?driver:camera)
+  fleetVisuals.end()
   drawGuide()
   updateInspection()
   indicators()
@@ -5180,7 +5216,7 @@ function updateBatteryMeter() {
   const digits=trialBattery?1:0
   const capacity=batteryCapacity()
   const rounded=Math.min(100*shift.energy/capacity,shift.energy<capacity?100-10**(-digits):100).toFixed(digits)
-  const status=recharge.phase()==='broken'?'Fiche coincée ·':charging() && Number(rounded)<100?
+  const status=yard.spec().fuel?'Gazole':recharge.phase()==='broken'?'Fiche coincée ·':charging() && Number(rounded)<100?
     (activeEvent('outage')?'Charge suspendue':'Charge'):'Batterie'
   const label=status+' '+rounded.replace('.',',')+' %'
   if(batteryMeter.textContent!==label) batteryMeter.textContent=label
@@ -5477,6 +5513,7 @@ function installEquipment(item,guest=false) {
   careerPace.mark('equipment')
   if(item.id==='battery') {
     if(guest) chargeGuestBattery()
+    else if(yard.current(false)!=='base') yard.chargeBase(false)
     else shift.energy=batteryCapacity()
   }
   syncEquipment()
@@ -5571,6 +5608,7 @@ function cancelPurchase() {
 }
 shopButton.onclick=()=>lanRole==='guest'?openLanEquipment():showCatalog(catalog.hidden)
 function closeDay() {
+  fleetUI.close()
   if(lanRole!=='guest') advanceCampaign()
   saveCareer()
   lastChoice='continue'
@@ -5639,7 +5677,7 @@ document.querySelector('#next-day').onclick=()=>{
   launch(true,{...suspended,recharge:undefined,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
     planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
     ...(shift.rounds?{rounds:shift.rounds}:{}),
-    contracts:shift.contracts,energy:batteryCapacity(),operationsDay:shift.operationsDay,
+    contracts:shift.contracts,energy:yard.spec().fuel?shift.energy:batteryCapacity(),operationsDay:shift.operationsDay,
     ...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
 }
 
@@ -5896,6 +5934,7 @@ function statement(day) {
     }
   }
   floorWork.pay(account,day)
+  yard.pay(account,day)
   account.entries.sort((a,b)=>a.time.localeCompare(b.time))
   // Equipment is an investment. Keep it separate from the operating result.
   const investments=[...purchases.values(),...guestPurchases.values(),...guestPastPurchases]
@@ -6931,6 +6970,8 @@ function captureCareer() {
       ...(d.gag!==undefined?{gag:d.gag}:{}),
       startX:d.load?d.startX:0,startZ:d.load?d.startZ:0}))
   }
+  const park=yard.save()
+  if(park) data.yard=park
   if(lanPeer) {
     lanPhysics.parkSnapshot(data)
     tandem.park(data)
@@ -7010,6 +7051,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
 let verifiedJournal=null
 function validCareer(s,reuseJournal=false,reportIssue=null) {
   if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift) || !recharge.validSave(s)) return false
+  if(s.yard!==undefined && (!yard.valid(s.yard,s.shift.day) || !s.fleet && s.yard.active[1]!=='base')) return false
   if(s.pedestrian!==undefined && !walking.valid(s)) return false
   const list=(a,n)=>Array.isArray(a) && a.length===n
   const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
@@ -7071,10 +7113,10 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   const rowCount=storageRowCount(s.legacyRowC,bought)
   const savedBays=storageRows.slice(0,rowCount).flatMap(row=>row.bays)
   if(s.shift.energy!==undefined && (!Number.isFinite(s.shift.energy) || s.shift.energy<0 ||
-    s.shift.energy>(s.purchases.some(p=>p.id==='battery')?150:100))) return false
+    s.shift.energy>((s.yard?.active[0]??'base')==='base' && s.purchases.some(p=>p.id==='battery')?150:100))) return false
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
     !byId(s.pallets,s.cargo.id)?.active)) return false
-  if(s.fleet!==undefined && (typeof validLanFleet!=='function' || !validLanFleet(s.fleet,s.shift,s.pallets))) return false
+  if(s.fleet!==undefined && (typeof validLanFleet!=='function' || !validLanFleet(s.fleet,s.shift,s.pallets,s.yard))) return false
   const loads=[s.cargo?.id,s.fleet?.guest?.load?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
   if(new Set(loads).size!==loads.length) return false
   for(const d of s.inlets) {
@@ -7281,6 +7323,7 @@ function restoreCareer(s,view=s.wide) {
     const item=equipment.find(item=>item.id===p.id)
     purchases.set(item.id,{...item,price:p.price,day:p.day})
   }
+  yard.restore(s.yard)
   syncEquipment()
   shift.energy??=batteryCapacity()
   economyStart=s.economyStart
@@ -7996,11 +8039,22 @@ tunnelGags.registerSounds()
 const effects=setupEffects()
 
 function addTraction(channels,id,speed,point=null,powered=false) {
+  const v=yard.spec(point?point.vehicle:yard.current())
+  if(v.fuel) {
+    const t=point || {x,z,velocity,heading}
+    const source={x:t.x,z:t.z,vx:t.velocity*Math.cos(t.heading),vz:t.velocity*Math.sin(t.heading)}
+    const effort=Math.min(1,speed*3.6/v.speed+.09*Number(powered))
+    const rate=v.tone*(1+.86*effort)
+    channels.push([id+'-idle','dieselIdle',.107-.024*effort,rate,source],
+      [id+'-diesel','dieselPull',.21*effort,rate/1.74,source],
+      [id+'-rolling','rolling',.036*Math.sqrt(effort),.7+.45*effort,source])
+    return
+  }
   const running=Math.min(1,speed/7.2)
   const loudness=Math.pow(running,.40)
   // The drive rises from 110 to 290 Hz. Tyres stay audible when coasting
   // and follow wheel speed more slowly than the motor.
-  channels.push([id,'engine',.045*loudness+(powered ? .011*running : 0),.92+1.5*running,point],
+  channels.push([id,'engine',.045*loudness+(powered ? .011*running : 0),(.92+1.5*running)*v.tone,point],
     [id+'-rolling','rolling',.030*Math.sqrt(running),.70+.55*running,point])
 }
 function liftSound(id,speed,mass,point=null) {
@@ -8039,12 +8093,13 @@ function addTruckSound(channels,d,stopped) {
 
 // Conveyor motion stops when blocked. A diesel already in the yard idles.
 function mixWarehouse() {
-  if(!front.hidden || menu.open || document.hidden) return effects.mix()
+  if(!front.hidden || menu.open || fleetUI.open || document.hidden) return effects.mix()
   const channels=[
     liftSound('lift',liftSpeed,cargo?.mass || 0),
     ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
   ]
   addTraction(channels,'engine',Math.hypot(velocity,halfTrack*omega),null,keys.has('z') || keys.has('s'))
+  if(yard.current()==='retract' && yard.busy) channels.push(['reach','lift',.065,.76,null])
   const peer=lanRole==='host'?lanPeer:lanOther
   if(peer) {
     addTraction(channels,'peer-engine',Math.hypot(peer.velocity,halfTrack*peer.omega),peer)
@@ -8073,6 +8128,7 @@ function mixWarehouse() {
 
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
+  fleetUI.close()
   cancelSkipWarning()
   cancelLanSave()
   cancelAnimationFrame(animationFrame)
@@ -8575,7 +8631,9 @@ canvas.addEventListener('click',event=>{
 })
 
 const viewport=document.querySelector('#view')
-const driving=()=>front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
+const fleetVisuals=createFleetVisuals()
+const fleetUI=createFleetUI()
+const driving=()=>!fleetUI.open && front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
   !document.querySelector('#freight-dialog').open && !document.querySelector('#job-dialog').open
 let pointerState='free'
 async function lockDriverPointer() {
@@ -8714,6 +8772,11 @@ window.addEventListener('keydown',e=>{
     }
   }
   const k=key(e)
+  if(k==='m' && yard.current()==='retract') {
+    e.preventDefault()
+    if(!e.repeat) handle(2)
+    return
+  }
   if(k==='e' && handling.current()) {
     e.preventDefault()
     if(!e.repeat) handlingView.interact()
@@ -8823,7 +8886,7 @@ function frame(now,simulationOnly=false) {
   if(lanRole==='host' && lanPeer) expireLanKeys(performance.now())
   // Bound catch-up for both clocks. A slow GPU must not shorten a shift
   // relative to the truck, batteries or conveyors.
-  const elapsed=!lanRole && (menu.open || freightUi.open || handlingView.open || document.hidden)?0:clamp(now-last,0,250)
+  const elapsed=!lanRole && (menu.open || fleetUI.open || freightUi.open || handlingView.open || document.hidden)?0:clamp(now-last,0,250)
   last=now
   const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   particles.advance(duration/1000)
@@ -8856,7 +8919,7 @@ function stepFrame(activeMs,deferUpdate=false) {
       moveHead(dt,0)
       dirty=true
     } else if(wide!==driverView) trackPlacement(dt)
-  } else if(dt>0 && (walking.busy || floorWork.busy || (lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) ||
+  } else if(dt>0 && (yard.busy || walking.busy || floorWork.busy || (lanPeer && lanDriverBusy()) || (wide===driverView && needsHeadUpdate()) ||
     keys.size || (!walking.active && steeringInput) || lift!==fork.target ||
     cargo || (charging() && shift.energy<batteryCapacity()) || placement.progress>0 || Math.abs(velocity)+Math.abs(omega)>.001 ||
     semi.moving() || inlets.some(i=>i.moving) || exits.some(d=>d.load) ||

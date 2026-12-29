@@ -127,7 +127,7 @@ function refreshArchivedInvestments() {
 }
 function captureLanFleet() {
   const guest=lanPeer || lanParked
-  const saved=guest?networkTruck(guest):null
+  const saved=guest?networkTruck({...guest,vehicle:yard.current(true)}):null
   if(saved && walking.remote) saved.pedestrian=walking.save(walking.remote)
   return {day:shift.day,hostId:lanHostId,guestId:lanGuestId,
     parts:serializeParts(guestPurchases),guest:saved,
@@ -141,7 +141,7 @@ function validGuestParts(parts,day) {
     new Set(parts.map(part=>part.id)).size===parts.length
 }
 const guestBatteryLimit=parts=>parts.some(part=>part.id==='battery')?150:100
-function validLanFleet(fleet,s,loads) {
+function validLanFleet(fleet,s,loads,park) {
   if(!fleet || !Number.isSafeInteger(fleet.day) || fleet.day<1 || fleet.day>s.day ||
      !validGuestParts(fleet.parts,s.day)) return false
   const legacy=fleet.hostId===undefined && fleet.guestId===undefined && fleet.inactive===undefined
@@ -161,11 +161,14 @@ function validLanFleet(fleet,s,loads) {
       seen.add(id)
     }
   }
-  if(fleet.guest===null) return true
+  const vehicle=park?.active?.[1] ?? 'base'
+  if(fleet.guest===null) return vehicle==='base'
   const guest=fleet.guest
+  if(!guest || (guest.vehicle??'base')!==vehicle) return false
+  if(park?.parked?.some(t=>t.guest && t.id==='base' && t.energy>guestBatteryLimit(fleet.parts))) return false
   if(guest.pedestrian!==undefined && !walking.valid(guest)) return false
   return validLanTruck(guest,loads.length) && !guest.truckPose && !guest.carryingTruck && guest.energy>=0 &&
-    guest.energy<=guestBatteryLimit(fleet.parts) &&
+    guest.energy<=(vehicle==='base'?guestBatteryLimit(fleet.parts):100) &&
     (!guest.load || !!byId(loads,guest.load.id)?.active)
 }
 function resetLanFleet() {
@@ -192,7 +195,10 @@ function restoreLanFleet(fleet) {
   readParts(fleet.parts,guestPurchases)
   if(fleet.guest) {
     const guest=decodeLanTruck(fleet.guest)
-    if(fleet.day<shift.day) guest.energy=partInventory('battery',true).has('battery')?150:100
+    if(fleet.day<shift.day) {
+      if(!yard.spec(guest.vehicle).fuel) guest.energy=guest.vehicle==='base'?guestBatteryLimit(fleet.parts):100
+      if(guest.vehicle!=='base' && guestPurchases.has('battery')) yard.chargeBase(true)
+    }
     lanParked=lanOther=guest
     paintLanTruck(guest,true)
   }
@@ -201,18 +207,21 @@ function restoreLanFleet(fleet) {
 function selectGuest(id) {
   if(lanGuestId===id) return
   const departing=lanGuestId
-  // A restored guest can still have a lead in hand or on the truck.
-  // An incoming driver must not inherit the previous driver's connection.
-  if(departing!==null) recharge.disconnect(true)
-  lanGuestId=id
   // The format used before identities had just one guest slot. Bind it
   // to the first guest that joins the migrated career.
-  if(departing===null) return
+  if(departing===null) {
+    lanGuestId=id
+    return
+  }
 
-  if(lanParked?.cargo) {
+  // Return the previous driver's plug and shared vehicle before changing
+  // the profile, so their own parked battery follows them, not the visitor.
+  recharge.disconnect(true)
+  if(lanParked && (lanParked.cargo || yard.current(true)!=='base')) {
     lanPeer=lanParked
     dropDisconnectedLoad()
   }
+  lanGuestId=id
   const parts=serializeParts(guestPurchases)
   inactiveGuests.set(departing,{parts,day:shift.day,energy:lanParked?.energy ?? guestBatteryLimit(parts)})
   const arriving=inactiveGuests.get(id)
@@ -224,7 +233,8 @@ function selectGuest(id) {
   return arriving?.day===shift.day?arriving.energy:undefined
 }
 function chargeGuestBattery() {
-  if(lanPeer || lanParked) (lanPeer || lanParked).energy=150
+  if(yard.current(true)!=='base') yard.chargeBase(true)
+  else if(lanPeer || lanParked) (lanPeer || lanParked).energy=150
 }
 function businessSnapshot() {
   const calendar={...shift}
@@ -302,7 +312,7 @@ function requestLanOrder(data) {
   lanBridge.sendCommand({id,...data,day:shift.day})
 }
 function doLanCommand(message) {
-  if((!careerMode && message.action!=='jobStep') || !lanConnected) return
+  if((!careerMode && !['jobStep','vehicle'].includes(message.action)) || !lanConnected) return
   // One pending order per guest, ordered delivery. A replay must not debit twice.
   if(lastReceipt && message.id<=lastReceipt.id) {
     if(message.id===lastReceipt.id) lanBridge.sendReceipt(lastReceipt)
@@ -311,6 +321,9 @@ function doLanCommand(message) {
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
+    case 'vehicle':
+      ({ok,text}=yard.action(message.item,message.type,true))
+      break
     case 'job':
       ok=handling.begin(message.date,message.task,message.dock)
       text=ok?'Mission lancée. Les charges sont en place.':'Offre indisponible ou zone occupée.'
@@ -354,6 +367,7 @@ function doLanCommand(message) {
   if(ok) {
     notifyLanBusiness()
     sendLanState()
+    if(message.action==='vehicle') fleetUI.update()
     refreshSharedReport()
     if(tablet.open) renderOrders(true)
     if(screenId==='campaign-page') {
@@ -374,6 +388,7 @@ function showLanReceipt(message) {
     if(pending.action==='upgrade') lanUpgrade=null
   }
   lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
+  if(pending.action==='vehicle') fleetUI.result({ok:message.ok,text:lanMarketNote.textContent})
   if(tablet.open) renderOrders(true)
 }
 function openLanEquipment() {
@@ -438,7 +453,7 @@ lanUpgradePanel.onclick=e=>{
 }
 
 function readLanTruck() {
-  return {x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,truckPose,carryingTruck,
+  return {vehicle:yard.current(),x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,truckPose,carryingTruck,
     base:fork.base,carry:fork.carry,cargo,axes:axes.map(a=>[a.q,a.v]),
     spins:tyres.map(({rim})=>rim.rotation.z),beaconAngle:beacon.rotation.y,energy:shift.energy,instruction}
 }
@@ -505,6 +520,7 @@ function paintLanTruck(state,isGuest=lanRole==='host') {
   }
   const nose=state.axes[2][0],lean=state.axes[3][0]
   setChassisPose(model,state.x,state.z,state.heading,lean,nose,state.truckPose)
+  pivot.position.x=pivotX+yard.boost(state.vehicle)
   alignMast(pivot,top,mid,tines,state.lift,state.sideShift,state.mastTilt,state.bend)
   light.rotation.y=state.beaconAngle
   const loaded=state.carryingTruck || !!state.cargo && !state.cargo.lost
@@ -565,7 +581,7 @@ function withLanPeer(action) {
 }
 function lanDriverBusy() {
   return lanManeuvering() || (!walking.remote && lanPeer.steeringInput) ||
-    (batteryActive() && recharge.phase(true)==='connected' && lanPeer.energy<(guestPurchases.has('battery')?150:100) &&
+    (batteryActive() && recharge.phase(true)==='connected' && lanPeer.energy<batteryCapacity(true) &&
       !activeEvent('outage'))
 }
 function lanManeuvering() {
@@ -607,11 +623,11 @@ function spawnLanPeer() {
   if(!careerMode) lanGuestId=lanConnectionId
   let energy=careerMode?selectGuest(lanConnectionId):undefined
   const here=shapes(rect(x,z,heading)).all
-  const occupied=parts=>passages.blocks(parts) || parts.all.some(b=>outside(b) || here.some(a=>overlaps(a,b)) ||
+  const occupied=parts=>passages.blocks(parts) || parts.all.some(b=>outside(b) || yard.blocks(b) || here.some(a=>overlaps(a,b)) ||
     pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
   // A parked truck stays out of the way. Its old spot may have been filled.
   if(lanParked && !lanOther && occupied(shapes(rect(lanParked.x,lanParked.z,lanParked.heading),
-      null,lanParked.sideShift,lanParked.mastTilt,lanParked.lift))) {
+      null,lanParked.sideShift,lanParked.mastTilt,lanParked.lift,lanParked.vehicle))) {
     recharge.disconnect(true)
     energy=lanParked.energy
     lanParked=null
@@ -634,10 +650,10 @@ function spawnLanPeer() {
   }
   const spots=[[dockX-3,3],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24]]
   const [sx,sz]=spots.find(([px,pz])=>{
-    const spawn=shapes(rect(px,pz,0),null,0,0,0)
+    const spawn=shapes(rect(px,pz,0),null,0,0,0,'base')
     return !occupied(spawn) && !spawn.all.some(inRack)
   }) || [0,4]
-  lanPeer={x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
+  lanPeer={vehicle:yard.current(true),x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
     beaconAngle:0,energy:energy ?? (partInventory('battery',true).has('battery')?150:100),instruction:''}
   // F1 starts both drivers on the two marked approaches. Never reposition
@@ -647,7 +663,7 @@ function spawnLanPeer() {
   if(!careerMode && semi.is(shift.exercise) && !shift.exercise.done &&
       semi.time(shift.exercise,semi.west)===-1) {
     const west=semi.double(shift.exercise)?rect(-3.5,semi.west.z,Math.PI):rect(-9,semi.west.z-3.6,Math.PI)
-    if(!occupied(shapes(west,null,0,0,0))) Object.assign(lanPeer,{x:west.x,z:west.z,heading:west.a})
+    if(!occupied(shapes(west,null,0,0,0,'base'))) Object.assign(lanPeer,{x:west.x,z:west.z,heading:west.a})
   }
   lanOther=lanPeer
   paintLanTruck(lanPeer)
@@ -661,7 +677,9 @@ function dropDisconnectedLoad() {
   // of service and stays associated with the same profile until tomorrow.
   recharge.disconnect(true)
   floorWork.disconnect()
-  const pedestrian=walking.remote?walking.save(walking.remote):lanPeer.pedestrian
+  // An operator next to a shared machine cannot reappear there next to
+  // another driver after it has been returned to the site pool.
+  const pedestrian=yard.current(true)!=='base'?null:walking.remote?walking.save(walking.remote):lanPeer.pedestrian
   walking.disconnect()
   tandem.disconnect()
   lanPhysics.disconnect()
@@ -669,24 +687,27 @@ function dropDisconnectedLoad() {
   lanActions.length=0
   withLanPeer(()=>{
     velocity=omega=liftSpeed=steeringInput=0
-    if(!cargo) return
-    // Secure the load vertically where the driver left it. Use the same
-    // supports as a manual descent, including overhangs and stacked pallets.
-    const b=footprint(cargo)
-    const rack=inRack(b) || baysFor(b).length
-    const level=rack?tiers.findLastIndex(h=>h<=lift+.001):0
-    const stacked=!level && lift>=palletHeight &&
-      resting().some(p=>!p.tier && overlaps(footprint(p),b))
-    lift=fork.base=stacked?palletHeight:tiers[level]
-    fork.carry=false
-    mastTilt=bend=0
-    for(const axis of axes) axis.q=axis.v=0
-    // Parking a disconnected truck is never an instruction to call a trailer.
-    lower(stacked?1:level,lift,{requestShipment:false})
+    if(cargo) {
+      // Secure the load vertically where the driver left it. Use the same
+      // supports as a manual descent, including overhangs and stacked pallets.
+      const b=footprint(cargo)
+      const rack=inRack(b) || baysFor(b).length
+      const level=rack?tiers.findLastIndex(h=>h<=lift+.001):0
+      const stacked=!level && lift>=palletHeight &&
+        resting().some(p=>!p.tier && overlaps(footprint(p),b))
+      lift=fork.base=stacked?palletHeight:tiers[level]
+      fork.carry=false
+      mastTilt=bend=0
+      for(const axis of axes) axis.q=axis.v=0
+      // Parking a disconnected truck is never an instruction to call a trailer.
+      lower(stacked?1:level,lift,{requestShipment:false})
+    }
+    yard.disconnect(true)
   })
   // Never leave a missing driver in a trailer that may depart.
   // spawnLanPeer rechecks this parking space against the current stock.
-  if(semi.active() && shapes(rect(lanPeer.x,lanPeer.z,lanPeer.heading),null).all.some(semi.enters)) {
+  if(semi.active() && shapes(rect(lanPeer.x,lanPeer.z,lanPeer.heading),
+      null,lanPeer.sideShift,lanPeer.mastTilt,lanPeer.lift,lanPeer.vehicle).all.some(semi.enters)) {
     const d=semi.wall(lanPeer)
     Object.assign(lanPeer,{x:d.x-d.side*6,z:d.z,heading:d.side>0?0:Math.PI})
   }
@@ -746,9 +767,17 @@ function changedLanLoads(total,full) {
   sentLoads.length=sentAssignments.length=total
   return changes
 }
-let lastWorld=null
+let lastWorld=null,lastYardMotion=null
+// The list of vehicles and investments changes rarely. While a trailer is
+// moving only its hitch, pose and the two attachments need another packet.
+function sameYardMotion(a,b) {
+  const u=a.trailer,v=b?.trailer
+  return b && a.reach===b.reach && a.clamp===b.clamp &&
+    a.damage[0]===b.damage[0] && a.damage[1]===b.damage[1] &&
+    (!u && !v || u && v && u.x===v.x && u.z===v.z && u.heading===v.heading && u.attached===v.attached)
+}
 function stationaryTruck(a,b) {
-  return !a.truckPose && !b.truckPose && !a.load && !b.load && walking.same(a,b) &&
+  return a.vehicle===b.vehicle && !a.truckPose && !b.truckPose && !a.load && !b.load && walking.same(a,b) &&
     vehicleNumbers.every(key=>a[key]===b[key]) && a.sideShift===b.sideShift && a.mastTilt===b.mastTilt &&
     a.carry===b.carry && a.instruction===b.instruction && a.paint===b.paint &&
     a.spins.every((spin,i)=>spin===b.spins[i]) && a.axes.every(([q],i)=>q===b.axes[i][0])
@@ -768,11 +797,14 @@ function sendLanState(periodic=false,time=performance.now()) {
   const full=!fullFrame || total<sentLoads.length || (careerMode && (!sentMarket || sentMarket.day!==shift.day))
   const sendMarket=careerMode && (marketDirty || full)
   const host=networkTruck({...readLanTruck(),paint:currentTruckPaint(),...walking.snapshot(false)})
-  const guest=networkTruck({...lanPeer,...walking.snapshot(true)})
+  const guest=networkTruck({...lanPeer,vehicle:yard.current(true),...walking.snapshot(true)})
   const station=recharge.wire()
+  const yardVersion=yard.version,sendYard=full || lastWorld.yardVersion!==yardVersion
+  const motion=yard.motion()
+  const moved=!sendYard && !sameYardMotion(motion,lastYardMotion)
   const loads=changedLanLoads(total,full)
   // Idle clocks need only a heartbeat. Always send the final position after a stop.
-  if(periodic && !full && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
+  if(periodic && !sendYard && !moved && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
      trialBattery===lastWorld.trialBattery && station.state===lastWorld.station.state && station.guest===lastWorld.station.guest &&
      !floorWork.sending && !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
@@ -785,7 +817,9 @@ function sendLanState(periodic=false,time=performance.now()) {
   }
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
+  if(sendYard || moved) lastYardMotion={...motion,trailer:motion.trailer && {...motion.trailer}}
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
+    yardVersion,yard:sendYard?{...yard.wire(),day:shift.day}:undefined,yardMotion:moved?motion:undefined,
     field:floorWork.wire(full),station,trialBattery,
     walkReply:walking.reply||undefined,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
@@ -820,7 +854,7 @@ function decodeLanTruck(state) {
   const load=state.load
   const p=byId(pallets,load?.id)
   if(p) Object.assign(p,pick(load,contacts),{withdrawing:!!load.withdrawing})
-  return {...pick(state,vehicleNumbers),sideShift:state.sideShift ?? 0,mastTilt:state.mastTilt ?? 0,
+  return {...pick(state,vehicleNumbers),vehicle:state.vehicle??'base',sideShift:state.sideShift ?? 0,mastTilt:state.mastTilt ?? 0,
     axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
     pedestrian:state.pedestrian,gaze:state.gaze,
     truckPose:state.truckPose??null,carryingTruck:!!state.carryingTruck,
@@ -849,6 +883,19 @@ function validLanWorld(state) {
      !Array.isArray(state.loads) || state.loads.length>state.total ||
      (!state.base && state.loads.length!==state.total)) return false
   const count=state.total
+  if(!Number.isSafeInteger(state.yardVersion) || state.yardVersion<0) return false
+  const previous=lanFrames.at(-1)
+  if(state.yard!==undefined) {
+    if(state.yardMotion!==undefined || !Array.isArray(state.yard?.active) ||
+       !yard.valid(state.yard,state.career?state.day:null)) return false
+  } else if(!state.base || previous?.yardVersion!==state.yardVersion ||
+      state.yardMotion!==undefined && !yard.validMotion(state.yardMotion)) return false
+  const active=(state.yard || previous.yard).active
+  if(state.host?.vehicle!==active[0] || state.guest?.vehicle!==active[1]) return false
+  const m=state.yardMotion
+  if(m && (!Array.isArray(m.damage) || !!m.trailer!==!!previous.yard.trailer ||
+    (m.trailer?.attached && !active.includes('tracteur')) || (m.reach && !active.includes('retract')) ||
+    (m.clamp && !active.includes('pince')))) return false
   if(state.market && (!state.market.calendar ||
     (state.market.calendar.jobs!==undefined && !Array.isArray(state.market.calendar.jobs)))) return false
   const activeJob=state.career?(state.market?handling.current(state.market.calendar):handling.current()):
@@ -977,6 +1024,8 @@ function applyLanWorld(state) {
     paintDeparture(dock)
   })
   const guest=decodeLanTruck(state.guest)
+  if(state.yard) yard.sync(state.yard)
+  else if(state.yardMotion) yard.syncMotion(state.yardMotion)
   setLanTruck(guest)
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
@@ -994,6 +1043,8 @@ function applyLanWorld(state) {
   if(!state.base) sendLanInput()
   playLanSounds(state.sounds)
   playLanImpacts(state.impacts)
+  if(state.yard && careerMode) updateCash()
+  if(state.yard || marketView!==previousMarket) fleetUI.update()
   if(careerMode) {
     if(shift.elapsed===closing && front.hidden) closeDay()
     else if(shift.elapsed<closing && !front.hidden) resumeLanPlay()
@@ -1011,8 +1062,13 @@ const lanFrames=[]
 let lanClockOffset=0,lanDisplayTime=0
 function rememberLanFrame(state,guest,host) {
   const previous=lanFrames.at(-1)
+  let park=state.yard || previous.yard
+  if(state.yardMotion) {
+    const {reach,clamp,trailer}=state.yardMotion
+    park={...park,reach,clamp,trailer}
+  }
   const offset=performance.now()-state.time
-  const discontinuity=(a,b)=>a.cargo!==b.cargo || a.truckPose?.phase!==b.truckPose?.phase ||
+  const discontinuity=(a,b)=>a.vehicle!==b.vehicle || a.cargo!==b.cargo || a.truckPose?.phase!==b.truckPose?.phase ||
     !!a.pedestrian!==!!b.pedestrian ||
     Math.hypot(a.x-b.x,a.z-b.z)>1.5
   if(!state.base || !previous || state.time<=previous.time || state.time-previous.time>120 ||
@@ -1025,7 +1081,8 @@ function rememberLanFrame(state,guest,host) {
     // to the camera. Clocks on the two PCs need not have the same origin.
     lanClockOffset=Math.min(offset,lanClockOffset+.05)
   }
-  lanFrames.push({time:state.time,guest,host,loads:state.loads.length?receivedLoads.slice():previous.loads,
+  lanFrames.push({time:state.time,guest,host,yard:park,yardVersion:state.yardVersion,
+    loads:state.loads.length?receivedLoads.slice():previous.loads,
     changed:state.loads})
   if(lanFrames.length>5) lanFrames.shift()
 }
@@ -1068,11 +1125,13 @@ function drawLanFrame(now) {
   if(lanFrames.length===1) return draw()
   const [a,b]=lanFrames
   const t=clamp((lanDisplayTime-a.time)/(b.time-a.time),0,1)
+  const animateYard=a.yard!==latest.yard && a.yardVersion===latest.yardVersion
   // Include loads whose first movement is queued after this display interval.
   const slots=new Set()
   for(let i=1;i<lanFrames.length;i++) for(const data of lanFrames[i].changed) slots.add(data.slot)
   try {
     const guest=blendLanTruck(a.guest,b.guest,t)
+    if(animateYard) yard.interpolate(a.yard,b.yard,t)
     displayLanTrucks(guest,blendLanTruck(a.host,b.host,t))
     for(const slot of slots) {
       const from=a.loads[slot],to=b.loads[slot],current=receivedLoads[slot],p=pallets[slot]
@@ -1084,6 +1143,7 @@ function drawLanFrame(now) {
     }
     draw(guest.pedestrian)
   } finally {
+    if(animateYard) yard.interpolate(latest.yard,latest.yard,1)
     displayLanTrucks(latest.guest,latest.host)
     for(const slot of slots) {
       const data=receivedLoads[slot],p=pallets[slot]
@@ -1157,7 +1217,7 @@ function startLanGame(role,address,career=false) {
   lanAddress=address
   nextLanTick=lastInput=sentFrame=ackFrame=fullFrame=seenFrame=repairFrame=0
   lastKeys=''
-  lastReceipt=lastWorld=null
+  lastReceipt=lastWorld=lastYardMotion=null
   lanHeld=[]
   lanActions.length=0
   marketLast=marketRevision=lastSound=soundSerial=0
@@ -1199,7 +1259,7 @@ function resetLanControls() {
   lanHeartbeat=null
   receivedLoads.length=sentLoads.length=sentAssignments.length=lanFrames.length=0
   movingLoads.clear()
-  lastWorld=lastReceipt=null
+  lastWorld=lastReceipt=lastYardMotion=null
   lanConnected=false
   lanHostId=lanGuestId=lanConnectionId=null
   inactiveGuests.clear()

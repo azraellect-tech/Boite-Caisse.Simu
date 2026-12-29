@@ -1,0 +1,578 @@
+// 17.6 — Un parc commun, deux postes de conduite et des chariots réellement garés.
+// Les positions actives et les commandes hydrauliques restent dans le simulateur
+// existant. Une sortie à pied ne déplace jamais l'engin.
+const yard=(()=>{
+  const catalog=[
+    ['base','Chariot électrique',0,1350,2,18.09,1,1,1,1,
+      'Votre chariot personnel. Sa batterie et ses améliorations restent les vôtres.',
+      'Espace · Prise   ↑ ↓ · Étage','',0],
+    ['elec','Transpalette électrique',120,1100,0,10,1.34,.86,.92,1.17,
+      'Transport horizontal et manœuvres serrées. Levée courte au sol.',
+      'Espace · Lever ou poser au sol','Déplacez une palette de 5 m et posez-la intacte au sol.',35],
+    ['gerbeur','Gerbeur',235,1150,1,11,1.16,.85,1.28,1.11,
+      'Précis en allée et rapide au levage. Accès au premier étage.',
+      'Espace · Prise   ↑ ↓ · Étage','Rangez une palette au premier étage d’un rayon.',55],
+    ['retract','Chariot à mât rétractable',460,1350,2,14,.91,.94,1.12,.93,
+      'Déport de 65 cm pour atteindre le fond du rayonnage. Rentrez le mât avant de rouler.',
+      'M · Sortir ou rentrer le mât   ↑ ↓ · Étage','Posez une palette en rayon à l’étage avec le mât sorti.',85],
+    ['diesel','Gros chariot diesel',530,2500,2,21,.76,.79,1.15,.85,
+      'Couple élevé pour les charges lourdes. Plein de gazole lors de l’entretien.',
+      'Espace · Prise   ↑ ↓ · Étage','Transportez au moins 1 000 kg sur 4 m puis déposez la charge.',95],
+    ['pince','Chariot à pinces',385,1350,2,13,.83,.88,.86,.9,
+      'Mâchoires latérales pour les palettes simples. Centrez le colis avant de serrer.',
+      'Espace · Serrer et lever ou desserrer','Déplacez une palette simple de 4 m entre les pinces sans nouveau dégât.',70],
+    ['tracteur','Tracteur de remorques',610,0,0,16,.68,.77,0,.78,
+      'Attelage arrière articulé. Alignez le crochet avec la flèche de la remorque à l’arrêt.',
+      'Espace · Atteler ou dételer à l’arrêt','Amenez la remorque chargée sur la cible puis dételez à l’arrêt.',110]
+  ].map(([id,name,price,capacity,tier,speed,steer,accel,pump,tone,desc,controls,mission,reward])=>({
+    id,name,price,capacity,tier,lift:[.2,2.1,4][tier]*(id==='tracteur'?0:1),
+    speed,steer,accel,pump,tone,desc,controls,mission,reward,fuel:id==='diesel'||id==='tracteur'
+  }))
+  const specs=new Map(catalog.map(v=>[v.id,v]))
+  const local=()=>drivingGuestTruck || lanRole==='guest'
+  const fresh=()=>({active:['base','base'],parked:[],purchases:[],ledger:[],reserve:{},wear:{},
+    trailer:null,reach:0,extended:false,clamp:0,job:null})
+  let data=fresh(),version=0,tracked=null,solids=[],interpolated=null
+  const current=(guest=local())=>data.active[+guest]
+  const spec=(id=current())=>specs.get(id) || catalog[0]
+  const boost=id=>id==='base'?0:id==='retract'?.65*(interpolated?.reach??data.reach):0
+  const slot=(id,guest)=>id==='base' && guest?'guest':id
+  const owns=(id,s=data)=>id==='base' || s.purchases.some(item=>item.id===id)
+  const owned=id=>specs.has(id) && (!careerMode || owns(id))
+  const parked=(id,guest)=>data.parked.find(p=>p.id===id && (id!=='base' || guest===p.guest))
+  const driver=guest=>guest===local()?{x,z,heading,energy:shift.energy,velocity,omega,lift,cargo,truckPose,carryingTruck}:lanOther
+  const activeBy=(id,guest)=>id==='base'?(current(guest)==='base'?+guest:-1):data.active.indexOf(id)
+  function position(id,guest=local()) {
+    const n=activeBy(id,guest),p=n<0?parked(id,guest):driver(!!n)
+    if(!p) return null
+    const cap=id==='base' && partInventory('battery',guest).has('battery')?150:100
+    return {id,x:p.x,z:p.z,heading:p.heading,energy:100*p.energy/cap,
+      wear:data.wear[slot(id,guest)]||0,active:n>=0,guest:n>=0?!!n:p.guest}
+  }
+  const hitch=t=>offset(rect(t.x,t.z,t.heading),-1.20,0)
+  const tongue=t=>offset(rect(t.x,t.z,t.heading),2.6,0)
+  const trailerBox=t=>rect(t.x,t.z,t.heading,1.9,.97)
+  function parkedBoxes(p) {
+    const frame=rect(p.x,p.z,p.heading)
+    const b=[offset(frame,-.09,0,1.16,.71)]
+    if(p.id!=='tracteur') for(const v of [-.305,.305]) b.push(offset(frame,1.72,v,.68,.058))
+    return b
+  }
+  function rebuild() {
+    solids=data.parked.flatMap(parkedBoxes)
+    if(data.trailer) solids.push(trailerBox(data.trailer))
+  }
+  function change() {
+    rebuild()
+    version++
+    dirty=true
+    tabletDirty=true
+  }
+  function reset() {
+    data=fresh()
+    tracked=interpolated=null
+    pausedReach=false
+    change()
+  }
+  function blocks(b,old,ownTrailer=false) {
+    for(let i=0;i<solids.length-(ownTrailer?1:0);i++) if(obstructs(b,solids[i],old)) return true
+    return false
+  }
+  function clear(b,drivers=true) {
+    if(outside(b) || inRack(b) || rackContact(b) || inlets.some(i=>overlaps(b,i.area)) ||
+      semi.enters(b) || jack.intersects(b) || overlaps(chargerBase,b) ||
+      pallets.some(p=>(p.active||p.inbound) && !p.tier && overlaps(b,footprint(p)))) return false
+    for(const guest of [false,true]) {
+      const t=driver(guest),p=guest===local()?walking.state:walking.remote
+      if(p && overlaps(b,rect(p.x,p.z,0,.34,.34))) return false
+      if(!t || !drivers) continue
+      const cab=rect(t.x,t.z,t.heading)
+      if(overlaps(b,offset(cab,.54,0,1.95,.94))) return false
+    }
+    return true
+  }
+  // Prefer a bay alongside the requesting driver, then search the main
+  // aisles. Leave a path to both doors and never cover a dock or a load.
+  function delivery(id,guest) {
+    const d=driver(guest)
+    if(!d) return null
+    const tow=id==='tracteur' && !data.trailer
+    const candidates=[]
+    for(const row of [0,3.8,-3.3,-10,-14,10,14,-23,-28])
+      for(let col=-14;col<=14;col+=2) candidates.push({x:col,z:row})
+    const t=rect(d.x,d.z,d.heading)
+    for(const sign of [-1,1]) for(const u of [0,2,-2]) candidates.push(offset(t,u,sign*3.35))
+    const distance=p=>Math.hypot(p.x-d.x,p.z-d.z)
+    candidates.sort((a,b)=>distance(a)-distance(b))
+    const angles=[0,Math.PI,-Math.PI/2,Math.PI/2]
+    for(const exit of tow?[7,0]:[0]) for(const p of candidates) for(const heading of angles) {
+      const f=rect(p.x,p.z,heading)
+      const space=id==='tracteur'?offset(f,tow?-2.28:0,0,tow?3.7:1.55,1.39):offset(f,.58,0,1.99,1.38)
+      if(blocks(space) || !clear(space) || overlaps(space,rect(chargeX,chargeZ,0,1.9,1.5))) continue
+      if(exit) {
+        const path=offset(f,exit/2,0,exit/2+1.4,1.14)
+        if(blocks(path) || !clear(path)) continue
+      }
+      const trailer=offset(f,-3.8,0)
+      return {p:{id,guest,x:p.x,z:p.z,heading,energy:data.reserve[id]??100},
+        trailer:tow?{x:trailer.x,z:trailer.z,heading,attached:false}:null}
+    }
+    return null
+  }
+  function reason(id,type,guest=local()) {
+    if(!specs.has(id) || !['buy','select','mission','service'].includes(type)) return 'Choix inconnu.'
+    if(!driver(guest) || benchmarkScene || careerMode && shift.elapsed>=closing) return 'Service indisponible.'
+    if(type==='buy') {
+      if(owned(id)) return 'Déjà disponible.'
+      if(statement(shift.day).cash<spec(id).price) return 'Trésorerie insuffisante.'
+      return ''
+    }
+    if(!owned(id)) return 'Achetez cet engin avant de le choisir.'
+    const n=activeBy(id,guest),mine=n===+guest
+    if(type==='mission') {
+      if(id==='base') return 'Choisissez un engin spécialisé.'
+      if(data.job && !data.job.done) return data.job.id===id?'':'Un défi est déjà en cours.'
+      if(careerMode && paid(id,shift.day)) return 'Prime déjà obtenue aujourd’hui.'
+      return ''
+    }
+    if(n>=0 && !mine) return 'Utilisé par votre partenaire.'
+    if(type==='select') return mine && !(guest===local()?walking.state:walking.remote)?'Déjà au volant.':''
+    const t=driver(guest)
+    if(mine && (t.cargo || t.lift || t.velocity || t.omega || t.truckPose || t.carryingTruck)) return 'Immobilisez l’engin à vide.'
+    if(id==='tracteur' && data.trailer?.attached) return 'Dételez la remorque.'
+    if(!cost(id,guest)) return 'Aucun entretien nécessaire.'
+    if(careerMode && statement(shift.day).cash<cost(id,guest)) return 'Trésorerie insuffisante.'
+    return ''
+  }
+  function cost(id,guest=local()) {
+    const p=position(id,guest)
+    const wear=data.wear[slot(id,guest)]||0
+    return Math.ceil(wear*.46+(spec(id).fuel?(100-(p?.energy??data.reserve[id]??100))*.62:0))
+  }
+  function pay(account,day) {
+    for(const e of [...data.purchases,...data.ledger]) {
+      if(e.day>day) continue
+      const purchase=e.type==='buy',bonus=e.type==='mission'
+      const amount=bonus?spec(e.id).reward:purchase?-spec(e.id).price:-e.price
+      account.cash+=amount
+      if(day!==e.day) continue
+      if(purchase) account.spent-=amount
+      else account.net+=amount
+      account.entries.push({time:clockLabel(e.time),label:(bonus?'Défi · ':purchase?'Garage · ':'Entretien · ')+spec(e.id).name,
+        amount,change:0,xp:0,category:bonus?'bonus':purchase?'equipment':'expense'})
+    }
+  }
+  function paid(id,day,s=data) {
+    return s.ledger.some(e=>e.id===id && e.day===day && e.type==='mission')
+  }
+  function log(id,type,price=0) {
+    if(!careerMode) return
+    const entries=type==='buy'?data.purchases:data.ledger
+    entries.push({id,type,day:shift.day,time:shift.elapsed,price})
+  }
+  function action(id,type,guest=local()) {
+    const denied=reason(id,type,guest)
+    if(denied) return {ok:false,text:denied}
+    if(lanRole==='guest') {
+      if(lanPendingOrder) return {ok:false,text:'Attendez la réponse du dépôt.'}
+      requestLanOrder({action:'vehicle',item:id,type,day:shift.day})
+      if(type==='select' || type==='mission') tracked=type==='mission' && data.job && !data.job.done?null:id
+      return {ok:true,text:'Demande envoyée au dépôt.'}
+    }
+    let text
+    const v=spec(id)
+    if(type==='buy') {
+      log(id,type,v.price)
+      text=v.name+' ajouté au parc. Choisissez-le pour le faire livrer.'
+    } else if(type==='service') {
+      const charge=cost(id,guest)
+      log(id,type,charge)
+      data.wear[slot(id,guest)]=0
+      if(v.fuel) {
+        const p=parked(id,guest)
+        if(p) p.energy=100
+        else if(data.reserve[id]!==undefined) data.reserve[id]=100
+        else if(guest) lanPeer.energy=100
+        else shift.energy=100
+      }
+      text=v.fuel?'Révision et plein terminés.':'Révision terminée.'
+    } else if(type==='mission' && data.job && !data.job.done) {
+      data.job=null
+      if(!guest) tracked=null
+      text='Défi abandonné sans frais.'
+    } else {
+      if(!position(id,guest)) {
+        const deliverySpot=delivery(id,guest)
+        if(!deliverySpot) return {ok:false,text:'Libérez une place dans l’allée et réessayez.'}
+        data.parked.push(deliverySpot.p)
+        delete data.reserve[id]
+        if(deliverySpot.trailer) data.trailer=deliverySpot.trailer
+      }
+      if(!guest) tracked=id
+      text='Rejoignez le flanc de l’engin à pied puis appuyez sur X.'
+      if(type==='mission') {
+        data.job={id,done:false,progress:v.mission,reward:v.reward}
+        if(id==='tracteur') {
+          const r=data.trailer
+          const f=rect(r.x,r.z,r.heading)
+          const stops=[8,7.2].map(distance=>offset(f,distance,0)).concat(
+            [-8,8,0,-12,12].flatMap(x=>[-2.8,-11.8,3].map(z=>({x,z}))))
+          const goal=stops.find(q=>Math.hypot(q.x-r.x,q.z-r.z)>7 && clear(rect(q.x,q.z,0,2.1,1.35)) &&
+            !blocks(rect(q.x,q.z,0,2.1,1.35)))
+          data.job.stop=goal?{x:goal.x,z:goal.z}:{x:r.x>0?-6:6,z:-2.8}
+        }
+        text=v.mission
+      }
+    }
+    change()
+    if(careerMode) {updateCash();saveCareer()}
+    if(lanRole==='host' && !guest) {notifyLanBusiness();sendLanState()}
+    return {ok:true,text}
+  }
+  function switchSeat(p,t,guest) {
+    const near=data.parked.filter(q=>q.id!=='base' || guest===q.guest)
+      .filter(q=>Math.hypot(p.x-q.x,p.z-q.z)<2.2 && passages.boardingPoint(p.x,p.z,guest,q))
+      .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))
+    const next=near[0]
+    const mine=passages.canBoard(p.x,p.z,guest)
+    if(!next || mine && Math.hypot(t.x-p.x,t.z-p.z)<Math.hypot(next.x-p.x,next.z-p.z)) return ''
+    if(recharge.phase(guest)==='connected') return 'Débranchez votre chariot avant de changer d’engin.'
+    if(recharge.phase(guest)==='broken') return 'Fiche coincée. Attendez la réparation au prochain service.'
+    if(t.cargo || t.truckPose || t.carryingTruck || t.velocity || t.omega || t.lift) return 'Votre véhicule doit être à l’arrêt et à vide.'
+    const id=current(guest)
+    if(id==='tracteur' && data.trailer?.attached) return 'Dételez avant de changer de véhicule.'
+    const old={id,guest,x:t.x,z:t.z,heading:t.heading,energy:t.energy}
+    data.parked.splice(data.parked.indexOf(next),1,old)
+    data.active[+guest]=next.id
+    Object.assign(t,{vehicle:next.id,x:next.x,z:next.z,heading:next.heading,energy:next.energy,
+      base:0,carry:false,sideShift:0,mastTilt:0,bend:0,steeringInput:0,yawTransfer:0,instruction:'',
+      axes:t.axes.map(()=>[0,0]),spins:t.spins.map(()=>0)})
+    if(id==='pince') data.clamp=0
+    if(!guest) {setLanTruck(t);tracked=null}
+    change()
+    return ''
+  }
+  function disconnect(guest) {
+    const id=current(guest)
+    if(id==='base') return
+    const base=parked('base',guest)
+    if(!base) return
+    data.reserve[id]=shift.energy
+    if(id==='tracteur' && data.trailer) data.trailer.attached=false
+    if(id==='retract') {data.reach=0;data.extended=false;pausedReach=false}
+    if(id==='pince') data.clamp=0
+    data.active[+guest]='base'
+    data.parked.splice(data.parked.indexOf(base),1)
+    x=base.x;z=base.z;heading=base.heading;shift.energy=base.energy
+    sideShift=mastTilt=lift=fork.base=bend=steeringInput=0
+    fork.carry=false
+    change()
+  }
+  function chargeBase(guest) {
+    const b=parked('base',guest)
+    if(b) {b.energy=150;change()}
+  }
+  function complete(id) {
+    const job=data.job
+    if(!job || job.done || job.id!==id || careerMode && (paid(id,shift.day) || shift.elapsed>=closing)) return
+    job.done=true
+    job.progress='Défi réussi'+(careerMode?' · +'+spec(id).reward+' €':'')
+    instruction=job.progress
+    log(id,'mission')
+    change()
+    if(careerMode) updateCash()
+    if(lanRole==='host') notifyLanBusiness()
+  }
+  function pick(p) {
+    const job=data.job
+    if(!job || job.done || job.id!==current() || p.lost) return
+    job.load={number:p.bill.number,x:p.x,z:p.z,wear:p.wear||0}
+    change()
+  }
+  function deposit(p,tier) {
+    const job=data.job,id=current()
+    if(!job || job.id!==id || job.done || !job.load || job.load.number!==p.bill.number) return
+    const d=Math.hypot(p.x-job.load.x,p.z-job.load.z)
+    const rack=tier>0 && inRack(footprint(p)) && !!p.bay
+    const ok=id==='elec'?tier===0 && d>=5:
+      id==='gerbeur'?tier===1 && rack:
+      id==='retract'?rack && data.reach>.95:
+      id==='diesel'?p.mass>=1000 && d>=4:
+      id==='pince' && data.clamp>.95 && d>=4
+    if(ok && !p.lost && !p.loose && (p.wear||0)===job.load.wear) complete(id)
+    else {instruction='Défi en cours · '+spec(id).mission;change()}
+    delete job.load
+  }
+  function towGoal() {
+    const job=data.job
+    if(!job || job.done || job.id!=='tracteur' || !data.trailer) return null
+    if(!data.trailer.attached) return {...tongue(data.trailer),label:'Attelage'}
+    return job.stop && {...job.stop,label:'Dépose · 2 m'}
+  }
+  function attach() {
+    const trailer=data.trailer
+    if(!trailer || truckPose || carryingTruck || Math.abs(velocity)+Math.abs(omega)>.02) return 'Arrêtez le tracteur avant la manœuvre.'
+    if(trailer.attached) {
+      trailer.attached=false
+      const goal=data.job?.stop
+      if(goal && Math.hypot(trailer.x-goal.x,trailer.z-goal.z)<=2) complete('tracteur')
+      change()
+      return data.job?.id==='tracteur' && data.job.done?data.job.progress:'Remorque dételée.'
+    }
+    const a=hitch({x,z,heading}),b=tongue(trailer)
+    if(Math.hypot(a.x-b.x,a.z-b.z)>.72 || Math.cos(heading-trailer.heading)<.64)
+      return 'Reculez dans l’axe, crochet à moins de 70 cm de la flèche.'
+    const next=offset(rect(a.x,a.z,trailer.heading),-2.6,0)
+    const area=trailerBox({...trailer,x:next.x,z:next.z})
+    if(!clear(area,false) || blocks(area,null,true) || opposingTruck()?.all.some(b=>overlaps(area,b)))
+      return 'Dégagez le pourtour de la remorque.'
+    Object.assign(trailer,{x:next.x,z:next.z,attached:true})
+    change()
+    return 'Attelage verrouillé · Prenez les virages au large.'
+  }
+  // Drawbar pivot follows the tractor, rear axle resists lateral sliding.
+  // Compute a candidate before moving either body so a collision stops both.
+  function follow(t) {
+    const r=data.trailer
+    if(!r?.attached || current()!=='tracteur') return null
+    const a=hitch({x:t.x,z:t.z,heading:t.a})
+    const axle=offset(rect(r.x,r.z,r.heading),-1.05,0)
+    const h=Math.atan2(a.z-axle.z,a.x-axle.x)
+    const next={x:a.x-2.6*Math.cos(h),z:a.z-2.6*Math.sin(h),heading:h,attached:true}
+    const b=trailerBox(next),old=trailerBox(r)
+    if(Math.cos(h-t.a)<.39 || obstructs(offset(t,-.09,0,1.16,.71),b) ||
+      !clear(b,false) || blocks(b,old,true) || opposingTruck()?.all.some(p=>obstructs(b,p,old))) return false
+    return next
+  }
+  function followCommit(next) {
+    if(!next) return
+    data.trailer=next
+    solids[solids.length-1]=trailerBox(next)
+  }
+  function command(step) {
+    const id=current()
+    if(id==='tracteur') {
+      instruction=step?'Tracteur sans fourches · Espace pour l’attelage.':attach()
+      return true
+    }
+    if(step===2) {
+      if(id==='retract') {
+        if(Math.abs(velocity)>.2 || truckPose || carryingTruck || batteryEmpty()) instruction='Immobilisez le chariot, alimentation disponible.'
+        else {pausedReach=false;data.extended=!data.extended;instruction=data.extended?'Sortie du mât…':'Rentrée du mât…';change()}
+      }
+      return true
+    }
+    if(step>0 && tierFor(fork.base)>=spec().tier) {
+      instruction=id==='elec'?'Levée courte uniquement.':id==='gerbeur'?'Gerbeur limité au premier étage.':'Hauteur maximale atteinte.'
+      return true
+    }
+    return false
+  }
+  function refuse(g) {
+    const id=current()
+    if(id==='base') return false
+    let why=''
+    if(g.p.mass>spec().capacity) why='Charge trop lourde · Limite '+spec().capacity+' kg.'
+    else if(id==='pince' && (freight.span(g.p)>1.45 || Math.abs(g.v)>.15 || Math.abs(Math.sin(g.angle))>.17 ||
+      g.front-g.back<.82)) why='Pinces · Centrez une palette simple dans l’axe.'
+    if(!why) return false
+    fork.carry=false
+    fork.base=tiers[Math.min(spec().tier,tierFor(lift))]
+    instruction=why
+    return true
+  }
+  function adjustment(dt) {
+    if(current()==='pince') {
+      data.clamp=approach(data.clamp,Number(!!cargo || fork.carry),dt*2.9)
+      return
+    }
+    if(pausedReach || current()!=='retract' || data.reach===+data.extended || batteryEmpty() || truckPose) return
+    const t=rect(x,z,heading),previous=shapes(t),old=data.reach
+    data.reach=approach(old,+data.extended,dt*1.1)
+    const next=shapes(t)
+    if(rackBlocks(next,previous) || resting().some(p=>hits(next,footprint(p),p.tier,previous)) ||
+      opposingTruck()?.all.some(b=>next.all.some((q,i)=>obstructs(q,b,previous.all[i])))) {
+      data.reach=old
+      instruction='Mât bloqué · Dégagez la trajectoire ou inversez avec M.'
+      // M reverses the requested direction after a blocked extension.
+      pausedReach=true
+      change()
+      return
+    }
+    if(cargo) Object.assign(cargo,{x:next.load.x,z:next.load.z})
+    if(data.reach===+data.extended) instruction=data.extended?'Mât sorti · M pour rentrer.':'Mât rentré.'
+  }
+  let pausedReach=false
+  function condition(dt,previousLift) {
+    const id=current()
+    if(id==='base') return
+    const key=slot(id,local())
+    const use=(Math.abs(velocity)*.018+Math.abs(omega)*.012)*dt+Math.abs(lift-previousLift)*.085
+    if(use>0) data.wear[key]=Math.min(100,(data.wear[key]||0)+use*(cargo?1.35:1))
+  }
+  const health=()=>1-.35*Math.max(0,((data.wear[current()]||0)-60)/40)
+  function motion() {
+    const {reach,clamp,trailer}=data
+    return {reach,clamp,trailer,damage:data.active.map(id=>data.wear[id]||0)}
+  }
+  function syncMotion(m) {
+    if(m.damage) data.active.forEach((id,i)=>{if(id!=='base') data.wear[id]=m.damage[i]})
+    data.reach=m.reach
+    data.clamp=m.clamp
+    data.trailer=m.trailer && {...m.trailer}
+    rebuild()
+  }
+  function interpolate(a,b,t) {
+    if(!a || !b || a===b) {interpolated=null;return}
+    const mix=(u,v)=>u+(v-u)*t
+    const u=a.trailer,v=b.trailer
+    interpolated={reach:mix(a.reach,b.reach),clamp:mix(a.clamp,b.clamp),trailer:v}
+    if(u?.attached && v?.attached) {
+      const dh=v.heading-u.heading
+      interpolated.trailer={x:mix(u.x,v.x),z:mix(u.z,v.z),heading:u.heading+t*Math.atan2(Math.sin(dh),Math.cos(dh)),attached:true}
+    }
+  }
+  const finite=(v,min,max)=>Number.isFinite(v) && v>=min && v<=max
+  const poseOK=p=>p && finite(p.x,-36,36) && finite(p.z,-40,26) && Number.isFinite(p.heading)
+  const validMotion=m=>!!m && (!m.damage || Array.isArray(m.damage) && m.damage.length===2 && m.damage.every(v=>finite(v,0,100))) && finite(m.reach,0,1) && finite(m.clamp,0,1) &&
+    (m.trailer===null || !!poseOK(m.trailer) && typeof m.trailer.attached==='boolean')
+  function valid(s,day=null) {
+    if(!validMotion(s) || (day!==null && (!Number.isSafeInteger(s.day) || s.day<1 || s.day>day)) ||
+      !Array.isArray(s.active) || s.active.length!==2 ||
+      !s.active.every(id=>specs.has(id)) || typeof s.extended!=='boolean' ||
+      !Array.isArray(s.parked) || s.parked.length>7 || !Array.isArray(s.purchases) || s.purchases.length>6 ||
+      !Array.isArray(s.ledger) || !s.wear || !s.reserve) return false
+    const used=new Set()
+    function add(id,guest) {
+      const key=slot(id,guest)
+      if(!specs.has(id) || used.has(key) || day!==null && !owns(id,s)) return false
+      used.add(key)
+      return true
+    }
+    const dates=new Map(),paidDays=new Set()
+    const dateOK=e=>e && specs.has(e.id) && Number.isSafeInteger(e.day) && e.day>=1 &&
+      (!day || e.day<=day) && finite(e.time,0,closing)
+    for(const e of s.purchases) {
+      if(!dateOK(e) || e.id==='base' || e.type!=='buy' || dates.has(e.id) || e.price!==spec(e.id).price) return false
+      dates.set(e.id,e.day)
+    }
+    for(const e of s.ledger) {
+      if(!dateOK(e) || !dates.has(e.id) || e.day<dates.get(e.id)) return false
+      if(e.type==='mission') {
+        const key=e.day+'/'+e.id
+        if(paidDays.has(key) || e.price!==0) return false
+        paidDays.add(key)
+      } else if(e.type!=='service' || !Number.isInteger(e.price) || !finite(e.price,1,108)) return false
+    }
+    if(!add(s.active[0],false) || !add(s.active[1],true)) return false
+    for(const p of s.parked)
+      if(!poseOK(p) || typeof p.guest!=='boolean' || !add(p.id,p.guest) ||
+         !finite(p.energy,0,p.id==='base'?150:100)) return false
+    if(!used.has('base') || !used.has('guest') || s.trailer?.attached && !s.active.includes('tracteur') ||
+       s.reach && !s.active.includes('retract') || s.clamp && !s.active.includes('pince')) return false
+    if(![s.wear,s.reserve].every(o=>typeof o==='object' && !Array.isArray(o) && Object.entries(o).every(
+      ([id,value])=>specs.has(id) && id!=='base' && finite(value,0,100) && (!day || dates.has(id))))) return false
+    if([...used].some(id=>Object.hasOwn(s.reserve,id)) || !!s.trailer!==(used.has('tracteur') || Object.hasOwn(s.reserve,'tracteur'))) return false
+    const j=s.job
+    return j===null || !!j && specs.has(j.id) && j.id!=='base' && (!day || dates.has(j.id)) &&
+      typeof j.done==='boolean' && j.reward===spec(j.id).reward && typeof j.progress==='string' && j.progress.length<180 &&
+      (!j.stop || finite(j.stop.x,-17,17) && finite(j.stop.z,-32,20)) &&
+      (!j.load || finite(j.load.x,-36,36) && finite(j.load.z,-40,26) && Number.isInteger(j.load.number) && finite(j.load.wear,0,200))
+  }
+  function restore(s) {
+    data=s?structuredClone(s):fresh()
+    if(data.day && data.day<shift.day) {
+      data.job=null
+      for(const b of data.parked) if(!spec(b.id).fuel)
+        b.energy=b.id==='base' && partInventory('battery',b.guest).has('battery')?150:100
+      for(const id of Object.keys(data.reserve)) if(!spec(id).fuel) data.reserve[id]=100
+    }
+    if(!lanRole && data.active[1]!=='base') {
+      const id=data.active[1]
+      data.active[1]='base'
+      data.reserve[id]=100
+      data.parked=data.parked.filter(p=>p.id!=='base'||!p.guest)
+      if(id==='tracteur' && data.trailer) data.trailer.attached=false
+      if(id==='retract') {data.reach=0;data.extended=false}
+      if(id==='pince') data.clamp=0
+    }
+    tracked=interpolated=null
+    pausedReach=false
+    change()
+  }
+  function sync(s) {
+    const old=current()
+    data=structuredClone(s)
+    if(current()!==old) tracked=null
+    interpolated=null
+    change()
+  }
+  let marker
+  function markStop(job) {
+    const stop=job && !job.done && job.stop
+    if(!stop && !marker) return
+    if(!marker) {
+      // La tolérance de dépose est centrée sur la remorque, pas sur la cabine.
+      marker=new THREE.Group()
+      const paint=new THREE.MeshBasicMaterial({color:0x47f3ce,transparent:true,opacity:.87,depthWrite:false})
+      for(const size of [2,.45]) {
+        const ring=new THREE.Mesh(new THREE.RingGeometry(size-.085,size,64),paint)
+        ring.rotation.x=-Math.PI/2
+        marker.add(ring)
+      }
+      for(const sign of [-1,1]) {
+        const label=windowLabel(sign)
+        marker.add(label)
+      }
+      scene.add(marker)
+    }
+    marker.visible=!!stop
+    if(stop) marker.position.set(stop.x,.048,stop.z)
+    function windowLabel(direction) {
+      const label=sign('DÉPOSE  •  17.6',0,0,direction*1.25,2.1,'#82ffdc',true)
+      if(direction<0) label.rotateZ(Math.PI)
+      return label
+    }
+  }
+  // Only maintain Cannon bodies when a load (or another truck) is falling.
+  // Normal driving and walking share the cheaper 2D footprints above.
+  const bodies=[]
+  let cachedSolids
+  function syncObstacles() {
+    if(cachedSolids!==solids) {
+      for(const b of bodies) world.removeBody(b)
+      bodies.length=0
+      cachedSolids=solids
+      for(const r of solids) {
+        const h=r.d<.1?.08:r.d>.9?2.16:2
+        const body=obstacle(2*r.w,h,2*r.d,r.x,r.d<.1?.15:h/2,r.z)
+        body.quaternion.setFromAxisAngle(vec(0,1,0),-r.a)
+        body.aabbNeedsUpdate=true
+        bodies.push(body)
+      }
+    }
+    if(data.trailer) {
+      const t=data.trailer,b=bodies.at(-1)
+      b.position.x=t.x
+      b.position.z=t.z
+      b.quaternion.setFromAxisAngle(vec(0,1,0),-t.heading)
+      b.aabbNeedsUpdate=true
+    }
+  }
+  function draw(seated) {
+    markStop(data.job)
+    const m=interpolated || data
+    const model=id=>({id,reach:id==='retract'?m.reach:0,clamp:id==='pince'?m.clamp:0})
+    fleetVisuals.draw(model(current()),lanOther?model(current(!local())):null,data.parked,seated,m.trailer)
+  }
+  return {catalog,current,spec,syncObstacles,position,owned,cost,reason,action,reset,chargeBase,
+    valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
+    save:()=>data.purchases.length?{...structuredClone(data),day:shift.day}:undefined,
+    pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,
+    draw,pick,deposit,switchSeat,disconnect,
+    get solids(){return solids},get job(){return data.job},get version(){return version},
+    get busy(){return !pausedReach && data.reach!==+data.extended || data.clamp>0 && data.clamp<1},
+    get target(){return tracked && (tracked!==current() || walking.active)?position(tracked):null},
+    get goal(){return towGoal()},get coupled(){return !!data.trailer?.attached},
+    get pressure(){return data.clamp},get out(){return data.reach}}
+})()

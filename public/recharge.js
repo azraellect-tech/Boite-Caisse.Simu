@@ -36,7 +36,7 @@ const recharge=(()=>{
   }
   const inRange=(px,pz,margin=0)=>Math.hypot(px-sideWall+.68,pz-chargeZ+.51)<=length-margin
   function actions(p,guest=false) {
-    if(!batteryActive() || !p || p.board || p.seat || p.fall || jack.held(guest)) return []
+    if(yard.spec(yard.current(guest)).fuel || !batteryActive() || !p || p.board || p.seat || p.fall || jack.held(guest)) return []
     const result=[]
     function offer(id,label,hint,disabled) {
       const t=target(id,guest)

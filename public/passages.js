@@ -5,7 +5,7 @@ const passages=(()=>{
   // "guest" identifies a player, regardless of which machine is drawing.
   // During vehicle simulation the globals already represent the driver
   // being stepped. No input or camera swap is needed to test a candidate.
-  const localTruck=()=>({x,z,heading,sideShift,mastTilt,lift,bend,steeringInput,cargo,truckPose,carryingTruck})
+  const localTruck=()=>({vehicle:yard.current(),x,z,heading,sideShift,mastTilt,lift,bend,steeringInput,cargo,truckPose,carryingTruck})
   const owner=guest=>guest===(lanRole==='guest')?localTruck():lanOther
   const frameOf=s=>rect(s.x,s.z,s.heading)
 
@@ -75,6 +75,7 @@ const passages=(()=>{
       for(const post of row.posts) add(post)
     }
     add(housing)
+    yard.solids.forEach(add)
     if(charger.visible) add(chargerBase)
     // Floor markings, rollers and the travel reservations used by the
     // vehicle AI have no standing height. Only the jambs block a crossing.
@@ -117,7 +118,7 @@ const passages=(()=>{
     if(throwing) return list
     for(const s of [localTruck(),lanOther]) {
       if(!s) continue
-      const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
+      const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift,s.vehicle)
       volumes(parts,s,camera).forEach(add)
     }
     jack.solids(camera,skipJack?guest:null).forEach(add)
@@ -271,8 +272,7 @@ const passages=(()=>{
     }
     return null
   }
-  function boardingPoint(px,pz,guest=false) {
-    const s=owner(guest)
+  function boardingPoint(px,pz,guest=false,s=owner(guest)) {
     if(!s || s.truckPose || s.carryingTruck) return false
     const frame=frameOf(s)
     const side=(pz-s.z)*frame.c-(px-s.x)*frame.s<0?-1:1
@@ -358,7 +358,7 @@ const passages=(()=>{
     const other=walking.other(guest)
     if(next.some((b,i)=>blocksPerson(other,b,old?.[i]))) return false
     const blocked=q=>next.some((b,i)=>obstructs(b,q,old?.[i]))
-    if(jack.solids(false,guest).some(blocked)) return false
+    if(yard.solids.some(blocked) || jack.solids(false,guest).some(blocked)) return false
     if(charger.visible && blocked(chargerBase)) return false
     for(const p of pallets) {
       const split=detached(p)
@@ -376,13 +376,13 @@ const passages=(()=>{
       if(blocked(rect(d.x-d.side*.13,d.z+1.86*side,0,.15,.115))) return false
     for(const s of [localTruck(),lanOther]) {
       if(!s) continue
-      const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
+      const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift,s.vehicle)
       if(volumes(parts,s).some(blocked)) return false
     }
     return true
   }
   function blocksPallet(box,before,tier=0,ignoreWalking=false) {
-    return tier===0 && (blocksPerson(blocker(walking.other(true),ignoreWalking),box,before) ||
+    return tier===0 && (yard.blocks(box,before) || blocksPerson(blocker(walking.other(true),ignoreWalking),box,before) ||
       blocksPerson(blocker(walking.other(false),ignoreWalking),box,before) ||
       jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
   }

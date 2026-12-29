@@ -2,11 +2,11 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 17.5.8** sont intégrées à `main` depuis `0da60b2`. La v0.2.11 réunit les étapes **14 et 15**, développées après l’étape 16 dans la révision `7862c95`. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes. **Le créateur a validé les étapes 17.1 à 17.5.1. Les étapes 17.5.2 à 17.5.8 sont réunies pour un essai groupé.** À la demande du créateur, conserver `essai-journees-17-1` comme branche de travail commune jusqu’à la fin du développement des nouveautés. Garder les portables successifs dans `windows/` sur cette branche.
+Les étapes **01 à 17.5.8** sont sur `main`. Le créateur a validé le travail à pied et le découpage du parc. Les huit parties de **17.6** sont réunies pour un essai sur la nouvelle branche `essai-17.6`. La branche précédente `essai-journees-17-1` conserve les essais de 17.1 à 17.5. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
-**Publication Windows précédente.** La [v0.2.11 · e86aa35](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35) a passé les [47 scénarios, les tests Electron solo et LAN et le démarrage du portable](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52373832885). Le [fichier archivé sur `main`](windows/Quai-07-v0.2.11-Windows-x64.exe) a la même empreinte SHA-256 que le [téléchargement officiel](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe).
+**Dernière publication sur `main`** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
 
 ## Étape 17 · Diversifier la carrière
 
@@ -18,8 +18,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.2** | **Marchandises spéciales · validée** | Adapter les prises aux tuyaux longs, bobines de câble qui roulent, fûts, citernes avec ballottement, vitrages verticaux, machines décentrées, palettes doubles et sacs. Prévoir un levage coordonné à deux et une solution solo. |
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
-| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · essai complet jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
-| 17.6 | Parc de véhicules | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
+| **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
+| **17.6** | **Parc de véhicules · essai groupé** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
 | 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
@@ -108,12 +108,12 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 
 ### Étape 17.5 · Travail à pied
 
-Le créateur a approuvé cet ordre de développement et validé la marche en solo. Les **17.5.2 à 17.5.8** sont en essai sur `essai-journees-17-1`.
+Le créateur a validé les huit parties de la 17.5, y compris les ajouts de gameplay à pied. Les vérifications en conditions réelles ci-dessous restent utiles pour les futures régressions.
 
 | Ordre | Contenu |
 |---|---|
 | **17.5.1** | **Personnage, déplacements, entrée et sortie du chariot · validée** |
-| **17.5.2** | **Animations corporelles et synchronisation multijoueur · en essai** |
+| **17.5.2** | **Animations corporelles et synchronisation multijoueur · validée** |
 | 17.5.3 | Interactions avec l’environnement |
 | 17.5.4 | Scanner et inspection des marchandises |
 | 17.5.5 | Sanglage et filmage des palettes |
@@ -249,7 +249,28 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] Vérifier sous Chromium les 17 gestes et les trois primes sur trois jours de carrière. Vérifier avec deux instances Electron sous Linux le relevé privé, les protections partagées et le transfert au transpalette par l’invité.
 - [x] Compiler le portable Windows x64 de `9d71f00` et vérifier les fichiers extraits. Contrôler le parcours complet sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
 - [ ] Tester sur deux PC Windows le parcours complet, les rôles inversés, les deux transpalettes, la déconnexion en charge et les commandes de quai.
-- [ ] Vérifier sur trois jours de carrière le temps consacré aux gestes, les protections et les primes. Recueillir la validation du créateur pour les étapes 17.5.2 à 17.5.8.
+- [ ] Vérifier sur trois jours de carrière le temps consacré aux gestes, les protections et les primes.
+
+### Étape 17.6 · Parc de véhicules
+
+**Essai groupé · `essai-17.6`** — Ouvrir le garage avec **P** en service libre ou en carrière. [Guide des engins et des défis](CONCEPT.md#parc-de-véhicules--essai-176).
+
+| Étape | Fonction intégrée | Contrôle en jeu |
+|---|---|---|
+| 17.6.1 | Garage, achat et stationnement | Livrer un engin, le rejoindre à pied, monter avec X puis reprendre l’ancien au même endroit. |
+| 17.6.2 | Transpalette électrique | Déplacer une charge de plain-pied et essayer la limite de masse. |
+| 17.6.3 | Gerbeur | Ranger au premier étage et contrôler la butée. |
+| 17.6.4 | Mât rétractable | Approcher d’un rayon, avancer le mât avec M, déposer et rentrer le mât. |
+| 17.6.5 | Gros diesel | Comparer le couple en charge, le ralenti, le plein et la consommation. |
+| 17.6.6 | Pinces | Centrer un colis simple, vérifier le refus d’une palette trop large et le maintien en virage. |
+| 17.6.7 | Tracteur de remorques | Atteler, virer, reculer puis dételer la remorque de parc dans la zone marquée. |
+| 17.6.8 | Défis, économie et LAN | Vérifier les primes, les frais, le retour de sauvegarde, l’attribution unique et le changement de partenaire. |
+
+- [x] Réunir les six nouveaux engins avec le chariot d’origine, les deux modes de jeu et le retour aux anciennes carrières.
+- [x] Ajouter les contrôles [de conduite et d’économie](tests/parc.py), [du garage](tests/parc_ui.py) et [du parc partagé](tests/lan.cjs) avec `--parc`.
+- [ ] Sur deux PC Windows, comparer la conduite et la visibilité, les arrêts sous charge et le placement de l’attelage dans les deux sens.
+- [ ] Sur plusieurs services, régler les tarifs, l’entretien et les primes avec le créateur. Recueillir sa validation avant intégration sur `main`.
+- [ ] **17.7 · Cour extérieure** reprendra le trafic, les conteneurs et la conduite avec météo. Les semi-remorques de E03 et E04 gardent leur fonctionnement actuel.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

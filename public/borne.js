@@ -323,7 +323,7 @@ const chargeVisual=(()=>{
   const openLid=-165*pi/180
   function updatePort(guest,vehicle,held,occupied) {
     const port=portals[Number(guest)]
-    port.mount.visible=!!vehicle?.visible && charger.visible
+    port.mount.visible=!!vehicle?.visible && charger.visible && !yard.spec(yard.current(guest)).fuel
     if(!port.mount.visible) return
     port.mount.position.copy(vehicle.position)
     port.mount.quaternion.copy(vehicle.quaternion)

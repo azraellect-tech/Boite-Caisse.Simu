@@ -7,7 +7,7 @@ const lanPhysics=(()=>{
   const clearSlide=i=>Object.assign(drift[i],{x:0,z:0,time:0})
   const mass=s=>truckMass+(s.cargo?(s.cargo.lost?30:s.cargo.mass):0)
   const frame=s=>rect(s.x,s.z,s.heading)
-  const parts=s=>shapes(frame(s),s.cargo,s.sideShift,s.mastTilt,s.lift)
+  const parts=s=>shapes(frame(s),s.cargo,s.sideShift,s.mastTilt,s.lift,s.vehicle)
   const pose=(phase,y,q)=>({phase,y,q:q.toArray()})
   const vector=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
   const rotation=(heading,roll=0,pitch=0)=>
@@ -55,7 +55,8 @@ const lanPhysics=(()=>{
     const raisedBy=Math.max(0,s.lift-1.44)
     const tilt=s.mastTilt
     const rail=(u,h,v,w,height,d)=>{
-      const reach=forkReach(u,h-pivotY,tilt)
+      if(s.vehicle==='tracteur' || s.vehicle==='elec') return
+      const reach=yard.boost(s.vehicle)+forkReach(u,h-pivotY,tilt)
       add(reach,pivotY+(h-pivotY)*Math.cos(tilt)+(u-pivotX)*Math.sin(tilt),
         v,w,height,d,'mast')
     }
@@ -73,7 +74,8 @@ const lanPhysics=(()=>{
       rail(.96,1.14+raisedBy/2,side*.33,.105,2.24,.105)
       rail(.96,1.14+raisedBy,side*.23,.095,2.24,.095)
       rail(pivotX-.025,pivotY+s.lift+.22,side*.305+s.sideShift,.09,.58,.115)
-      const blade=add(forkReach(pivotX+.68,s.lift,tilt),
+      if(s.vehicle==='tracteur') continue
+      const blade=add(yard.boost(s.vehicle)+forkReach(pivotX+.68,s.lift,tilt),
         pivotY+s.lift*Math.cos(tilt)+.68*Math.sin(tilt-s.bend)-.04,
         side*.305+s.sideShift,1.36*Math.cos(tilt),.08,.115,'blade')
       blade.part=side<0?0:1
@@ -146,7 +148,8 @@ const lanPhysics=(()=>{
     const next=parts(candidate),prev=old && parts(old)
     if(passages.blocks(next,prev,candidate,old,!!old && (walking.active || !!walking.remote))) return false
     if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
-    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b)||rackContact(b,prev?.all[i]))) return false
+    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b) || rackContact(b,prev?.all[i]) ||
+      yard.blocks(b,prev?.all[i],candidate.vehicle==='tracteur' && yard.coupled))) return false
     const base=candidate.truckPose?.y||0
     const height=base+candidate.lift
     if(intersectsDeck(next,height,null,candidate.mastTilt)) return false
@@ -231,6 +234,7 @@ const lanPhysics=(()=>{
   // Clip each actual tine rectangle against the underside of the frame.
   // Coordinates of the support edges stay in the carrier's reference frame.
   function supportPatch(driver,rider) {
+    if(driver.vehicle==='tracteur' || driver.vehicle==='elec' || rider.vehicle==='tracteur' && yard.coupled) return null
     const t=frame(driver),under=offset(frame(rider),centre.x,0,1.06,bellyHalfWidth)
     const points=[]
     const middle=(under.x-t.x)*t.c+(under.z-t.z)*t.s
