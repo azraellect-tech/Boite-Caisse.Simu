@@ -2,7 +2,9 @@
 
 ## Essai groupé 17.5 · Travail à pied
 
-**F2 → Travail à pied → Parcours complet** lance les 17 gestes sur une scène de mode libre, sans toucher à la carrière. Les six autres choix commencent directement au poste concerné. Sur deux PC, utilisez le même portable (protocole LAN 17). L’hôte ouvre F2 après la connexion en service libre.
+**[Télécharger le portable Windows x64 · v0.2.11 · 9d71f00](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Atelier-17-5-8-9d71f00-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
+**F2 → Travail à pied → Parcours complet** lance les 17 gestes sur une scène de mode libre, sans toucher à la carrière. Les six autres choix commencent directement au poste concerné. Sur deux PC, utilisez le même portable (protocole LAN 17). L’hôte ouvre F2 après la connexion en service libre. Une fois le parcours lancé, l’invité appuie sur **X** pour descendre.
 
 - **E** lance le geste affiché. Restez sur place jusqu’à la fin de la barre. **R** sélectionne une autre action. **I** ferme le relevé.
 - Près de L001, scannez, inspectez, sanglez et filmez. Derrière le timon du transpalette, appuyez sur **E** pour saisir puis sur **E** pour lever. Avancez d’au moins 1,5 m, arrêtez-vous et déposez la palette. Relâchez ensuite le timon.

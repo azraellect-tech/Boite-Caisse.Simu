@@ -151,6 +151,8 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [ ] Alterner les rôles entre le conducteur et le piéton. Contrôler les contacts et la visibilité du partenaire en service libre puis en carrière LAN.
 #### 17.5.3 à 17.5.8 · Essai groupé
 
+**[Télécharger le portable Windows x64 · v0.2.11 · 9d71f00](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Atelier-17-5-8-9d71f00-Windows-x64.exe)** · Portable non signé · 158,0 Mo
+
 [Parcours à pied et objectifs de carrière](CONCEPT.md#atelier-à-pied--essai-groupé-175) · **F2 → Travail à pied** · Protocole LAN 17 sur les deux postes.
 
 - [x] **17.5.3** · Proposer les gestes accessibles à proximité. Ouvrir et fermer l’armoire Énergie 07 et le rideau E04 hors réservation. Maintenir le seuil protégé.
@@ -160,6 +162,7 @@ Le créateur a approuvé cet ordre de développement et validé la marche en sol
 - [x] **17.5.7** · Diagnostiquer les pannes de courant et de levage, intervenir avant le rétablissement automatique et entretenir les pompes indépendamment.
 - [x] **17.5.8** · Intégrer trois missions facultatives en rotation, une prime par service et une progression commune. Proposer le [parcours des 17 gestes](tests/atelier.py) et six exercices séparés.
 - [x] Vérifier sous Chromium les 17 gestes et les trois primes sur trois jours de carrière. Vérifier avec deux instances Electron sous Linux le relevé privé, les protections partagées et le transfert au transpalette par l’invité.
+- [x] Compiler le portable Windows x64 de `9d71f00` et vérifier les fichiers extraits. Contrôler le parcours complet sous Chromium et la coopération avec deux instances Electron sous Linux à partir de ces fichiers.
 - [ ] Tester sur deux PC Windows le parcours complet, les rôles inversés, le timon partagé, la déconnexion en charge et les commandes de quai.
 - [ ] Vérifier sur trois jours de carrière le temps consacré aux gestes, les protections et les primes. Recueillir la validation du créateur pour les étapes 17.5.2 à 17.5.8.
 
