@@ -2,6 +2,8 @@
 
 ## Essai 17.7 · Cour extérieure
 
+**[Télécharger le portable Windows x64 · Fluidité 17.7 · 1e0bc9a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7-1e0bc9a-Windows-x64.exe)** · v0.2.11 · non signé · 133,5 Mo
+
 Au menu principal, choisissez **F10 → Cour · Transitions et saccades · 45 s**. Le rapport détaille quinze actions, dont l’ouverture est, la prise de charge à L1 et le panorama. Le profil de départ est Ultra. Les préférences du poste restent conservées.
 
 **[Portable initial de la cour · avant correctifs · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
