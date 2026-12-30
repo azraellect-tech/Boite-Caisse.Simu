@@ -238,6 +238,24 @@ Un lot recalculé correspond à une travée dont les instances changent. Un atla
 
 **Mesurer le rendu.** Au menu principal, choisissez **F10 → Cour · Jour sec / Nuit pluvieuse**, 1 920 × 1 080, 144 palettes, LED avec, 15 s et 1 passage. Avec la chauffe, comptez 40 secondes hors chargement. Le CSV compare les deux parcours en cabine en Ultra. Les variantes individuelles figurent aussi dans **Parcours au choix**. Le test représente le coût de la scène et de la météo. Il ne mesure ni les délais réseau ni le freinage.
 
+### Atelier de conduite · 17.7.14
+
+Choisissez **Mode libre** en solo, puis **Y → Exercices véhicules**. **Lancer le relais** propose les six engins dans l’ordre. Chaque carte permet aussi un départ indépendant. Le démarrage remplace le service libre et ses contrats après confirmation. L’atelier laisse la carrière intacte et reste inaccessible pendant une partie en réseau. Les contrats, la météo et la panne de porte restent disponibles dans l’onglet **Contrats de cour** hors atelier.
+
+Le véhicule, la palette et la zone de travail sont prêts dès le départ. Le bandeau Y donne le geste attendu. Suivez la flèche et le cercle. Maintenez **Maj** pour les manœuvres lentes. Après la pose, dégagez les lames sans endommager la charge. L’atelier vérifie les prises, les refus, la stabilité et la position finale. Une charge perdue ou abîmée impose de reprendre l’étape.
+
+| Étape | Véhicule | Manœuvre à réussir |
+|---|---|---|
+| 1 · 03 | Transpalette électrique | Engagez les lames sous L001 à D01. Soulevez avec **Espace**, essayez **↑** puis reculez de 6 m vers le cercle. Posez au sol. |
+| 2 · 07 | Chariot à pinces | Testez avec **Espace** la prise décalée préparée au départ. Après le refus, maintenez **H** pour recentrer le tablier. Serrez avec **Espace**, déplacez la palette de 6 m et relâchez-la dans le cercle. |
+| 3 · 04 | Gerbeur | Reprenez la palette. Levez au premier étage et appuyez à nouveau sur **↑** pour vérifier la butée. Posez en A04 avec tous les pieds dans le rayon. |
+| 4 · 05 | Mât rétractable | Reprenez L001 au premier étage d’A04 et reculez. Montez au deuxième, sortez le mât à l’arrêt avec **M**, posez en A04, rentrez le mât et retirez les lames. |
+| 5 · 08 | Tracteur | Attelez avec **Espace** à l’arrêt. Virez, reculez d’au moins 60 cm, dételez hors cible et réattelez. Arrêtez le centre de la remorque à 2 m ou moins du centre du cercle avant de dételer. |
+| 6 · 06 | Gros diesel | Essayez d’abord la citerne de 1 230 kg avec le 03. Après le refus, libérez D01 et quittez le transpalette à vide avec **X**. Rejoignez à pied le diesel proche de D01, montez avec **X** et déposez la citerne dans le cercle, à environ 6 m. |
+| Bonus | Porte est en mouvement | En diesel, reculez vers la cour. Attendez le début de la fermeture puis revenez dans le hall. Prenez la citerne et refaites l’aller-retour à faible hauteur. |
+
+Le relais reprend la position de L001 entre les quatre premières étapes. À chaque réussite, ouvrez **Y** et choisissez **Exercice suivant**. **Recommencer** dans le menu ou en bas de l’écran replace l’exercice au départ. **Quitter l’exercice** ouvre un nouveau service libre. Les validations restent affichées pendant la session du jeu. Lancer un nouveau relais remet le compteur à zéro. Le bonus est indépendant du bilan des six engins. Les défis de **P** sont séparés et ne rapportent aucune prime dans l’atelier.
+
 ### Parc de véhicules · Essai 17.6
 
 **P** ouvre le garage en service libre et en carrière, au volant ou à pied. Les touches **↑ ↓** sélectionnent un véhicule et **← →** font tourner son aperçu. En service libre, les six engins attendent dans le garage dès le départ. En carrière, l’achat débite la caisse commune après confirmation et livre l’engin à sa place. Si celle-ci est occupée, dégagez-la puis sélectionnez à nouveau l’engin pour le recevoir sans frais. Chaque véhicule reste là où le conducteur le laisse. La flèche guide le cariste par l’ouverture du garage lorsque le mur coupe le chemin.
@@ -680,6 +698,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 
 | Commande | Effet |
 |---|---|
+| **Y** | Ouvrir les contrats de cour et, en mode libre solo, les exercices véhicules |
 | **P** | Ouvrir ou fermer le garage du parc |
 | **M** | Sortir ou rentrer le mât rétractable |
 | **F1** | Essayer une marchandise spéciale depuis l’accueil ou le mode libre |
@@ -1262,7 +1281,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**[Télécharger le portable Windows x64 · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe) · 158 282 346 octets. SHA-256 `8781a4df2ea6be3fb473c3575a9ed798c51c119532c07d0a6850349325e3a55e`. Dans le menu, vérifiez `v0.2.11 · b5549a2`. À la porte est, comparez le passage à pied, en chariot à vide et avec une palette levée pendant la montée et la descente du tablier. Utilisez cette même révision pour les deux joueurs.
+**[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe) · 158 282 346 octets. SHA-256 `8781a4df2ea6be3fb473c3575a9ed798c51c119532c07d0a6850349325e3a55e`. Dans le menu, vérifiez `v0.2.11 · b5549a2`. À la porte est, comparez le passage à pied, en chariot à vide et avec une palette levée pendant la montée et la descente du tablier. Utilisez cette même révision pour les deux joueurs.
 
 **[Portable précédent · Manutention 17.7.12 · b675ba1](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Manutention-17.7.12-b675ba1-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Manutention-17.7.12-b675ba1-Windows-x64.exe) · 158 280 680 octets. SHA-256 `185750f691848e9443a0e03e4b12f15b75c48289c2bbf871d0c12a82c0904a59`. Dans le menu, vérifiez `v0.2.11 · b675ba1`. Sur L1, posez une palette ordinaire au premier niveau avec Espace et reculez à vide avant de la reprendre. Utilisez cette même révision pour les deux joueurs.
 
@@ -1693,3 +1712,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `b675ba1` · Correctif 17.7.13** — La porte est bloquait encore le chariot à 2,91 m d’ouverture. La position du premier panneau et les dimensions de son joint servent désormais au rendu et aux collisions dans les deux sens de déplacement, y compris dans le coude du rail. Le jeu vérifie séparément les fourches, le mât et le chargement. Il tient compte des piétons, du transpalette, des remorques et de la charge éventuelle d’un chariot porté. Les feux et la consigne de passage suivent le gabarit et la priorité en réseau. Le linteau, les montants et la détection de présence restent actifs.
 
 **Portable 17.7.13 · `b5549a2`** — Version Windows x64 non signée, archivée avec Git LFS sur `essai-17.7`. Les fichiers extraits de l’exécutable correspondent aux sources. Les contrôles sur cette extraction couvrent la trajectoire du joint et du volume physique, les feux, les huit traversées à ouverture partielle, la conduite, la commande de secours, les gabarits, le garage et le trafic. Deux instances Electron sous Linux ont contrôlé le passage du seuil, la manutention à L1 et le paiement unique. Le rendu sur le PC Windows de référence et le jeu sur deux postes physiques restent à vérifier.
+
+**Après `b5549a2` · Atelier de conduite 17.7.14** — Ajout au menu Y de six exercices individuels, d’un relais avec reprise de la position de L001 et d’un bonus sur la porte est. Les commandes de conduite, les collisions, les refus et les changements à pied déclenchent les étapes. Le bandeau et les cibles guident le joueur. Relance locale, bilan en session et confirmation avant de remplacer le service libre. Les défis du parc et les contrats de la cour restent accessibles séparément.

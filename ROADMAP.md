@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · correctif 17.7.13 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · atelier 17.7.14 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b5549a2`.
+**[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b5549a2`.
 
 **[Portable précédent · Manutention 17.7.12 · b675ba1](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Manutention-17.7.12-b675ba1-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b675ba1`.
 
@@ -379,6 +379,14 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 - [x] Accorder les feux et la consigne au gabarit du convoi prioritaire. Conserver la détection de présence et la commande de secours.
 - [x] [Tester la porte mobile](tests/porte_mobile.py) sur vingt positions aller-retour du tablier, huit traversées à ouverture partielle, deux passages en conduite, les charges hautes et la priorité LAN.
 - [ ] Confirmer sur Windows le passage dans les deux sens pendant la course, à pied et en chariot. En duo, vérifier le feu du sens opposé avec la même révision sur les deux postes.
+
+#### Atelier de conduite 17.7.14 · Menu Y
+
+- [x] Proposer les [six exercices du parc](CONCEPT.md#atelier-de-conduite--17714) en mode libre solo, à la carte et en relais. Reprendre la palette de 740 kg de D01 jusqu’à A04.
+- [x] Contrôler les butées, le serrage, le déport, les dépôts, la remorque, le refus de surcharge et le changement à pied vers le diesel.
+- [x] Ajouter les deux allers-retours de la porte est en bonus, les cibles, les consignes, le bilan et la relance de l’étape.
+- [x] Tester [la navigation au clavier et à la souris](tests/exercices_ui.py) et [le déroulement du relais](tests/exercices_vehicules.py). Protéger la carrière et le service partagé.
+- [ ] Valider sur Windows la lisibilité en cabine et le confort des manœuvres au clavier, notamment la remise dans l’axe de la remorque et la dépose en hauteur.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

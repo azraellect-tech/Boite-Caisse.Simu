@@ -1330,6 +1330,7 @@ function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function reset(keepTrialEquipment=false,exercise=null) {
+  exercices.reset()
   yard.reset()
   cour.reset()
   cour.init()
@@ -1398,8 +1399,9 @@ function reset(keepTrialEquipment=false,exercise=null) {
     conveyor(inlet,0,0)
   }
   if(exercise?.field!=null) floorWork.practice(exercise.field)
-  else handling.practice(exercise)
+  else if(!exercise?.fleet) handling.practice(exercise)
   if(!benchmarkScene && !careerMode && lanRole!=='guest') yard.stockGarage()
+  if(exercise?.fleet && !benchmarkScene && !careerMode && !lanRole) exercices.prepare(exercise.fleet)
   replenish()
   unload(0)
   update()
@@ -1619,6 +1621,7 @@ function hits(parts,b,tier=0,previous,report,height=lift,base=0) {
 // A dock reserves a single pallet until it reaches the pickup position.
 // Only the exposed area is locked while the conveyor is extending.
 function replenish() {
+  if(exercices.active) return
   const demo=floorWork.training?.n===7
   if(shift.exercise || floorWork.training && (!demo || freeSerial)) return
   if(!careerMode && freight.trial && freeSerial) return
@@ -2847,6 +2850,7 @@ function simulate(dt) {
   walking.step(dt)
   parcelHealth.resolve()
   floorWork.step(dt)
+  if(exercices.active) exercices.step(dt)
   if(walking.active) return
   if(wide===driverView) moveHead(dt,(velocity-before)/dt)
   else trackPlacement(dt)
@@ -2923,6 +2927,9 @@ function indicators() {
     const small=width<700 || height<390
     const limit=small?1:width<950 || height<550?2:3
     const occupied=[]
+    // Le bandeau Y est construit à la première partie, après markerObstacles.
+    const course=document.getElementById('cour-hud')
+    if(course && !course.hidden) occupied.push(course.getBoundingClientRect())
     for(const node of markerObstacles) if(!node.hidden) {
       const r=node.getBoundingClientRect()
       if(r.width && r.height) occupied.push(r)
@@ -3004,7 +3011,7 @@ function update() {
   const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
-  const status=kmh+' km/h    ·    '+(floorWork.training?'Atelier 17.5':shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
+  const status=kmh+' km/h    ·    '+(exercices.active?'Atelier · '+yard.spec().name:floorWork.training?'Atelier 17.5':shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
     '    ·    Cassés '+broken+'    ·    '+(walking.active?'À pied':carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
@@ -3023,8 +3030,8 @@ function update() {
       truckPose?'Chariot en chute · Redressement automatique.':
       carryingTruck?'Chariot sur les fourches · Roulez doucement. Reposez-le au sol en mode Déposer.':'') ||
     (batteryActive() && recharge.phase()==='connected'?'Câble branché · X pour descendre et débrancher avant de rouler.':'') ||
-    (!working && cour.hint({x,z})) || jobHint || freight.hint() || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
-    instruction || recharge.hint() ||
+    (!working && cour.hint({x,z})) || jobHint || (!exercices.active && freight.hint()) || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
+    instruction || recharge.hint() || (exercices.active && 'Atelier · Maj pour manœuvrer lentement · Y pour les étapes et la relance.') ||
     (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?
       (cargo.wear>=parcelHealth.max(cargo)?'Colis cassé !':'Sangles rompues !')+' Espace pour libérer la palette.':
     cargo?.damage>.05?cargoWarning(cargo):
@@ -8437,6 +8444,7 @@ function mixWarehouse() {
 
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
+  exercices.reset()
   fleetUI.close()
   cancelSkipWarning()
   cancelLanSave()
@@ -8632,6 +8640,7 @@ function playGame() {
 }
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
+  if(exercices.active) return exercices.retry()
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
   reset(!careerMode && !lanRole,floorWork.training?{field:floorWork.training.n}:shift.exercise)
   if(careerMode) updateCash()

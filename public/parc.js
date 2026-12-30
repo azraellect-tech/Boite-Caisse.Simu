@@ -147,6 +147,7 @@ const yard=(()=>{
     if(!owned(id)) return 'Achetez cet engin avant de le choisir.'
     const n=activeBy(id,guest),mine=n===+guest
     if(type==='mission') {
+      if(exercices.active) return 'Atelier en cours · Utilisez Y pour quitter l’exercice.'
       if(id==='base') return 'Choisissez un engin spécialisé.'
       if(data.job && !data.job.done) return data.job.id===id?'':'Un défi est déjà en cours.'
       if(careerMode && paid(id,shift.day)) return 'Prime déjà obtenue aujourd’hui.'
@@ -296,12 +297,14 @@ const yard=(()=>{
     if(lanRole==='host') notifyLanBusiness()
   }
   function pick(p) {
+    if(exercices.active) exercices.pick(p)
     const job=data.job
     if(!job || job.done || job.id!==current() || p.lost || contratsCour.is(p)) return
     job.load={number:p.bill.number,x:p.x,z:p.z,wear:p.wear||0}
     change()
   }
   function deposit(p,tier) {
+    if(exercices.active) exercices.deposit(p,tier)
     const job=data.job,id=current()
     if(!job || job.id!==id || job.done || !job.load || job.load.number!==p.bill.number) return
     const d=Math.hypot(p.x-job.load.x,p.z-job.load.z)
@@ -326,6 +329,7 @@ const yard=(()=>{
     if(!trailer || truckPose || carryingTruck || Math.abs(velocity)+Math.abs(omega)>.02) return 'Arrêtez le tracteur avant la manœuvre.'
     if(trailer.attached) {
       trailer.attached=false
+      if(exercices.active) exercices.hitch(trailer)
       const goal=data.job?.stop
       if(goal && Math.hypot(trailer.x-goal.x,trailer.z-goal.z)<=2) complete('tracteur')
       change()
@@ -339,6 +343,7 @@ const yard=(()=>{
     if(!clear(area,false) || blocks(area,null,true) || opposingTruck()?.all.some(b=>overlaps(area,b)))
       return 'Dégagez le pourtour de la remorque.'
     Object.assign(trailer,{x:next.x,z:next.z,attached:true})
+    if(exercices.active) exercices.hitch(trailer)
     change()
     return 'Attelage verrouillé · Prenez les virages au large.'
   }
@@ -375,6 +380,7 @@ const yard=(()=>{
       return true
     }
     if(step>0 && tierFor(fork.base)>=spec().tier) {
+      if(exercices.active) exercices.limit(id)
       instruction=id==='elec'?'Levée courte uniquement.':id==='gerbeur'?'Gerbeur limité au premier étage.':'Hauteur maximale atteinte.'
       return true
     }
@@ -388,6 +394,7 @@ const yard=(()=>{
     else if(id==='pince' && (freight.span(g.p)>1.45 || Math.abs(g.v)>.15 || Math.abs(Math.sin(g.angle))>.17 ||
       g.front-g.back<.82)) why='Pinces · Centrez une palette simple dans l’axe.'
     if(!why) return false
+    if(exercices.active) exercices.refusal(id,g.p)
     fork.carry=false
     fork.base=tiers[Math.min(spec().tier,tierFor(lift))]
     instruction=why

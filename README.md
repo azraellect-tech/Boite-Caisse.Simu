@@ -2,7 +2,7 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Manutention 17.7.12 · b675ba1](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Manutention-17.7.12-b675ba1-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
@@ -11,6 +11,10 @@
 **[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+
+**Atelier de conduite 17.7.14** — En solo, choisissez **Mode libre → Y → Exercices véhicules**. Lancez le relais des six engins ou une carte individuelle. Suivez la flèche et le repère au sol. Après chaque réussite, appuyez sur **Y → Exercice suivant**. Le bouton **Recommencer** relance uniquement l’étape actuelle. Le bonus **Porte est en mouvement** propose deux allers-retours en diesel.
+
+La confirmation remplace le service libre en cours. Les sauvegardes de carrière restent intactes. [Déroulé et commandes](CONCEPT.md#atelier-de-conduite--17714)
 
 **Essai 17.7.13.** Approchez de la porte est à vide, fourches basses. Passez au vert pendant que la porte monte encore. Revenez pendant la descente puis comparez le passage à pied et avec une palette levée. Laissez le seuil libre pour voir la porte se refermer.
 

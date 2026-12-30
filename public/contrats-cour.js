@@ -350,7 +350,7 @@ const contratsCour=(()=>{
     if(j.phase==='attente') d.label='L1 · Attendez l’ouverture'
     return d
   }
-  let pin,panel,hud,arrow,name,detail,message,requested
+  let pin,panel,hud,arrow,name,detail,message,requested,training
   function marker(target) {
     if(!target) {if(pin) pin.visible=false;return}
     if(!pin) {
@@ -365,6 +365,7 @@ const contratsCour=(()=>{
       scene.add(pin)
     }
     pin.visible=true
+    pin.children[0].scale.setScalar(target.radius?target.radius/.914:1)
     pin.position.set(target.x,(target.y || 0)+ground+.025,target.z)
     pin.children[1].position.y=1.74+.08*Math.sin(performance.now()*.004)
   }
@@ -377,10 +378,13 @@ const contratsCour=(()=>{
     carried('lateral',j.loaded && trafic.slot(c))
     carried('transfert',train && trainSlot(train))
     if(panel.open) refresh()
-    const target=active(j) && playing && guide(j)
+    const exercise=playing && exercices.active && exercices.guide()
+    const target=exercise?exercise.target:active(j) && playing && guide(j)
     marker(target)
     hud.hidden=!playing
     if(!playing) return
+    hud.classList.toggle('training',!!exercise)
+    hud.classList.toggle('passed',!!exercise && exercices.done)
     const waiting=trafic.ready(c) && pallets.find(p=>p.active && onDeck(p) && !holding(p))
     arrow.toggleAttribute('hidden',!target)
     if(target) {
@@ -389,15 +393,20 @@ const contratsCour=(()=>{
       const m=(walking.active?walking.camera:wide===driverView?driver:camera).matrixWorld.elements
       const bearing=Math.atan2(dx*m[0]+dz*m[2],dx*m[2]-dz*m[0])
       arrow.style.transform='rotate('+bearing.toFixed(3)+'rad)'
-      set(name,target.label+' · '+Math.round(Math.hypot(dx,dz))+' m')
-      set(detail,time(j.seconds)+' · État '+j.condition+' %'+(careerMode?' · '+amount(j)+' €':''))
-    } else {
+      if(!exercise) {
+        set(name,target.label+' · '+Math.round(Math.hypot(dx,dz))+' m')
+        set(detail,time(j.seconds)+' · État '+j.condition+' %'+(careerMode?' · '+amount(j)+' €':''))
+      }
+    } else if(!exercise) {
       const complete=j.phase==='livre'
       set(name,j.loaded && c.traffic.l1.docked && c.traffic.l1.brake?'L1 · Reculez hors des hachures':complete?'Livré'+(careerMode?' · +'+amount(j)+' €':' · '+j.condition+' %'):
         j.phase==='perdu'?'Perte · Recommencer':'Cour')
       set(detail,'')
     }
-    if(waiting) set(detail,'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.')
+    if(exercise) {
+      set(name,(exercices.series?(exercices.index+1)+'/6 · ':'')+exercise.title)
+      set(detail,exercise.text)
+    } else if(waiting) set(detail,'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.')
   }
   function init() {
     if(panel) return
@@ -409,6 +418,11 @@ const contratsCour=(()=>{
 #cour-hud svg{width:1.55em;height:1.55em;flex:none;color:#ffc04b}
 #cour-hud kbd{font:bold .92em monospace;min-width:1.6em;padding:.08em .25em;border-width:1px 1px 2px}
 #cour-hud small{display:block;color:#9bead4;font-size:.88em;font-weight:650;text-align:left}
+#cour-hud.training{text-align:left;white-space:normal;line-height:1.26;border-color:#bc924c}
+#cour-hud.training strong{color:#ffcb6c}
+#cour-hud.training small{margin-top:.25em;color:#e5f4fa}
+#cour-hud.passed{border-color:#5acfb4;background:#0e3938f5}
+#cour-hud.passed strong{color:#9dfbe6}
 #view.driving #cour-hud{pointer-events:none}
 #view:has(#fleet-route:not([hidden]),#job-hud:not([hidden])) #cour-hud{top:auto;bottom:2.5%}
 @container (width < 920px){
@@ -459,7 +473,7 @@ const contratsCour=(()=>{
     hud.id='cour-hud'
     hud.hidden=true
     hud.setAttribute('aria-keyshortcuts','Y')
-    hud.title='Y · Contrats de la cour'
+    hud.title='Y · Contrats de la cour et exercices véhicules'
     hud.innerHTML='<kbd>Y</kbd><svg hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 21 22 12 17 3 22Z"/></svg><span><strong></strong><small></small></span>'
     document.getElementById('view').append(hud)
     arrow=hud.querySelector('svg')
@@ -472,6 +486,11 @@ const contratsCour=(()=>{
     panel.innerHTML=`
       <div class="cour-top"><div><span class="cour-eyebrow">Quai 07 · Exploitation</span>
       <h2 id="cour-title">Cour extérieure</h2></div><button id="cour-close">Retour · Y</button></div>
+      <div id="cour-tabs" role="group" aria-label="Activités">
+        <button id="cour-tab-contrats" aria-controls="cour-contrats" aria-pressed="true">Contrats de cour</button>
+        <button id="cour-tab-exercices" aria-controls="cour-exercices" aria-pressed="false">Exercices véhicules</button>
+      </div>
+      <div id="cour-contrats">
       <div class="cour-conditions"><span></span>
        <button data-setting="pluie">Pluie</button><button data-setting="nuit">Nuit</button><button data-setting="panne">Panne de porte</button>
       </div>
@@ -485,14 +504,16 @@ const contratsCour=(()=>{
           <p>${e.text}</p>
           <button data-task="${e.kind}"></button>
         </div>`).join('')}</div>
-      <p id="cour-rule"></p><p id="cour-message" role="status"></p>`
+      <p id="cour-rule"></p><p id="cour-message" role="status"></p></div>
+      <div id="cour-exercices" hidden></div>`
     document.body.append(panel)
+    training=createExercicesUI(panel,close,refresh)
     message=panel.querySelector('#cour-message')
     panel.querySelector('#cour-close').onclick=close
     panel.oncancel=e=>{e.preventDefault();close()}
     for(const b of panel.querySelectorAll('[data-setting],[data-task]')) {
       b.onclick=()=>{
-        if(lanRole==='guest' && lanPendingOrder) return
+        if(exercices.active || lanRole==='guest' && lanPendingOrder) return
         const id=b.dataset.setting || (b.closest('.current')?'annuler':b.dataset.task)
         requested=id
         cour.order(id)
@@ -500,6 +521,7 @@ const contratsCour=(()=>{
     }
   }
   function refresh() {
+    if(training.visible) return
     const c=cour.state,j=c.job
     set(panel.querySelector('.cour-conditions span'),[c.rain?'Pluie':'Temps sec',c.night?'Nuit':'Jour',
       c.fault || !!activeEvent('outage')?'Porte en panne':'Porte automatique'].join(' · '))
@@ -542,7 +564,7 @@ const contratsCour=(()=>{
     keys.clear()
     requested=null
     message.textContent=''
-    refresh()
+    training.open()
     panel.showModal()
     syncDriverPointer()
     effects.play('open',.61)
