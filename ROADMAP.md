@@ -278,6 +278,8 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
+**[Télécharger le portable Windows x64 · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `8315772`.
+
 **[Portable précédent · 17.7.8 · 1e0bc9a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7-1e0bc9a-Windows-x64.exe)** · v0.2.11 · non signé · 133,5 Mo · Sur les deux postes, vérifier la révision `1e0bc9a`.
 
 **[Portable initial de la cour · avant correctifs · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `cf6011b`.
