@@ -60,7 +60,7 @@ function plugRig(parent,eyes=false) {
   const {smoothstep,clamp}=THREE.MathUtils
   const socket=new THREE.Vector3(),axis=new THREE.Vector3()
   const insert=new THREE.Quaternion(),inverse=new THREE.Quaternion()
-  const right=grip.position,left=new THREE.Vector3()
+  const right=grip.position,left=new THREE.Vector3(),handle=new THREE.Vector3()
   // A single reversible path. Withdraw straight along the pins before
   // bringing the plug across the body and cradling it in the left hand.
   function pose(action,swing) {
@@ -86,7 +86,8 @@ function plugRig(parent,eyes=false) {
     // Let the shoulders follow the hands at the edge of the usable range.
     // Keep the rear boot planted; the other foot steps into the lunge.
     const lean=clamp((Math.max(left.x,right.x)-.36)*1.25,0,1.14)*Math.sqrt(work)
-    return {left,right,grasp,work,lean}
+    handle.set(-.036,-.042,0).applyQuaternion(grip.quaternion).add(right)
+    return {left,right:handle,grasp,work,lean}
   }
   return {grip,pose}
 }
@@ -117,7 +118,7 @@ function createOperator(guest=false) {
     const boot=joint(shin,'chaussure',0,-link,0)
     const arm=joint(chest,'manche',0,.441,s*.216)
     const glove=joint(arm,'gant'+s,0,-.282,0)
-    return {s,thigh,shin,boot,arm,glove}
+    return {s,thigh,shin,boot,arm,glove,fit:workGloves.sew(glove,s)}
   })
   const {smoothstep,clamp,lerp}=THREE.MathUtils
   const axis=new THREE.Vector3(),twist=new THREE.Quaternion()
@@ -139,6 +140,7 @@ function createOperator(guest=false) {
       if(feed) feed.mesh.visible=false
       belt.visible=scanner.visible=reel.visible=true
       walk=fast=gaze=nod=bank=0
+      for(const limb of sides) limb.fit('free')
       rag.play(fall.t)
       return
     }
@@ -156,6 +158,7 @@ function createOperator(guest=false) {
     const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
     const stroke=sin(PI*progress*4),pull=ratchetPull(progress)
     const placing=job==='wrap',binding=job==='strap'
+    const tension=(binding || placing) && use>.36
     const carry=implement==='scan' || implement==='wrap'
     const edge=(placing || binding)?controlDesk.reach(action.id,model):.51
     const low=job==='strap' || job==='wrap' || job==='inspect' || job==='service'
@@ -205,7 +208,7 @@ function createOperator(guest=false) {
       .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)*(1-glance)-1.12*glance+.32*side*climb,
       .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk-.36*bendToSocket,'YXZ')
     inverse.copy(chest.quaternion).invert()
-    for(const {s,thigh,shin,boot,arm,glove} of sides) {
+    for(const {s,thigh,shin,boot,arm,glove,fit} of sides) {
       const t=(cycle+(s<0?.5:0))%1
       const stance=.5-.14*fast
       const u=Math.max(0,(t-stance)/(1-stance))
@@ -294,11 +297,13 @@ function createOperator(guest=false) {
         lower.setFromUnitVectors(down,axis).premultiply(twist.copy(upper).invert())
         arm.quaternion.slerp(upper,grasp)
         glove.quaternion.slerp(lower,grasp)
-        const tension=(binding || placing) && use>.55
+        if(s<0 && tension) fit('pinch',chest,arm)
         if(tension || s===1 && implement) {
           // Read the solved palms, including the limits on arm reach.
           const grip=s===1?tool.position:left
-          grip.set(0,-.331,0).applyQuaternion(glove.quaternion).add(glove.position)
+          if(s<0) fit.webbing(grip)
+          else grip.set(0,-.331,0)
+          grip.applyQuaternion(glove.quaternion).add(glove.position)
             .applyQuaternion(arm.quaternion).add(arm.position)
             .applyQuaternion(chest.quaternion).add(chest.position).add(pelvis.position)
         }
@@ -314,6 +319,11 @@ function createOperator(guest=false) {
           }
         }
       }
+      const onBar=hands || pocket && pocket.t>=(s>0?.36:.70)
+      if(onBar) fit('bar',chest,arm)
+      else if(cable?.grasp>.5) fit(s>0?'plug':'free',chest,arm,plug.grip)
+      else if(s>0 && implement && grasp) fit(implement==='scan'?'scan':'grip',chest,arm,tool)
+      else if(!(s<0 && tension)) fit('free')
     }
   }
   pose(0,0,0)
@@ -668,14 +678,16 @@ function createOperator(guest=false) {
       pad(navy,cloth,0,-157,s*95,84,26,17)
       oval(ink,plastic,0,-160,s*109,9,9,5,8)
       finish('cuisse'+s)
-      shape(navy,cloth,[[-263,35,35],[-245,51,48],[-117,66,56],[-48,69,60],
+      shape(navy,cloth,[[-263,31,31],[-217,48,44],[-117,66,56],[-48,69,60],
         [8,63,56],[45,37,35],[49,0,0]],14)
-      shape(ink,leather,[[-259,52,48],[-245,58,52],[-208,56,53]],12)
-      shape(orange,cloth,[[-226,58,54],[-217,58,54]],12)
-      oval(ink,leather,2,-304,0,53,70,39,12)
-      oval(seam,leather,2,-298,s*23,47,45,22,12)
-      oval(ink,leather,41,-303,-s*20,24,48,21)
-      for(let i=0;i<4;i++) oval(sole,leather,32-i*22,-355+3*i,0,13,36-2*i,24,8)
+      // The elastic cuff overlaps both the sleeve and the rotating wrist.
+      shape(ink,cloth,[[-282,0,0],[-279,34,32],[-276,42,38],[-272,47,42],[-248,49,46],[-224,55,50],
+        [-208,57,54],[-206,52,47],[-206,44,40]],20)
+      shape(orange,cloth,[[-224,56,52],[-216,57,53]],20)
+      for(let j=0;j<4;j++) {
+        const y=-269+5*j
+        shape(seam,cloth,[[y,48+j*.5,44+j*.6],[y+2,48+j*.5,44+j*.6]],20)
+      }
       finish('gant'+s)
     }
     // Rounded casings have flat faces for the screen, scan window and ribs.
@@ -821,10 +833,11 @@ function operatorHands(camera,eyes,guest,action) {
       return m
     }
     const hands=[piece('gant-1'),piece('gant1')],tool=piece('scan')
+    const fits=hands.map((hand,i)=>workGloves.sew(hand,i?1:-1))
     scene.add(root)
-    view=operatorHands.view={root,hands,tool,down:new THREE.Vector3(0,-1,0),aim:new THREE.Vector3(),left:new THREE.Vector3()}
+    view=operatorHands.view={root,hands,tool,fits,down:new THREE.Vector3(0,-1,0),aim:new THREE.Vector3(),left:new THREE.Vector3()}
   }
-  const {root,hands,tool,down,aim}=view
+  const {root,hands,tool,fits,down,aim}=view
   root.visible=true
   view.guest=guest
   if(view.plug) view.plug.grip.visible=false
@@ -845,6 +858,7 @@ function operatorHands(camera,eyes,guest,action) {
       hand.visible=!pocket || grip.x>.02
       aim.set(.852,-.424,-s*.287).normalize()
       hand.quaternion.setFromUnitVectors(down,aim)
+      fits[i](!pocket || pocket.t>=(i?.36:.70)?'bar':'free')
       hand.position.set(grip.x,grip.y,pocket?grip.z:s*grip.z).addScaledVector(aim,-.331)
     }
     return
@@ -862,6 +876,7 @@ function operatorHands(camera,eyes,guest,action) {
       hand.visible=cable.grasp>0
       aim.set(.86,i?.259:.457,i?-.29:.47).normalize()
       hand.quaternion.setFromUnitVectors(down,aim)
+      fits[i](i?'plug':'free',null,null,view.plug.grip)
       hand.position.copy(i?cable.right:cable.left).addScaledVector(aim,-.331)
     }
     return
@@ -872,6 +887,8 @@ function operatorHands(camera,eyes,guest,action) {
   const work=pocket?smoothstep(pocket.t,0,.14):job==='idle'?0:smoothstep(u,0,.12)*(1-smoothstep(u,.91,1))
   const spread=Math.min(.325,.206*camera.aspect)
   const swing=.004*sin(performance.now()*.003)
+  const stride=walking.state?.steps || 0
+  const sway=.022*sin(2*PI*stride)*Math.min(1,(walking.state?.speed || 0)/1.6)
   const pull=ratchetPull(u)
   tool.visible=!!name
   for(let i=0;i<2;i++) {
@@ -897,23 +914,27 @@ function operatorHands(camera,eyes,guest,action) {
       height=-.171
       side=.135
     }
-    const x=lerp(reach,forward,work)
-    const y=lerp(name?(film?-.297:-.229):-.265,height,work)+swing
+    const x=lerp(name?reach:(i?.487:.519)+s*sway,forward,work)
+    const y=lerp(name?(film?-.297:-.229):(i?-.226:-.252)+.5*s*sway,height,work)+swing
     const z=s*lerp(spread,side,work)
-    aim.set(.85,i?.207:.574,-s*.397).normalize()
+    aim.set(.85,name?(i?.081:.31):.13,name?-s*.397:-s*.34).normalize()
     hand.quaternion.setFromUnitVectors(down,aim)
+    if(!name || !i) hand.rotateY(s*(i?2.36:2.24)*(1-smoothstep(work,0,.36)))
     hand.position.set(x,y,z).addScaledVector(aim,-.331)
-    if(!i) view.left.set(x,y,z)
     if(i && name) {
       tool.material=material
       tool.geometry=parts[name]
       tool.position.set(x,y,z)
       tool.rotation.set(film?-.09:0,film?u*32*PI:.24,
         film?-.04:binding?-.29+.51*pull:-.215+.086*work,'ZXY')
+      fits[i](name==='scan'?'scan':'grip',null,null,tool)
       if((binding || job==='wrap') && work>.36) {
         view.feed??=controlDesk.ribbon(root,1)
         view.feed.stretch(view.left,tool,film,pull)
       }
-    }
+    } else if((binding || job==='wrap') && work>.36) {
+      fits[i]('pinch')
+      fits[i].webbing(view.left).applyQuaternion(hand.quaternion).add(hand.position)
+    } else fits[i]('free')
   }
 }

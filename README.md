@@ -8,6 +8,12 @@
 
 **Repère dans le menu** · `v0.2.11 · 693de04` sur les deux postes en LAN (protocole 28). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Gants de travail · Essai 17.7.18
+
+À pied, les mains libres apparaissent en bas de l’écran. La main droite tient la scanette avec l’index sur la gâchette. Pour le sanglage et le filmage, la gauche guide la bande entre le pouce et l’index. Les deux caristes portent les mêmes gants bleu nuit, avec une paume caoutchoutée et des renforts orange.
+
+Pour les voir de près, ouvrez **F2 → Travail à pied → Parcours complet**. Tournez la **molette** devant L001 puis utilisez le **clic droit**. Passez de la vue subjective à la vue extérieure avec **V**. Les exercices **Manœuvrer le transpalette** et **Recharger le chariot** permettent de vérifier les prises à deux mains.
+
 ### Carrière en sept paliers · Essai 17.7.17
 
 Lancez une nouvelle carrière. Laissez **Carrière en 7 paliers** cochée et choisissez votre temps moyen pour un aller-retour simple. Commencez à **45 s** ou sélectionnez **60 s** pour prendre davantage de temps. La journée dure toujours 12 minutes. **Continuer** conserve le calendrier de la sauvegarde. Pour conserver une copie indépendante, exportez votre partie dans **Options → Sauvegardes** avant de la remplacer.

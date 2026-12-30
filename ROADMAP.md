@@ -8,7 +8,7 @@
 |---|---|
 | Branche d’essai | `essai-17.7` · [code `693de04`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/693de04dc9fa637daf9b880348ffd34db84bc7ff) · [exécutable archivé par `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da) |
 | À vérifier dans le menu | `v0.2.11 · 693de04` sur les deux postes · LAN 28 |
-| Prochaine validation | [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Prochaine validation | [Gants et outils](#gants-de-travail-17718) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · carrière en sept paliers 17.7.17 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers et gants de travail 17.7.18 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -456,6 +456,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [ ] Au TR7, réaliser la navette et vérifier les deux tournées. Contrôler que les reports et les contrats réduisent le nouveau travail du lendemain.
 - [ ] Sur deux PC, régler l’hôte à 60 s. Après une seule livraison de J1, vérifier au redémarrage les quatre reports et les deux nouveaux colis du jour 2 sur chaque poste.
 
+#### Gants de travail 17.7.18
+
+- [x] Remodeler les doigts, le pouce et le poignet. Habiller les deux caristes de [gants PBR](public/gants.js) en vue subjective et extérieure.
+- [x] Adapter la prise à la scanette, au rouleau, à la sangle, au timon et à la fiche de recharge. Garder les mains libres visibles en vue subjective.
+- [x] Vérifier les [prises](tests/cariste.cjs), le [contact de la bande avec les doigts](tests/atelier.py) et le [changement de caméra](tests/pieton.py).
+- [ ] Dans **F2 → Travail à pied**, vérifier sur Windows la lisibilité de L001 et le rendu des gants au repos puis en mouvement. Observer le second cariste pendant le sanglage et le branchement sur deux PC.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
@@ -570,6 +577,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 15 | Progression de la carrière · v0.2.11 | Exporter les quatre temps en solo et en LAN. Repérer les étapes où l’attente est excessive. |
 | 16 | Carrière partagée · publiée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
 | 17.7.17 | [Carrière progressive](#carrière-17717--sept-paliers-de-progression) · en essai | Vérifier la marge réelle en solo et la reprise sur deux PC avant de décider de l’intégration à `main`. |
+| 17.7.18 | [Gants de travail](#gants-de-travail-17718) · en essai | Vérifier les prises en vue subjective et extérieure dans l’atelier à pied. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.

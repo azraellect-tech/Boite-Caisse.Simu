@@ -6,6 +6,12 @@
 
 L’essai `essai-17.7` affiche `693de04` dans le menu. Le commit `6f38dd2` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version introduit les sept paliers de carrière. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Gants du cariste · 17.7.18
+
+Les trois bandes orange du jeu figurent sur le dos du gant. Les articulations sont renforcées et la paume est recouverte d’un caoutchouc à grain fin. Le [modèle](public/gants.js) partage trois textures de 512 × 512 pixels entre les deux caristes et les deux caméras. La couleur, les normales et la rugosité distinguent la maille des surfaces antidérapantes. Les textures sont calculées une seule fois et les formes de prise sont réutilisées. Chaque main ajoute un maillage à l’avant-bras, avec moins de 2 000 triangles par gant hors manchette.
+
+**Contrôle visuel.** Dans **F2 → Travail à pied**, commencer devant L001. Comparer les mains libres et la scanette à la molette, puis sangler le colis. Vérifier la lisibilité du code-barres, le contact du pouce avec la bande et le raccord entre la manche et le gant. Passer en vue extérieure avec **V**. Pour le timon et la fiche de recharge, utiliser les exercices 04 et 08.
+
 **Contrôle court de la cour.** Dans **F10 → Cour · Transitions et saccades**, sélectionner 1 920 × 1 080, 144 palettes, nuit pluvieuse, LED allumées et duo simulé. Le parcours de 45 s permet de comparer le hall au repos, l’ouverture est et la vue générale avec le [suivi des correctifs de la cour](ROADMAP.md#correctif-17710--hall-panorama-et-passage-de-la-porte-en-charge). Conserver le CSV avec la révision du jeu. Le duo simulé fonctionne sur un seul PC. Le contrôle réseau entre deux PC reste ouvert.
 
 **Audit graphique d’origine · Version 1.0 · 27 décembre 2026**

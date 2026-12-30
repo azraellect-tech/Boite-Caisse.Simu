@@ -74,9 +74,12 @@ with sync_playwright() as pw:
     ev('run(135);walking.prepare(1.7)')
     assert ev("!scene.getObjectByName('Cariste 07')?.visible && walking.state.first && walking.camera.fov===68")
     assert ev("""()=>{
+      const pair=operatorHands.view
+      if(!pair?.root.visible || pair.tool.visible || floorWork.pose(false)) return false
+      if(!pair.hands.every(h=>h.visible && h.children[0].material.normalMap)) return false
       if(!floorWork.equip(false,'scanner')) return false
       walking.prepare(1.7)
-      return scene.getObjectByName('Outils en main')?.visible
+      return pair.root.visible && pair.tool.visible && !pair.hands[0].visible && pair.hands[1].visible
     }""")
     press('v')
     ev('walking.prepare(1.7)')

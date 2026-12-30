@@ -503,6 +503,7 @@ const walking=(()=>{
       patch.rotation.z=-p.face
     }
   }
+  const emptyHands={id:'idle',tool:'hands',progress:0}
   function prepare(aspect,body=state) {
     if(!state || benchmarkScene) operatorHands(camera,false,guestHere(),null)
     if(benchmarkScene) return
@@ -552,7 +553,8 @@ const walking=(()=>{
     camera.aspect=aspect
     camera.fov=eyes?68:58
     camera.updateProjectionMatrix()
-    operatorHands(camera,eyes,guest,eyes?floorWork.pose(guest):null)
+    const onFoot=eyes && !p.seat && !p.board
+    operatorHands(camera,onFoot,guest,onFoot?floorWork.pose(guest) || emptyHands:null)
   }
   function label() {
     document.querySelector('#walk-hint').hidden=benchmarkScene

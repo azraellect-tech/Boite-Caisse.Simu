@@ -52,12 +52,36 @@ with sync_playwright() as pw:
     def use(button=2):
         ev("button=>viewport.dispatchEvent(new MouseEvent('mousedown',{button,bubbles:true,cancelable:true}))",button)
 
+    def check_webbing():
+        # The workshop starts in third person. Check both cameras on
+        # the same gesture before resuming the interrupted movement.
+        ev('walking.prepare(16/9)')
+        assert ev("""()=>{
+          const actor=scene.getObjectByName('Cariste 07')
+          return actor.visible && actor.getObjectByName('Main gauche').geometry.name==='Gant pinch-1'
+        }""")
+        press('v')
+        assert ev("""()=>{
+          walking.prepare(16/9)
+          const {root,feed,hands}=operatorHands.view
+          if(!root.visible || !feed?.mesh.visible) return false
+          const p=feed.mesh.geometry.attributes.position
+          const edge=new THREE.Vector3().fromBufferAttribute(p,0)
+            .lerp(new THREE.Vector3().fromBufferAttribute(p,1),.5)
+          const fingers=hands[0].getObjectByName('Main gauche')
+          const grip=root.worldToLocal(fingers.localToWorld(new THREE.Vector3(.049,.036,.003)))
+          return edge.distanceTo(grip)<.0001
+        }""")
+        press('v')
+
     wheel(-100,'hands')
     press('e')
     use(0)
     assert ev('!floorWork.motion(false)') and p.locator('#field-key').text_content() == 'Clic droit'
     use()
     assert ev('floorWork.motion(false).id.startsWith("strap-")')
+    ev('run(58)')
+    check_webbing()
     p.keyboard.down('s')
     ev('run(48)')
     p.keyboard.up('s')
@@ -87,6 +111,7 @@ with sync_playwright() as pw:
     assert ev("floorWork.motion(false).progress===0 && controlDesk.save()[0][2]===1")
     ev('lap(true)')
     assert ev("Math.abs(floorWork.motion(false).progress-.5)<.01")
+    check_webbing()
     ev('lap(false)')
     assert ev("floorWork.motion(false).progress<.01")
     ev('lap(false);lap(false)')

@@ -379,6 +379,10 @@ Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les d
 
 **08 · Recharger le chariot.** Vous démarrez à pied devant une borne avec le chariot garé à 32 %. Les quatre gestes sont la prise de la fiche, le branchement, le débranchement et le rangement. Pour essayer l’arrachement, remontez avec **X** après le branchement puis avancez. **F2** permet de relancer l’exercice. En duo, le partenaire peut observer la scène ou garer ensuite son propre chariot sur la zone verte.
 
+**Gants de travail · 17.7.18.** En vue subjective, les deux mains au repos suivent le pas du cariste et dégagent le centre de l’image. À la troisième personne, les bras restent le long du corps au repos. Chaque gant a une paume profilée, quatre doigts de longueurs différentes, un pouce opposable et une manchette côtelée. Les coutures, le tricot et le caoutchouc ont chacun un relief et une rugosité propres.
+
+La prise dépend du geste. L’index rejoint la gâchette de la scanette. Le rouleau tourne sans entraîner le poignet. La sangle et le film partent du point de contact entre les doigts de la main gauche. Les deux mains se referment sur le timon du transpalette. La droite suit la poignée inclinée de la fiche de recharge et la gauche soutient le corps de la fiche. Chaque poste déduit la posture de l’action déjà transmise. Les commandes, les collisions et les sauvegardes restent inchangées.
+
 **17.5.3 · Choisir son outil.** La **molette** fait défiler les mains libres, la scanette, le rouleau de film noir et le transpalette. La scanette se range à droite de la ceinture et le rouleau à gauche. En vue extérieure, vous voyez l’outil quitter son support quand vous le prenez. En bas à droite, le cadre jaune identifie l’outil sélectionné. Le voyant sous chaque icône est vert si une action est disponible, rouge sinon. À gauche, le carnet des livraisons reste lisible. Le partenaire voit l’outil tenu.
 
 Avec **R**, choisissez entre les gestes d’un même outil. Un **clic droit** lance le geste indiqué pour les mains libres, la scanette ou le rouleau. Au transpalette, utilisez **E** et **Espace**. Pour les gestes sur place, attendez la fin de la barre avant de repartir. L’hôte vérifie la portée et l’état de la cible. Un seul cariste travaille sur un colis à la fois.
@@ -667,7 +671,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Les paliers 17.7.17 utilisent le protocole LAN 28.** Les conteneurs 17.7.16 utilisaient le 27. Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**Les essais 17.7.17 et 17.7.18 utilisent le protocole LAN 28.** Les conteneurs 17.7.16 utilisaient le 27. Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -1096,7 +1100,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/controle.js` | Lecture, inspection et protections par référence |
 | `public/transpalette.js` | Timon, roulement, collision, portage et dépose au sol |
 | `public/interventions.js` | Armoire, volet E04, diagnostic et entretien des pompes |
-| `public/cariste.js` | Modèles des caristes et animation corporelle |
+| `public/cariste.js` | Modèles des caristes, animation corporelle et position des poignets |
+| `public/gants.js` | Forme des mains, prises et textures PBR partagées entre les deux joueurs et les deux vues |
 | `public/pieton.js` et `public/passages.js` | Descente et remontée, marche, caméras à pied et dégagement autour des obstacles |
 | `public/lan.js` | Déplacements des deux joueurs à pied et au volant, états partagés, affichage de l’invité et gestion des reconnexions |
 | `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
@@ -1229,6 +1234,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+Pour les gants 17.7.18, exécuter `node tests/cariste.cjs` puis `python3 scripts/test_game.py atelier chutes controle pieton recharge transpalette`. Vérifier que le changement de caméra masque les mains de la vue précédente et que la sangle suit le pincement des doigts. Pour le duo, lancer `node tests/lan.cjs --walk`. En jeu, utiliser **F2 → Travail à pied** et examiner la prise en tournant autour du second cariste.
 
 Pour la 17.7.17, exécuter `python3 scripts/test_game.py paliers paliers_ui paliers_activites`, puis `node tests/lan.cjs --paliers`. Le premier groupe couvre les 28 étapes, dix rythmes de 30 à 75 secondes, les écrans de la tablette et les missions. Le second contrôle le choix de l’hôte, les reports et la reprise après redémarrage. Pour le calendrier historique et les anciennes sauvegardes, exécuter `python3 scripts/test_game.py planning plateaux_cour`. Les trajets simulés servent à vérifier les règles et les comptes. La marge de conduite réelle reste à mesurer sur Windows.
 
@@ -1819,3 +1826,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 
 
 **Après `6f38dd2` · Suivi de l’essai 17.7.17** — Le README, le guide et les deux feuilles de route identifient le même portable. Le téléchargement Git LFS a été comparé octet par octet au fichier compilé. Les consignes distinguent le parcours progressif, les parties historiques et les essais sur Windows encore ouverts. Cette mise à jour concerne uniquement la documentation.
+
+**Après `e9c7b17` · Gants de travail 17.7.18** — Remplacement des volumes ovales par des paumes et des doigts profilés. Ajout des gants PBR, des prises propres à chaque geste et des mains libres en vue subjective. Les deux caméras utilisent les mêmes modèles pour les deux caristes. Le protocole LAN reste en version 28.

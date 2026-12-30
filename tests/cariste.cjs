@@ -6,7 +6,7 @@ const vm = require('node:vm')
 const THREE = require('../public/three.min.js')
 const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0,
   walking: { state: { x: 0, z: 0, face: 0 } } })
-for (const name of ['cariste.js', 'transpalette.js']) {
+for (const name of ['gants.js', 'cariste.js', 'transpalette.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
 const { createOperator, operatorHands, jack } = vm.runInContext('({createOperator, operatorHands, jack})', world)
@@ -74,3 +74,55 @@ for (const guest of [false, true]) {
     assert.ok(Math.abs(floorGap(model)) < 1e-6 && position().y > 1.49)
   }
 }
+
+// Both views use the same material and the same cut for each gesture.
+// Keep the socket on the tool axis when changing operator or camera.
+const cache = new Map()
+let textile
+for (const guest of [true, false]) {
+  const { model, pose } = createOperator(guest)
+  const right = model.getObjectByName('Main droite')
+  const left = model.getObjectByName('Main gauche')
+  textile ??= right.material
+  assert.ok(textile.isMeshStandardMaterial && textile.map && textile.normalMap && textile.roughnessMap)
+  assert.equal(textile.metalness, 0)
+  assert.equal(textile.map.colorSpace, THREE.SRGBColorSpace)
+  for (const [action, style] of [
+    [{ id: 'idle', tool: 'hands' }, 'free'],
+    [{ id: 'idle', tool: 'scanner' }, 'scan'],
+    [{ id: 'scan-1', progress: .4 }, 'scan'],
+    [{ id: 'idle', tool: 'film' }, 'grip'],
+    [{ id: 'service-1', progress: .5 }, 'grip'],
+    [{ id: 'jack', hands: { x: .442, y: 1.09, z: .164 } }, 'bar'],
+    [{ id: 'idle', tool: 'hands' }, 'free']
+  ]) {
+    pose(.25, 1, .1, 0, -.2, 0, 0, 1, action)
+    operatorHands(camera, true, guest, action)
+    const { root, tool } = operatorHands.view
+    const fps = root.getObjectByName('Main droite')
+    assert.equal(fps.layers.mask, 2)
+    assert.equal(right.layers.mask, 1)
+    assert.equal(fps.geometry, right.geometry)
+    for (const hand of [left, right, fps, root.getObjectByName('Main gauche')]) {
+      assert.equal(hand.material, textile)
+      assert.ok(Math.abs(hand.quaternion.length() - 1) < 1e-6)
+    }
+    const geometry = right.geometry
+    if (cache.has(style)) assert.equal(cache.get(style), geometry)
+    else {
+      assert.ok(![...cache.values()].includes(geometry), style)
+      cache.set(style, geometry)
+      for (const attribute of Object.values(geometry.attributes)) assert.ok(attribute.array.every(Number.isFinite))
+      assert.ok(geometry.index.count / 3 < 2000, 'Budget par gant')
+    }
+    if (tool.visible) {
+      const centre = obj => obj.getWorldPosition(new THREE.Vector3())
+      assert.ok(centre(fps).distanceTo(centre(tool)) < 1e-6)
+      const held = model.children.find(node => node.isMesh && node.visible)
+      assert.ok(centre(right).distanceTo(centre(held)) < 1e-6)
+    }
+  }
+  operatorHands(camera, false, guest, null)
+  assert.equal(operatorHands.view.root.visible, false)
+}
+console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vérifiés.')
