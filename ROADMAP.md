@@ -278,6 +278,8 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
+**[Télécharger le portable Windows x64 · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `0b91edb`.
+
 **[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b5549a2`.
 
 **[Portable précédent · Manutention 17.7.12 · b675ba1](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Manutention-17.7.12-b675ba1-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b675ba1`.
