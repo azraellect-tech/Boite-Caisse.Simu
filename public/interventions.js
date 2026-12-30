@@ -279,7 +279,7 @@ const interventions=(()=>{
   }
   function cabinet() {
     // All parts fit within the 20 cm wall setback used by the collision hull.
-    // The entire assembly travels with the south wall when the annex opens.
+    // The cabinet remains east of the garage opening.
     const node=group(southWall,cabinetX,0,0)
     node.name='Armoire Énergie 07'
     node.rotation.y=Math.PI

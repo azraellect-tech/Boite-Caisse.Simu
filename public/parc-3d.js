@@ -700,7 +700,7 @@ function createFleetVisuals() {
     }
     const {model,gear,accessories,wheels,tiller,mark,shellMirrors}=unit
     model.visible=true
-    mark.visible=!source
+    mark.visible=!source && state.z<south
     accessories.visible=!source
     shellMirrors.visible=!seated
     if(source) {
@@ -786,5 +786,12 @@ function createFleetVisuals() {
     tow(train,style)
     scene.add(stage)
   }
-  return {draw,end,preview(id){return vehicle(models[id]?id:'base').model}}
+  // The park is detached between frames. The main material traversal
+  // cannot release its PBR-only channels when returning to Classic.
+  function releasePBR() {
+    if(!maps) return
+    maps[1].dispose()
+    maps[2].dispose()
+  }
+  return {draw,end,releasePBR,preview(id){return vehicle(models[id]?id:'base').model}}
 }

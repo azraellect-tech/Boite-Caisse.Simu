@@ -75,12 +75,12 @@ with sync_playwright() as pw:
         assert page.evaluate("""() => {
           const slabs=[]
           scene.traverse(m=>{if(m.userData.slab) slabs.push(m)})
-          if(!graphics.enhanced || slabs.length!==3) throw Error('Sols manquants')
+          if(!graphics.enhanced || slabs.length!==4) throw Error('Sols manquants')
           for(const m of slabs) {
             const {position,uv}=m.geometry.attributes
             for(let j=0;j<uv.count;j++) {
               const z=m.position.z+position.getZ(j)*m.scale.z
-              if(Math.abs(uv.getY(j)-(annexSouth-z)/(annexSouth-expandedNorth))>1e-6)
+              if(Math.abs(uv.getY(j)-(depotPlan.bottom-z)/(depotPlan.bottom-annexNorth))>1e-6)
                 throw Error('Projection du béton')
             }
           }

@@ -1,5 +1,5 @@
-// The garage only displays the host's catalogue and availability. Selection
-// asks the yard for a parking place; the driver still walks over and boards.
+// The garage only displays the host's catalogue and availability. A selected
+// vehicle stays where its driver left it; boarding always happens on foot.
 function createFleetUI() {
   const $=id=>document.getElementById(id)
   const style=document.createElement('style')
@@ -196,7 +196,7 @@ function createFleetUI() {
   const panel=document.createElement('dialog')
   panel.id='fleet-dialog'
   panel.setAttribute('aria-labelledby','fleet-title')
-  panel.innerHTML=`<div id="fleet-head">${building}<h2 id="fleet-title">Garage</h2>
+  panel.innerHTML=`<div id="fleet-head">${building}<h2 id="fleet-title">Garage sud</h2>
       <div id="fleet-budget"><span></span><strong id="fleet-balance"></strong></div>
       <button id="fleet-close">Fermer <kbd>P</kbd></button>
     </div>
@@ -339,7 +339,8 @@ function createFleetUI() {
     const p=yard.position(item.id)
     if(!p) return 'En réserve'
     if(p.active) return 'Partenaire'
-    return 'Stationné'
+    const bay=depotPlan.slot(item.id,lanRole==='guest')
+    return Math.hypot(p.x-bay.x,p.z-bay.z)<.55?'Au garage':'Stationné'
   }
   function notice(value,state='') {
     text(note,value)
@@ -361,9 +362,9 @@ function createFleetUI() {
       const row=rows.get(entry.id)
       row.setAttribute('aria-pressed',String(selected===entry.id))
       row.tabIndex=selected===entry.id?0:-1
-      text(row.querySelector('small'),status(entry))
+      text(row.querySelector('small'),yard.place(entry.id)+' · '+status(entry))
     }
-    text(image.querySelector('small'),'Q07 / '+String(yard.catalog.indexOf(item)+1).padStart(2,'0'))
+    text(image.querySelector('small'),'PLACE '+yard.place(item.id))
     set('status',!owned?'À acquérir':status(item)+(v?' · Usure '+Math.round(v.wear)+' %':''))
     set('name',item.name)
     set('description',item.desc)
@@ -382,7 +383,7 @@ function createFleetUI() {
     mission.title=blocked
     primary.dataset.action=type
     primary.textContent=!owned?'Acheter · '+amount(item.price):
-      current && !walking.active?'Au volant':v?'Rejoindre à pied':'Faire venir'
+      current && !walking.active?'Au volant':v?'Rejoindre à pied':'Livrer'
     primary.disabled=!!why || !!waiting
     primary.title=why
     service.hidden=!owned || !!confirming
@@ -400,7 +401,8 @@ function createFleetUI() {
       primary.textContent='Confirmer'
     } else if(!note.dataset.state || note.dataset.state==='blocked') {
       const reason=why || (job && !job.done && job.id!==selected?blocked:'')
-      const detail=reason || (owned?'Rejoignez le flanc du véhicule à pied, puis appuyez sur X pour monter.':'Un achat ajoute l’engin au parc.')
+      const detail=reason || (v?'Rejoignez le flanc du véhicule à pied, puis appuyez sur X pour monter.':
+        'Livraison en place '+yard.place(item.id)+'. Si elle est occupée, l’engin reste en réserve.')
       notice(detail,reason?'blocked':'')
     }
     preview(item.id)
@@ -527,8 +529,15 @@ function createFleetUI() {
     if(route.hidden) return
     const tractor=!p && !wanted && id==='tracteur'
     const origin=tractor?(yard.coupled?yard.motion().trailer:{x:x-1.20*Math.cos(heading),z:z-1.20*Math.sin(heading)}):p
-    const dx=dest.x-(origin?origin.x:x),dz=dest.z-(origin?origin.z:z)
+    const fromX=origin?origin.x:x,fromZ=origin?origin.z:z
+    let dx=dest.x-fromX,dz=dest.z-fromZ
     const range=Math.hypot(dx,dz)
+    // Guide through the opening instead of leading the driver into the
+    // partition when approaching a bay diagonally from the warehouse.
+    const door=depotPlan.approach
+    const detour=(fromZ-south)*(dest.z-south)<0 &&
+      Math.abs(fromX+dx*(south-fromZ)/dz-door.x)>door.w-(p ? .45 : 1.15)
+    if(detour) {dx=door.x-fromX;dz=south-fromZ}
     // Keep the arrow in screen space, including side glances and overhead views.
     const m=(p?walking.camera:wide===driverView?driver:camera).matrixWorld.elements
     const angle=Math.atan2(dx*m[0]+dz*m[2],dx*m[2]-dz*m[0])
@@ -536,9 +545,10 @@ function createFleetUI() {
     const guest=lanRole==='guest'
     const taken=wanted?.active && wanted.guest!==guest
     const board=wanted && p && !taken && range<2.2 && passages.boardingPoint(p.x,p.z,guest,wanted)
-    const action=wanted?(taken?'Partenaire':!p?'X · Descendre':board?'X · Monter':'À pied'):'Défi'
-    text(lead,action+' · '+distance(range))
-    text(label,wanted?short[wanted.id]:dest.label)
+    const action=taken?'Partenaire':wanted && !p?'X · Descendre':detour?'Porte sud':
+      !wanted?'Défi':board?'X · Monter':'À pied'
+    text(lead,action+' · '+distance(detour?Math.hypot(dx,dz):range))
+    text(label,wanted?yard.place(wanted.id)+' · '+short[wanted.id]:dest.label)
   }
   function hint() {
     if(walking.active) return ''

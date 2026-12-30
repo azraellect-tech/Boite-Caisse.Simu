@@ -1,0 +1,270 @@
+// Fixed signs and structure. The floor markings live outside the cutaway,
+// so empty bays stay identifiable from both exterior cameras.
+const garageVisuals=(()=>{
+  const navy=0x143348,beam=0x395469
+  const ink='#102d3e',mint='#76fae0',ivory='#f1fff7',amber='#ffbd30'
+  const halfTurn=Math.PI,quarter=halfTurn/2
+  const bayZ=i=>depotPlan.slot('base').z+2.9*i
+  const number=i=>String(i).padStart(2,'0')
+
+  // Keep the paint and hatching in a single draw per floor area. The thin
+  // translucent base lets the concrete and its expansion joints show through.
+  function canvasMap(width,height,paint) {
+    const canvas=document.createElement('canvas')
+    canvas.width=width
+    canvas.height=height
+    paint(canvas.getContext('2d'),width,height)
+    const map=new THREE.CanvasTexture(canvas)
+    map.colorSpace=THREE.SRGBColorSpace
+    map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+    return map
+  }
+  function lettering(c,text,x,y,size,colour,max) {
+    c.fillStyle=colour
+    c.font='900 '+size+'px sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillText(text,x,y,max)
+  }
+  function paintFloor(name,x,z,w,d,draw) {
+    const map=canvasMap(Math.round(w*72),Math.round(d*72),(c,a,b)=>{
+      c.scale(a/w,b/d)
+      c.translate(-x+w/2,-z+d/2)
+      draw(c)
+    })
+    const paint=new THREE.MeshStandardMaterial({map,roughness:.86,depthWrite:false,transparent:true})
+    const strip=part(scene,x,.023,z,paint,new THREE.PlaneGeometry(w,d))
+    strip.name=name
+    strip.rotation.x=-quarter
+    strip.receiveShadow=true
+  }
+  function bayMarkings() {
+    const {left,right,entryL,entryR,axis,bottom}=depotPlan
+    paintFloor('Garage sud · places 01–08',axis,(bottom+south)/2,right-left,bottom-south,c=>{
+      function bay(x,z,w,d,n,dx,dz) {
+        c.fillStyle='#12968255'
+        c.fillRect(x-w/2,z-d/2,w,d)
+        c.lineWidth=.084
+        c.strokeStyle=mint
+        c.strokeRect(x-w/2,z-d/2,w,d)
+        c.fillStyle=ivory
+        for(const s of [-1,1]) for(const t of [-1,1]) {
+          c.fillRect(x+s*(w/2-.155)-.19,z+t*d/2-.068,.38,.136)
+          c.fillRect(x+s*w/2-.068,z+t*(d/2-.155)-.19,.136,.38)
+        }
+        c.save()
+        c.translate(dx,dz)
+        c.rotate(halfTurn)
+        c.fillStyle=ink
+        c.fillRect(-.52,-.38,1.04,.76)
+        c.fillStyle=mint
+        c.fillRect(-.52,.32,1.04,.06)
+        lettering(c,number(n),0,.005,.54,ivory,.87)
+        c.restore()
+      }
+      for(let i=0;i<4;i++) {
+        const z=bayZ(i)
+        bay((entryR+right)/2,z,right-entryR,2.9,i+1,entryR-.74,z)
+        if(i<3) bay((entryL+left)/2,z,entryL-left,2.9,i+5,entryL+.74,z)
+      }
+      bay(axis,24,3.2,7.5,8,axis+2.3,21.58)
+      // The clear walk-in area is deliberately distinct from a ninth bay.
+      c.setLineDash([.32,.19])
+      c.strokeStyle=ivory
+      c.lineWidth=.065
+      c.strokeRect(left+.2,bayZ(3)-1.26,3.8,2.52)
+      c.setLineDash([])
+      for(let i=0;i<8;i++) {
+        c.fillStyle='#e4ffff8c'
+        c.fillRect(left+.44+i*.444,bayZ(3)-.87,.215,1.74)
+      }
+      c.fillStyle=ivory
+      for(let i=0;i<6;i++) c.fillRect(axis-.04,south+2.6+i*1.35,.08,.72)
+      for(const s of [-1,1]) {
+        c.save()
+        c.translate(axis,s>0?south+1.24:18.97)
+        if(s>0) c.rotate(halfTurn)
+        c.fillStyle=ink
+        c.fillRect(-1.75,-.39,3.5,.78)
+        lettering(c,s>0?'GARAGE SUD':'DÉPÔT',0,.025,.486,ivory,3.1)
+        c.beginPath()
+        c.moveTo(-.47,-.57)
+        c.lineTo(0,-1.02)
+        c.lineTo(.47,-.57)
+        c.strokeStyle=mint
+        c.lineWidth=.14
+        c.stroke()
+        c.restore()
+      }
+    })
+  }
+  function crossing() {
+    const {gateZ,gateWidth}=depotPlan
+    const a=sideWall-5.22,b=gateZ-gateWidth/2,w=4.88
+    paintFloor('Croisement E02 · cour',a+w/2,gateZ,w,gateWidth,c=>{
+      c.fillStyle='#ffc22822'
+      c.fillRect(a,b,w,gateWidth)
+      c.lineWidth=.088
+      c.strokeStyle=amber
+      c.strokeRect(a+.045,b+.045,w-.09,gateWidth-.09)
+      c.beginPath()
+      for(let t=-gateWidth;t<w;t+=.94) {
+        c.moveTo(a+t,b)
+        c.lineTo(a+t+gateWidth,b+gateWidth)
+      }
+      c.stroke()
+      c.fillStyle=ink
+      c.fillRect(a+w-.23,b,.14,gateWidth)
+      c.fillStyle=amber
+      for(let i=0;i<16;i++) c.fillRect(a+w-.23,b+i*.4,.14,.2)
+    })
+  }
+
+  // Repeated profiles share both geometry and finish, including in Classique.
+  function fittings(group) {
+    const sets=new Map()
+    const pose=new THREE.Object3D()
+    function bar(x,y,z,w,h,d,m,roll=0) {
+      if(!sets.has(m)) sets.set(m,[])
+      pose.position.set(x,y,z)
+      pose.rotation.z=roll
+      pose.scale.set(w,h,d)
+      pose.updateMatrix()
+      sets.get(m).push(pose.matrix.clone())
+    }
+    function finish() {
+      for(const [m,matrices] of sets) {
+        const mesh=new THREE.InstancedMesh(cube,material(m),matrices.length)
+        matrices.forEach((value,i)=>mesh.setMatrixAt(i,value))
+        mesh.receiveShadow=true
+        group.add(mesh)
+      }
+    }
+    return {bar,finish}
+  }
+
+  function plaque(parent,text,x,y,z,yaw,w,h,small=false) {
+    const map=canvasMap(small?192:640,128,(c,a,b)=>{
+      c.fillStyle=ink
+      c.fillRect(0,0,a,b)
+      c.fillStyle=small?mint:amber
+      c.fillRect(0,0,small?12:19,b)
+      c.fillRect(a-(small?12:19),0,small?12:19,b)
+      lettering(c,text,a/2,68,small?108:83,ivory,a-(small?48:96))
+    })
+    const print=new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0x9ca7a9,roughness:.63})
+    const plate=new THREE.Group()
+    parent.add(plate)
+    plate.position.set(x,y,z)
+    plate.rotation.y=yaw
+    box(plate,0,0,0,w+.048,h+.048,.085,navy)
+    part(plate,0,0,.044,print,new THREE.PlaneGeometry(w,h))
+  }
+
+  function garage() {
+    const {left,right,entryL,entryR,axis,bottom}=depotPlan
+    const width=right-left,length=bottom-south
+    const room=new THREE.Group()
+    room.name='Garage sud'
+    hall.add(room)
+    const {bar,finish}=fittings(room)
+    // Keep each side of the clear opening flush, even at bumper height.
+    bar(axis,7.4,south+.09,entryR-entryL,1.2,.34,beam)
+    for(const s of [-1,1]) {
+      const x=s>0?entryR:entryL
+      bar(x+s*.115,4,south+.09,.23,8,.35,navy)
+      bar(x+s*.13,.68,south+.09,.26,1.36,.44,rubber)
+      for(let j=0;j<5;j++) bar(x+s*.13,.145+j*.253,south+.09,.268,.119,.45,yellow)
+      bar((x+(s>0?right:left))/2,.55,south+.2,4.2,1.1,.04,beam)
+      bar((x+(s>0?right:left))/2,1.25,south+.2,4.2,.12,.04,yellow)
+      plaque(room,s>0?'DÉPÔT':'GARAGE SUD',axis,7.4,south+.09+s*.216,s>0?0:halfTurn,4.52,.83)
+    }
+    function wall(x,z,yaw,w,count,first) {
+      const face=new THREE.Group()
+      room.add(face)
+      face.position.set(x,0,z)
+      face.rotation.y=yaw
+      const sheet=box(face,0,4,-.1,w,8,.2,0x9caeb6)
+      sheet.geometry=cube.clone()
+      const uv=sheet.geometry.attributes.uv
+      for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*w/32)
+      hallWindows(face,0,-.10,0,w)
+      box(face,0,.55,.013,w,1.1,.04,beam)
+      box(face,0,1.25,.013,w,.12,.04,yellow)
+      box(face,0,5.27,.013,w,.42,.04,beam)
+      for(let i=0;i<count;i++) {
+        const u=yaw===halfTurn?0:(bayZ(i)-z)*Math.sign(-yaw)
+        plaque(face,number(i+first),u,3.32,.067,0,1.3,.86,true)
+      }
+    }
+    // The existing south cladding already occupies the first 18 cm. Terminate
+    // the two side panels against its back face, not on its visible front.
+    const mid=(south+bottom)/2
+    wall(left,mid+.09,quarter,length-.18,3,5)
+    wall(right,mid+.09,-quarter,length-.18,4,1)
+    wall(axis,bottom,halfTurn,width,1,8)
+    plaque(room,'PIÉTONS',left+.062,2.3,bayZ(3),quarter,1.85,.46)
+    for(const x of [left+.054,right-.054]) {
+      for(const z of [8.6,11.5,14.4,17.3,20.2,24,27.8]) bar(x,4,z,.087,8,.125,beam)
+    }
+    box(room,axis,8.1,mid,width+.4,.22,length,material(0x71899a,'ceiling'))
+    for(let i=0;i<4;i++) {
+      const z=south+2.5+5*i
+      bar(axis,7.7,z,width,.38,.2,beam)
+      for(const dx of [-3.75,3.75]) hallLamps.push(box(room,axis+dx,7.47,z,3.7,.1,.32,0xffffef))
+    }
+    finish()
+    bayMarkings()
+  }
+
+  // Closed sectional door. The opaque glass uses the same reflective finish
+  // as the dock glazing. There is no outdoor driving surface on this side yet.
+  function gate() {
+    const {gateZ,gateWidth:w,gateHeight:h}=depotPlan
+    const frame=new THREE.Group()
+    frame.name='Accès cour · porte est'
+    frame.rotation.y=-quarter
+    frame.position.set(sideWall,0,gateZ)
+    hall.add(frame)
+    const {bar,finish}=fittings(frame)
+    const glass=material(0x94cfe0,'glass')
+    glass.emissive.setHex(0x29414a)
+    const red=material(0xe43421,'lens')
+    red.emissive.setHex(0xff1804)
+    red.emissiveIntensity=3.1
+    bar(0,h/2,-.12,w,h,.12,navy)
+    for(let j=0;j<6;j++) {
+      const y=(j+.5)*h/6
+      bar(0,y,-.021,w,h/6-.017,.090,0xaecbc9)
+      bar(0,y-h/12+.032,.031,w-.03,.026,.015,0x8294a0)
+    }
+    bar(0,.067,.039,w,.118,.043,rubber)
+    for(const x of [-1.96,0,1.96]) {
+      bar(x,1.87,.054,1.788,.646,.077,rubber)
+      bar(x,1.87,.095,1.715,.58,.028,0x728697)
+      bar(x,1.87,.115,1.663,.522,.024,glass)
+      bar(x-.469,1.87,.129,.135,.505,.003,0xc0e4eb,-.43)
+      bar(x-.313,1.87,.129,.046,.547,.003,0xc0e4eb,-.43)
+    }
+    plaque(frame,'ACCÈS COUR',0,3.38,.074,0,3.18,.604)
+    bar(0,h+.161,0,w+.52,.322,.34,navy)
+    bar(0,h+.044,.174,w+.24,.052,.022,0x8294a0)
+    const lens=new THREE.CylinderGeometry(.075,.075,.026,24)
+    for(const s of [-1,1]) {
+      const x=s*(w/2+.116)
+      bar(x,h/2,0,.232,h,.25,navy)
+      bar(x,.761,.079,.218,1.522,.158,rubber)
+      for(let i=0;i<6;i++) bar(x,.115+.25*i,.161,.215,.13,.025,yellow)
+      bar(x,2.615,.147,.289,.626,.079,rubber)
+      for(const k of [-1,1]) {
+        const y=2.615+k*.133
+        bar(x,y+.101,.213,.207,.027,.072,navy)
+        part(frame,x,y,.197,k>0?red:material(0x10554b,'lens'),lens).rotation.x=quarter
+      }
+    }
+    finish()
+    crossing()
+  }
+
+  return {build(){garage();gate()}}
+})()

@@ -133,7 +133,9 @@ with sync_playwright() as pw:
     choose('#confirm-purchase')
     evaluate('statement=realStatement')
     choose('#next-day')
-    assert evaluate("""bays.length===24 && !outside(rect(0,16,0,.4,.4)) && world.bodies.includes(annexConcrete) &&
+    assert evaluate("""bays.length===24 && north===-44 && warehouseSouth()===8 && rows[3].z===-42.6 &&
+      baseExits.every(d=>d.frame.z===north) && !outside(rect(0,-37,0,.4,.4)) &&
+      !outside(rect(-4.8,16,0,.4,.4)) && world.bodies.includes(annexConcrete) &&
       purchases.has('rackc') && purchases.has('annex') && batteryCapacity()===150""")
     evaluate("""seedReceipt();clockAt(10);unload(5)
       const p=stockItems()[0],bay=bays.at(-1)
@@ -142,6 +144,18 @@ with sync_playwright() as pw:
       shift.energy=42
     """)
     assert evaluate("stockItems()[0].bay?.id==='D06'")
+    assert evaluate("""(()=>{
+      const old=captureCareer()
+      delete old.depotLayout
+      const p=old.pallets.find(p=>p.bay==='D06')
+      p.z=14
+      old.x=7
+      old.z=17
+      const migrated=parseCareer(JSON.stringify(old))
+      if(!migrated || migrated.z!==17-56.6 || migrated.pallets[p.id-1].z!==-42.6) return false
+      const again=parseCareer(JSON.stringify(migrated))
+      return again?.z===migrated.z && again.pallets[p.id-1].bay==='D06'
+    })()""")
     resume()
     assert evaluate("stockItems()[0].bay?.id==='D06' && shift.energy===42")
     evaluate('openOrders()')

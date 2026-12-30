@@ -359,44 +359,49 @@ const spacing=2*palletWidth+3*margin+postWidth
 const rowHalfWidth=3*spacing, aisleX=rowHalfWidth+2.5
 const sideWall=rowHalfWidth+5.6, dockX=sideWall-4
 const expansionDepth=12, compactNorth=-20, expandedNorth=compactNorth-expansionDepth, south=8
-const annexSouth=south+expansionDepth, centreZ=(compactNorth+south)/2
+const annexNorth=expandedNorth-expansionDepth, centreZ=(compactNorth+south)/2
 const depth=south-compactNorth
+const garageWalls=depotPlan.walls()
 let north=compactNorth, legacyRowC=false
 const northExtension=new THREE.Group(), annex=new THREE.Group(), backWall=new THREE.Group()
 scene.add(northExtension,annex,backWall)
 northExtension.visible=annex.visible=false
 backWall.position.z=north
 const paving=new THREE.MeshPhongMaterial({color:0xb1b5b7,map:finish.slab,shininess:14,specular:0x31343a})
-function buildFloor(parent,start,end) {
+function buildFloor(parent,start,end,x=0,width=2*sideWall) {
   const centre=(start+end)/2,length=end-start
-  box(parent,0,-.22,centre,2*sideWall,.44,length,steel)
-  const slab=floor(0,centre,2*sideWall,length,paving,0)
+  box(parent,x,-.22,centre,width,.44,length,steel)
+  const slab=floor(x,centre,width,length,paving,0)
   const shape=slab.userData.slab=cube.clone()
   const {uv,position}=shape.attributes
   const lightUv=uv.clone()
   for(let i=0;i<uv.count;i++) {
     const z=centre+position.getZ(i)*length
-    lightUv.setXY(i,.5+position.getX(i),(z-expandedNorth)/(annexSouth-expandedNorth))
-    uv.setXY(i,.5+position.getX(i),(annexSouth-z)/(annexSouth-expandedNorth))
+    const u=.5+(x+position.getX(i)*width)/(2*sideWall)
+    lightUv.setXY(i,u,(z-annexNorth)/(depotPlan.bottom-annexNorth))
+    uv.setXY(i,u,(depotPlan.bottom-z)/(depotPlan.bottom-annexNorth))
   }
   shape.setAttribute('quaiLightUv',lightUv)
   slab.userData.plain=cube.clone().setAttribute('quaiLightUv',lightUv.clone())
   parent.add(slab)
-  for(let i=-Math.floor(sideWall/4)*4;i<sideWall;i+=4) parent.add(floor(i,centre,.022,length,0x71838e))
-  for(let i=start+2;i<end;i+=4) parent.add(floor(0,i,2*sideWall,.022,0x71838e))
+  for(let i=Math.ceil((x-width/2)/4)*4;i<x+width/2;i+=4) parent.add(floor(i,centre,.022,length,0x71838e))
+  for(let i=start+2;i<end;i+=4) parent.add(floor(x,i,width,.022,0x71838e))
+  if(start>=south) return
   for(const s of [-1,1]) {
     parent.add(floor(s*(sideWall-.3),centre,.1,length,yellow))
-    for(let i=-28;i<-4;i+=1.5)
+    for(let i=annexNorth+4;i<-4;i+=1.5)
       if(i-.36>=start && i+.36<=end) parent.add(floor(s*aisleX,i,.08,.72,0xf5ebca))
   }
 }
 buildFloor(scene,compactNorth,south)
 buildFloor(northExtension,expandedNorth,compactNorth)
-buildFloor(annex,south,annexSouth)
+buildFloor(annex,annexNorth,expandedNorth)
+buildFloor(scene,south,depotPlan.bottom,depotPlan.axis,depotPlan.right-depotPlan.left)
 backWall.add(floor(0,.3,2*sideWall-.5,.10,yellow))
-const southStripe=floor(0,south-.3,2*sideWall-.5,.10,yellow)
+for(const [a,b] of [[-sideWall+.25,depotPlan.entryL],[depotPlan.entryR,sideWall-.25]])
+  floor((a+b)/2,south-.3,b-a,.10,yellow)
 box(backWall,0,1.5,0,2*(aisleX-1.77),3,.18,steel)
-sign('QUAI  07',0,.04,7.3,5,'white',true)
+sign('QUAI  07',8,.04,7.3,5,'white',true)
 for(const s of [-1,1]) {
   for(let i=.6-rowHalfWidth;i<rowHalfWidth;i+=1.2) floor(i,s*1.65,.68,.07,0xf5ebca)
   const edge=sideWall-aisleX-1.77
@@ -470,7 +475,7 @@ function buildRow(letter,z,parent=scene) {
   return row
 }
 const storageRows=[buildRow('A',-6.6),buildRow('B',-18.6),
-  buildRow('C',-30.6,northExtension),buildRow('D',south+expansionDepth/2,annex)]
+  buildRow('C',-30.6,northExtension),buildRow('D',annexNorth+1.4,annex)]
 const rows=storageRows.slice(0,2)
 const bays=rows.flatMap(row=>row.bays)
 const posts=rows.flatMap(row=>row.posts)
@@ -479,7 +484,7 @@ function storageRowCount(legacy,owned) {
   return owned('annex')?4:3
 }
 function warehouseSouth() {
-  return annex.visible?annexSouth:south
+  return south
 }
 // Both shutters roll into their lintel, one panel at a time.
 function shutter(parent,width,height,z,color) {
@@ -964,8 +969,8 @@ const equipment=[
     benefit:'Capacité hydraulique et accélération accrues',description:'Remplace le chariot par le modèle bleu H30 aux mêmes dimensions.'},
   {id:'rackc',name:'Agrandissement nord · Rayonnage C',price:1600,
     benefit:'+36 places · +12 m de profondeur',description:'Ajoute une rangée et recule les deux quais de départ.'},
-  {id:'annex',name:'Extension sud et rayonnage D',price:3200,
-    benefit:'+36 places · +12 m de profondeur',description:'Ouvre l’annexe sud après l’installation du rayonnage C.'},
+  {id:'annex',name:'Extension nord et rayonnage D',price:3200,
+    benefit:'+36 places · +12 m de profondeur',description:'Prolonge le hall au nord après l’installation du rayonnage C.'},
   {id:'conveyor',name:'Portes et tapis motorisés',price:1800,boost:1.25,
     benefit:'Cycles des quais accélérés de 25 %',description:'Accélère les portes et les transferts. Les sécurités de dégagement restent actives.'},
   {id:'lighting',name:'Éclairage LED du dépôt',price:950,
@@ -1386,6 +1391,7 @@ function reset(keepTrialEquipment=false,exercise=null) {
   }
   if(exercise?.field!=null) floorWork.practice(exercise.field)
   else handling.practice(exercise)
+  if(!benchmarkScene && !careerMode && lanRole!=='guest') yard.stockGarage()
   replenish()
   unload(0)
   update()
@@ -1435,7 +1441,8 @@ const housing=rect(-dockX-3,2.2,0,1.22,3.83)
 function outside(b) {
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
   return (Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 && !semi.inside(b)) ||
-    b.z-extent<north+.2 || b.z+extent>warehouseSouth()-.2 || overlaps(housing,b) || semi.protectedArea(b) ||
+    b.z-extent<north+.2 || (b.z+extent>south-.2 && (!depotPlan.inside(b.x,b.z,north) ||
+      garageWalls.some(wall=>overlaps(wall,b)))) || overlaps(housing,b) || semi.protectedArea(b) ||
     exits.some(d=>d.area && overlaps(d.area,b)) ||
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
@@ -2075,8 +2082,11 @@ function obstacle(w,h,d,x,y,z) {
 }
 const concrete=obstacle(2*sideWall,.2,depth,0,ground-.1,centreZ)
 const northConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,compactNorth-expansionDepth/2)
-const annexConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,south+expansionDepth/2)
-const warehouseFloors=[concrete,northConcrete,annexConcrete]
+const annexConcrete=obstacle(2*sideWall,.2,expansionDepth,0,ground-.1,expandedNorth-expansionDepth/2)
+const garageConcrete=obstacle(depotPlan.right-depotPlan.left,.2,depotPlan.bottom-south,
+  depotPlan.axis,ground-.1,(south+depotPlan.bottom)/2)
+for(const wall of garageWalls) obstacle(2*wall.w,8,2*wall.d,wall.x,4,wall.z)
+const warehouseFloors=[concrete,northConcrete,annexConcrete,garageConcrete]
 const [manualDock,westDock]=semi.docks.map(createManualDock)
 for(const [i,row] of storageRows.entries()) {
   row.decks=tiers.map(height=>height===0?warehouseFloors[Math.max(0,i-1)]:
@@ -2101,10 +2111,9 @@ function syncWarehouse(count) {
   rackSolids.splice(0,rackSolids.length,...rows.flatMap(row=>row.solids))
   northExtension.visible=count>=3
   annex.visible=count===4
-  const nextNorth=northExtension.visible?expandedNorth:compactNorth
+  const nextNorth=northFor(count)
   moveBackDocks(nextNorth-north)
   backWall.position.z=north=nextNorth
-  southStripe.position.z=warehouseSouth()-.3
   tabletDirty=true
 }
 function moveBackDocks(distance) {
@@ -3198,7 +3207,7 @@ function placeCamera(focus,eye,aspect) {
     const halfHeight=THREE.MathUtils.lerp(camera.top/camera.zoom,closeHeight,t)
     camera.zoom=camera.top/halfHeight
   }
-  camera.position.copy(focus).addScaledVector(eye,22)
+  camera.position.copy(focus).addScaledVector(eye,wide===1?42:22)
   camera.lookAt(focus)
   camera.updateProjectionMatrix()
 }
@@ -3251,19 +3260,19 @@ const hallLamps=[]
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
   const ceiling=material(0x71899a,'ceiling')
+  const {entryL,entryR,gateZ,gateWidth,gateHeight}=depotPlan
   hallWindows(backHall,0,0,0,2*sideWall)
-  hallWindows(southWall,0,0,Math.PI,2*sideWall)
   for(const s of [-1,1]) {
     const sx=s*(sideWall+.10),angle=-s*Math.PI/2
     hallWindows(hall,sx,centreZ,angle,depth)
     hallWindows(northHall,sx,(expandedNorth+compactNorth)/2,angle,expansionDepth)
-    hallWindows(annexHall,sx,(south+annexSouth)/2,angle,expansionDepth)
+    hallWindows(annexHall,sx,(annexNorth+expandedNorth)/2,angle,expansionDepth)
   }
   function sideSpan(parent,side,start,end,base=0) {
     const sx=side*(sideWall+.10),centre=(start+end)/2,width=end-start
     // Keep the 32 cladding ribs at a one-metre pitch, even above E03.
     // Only the bottom 3.5 m of that bay are removed when the dock opens.
-    const origin=parent===northHall?expandedNorth:parent===annexHall?south:compactNorth
+    const origin=parent===northHall?expandedNorth:parent===annexHall?annexNorth:compactNorth
     function panel(group,low,high) {
       const sheet=box(group,sx,(low+high)/2,centre,.2,high-low,width,wall)
       sheet.geometry=cube.clone()
@@ -3295,31 +3304,41 @@ function buildHall() {
     const sx=side*(sideWall+.10)
     const opening=1.77
     const bayZ=side<0?westDockZ:sideDockZ
-    sideSpan(hall,side,compactNorth,bayZ-opening)
+    if(side>0) {
+      sideSpan(hall,side,compactNorth,gateZ-gateWidth/2)
+      sideSpan(hall,side,gateZ-gateWidth/2,gateZ+gateWidth/2,gateHeight)
+    }
+    sideSpan(hall,side,side>0?gateZ+gateWidth/2:compactNorth,bayZ-opening)
     sideSpan(hall,side,bayZ-opening,bayZ+opening,3.5)
     sideSpan(hall,side,bayZ+opening,south)
     for(let z=compactNorth+2;z<south;z+=4) {
-      if(Math.abs(z-bayZ)<opening) continue
+      if(Math.abs(z-bayZ)<opening || (side>0 && Math.abs(z-gateZ)<gateWidth/2)) continue
       box(hall,sx-side*.14,4,z,.09,8,.12,beam)
     }
   }
-  for(const [parent,start,end] of [[northHall,expandedNorth,compactNorth],[annexHall,south,annexSouth]]) {
+  for(const [parent,start,end] of [[northHall,expandedNorth,compactNorth],[annexHall,annexNorth,expandedNorth]]) {
     box(parent,0,8.1,(start+end)/2,2*sideWall+.2,.22,end-start,ceiling)
     for(const s of [-1,1]) sideSpan(parent,s,start,end)
     for(let z=start+2;z<end;z+=5) crossbeam(parent,z)
   }
-  box(southWall,0,4,.09,2*sideWall,8,.18,wall)
+  // Leave the central aisle open all the way up to the garage lintel.
+  for(const [a,b] of [[-sideWall,entryL],[entryR,sideWall]]) {
+    const x=(a+b)/2
+    hallWindows(southWall,x,0,Math.PI,b-a)
+    box(southWall,x,4,.09,b-a,8,.18,wall)
+    box(southWall,x,.58,-.01,b-a,1.16,.06,beam)
+    box(southWall,x,1.21,-.02,b-a,.1,.06,yellow)
+  }
   box(backHall,0,5.75,0,2*sideWall,4.5,.18,wall)
   box(backHall,0,3.25,0,2*(aisleX-1.77),.5,.18,steel)
   for(const s of [-1,1]) box(backHall,s*(sideWall-.63),3.25,0,1.26,.5,.18,steel)
-  box(southWall,0,.58,-.01,2*sideWall,1.16,.06,beam)
-  box(southWall,0,1.21,-.02,2*sideWall,.1,.06,yellow)
   for(let z=compactNorth;z<south;z+=5) crossbeam(hall,z)
   for(const s of [-1,1]) {
     const label=sign(s<0?'RÉCEPTION':'QUAI  07',s*(sideWall-.05),4.21,2.1,6.6,'#16394d')
     label.rotation.y=-s*Math.PI/2
     hall.add(label)
   }
+  garageVisuals.build()
 }
 buildHall()
 const cockpit=(...args)=>box(interior,...args)
@@ -3967,7 +3986,7 @@ function prepareStockMirror(hidden) {
 let solarKey=''
 const solarHeight=Math.max(5.8,ground+raised+palletHeight+.6)
 function fitSun(immersive,enhanced) {
-  const end=warehouseSouth(),key=[north,end,immersive,enhanced].join('/')
+  const end=depotPlan.bottom,key=[north,end,immersive,enhanced].join('/')
   if(key===solarKey) return
   solarKey=key
   const cam=sun.shadow.camera
@@ -4106,7 +4125,7 @@ const contactBatch=(()=>{
   let feet=0,wheels=0
   function stamp(x,y,z,angle,w,d,opacity,row) {
     const i=mesh.count++,edge=row?rowHalfWidth:sideWall
-    limits.setXYZW(i,-edge,row?row.z-halfDepth:north,edge,row?row.z+halfDepth:warehouseSouth())
+    limits.setXYZW(i,-edge,row?row.z-halfDepth:north,edge,row?row.z+halfDepth:depotPlan.bottom)
     transform.makeRotationY(angle).scale(scale.set(w,1,d)).setPosition(x,y,z)
     mesh.setMatrixAt(i,transform)
     mesh.setColorAt(i,shade.setScalar(opacity))
@@ -4173,7 +4192,7 @@ function renderStockView(view) {
   if(!lighting.enabled) return drawMain()
   particles.begin(film.fx,activeEvent('outage'))
   try {
-    lighting.render(view,sun,beam,lanModel?.beam,north,warehouseSouth(),sideWall,prepareStockMirror,stockMirror,drawMain)
+    lighting.render(view,sun,beam,lanModel?.beam,north,depotPlan.bottom,sideWall,prepareStockMirror,stockMirror,drawMain)
   } finally {particles.end()}
 }
 // Match the projection and drawing buffer to the actual play area.
@@ -4189,6 +4208,7 @@ function draw(pedestrian=walking.state) {
   if(!immersive) lighting.disable()
   particles.releaseUnused(immersive?film.fx:phase7.base)
   if(graphics.select(detailOption.checked,scene,film.materials)) {
+    if(!graphics.detailed) fleetVisuals.releasePBR()
     // PBR already receives indirect light from the filtered warehouse.
     sky.intensity=graphics.detailed?1.33:1.66
     // Keep references used by placement fades and live paint editors current.
@@ -4218,12 +4238,16 @@ function draw(pedestrian=walking.state) {
   const seated=wide===driverView,inside=seated || walking.active
   const roadView=wide===1 && (eastRoad || westRoad)
   const sideMargin=eastRoad && westRoad?24:roadView?17:9
-  const halfHeight=wide===1?Math.max(16+(rows.length-2)*5,roadView?22:0,(sideWall+sideMargin)/aspect):Math.max(5.6,5.6/aspect)
+  // The orthographic view projects a metre along Z onto 0.45 m across
+  // and 0.60 m up the screen. Allow for the lifted load and both roads.
+  const length=depotPlan.bottom-north
+  const halfHeight=wide===1?Math.max(9+.30*length+(roadView?3:0),
+    (sideWall+sideMargin+.225*(length-depth))/aspect):Math.max(5.6,5.6/aspect)
   camera.top=halfHeight
   camera.bottom=-halfHeight
   camera.right=halfHeight*aspect
   camera.left=-camera.right
-  const cx=wide===1?8*(Number(eastRoad)-Number(westRoad)):x, cz=wide===1?(north+warehouseSouth())/2:z
+  const cx=wide===1?8*(Number(eastRoad)-Number(westRoad)):x, cz=wide===1?(north+depotPlan.bottom)/2:z
   // Cut away foreground racks, including their stock, keeping the bases
   // visible so the driver can still see the physical limits of the aisle.
   for(const row of rows) {
@@ -5967,7 +5991,7 @@ const chapters=[
   {name:'Les débuts',goal:'Terminer une commande et clôturer une journée',
     reward:'Moteur de traction rapide disponible à la boutique'},
   {name:'L’indépendance',goal:'Atteindre 10 000 € de trésorerie',
-    reward:'1 000 € de remise sur l’annexe sud'},
+    reward:'1 000 € de remise sur l’extension nord D'},
   {name:'L’expansion',goal:'Signer les cinq contrats et terminer une nouvelle commande sous contrat dans ce chapitre',
     reward:'Accès aux contrats de transport à E03'},
   {name:'La croissance',goal:'Livrer au quai E03 et atteindre 5 étoiles de réputation',
@@ -6953,7 +6977,7 @@ function captureCareer() {
   const field=floorWork.save(),connection=recharge.save()
   if(supply) snapshot.supply={base:supply.base,lots:supply.lots.map(lot=>({...lot}))}
   const data={
-    version:10,companyId,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
+    version:10,depotLayout:2,companyId,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
     shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
@@ -7016,11 +7040,10 @@ function validSupply(s) {
 // in-flight conveyor origin, never the positions of free-standing stock.
 const resumeSideZ=z=>Math.abs(z-westDockZ)<=exitWidth/2?z-westDockZ:z
 function savedPositionIssue(s,rowCount,savedExits) {
-  const back=rowCount>=3?expandedNorth:compactNorth
-  const frontWall=rowCount===4?annexSouth:south
+  const back=northFor(rowCount)
   const job=handling.current(s.shift)
   const docks=semi.bays(job)
-  const inside=(x,z,load=null)=>Math.abs(x)<=sideWall && z>=back && z<=frontWall ||
+  const inside=(x,z,load=null)=>depotPlan.inside(x,z,back) ||
     docks.some(d=>{
       const t=semi.time(job,d)
       return (t===2 && !semi.powered(job,d) || t<5 && load && semi.assigned(job,-load.bill.number-1)===d) &&
@@ -7029,6 +7052,9 @@ function savedPositionIssue(s,rowCount,savedExits) {
   if(!inside(s.x,s.z)) return 'Chariot hors du dépôt'
   const guest=s.fleet?.guest
   if(guest && !inside(guest.x,guest.z)) return 'Chariot invité hors du dépôt'
+  for(const p of [s.pedestrian,guest?.pedestrian,...(s.yard?.parked||[]),s.yard?.trailer,
+    ...jack.saved(s.field?.tools)])
+    if(p && !inside(p.x,p.z)) return 'Piéton ou véhicule hors du dépôt'
   for(const p of s.pallets) {
     if(!p.bill || p.lost || p.loose?.broken || p.fall) continue
     // On resuming, the conveyor recalculates the entire trajectory. Its
@@ -7540,6 +7566,8 @@ function parseCareer(text,reportIssue=null) {
       data.version=10
     }
     if(data?.wide===2) data.wide=driverView
+    if(data?.version===10) migrateDepot(data)
+    if(data?.depotLayout!==2) return null
     if(validCareer(data,false,reportIssue)) return data
   } catch {}
   return null

@@ -75,6 +75,7 @@ const passages=(()=>{
       for(const post of row.posts) add(post)
     }
     add(housing)
+    garageWalls.forEach(add)
     yard.solids.forEach(add)
     if(charger.visible) add(chargerBase)
     // Floor markings, rollers and the travel reservations used by the
@@ -150,7 +151,7 @@ const passages=(()=>{
       wall(end(semi.east)-probe-px,-dx,-1,0)
       wall(end(semi.west)-probe+px, dx, 1,0)
       wall(pz-north-.2-probe, dz,0, 1)
-      wall(warehouseSouth()-.2-probe-pz,-dz,0,-1)
+      wall(depotPlan.bottom-.2-probe-pz,-dz,0,-1)
     }
     for(const box of solids) {
       const {c,s,w,d}=box,r=probe+(box.round||0)
@@ -193,7 +194,7 @@ const passages=(()=>{
     return hit
   }
   function free(px,pz,guest=false) {
-    return Number.isFinite(px) && Number.isFinite(pz) &&
+    return depotPlan.validPoint(px,pz,north) &&
       sweep(nearby(px,pz,radius,guest),px,pz,0,0,radiusAt(px,pz)).t===1
   }
   // The target is on the parcel itself. A few centimetres of tolerance

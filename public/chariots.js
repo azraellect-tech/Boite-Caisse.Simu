@@ -422,7 +422,7 @@ const lanPhysics=(()=>{
     // Disable the matching stationary proxies while the body is dynamic.
     const proxies=i===0?lanModel.colliders:{cab,carriage}
     for(const b of Object.values(proxies)) b.collisionFilterMask=0
-    const walls=[obstacle(2*sideWall,10,.4,0,5,north),obstacle(2*sideWall,10,.4,0,5,warehouseSouth()),
+    const walls=[obstacle(2*sideWall,10,.4,0,5,north),
       ...[-1,1].map(sign=>obstacle(.4,10,warehouseSouth()-north,sideWall*sign,5,(north+warehouseSouth())/2)),
       obstacle(2*housing.w,5,2*housing.d,housing.x,2.5,housing.z)]
     world.addBody(body)

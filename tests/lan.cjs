@@ -144,11 +144,56 @@ async function testLan() {
     },{own,other})
   }
 
+  async function checkExtensions(host,guest) {
+    assert.ok(await guest.evaluate(()=>bays.length===12 && north===-20 && exits[0].frame.z===north))
+    for (const [id,count,rear] of [['rackc',18,-32],['annex',24,-44]]) {
+      await host.evaluate(id=>{
+        // The solo progression test exercises purchase and pricing. Start
+        // from the resulting host state to verify the shared building.
+        const item=equipment.find(item=>item.id===id)
+        purchases.set(id,{...item,day:1})
+        syncEquipment()
+        Object.assign(lanPeer,{x:aisleX,z:north+3,heading:-Math.PI/2,velocity:0,omega:0})
+        notifyLanBusiness()
+        sendLanState()
+        if(lastWorld.base || !validLanWorld(lastWorld) ||
+           validLanWorld({...lastWorld,guest:{...lastWorld.guest,x:10,z:16}}))
+          throw Error('Limites du dépôt dans la trame '+id)
+      },id)
+      await wait(guest,({id,count,rear})=>purchases.has(id) && bays.length===count &&
+        north===rear && warehouseSouth()===8 && z===rear+3 && Math.abs(rows.at(-1).z-rear-1.4)<1e-6 &&
+        baseExits.every(d=>d.frame.z===rear && d.portal.position.z===rear && Math.abs(d.z-rear-1.96)<1e-6) &&
+        world.bodies.includes(northConcrete) && world.bodies.includes(annexConcrete)===(id==='annex'),
+      {id,count,rear})
+    }
+    console.log('Deux agrandissements au nord, limites et quais E01 et E02 synchronisés OK')
+  }
   async function checkVehiclePool(host,guest) {
     const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))
+    const inBay=id=>{
+      const {x,z,heading}=depotPlan.slot(id,true)
+      const p=yard.position(id,true)
+      return p && !p.active && p.x===x && p.z===z && p.heading===heading
+    }
     async function join(career=false) {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
+      if(!career) {
+        // A pre-garage client would render row D on the wrong side of the
+        // warehouse. It must not be admitted to the current session.
+        const response=await new Promise((resolve,reject)=>{
+          const socket=createConnection({host:'127.0.0.1',port:47007})
+          socket.setTimeout(3000,()=>socket.destroy(Error('Ancien protocole sans réponse')))
+          socket.on('error',reject)
+          socket.on('connect',()=>socket.write(JSON.stringify({
+            kind:'hello',revision:23,playerId:'a356ab90-be23-4321-8000-772d951a0111'
+          })+'\n'))
+          let line=''
+          socket.on('data',data=>{line+=data})
+          socket.on('close',()=>resolve(line))
+        })
+        assert.equal(JSON.parse(response).kind,'version')
+      }
       await joinGame(guest)
       await both(c=>careerMode===c && front.hidden,career)
     }
@@ -169,7 +214,7 @@ async function testLan() {
     }
     // Both exits and entries use X and the actual host's boarding rules.
     // Skip only the walk across the warehouse, to a checked free doorway.
-    async function board(id,second=true) {
+    async function board(id,second=true,resumeOnFoot=false) {
       const page=second?guest:host
       await page.keyboard.press('x')
       await wait(page,()=>walking.active && !walking.state.seat)
@@ -185,11 +230,56 @@ async function testLan() {
         return {x,z}
       },[id,second])
       await wait(page,t=>walking.state?.x===t.x && walking.state.z===t.z,door)
+      if(resumeOnFoot) {
+        await page.evaluate(()=>closeLanGame())
+        await wait(host,()=>!lanPeer && !!lanParked?.pedestrian)
+        assert.ok(await host.evaluate(t=>{
+          const p=parseCareer(savedText)?.fleet.guest?.pedestrian
+          return p?.x===t.x && p.z===t.z && t.z>south
+        },door))
+        await joinGame(page)
+        await wait(page,t=>walking.state?.x===t.x && walking.state.z===t.z,door)
+      }
       await page.keyboard.press('x')
       await both(([id,second])=>yard.current(second)===id && !walking.active && !walking.remote,[id,second])
       assert.equal(await page.evaluate(()=>readLanTruck().vehicle),id)
     }
     await join()
+    await both(()=>yard.wire().parked.length===6 && !yard.motion().trailer?.attached)
+    for(const id of ['elec','gerbeur','retract','diesel','pince','tracteur']) await both(inBay,id)
+    await both(()=>{
+      const {trailer}=depotPlan.slot('tracteur'),p=yard.motion().trailer
+      return p?.x===trailer.x && p.z===trailer.z && p.heading===trailer.heading
+    })
+    assert.ok(await host.evaluate(()=>x===inlets[0].x+4 && !z && lanPeer.x===dockX-3 && lanPeer.z===3))
+    // Block the usual arrival. The guest must fit in the reserved base bay,
+    // without replacing a specialised vehicle or inheriting the host's yaw.
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer)
+    await host.evaluate(()=>{x=dockX-3;z=3;heading=0;update()})
+    await joinGame(guest)
+    await both(()=>{
+      const p=yard.position('base',true),b=depotPlan.slot('base',true)
+      return p?.active && p.x===b.x && p.z===b.z && p.heading===b.heading
+    })
+    // Cross the threshold with real guest input and observe the same
+    // position on both computers before leaving the aisle clear for towing.
+    await host.evaluate(()=>{
+      Object.assign(lanPeer,{x:-4.8,z:5,heading:Math.PI/2})
+      update();sendLanState()
+    })
+    await wait(guest,()=>x===-4.8 && z===5)
+    await guest.keyboard.down('z')
+    try { await both(()=>yard.position('base',true).z>south+.5) }
+    finally { await guest.keyboard.up('z') }
+    await both(()=>lanRole==='host'?!lanPeer.velocity && !lanHeld.length:!velocity && z>south)
+    await host.evaluate(()=>{
+      const {x,z,heading}=depotPlan.slot('base',true)
+      Object.assign(lanPeer,{x,z,heading})
+      update();sendLanState()
+    })
+    await wait(guest,()=>z===depotPlan.slot('base',true).z)
+    console.log('Garage sud partagé, six places équipées, arrivée de secours et passage du seuil OK')
     await order('retract','select')
     await board('retract')
     assert.ok(await host.evaluate(()=>!yard.action('retract','select').ok && lanPeer.vehicle==='retract'))
@@ -263,17 +353,22 @@ async function testLan() {
     await wait(guest,()=>!lanPendingOrder && document.querySelector('#fleet-notice').dataset.state==='ok')
     await guest.keyboard.press('Escape')
     await both(()=>statement(shift.day).cash===80 && yard.wire().purchases.length===1)
+    await both(inBay,'elec')
     // Even a direct duplicate bypassing the guest's catalogue is denied.
     await guest.evaluate(()=>requestLanOrder({action:'vehicle',item:'elec',type:'buy'}))
     await wait(guest,()=>!lanPendingOrder)
     assert.ok(await host.evaluate(()=>!lastReceipt.ok && statement(shift.day).cash===80))
     await order('elec','mission')
-    await board('elec')
+    await board('elec',true,true)
     await both(()=>yard.wire().job?.id==='elec' && yard.current(false)==='base')
     assert.ok(await host.evaluate(()=>{
       saveCareer()
       const copy=parseCareer(savedText)
-      if(!copy || copy.fleet.guest.vehicle!=='elec' || copy.yard.active[1]!=='elec') return false
+      if(!copy || copy.fleet.guest.vehicle!=='elec' || copy.yard.active[1]!=='elec' ||
+         copy.fleet.guest.z!==depotPlan.slot('elec').z) return false
+      // The former southern extension is not a legal position outside
+      // the new garage, even if the driver owns all four storage rows.
+      if(validCareer({...copy,fleet:{...copy.fleet,guest:{...copy.fleet.guest,x:10,z:16}}})) return false
       copy.fleet.guest.vehicle='diesel'
       return !validCareer(copy)
     }))
@@ -289,7 +384,7 @@ async function testLan() {
     await both(()=>yard.current(false)==='elec' && yard.current(true)==='base' &&
       yard.wire().job?.id==='elec' && statement(shift.day).cash===80)
     assert.equal(await guest.evaluate(()=>shift.energy),48)
-    console.log('Achat par l’invité, refus du doublon, retour des batteries, transfert et reprise du défi commun OK')
+    console.log('Achat par l’invité, reprise à pied dans le garage, retour des batteries et transfert du défi OK')
     // Finance the diesel with the five real orders of the first shift.
     // Keep the host on an electric unit and the guest on a thermal one.
     await host.evaluate(()=>{
@@ -340,6 +435,7 @@ async function testLan() {
     await both(()=>yard.current(false)==='elec' && yard.current(true)==='base' && yard.wire().reserve.diesel===37)
     assert.equal(await guest.evaluate(()=>shift.energy),100)
     console.log('Nouvelle journée LAN, recharge électrique, gazole conservé, départ de l’hôte et nouveau partenaire OK')
+    await checkExtensions(host,guest)
   }
 
   async function checkChargingStation(host,guest) {
@@ -1370,23 +1466,7 @@ async function testLan() {
     assert.equal(await guest.evaluate(()=>statement(shift.day).cash),sharedCash)
     console.log('Identifiants stables après redémarrage, nouveaux invités distincts et achats retrouvés OK')
 
-    assert.ok(await guest.evaluate(()=>bays.length===12 && north===-20 && exits[0].frame.z===north))
-    for (const [id,count,rear,frontEdge] of [['rackc',18,-32,8],['annex',24,-32,20]]) {
-      await host.evaluate(id=>{
-        // The solo progression test exercises purchase and pricing. Start
-        // from the resulting host state to verify the shared building.
-        const item=equipment.find(item=>item.id===id)
-        purchases.set(id,{...item,day:1})
-        syncEquipment()
-        notifyLanBusiness()
-        sendLanState()
-      },id)
-      await wait(guest,({id,count,rear,frontEdge})=>purchases.has(id) && bays.length===count &&
-        north===rear && warehouseSouth()===frontEdge && exits[0].frame.z===rear &&
-        world.bodies.includes(northConcrete) && world.bodies.includes(annexConcrete)===(id==='annex'),
-      {id,count,rear,frontEdge})
-    }
-    console.log('Deux agrandissements partagés, limites et quais synchronisés OK')
+    await checkExtensions(host,guest)
 
     await host.evaluate(()=>{
       const item=equipment.find(item=>item.id==='sideshift')

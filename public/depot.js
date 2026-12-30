@@ -1,0 +1,91 @@
+// Coordonnées en mètres. L'origine et le mur sud du hall restent fixes.
+function northFor(count) {
+  return compactNorth-Math.max(0,count-2)*expansionDepth
+}
+const depotPlan=(()=>{
+  const left=-12.2,right=2.6,axis=-4.8,entryL=-8,entryR=-1.6,bottom=28
+  const gateZ=-12.6,gateWidth=6.4,gateHeight=4.5
+  const approach={x:axis,z:5.05,a:0,w:3.2,d:2.95,s:0,c:1}
+  function slot(id,guest=false) {
+    const num=id==='base'?(guest?2:1):({elec:3,gerbeur:4,retract:5,diesel:6,pince:7,tracteur:8})[id]
+    if(num===8) return {num,x:axis,z:21.72,heading:-Math.PI/2,
+      trailer:{x:axis,z:25.52,heading:-Math.PI/2,attached:false}}
+    const west=num>=5
+    return {num,x:west?-10.66:1.06,z:10.05+((num-1)%4)*2.9,heading:west?0:Math.PI}
+  }
+  function inside(x,z,back=annexNorth) {
+    return z>=back && z<=bottom && (z<=south?Math.abs(x)<=sideWall:x>=left && x<=right)
+  }
+  function validPoint(x,z,back=annexNorth) {
+    if(!Number.isFinite(x) || !Number.isFinite(z)) return false
+    return inside(x,z,back) || (Math.abs(x)>sideWall && Math.abs(x)<=sideWall+semi.gap+semi.length &&
+      Math.abs(z-(x<0?westDockZ:sideDockZ))<=semi.half)
+  }
+  // Créés après les constantes du hall. Les mêmes obstacles servent aux
+  // piétons, aux engins, aux impacts et aux corps libres sous Cannon.
+  function walls() {
+    const span=(a,b)=>rect((a+b)/2,south,0,(b-a)/2,.2)
+    return [span(-sideWall,entryL),span(entryR,sideWall),
+      ...[left,right].map(x=>rect(x,(south+bottom)/2,0,.2,(bottom-south)/2)),
+      rect(axis,bottom,0,(right-left)/2,.2)]
+  }
+  return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,approach,slot,inside,validPoint,walls}
+})()
+
+// L'ancien module D occupait les 12 m derrière le mur sud. Les deux
+// morceaux d'allée se rejoignent désormais entre C et D. Une translation
+// commune conserve l'orientation de chaque charge et de ses corps libres.
+function migrateDepot(s) {
+  if(s.depotLayout!==undefined) return
+  s.depotLayout=2
+  if(!s.purchases.some(item=>item.id==='annex')) return
+  const oldRow=south+expansionDepth/2
+  const shift=storageRows[3].z-oldRow
+  function distance(p) {
+    if(!p || !Number.isFinite(p.z) || p.z<=south || p.z>south+expansionDepth) return 0
+    return p.z>=oldRow-halfDepth?shift:shift+expansionDepth
+  }
+  // A truck can straddle the future south partition even when its centre
+  // is still in the hall. Move the cab and its forks as a single unit.
+  function vehicle(p,trailer=false) {
+    if(!p) return 0
+    const d=distance(p)
+    if(d || p.z>south || p.z<south-3.6) return d
+    const f=rect(p.x,p.z,p.heading)
+    const area=trailer?offset(f,.35,0,2.25,.97):offset(f,.575,0,1.825,.71)
+    return garageWalls.some(w=>overlaps(w,area))?shift+expansionDepth:0
+  }
+  function move(p,d=distance(p)) {
+    if(p && d) p.z+=d
+  }
+  const carrying=new Map()
+  for(const [i,t] of [s,s.fleet?.guest].entries()) {
+    if(!t) continue
+    const tow=s.yard?.trailer?.attached && s.yard.active[i]==='tracteur'?s.yard.trailer:null
+    const load=t.cargo || t.load
+    const d=vehicle(t) || vehicle(tow,true) || distance(load && s.pallets[load.id-1])
+    move(t,d)
+    if(tow) move(tow,d)
+    if(load) carrying.set(load.id,d)
+    if(!jack.saved(s.field?.tools).some(tool=>tool.owner===i)) move(t.pedestrian)
+  }
+  for(const p of s.yard?.parked || []) move(p,vehicle(p))
+  if(!s.yard?.trailer?.attached) move(s.yard?.trailer,vehicle(s.yard?.trailer,true))
+  for(const p of [s.yard?.job?.stop,s.yard?.job?.load,s.field?.pickup,...(s.field?.pickups||[])]) move(p)
+  for(const tool of jack.saved(s.field?.tools)) {
+    const owner=tool.owner===0?s:tool.owner===1?s.fleet?.guest:null
+    const d=distance(tool) || distance(tool.load && s.pallets[tool.load-1])
+    if(owner?.pedestrian) move(owner.pedestrian,d)
+    move(tool,d)
+    if(tool.load) carrying.set(tool.load,d)
+  }
+  for(const p of s.pallets) {
+    const d=carrying.get(p.id) ?? distance(p)
+    if(!d) continue
+    move(p,d)
+    for(const point of [p.loose?.body[0],p.loose?.carton?.[0],p.fall?.position])
+      if(point) point[2]+=d
+  }
+  for(const dock of s.exits)
+    if(dock.load && baseExits.some(d=>d.id===dock.id)) dock.startZ-=expansionDepth
+}

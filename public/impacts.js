@@ -65,7 +65,7 @@ const impactContacts=(()=>{
         walls.push(rect(side*(sideWall+depth-.06),z,0,.06,semi.half))
       } else walls.push(rect(side*(sideWall-.2+1),0,0,1,80))
     }
-    walls.push(rect(0,north+.2-1,0,sideWall,1),rect(0,warehouseSouth()-.2+1,0,sideWall,1))
+    walls.push(rect(0,north+.2-1,0,sideWall,1),...garageWalls)
     return walls
   }
   function scenery(b,before,add,other) {

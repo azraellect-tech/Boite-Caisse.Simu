@@ -4,7 +4,9 @@
 
 **[Télécharger le portable Windows x64 · 17.6 · 9f59bcf](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Parc-17.6-9f59bcf-Windows-x64.exe)** · v0.2.11 · non signé · 136,0 Mo
 
-Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. Les six engins sont disponibles en service libre. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
+Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. En service libre, les six engins vous attendent aux places 03 à 08 du garage sud. Les deux premières places sont réservées aux chariots personnels. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
+
+La porte **Accès cour** à l’est reste fermée jusqu’à la 17.7. Les extensions C et D prolongent le stockage au nord.
 
 - **Transpalette électrique et gerbeur** · Comparez la levée au sol et le rangement au premier étage.
 - **Rétractable** · Déployez le mât avec **M**, déposez la palette et rentrez le mât avec **M**.
@@ -45,7 +47,7 @@ Vous pouvez traverser à pied les zones de réception et de départ. Si une pale
 
 **F2 → Travail à pied → 03** vous place face à la palette L001, transpalette sélectionné. En vue extérieure, appuyez sur **E** pour voir d’où le cariste sort son engin. À vide, appuyez à nouveau sur **E** pour le ranger. Le volume du gag se règle avec les bruitages.
 
-**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 23 pour la 17.6). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
+**F2 → Travail à pied → Parcours complet** lance 17 gestes sans toucher à la carrière. Pour tester seulement les nouvelles commandes, choisissez les exercices **01**, **02** et **03**. En LAN, utilisez la même révision sur les deux postes (protocole 24 pour le garage sud). L’hôte ouvre F2 après la connexion en service libre. L’invité descend avec **X**.
 
 **X** vous place à hauteur des yeux en quittant la cabine et en vue de suivi depuis les deux caméras extérieures. **V** alterne les vues à pied. La **molette** sélectionne l’outil encadré en jaune en bas à droite. Chaque voyant passe du rouge au vert dès que son outil permet un geste.
 

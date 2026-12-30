@@ -259,7 +259,7 @@ function createAirEffects(scene) {
           const west=i%2===0,h=5.96+random()*.92
           const drop=.05+random()*(h-.26)
           const px=west?-sideWall:sideWall*(random()*2-1)
-          const pz=west?expandedNorth+random()*(annexSouth-expandedNorth):0
+          const pz=west?annexNorth+random()*(south-annexNorth):0
           pos.setXYZ(i,px-drop*slope.x/slope.y,h-drop,pz-drop*slope.z/slope.y)
           anim.setXYZW(i,phase,west?1:2,.5+random()*.5,random())
         } else {

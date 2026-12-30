@@ -37,7 +37,7 @@ const jack=(()=>{
   const saved=s=>s==null?[]:Array.isArray(s)?s.filter(Boolean):[s]
   function validUnit(s) {
     if(!s || ![s.x,s.z,s.a,s.u,s.v,s.angle,s.spin].every(Number.isFinite) ||
-      Math.abs(s.x)>sideWall || s.z<expandedNorth || s.z>annexSouth || Math.abs(s.a)>Math.PI ||
+      !depotPlan.validPoint(s.x,s.z) || Math.abs(s.a)>Math.PI ||
       Math.abs(s.spin)>Math.PI || ![null,0,1].includes(s.owner)) return false
     if(s.raised!==undefined && typeof s.raised!=='boolean') return false
     if(s.load===null) return s.number===null && s.u===0 && s.v===0 && s.angle===0

@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Le créateur a validé les étapes 17.1 à 17.5.8, intégrées à `main`. La révision `650c756` est le point de départ de la branche `essai-17.6`. Le [parc de véhicules](#parc-de-véhicules--essai-176) y réunit les huit parties de la 17.6 pour un essai groupé. Voir la [feuille de route](ROADMAP.md).
+**Avancement** — Le créateur a validé les étapes 17.1 à 17.5.8, intégrées à `main`. La révision `650c756` est le point de départ de la branche `essai-17.6`. Le garage sud et les deux agrandissements au nord y préparent la future sortie vers la cour. Le [parc de véhicules](#parc-de-véhicules--essai-176) y réunit les huit parties de la 17.6 pour un essai groupé. Voir la [feuille de route](ROADMAP.md).
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -194,7 +194,9 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 
 ### Parc de véhicules · Essai 17.6
 
-**P** ouvre le garage en service libre et en carrière, au volant ou à pied. Les touches **↑ ↓** sélectionnent un véhicule et **← →** font tourner son aperçu. En service libre, les six engins sont disponibles sans achat. En carrière, le garage demande une confirmation avant de débiter la caisse commune. Choisir ensuite l’engin pour le faire livrer à proximité, dans un espace libre. Un engin déjà sur place reste là où il a été laissé. La flèche indique le chemin.
+**P** ouvre le garage en service libre et en carrière, au volant ou à pied. Les touches **↑ ↓** sélectionnent un véhicule et **← →** font tourner son aperçu. En service libre, les six engins attendent dans le garage dès le départ. En carrière, l’achat débite la caisse commune après confirmation et livre l’engin à sa place. Si celle-ci est occupée, dégagez-la puis sélectionnez à nouveau l’engin pour le recevoir sans frais. Chaque véhicule reste là où le conducteur le laisse. La flèche guide le cariste par l’ouverture du garage lorsque le mur coupe le chemin.
+
+**Garage sud.** Les places 01 et 02 accueillent les chariots personnels. En entrant, vous trouverez à gauche le transpalette électrique en 03 et le gerbeur en 04. À droite, le mât rétractable occupe la place 05, le diesel la 06 et le chariot à pinces la 07. La zone piétonne prolonge cette file. En 08, le tracteur et sa remorque sont alignés face au dépôt. Pour sortir, attachez la remorque à l’arrêt et avancez tout droit.
 
 **X** permet de descendre à l’arrêt, fourches basses, sans charge et hors de la semi. Approchez à pied d’un flanc libre et appuyez à nouveau sur **X**. Pour retrouver le chariot de départ, choisissez le chariot électrique dans le garage. Chaque poste garde sa propre base. Les six autres engins existent chacun en un seul exemplaire pour toute l’équipe. Débranchez le câble avant de changer de véhicule. La fiche arrachée bloque le changement jusqu’au lendemain.
 
@@ -354,7 +356,7 @@ L’onglet **Campagne** de la tablette et le bilan de 18 h montrent l’objectif
 | Chapitre | Objectif | Récompense |
 |---|---|---|
 | Les débuts | Terminer une commande et clôturer une journée. | Débloquer l’achat du moteur de traction rapide. |
-| L’indépendance | Atteindre 10 000 € de trésorerie. | Réduction de 1 000 € sur l’annexe sud disponible au catalogue. Une extension déjà installée conserve son prix. |
+| L’indépendance | Atteindre 10 000 € de trésorerie. | Réduction de 1 000 € sur l’extension nord D disponible au catalogue. Une extension déjà installée conserve son prix. |
 | L’expansion | Avoir signé les cinq contrats et terminer une nouvelle commande sous contrat pendant le chapitre. | Accès aux contrats de transport à E03. Les demandes de Galerie Vermeil et Maison Aubépine ouvertes dès le lendemain utilisent E03. Les commandes précédentes gardent leur quai. |
 | La croissance | Livrer à E03 et atteindre 5 étoiles de réputation. | Offre de rachat du dépôt. |
 | L’empire | Payer 50 000 € à 18 h depuis **Campagne et succès**. | Fin de campagne, bilan de carrière et poursuite dans le dépôt acquis. Le loyer s’arrête le lendemain. |
@@ -477,7 +479,7 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 | Freinage régénératif | 1 250 € | Le freinage commandé restitue une partie de l’énergie à la batterie. |
 | Chariot haute capacité H30 | 8 000 € | Carrosserie bleue, accélération et capacité hydraulique accrues. |
 | Agrandissement nord · Rayonnage C | 1 600 € | Douze mètres au nord et 36 places. Les quais E01 et E02 suivent le mur du fond. |
-| Extension sud · Rayonnage D | 3 200 € | Après C, douze mètres au sud et 36 places supplémentaires. La remise de campagne s’applique à cet achat. |
+| Deuxième extension nord · Rayonnage D | 3 200 € | Après C, douze mètres au nord et 36 places supplémentaires. La remise de campagne s’applique à cet achat. |
 | Portes et tapis motorisés | 1 800 € | Cycles de quai accélérés de 25 %. |
 | Éclairage LED | 950 € | Rampes lumineuses dans l’entrepôt. |
 | Inventaire assisté | 450 € | Recherche et filtres dans l’onglet **Stock**. |
@@ -537,7 +539,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**La 17.6 utilise le protocole LAN 23.** La version précédente avec recharge manuelle utilise le protocole 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**Le garage sud utilise le protocole LAN 24.** Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -688,14 +690,20 @@ Le bandeau supérieur affiche la version du jeu, la vitesse, les expéditions en
 
 | Élément | Configuration |
 |---|---|
-| Rayonnages | A et B au départ. C s’ajoute au fond, puis D dans l’annexe sud. |
+| Rayonnages | A et B au départ. C et D prolongent tour à tour le hall vers le nord. |
 | Travées | Six par rangée, numérotées de 01 à 06 |
 | Niveaux | Sol, 1er étage à 1,90 m, 2e étage à 3,80 m |
 | Dimensions | 3,85 m d’axe à axe, 3,70 m utiles entre protections, 2,10 m de profondeur |
 | Capacité | 36 places par rangée, soit **72**, **108**, puis **144 places** |
 | Marges | Deux palettes de 1,40 m laissent 30 cm entre elles et 30 cm de chaque côté si elles sont bien réparties |
 
-**Plan de référence.** Le dépôt de départ mesure 28 m de profondeur et conserve la réception, la rangée A à −6,60 m et la rangée B à −18,60 m. Avec C à −30,60 m, il retrouve le plan d’origine de 40 m, sur le même sol de −32 à +8 m. Avec D à +14 m, l’annexe rétablit le plan de 52 m, de −32 à +20 m. Les zones de départ E01 et E02 accompagnent le mur du fond. À 18 h, chaque palette conserve sa progression sur le tapis. Les palettes en attente sur l’ancien marquage restent en place, prêtes à être reprises. La réception et les deux quais latéraux gardent leurs coordonnées.
+**Plan de référence.** Le dépôt de départ mesure 28 m de profondeur et conserve la réception, la rangée A à −6,60 m et la rangée B à −18,60 m. Avec C à −30,60 m, il retrouve le plan d’origine de 40 m, sur le même sol de −32 à +8 m. Avec D à −42,60 m, le hall mesure 52 m de profondeur, de −44 à +8 m. La largeur reste de 34,30 m. Les zones de départ E01 et E02 accompagnent le mur du fond. À 18 h, chaque palette conserve sa progression sur le tapis. Les palettes en attente sur l’ancien marquage restent en place, prêtes à être reprises. La réception et les deux quais latéraux gardent leurs coordonnées.
+
+**Au sud**, le garage de 14,80 × 20 m ajoute 296 m² dès le départ. Il va de −12,20 à +2,60 m sur X et de +8 à +28 m sur Z. L’allée de 6,40 m se prolonge sans marche dans le hall, entre X = −8 et −1,60 m. Les sept places latérales mesurent 4,20 × 2,90 m. Le garage, la borne et l’armoire Énergie 07 restent fixes quand le dépôt grandit.
+
+**À l’est**, la porte sectionnelle « Accès cour » de 6,40 × 4,50 m fait face à E04, dans l’axe de l’allée A–B à Z = −12,60 m. Les feux rouges indiquent que le passage reste fermé. Les hachures réservent le croisement avec l’allée vers E02. E03 continue de recevoir les semi-remorques.
+
+**Reprise des carrières.** Le chargement reconnaît l’ancienne annexe sud et déplace son stock, ses engins et les deux caristes dans l’extension nord. Les départs en cours sur les tapis suivent leur nouveau mur. Une sauvegarde issue du nouveau plan porte le repère `depotLayout: 2` pour éviter une seconde conversion.
 
 **Rangement aux trois niveaux.** Dès qu’une palette déposée touche le rectangle de stockage de 3,70 × 2,10 m à son niveau, elle compte en stock. Un seul coin sur la limite suffit, même si le reste dépasse dans l’allée. Au sol, le bord extérieur de la bande colorée marque cette limite. Aux étages, la palette peut encore glisser, basculer ou tomber.
 
@@ -781,7 +789,7 @@ La phase 0 utilise le moteur de `9e77418` avec son MSAA automatique. Ultra deman
 
 - En cabine, insertion puis levée d’une palette de A01 jusqu’au troisième niveau avec caméra des fourches.
 - En suivi, retour de cette charge et dépose avec vue arrière automatique.
-- En suivi, demi-tour devant la rangée D dans l’annexe.
+- En suivi, demi-tour entre les rangées C et D au nord.
 - En cabine face à E03, mouvement de tête et coupure de la 4ᵉ à la 11ᵉ seconde.
 - En suivi, deux chariots chargés avec gyrophares. Le second utilise le modèle LAN sans ouvrir de connexion. Il reste à tester le réseau entre deux PC.
 
@@ -1586,3 +1594,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `650c756` · Parc de véhicules 17.6** — Validation de 17.5 par le créateur. Nouvelle branche `essai-17.6`, garage partagé, six modèles spécialisés avec différentes capacités et motorisations, stationnement physique, six défis d’équipe et coûts de fonctionnement. Les modules `parc.js`, `parc-3d.js` et `parc-ui.js` gèrent respectivement la simulation et les comptes, les modèles articulés et le garage. Le protocole LAN passe à 23. L’hôte envoie aussi le jour du parc lors d’une connexion ou d’une reprise de carrière.
 
 **Portable d’essai 17.6 · `9f59bcf`** — Compilation Windows x64 et archivage Git LFS sur `essai-17.6`. Le contenu de `desktop` et `public` extrait du portable a été comparé aux sources. Contrôles sous Linux avec Chromium et Electron, dont les six défis, le garage, la reprise de carrière et deux postes LAN simulés. Le contrôle sur deux PC Windows et les réglages des prix et primes restent ouverts.
+
+**Après `535eaa5` · Garage sud 17.6** — Huit emplacements et guidage par le passage central. Les agrandissements C et D repoussent le mur nord et ses tapis de douze mètres chacun. La caméra générale couvre le garage. Les anciennes carrières avec D sont converties au chargement. Porte est fermée en attente de la cour 17.7. Les deux postes utilisent le protocole LAN 24.

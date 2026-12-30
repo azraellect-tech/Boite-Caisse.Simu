@@ -25,8 +25,11 @@ with sync_playwright() as pw:
     press('p')
     assert ev('fleetUI.open && !driving() && !walking.active')
     assert p.locator('[data-vehicle]').count() == 7
+    assert p.locator('#fleet-image small').inner_text() == 'PLACE 01'
     press('End')
     assert ev('document.activeElement.dataset.vehicle==="tracteur"')
+    assert p.locator('#fleet-image small').inner_text() == 'PLACE 08'
+    assert 'Au garage' in p.locator('[data-vehicle=tracteur]').inner_text()
     press('ArrowRight')
     press('ArrowUp')
     assert ev('document.activeElement.dataset.vehicle==="pince" && !keys.size')
@@ -50,7 +53,7 @@ with sync_playwright() as pw:
     press('x')
     ev('for(let i=0;i<190;i++) simulate(physicsStep);update()')
     assert ev('walking.active && yard.current()==="base"')
-    assert 'Transpalette' in p.locator('#fleet-route').inner_text()
+    assert '03 · Transpalette' in p.locator('#fleet-route').inner_text()
     press('p')
     assert ev('fleetUI.open && document.activeElement.dataset.vehicle==="elec"')
     click('#fleet-mission')
@@ -75,11 +78,15 @@ with sync_playwright() as pw:
     assert ev('fleetUI.open && !yard.owned("elec")')
     press('Enter')
     press('Enter')
-    assert ev('yard.owned("elec") && !yard.position("elec")')
+    assert ev("""()=>{
+        const q=yard.position('elec'),s=depotPlan.slot('elec')
+        return yard.owned('elec') && q && q.x===s.x && q.z===s.z && q.heading===s.heading
+    }""")
+    assert 'place 03' in p.locator('#fleet-notice').inner_text()
     assert ev('statement(shift.day).cash') == cash-price
     click('#fleet-main')
     assert ev('!fleetUI.open && yard.target?.id==="elec" && yard.current()==="base"')
     assert ev('statement(shift.day).cash') == cash-price
     assert not errors, errors
-    print('Garage · Solde, devis refusé et annulé, achat unique et livraison au sol OK')
+    print('Garage · Solde, devis refusé et annulé, achat unique et livraison en place 03 OK')
     browser.close()

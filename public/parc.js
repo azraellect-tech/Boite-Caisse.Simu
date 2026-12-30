@@ -37,10 +37,11 @@ const yard=(()=>{
   const spec=(id=current())=>specs.get(id) || catalog[0]
   const boost=id=>id==='base'?0:id==='retract'?.65*(interpolated?.reach??data.reach):0
   const slot=(id,guest)=>id==='base' && guest?'guest':id
+  const place=(id,guest=local())=>String(depotPlan.slot(id,guest).num).padStart(2,'0')
   const owns=(id,s=data)=>id==='base' || s.purchases.some(item=>item.id===id)
   const owned=id=>specs.has(id) && (!careerMode || owns(id))
   const parked=(id,guest)=>data.parked.find(p=>p.id===id && (id!=='base' || guest===p.guest))
-  const driver=guest=>guest===local()?{x,z,heading,energy:shift.energy,velocity,omega,lift,cargo,truckPose,carryingTruck}:lanOther
+  const driver=guest=>guest===local()?{x,z,heading,energy:shift.energy,velocity,omega,lift,cargo,sideShift,mastTilt,truckPose,carryingTruck}:lanOther
   const activeBy=(id,guest)=>id==='base'?(current(guest)==='base'?+guest:-1):data.active.indexOf(id)
   function position(id,guest=local()) {
     const n=activeBy(id,guest),p=n<0?parked(id,guest):driver(!!n)
@@ -81,41 +82,54 @@ const yard=(()=>{
   function clear(b,drivers=true) {
     if(outside(b) || inRack(b) || rackContact(b) || inlets.some(i=>overlaps(b,i.area)) ||
       semi.enters(b) || jack.intersects(b) || overlaps(chargerBase,b) ||
-      pallets.some(p=>(p.active||p.inbound) && !p.tier && overlaps(b,footprint(p)))) return false
+      pallets.some(p=>(p.active||p.inbound) && (drivers || !p.tier) && overlaps(b,footprint(p)))) return false
     for(const guest of [false,true]) {
       const t=driver(guest),p=guest===local()?walking.state:walking.remote
       if(p && overlaps(b,rect(p.x,p.z,0,.34,.34))) return false
       if(!t || !drivers) continue
       const cab=rect(t.x,t.z,t.heading)
-      if(overlaps(b,offset(cab,.54,0,1.95,.94))) return false
+      if(shapes(cab,t.cargo,t.sideShift,t.mastTilt,t.lift,current(guest)).all.some(r=>overlaps(r,b))) return false
     }
     return true
   }
-  // Prefer a bay alongside the requesting driver, then search the main
-  // aisles. Leave a path to both doors and never cover a dock or a load.
+  // A delivery never teleports a parked vehicle or fills an aisle. Reserve
+  // the space on both sides of the cab so the operator can still get in.
   function delivery(id,guest) {
-    const d=driver(guest)
-    if(!d) return null
+    const {x,z,heading,trailer}=depotPlan.slot(id,guest)
+    const f=rect(x,z,heading)
+    const space=id==='tracteur'?offset(f,-.09,0,1.19,1.35):offset(f,.575,0,1.85,1.35)
+    if(blocks(space) || !clear(space)) return null
+    // A disconnected driver can leave the trailer in the warehouse.
     const tow=id==='tracteur' && !data.trailer
-    const candidates=[]
-    for(const row of [0,3.8,-3.3,-10,-14,10,14,-23,-28])
-      for(let col=-14;col<=14;col+=2) candidates.push({x:col,z:row})
-    const t=rect(d.x,d.z,d.heading)
-    for(const sign of [-1,1]) for(const u of [0,2,-2]) candidates.push(offset(t,u,sign*3.35))
-    const distance=p=>Math.hypot(p.x-d.x,p.z-d.z)
-    candidates.sort((a,b)=>distance(a)-distance(b))
-    const angles=[0,Math.PI,-Math.PI/2,Math.PI/2]
-    for(const exit of tow?[7,0]:[0]) for(const p of candidates) for(const heading of angles) {
-      const f=rect(p.x,p.z,heading)
-      const space=id==='tracteur'?offset(f,tow?-2.28:0,0,tow?3.7:1.55,1.39):offset(f,.58,0,1.99,1.38)
-      if(blocks(space) || !clear(space) || overlaps(space,rect(chargeX,chargeZ,0,1.9,1.5))) continue
-      if(exit) {
-        const path=offset(f,exit/2,0,exit/2+1.4,1.14)
-        if(blocks(path) || !clear(path)) continue
-      }
-      const trailer=offset(f,-3.8,0)
-      return {p:{id,guest,x:p.x,z:p.z,heading,energy:data.reserve[id]??100},
-        trailer:tow?{x:trailer.x,z:trailer.z,heading,attached:false}:null}
+    if(tow) {
+      const body=offset(rect(trailer.x,trailer.z,trailer.heading),.35,0,2.25,1.25)
+      if(blocks(body) || !clear(body)) return null
+    }
+    return {p:{id,guest,x,z,heading,energy:data.reserve[id]??100},trailer:tow?{...trailer}:null}
+  }
+  function park(spot) {
+    data.parked.push(spot.p)
+    delete data.reserve[spot.p.id]
+    if(spot.trailer) data.trailer=spot.trailer
+  }
+  function stockGarage() {
+    if(careerMode || lanRole==='guest') return
+    for(const {id} of catalog) {
+      if(id==='base' || position(id,false)) continue
+      const spot=delivery(id,false)
+      if(spot) {park(spot);change()}
+    }
+  }
+  function dropZone(r) {
+    // The entire marked circle must fit outside the garage and its approach.
+    const door=depotPlan.approach
+    const f=rect(r.x,r.z,r.heading)
+    const stops=[{x:door.x,z:-.1},offset(f,8,0),offset(f,7.2,0),
+      ...[-8,8,0,-12,12].flatMap(x=>[-.1,-11.8,3].map(z=>({x,z})))]
+    for(const {x,z} of stops) {
+      const area=rect(x,z,0,2.05,2.05)
+      if(z+area.d>south || overlaps(area,door) || Math.hypot(x-r.x,z-r.z)<=7) continue
+      if(!blocks(area) && clear(area)) return {x,z}
     }
     return null
   }
@@ -183,7 +197,10 @@ const yard=(()=>{
     const v=spec(id)
     if(type==='buy') {
       log(id,type,v.price)
-      text=v.name+' ajouté au parc. Choisissez-le pour le faire livrer.'
+      const spot=delivery(id,guest)
+      if(spot) park(spot)
+      text=spot?'Achat effectué · Garage sud, place '+place(id,guest)+'.':
+        'Achat effectué · Engin en réserve. Libérez la place '+place(id,guest)+' puis choisissez « Livrer ».'
     } else if(type==='service') {
       const charge=cost(id,guest)
       log(id,type,charge)
@@ -201,26 +218,18 @@ const yard=(()=>{
       if(!guest) tracked=null
       text='Défi abandonné sans frais.'
     } else {
-      if(!position(id,guest)) {
-        const deliverySpot=delivery(id,guest)
-        if(!deliverySpot) return {ok:false,text:'Libérez une place dans l’allée et réessayez.'}
-        data.parked.push(deliverySpot.p)
-        delete data.reserve[id]
-        if(deliverySpot.trailer) data.trailer=deliverySpot.trailer
-      }
+      const here=position(id,guest)
+      const spot=here?null:delivery(id,guest)
+      if(!spot && !here) return {ok:false,text:'Place '+place(id,guest)+' occupée au garage sud. Libérez-la puis réessayez.'}
+      const tow=type==='mission' && id==='tracteur'
+      const stop=tow?dropZone(data.trailer || spot.trailer):null
+      if(tow && !stop) return {ok:false,text:'Libérez une aire de dépose dans l’entrepôt.'}
+      if(spot) park(spot)
       if(!guest) tracked=id
       text='Rejoignez le flanc de l’engin à pied puis appuyez sur X.'
       if(type==='mission') {
         data.job={id,done:false,progress:v.mission,reward:v.reward}
-        if(id==='tracteur') {
-          const r=data.trailer
-          const f=rect(r.x,r.z,r.heading)
-          const stops=[8,7.2].map(distance=>offset(f,distance,0)).concat(
-            [-8,8,0,-12,12].flatMap(x=>[-2.8,-11.8,3].map(z=>({x,z}))))
-          const goal=stops.find(q=>Math.hypot(q.x-r.x,q.z-r.z)>7 && clear(rect(q.x,q.z,0,2.1,1.35)) &&
-            !blocks(rect(q.x,q.z,0,2.1,1.35)))
-          data.job.stop=goal?{x:goal.x,z:goal.z}:{x:r.x>0?-6:6,z:-2.8}
-        }
+        if(stop) data.job.stop=stop
         text=v.mission
       }
     }
@@ -433,7 +442,8 @@ const yard=(()=>{
     }
   }
   const finite=(v,min,max)=>Number.isFinite(v) && v>=min && v<=max
-  const poseOK=p=>p && finite(p.x,-36,36) && finite(p.z,-40,26) && Number.isFinite(p.heading)
+  const pointOK=p=>p && Number.isFinite(p.x) && Number.isFinite(p.z) && depotPlan.validPoint(p.x,p.z)
+  const poseOK=p=>pointOK(p) && Number.isFinite(p.heading)
   const validMotion=m=>!!m && (!m.damage || Array.isArray(m.damage) && m.damage.length===2 && m.damage.every(v=>finite(v,0,100))) && finite(m.reach,0,1) && finite(m.clamp,0,1) &&
     (m.trailer===null || !!poseOK(m.trailer) && typeof m.trailer.attached==='boolean')
   function valid(s,day=null) {
@@ -476,8 +486,8 @@ const yard=(()=>{
     const j=s.job
     return j===null || !!j && specs.has(j.id) && j.id!=='base' && (!day || dates.has(j.id)) &&
       typeof j.done==='boolean' && j.reward===spec(j.id).reward && typeof j.progress==='string' && j.progress.length<180 &&
-      (!j.stop || finite(j.stop.x,-17,17) && finite(j.stop.z,-32,20)) &&
-      (!j.load || finite(j.load.x,-36,36) && finite(j.load.z,-40,26) && Number.isInteger(j.load.number) && finite(j.load.wear,0,200))
+      (!j.stop || pointOK(j.stop) && Math.abs(j.stop.x)<=sideWall) &&
+      (!j.load || pointOK(j.load) && Number.isInteger(j.load.number) && finite(j.load.wear,0,200))
   }
   function restore(s) {
     data=s?structuredClone(s):fresh()
@@ -565,7 +575,7 @@ const yard=(()=>{
     const model=id=>({id,reach:id==='retract'?m.reach:0,clamp:id==='pince'?m.clamp:0})
     fleetVisuals.draw(model(current()),lanOther?model(current(!local())):null,data.parked,seated,m.trailer)
   }
-  return {catalog,current,spec,syncObstacles,position,owned,cost,reason,action,reset,chargeBase,
+  return {catalog,current,spec,syncObstacles,position,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
     valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
     save:()=>data.purchases.length?{...structuredClone(data),day:shift.day}:undefined,
     pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,

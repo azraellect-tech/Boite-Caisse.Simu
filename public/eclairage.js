@@ -202,7 +202,12 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     // The dividers repeat once per half-bay, as in hallWindows().
     float windowLight(vec3 p){
       if(p.y<0. || p.y>7.1 || abs(p.x)>bounds.x || p.z<bounds.y || p.z>bounds.z) return 0.;
-      vec2 distanceToWall=vec2(-bounds.x-p.x,bounds.z-p.z)/sunSlope.xz;
+      const float split=${south.toFixed(2)},left=${depotPlan.left.toFixed(2)},right=${depotPlan.right.toFixed(2)};
+      const float doorwayL=${depotPlan.entryL.toFixed(2)},doorwayR=${depotPlan.entryR.toFixed(2)};
+      bool garage=p.z>split;
+      if(garage && (p.x<left || p.x>right)) return 0.;
+      vec2 corner=garage?vec2(left,bounds.z):vec2(-bounds.x,split);
+      vec2 distanceToWall=(corner-p.xz)/sunSlope.xz;
       float rise=min(distanceToWall.x,distanceToWall.y);
       float h=p.y+rise;
       if(abs(h-6.42)>.63) return 0.;
@@ -210,9 +215,14 @@ function warehouseEffects(renderer,scene,floor,westWall) {
       float start=-bounds.x,end=bounds.x,u=hit.x;
       if(distanceToWall.x<distanceToWall.y){
         u=hit.y;
-        start=u<westWall.x?bounds.y:(u>westWall.y?westWall.y:westWall.x);
-        end=u<westWall.x?westWall.x:(u>westWall.y?bounds.z:westWall.y);
-      }
+        start=garage?split+.18:(u<westWall.x?bounds.y:westWall.x);
+        end=garage?bounds.z:(u<westWall.x?westWall.x:split);
+      } else if(garage) {
+        start=left;
+        end=right;
+      } else if(u<doorwayL) end=doorwayL;
+      else if(u>doorwayR) start=doorwayR;
+      else return 0.;
       float span=end-start-.52;
       if(span<1. || u<start+.26 || u>end-.26) return 0.;
       float cell=2.*floor((end-start-.4)/2.8)*(u-start-.26)/span;
@@ -436,17 +446,17 @@ function warehouseEffects(renderer,scene,floor,westWall) {
   return {render,configure,dispose}
 }
 
-// Phase 5. The static lighting atlas spans north, central hall and south
+// Phase 5. The static lighting atlas spans both extensions, hall and garage
 // in world metres. Keep skylight, ceiling lamps, optional LEDs and rack
 // shelter in separate linear channels so a power cut costs no rebake.
 function bakeWarehouseLight(width,height,count) {
-  const north=count>=3?expandedNorth:compactNorth
-  const end=count===4?annexSouth:south
+  const north=northFor(count)
+  const end=depotPlan.bottom
   const racks=storageRows.slice(0,count)
   const data=new Uint8Array(width*height*4)
   const smooth=THREE.MathUtils.smoothstep
   const worldX=i=>((i+.5)/width*2-1)*sideWall
-  const worldZ=j=>expandedNorth+(j+.5)/height*(annexSouth-expandedNorth)
+  const worldZ=j=>annexNorth+(j+.5)/height*(depotPlan.bottom-annexNorth)
   // Separable footprint of each linear luminaire, including the first
   // diffuse bounce. Use the same positions as the visible fixtures.
   const ceiling=new Float32Array(width*height),upgrade=new Float32Array(width*height)
@@ -470,11 +480,11 @@ function bakeWarehouseLight(width,height,count) {
     for(const light of group.children) if(light.isMesh) spill(light,upgrade,1.66)
   for(let j=0;j<height;j++) {
     const z=worldZ(j)
-    const edge=Math.min(z-north,end-z)
     const back=Math.min(...racks.map(row=>Math.abs(row.z-z)))-halfDepth
     for(let i=0;i<width;i++) {
       const x=Math.abs(worldX(i)),k=j*width+i
-      const window=Math.min(edge,sideWall-x)
+      const window=z>south?Math.min(end-z,worldX(i)-depotPlan.left,depotPlan.right-worldX(i)):
+        Math.min(z-north,south-z,sideWall-x)
       const shelter=(1-smooth(back,-.26,1.23))*(1-smooth(x-rowHalfWidth,-.18,.88))
       data[k*4]=Math.round(255*(1-smooth(window,0,9)))
       data[k*4+1]=Math.round(255*Math.min(1,ceiling[k]))
@@ -526,7 +536,7 @@ function createIndirectLighting() {
     atlas=new THREE.DataTexture(null,256,416)
     atlas.magFilter=atlas.minFilter=THREE.LinearFilter
     uniforms.quaiField.value=atlas
-    uniforms.quaiBounds.value.set(-sideWall,expandedNorth,2*sideWall,annexSouth-expandedNorth)
+    uniforms.quaiBounds.value.set(-sideWall,annexNorth,2*sideWall,depotPlan.bottom-annexNorth)
   }
 
   // The legacy environment and the local probes have the same PMREM
@@ -566,7 +576,7 @@ function createIndirectLighting() {
           float receiving=smoothstep(8.,14.,-p.x)*(1.-smoothstep(3.,9.,abs(p.y-2.2)));
           float extra=quaiZones.z*smoothstep(9.,15.,p.x)*(1.-smoothstep(2.,6.,abs(p.y-quaiZones.w)));
           float dock=max(shipping,max(receiving,extra));
-          float annex=quaiSupply.w*smoothstep(quaiZones.y-2.,quaiZones.y+4.,p.y);
+          float annex=quaiSupply.w*(1.-smoothstep(quaiZones.y-4.,quaiZones.y+2.,p.y));
           if(dock>0.) sampleA=mix(sampleA,textureCubeUV(quaiDock,dir,rough),dock);
           if(annex>0.) sampleA=mix(sampleA,textureCubeUV(quaiAnnex,dir,rough),annex);
         #endif
@@ -643,7 +653,7 @@ function createIndirectLighting() {
     uniforms.quaiDock.value=probes[offset+1]
     uniforms.quaiAnnex.value=probes[offset+2]
     uniforms.quaiSupply.value.set(outage?0:1,led.visible&&!outage?1:0,outage?.55:1,annex.visible?1:0)
-    uniforms.quaiZones.value.set(north,south,reliefDock.portal.visible?1:0,sideDockZ)
+    uniforms.quaiZones.value.set(north,expandedNorth,reliefDock.portal.visible?1:0,sideDockZ)
   }
   return {bind,configure,get enabled(){return enabled},get ready(){return ready}}
 }

@@ -75,14 +75,14 @@ const handling=(()=>{
     }
     const pad=(x,z,label,a=-Math.PI/2)=>({x,z,label,a,tier:0})
     const sign=offset%2?-1:1,dx=Math.floor(offset/2)*2
-    const stage=pad(sign*(-7+dx),2.6,'Départ',Math.PI)
+    const stage=pad(sign*(-7+dx),1,'Départ',Math.PI)
     const pair=[place(0,2),place(0,3)]
-    const pads=label=>[pad(-1.65,4.7,label+' 1'),pad(1.65,4.7,label+' 2')]
+    const pads=label=>[pad(.25,4.7,label+' 1'),pad(3.55,4.7,label+' 2')]
     switch(definition(j).kind) {
       case 'clear': return {from:pair,to:[place(1,2),place(1,3)]}
       case 'sort': return {from:pair,to:[place(0,4,1),place(0,1)]}
       case 'recover':
-        return {from:[{...stage,a:-Math.PI*.79,label:'Incident'}],to:[pad(6,-1.8,'Contrôle')]}
+        return {from:[{...stage,a:-Math.PI*.79,label:'Incident'}],to:[pad(6,-3.4,'Contrôle')]}
       case 'repack': return {from:pair,to:j.packed?[place(0,4)]:pads('Atelier')}
       case 'machine': return {from:[stage],to:[pad(sign*7,-2.4,'Socle',0)]}
       case 'count': return {from:[pair[0],place(0,4,1),place(1,3)],to:[]}

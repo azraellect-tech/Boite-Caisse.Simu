@@ -411,8 +411,8 @@ function warehouseSurfaces(renderer,classic,photos) {
     // Only the two clear longitudinal aisles are burnished. Fade out at
     // the approaches. The tyre spacing and width are those of the truck.
     for(let y=0;y<satin.height;y++) {
-      const z=expandedNorth+(y+.5)*(annexSouth-expandedNorth)/satin.height
-      const traffic=THREE.MathUtils.smoothstep(z,compactNorth+3.5,compactNorth+7)
+      const z=annexNorth+(y+.5)*(depotPlan.bottom-annexNorth)/satin.height
+      const traffic=THREE.MathUtils.smoothstep(z,annexNorth+3.5,annexNorth+7)
         *(1-THREE.MathUtils.smoothstep(z,-6,-2))
       for(let x=0;x<satin.width;x++) {
         const i=4*(y*satin.width+x)

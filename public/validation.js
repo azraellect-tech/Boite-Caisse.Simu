@@ -103,11 +103,11 @@ const validation8=(()=>{
       alignForks()
     }
     if(route==='turn'){
-      // Arc continu aller-retour entre le marquage central et la rangée D.
+      // Arc continu aller-retour dans l'allée entre C et D.
       const a=Math.PI*(1-Math.cos(t*2*Math.PI/15))/2
       heading=a
       x=-2+3.45*Math.sin(a)
-      z=7.6-3.45*Math.cos(a)
+      z=(rows[2].z+rows[3].z)/2-3.45*Math.cos(a)
       animateWheels(1,-.48,0,0)
       for(const {rim,side} of tyres) rim.rotation.z=-a*(3.45-side*halfTrack)/tyreRadius
       alignForks()
@@ -115,7 +115,7 @@ const validation8=(()=>{
     if(route==='duo'){
       const travel=3.4*(1-Math.cos(t*2*Math.PI/15))
       x=-1.85
-      z=9-travel
+      z=6.4-travel
       lift=clearance
       cargo=pallets[0]
       fork.carry=true

@@ -54,12 +54,12 @@ with sync_playwright() as pw:
         if(!quaiLightUv || quaiLightUv===m.geometry.attributes.uv) throw Error('UV dédiées')
         for(let i=0;i<position.count;i++){
           const z=m.position.z+position.getZ(i)*m.scale.z
-          if(Math.abs(quaiLightUv.getY(i)-(z-expandedNorth)/(annexSouth-expandedNorth))>1e-6)
+          if(Math.abs(quaiLightUv.getY(i)-(z-annexNorth)/(depotPlan.bottom-annexNorth))>1e-6)
             throw Error('Raccord de lumière')
         }
       })
       const field=lamps.quaiField.value.image
-      const read=(x,z,c)=>field.data[4*(Math.floor((z-expandedNorth)/(annexSouth-expandedNorth)*field.height)*
+      const read=(x,z,c)=>field.data[4*(Math.floor((z-annexNorth)/(depotPlan.bottom-annexNorth)*field.height)*
         field.width+Math.floor((.5+x/(2*sideWall))*field.width))+c]
       // At the midpoint the two nearby strips overlap slightly.
       const strip=read(-5,rows[0].z+3,2)

@@ -21,6 +21,11 @@ with sync_playwright() as pw:
       renderer.render=()=>{}
       launch(false)
       unload(5)
+      window.atGarage=id=>{
+        const q=yard.position(id),s=depotPlan.slot(id)
+        return q && !q.active && q.x===s.x && q.z===s.z && q.heading===s.heading
+      }
+      window.departure=yard.position('base')
       window.board=(id)=>{
         if(!walking.active) {walking.toggle();run(150)}
         const q=yard.position(id)
@@ -32,14 +37,27 @@ with sync_playwright() as pw:
         if(yard.current()!==id || walking.active) throw Error('Montée '+id+' '+document.querySelector('#walk-notice').textContent)
       }
     }""")
+    assert ev("""()=>{
+        const ids=['elec','gerbeur','retract','diesel','pince','tracteur']
+        const r=yard.motion().trailer,t=depotPlan.slot('tracteur').trailer
+        return yard.place('base')==='01' && yard.place('base',true)==='02' &&
+          ids.every((id,i)=>atGarage(id) && Number(yard.place(id))===i+3) &&
+          r && !r.attached && r.x===t.x && r.z===t.z && r.heading===t.heading &&
+          !yard.solids.some(b=>outside(b) || overlaps(b,depotPlan.approach))
+    }"""), ev('yard.wire()')
     for i in ['elec','gerbeur','retract','diesel','pince','tracteur']:
         assert ev("id=>yard.action(id,'select').ok",i)
+        assert ev('id=>atGarage(id) && yard.target.id===id',i)
         ev('id=>board(id)',i)
         assert ev("yard.valid(yard.wire()) && !yard.position('base').active")
         assert ev("yard.current()") == i
+    assert ev("""()=>{
+        const q=yard.position('base')
+        return q.x===departure.x && q.z===departure.z && q.heading===departure.heading
+    }""")
     ev("board('base')")
     assert ev("yard.wire().parked.length===6 && yard.current()==='base'")
-    print('Six véhicules stationnés, accès à pied et retour au chariot personnel OK')
+    print('Garage sud · places 03 à 08, accès à pied et retour au chariot personnel resté sur place OK')
 
     ev("""() => {
       window.begin=id=>{
@@ -96,6 +114,12 @@ with sync_playwright() as pw:
 
     ev("begin('tracteur');handle()")
     assert ev('yard.coupled && !fork.carry'),ev('[instruction,yard.wire().trailer,x,z]')
+    assert ev("""()=>{
+        const s=yard.wire()
+        const ok=(x,z)=>{s.job.stop={x,z};return yard.valid(s)}
+        return ok(0,-44) && ok(-4.8,28) && !ok(-4.8,28.01) && !ok(0,-44.01) &&
+          !ok(9,24) && !ok(sideWall+1,sideDockZ) && !ok(null,0)
+    }""")
     ev("keys.add('z');run(75);keys.add('d');run(45);keys.clear();run(120)")
 
     assert ev("""()=>{
@@ -108,11 +132,12 @@ with sync_playwright() as pw:
     ev("""()=>{
       begin('tracteur')
       handle()
-      const a=yard.motion().trailer
+      const a=yard.job.stop
+      if(overlaps(rect(a.x,a.z,0,2,2),depotPlan.approach) || a.z+2>south) throw Error('Dépose dans le passage')
       keys.add('z')
-      for(let i=0;i<800;i++) {
+      for(let i=0;i<1800;i++) {
         const r=yard.motion().trailer
-        if(Math.hypot(a.x-r.x,a.z-r.z)>7) break
+        if(Math.hypot(a.x-r.x,a.z-r.z)<1.1) break
         simulate(physicsStep)
       }
       keys.clear()
@@ -128,7 +153,19 @@ with sync_playwright() as pw:
     ev('launch(true); window.firstSave=captureCareer()')
     assert ev('!firstSave.yard && validCareer(firstSave)')
     assert not ev("yard.action('diesel','buy').ok")
+    assert ev("""()=>{
+        const original={x,z,heading}
+        ;({x,z,heading}=depotPlan.slot('elec'))
+        const sale=yard.action('elec','buy')
+        const denied=yard.action('elec','select')
+        if(!sale.ok || !sale.text.includes('réserve') || denied.ok || !denied.text.includes('03') ||
+           yard.action('elec','mission').ok || yard.job || yard.position('elec') || !validCareer(captureCareer())) return false
+        ;({x,z,heading}=original)
+        return yard.action('elec','select').ok && atGarage('elec') && statement(1).cash===80
+    }""")
+    ev("launch(true,firstSave)")
     assert ev("yard.action('elec','buy').ok && !yard.action('elec','buy').ok")
+    assert ev("atGarage('elec') && !yard.target")
     assert ev("statement(1).cash===80 && statement(1).spent===120 && parseCareer(savedText)!==null"),ev('[statement(1),storageIssue]')
     ev("""() => {
         buySupplies([1,0,0,0,0,0,0])

@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 17.5.8** sont sur `main`. Le créateur a validé le travail à pied et le découpage du parc. Les huit parties de **17.6** sont réunies pour un essai sur la nouvelle branche `essai-17.6`. La branche précédente `essai-journees-17-1` conserve les essais de 17.1 à 17.5. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
+Les étapes **01 à 17.5.8** sont sur `main`. Le créateur a validé le travail à pied et le découpage du parc. Les huit parties de **17.6** sont réunies avec le garage sud, les extensions nord et la porte est fermée sur la branche `essai-17.6`. La branche précédente `essai-journees-17-1` conserve les essais de 17.1 à 17.5. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -268,11 +268,20 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 | 17.6.7 | Tracteur de remorques | Atteler, virer, reculer puis dételer la remorque de parc dans la zone marquée. |
 | 17.6.8 | Défis, économie et LAN | Vérifier les primes, les frais, le retour de sauvegarde, l’attribution unique et le changement de partenaire. |
 
+- [x] Construire le garage sud de **296 m²** avec un passage de 6,40 m, sept places latérales, la zone piétonne et le tracteur avec sa remorque dans l’axe.
+- [x] Garder le garage, la borne, la réception et les deux quais latéraux fixes. Prolonger le hall de 12 m vers le nord à chaque achat de C puis D. Déplacer les tapis E01 et E02 avec le mur nord et reprendre les carrières de l’ancienne annexe.
+- [x] Préparer la porte est **Accès cour** de 6,40 × 4,50 m entre A et B. Les feux sont rouges et le seuil reste fermé dans cet essai. [Contrôles du plan et des accès](tests/garage.py).
 - [x] Réunir les six nouveaux engins avec le chariot d’origine, les deux modes de jeu et le retour aux anciennes carrières.
 - [x] Ajouter les contrôles [de conduite et d’économie](tests/parc.py), [du garage](tests/parc_ui.py) et [du parc partagé](tests/lan.cjs) avec `--parc`.
 - [ ] Sur deux PC Windows, comparer la conduite et la visibilité, les arrêts sous charge et le placement de l’attelage dans les deux sens.
 - [ ] Sur plusieurs services, régler les tarifs, l’entretien et les primes avec le créateur. Recueillir sa validation avant intégration sur `main`.
-- [ ] **17.7 · Cour extérieure** reprendra le trafic, les conteneurs et la conduite avec météo. Les semi-remorques de E03 et E04 gardent leur fonctionnement actuel.
+
+### Étape 17.7 · Cour extérieure
+
+- [ ] Raccorder le seuil est à la cour de plain-pied et dégager les 12 premiers mètres dans l’axe. Séparer cette circulation de la voie basse d’E03 par une glissière. Maintenir les missions des semi-remorques E03 et E04.
+- [ ] Motoriser la porte, synchroniser les feux et le passage en LAN. Détecter le cariste, les fourches, la charge et la remorque avant la fermeture. Prévoir le cas du mât levé et une commande manuelle en cas de panne.
+- [ ] Tester le croisement avec E02 et le passage du tracteur attelé dans les deux sens. Introduire le trafic, les conteneurs, le chargement latéral et les transferts entre bâtiments.
+- [ ] Vérifier la visibilité de nuit, l’entrée de pluie au seuil et la perte d’adhérence en cour.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
@@ -414,7 +423,7 @@ Le [multijoueur LAN](CONCEPT.md#multijoueur-lan) permet de partager la carrière
 | Chapitre | Objectif de passage | Conséquence |
 |---|---|---|
 | Les débuts | Terminer une commande et clôturer une journée. | Débloquer l’achat du moteur de traction rapide. |
-| L’indépendance | Atteindre 10 000 € de trésorerie. | Obtenir une remise de 1 000 € sur l’extension sud si elle reste à acheter. |
+| L’indépendance | Atteindre 10 000 € de trésorerie. | Obtenir une remise de 1 000 € sur l’extension nord D si elle reste à acheter. |
 | L’expansion | Signer les cinq contrats et achever une nouvelle commande sous contrat pendant le chapitre. | Débloquer les collectes sous contrat à E03. |
 | La croissance | Livrer à E03 et atteindre cinq étoiles. | Débloquer l’offre de rachat. |
 | L’empire | Payer 50 000 € au bilan, avec jusqu’à deux acomptes de 15 000 €. | Devenir propriétaire, conserver le stock et les contrats, arrêter de payer le loyer le lendemain. |

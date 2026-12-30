@@ -250,7 +250,7 @@ function businessSnapshot() {
 function nextLanMarket() {
   const snapshot=businessSnapshot()
   const base=sentMarket?.day===shift.day?sentMarket:null
-  sentMarket={day:shift.day,lots:shift.supply.lots.length,results:outcomes.size,handled:handledIncidents.size,
+  sentMarket={day:shift.day,north,lots:shift.supply.lots.length,results:outcomes.size,handled:handledIncidents.size,
     sizes:new Map(snapshot.reservations.map(([id,refs])=>[id,refs.length]))}
   if(base) {
     snapshot.deltaFrom=marketRevision
@@ -623,11 +623,12 @@ function spawnLanPeer() {
   if(!careerMode) lanGuestId=lanConnectionId
   let energy=careerMode?selectGuest(lanConnectionId):undefined
   const here=shapes(rect(x,z,heading)).all
-  const occupied=parts=>passages.blocks(parts) || parts.all.some(b=>outside(b) || yard.blocks(b) || here.some(a=>overlaps(a,b)) ||
+  const idle={lift:0,mastTilt:0,bend:0,steeringInput:0}
+  const occupied=(parts,pose=idle)=>passages.blocks(parts,null,pose) || parts.all.some(b=>outside(b) || yard.blocks(b) || here.some(a=>overlaps(a,b)) ||
     pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
   // A parked truck stays out of the way. Its old spot may have been filled.
   if(lanParked && !lanOther && occupied(shapes(rect(lanParked.x,lanParked.z,lanParked.heading),
-      null,lanParked.sideShift,lanParked.mastTilt,lanParked.lift,lanParked.vehicle))) {
+      null,lanParked.sideShift,lanParked.mastTilt,lanParked.lift,lanParked.vehicle),lanParked)) {
     recharge.disconnect(true)
     energy=lanParked.energy
     lanParked=null
@@ -648,12 +649,15 @@ function spawnLanPeer() {
     sendLanState()
     return
   }
-  const spots=[[dockX-3,3],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24]]
-  const [sx,sz]=spots.find(([px,pz])=>{
-    const spawn=shapes(rect(px,pz,0),null,0,0,0,'base')
+  // Keep the usual start by the receiving aisle. If it is occupied, try
+  // the second driver's garage bay in its actual orientation.
+  const bay=depotPlan.slot('base',true)
+  const spots=[[dockX-3,3],[bay.x,bay.z,bay.heading],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24],[6,-36]]
+  const [sx,sz,angle=0]=spots.find(([px,pz,a=0])=>{
+    const spawn=shapes(rect(px,pz,a),null,0,0,0,'base')
     return !occupied(spawn) && !spawn.all.some(inRack)
   }) || [0,4]
-  lanPeer={vehicle:yard.current(true),x:sx,z:sz,heading:0,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
+  lanPeer={vehicle:yard.current(true),x:sx,z:sz,heading:angle,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
     beaconAngle:0,energy:energy ?? (partInventory('battery',true).has('battery')?150:100),instruction:''}
   // F1 starts both drivers on the two marked approaches. Never reposition
@@ -794,7 +798,10 @@ function sendLanState(periodic=false,time=performance.now()) {
     pose(lanPeer.cargo)
   }
   const total=careerMode?pallets.length:freeLoads
-  const full=!fullFrame || total<sentLoads.length || (careerMode && (!sentMarket || sentMarket.day!==shift.day))
+  // A new northern wall moves both sorting lines and any load travelling
+  // on them. Start a new display timeline with the new building and poses.
+  const full=!fullFrame || total<sentLoads.length ||
+    (careerMode && (!sentMarket || sentMarket.day!==shift.day || sentMarket.north!==north))
   const sendMarket=careerMode && (marketDirty || full)
   const host=networkTruck({...readLanTruck(),paint:currentTruckPaint(),...walking.snapshot(false)})
   const guest=networkTruck({...lanPeer,vehicle:yard.current(true),...walking.snapshot(true)})
@@ -836,8 +843,11 @@ function sendLanState(periodic=false,time=performance.now()) {
 const finiteVector=(data,count)=>Array.isArray(data) && data.length===count && data.every(Number.isFinite)
 const vehicleNumbers=['x','z','heading','velocity','omega','lift','liftSpeed','bend','yawTransfer','steeringInput','base','beaconAngle','energy']
 const lanId=(id,count)=>id===null || (Number.isInteger(id) && id>=1 && id<=count)
-function validLanTruck(state,count) {
+function validLanTruck(state,count,back=northFor(storageRows.length)) {
   return state && vehicleNumbers.every(key=>Number.isFinite(state[key])) &&
+    // A falling or righting truck can briefly project beyond its footprint.
+    (state.truckPose || depotPlan.validPoint(state.x,state.z,back)) &&
+    (!state.pedestrian || depotPlan.validPoint(state.pedestrian.x,state.pedestrian.z,back)) &&
     validForkAdjustments(state) &&
     (state.carryingTruck===undefined || typeof state.carryingTruck==='boolean') &&
     (state.truckPose==null || (['carried','fall','right'].includes(state.truckPose.phase) &&
@@ -896,8 +906,15 @@ function validLanWorld(state) {
   if(m && (!Array.isArray(m.damage) || !!m.trailer!==!!previous.yard.trailer ||
     (m.trailer?.attached && !active.includes('tracteur')) || (m.reach && !active.includes('retract')) ||
     (m.clamp && !active.includes('pince')))) return false
-  if(state.market && (!state.market.calendar ||
+  if(state.market && (!state.market.calendar || !Array.isArray(state.market.purchases) ||
     (state.market.calendar.jobs!==undefined && !Array.isArray(state.market.calendar.jobs)))) return false
+  // Validate against the building in this packet, before applying it.
+  // In particular, a new guest still has the two-row training warehouse.
+  const back=!state.career?compactNorth:state.market?
+    northFor(storageRowCount(state.market.legacyRowC,id=>state.market.purchases.some(item=>item?.id===id))):north
+  if(state.yard?.parked.some(p=>!depotPlan.validPoint(p.x,p.z,back))) return false
+  const trailer=(state.yard || m)?.trailer
+  if(trailer && !depotPlan.validPoint(trailer.x,trailer.z,back)) return false
   const activeJob=state.career?(state.market?handling.current(state.market.calendar):handling.current()):
     (state.exercise?.done?null:state.exercise)
   if(state.ramp!==undefined || state.ramp2!==undefined) {
@@ -914,7 +931,7 @@ function validLanWorld(state) {
   if(known!==count) return false
   const docks=(list,min,max)=>Array.isArray(list) && list.length>=min && list.length<=max &&
     list.every(d=>d && Number.isFinite(d.time) && d.time>=0 && lanId(d.load,count))
-  return validLanTruck(state.host,count) && validLanTruck(state.guest,count) &&
+  return validLanTruck(state.host,count,back) && validLanTruck(state.guest,count,back) &&
     walking.validPose(state.host) && walking.validPose(state.guest) &&
     (!state.walkReply || (Number.isSafeInteger(state.walkReply.id) && typeof state.walkReply.reason==='string' &&
       state.walkReply.reason.length<=160)) &&
