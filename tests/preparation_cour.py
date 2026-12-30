@@ -21,6 +21,7 @@ with sync_playwright() as pw:
       renderer.initTexture=()=>{}
       launch(false)
       unload(5)
+      purchases.set('forkcam',1)
       x=13;z=-12.6;heading=0
       update()
       draw()
@@ -30,14 +31,38 @@ with sync_playwright() as pw:
       const state=()=>JSON.stringify([x,z,heading,wide,lift,cour.state,shift.elapsed,
         pallets.map(p=>[p.x,p.z,p.tier,p.active]),localStorage.getItem('quai07.career')])
       const before=state()
+      const paint=truckPaintSurfaces[1]
+      const chassis=cabParts.find(m=>m.material===paint && m.children.some(c=>c.userData.depthPass))
+      check(chassis && !halo.visible && !forkCameraEnabled,'châssis et caméra au repos')
+      const children=[...chassis.children],parent=chassis.parent
+      let preparedPaint=false,preparedHalo=false
+      renderer.compileAsync=async(root,view,world)=>{
+        if(view===forkCamera) {
+          check(!renderer.getRenderTarget() && world===scene,'préparation sRGB')
+          root.traverse(o=>{
+            if(o.material===paint && !o.children.length) preparedPaint=true
+            check(!o.isLight && o.material!==cabDepth,'lumière ou doublure dupliquée')
+          })
+        }
+        if(root===halo) {
+          const target=renderer.getRenderTarget()
+          preparedHalo=view===camera && !halo.visible && target?.texture.type===THREE.HalfFloatType
+        }
+      }
       renderer.render=()=>{
         check(renderer.getRenderTarget() && courVisuel.visible,'rendu de chauffe hors écran')
-        seen.push(renderer.getRenderTarget().width)
+        seen.push(renderer.getRenderTarget())
       }
       await Promise.all([courPreparation.prepare(),courPreparation.prepare()])
       const count=seen.length
       await courPreparation.prepare()
       check(count>=4 && seen.length===count,'préparation unique')
+      check(preparedPaint && preparedHalo,'peinture des fourches et halo du panorama')
+      check(seen[0].texture.type===THREE.HalfFloatType && seen[0].samples===film.samples &&
+        seen.some(t=>t.texture.type===THREE.UnsignedByteType),'seuil HDR avec MSAA et rétros légers')
+      check(chassis.parent===parent && chassis.children.length===children.length &&
+        children.every((c,i)=>chassis.children[i]===c && c.parent===chassis) &&
+        !halo.visible && !forkCameraEnabled,'ni déplacement des pièces ni activation des accessoires')
       check(state()===before && !courVisuel.visible && !trafic.root.visible &&
         !renderer.getRenderTarget() && !scene.overrideMaterial,'état après préparation')
       courPreparation.invalidate()
@@ -47,6 +72,25 @@ with sync_playwright() as pw:
       check(failed && !courVisuel.visible && !renderer.getRenderTarget() &&
         !scene.overrideMaterial && before===state(),'annulation propre')
       renderer.render=()=>{}
+      const bay=bays[0],items=pallets.slice(0,2)
+      selected=null
+      for(const [i,p] of items.entries()) {
+        recycle(p)
+        Object.assign(p,{active:true,bay,tier:1,x:bay.x+(i?.84:-.84),z:bay.z,a:0})
+        assignShipment(p,shipment(p.id,p.mass,false))
+      }
+      update()
+      const saved=()=>JSON.stringify([state(),stockCounts,groupedStock,
+        items.map(p=>[p.model.visible,p.box.children[0].geometry.id,stockLevels.get(p)?.history??[]])])
+      const stored=saved(),textures=new Set(),groups=new Set()
+      renderer.initTexture=t=>textures.add(t)
+      renderer.compileAsync=async g=>groups.add(g)
+      await courPreparation.prepare()
+      const batch=stockBatches.get(bay)
+      check(batch && batch.slots.length===2 && textures.has(batch.atlas) && groups.has(batch.main),
+        'préparation des étiquettes et des pieds du lot')
+      check(!stockInstances.parent && !mirrorInstances.parent && saved()===stored,
+        'compteurs, modèles et distances des palettes inchangés')
       cour.step(1/60)
       draw()
       check(scene.fog===fog && fog.near<100 && courVisuel.visible,'porte')

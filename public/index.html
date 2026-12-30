@@ -1065,6 +1065,10 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #bench-note{background:#193342;padding:12px;border-radius:6px;min-height:66px}
 #bench-estimate{font-size:17px;font-weight:600;color:#ffca66}
 #bench-status:empty{display:none}
+#bench-comparisons:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#bench-comparisons span{flex:1 1 235px;background:#193342;padding:7px 10px;border-radius:6px;color:#bed3dc;font-size:13px}
+#bench-comparisons b{display:block;color:#9be9d2;font-size:16px;font-variant-numeric:tabular-nums}
+#bench-back{margin-left:6px}
 #bench-report>div{max-height:47vh}
 #bench th{position:sticky;top:0;background:#1a3b4c}
 @media(max-width:810px){#bench .bench-fields{grid-template-columns:1fr 1fr}}
@@ -1076,6 +1080,8 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
   #bench:has(#bench-quick:not([hidden])) h2{margin:4px 0}
   #bench-quick:not([hidden]) ~ #bench-note{min-height:0;margin:6px 0;padding:7px 10px}
   #bench-quick:not([hidden]) ~ .bench-row{padding:5px 0}
+  #bench-comparisons:not([hidden]) ~ div{max-height:36vh}
+  #bench #bench-quick-info{font-size:13px;line-height:1.35;margin:6px 0}
 }
 
 #bench select{background:#1b3444;color:white;font:inherit;border:1px solid #718a97;border-radius:6px;padding:6px}
@@ -2071,14 +2077,19 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <progress id="bench-progress" max="1170" value="0" hidden></progress>
   <p id="bench-status" role="status"></p>
   <div id="bench-report" hidden>
+    <section id="bench-comparisons" aria-label="Premier et deuxième passages" hidden>
+      <span>Porte est · pic de la première seconde<b id="bench-porte-diff"></b></span>
+      <span>Caméra des fourches · première image<b id="bench-fourches-diff"></b></span>
+    </section>
     <div style="overflow:auto"><table><thead>
-      <tr id="bench-quick-head" hidden><th>Action</th><th>FPS</th><th>P95</th><th>P99</th><th>Max. ms</th><th>&gt; 33 ms</th><th>&gt; 50 ms</th><th>&gt; 100 ms</th><th>Programmes</th><th>Textures</th></tr>
+      <tr id="bench-quick-head" hidden><th>Action</th><th>FPS</th><th>P95</th><th>P99</th><th>Max. ms</th><th>1<sup>re</sup> image</th><th>&gt; 33 ms</th><th>&gt; 50 ms</th><th>&gt; 100 ms</th><th>Programmes</th><th>Textures</th></tr>
       <tr id="bench-fork-head" hidden><th>Résolution</th><th>N°</th><th>Palettes</th><th>LED</th><th>Caméra</th><th>FPS</th><th>Δ FPS</th><th>P95</th><th>FPS 1 % bas</th><th>Appels caméra</th><th>Δ appels caméra</th><th>Triangles caméra</th><th>JS caméra</th><th>Appels totaux</th><th>JS total</th><th>GPU total</th><th>Δ GPU</th></tr>
       <tr id="bench-main-head"><th>Résolution</th><th>N°</th><th>Vue</th><th>Palettes</th><th>Rendu</th><th>Référence</th><th>Scène</th><th>LED</th><th>MSAA</th><th>FPS</th><th>Médiane</th><th>P95</th><th>P99</th><th>Appels</th><th>Triangles</th><th>JS</th><th>GPU</th><th>Δ GPU</th><th>Δ JS</th><th>Δ FPS</th></tr></thead><tbody></tbody></table></div>
     <p id="bench-fork-info" hidden>Les écarts sont calculés par rapport à la caméra initiale du même passage. Les compteurs de la caméra sont inclus dans le total. Les FPS du 1 % le plus lent indiquent la fluidité pendant les ralentissements.</p>
-    <p id="bench-quick-info" hidden>Temps par image en millisecondes. Les trois seuils comptent les images lentes. Programmes et textures indiquent les créations pendant chaque action. Le CSV sépare le chargement, la préparation de la cour et les actions. Les temps GPU dépendent du pilote.</p>
+    <p id="bench-quick-info" hidden>Premier → deuxième passage. Un écart négatif indique un gain. Temps en ms. Les trois seuils comptent les images lentes. Le CSV distingue les créations de programmes et de textures et le temps JS de la première image pour chaque action.</p>
     <p id="bench-info">Le CSV compare les FPS, les temps JS et GPU, les P95 et P99, les appels et les triangles au premier passage dans les mêmes conditions. La colonne Référence précise la comparaison. Les parcours en Ultra seul donnent des mesures directes. Une baisse du temps indique un gain. Temps en ms par image. P95 et P99 indiquent les ralentissements. JS mesure le rendu et l’animation du parcours. GPU indique la médiane des mesures de la carte graphique si le pilote le permet. Un tiret indique une mesure indisponible.</p>
     <button id="bench-export">Exporter en CSV</button>
+    <button id="bench-back" hidden>Retour aux réglages</button>
   </div>
 </dialog>
 <script src="three.min.js"></script>

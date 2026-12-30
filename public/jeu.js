@@ -3791,7 +3791,8 @@ function stockShapes(p) {
 const stockBatches=new Map()
 const stockInstances=new THREE.Group(),mirrorInstances=new THREE.Group()
 let groupedStock=0
-function bayBatch() {
+function bayBatch(bay) {
+  if(stockBatches.has(bay)) return stockBatches.get(bay)
   const main=new THREE.Group(),mirror=new THREE.Group()
   stockInstances.add(main)
   mirrorInstances.add(mirror)
@@ -3811,6 +3812,7 @@ function bayBatch() {
   const label=ticketShape.clone()
   label.setAttribute('ticketOffset',new THREE.InstancedBufferAttribute(new Float32Array(60),2))
   const batch={main,mirror,atlas,ink,label,current:[],slots:[],meshes:new Map()}
+  stockBatches.set(bay,batch)
   return batch
 }
 function batchPart(batch,key,geometry,source,matrix,capacity=6,shadow=true) {
@@ -3960,11 +3962,7 @@ function withStockBatches(changed,render) {
     // Au sol, garder les vraies étiquettes sur le modèle allégé. Les
     // atlas six places sont réservés aux travées de stockage.
     if(!p.bay || !eligibleStock(p)) continue
-    let batch=stockBatches.get(p.bay)
-    if(!batch) {
-      batch=bayBatch()
-      stockBatches.set(p.bay,batch)
-    }
+    const batch=bayBatch(p.bay)
     if(batch.current.length<6) batch.current.push(shape)
   }
   try {
@@ -3987,19 +3985,36 @@ function withStockBatches(changed,render) {
 function withStockLevels(view,render) {
   stockCounts.fill(0)
   view.updateWorldMatrix(true,false)
+  return withStockShapes(pallets,view,stockCounts,changed=>withStockBatches(changed,render))
+}
+// Au premier panorama, des travées entières peuvent être hors du champ
+// initial de la cabine. Préparer leur lot détaché, une travée à la fois.
+function prepareStockBay(bay) {
+  const items=pallets.filter(p=>p.bay===bay && stableStock(p) && eligibleStock(p))
+  if(items.length<2) return
+  return withStockShapes(items,null,[0,0,0],changed=>{
+    if(changed.length<2) return
+    const batch=bayBatch(bay)
+    batch.current=changed.slice(0,6)
+    updateBayBatch(batch)
+    return batch
+  })
+}
+function withStockShapes(items,view,counts,render) {
   const changed=[]
   try {
-    for(const p of pallets) {
+    for(const p of items) {
       if(!p.active || !p.model.visible) continue
-      stockCounts[0]++
+      counts[0]++
       if(!stableStock(p) || p===placement.load || p===selected) continue
       let shape=stockLevels.get(p)
       if(!shape) {
         shape=stockShapes(p)
         stockLevels.set(p,shape)
       }
-      const level=stockLevel(shape.history[wide],projectedStockSize(p,view))
-      shape.history[wide]=level
+      // Le modèle distant hors écran ne change pas l'hystérésis du joueur.
+      const level=view?stockLevel(shape.history[wide],projectedStockSize(p,view)):2
+      if(view) shape.history[wide]=level
       if(level===0) continue
       const {legs,slats,top,frame,body,trim,hidden}=shape
       legs.material=p.model.children[0].material
@@ -4017,10 +4032,10 @@ function withStockLevels(view,render) {
       }
       body.geometry=cube
       p.model.add(frame)
-      stockCounts[0]--
-      stockCounts[level]++
+      counts[0]--
+      counts[level]++
     }
-    return withStockBatches(changed,render)
+    return render(changed)
   } finally {
     for(const shape of changed) {
       shape.frame.removeFromParent()

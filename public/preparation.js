@@ -5,7 +5,7 @@ const courPreparation=(()=>{
   const pause=()=>new Promise(resolve=>setTimeout(resolve,0))
   const directView=()=>!lighting.enabled || partInventory('forkcam').has('forkcam')
   function key() {
-    return [graphics.detailed,film.materials,lighting.enabled,beam.castShadow,
+    return [graphics.detailed,film.materials,film.models,lighting.enabled,lighting.enabled && film.samples,beam.castShadow,
       !!lanModel?.beam,renderer.shadowMap.enabled,directView()].join('/')
   }
   function textures(roots) {
@@ -39,17 +39,23 @@ const courPreparation=(()=>{
   }
   // La caméra des fourches, comme le rendu sans HDR, écrit en sRGB sur
   // l'écran. Précompiler avec la cible par défaut sans y dessiner de pixels.
-  // Une liste de feuilles suffit, elle ne déplace aucun objet de la scène.
+  // Les pièces peintes du chariot portent aussi une doublure de profondeur.
+  // Présenter le parent seul au compilateur, sans détacher ses enfants, ni
+  // parcourir une deuxième fois les lumières qu'ils peuvent contenir.
   function compileDisplay(view) {
     const group=new THREE.Group(),seen=new Set()
     scene.traverseVisible(o=>{
-      if(!o.material || o.children.length || !o.geometry) return
-      const m=o.material
-      if(!m.visible || m.id==null) return
-      const variant=[m.id,o.type,!!o.instanceColor,!!o.geometry.attributes.color].join('/')
-      if(seen.has(variant)) return
-      seen.add(variant)
-      group.children.push(o)
+      if(!o.material || !o.geometry) return
+      for(const m of Array.isArray(o.material)?o.material:[o.material]) {
+        if(!m?.visible || m.id==null) continue
+        const variant=[m.id,o.type,!!o.instanceColor,!!o.geometry.attributes.color].join('/')
+        if(seen.has(variant)) continue
+        seen.add(variant)
+        const leaf=o.children.length || m!==o.material
+          ? Object.create(o,{children:{value:[]},material:{value:m}})
+          : o
+        group.children.push(leaf)
+      }
     })
     return renderer.compileAsync(group,view,scene)
   }
@@ -59,6 +65,7 @@ const courPreparation=(()=>{
     const roots=[courVisuel.root,trafic.root]
     const view=new THREE.PerspectiveCamera(82,16/9,.035,195)
     const target=new THREE.WebGLRenderTarget(32,18)
+    const hdr=lighting.enabled?warehouseFrame(32,18,film.samples):null
     try {
       // Un téléversement lourd ou quelques petits par tranche de 2 ms.
       let start=performance.now()
@@ -75,6 +82,10 @@ const courPreparation=(()=>{
         if(renderer.compileAsync) await offscreen(target,()=>renderer.compileAsync(root,view,scene))
         else await pause()
       }
+      // Le halo du gyrophare est invisible à vide et en cabine. Le préparer
+      // directement pour le panorama, sans allumer le gyrophare en jeu.
+      if(active() && renderer.compileAsync)
+        await offscreen(hdr,()=>renderer.compileAsync(halo,camera,scene))
       // Les programmes seuls ne préparent ni les tampons d'instances, ni les
       // variantes propres au reflet. Utiliser aussi les angles des rétrovisées.
       for(const [px,pz,angle,pass] of [[13,-12.6,0,'seuil'],[13,-12.6,0,'reflet'],
@@ -84,7 +95,8 @@ const courPreparation=(()=>{
         view.position.set(px,1.67,pz)
         view.rotation.set(-.12,-Math.PI/2-angle,0,'YXZ')
         view.updateMatrixWorld()
-        offscreen(target,()=>{
+        const main=pass==='seuil' || pass==='L1'
+        offscreen(main && hdr?hdr:target,()=>{
           if(pass==='reflet') return lighting.prepareReflection(view,prepareStockMirror,stockMirror)
           if(pass==='seuil') renderer.shadowMap.needsUpdate=true
           const rear=pass==='retro'
@@ -96,10 +108,26 @@ const courPreparation=(()=>{
       if(active() && directView() && renderer.compileAsync) {
         await pause()
         if(!active()) return
-        await offscreen(null,()=>compileDisplay(view))
+        await offscreen(null,()=>compileDisplay(forkCamera))
+      }
+      // Priorité au seuil et à la caméra. Charger progressivement les
+      // étiquettes existantes. Un seul lot suffit pour les programmes.
+      const occupied=new Set(pallets.filter(p=>p.active && p.bay).map(p=>p.bay))
+      let compiled=false
+      for(const bay of occupied) {
+        await pause()
+        if(!active()) return
+        const batch=prepareStockBay(bay)
+        if(!batch) continue
+        renderer.initTexture(batch.atlas)
+        if(!compiled && renderer.compileAsync) {
+          await offscreen(hdr,()=>renderer.compileAsync(batch.main,camera,scene))
+          compiled=true
+        }
       }
       if(active()) prepared=id
     } finally {
+      hdr?.dispose()
       target.dispose()
       dirty=true
     }

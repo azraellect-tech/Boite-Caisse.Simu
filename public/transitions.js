@@ -1,12 +1,13 @@
-// Cour 17.7 · un seul trajet chronométré dans une iframe neuve.
+// Cour 17.7.9 · un seul trajet chronométré dans une iframe neuve.
 // Aucune simulation réseau ni écriture de carrière. Le stock inclut TU1.
 const transitions177=(()=>{
   const actions=[
-    [0,'Hall au repos'],[2,'Ouverture est'],[4,'Fermeture'],[6,'Réouverture est'],
+    [0,'Hall au repos'],[2,'Ouverture est','porte'],[4,'Fermeture'],[6,'Réouverture est','porte'],
     [9,'Franchissement'],[12,'Traversée'],[16,'Approche de L1'],
     [20,'Prise de TU1'],[23,'Dépose'],[25,'Reprise de TU1'],
-    [27,'Levée de 1,90 m'],[31,'Caméra des fourches'],[35,'Vue générale'],
-    [39,'Retour en cabine'],[41,'Demi-tour']
+    [27,'Levée de 1,90 m'],[31,'Caméra des fourches','fourches'],
+    [32.5,'Caméra coupée'],[33.5,'Caméra réactivée','fourches'],
+    [35,'Vue générale'],[39,'Retour en cabine'],[41,'Demi-tour']
   ]
   const duration=45
   const ease=(t,a,b)=>THREE.MathUtils.smoothstep(t,a,b)
@@ -28,7 +29,10 @@ const transitions177=(()=>{
     }
     animate(0)
   }
-  function animate(t) {
+  function animate(t,feed=false) {
+    // Deux passages de 1,5 s sur la même pose chargée à L1. Seule la caméra
+    // change. Le panorama retrouve le trafic du parcours original à 35 s.
+    if(t>=31 && t<35) t=31
     const c=cour.state,tour=c.traffic
     // Le premier pas d'ouverture montre les 6 cm qui déclenchent la cour.
     const opening=start=>t<start?0:Math.min(4.5,.06+3.6*(t-start))
@@ -55,7 +59,7 @@ const transitions177=(()=>{
     Object.assign(load,carry?{x:x+2*Math.cos(heading),z:z+2*Math.sin(heading),a:heading,u:2,v:0,angle:0}:
       {x:source.x,z:source.z,a:-Math.PI/2})
     wide=t>=35 && t<39?1:driverView
-    forkCameraEnabled=t>=31 && t<35
+    forkCameraEnabled=feed
     head.tilt=lookHeight()
     beacon.rotation.y=carry?t*2*Math.PI/1.2:0
     for(const {rim} of tyres) rim.rotation.z=-(x-13-z-12.6)/tyreRadius
@@ -74,8 +78,8 @@ const transitions177=(()=>{
 
   async function begin(gl,gpuSample,discardQuery,median) {
     const stats=renderer.info
-    const records=actions.map(([from,name],i)=>({
-      from,name,until:actions[i+1]?.[0]??duration,
+    const records=actions.map(([from,name,pair],i)=>({
+      from,name,pair,until:actions[i+1]?.[0]??duration,
       times:[],cpu:[],gpu:[],calls:[],triangles:[],shadows:[],rear:[],fork:[],
       programs:0,textures:0,peakFirstSecond:0
     }))
@@ -97,12 +101,20 @@ const transitions177=(()=>{
       gl.linkProgram=link
       gl.createTexture=create
       stats.autoReset=auto
+      const references=new Map()
       return records.map(r=>{
         const over=ms=>r.times.filter(v=>v>ms).length
         const elapsed=r.times.reduce((s,n)=>s+n,0)
+        // median trie sur place. Conserver les échantillons chronologiques avant le tri.
+        const first=r.times[0],firstCpu=r.cpu[0]
+        const ref=references.get(r.pair)
+        if(r.pair && !ref) references.set(r.pair,{name:r.name,first,peak:r.peakFirstSecond})
         return {
           action:r.name,from:r.from,view:r.view,feed:r.feed,seconds:elapsed/1000,frames:r.times.length,
-          first:r.times[0],peakFirstSecond:r.peakFirstSecond,earlyPrograms:r.earlyPrograms,earlyTextures:r.earlyTextures,
+          first,firstCpu,firstPrograms:r.firstPrograms,firstTextures:r.firstTextures,
+          firstForkMs:r.firstForkMs,firstForkCalls:r.fork[0],cpuAtWorst:r.cpuAtWorst,
+          pair:r.pair,ref:ref?.name,deltaFirst:ref?first-ref.first:'',deltaPeak:ref?r.peakFirstSecond-ref.peak:'',
+          peakFirstSecond:r.peakFirstSecond,earlyPrograms:r.earlyPrograms,earlyTextures:r.earlyTextures,
           fps:1000*r.times.length/elapsed,median:median(r.times),p95:median(r.times,.95),p99:median(r.times,.99),
           max:r.times.at(-1),over33:over(33),over50:over(50),over100:over(100),worstAt:r.worstAt,
           programs:r.programs,textures:r.textures,calls:median(r.calls),triangles:median(r.triangles),
@@ -124,6 +136,7 @@ const transitions177=(()=>{
         }
         if(interval>(current.worst||0)) {
           current.worst=interval
+          current.cpuAtWorst=current.cpu.at(-1)
           current.worstAt=(last-records[0].start)/1000
         }
         if(now-current.start>=(current.until-current.from)*1000) {
@@ -139,15 +152,20 @@ const transitions177=(()=>{
       const timing=gpuSample(current)
       const before=performance.now()
       try {
-        animate(t)
+        animate(t,current.pair==='fourches')
         draw()
       } finally {
         if(timing) gl.endQuery(timing)
       }
       current.cpu.push(performance.now()-before)
+      if(current.cpu.length===1) {
+        current.firstPrograms=current.programs
+        current.firstTextures=current.textures
+        current.firstForkMs=secondaryStats.forkMs
+      }
       current.view=wide===driverView?'Cabine':'Générale'
       current.feed=!forkCameraScreen.hidden
-      if(forkCameraEnabled && !current.feed) throw Error('Caméra des fourches indisponible.')
+      if(forkCameraEnabled!==current.feed) throw Error('Bascule de la caméra des fourches indisponible.')
       current.calls.push(stats.render.calls)
       current.triangles.push(stats.render.triangles)
       current.shadows.push(secondaryStats.shadows)

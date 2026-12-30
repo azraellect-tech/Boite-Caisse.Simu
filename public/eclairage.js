@@ -30,11 +30,16 @@ function createWarehouseLighting(renderer,scene) {
   }
 }
 
-function warehouseEffects(renderer,scene,floor,westWall,slabs) {
-  const frame=new THREE.WebGLRenderTarget(1,1,{
-    type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(1,1),
-    samples:0
+// Même format de profondeur, de couleur et d'anticrénelage pour le seuil
+// hors écran et pour la cabine. Les rétros conservent leurs cibles RGBA8.
+function warehouseFrame(width,height,samples) {
+  return new THREE.WebGLRenderTarget(width,height,{
+    type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(width,height),samples
   })
+}
+
+function warehouseEffects(renderer,scene,floor,westWall,slabs) {
+  const frame=warehouseFrame(1,1,0)
   const reflected=new THREE.WebGLRenderTarget(1,1,{
     type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
   })

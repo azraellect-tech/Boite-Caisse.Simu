@@ -248,7 +248,7 @@ if(!benchmarkScene) {
         height:Number(get('quick-size').value),count:Number(get('quick-stock').value),
         leds:get('quick-led').value==='on'}
       tasks=[task]
-      get('protocol').textContent='Première ouverture puis réouverture, traversée, prise et dépose des tuyaux à L1, levée, caméra des fourches, vue générale et demi-tour. Aucun tour de chauffe. Le stock inclut TU1. Le duo se joue hors réseau.'
+      get('protocol').textContent='Deux ouvertures à l’est, traversée, prise et levée de TU1 à L1, deux activations de la caméra des fourches à l’arrêt, panorama et demi-tour. Sans tour de chauffe. TU1 est inclus dans le stock.'
       get('start').disabled=!lighting.supported
       get('start').textContent='Lancer la mesure'
       progress.max=transitions177.duration
@@ -382,6 +382,10 @@ if(!benchmarkScene) {
   }
   openButton.onclick=openBench
   get('close').onclick=()=>ui.close()
+  get('back').onclick=()=>{
+    ui.scrollTop=0
+    get('test').focus({preventScroll:true})
+  }
   ui.onclose=cleanup
   window.addEventListener('keydown',e=>{
     if(ui.open) {
@@ -407,7 +411,7 @@ if(!benchmarkScene) {
   function results() {
     cleanup()
     const quick=!!transitions
-    get('quick-head').hidden=get('quick-info').hidden=!quick
+    get('quick-head').hidden=get('quick-info').hidden=get('comparisons').hidden=get('back').hidden=!quick
     get('info').hidden=quick
     const fork=test==='fork'
     get('fork-head').hidden=get('fork-info').hidden=!fork
@@ -418,14 +422,24 @@ if(!benchmarkScene) {
       const ms=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2})
       for(const row of rows) {
         const tr=body.insertRow()
-        for(const v of [row.action,row.fps,row.p95,row.p99,row.max,row.over33,row.over50,row.over100,row.programs,row.textures])
+        for(const v of [row.action,row.fps,row.p95,row.p99,row.max,row.first,row.over33,row.over50,row.over100,row.programs,row.textures])
           tr.insertCell().textContent=typeof v==='string'?v:ms(v)
+      }
+      // L'ouverture peut ralentir quelques images après le tout premier pas.
+      for(const pair of ['porte','fourches']) {
+        const [a,b]=rows.filter(row=>row.pair===pair)
+        const key=pair==='porte'?'peakFirstSecond':'first'
+        const delta=(b[key]-a[key]).toLocaleString('fr-FR',{maximumFractionDigits:2,signDisplay:'exceptZero'})
+        get(pair+'-diff').textContent=ms(a[key])+' → '+ms(b[key])+' ms ('+delta+' ms)'
       }
       const worst=rows.reduce((a,b)=>a.max>b.max?a:b)
       const {task,prep}=transitions
       status.textContent='Ultra · '+task.height+'p · '+(task.rain?'Nuit pluvieuse':'Jour sec')+
         ' · Pire image à '+ms(worst.worstAt)+' s · '+worst.action+' · '+ms(worst.max)+' ms · Préparation cour '+ms(prep.ms)+' ms'
       get('report').hidden=false
+      body.closest('table').parentElement.scrollTo(0,0)
+      status.scrollIntoView({block:'start'})
+      get('export').focus({preventScroll:true})
       return
     }
     const percent=value=>value===''?'—':value.toLocaleString('fr-FR',{maximumFractionDigits:2,signDisplay:'exceptZero'})+' %'
@@ -460,13 +474,16 @@ if(!benchmarkScene) {
       'Instant du pic s','Première image ms','Max première seconde ms','Programmes première seconde','Textures première seconde',
       'Images > 33 ms','Images > 50 ms','Images > 100 ms','Programmes créés','Textures créées',
       'Appels','Triangles','Appels ombres','Appels rétros','Appels fourches','JS ms','JS max ms','GPU ms','Mesures GPU',
-      'Chargement et hall ms','Préparation cour ms','Programmes préparation','Textures préparation','CPU','RAM Gio','GPU','Pilote','Système']
+      'Chargement et hall ms','Préparation cour ms','Programmes préparation','Textures préparation','CPU','RAM Gio','GPU','Pilote','Système',
+      'JS première image ms','Programmes première image','Textures première image','JS fourches première image ms',
+      'Appels fourches première image','JS image du pic ms','Référence','Écart première image ms','Écart max première seconde ms']
     const cells=rows.map(r=>[gameVersion,window.quaiLan?.revision||'',task.height*16/9,task.height,'Ultra','AgX',
       task.samples,task.count,task.leds?'Oui':'Non',task.rain?'Nuit pluvieuse':'Jour sec',task.duo?2:1,
       r.action,r.view,r.feed?'Oui':'Non',r.from,r.seconds,r.frames,r.fps,r.median,r.p95,r.p99,r.max,r.worstAt,
       r.first,r.peakFirstSecond,r.earlyPrograms,r.earlyTextures,r.over33,r.over50,r.over100,r.programs,r.textures,r.calls,r.triangles,r.shadows,r.rear,r.fork,
       r.cpu,r.peakCpu,r.gpu,r.samples,setupMs,prep.ms,prep.programs,prep.textures,
-      hardware.cpu,hardware.ram,gpu,hardware.driver,hardware.system])
+      hardware.cpu,hardware.ram,gpu,hardware.driver,hardware.system,
+      r.firstCpu,r.firstPrograms,r.firstTextures,r.firstForkMs,r.firstForkCalls,r.cpuAtWorst,r.ref,r.deltaFirst,r.deltaPeak])
     return {columns,cells}
   }
   get('export').onclick=()=>{
@@ -502,7 +519,7 @@ if(!benchmarkScene) {
     transitions=null
     if(test==='transitions'){
       const {height,rain,duo,count,leds}=tasks[0]
-      exportName='Quai-07-Benchmark-Transitions-17.7-'+height+'p-45s-'+count+'-LED-'+(leds?'on':'off')+
+      exportName='Quai-07-Benchmark-Transitions-17.7.9-'+height+'p-45s-'+count+'-LED-'+(leds?'on':'off')+
         (rain?'-Nuit':'-Jour')+(duo?'-Duo':'')+'.csv'
     }
     rows=[]
@@ -538,7 +555,7 @@ if(!benchmarkScene) {
           const {sample,prep}=await engine.beginTransitions()
           if(child!==frame) return
           transitions={task:first,setupMs,prep,gpu}
-          let previous=-1
+          let previous
           function tickTransition(now) {
             if(child!==frame) return
             try {
@@ -548,8 +565,9 @@ if(!benchmarkScene) {
                 return results()
               }
               const second=Math.floor(event.elapsed)
-              if(second!==previous) {
-                previous=progress.value=second
+              if(second!==progress.value || previous!==event.action) {
+                previous=event.action
+                progress.value=second
                 status.textContent='Ultra · '+first.height+'p · '+event.action+' · '+(progress.max-second)+' s'
               }
               frameId=requestAnimationFrame(tickTransition)

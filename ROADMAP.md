@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · optimisation en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · correctif 17.7.9 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Fluidité 17.7 · 1e0bc9a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7-1e0bc9a-Windows-x64.exe)** · v0.2.11 · non signé · 133,5 Mo · Sur les deux postes, vérifier la révision `1e0bc9a`.
+**[Portable précédent · 17.7.8 · 1e0bc9a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7-1e0bc9a-Windows-x64.exe)** · v0.2.11 · non signé · 133,5 Mo · Sur les deux postes, vérifier la révision `1e0bc9a`.
 
 **[Portable initial de la cour · avant correctifs · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `cf6011b`.
 
@@ -317,7 +317,15 @@ Le créateur a validé le plan de correction après l’audit de `cf6011b`. La n
 - [x] Conserver Ultra au premier lancement, les préférences locales, les outils de test et les parcours F10 antérieurs.
 - [x] Contrôler la [préparation et le rattrapage](tests/preparation_cour.py), les [transitions F10](tests/transitions.py), les [reflets et l’occlusion](tests/effets_cour.py) et les [rétros et palettes au sol](tests/retros_cour.py).
 - [x] Comparer les compteurs WebGL en Ultra 1080p avec `cf6011b` sur un parcours instrumenté sans rasterisation finale. Après préparation, l’ouverture passe de 41 à 0 nouveaux programmes et de 11 à 0 nouvelles textures. Les deux premières images de prise de TU1 passent de 32 à 0 nouveaux programmes. À x = 34 m, les rétros passent de 1 996 à 1 265 appels. Ces compteurs ne mesurent pas la durée d’une image.
-- [ ] Valider sur le PC Windows de référence. Commencer par 1080p, jour sec, 2 palettes, solo. Cible à 60 Hz après préparation, P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms sur les transitions. Examiner séparément l’ouverture, la prise et la caméra des fourches.
+- [x] Analyser le relevé Windows de `1e0bc9a` en Ultra 1080p, jour sec, 2 palettes, LED et solo. Sur 2 679 images, première ouverture à 33,3 ms au pire, prise et levée à 16,9 ms au pire. Une seule image dépasse 50 ms, la première de la caméra des fourches à 350,4 ms.
+
+#### Correctif 17.7.9 · Première activation de la caméra des fourches
+
+- [x] Préparer le matériau laqué du châssis malgré la présence des doublures de profondeur. Inclure le halo du gyrophare et les lots des travées occupées avant le panorama.
+- [x] Utiliser le format HDR et le MSAA du profil actif pour préparer le seuil et L1. Conserver les cibles légères des rétroviseurs.
+- [x] Conserver les 45 s de F10 et comparer deux activations en charge à l’arrêt, séparées par une seconde de coupure. Afficher aussi les pics d’ouverture et de réouverture et exporter les 17 actions.
+- [x] Contrôler les créations de ressources WebGL pendant les transitions en Ultra, de jour en solo avec 2 palettes et de nuit en duo simulé avec 144 palettes. Les deux ouvertures, les deux activations de la caméra et le panorama ne créent aucun programme ni texture sur ces parcours instrumentés sans rasterisation finale. Les durées Windows restent à mesurer.
+- [ ] Sur le même PC, relancer **F10 → Cour · Transitions et saccades · 45 s**, Ultra, 1080p, jour sec, 2 palettes, LED et solo. Comparer les deux premières images de caméra et les deux pics d’ouverture. Cible à 60 Hz après préparation, P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms. Contrôler aussi les bascules en conduite réelle.
 - [ ] Vérifier ensuite la nuit pluvieuse, 144 palettes, puis deux postes LAN. Relever les durées réelles avant toute décision d’intégration sur `main`.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
