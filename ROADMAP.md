@@ -278,6 +278,8 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
+**[Télécharger le portable Windows x64 · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1999f86`.
+
 **[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `bb62b8d`.
 
 **[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `0b91edb`.
@@ -404,6 +406,8 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 - [ ] Faire valider le rythme des acquisitions, la lecture de la profondeur en cabine et les manœuvres en charge sur Windows, puis à deux sur le réseau local.
 
 #### Conteneurs 17.7.16 · Approvisionnement et retour à vide
+
+[Plan interactif à l’échelle des trois manœuvres](docs/Quai-07-17.7.16-Manoeuvres.html) · Téléchargez le fichier HTML et ouvrez-le dans un navigateur. Sélectionnez une place et lancez la lecture pour suivre le camion depuis le portail. Le bouton **Dépose** montre les appuis déployés.
 
 - [x] Vérifier la [trajectoire du Side Loader](tests/side_route.cjs) sur le site validé sans déplacer les quais, les halls ni les lampadaires. Les 12 scénarios couvrent les trois emplacements, les portails, la circulation, la marche arrière et la pluie. Au pas de 2 cm, rétroviseurs inclus, les marges en mouvement atteignent au minimum 45 cm en C01 et 52 cm en C02 et C03. Les appuis déployés conservent au moins 14 cm.
 - [x] Ajouter les lots C01, C02 et C03, les remises et les prérequis T18, P24 et D50 dans la boutique et **Y → Conteneurs**. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716).
