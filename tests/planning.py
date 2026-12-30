@@ -299,8 +299,11 @@ with sync_playwright() as pw:
       check(handling.act(5,driver) && !handling.act(5,driver),'Clôture unique')
       check(statement(6).cash-cash===205 && statement(6).xp-xp===10 && !storageIssue,'Rémunération')
       launch(true,parseCareer(savedText))
-      check(statement(6).cash-cash===205 && !handling.current() && !pallets.some(handling.taskLoad) &&
-        handling.begin(6) && validCareer(captureCareer()),'Nouvelle mission après paiement')
+      check(statement(6).cash-cash===205 && !handling.current() && !pallets.some(handling.taskLoad),
+        'Paiement et retrait après reprise')
+      // La réorganisation de J6 requiert le premier étage depuis le départ au T18.
+      check(!handling.begin(6) && yard.action('gerbeur','buy').ok,'Gerbeur requis pour le rangement')
+      check(handling.begin(6) && validCareer(captureCareer()),'Nouvelle mission après paiement')
       launch(true,morning)
       advanceClock(slot.at)
       check(!handling.begin(5) && JSON.stringify(ordersOn(5))===JSON.stringify(ordinary),'Offre expirée')

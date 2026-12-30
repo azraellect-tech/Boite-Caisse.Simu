@@ -28,6 +28,11 @@ with sync_playwright() as pw:
       window.setup=({job,sku,career=false,own=false,offsetX=0}={})=>{
         launch(career,null,driverView,sku)
         if(career) {
+          // Cette migration vérifie un ancien dépôt avec l'électrique classique.
+          const legacy=captureCareer()
+          delete legacy.yard
+          launch(true,legacy)
+          check(yard.current()==='base','Poste historique')
           shift.stockDay=shift.flowDay=2
           updateClock()
           for(const m of [60,82]) {advanceClock(m*minuteMs-shift.elapsed);unload(5)}
