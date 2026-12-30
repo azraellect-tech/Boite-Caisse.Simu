@@ -362,6 +362,7 @@ Le créateur a validé le plan de correction après l’audit de `cf6011b`. La n
 - [x] 5. Conserver les volumes de TU1 et IN1 après arrimage. Laisser ressortir les lames sans permettre une deuxième prise.
 - [x] 6. Aligner la cible, la surface de dépose et les collisions sur le plateau articulé de L1.
 - [x] 7. Recentrer les palettes larges sur E01 et E02 avant de les engager dans le tunnel.
+- [x] [Contrôle des rayonnages](tests/rayonnages.py) · En B06, afficher la consigne de retrait avant l’avertissement de hauteur de la porte est.
 
 Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_cour.py), [les accès et les gabarits](tests/hitbox_cour.py), [le trafic](tests/trafic.cjs), [les deux semi-remorques](tests/remorques.py), [les tunnels](tests/convoyeurs.py) et [la synchronisation de la cour](tests/lan.cjs) avec `--cour`.
 

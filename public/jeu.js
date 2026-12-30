@@ -3017,7 +3017,7 @@ function update() {
       truckPose?'Chariot en chute · Redressement automatique.':
       carryingTruck?'Chariot sur les fourches · Roulez doucement. Reposez-le au sol en mode Déposer.':'') ||
     (batteryActive() && recharge.phase()==='connected'?'Câble branché · X pour descendre et débrancher avant de rouler.':'') ||
-    cour.hint({x,z}) || jobHint || freight.hint() || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
+    (!working && cour.hint({x,z})) || jobHint || freight.hint() || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
     instruction || recharge.hint() ||
     (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?
       (cargo.wear>=parcelHealth.max(cargo)?'Colis cassé !':'Sangles rompues !')+' Espace pour libérer la palette.':

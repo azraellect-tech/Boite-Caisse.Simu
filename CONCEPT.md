@@ -208,6 +208,8 @@ En cas de panne, garez-vous, descendez avec **X**, rejoignez le boîtier rouge *
 | Sous le rideau | Prenez les tuyaux au stock extérieur. Attendez l’ouverture complète de la bâche de L1. Chargez par le flanc sud au premier niveau, puis dégagez les hachures. | 3 min | 155 € |
 | Navette inter-halls | Avec le tracteur disponible dans **P**, chargez sa remorque au premier niveau avec un chariot dans le hall 01 ou le garage. Prenez le tracteur, attelez avec **Espace**, rejoignez T01 à T05 et dételez à l’arrêt. | 6 min | 235 € |
 
+**Sortir de B06.** Lorsque les fourches sont engagées dans le rayonnage, suivez la consigne de retrait. Reculez avec **S** avant de descendre la charge. L’indication de hauteur à la porte est reprend une fois les fourches dégagées.
+
 **Poser sur L1.** Une fois la bâche ouverte, présentez la charge de côté au premier niveau. Avancez assez pour que la palette repose sur le plateau, arrêtez-vous et appuyez sur **Espace**. Reculez avec **S** avant de changer d’étage. Les fourches restent entre le plancher et le toit tant qu’elles sont engagées. Le repère de livraison suit la légère inclinaison de la remorque.
 
 **Reprendre un colis.** Une palette de stock ou une autre marchandise hors commande peut rester sur une place libre de L1. Elle conserve sa destination, son état et sa référence, y compris en carrière et en réseau. La semi attend et le bandeau indique quelle palette reprendre. Revenez en mode Déposer au premier niveau, engagez les fourches et appuyez sur **Espace**. Aucune prime ne s’applique à cette manœuvre. Pour livrer TU1, visez le repère du contrat « Sous le rideau ». Après arrimage, TU1 sur L1 et IN1 sur la navette restent solidaires de leur remorque. Les lames peuvent ressortir mais la charge ne peut plus être soulevée.
@@ -1675,3 +1677,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 
 
 **Après `f26f97f` · Correctif 17.7.12** — Contrôle visuel de la porte est validé. Les sept anomalies relevées lors de l’audit de manutention concernent la course du mât et les reprises sur L1, le manifeste des quais E03 et E04, leurs tapis, la dépose hors commande, les volumes arrimés, l’orientation du plateau et le centrage des charges sur E01 et E02. Les colis récupérables utilisent les données de stock existantes. La reprise remet au premier niveau les lames ou palettes coincées sous une semi ouverte. Le profil de départ reste Ultra et les préférences enregistrées sont conservées.
+
+**Après `eaa97ac` · Essais 17.7.12** — Au deuxième étage de B06, la consigne de la porte est masquait le recul demandé pour sortir une palette. Les indications de la porte attendent désormais que les lames et la charge aient quitté le rayon. Les limites de hauteur restent actives.
