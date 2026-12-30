@@ -289,6 +289,80 @@ with sync_playwright() as pw:
     }""")
     print('Deux tapis simultanés et refus d’une palette hors séquence OK')
     ev("""()=>{
+      for(const d of semi.docks) {
+        launch(false,null,driverView,null,{id:8,dock:d.id})
+        const j=handling.current()
+        check(act(),'Ouvrir '+d.id)
+        run(245)
+        // Manifeste complet. BC1 appartient au contrat Y, même si sa
+        // référence interne négative ressemble à celles des missions F2.
+        semi.plan(j).to.forEach(({x,z,a},i)=>Object.assign(handling.unit(i),{x,z,a}))
+        check(statusE03().ready && cour.order('conteneur').ok,'Manifeste et contrat de cour')
+        const bc=pallets.find(contratsCour.is)
+        x=d.side*12.8;z=d.z;heading=d.side>0?0:Math.PI
+        for(const depth of [.42,1.10,1.82]) {
+          Object.assign(bc,{x:d.x+d.side*depth,z:d.z,a:heading})
+          check(!semi.clear(d,j) && !act() && semi.open(d),'Départ avec BC1 à '+depth+' m · '+d.id)
+        }
+        go(d.side*(bc.x-x)-1.89)
+        handle();run(155)
+        check(cargo===bc,'Reprise de la bobine '+d.id)
+        go(-5.2)
+        handle();run(155)
+        go(-2.2)
+        check(!cargo && act(),'Départ après retrait de BC1')
+        const clearX=bc.x
+        bc.x=d.x+d.side*.42
+        run(245)
+        check(!j.done && semi.open(d),'Réouverture si le seuil est réoccupé')
+        bc.x=clearX
+        check(act(),'Départ après réouverture')
+        run(610)
+        check(j.done && bc.active && !outside(footprint(bc)),'BC1 disponible après départ')
+      }
+    }""")
+    print('E03 et E04 · refus de BC1 étrangère, reprise et contrôle avant départ OK')
+    ev("""()=>{
+      for(const d of semi.docks) {
+        launch(false,null,driverView,null,{id:7,dock:d.id,drive:semi.bit(d)})
+        const j=handling.current(),p=handling.unit(0),start=p.x,field=semi.feedKey(d)
+        const garage=yard.wire(),occupied=yard.wire()
+        const stop={x:d.x-d.side*3.10,z:d.z,heading:d.side>0?0:Math.PI}
+        const audible=()=>{
+          const channels=[]
+          semi.sound(channels)
+          return channels.some(c=>c[0]===d.id+'-transfer')
+        }
+        x=d.side*10;z=d.z;heading=stop.heading
+        check(act(),'Décharger au tapis '+d.id)
+        // Garer chaque véhicule à tour de rôle dans la zone de dépose.
+        for(const vehicle of [...occupied.parked,occupied.trailer]) {
+          const original={...vehicle}
+          Object.assign(vehicle,stop)
+          yard.restore(occupied)
+          run(semi.open(d)?3:255)
+          check(semi.open(d) && !j[field] && p.x===start,'Tapis occupé par '+(vehicle.id||'remorque'))
+          Object.assign(vehicle,original)
+        }
+        yard.restore(garage)
+        run(48)
+        check(j[field]===1 && p.x!==start && audible(),'Reprise au dégagement')
+        const interrupted=p.x
+        Object.assign(occupied.trailer,stop)
+        yard.restore(occupied)
+        run(120)
+        check(p.x===interrupted && j[field]===1 && !audible(),'Interruption en cours de transfert')
+        yard.restore(garage)
+        x=stop.x
+        run(12)
+        check(p.x===interrupted,'Conducteur encore présent sur le tapis')
+        go(-3.7)
+        run(350)
+        check(!j[field] && semi.onPad(p,d) && !audible(),'Retrait et fin du transfert '+d.id)
+      }
+    }""")
+    print('E03 et E04 · parc, remorque, arrêt et reprise des tapis OK')
+    ev("""()=>{
       launch(false,null,driverView,null,8)
       check(act(),'Nouvelle tournée')
       run(250)

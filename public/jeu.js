@@ -1562,6 +1562,7 @@ function rackBlocks(parts,previous,canHit=false) {
   const towing=yard.current()==='tracteur' && yard.coupled
   const raisedForTrailer=contratsCour.approachDeck()
   if(parts.all.some((b,i)=>yard.blocks(b,previous?.all[i],towing || i>0 && raisedForTrailer))) return true
+  if(contratsCour.blocks(parts,previous)) return true
   if(passages.blocks(parts,previous,null,null,canHit)) return true
   if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck) || cour.high(parts,Math.max(lift,fork.target),carryingTruck)) return true
   if(inRack(parts.chassis) || parts.all.some(outside)) return true
@@ -1585,9 +1586,9 @@ function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift,veh
   const load=loadOnForks && footprint({
     ...offset(t,extension+forkReach(loadOnForks.u,height,tilt),loadOnForks.v+side),a:t.a+loadOnForks.angle,special:loadOnForks.special
   })
-  if(height>=pitchHeight-.015 && height<=pitchHeight+.35) {
+  if(height>=pitchHeight && height<=pitchHeight+clearance) {
     for(const blade of blades) blade.overBed=true
-    if(load) load.overBed=true
+    if(load && height>=pitchHeight+slack) load.overBed=true
   }
   return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
 }
@@ -1725,7 +1726,10 @@ function startShipment(d,p,gag) {
   const reach=freight.span(p)/2*Math.abs(Math.cos(angle))+.7*Math.abs(Math.sin(angle))
   const halfWidth=.7*Math.abs(Math.cos(angle))+freight.span(p)/2*Math.abs(Math.sin(angle))
   d.length=d.startDepth+reach+.04
-  const left=Math.min(d.startAcross-halfWidth,-1.42),right=Math.max(d.startAcross+halfWidth,1.42)
+  // Réserver aussi le gabarit une fois centré. Des tuyaux en biais
+  // peuvent dépasser les 1,42 m de demi-largeur du tapis.
+  const corridor=d.tunnel?Math.max(1.42,halfWidth):1.42
+  const left=Math.min(d.startAcross-halfWidth,-corridor),right=Math.max(d.startAcross+halfWidth,corridor)
   d.path=offset(frame,(left+right)/2,d.length/2,(right-left)/2,d.length/2)
   p.destination=null
   p.outbound=d
@@ -1745,7 +1749,10 @@ function paintDeparture(d) {
     }
     openShutter(d.rear,2.68,1-phase(stowedAt,sealedAt))
   }
-  const length=d.length*(phase(dockedAt,extendedAt)-phase(loadedAt,stowedAt))
+  // E01/E02 déploient le tapis puis recentrent la charge sur place pendant
+  // la mise en route. À extendedAt, elle peut avancer droit sous le portique.
+  const deployedAt=d.tunnel?(dockedAt+extendedAt)/2:extendedAt
+  const length=d.length*(phase(dockedAt,deployedAt)-phase(loadedAt,stowedAt))
   d.belt.visible=length>0
   d.belt.scale.z=length
   const travel=phase(extendedAt,loadedAt)
@@ -1760,7 +1767,8 @@ function paintDeparture(d) {
     slat.position.z=offset
     slat.visible=offset<length
   })
-  return {advance,distance,centering:phase(extendedAt,extendedAt+.76)}
+  const centering=d.tunnel?phase(deployedAt,extendedAt):phase(extendedAt,extendedAt+.76)
+  return {advance,distance,centering}
 }
 function playSharedSound(kind,level,point) {
   effects.play(kind,level,point)
@@ -1798,7 +1806,7 @@ function dispatch(dt) {
     const oldX=p.x,oldZ=p.z
     p.x=position.x
     p.z=position.z
-    if(dt>0 && t>extendedAt && !p.shipped) walking.palletHit(p,oldX,oldZ,dt)
+    if(dt>0 && !p.shipped && (p.x!==oldX || p.z!==oldZ)) walking.palletHit(p,oldX,oldZ,dt)
     if(t>=stowedAt) d.area=null
     if(t>=leavingAt && !p.shipped) {
       p.shipped=true
@@ -1863,6 +1871,7 @@ function move(dx,dz,da,dt,deferHit=false) {
   const canHit=dt>0 && Math.hypot(dx,dz,da*1.2)>=dt*.02
   if(rackBlocks(parts,previous,canHit)) {
     const speed=Math.hypot(dx,dz,da*(cargo?2:1.2))/dt
+    if(contratsCour.blocks(parts,previous)) return false
     if(passages.blocks(parts,previous,null,null,canHit)) {
       if(canHit) jack.struck(parts,previous,speed,cargo)
       return false
@@ -1900,7 +1909,7 @@ function move(dx,dz,da,dt,deferHit=false) {
   const trailer=tow?yard.follow(t):null
   if(trailer===false) {instruction='Remorque bloquée · Redressez le tracteur.';return false}
   const contacts=others.filter(p=>hits(parts,footprint(p),p.tier,previous))
-  if(tow && contacts.length) return false
+  if(tow && contacts.length || contacts.some(contratsCour.onDeck)) return false
   if(contacts.length) {
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
     const radius=da?Math.max(...contacts.map(p=>Math.hypot(p.x-x,p.z-z))):1
@@ -1967,7 +1976,7 @@ function palletBlocked(b,previous) {
 function reassessSupport(p,base=tiers[p.tier]) {
   const b=footprint(p)
   locateStock(p,base===tiers[p.tier]?baysFor(b):[])
-  if(p.tier>0 && (!p.bay || !fullyInside(b,p.bay))) freePallet(p,base)
+  if(p.tier>0 && !contratsCour.onDeck(p) && (!p.bay || !fullyInside(b,p.bay))) freePallet(p,base)
 }
 function slide(dt) {
   const others=resting()
@@ -7641,6 +7650,7 @@ function restoreCareer(s,view=s.wide) {
   cargo=byId(pallets,s.cargo?.id)
   if(cargo) Object.assign(cargo,pick(s.cargo,contacts),{withdrawing:s.cargo.withdrawing})
   if(lanRole==='host' && s.fleet) restoreLanFleet(s.fleet)
+  contratsCour.restoreDeck()
   if(!s.campaign?.pace) careerPace.resumeOldCareer()
   tyres.forEach((t,i)=>t.rim.rotation.z=s.spins[i])
   animateWheels(0,0,0,0)

@@ -2,11 +2,13 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Porte 17.7.11 · f26f97f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-17.7.11-f26f97f-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Portable précédent · Porte 17.7.11 · f26f97f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-17.7.11-f26f97f-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+
+**Essai 17.7.12.** En service libre, trouvez L1 ouverte et avancez avec une palette au premier niveau. À l’arrêt, appuyez sur **Espace** puis reculez avec **S**. La palette reste à bord et la semi attend. Réengagez les fourches au premier niveau et appuyez de nouveau sur **Espace** pour la reprendre. Seuls les tuyaux TU1 du contrat « Sous le rideau » sont livrés sur la cible.
 
 Au menu principal, choisissez **F10 → Cour · Transitions et saccades · 45 s**. Pour reproduire le test de résistance de la 17.7.10, sélectionnez **1 920 × 1 080, nuit pluvieuse, 144 palettes, LED allumées et duo simulé**. Le jeu démarre en Ultra et respecte les préférences enregistrées. Ce parcours utilise toujours Ultra.
 

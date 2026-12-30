@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · correctif 17.7.11 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · correctif 17.7.12 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Porte 17.7.11 · f26f97f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-17.7.11-f26f97f-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `f26f97f`.
+**[Portable précédent · Porte 17.7.11 · f26f97f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-17.7.11-f26f97f-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `f26f97f`.
 
 **[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `1194543`.
 
@@ -351,7 +351,21 @@ Le créateur a validé le plan de correction après l’audit de `cf6011b`. La n
 - [x] Encastrer le bardage et les bandeaux du hall dans les deux montants pour éliminer le scintillement en vue oblique.
 - [x] Prolonger les montants jusqu’aux feux côté hall et côté cour. Ajuster les boîtiers et les plaques sans réduire le passage.
 - [x] [Contrôler la géométrie de l’ouverture](tests/garage.py) en 40 points. Chaque rayon doit rencontrer une seule face à 3,20 m de l’axe.
-- [ ] Confirmer sur le PC Windows le rendu en cabine en tournant la tête devant la porte ouverte, dans les deux sens de circulation.
+- [x] Contrôle visuel de la porte validé par le créateur sur la 17.7.11.
+
+#### Correctif 17.7.12 · Dépose, collisions et convoyeurs
+
+- [x] 1. Limiter la course des fourches à vide et en charge sur L1, y compris sans contrat. Dégager les anciennes sauvegardes coincées sous le plateau.
+- [x] 2. Sur E03 et E04, vérifier le manifeste de chaque camion avant le départ et rouvrir si une palette étrangère se trouve à bord.
+- [x] 3. Arrêter le tapis embarqué devant un engin stationné ou une remorque. Repartir de la position atteinte après dégagement.
+- [x] 4. Sur L1, permettre une dépose temporaire avec **Espace**, signaler la référence à reprendre et retenir la semi. Réserver la prime à TU1 dans la zone de livraison.
+- [x] 5. Conserver les volumes de TU1 et IN1 après arrimage. Laisser ressortir les lames sans permettre une deuxième prise.
+- [x] 6. Aligner la cible, la surface de dépose et les collisions sur le plateau articulé de L1.
+- [x] 7. Recentrer les palettes larges sur E01 et E02 avant de les engager dans le tunnel.
+
+Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_cour.py), [les accès et les gabarits](tests/hitbox_cour.py), [le trafic](tests/trafic.cjs), [les deux semi-remorques](tests/remorques.py), [les tunnels](tests/convoyeurs.py) et [la synchronisation de la cour](tests/lan.cjs) avec `--cour`.
+
+- [ ] Confirmer la prise en main sur Windows et le scénario en réseau sur deux postes avec la même révision. Garder **Ultra** par défaut.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

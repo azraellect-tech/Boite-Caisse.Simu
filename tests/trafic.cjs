@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),vm=require('node:vm')
 const read=name=>fs.readFileSync(require('node:path').join(__dirname,'../public',name+'.js'),'utf8')
 const jeu=read('jeu'),walkers=[null,null]
-const context={x:0,z:0,walking:{other:guest=>walkers[+guest]},lanOther:null,
+const context={x:0,z:0,pitchHeight:1.9,walking:{other:guest=>walkers[+guest]},lanOther:null,
   pallets:[],yard:{solids:[]},jack:{solids:()=>[]}}
 const {trafic,rect,overlaps}=vm.runInNewContext(
   jeu.slice(jeu.indexOf('function rect('),jeu.indexOf('function obstructs('))+
@@ -14,9 +14,20 @@ const next=(c,seconds)=>{
     assert.ok(trafic.valid(c.traffic))
   }
 }
+function checkPlatform(c) {
+  const bed=trafic.platform(c),slot=trafic.slot(c)
+  const hitbox=trafic.obstacles(c).find(b=>b.w===6.75 && b.d===1.275)
+  for(const key of ['x','z','a','w','d','c','s']) assert.equal(bed[key],hitbox[key])
+  const dx=slot.x-bed.x,dz=slot.z-bed.z
+  assert.ok(Math.abs(dx*bed.c+dz*bed.s)<1e-10)
+  assert.ok(Math.abs(dz*bed.c-dx*bed.s+.38)<1e-10)
+  assert.ok(Math.abs(Math.sin(slot.a-bed.a)-1)<1e-10)
+  assert.equal(slot.y,context.pitchHeight)
+}
 for(const rain of [false,true]) {
   const c={rain,traffic:trafic.initial(),job:{kind:'lateral',phase:'attente'}}
   assert.ok(!trafic.ready(c))
+  assert.equal(trafic.slot(c),null)
   next(c,.75)
   assert.ok(c.traffic.l1.v===0 && c.traffic.entry<1)
   walkers[1]={x:95,z:-57}
@@ -27,7 +38,10 @@ for(const rain of [false,true]) {
   walkers[1]=null
   next(c,33)
   assert.ok(trafic.ready(c))
-  assert.ok(Math.abs(trafic.slot(c).z+41.62)<1e-6)
+  checkPlatform(c)
+  assert.deepEqual(trafic.platform(c),trafic.platform())
+  assert.deepEqual(trafic.slot(c),trafic.slot())
+  assert.ok(Math.abs(trafic.slot(c).z+41.773)<.001)
   assert.equal(trafic.obstacles(c).filter(b=>b.l1).length,1)
   const copy=JSON.parse(JSON.stringify(c))
   c.job.phase=copy.job.phase='quai'
@@ -40,10 +54,19 @@ for(const rain of [false,true]) {
   next(c,5)
   assert.ok(trafic.ready(c) && c.traffic.l1.brake)
   context.yard.solids=[]
+  // Seule une palette libre reste au centre du plateau, sans chariot à proximité.
+  const bed=trafic.platform(c)
+  context.footprint=p=>rect(p.x,p.z,p.a,.7,.7)
+  context.cargo=null
+  context.pallets=[{x:bed.x,z:bed.z,a:bed.a,active:true,tier:1}]
+  next(c,45)
+  assert.ok(trafic.ready(c) && c.traffic.l1.brake && !c.traffic.l1.v)
+  context.pallets=[]
   next(c,.5)
   assert.ok(!trafic.ready(c) && c.traffic.l1.curtain>0 && c.traffic.l1.v===0)
   next(c,6)
   assert.ok(c.traffic.l1.curtain===0 && trafic.slot(c).x<60)
+  checkPlatform(c)
   for(const key of ['l1','bypass']) {
     const bad=structuredClone(c.traffic)
     bad[key].s=NaN

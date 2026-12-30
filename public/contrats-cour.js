@@ -38,7 +38,7 @@ const contratsCour=(()=>{
   }
   function destination(j) {
     if(j.kind==='conteneur') return {x:100.015,z:-21.675+(j.index%3)*2.65,label:'Hall 02 · au sol'}
-    if(j.kind==='lateral') return {x:62,z:-41.62,y:1.9,label:'L1 · 1er étage'}
+    if(j.kind==='lateral') return {...trafic.slot(),label:'L1 · 1er étage'}
     const i=j.index%5
     return {x:82.36+3.82*i,z:-25.96,label:'Hall 02 · T0'+(i+1)}
   }
@@ -183,39 +183,92 @@ const contratsCour=(()=>{
       }
     }
   }
-  // The truck and its trailer remain solid. Only the raised blades and
-  // the correct load may cross the open side of the loading platform.
+  // La navette reste réservée au transfert. L1 accepte aussi les palettes
+  // de stock, qui restent physiques et ne valent jamais une livraison.
   function approachDeck() {
     const j=cour.state?.job
     return j?.kind==='transfert' && (j.phase==='quai' || j.phase==='route' && !cargo) && !!trailer() &&
       lift>=tiers[1] && (!cargo || cargo.bill?.number===-103 && lift>=tiers[1]+slack)
   }
+  const over=(parts,b)=>b && (parts.load && overlaps(parts.load,b) || parts.blades.some(f=>overlaps(f,b)))
+  function onDeck(p) {
+    const c=cour.state
+    return p.tier===1 && p.x>50 && p.z<-38 && !p.loose && c && trafic.ready(c) && overlaps(footprint(p),trafic.platform(c))
+  }
+  const trainSlot=t=>({x:t.x,z:t.z,a:t.heading+Math.PI/2})
+  function secured(lateral,c) {
+    const j=c.job
+    if(lateral) {
+      const p=j.loaded && trafic.slot(c)
+      return p && footprint({...p,special:freight.bySku('TU')})
+    }
+    const t=j.phase==='route' && trailer()
+    return t && footprint(trainSlot(t))
+  }
+  // Les modèles arrimés ont quitté le stock. Utiliser le même repère que
+  // pour leur rendu, en autorisant le retrait à la hauteur des passages.
+  function blocks(parts,previous) {
+    const c=cour.state
+    if(!c || !(c.job.loaded || c.job.phase==='route')) return false
+    const blocked=b=>b && (parts.load && obstructs(parts.load,b,previous?.load) ||
+      lift>tiers[1]+slack && parts.blades.some((f,i)=>obstructs(f,b,previous?.blades[i])))
+    return blocked(secured(true,c)) || blocked(secured(false,c))
+  }
   function deckContact(moving,previous) {
-    if(previous<tiers[1] || lift>=previous || lift>tiers[1]+slack) return false
     const c=cour.state,j=c?.job
-    if(!j) return false
-    const side=j.kind==='lateral' && j.phase==='quai' || j.loaded
-    const train=j.kind==='transfert' && (j.phase==='quai' || j.phase==='route') && trailer()
-    const l=side && trafic.ready(c) && trafic.platform(c)
-    const area=l && rect(l.x,l.z,0,l.w,l.d)
-    const over=deck=>deck && (moving.load && overlaps(moving.load,deck) || moving.blades.some(b=>overlaps(b,deck)))
-    const lateral=over(area)
-    if(!lateral && !over(train && rect(train.x,train.z,train.heading,1.9,.97))) return false
+    if(!j || lift===previous) return false
+    const bed=x>50 && z<-35 && trafic.ready(c) && trafic.platform(c)
+    const lateral=over(moving,bed)
+    const train=!lateral && j.kind==='transfert' && (j.phase==='quai' || j.phase==='route') && trailer()
+    const deck=lateral?bed:train && rect(train.x,train.z,train.heading,1.9,.97)
+    if(!lateral && !over(moving,deck)) return false
+    const locked=secured(lateral,c)
+    if(lift>previous) {
+      const pinned=over(moving,locked)
+      if(!pinned && (!lateral || fork.target<=tiers[1]+clearance)) return false
+      fork.base=tiers[1]
+      if(pinned) fork.carry=false
+      lift=previous
+      liftSpeed=0
+      instruction=pinned?'Charge arrimée · Reculez pour retirer les fourches.':'L1 · Reculez avant de lever au 2e étage.'
+      return true
+    }
+    if(lift>tiers[1]+slack) return false
     if(!cargo) {
       if(lift<tiers[1]) {fork.base=lift=tiers[1];liftSpeed=0}
       return true
     }
-    const target=lateral?destination(j):train,b=moving.load
-    const a=lateral?0:train.heading,dx=b.x-target.x,dz=b.z-target.z
-    const aligned=Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<(lateral?1.25:1) &&
-      Math.abs(dz*Math.cos(a)-dx*Math.sin(a))<(lateral?.47:.54) && Math.abs(Math.cos((lateral?b.a:heading)-a))<.38
+    const target=lateral?trafic.slot(c):trainSlot(train),b=moving.load
+    const dx=b.x-target.x,dz=b.z-target.z
+    const along=Math.abs(dx*deck.c+dz*deck.s),across=Math.abs(dz*deck.c-dx*deck.s)
+    const square=Math.abs(Math.cos((lateral?b.a:heading)-deck.a))<.38
+    const delivery=lateral && j.kind==='lateral' && j.phase==='quai' && cargo.bill?.number===-102
+    const temporary=lateral && !delivery
     fork.base=tiers[1]
-    if(fork.carry || j.phase!=='quai' || !lateral && train.x>16.2 || !parcelHealth.percent(cargo) || cargo.bill?.number!==(lateral?-102:-103) ||
-        !aligned || cargo.lost || Math.abs(velocity)>.45 || Math.abs(omega)>.3) {
+    function refuse(text) {
       lift=previous
       liftSpeed=0
       fork.carry=true
-      instruction=!lateral && train.x>16.2?'Chargez la remorque dans le hall 01.':'À l’arrêt · centrez la charge de côté au 1er étage.'
+      instruction=text
+      return true
+    }
+    if(fork.carry) return refuse('Espace pour poser la palette au 1er étage.')
+    if(!lateral && (train.x>16.2 || j.phase!=='quai' || cargo.bill?.number!==-103))
+      return refuse('Chargez la remorque dans le hall 01.')
+    if(!parcelHealth.percent(cargo) || cargo.lost) return refuse('Charge cassée · Reculez avant de la libérer.')
+    if(Math.abs(velocity)>.45 || Math.abs(omega)>.3) return refuse('Arrêtez le chariot avant la dépose.')
+    // Les butées de la remorque délimitent les extrémités. Garder les
+    // pieds sur le plateau, avec la même tolérance en profondeur que TU1.
+    if(!square || across>=(lateral?.47:.54) || !temporary && along>=(lateral?1.25:1))
+      return refuse('Centrez la charge de côté au 1er étage.')
+    const final=temporary?b:footprint({...target,special:cargo.special})
+    if(locked && overlaps(final,locked) || resting().some(p=>p.tier===1 && overlaps(final,footprint(p))))
+      return refuse('Emplacement occupé · Choisissez une place libre.')
+    if(temporary) {
+      Object.assign(cargo,{x:b.x,z:b.z,a:b.a})
+      lower(1,tiers[1],{requestShipment:false})
+      instruction='L1 · Palette hors commande. Espace pour la reprendre avant le départ.'
+      report()
       return true
     }
     j.condition=parcelHealth.percent(cargo)
@@ -226,6 +279,34 @@ const contratsCour=(()=>{
     if(lateral) {j.loaded=true;finish(j)}
     else {j.phase='route';j.towed=train.attached;report()}
     return true
+  }
+  // Les anciennes sauvegardes pouvaient laisser la charge ou les lames
+  // sous le plancher. Conserver la référence et les coordonnées au sol.
+  function restoreDeck() {
+    const c=cour.state
+    if(!c || !trafic.ready(c)) return
+    const bed=trafic.platform(c)
+    for(const p of resting()) {
+      if(!p.tier && overlaps(footprint(p),bed)) {
+        p.tier=1
+        p.vx=p.vz=0
+        locateStock(p,[])
+        pose(p)
+      }
+    }
+    const stuck=(h,load)=>h<tiers[1]+(load?slack:0) || h>tiers[1]+clearance
+    if(lanOther && stuck(lanOther.lift,lanOther.cargo) && over(opposingTruck(),bed)) {
+      lanOther.base=tiers[1]
+      lanOther.carry=!!lanOther.cargo
+      lanOther.lift=lanOther.base+(lanOther.carry?clearance:0)
+      lanOther.liftSpeed=0
+    }
+    if(stuck(lift,cargo) && over(shapes(rect(x,z,heading)),bed)) {
+      fork.base=tiers[1]
+      fork.carry=!!cargo
+      lift=fork.target
+      liftSpeed=0
+    }
   }
   // Dedicated display instances survive a resume on the road and do not
   // occupy a stock slot. All cargo meshes and labels use the original assets.
@@ -294,12 +375,13 @@ const contratsCour=(()=>{
     const j=c.job,playing=front.hidden && !benchmarkScene
     const train=j.phase==='route' && yard.displayTrailer
     carried('lateral',j.loaded && trafic.slot(c))
-    carried('transfert',train && {x:train.x,z:train.z,a:train.heading+Math.PI/2})
+    carried('transfert',train && trainSlot(train))
     if(panel.open) refresh()
     const target=active(j) && playing && guide(j)
     marker(target)
     hud.hidden=!playing
     if(!playing) return
+    const waiting=trafic.ready(c) && pallets.find(p=>p.active && onDeck(p) && !holding(p))
     arrow.toggleAttribute('hidden',!target)
     if(target) {
       const current=walking.state || {x,z}
@@ -315,6 +397,7 @@ const contratsCour=(()=>{
         j.phase==='perdu'?'Perte · Recommencer':'Cour')
       set(detail,'')
     }
+    if(waiting) set(detail,'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.')
   }
   function init() {
     if(panel) return
@@ -471,7 +554,7 @@ const contratsCour=(()=>{
     syncDriverPointer()
     document.activeElement.blur()
   }
-  return {initial,valid,validLoads,number,is,bill,action,step,pay,approachDeck,deckContact,init,draw,open,close,result,
+  return {initial,valid,validLoads,number,is,bill,action,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,draw,open,close,result,
     destination(){
       const j=cour.state?.job
       if(!j?.kind) return 'Contrat de cour'

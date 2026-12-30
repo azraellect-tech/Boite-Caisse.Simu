@@ -185,6 +185,71 @@ async function testLan() {
       const reply=await host.evaluate(()=>lastReceipt)
       assert.ok(reply?.ok,reply?.text)
     }
+    // Hors contrat, la palette doit rester sur le plateau à sa position réelle.
+    // Seules la mise à quai et la position de départ sont préparées par l'hôte.
+    await join(false)
+    await wait(host,()=>pallets.some(q=>q.active && q.bill?.number===1))
+    await host.evaluate(()=>{
+      for(let i=0;i<2400 && !trafic.ready(cour.state);i++) cour.step(1/60)
+      if(!trafic.ready(cour.state)) throw Error('Semi absente de L1')
+      const p=pallets.find(q=>q.active && q.bill?.number===1)
+      Object.assign(p,{x:62,z:-38.4,a:-Math.PI/2})
+      locateStock(p)
+      pose(p)
+      Object.assign(lanPeer,{x:62,z:-36.4,heading:-Math.PI/2,velocity:0,omega:0})
+      update();sendLanState()
+    })
+    await both(()=>trafic.ready(cour.state) && cour.state.job.phase==='libre' &&
+      pallets.some(p=>p.active && p.bill?.number===1 && p.z< -38))
+    const lifted=()=>both(()=>{
+      const t=lanRole==='host'?lanPeer:readLanTruck()
+      return t.cargo?.bill?.number===1 && t.lift===tiers[1]+clearance
+    })
+    async function approach(advance) {
+      const key=advance?'z':'s'
+      await guest.keyboard.down('Shift')
+      await guest.keyboard.down(key)
+      try { await wait(guest,forward=>forward?z< -39.6:z> -37.9,advance) }
+      finally {
+        await guest.keyboard.up(key)
+        await guest.keyboard.up('Shift')
+      }
+      await both(forward=>{
+        const t=lanRole==='host'?lanPeer:readLanTruck()
+        return t.velocity===0 && (forward?t.z< -39.6:t.z> -37.9)
+      },advance)
+    }
+    await guest.keyboard.press('Space')
+    await wait(guest,()=>cargo?.bill.number===1 && lift===clearance)
+    await guest.keyboard.press('ArrowUp')
+    await lifted()
+    await approach(true)
+    await guest.keyboard.press('Space')
+    await both(()=>{
+      const t=lanRole==='host'?lanPeer:readLanTruck()
+      return t.cargo===null && t.lift===tiers[1] &&
+        pallets.some(p=>p.active && p.bill?.number===1 && p.tier===1 && p.z< -41)
+    })
+    const parked=await host.evaluate(()=>{
+      const {id,x,z,a}=pallets.find(p=>p.active && p.bill?.number===1)
+      return {id,x,z,a}
+    })
+    await approach(false)
+    await both(pose=>{
+      const p=byId(pallets,pose.id),t=lanRole==='host'?lanPeer:readLanTruck()
+      return t.cargo===null && p?.active && p.bill?.number===1 && p.tier===1 &&
+        p.x===pose.x && p.z===pose.z && p.a===pose.a && !p.loose && !p.lanLoose &&
+        cour.state.job.phase==='libre' && !cour.state.job.loaded
+    },parked)
+    await approach(true)
+    await guest.keyboard.press('Space')
+    await lifted()
+    await approach(false)
+    await both(id=>(lanRole==='host'?lanPeer.cargo:cargo)?.id===id &&
+      byId(pallets,id).z> -40.5,parked.id)
+    console.log('Cour LAN · palette libre posée en L1, retrait, reprise et recul par l’invité OK')
+    await host.evaluate(()=>closeLanGame())
+    await wait(guest,()=>!lanRole && !front.hidden)
     await join(false)
     await send('[data-setting=pluie]')
     await both(()=>cour.state.rain && cour.wet(25,-12.6) && !cour.wet(85,-12.6))

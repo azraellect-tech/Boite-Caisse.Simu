@@ -3,6 +3,7 @@
 const trafic=(()=>{
   const pi=Math.PI,radius=15,arc=pi*radius/2,start=-5,queue=12.45
   const stop=29+arc+(80-56.75),stepSize=.05,halfWidth=1.275
+  const bedOffset=-5.25,halfLength=6.75
   const line=branch=>branch?18:29
   const end=branch=>2*(line(branch)+arc)+38
   const merge=branch=>line(branch)+arc+38-3
@@ -31,15 +32,20 @@ const trafic=(()=>{
     p.b=mix(phi[i],phi[i+1],u-i)
     return p
   }
-  const station=pose(stop)
-  const platform=()=>({x:62,z:-42,y:1.90,w:6.75,d:halfWidth})
   const ready=c=>!!c.traffic.l1.docked && c.traffic.l1.curtain===1
+  // La semi est encore légèrement en biais quand le tracteur s'arrête.
+  // Sans état, viser la future place à quai avant l'arrivée de L1.
+  function platform(c) {
+    const bed=body(c?c.traffic.l1.s:stop,false)[1]
+    bed.y=pitchHeight
+    return bed
+  }
   function slot(c) {
-    const v=c.traffic.l1
-    if(v.s<stop) return null
-    const p=pose(v.s),a=p.b-station.b
-    const dx=62-station.x,dz=-41.62-station.z
-    return {x:p.x+dx*Math.cos(a)-dz*Math.sin(a),z:p.z+dx*Math.sin(a)+dz*Math.cos(a),a:a-pi/2,y:1.90}
+    if(c && c.traffic.l1.s<stop) return null
+    const bed=platform(c)
+    // Le flanc ouvert correspond à −Z dans le repère du plateau.
+    const p=offset(bed,0,-.38)
+    return {x:p.x,z:p.z,a:bed.a-1.5*pi,y:bed.y}
   }
   const reset=wait=>({s:start,v:0,wait,brake:false})
   function initial() {
@@ -65,7 +71,7 @@ const trafic=(()=>{
   function body(s,branch,pad=0) {
     const p=pose(s,branch)
     const span=(a,u,w)=>rect(p.x+u*Math.cos(a),p.z+u*Math.sin(a),a,w+pad,halfWidth+pad)
-    return [span(p.a,1.9,2.6),span(p.b,-5.25,6.75)]
+    return [span(p.a,1.9,2.6),span(p.b,bedOffset,halfLength)]
   }
   function obstacles(c) {
     const t=c.traffic,result=[]
@@ -76,7 +82,7 @@ const trafic=(()=>{
         if(!branch && ready(c)) {
           bed.l1=true
           // Stop the tines at the far wall, the folded sheet and end posts.
-          result.push(offset(bed,0,1.22,6.75,.055),offset(bed,6.31,0,.44,halfWidth),
+          result.push(offset(bed,0,1.22,halfLength,.055),offset(bed,6.31,0,.44,halfWidth),
             offset(bed,-6.67,0,.08,halfWidth))
         }
         result.push(cab,bed)
@@ -125,12 +131,16 @@ const trafic=(()=>{
     return Infinity
   }
   const atDock=job=>job?.kind==='lateral' && (job.phase==='attente'||job.phase==='quai')
-  function dock(v,job,users,dt) {
+  function dock(c,users,dt) {
+    const v=c.traffic.l1,job=c.job
     if(atDock(job)) v.wait=0
     else v.wait=Math.max(0,v.wait-dt)
     const hold=atDock(job) || v.wait>0
     const apron=rect(60.5,-39.25,0,12.5,4.55)
-    v.brake=!hold && users.some(b=>overlaps(apron,b))
+    // Une palette libre reste un obstacle même après le retrait du chariot.
+    // La marchandise arrimée par le contrat a déjà quitté le stock physique.
+    const bed=!hold && users.length && platform(c)
+    v.brake=!hold && users.some(b=>overlaps(bed,b) || overlaps(apron,b))
     if(hold) v.curtain=Math.min(1,v.curtain+dt/2.5)
     else if(!v.brake) {
       v.curtain=Math.max(0,v.curtain-dt/2.5)
@@ -153,7 +163,7 @@ const trafic=(()=>{
     t.exit=arm(t.exit,going(l1,false)||going(bypass,true),27)
     for(const branch of [false,true]) {
       const v=branch?bypass:l1,other=branch?l1:bypass
-      if(v.docked) {dock(v,c.job,users,dt);continue}
+      if(v.docked) {dock(c,users,dt);continue}
       if(v.s===start) {
         v.wait=Math.max(0,v.wait-dt)
         if(!branch && atDock(c.job)) v.wait=0
@@ -388,8 +398,10 @@ const trafic=(()=>{
     const fabric=lettering(branch)
     const open=curtain(bed,fabric,-1)
     curtain(bed,fabric,1)
-    const roof=box(bed,-5.25,4.041,0,13.50,.104,2.55,0xdbe0de)
-    const deck=box(bed,-5.25,1.8,0,13.5,.20,2.55,0x728697)
+    const roof=box(bed,bedOffset,4.041,0,2*halfLength,.104,2*halfWidth,0xdbe0de)
+    const top=ground+pitchHeight,bottom=1.70
+    const deck=box(bed,bedOffset,(bottom+top)/2,0,2*halfLength,top-bottom,2*halfWidth,0x728697)
+    deck.name='Plateau de chargement'
     deck.receiveShadow=deck.castShadow=true
     fittings(bed,add=>{
       add(steel,-5.25,1.425,0,13.36,.536,1.54)

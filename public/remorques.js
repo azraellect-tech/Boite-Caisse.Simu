@@ -32,9 +32,19 @@ const semi=(()=>{
   const pad=d=>({x:d.x-d.side*2.35,z:d.z,tier:0,a:d===east?0:Math.PI,label:'Tapis '+d.id})
   const onPad=(p,d)=>p?.tier===0 && Math.abs(p.x-pad(d).x)<=.64 && Math.abs(p.z-d.z)<=.49
   const apron=d=>rect(d.x-d.side*2.04,d.z,0,2.1,1.53)
+  function vehicleIn(area) {
+    const inside=b=>overlaps(b,area)
+    return yard.blocks(area) || jack.intersects(area) ||
+      shapes(rect(x,z,heading)).all.some(inside) || !!opposingTruck()?.all.some(inside)
+  }
+  function reserved(b,d) {
+    const area=apron(d)
+    // Après une reprise, laisser ressortir l'engin qui immobilise le tapis.
+    return overlaps(b,area) && !vehicleIn(area)
+  }
   function protectedArea(b) {
     const j=handling.current()
-    return !!(j?.feed && overlaps(b,apron(east)) || j?.feed2 && overlaps(b,apron(west)))
+    return !!(j?.feed && reserved(b,east) || j?.feed2 && reserved(b,west))
   }
   const running=t=>t>=0 && t!==2 && t<8
   const moving=(j=handling.latest())=>is(j) && !!(running(j.ramp) || running(j.ramp2) || j.feed || j.feed2)
@@ -91,10 +101,14 @@ const semi=(()=>{
     // Restrict the interlock to this bay.
     const span=gap+length
     const passage=rect(d.x+d.side*(span-.40)/2,d.z,0,(span+.40)/2,1.77)
-    const onBridge=b=>overlaps(b,passage)
-    return !passages.onBridge(d) && !shapes(rect(x,z,heading)).all.some(onBridge) && !opposingTruck()?.all.some(onBridge) &&
-      !pallets.some(p=>(p.active || p.fall) && (!handling.taskLoad(p) || assigned(j,-p.bill.number-1)!==d) &&
-        onBridge(footprint(p)))
+    // Les contrats de cour utilisent aussi des numéros de palette négatifs.
+    const count=is(j)?handling.size(j):0
+    function listed(p) {
+      const i=-p.bill?.number-1
+      return Number.isInteger(i) && i>=0 && i<count && assigned(j,i)===d && handling.unit(i)===p
+    }
+    return !passages.onBridge(d) && !vehicleIn(passage) &&
+      !pallets.some(p=>(p.active || p.fall) && !listed(p) && overlaps(footprint(p),passage))
   }
   function canAct(driver,d=east) {
     return Math.hypot(driver.x-d.x,driver.z-d.z)<=16
@@ -125,26 +139,25 @@ const semi=(()=>{
     if(activeEvent('outage') || !dt) return false
     const field=feedKey(d),{from,to}=plan(j),starting=!j[field]
     let i=j[field]-1
-    if(!j[field]) {
+    if(starting) {
       i=to.findIndex((target,n)=>{
         if(assigned(j,n)!==d) return false
         const p=handling.unit(n)
         return !handling.stable(p) || !placed(p,target)
       })
       if(i<0) return false
-      const p=handling.unit(i)
-      if(!handling.stable(p) || (from[i].depth?d.side*p.x<sideWall+gap:!onPad(p,d))) return false
-      const area=apron(d)
-      const busy=b=>overlaps(b,area)
-      if(shapes(rect(x,z,heading)).all.some(busy) || opposingTruck()?.all.some(busy) ||
-        pallets.some(q=>q!==p && (q.active || q.fall) && busy(footprint(q)))) return false
-      j[field]=i+1
     }
     const p=handling.unit(i)
     if(!handling.stable(p)) {
+      if(starting) return false
       delete j[field]
       return true
     }
+    if(starting && (from[i].depth?d.side*p.x<sideWall+gap:!onPad(p,d))) return false
+    // Conserver la référence et la position pendant une interruption.
+    const area=apron(d)
+    if(vehicleIn(area) || pallets.some(q=>q!==p && (q.active || q.fall) && overlaps(footprint(q),area))) return false
+    if(starting) j[field]=i+1
     const dest=from[i].depth?pad(d):to[i]
     const rate=2.8*multiplier('conveyor')*dt
     const oldX=p.x,oldZ=p.z
@@ -196,7 +209,7 @@ const semi=(()=>{
       const v=clamp((t-5)/3,0,1)
       const motor={x:d.x+d.side*(gap+length+1.25+13*v*v),z:d.z,vx:d.side*8.67*v,vz:0}
       const power=THREE.MathUtils.smoothstep(t,4.85,5.75)
-      if(j[feedKey(d)] && !activeEvent('outage')) channels.push([d.id+'-transfer','belt',.15,.85,d])
+      if(j[feedKey(d)] && !activeEvent('outage') && !vehicleIn(apron(d))) channels.push([d.id+'-transfer','belt',.15,.85,d])
       channels.push([d.id+'-diesel','dieselIdle',.19*(1-v),.98+.69*power,motor],
         [d.id+'-pull','dieselPull',.37*power*(1-v),.94,motor])
       if(t>=0 && t<2 || t>=3 && t<5) channels.push([d.id+'-lift','door',.17,.57,d])
