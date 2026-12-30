@@ -2,11 +2,11 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Télécharger le portable Windows x64 · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
-[Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Code du jeu `693de04`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/693de04dc9fa637daf9b880348ffd34db84bc7ff) · [Archivage `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da) · [Suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression)
+[Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Code du jeu `1ccabfd`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/1ccabfd0b185a22132dc38dcf834032e567065a0) · [Archivage `f63e55e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f63e55e7c7b88260693623db84bd69709b70c7e8) · [Suivi des essais](ROADMAP.md#gants-de-travail-17718)
 
-**Repère dans le menu** · `v0.2.11 · 693de04` sur les deux postes en LAN (protocole 28). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Repère dans le menu** · `v0.2.11 · 1ccabfd` sur les deux postes en LAN (protocole 28). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
 ### Gants de travail · Essai 17.7.18
 
@@ -300,7 +300,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Essai en cours · Sept paliers 17.7.17 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)
+- [Essai en cours · Gants 17.7.18 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS

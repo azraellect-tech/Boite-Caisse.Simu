@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.17 · v0.2.11**
+**Suivi de l’essai 17.7.18 · v0.2.11**
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Suivi de la carrière](ROADMAP.md#carrière-17717--sept-paliers-de-progression)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Suivi des gants](ROADMAP.md#gants-de-travail-17718)
 
-L’essai `essai-17.7` affiche `693de04` dans le menu. Le commit `6f38dd2` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version introduit les sept paliers de carrière. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `1ccabfd` dans le menu. Le commit `f63e55e` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version ajoute les gants de travail aux sept paliers de carrière. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Gants du cariste · 17.7.18
 

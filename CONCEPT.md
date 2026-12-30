@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger l’essai 17.7.17 · Sept paliers · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
+**[Télécharger l’essai 17.7.18 · Gants de travail · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
 
-Le menu de l’essai affiche **v0.2.11 · 693de04**. L’exécutable a été ajouté dans `windows/` au [commit `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da). En LAN, utilisez le même fichier sur les deux PC, protocole 28.
+Le menu de l’essai affiche **v0.2.11 · 1ccabfd**. L’exécutable a été ajouté dans `windows/` au [commit `f63e55e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f63e55e7c7b88260693623db84bd69709b70c7e8). En LAN, utilisez le même fichier sur les deux PC, protocole 28.
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -1358,7 +1358,9 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**[Télécharger le portable Windows x64 · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · 158 332 285 octets. SHA-256 `9129fed286c1e8284c4fc9886ec26b41c00a860a535aa38a7fef6a09d72c997c`. Dans le menu, vérifiez `v0.2.11 · 693de04`. Dans **Nouvelle carrière**, laissez les sept paliers activés. Consultez **Tab → Commandes** puis **Tab → Campagne**.
+**[Télécharger le portable Windows x64 · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · 158 338 114 octets. SHA-256 `f81b4a4cdc50c6a814a29a1bbf23ec341a6a74ca9590a044aa4c08382636b123`. Dans le menu, vérifiez `v0.2.11 · 1ccabfd`. Ouvrez **F2 → Travail à pied → Parcours complet**. Utilisez **V** pour observer les gants dans les deux vues et la **molette** pour comparer les outils.
+
+**[Portable précédent · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · 158 332 285 octets. SHA-256 `9129fed286c1e8284c4fc9886ec26b41c00a860a535aa38a7fef6a09d72c997c`. Dans le menu, vérifiez `v0.2.11 · 693de04`. Dans **Nouvelle carrière**, laissez les sept paliers activés. Consultez **Tab → Commandes** puis **Tab → Campagne**.
 
 **[Portable précédent · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe) · 158 319 433 octets. SHA-256 `75a1a3f379c376e955e8fe147385356072bb137e0ed6915b9c471401984c6944`. Dans le menu, vérifiez `v0.2.11 · 1999f86`. Choisissez **Mode libre → Y → Conteneurs** pour un essai gratuit ou **Tab → Boutique → Conteneurs** en carrière.
 
@@ -1436,14 +1438,14 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
-Pour récupérer le portable **Paliers 17.7.17**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
+Pour récupérer le portable **Gants 17.7.18**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
 
 ```powershell
-git lfs pull --include="windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe"
-Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe"
+git lfs pull --include="windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe"
 ```
 
-Comparez le résultat à `9129fed286c1e8284c4fc9886ec26b41c00a860a535aa38a7fef6a09d72c997c`. Le workflow de publication ne se déclenche pas sur cette branche.
+Comparez le résultat à `f81b4a4cdc50c6a814a29a1bbf23ec341a6a74ca9590a044aa4c08382636b123`. Le workflow de publication ne se déclenche pas sur cette branche.
 
 Pour une publication sur `main`, après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -1828,3 +1830,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `6f38dd2` · Suivi de l’essai 17.7.17** — Le README, le guide et les deux feuilles de route identifient le même portable. Le téléchargement Git LFS a été comparé octet par octet au fichier compilé. Les consignes distinguent le parcours progressif, les parties historiques et les essais sur Windows encore ouverts. Cette mise à jour concerne uniquement la documentation.
 
 **Après `e9c7b17` · Gants de travail 17.7.18** — Remplacement des volumes ovales par des paumes et des doigts profilés. Ajout des gants PBR, des prises propres à chaque geste et des mains libres en vue subjective. Les deux caméras utilisent les mêmes modèles pour les deux caristes. Le protocole LAN reste en version 28.
+
+**Portable 17.7.18 · `1ccabfd`** — L’archive Windows x64 non signée se trouve dans `windows/` au commit `f63e55e`. Les fichiers extraits de `public` et `desktop` correspondent aux sources. Les six scénarios de jeu ont réussi. Les tests de la posture des deux caristes et de la marche en LAN ont été exécutés sur le contenu extrait sous Linux. Il reste à essayer le lancement sous Windows et le duo sur deux PC.

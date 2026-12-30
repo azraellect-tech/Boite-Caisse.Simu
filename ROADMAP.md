@@ -1,13 +1,13 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Carrière 17.7.17 · v0.2.11**
+**Essai en cours · Gants de travail 17.7.18 · v0.2.11**
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · 158,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · 158,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `693de04`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/693de04dc9fa637daf9b880348ffd34db84bc7ff) · [exécutable archivé par `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da) |
-| À vérifier dans le menu | `v0.2.11 · 693de04` sur les deux postes · LAN 28 |
+| Branche d’essai | `essai-17.7` · [code `1ccabfd`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/1ccabfd0b185a22132dc38dcf834032e567065a0) · [exécutable archivé par `f63e55e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f63e55e7c7b88260693623db84bd69709b70c7e8) |
+| À vérifier dans le menu | `v0.2.11 · 1ccabfd` sur les deux postes · LAN 28 |
 | Prochaine validation | [Gants et outils](#gants-de-travail-17718) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `693de04`.
+**[Télécharger le portable Windows x64 · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1ccabfd`.
+
+**[Portable précédent · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `693de04`.
 
 **[Portable précédent · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1999f86`.
 
@@ -461,6 +463,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Remodeler les doigts, le pouce et le poignet. Habiller les deux caristes de [gants PBR](public/gants.js) en vue subjective et extérieure.
 - [x] Adapter la prise à la scanette, au rouleau, à la sangle, au timon et à la fiche de recharge. Garder les mains libres visibles en vue subjective.
 - [x] Vérifier les [prises](tests/cariste.cjs), le [contact de la bande avec les doigts](tests/atelier.py) et le [changement de caméra](tests/pieton.py).
+- [x] Vérifier les sources extraites du [portable `1ccabfd`](CONCEPT.md#télécharger-lexécutable), les gestes et le jeu à pied avec deux sessions Electron sur une seule machine.
 - [ ] Dans **F2 → Travail à pied**, vérifier sur Windows la lisibilité de L001 et le rendu des gants au repos puis en mouvement. Observer le second cariste pendant le sanglage et le branchement sur deux PC.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
