@@ -1,4 +1,4 @@
-// Cour 17.7.9 · un seul trajet chronométré dans une iframe neuve.
+// Cour 17.7.10 · un seul trajet chronométré dans une iframe neuve.
 // Aucune simulation réseau ni écriture de carrière. Le stock inclut TU1.
 const transitions177=(()=>{
   const actions=[
@@ -76,31 +76,53 @@ const transitions177=(()=>{
     particles.demo(t,{impacts:false})
   }
 
+  // Temps JS exclusifs. Les libellés servent aussi à l'export de la page hôte.
+  const phases={
+    animation:'Animation',weather:'Cour et météo',stock:'Stock',mirrors:'Rétroviseurs',
+    shadows:'Ombres',reflection:'Reflet du sol',main:'Vue principale',
+    post:'Post-traitement',fork:'Caméra des fourches',scene:'Autre rendu'
+  }
+  const counters={bays:'Lots recalculés',atlases:'Atlas redessinés',mirrorPasses:'Rétros rendus'}
   async function begin(gl,gpuSample,discardQuery,median) {
     const stats=renderer.info
     const records=actions.map(([from,name,pair],i)=>({
       from,name,pair,until:actions[i+1]?.[0]??duration,
       times:[],cpu:[],gpu:[],calls:[],triangles:[],shadows:[],rear:[],fork:[],
-      programs:0,textures:0,peakFirstSecond:0
+      programs:0,textures:0,buffers:0,vaos:0,peakFirstSecond:0
     }))
     // Compter les créations même si le moteur libère une autre ressource
     // dans la même image. Les crochets ne vivent que dans l'iframe F10.
-    const link=gl.linkProgram,create=gl.createTexture
-    const prep={programs:0,textures:0}
+    const hooks={linkProgram:'programs',createTexture:'textures',createBuffer:'buffers',createVertexArray:'vaos'}
+    const originals={}
+    const prep={programs:0,textures:0,buffers:0,vaos:0}
     let current=prep
-    gl.linkProgram=function(...args){current.programs++;return link.apply(this,args)}
-    gl.createTexture=function(){current.textures++;return create.call(this)}
-    const start=performance.now()
-    await courPreparation.prepare()
-    prep.ms=performance.now()-start
+    for(const [method,key] of Object.entries(hooks)) {
+      const original=originals[method]=gl[method]
+      gl[method]=function(...args){current[key]++;return original.apply(this,args)}
+    }
     const auto=stats.autoReset
+    let stopped=false
+    function stop() {
+      if(stopped) return
+      stopped=true
+      renderProbe.active=false
+      Object.assign(gl,originals)
+      stats.autoReset=auto
+      discardQuery()
+    }
+    const start=performance.now()
+    try {await courPreparation.prepare()} catch(e) {stop();throw e}
+    prep.ms=performance.now()-start
+    renderProbe.active=true
     stats.autoReset=false
     let index=0,last
+    // L'intervalle de l'image n'est connu qu'au RAF suivant. Réutiliser
+    // cette fiche et ne copier que la première image et le record de l'action.
+    const pending={}
+    const fields=[...Object.keys(phases).filter(k=>k!=='animation'),...Object.keys(counters)]
     current=records[0]
     function finish() {
-      gl.linkProgram=link
-      gl.createTexture=create
-      stats.autoReset=auto
+      stop()
       const references=new Map()
       return records.map(r=>{
         const over=ms=>r.times.filter(v=>v>ms).length
@@ -111,13 +133,15 @@ const transitions177=(()=>{
         if(r.pair && !ref) references.set(r.pair,{name:r.name,first,peak:r.peakFirstSecond})
         return {
           action:r.name,from:r.from,view:r.view,feed:r.feed,seconds:elapsed/1000,frames:r.times.length,
-          first,firstCpu,firstPrograms:r.firstPrograms,firstTextures:r.firstTextures,
-          firstForkMs:r.firstForkMs,firstForkCalls:r.fork[0],cpuAtWorst:r.cpuAtWorst,
+          first,firstCpu,firstPrograms:r.initial.programs,firstTextures:r.initial.textures,
+          firstForkMs:r.firstForkMs,firstForkCalls:r.fork[0],cpuAtWorst:r.peak.cpu,
+          initial:r.initial,peak:r.peak,
           pair:r.pair,ref:ref?.name,deltaFirst:ref?first-ref.first:'',deltaPeak:ref?r.peakFirstSecond-ref.peak:'',
           peakFirstSecond:r.peakFirstSecond,earlyPrograms:r.earlyPrograms,earlyTextures:r.earlyTextures,
           fps:1000*r.times.length/elapsed,median:median(r.times),p95:median(r.times,.95),p99:median(r.times,.99),
           max:r.times.at(-1),over33:over(33),over50:over(50),over100:over(100),worstAt:r.worstAt,
-          programs:r.programs,textures:r.textures,calls:median(r.calls),triangles:median(r.triangles),
+          programs:r.programs,textures:r.textures,buffers:r.buffers,vaos:r.vaos,
+          calls:median(r.calls),triangles:median(r.triangles),
           shadows:median(r.shadows),rear:median(r.rear),fork:median(r.fork),
           cpu:median(r.cpu),peakCpu:r.cpu.at(-1),gpu:r.gpu.length?median(r.gpu):'',samples:r.gpu.length
         }
@@ -134,9 +158,9 @@ const transitions177=(()=>{
           current.earlyPrograms=current.programs
           current.earlyTextures=current.textures
         }
-        if(interval>(current.worst||0)) {
+        if(!current.peak || interval>current.worst) {
           current.worst=interval
-          current.cpuAtWorst=current.cpu.at(-1)
+          current.peak={...pending}
           current.worstAt=(last-records[0].start)/1000
         }
         if(now-current.start>=(current.until-current.from)*1000) {
@@ -149,18 +173,33 @@ const transitions177=(()=>{
       current.start??=now
       const t=current.from+(now-current.start)/1000
       stats.reset()
+      const {programs,textures,buffers,vaos}=current
       const timing=gpuSample(current)
       const before=performance.now()
+      let drawStart
       try {
         animate(t,current.pair==='fourches')
+        drawStart=performance.now()
         draw()
       } finally {
         if(timing) gl.endQuery(timing)
       }
-      current.cpu.push(performance.now()-before)
+      const end=performance.now()
+      pending.cpu=end-before
+      pending.animation=drawStart-before
+      pending.draw=end-drawStart
+      for(const field of fields) pending[field]=renderProbe[field]
+      pending.programs=current.programs-programs
+      pending.textures=current.textures-textures
+      pending.buffers=current.buffers-buffers
+      pending.vaos=current.vaos-vaos
+      pending.calls=stats.render.calls
+      pending.triangles=stats.render.triangles
+      pending.index=current.cpu.length+1
+      pending.offset=now-current.start
+      current.cpu.push(pending.cpu)
       if(current.cpu.length===1) {
-        current.firstPrograms=current.programs
-        current.firstTextures=current.textures
+        current.initial={...pending}
         current.firstForkMs=secondaryStats.forkMs
       }
       current.view=wide===driverView?'Cabine':'Générale'
@@ -171,9 +210,9 @@ const transitions177=(()=>{
       current.shadows.push(secondaryStats.shadows)
       current.rear.push(secondaryStats.rear)
       current.fork.push(secondaryStats.forkCalls)
-      return {elapsed:t,action:current.name}
+      return {elapsed:t,action:current.name,step:index+1,total:records.length}
     }
-    return {prep,sample}
+    return {prep,sample,stop}
   }
-  return {duration,setup,begin}
+  return {duration,setup,begin,phases,counters}
 })()

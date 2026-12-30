@@ -1,4 +1,4 @@
-"""Recomposition de l'occlusion et visibilité du reflet du béton dans la cour."""
+"""Occlusion, reflet du béton et sélection du décor dans les passes de la cour."""
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -97,6 +97,60 @@ with sync_playwright() as pw:
       renderer.render=old
       if(renderer.getContext().getError()) throw Error('WebGL')
     }""")
+    counts=page.evaluate("""()=>{
+      courVisuel.init()
+      const root=courVisuel.root
+      root.updateMatrixWorld(true)
+      const eye=new THREE.PerspectiveCamera(72,16/9,.05,160)
+      const sunView=new THREE.OrthographicCamera(-26,26,26,-26,1,65)
+      const beamView=new THREE.PerspectiveCamera(43,1,.23,12)
+      const frustum=new THREE.Frustum(),matrix=new THREE.Matrix4(),box=new THREE.Box3()
+      // Chaque instance écartée, et pas seulement le centre de son lot, doit
+      // être hors du champ. Les ombres ont leur propre caméra.
+      function check(view,shadow=false) {
+        view.updateMatrixWorld()
+        frustum.setFromProjectionMatrix(matrix.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse))
+        let total=0,kept=0
+        root.traverse(o=>{
+          if(!o.isInstancedMesh || shadow && !o.castShadow) return
+          const n=o.instanceMatrix.count,geo=o.geometry
+          if(!geo.boundingBox) geo.computeBoundingBox()
+          if(shadow) o.onBeforeShadow(renderer,o,eye,view)
+          else o.onBeforeRender(renderer,scene,view)
+          total+=n
+          kept+=o.count
+          for(let i=o.count;i<n;i++) {
+            o.getMatrixAt(i,matrix)
+            box.copy(geo.boundingBox).applyMatrix4(matrix.premultiply(o.matrixWorld))
+            if(frustum.intersectsBox(box)) throw Error('Décor manquant '+o.name+' '+i)
+          }
+          if(shadow) o.onAfterShadow(renderer,o,eye,view)
+          else o.onAfterRender(renderer,scene,view)
+          if(o.count!==n) throw Error('Lot non restauré '+o.name)
+        })
+        return {total,kept}
+      }
+      eye.position.set(13,1.67,-12.6)
+      eye.lookAt(50,1.67,-12.6)
+      check(eye)
+      sunView.position.set(-21,19,3)
+      sunView.lookAt(0,0,-12)
+      const solar=check(sunView,true)
+      beamView.position.set(13,2.4,-12.6)
+      beamView.lookAt(9,.5,-12.6)
+      const beam=check(beamView,true)
+      courVisuel.rearDetail(true)
+      eye.lookAt(-30,1.67,-12.6)
+      const rear=check(eye)
+      courVisuel.rearDetail(false)
+      for(const [x,z] of [[-36,16],[34,-25],[61,-21],[85,-46]]) {
+        eye.position.set(x,1.67,z)
+        eye.lookAt(35,0,-13)
+        check(eye)
+      }
+      return [solar,beam,rear]
+    }""")
+    assert all(0<=r['kept']<r['total'] for r in counts), counts
     assert not errors, errors
-    print('Occlusion uniforme, contours, reflets en cabine, garage, C et D et réactivation HDR OK')
+    print('Occlusion, contours, reflets et HDR OK · instances soleil, gyrophare et rétro',counts)
     browser.close()

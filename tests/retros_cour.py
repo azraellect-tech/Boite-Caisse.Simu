@@ -27,28 +27,41 @@ with sync_playwright() as pw:
       const full=crown.geometry,initialCount=crown.count
       const rack=rows[0].frame
       check(rack.visible && courVisuel.visible && !courVisuel.gate,'Cabine dans la cour')
-      function verify(gate,hidden,fail=false) {
+      function verify(gate,hidden,failAt=0) {
         cour.state.gate=gate
         cour.draw()
+        renderProbe.reset()
+        renderProbe.active=true
         let passes=0
         renderer.render=(s,v)=>{
           check(mirrors.some(m=>m.lens===v),'Caméra inattendue')
+          check(s.matrixWorldAutoUpdate===(passes===0),'Un seul calcul des matrices pour la paire')
+          if(s.matrixWorldAutoUpdate) s.updateMatrixWorld()
+          const fixtures=rearBatches.filter(b=>b.mesh.parent)
+          check(fixtures.length>0 && fixtures.every(({mesh,parent,nodes})=>
+            mesh.visible && mesh.parent===parent && mesh.material===nodes[0].material &&
+            !mesh.castShadow && mesh.receiveShadow===nodes[0].receiveShadow &&
+            mesh.geometry.index.count===nodes.length*cube.index.count &&
+            nodes.every(n=>!n.visible && n.material===mesh.material && rearHidden.includes(n))
+          ),'Pièces regroupées sans perte de triangles ni doublon des ombres')
           check(rack.visible===!hidden && westDock.site.visible===!hidden,'Occultation de façade')
           check(crown.geometry.attributes.position.count<full.attributes.position.count &&
             crown.count===initialCount,'Conserver les arbres et alléger leur maillage')
           check(truck.visible && baseExits.every(d=>d.tunnel.visible),'Chariot et tunnels conservés')
           passes++
-          if(fail) throw Error('interruption')
+          if(failAt===passes) throw Error('interruption')
         }
         try {renderRearViews()}
         catch(e) {if(!fail || e.message!=='interruption') throw e}
-        finally {renderer.render=()=>{}; renderer.setRenderTarget(null)}
-        check(passes===(fail?1:2),'Nombre de rétros')
-        check(rack.visible && westDock.site.visible && !rearHidden.length && crown.geometry===full,
+        finally {renderer.render=()=>{}; renderer.setRenderTarget(null); renderProbe.active=false}
+        check(passes===(failAt || 2) && renderProbe.mirrorPasses===passes,'Nombre de rétros')
+        check(scene.matrixWorldAutoUpdate && rearBatches.every(b=>!b.mesh.parent) &&
+          rack.visible && westDock.site.visible && !rearHidden.length && crown.geometry===full,
           'Restauration de la vue principale')
       }
       verify(0,true)
-      verify(0,true,true)
+      verify(0,true,1)
+      verify(0,true,2)
       verify(.06,false)
       verify(4.5,false)
       z=north-4
@@ -58,6 +71,29 @@ with sync_playwright() as pw:
       x=13
       update()
       verify(.06,false)
+
+      const peer={...readLanTruck(),x:8,z:-12,heading:Math.PI,carry:true,cargo:pallets[0]}
+      paintLanTruck(peer,true)
+      check(![...lanModel.parts.keys()].some(n=>n.userData.depthPass),'Pas de doublure de cabine distante')
+      for(const px of [8,7.8]) {
+        peer.x=px
+        paintLanTruck(peer,true)
+        const positions=[]
+        renderer.render=(s,v)=>{
+          if(s.matrixWorldAutoUpdate) s.updateMatrixWorld()
+          const glow=lanModel.halo
+          const point=new THREE.Vector3().setFromMatrixPosition(glow.matrixWorld)
+          check(glow.visible && point.distanceTo(glow.position)<1e-6,'Halo distant à jour')
+          check(Math.abs(lanModel.truck.matrixWorld.elements[12]-px)<1e-6,'Pose du collègue à jour')
+          positions.push(point)
+        }
+        renderRearViews()
+        check(positions.length===2 && positions[0].distanceTo(positions[1])>.001,
+          'Halo orienté indépendamment vers chaque rétroviseur')
+      }
+      renderer.render=()=>{}
+      renderer.setRenderTarget(null)
+      removeLanTruck()
 
       const loads=pallets.slice(0,2)
       loads.forEach((p,i)=>{
@@ -105,4 +141,4 @@ with sync_playwright() as pw:
     }""")
     assert not errors, errors
     browser.close()
-    print('Rétros, façade, restauration du décor et cartons renforcés au sol OK')
+    print('Rétros, matrices partagées, décor regroupé, pose et halo LAN, façade et renforts OK')

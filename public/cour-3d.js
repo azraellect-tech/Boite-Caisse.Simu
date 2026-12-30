@@ -132,12 +132,61 @@ const courVisuel=(()=>{
   function lower(g,x,z,w,d,opacity=.55,y=.021) {
     batch(g,quad,shade,new THREE.Color().setScalar(opacity),x,y,z,w,d,1,0,-q)
   }
+  // Les grands lots couvrent tout le site. Une sphère commune intersecte
+  // même un gyrophare tourné vers un mur, sans aucune instance dans sa vue.
+  // Grouper les instances opaques une fois au chargement, en commençant
+  // par le dépôt. Chaque passe peut alors raccourcir la fin du lot sans
+  // changer les tampons, ni multiplier les appels ou les géométries.
+  const clip=new THREE.Matrix4(),frustum=new THREE.Frustum()
+  function spatialBatch(mesh,parts,low) {
+    const shape=mesh.geometry
+    if(mesh.material.transparent || parts.length<48) return
+    if(!shape.boundingBox) shape.computeBoundingBox()
+    const box=shape.boundingBox.clone(),temp=new THREE.Box3()
+    if(low) {
+      if(!low.boundingBox) low.computeBoundingBox()
+      box.union(low.boundingBox)
+    }
+    const cells=new Map()
+    for(const part of parts) {
+      const e=part[0].elements
+      const i=Math.floor(e[12]/16),j=Math.floor(e[14]/16)
+      const id=i+'/'+j
+      if(!cells.has(id)) cells.set(id,{bounds:new THREE.Box3(),items:[],rank:(i+.5)**2+(j+1.25)**2})
+      const cell=cells.get(id)
+      cell.bounds.union(temp.copy(box).applyMatrix4(part[0]))
+      cell.items.push(part)
+    }
+    const regions=[]
+    let end=0
+    for(const cell of [...cells.values()].sort((a,b)=>a.rank-b.rank)) {
+      for(const part of cell.items) parts[end++]=part
+      regions.push({bounds:cell.bounds.expandByScalar(.02),end})
+    }
+    function select(view) {
+      clip.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).multiply(mesh.matrixWorld)
+      frustum.setFromProjectionMatrix(clip)
+      for(let i=regions.length-1;i>=0;i--) {
+        const region=regions[i]
+        if(frustum.intersectsBox(region.bounds)) {
+          mesh.count=region.end
+          return
+        }
+      }
+      mesh.count=0
+    }
+    mesh.onBeforeRender=(renderer,scene,view)=>select(view)
+    mesh.onBeforeShadow=(renderer,object,view,shadowView)=>select(shadowView)
+    mesh.onAfterRender=mesh.onAfterShadow=()=>{mesh.count=end}
+  }
   function finishBatches() {
     const crown=new THREE.IcosahedronGeometry(1,0)
     const pole=new THREE.CylinderGeometry(1,1,1,5)
     const trunk=new THREE.CylinderGeometry(1,1,1,5,1,true)
     for(const {parent,model,m,parts} of batches.values()) {
       const obj=new THREE.InstancedMesh(model,m,parts.length)
+      const low=model===treeShape?crown:model===tube?(m===wood?trunk:pole):null
+      spatialBatch(obj,parts,low)
       for(let i=0;i<parts.length;i++) {
         obj.setMatrixAt(i,parts[i][0])
         obj.setColorAt(i,parts[i][1])
@@ -145,9 +194,9 @@ const courVisuel=(()=>{
       obj.castShadow=parent!==horizon && [hard,shell,wood,leaf].includes(m)
       obj.receiveShadow=!m.transparent
       obj.name='Cour · '+parent.name+' / '+parts.length
-      if(model===treeShape || model===tube) {
+      if(low) {
         obj.computeBoundingSphere()
-        rearShapes.push({mesh:obj,full:model,low:model===treeShape?crown:m===wood?trunk:pole})
+        rearShapes.push({mesh:obj,full:model,low})
       }
       if(m===glow) street=obj
       parent.add(obj)
@@ -733,6 +782,14 @@ const courVisuel=(()=>{
           float t=mod(position.y-tick*14.,15.);
           vec3 p=vec3(position.x,t,position.z);
           p.xz=mod(p.xz+tick*vec2(-2.2,1.1)-centre+vec2(23.),46.)-vec2(23.)+centre;
+          // Rejeter le segment entier si les deux extrémités sont abritées
+          // par le dépôt ou hors de portée, avant de calculer sa projection.
+          vec2 offset=p.xz-centre;
+          if((p.x> -17.16 && p.x<15.75 && p.z<=8.) || dot(offset,offset)>23.06*23.06) {
+            opacity=0.;
+            gl_Position=vec4(0.,0.,2.,1.);
+            return;
+          }
           p+=vec3(.049,.31,-.027)*tail;
           bool room=p.x>78. && p.z>-28. && p.z< -6.;
           bool gate=p.x>15.8 && abs(p.z+12.6)<3.2 && t<door;
@@ -794,7 +851,9 @@ const courVisuel=(()=>{
         }`
     })
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1,28,12),skyMat)
-    dome.frustumCulled=false;dome.renderOrder=-10
+    // Au fond du tampon de profondeur, après les surfaces opaques. Le ciel
+    // n'est calculé que là où on le voit, avant le verre et les gouttes.
+    dome.frustumCulled=false;dome.renderOrder=10
     horizon.add(dome)
   }
 

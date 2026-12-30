@@ -365,9 +365,11 @@ if(!benchmarkScene) {
     if(get('report').hidden) status.textContent=''
   }
   for(const key of ['test','duration','stock','led','size','repeat','route','quality','quick-led','quick-size','quick-stock','quick-duo','quick-rain']) get(key).onchange=plan
-  let frameId,child,rows=[],exportName,transitions
+  let frameId,child,rows=[],exportName,transitions,stopTransitions
   function cleanup() {
     cancelAnimationFrame(frameId)
+    stopTransitions?.()
+    stopTransitions=null
     child=null
     stage.replaceChildren()
     stage.hidden=progress.hidden=true
@@ -408,10 +410,49 @@ if(!benchmarkScene) {
   function describe(row) {
     return row[43] || row[33] || (row[1]+' · PBR '+row[24]+' · '+(row[25]==='5'?'Localisé':'Uniforme')+' · '+(row[30]==='6'?'GLB':'Origine'))
   }
+  const {phases,counters}=transitions177
+  const phaseKeys=Object.keys(phases)
+  const firstCounts={...counters,buffers:'Tampons créés',vaos:'VAO créés'}
+  const resources={programs:'Programmes créés',textures:'Textures créées',...firstCounts,calls:'Appels',triangles:'Triangles'}
+  const ms=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2})
+  const dominant=frame=>phaseKeys.reduce((a,b)=>frame[b]>frame[a]?b:a)
+  function diagnose(row,open=false) {
+    const {initial,peak}=row,key=dominant(peak)
+    const section=get('diagnostic')
+    get('diagnostic-title').textContent=row.action+' · Pic à '+ms(row.worstAt)+' s · '+
+      'Principal poste JS · '+phases[key]+' '+ms(peak[key])+' ms'
+    const timing=get('diagnostic-time'),work=get('diagnostic-work')
+    function line(parent,label,a,b,highlight=false) {
+      const line=document.createElement('div')
+      if(highlight) line.className='bench-highlight'
+      for(const value of [label,a,b]) {
+        const span=document.createElement('span')
+        span.textContent=typeof value==='number'?ms(value):value
+        line.append(span)
+      }
+      parent.append(line)
+    }
+    timing.replaceChildren()
+    work.replaceChildren()
+    line(timing,'Temps en ms','1ʳᵉ image','Pic')
+    line(timing,'Durée de l’image',row.first,row.max,true)
+    line(timing,'JS total',initial.cpu,peak.cpu)
+    line(timing,'JS rendu',initial.draw,peak.draw)
+    for(const k of phaseKeys) line(timing,phases[k],initial[k],peak[k],k===key)
+    line(work,'Compteurs','1ʳᵉ image','Pic')
+    line(work,'Image de l’action',1,peak.index,true)
+    for(const [k,name] of Object.entries(resources)) line(work,name,initial[k],peak[k])
+    if(open) {
+      section.open=true
+      get('diagnostic-title').focus({preventScroll:true})
+      section.scrollIntoView({block:'start'})
+    }
+  }
   function results() {
     cleanup()
     const quick=!!transitions
-    get('quick-head').hidden=get('quick-info').hidden=get('comparisons').hidden=get('back').hidden=!quick
+    get('quick-head').hidden=get('quick-info').hidden=get('comparisons').hidden=get('diagnostic').hidden=get('back').hidden=!quick
+    get('diagnostic').open=false
     get('info').hidden=quick
     const fork=test==='fork'
     get('fork-head').hidden=get('fork-info').hidden=!fork
@@ -419,10 +460,16 @@ if(!benchmarkScene) {
     const body=ui.querySelector('tbody')
     body.replaceChildren()
     if(quick) {
-      const ms=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2})
       for(const row of rows) {
         const tr=body.insertRow()
-        for(const v of [row.action,row.fps,row.p95,row.p99,row.max,row.first,row.over33,row.over50,row.over100,row.programs,row.textures])
+        const button=document.createElement('button')
+        button.textContent=row.action
+        button.setAttribute('aria-controls','bench-diagnostic')
+        button.title='Comparer la première image et le pic'
+        button.onclick=()=>diagnose(row,true)
+        tr.insertCell().append(button)
+        if(row.over50) tr.className='bench-slow'
+        for(const v of [row.fps,row.p95,row.p99,row.max,row.first,row.over33,row.over50,row.over100,row.programs,row.textures])
           tr.insertCell().textContent=typeof v==='string'?v:ms(v)
       }
       // L'ouverture peut ralentir quelques images après le tout premier pas.
@@ -432,10 +479,13 @@ if(!benchmarkScene) {
         const delta=(b[key]-a[key]).toLocaleString('fr-FR',{maximumFractionDigits:2,signDisplay:'exceptZero'})
         get(pair+'-diff').textContent=ms(a[key])+' → '+ms(b[key])+' ms ('+delta+' ms)'
       }
-      const worst=rows.reduce((a,b)=>a.max>b.max?a:b)
+      const worst=rows.reduce((a,b)=>a.max>=b.max?a:b)
+      diagnose(worst)
+      const total=key=>rows.reduce((sum,row)=>sum+row[key],0)
       const {task,prep}=transitions
       status.textContent='Ultra · '+task.height+'p · '+(task.rain?'Nuit pluvieuse':'Jour sec')+
-        ' · Pire image à '+ms(worst.worstAt)+' s · '+worst.action+' · '+ms(worst.max)+' ms · Préparation cour '+ms(prep.ms)+' ms'
+        ' · '+ms(total('frames')/total('seconds'))+' FPS · Max. '+ms(worst.max)+' ms · '+total('over50')+
+        ' au-delà de 50 ms · Préparation cour '+ms(prep.ms)+' ms'
       get('report').hidden=false
       body.closest('table').parentElement.scrollTo(0,0)
       status.scrollIntoView({block:'start'})
@@ -476,14 +526,27 @@ if(!benchmarkScene) {
       'Appels','Triangles','Appels ombres','Appels rétros','Appels fourches','JS ms','JS max ms','GPU ms','Mesures GPU',
       'Chargement et hall ms','Préparation cour ms','Programmes préparation','Textures préparation','CPU','RAM Gio','GPU','Pilote','Système',
       'JS première image ms','Programmes première image','Textures première image','JS fourches première image ms',
-      'Appels fourches première image','JS image du pic ms','Référence','Écart première image ms','Écart max première seconde ms']
+      'Appels fourches première image','JS image du pic ms','Référence','Écart première image ms','Écart max première seconde ms',
+      'N° image du pic dans l’action','Délai du pic dans l’action ms','Écart pic et première image ms','Écart JS pic et première image ms',
+      'Tampons préparation','VAO préparation','Tampons créés','VAO créés']
+    // Garder les 59 colonnes de 17.7.9 dans le même ordre. Les appels et
+    // créations de la fiche du pic sont ceux d'une seule image, pas un cumul.
+    const frameTimes={draw:'Rendu',...phases}
+    for(const which of ['première image','au pic']) {
+      columns.push('Principal poste JS '+which,...Object.values(frameTimes).map(name=>'JS '+name+' '+which+' ms'),
+        ...Object.values(which==='au pic'?resources:firstCounts).map(name=>name+' '+which))
+    }
+    const frameValues=(frame,counts)=>[phases[dominant(frame)],...Object.keys(frameTimes).map(k=>frame[k]),
+      ...Object.keys(counts).map(k=>frame[k])]
     const cells=rows.map(r=>[gameVersion,window.quaiLan?.revision||'',task.height*16/9,task.height,'Ultra','AgX',
       task.samples,task.count,task.leds?'Oui':'Non',task.rain?'Nuit pluvieuse':'Jour sec',task.duo?2:1,
       r.action,r.view,r.feed?'Oui':'Non',r.from,r.seconds,r.frames,r.fps,r.median,r.p95,r.p99,r.max,r.worstAt,
       r.first,r.peakFirstSecond,r.earlyPrograms,r.earlyTextures,r.over33,r.over50,r.over100,r.programs,r.textures,r.calls,r.triangles,r.shadows,r.rear,r.fork,
       r.cpu,r.peakCpu,r.gpu,r.samples,setupMs,prep.ms,prep.programs,prep.textures,
       hardware.cpu,hardware.ram,gpu,hardware.driver,hardware.system,
-      r.firstCpu,r.firstPrograms,r.firstTextures,r.firstForkMs,r.firstForkCalls,r.cpuAtWorst,r.ref,r.deltaFirst,r.deltaPeak])
+      r.firstCpu,r.firstPrograms,r.firstTextures,r.firstForkMs,r.firstForkCalls,r.cpuAtWorst,r.ref,r.deltaFirst,r.deltaPeak,
+      r.peak.index,r.peak.offset,r.max-r.first,r.cpuAtWorst-r.firstCpu,
+      prep.buffers,prep.vaos,r.buffers,r.vaos,...frameValues(r.initial,firstCounts),...frameValues(r.peak,resources)])
     return {columns,cells}
   }
   get('export').onclick=()=>{
@@ -519,7 +582,7 @@ if(!benchmarkScene) {
     transitions=null
     if(test==='transitions'){
       const {height,rain,duo,count,leds}=tasks[0]
-      exportName='Quai-07-Benchmark-Transitions-17.7.9-'+height+'p-45s-'+count+'-LED-'+(leds?'on':'off')+
+      exportName='Quai-07-Benchmark-Transitions-17.7.10-'+height+'p-45s-'+count+'-LED-'+(leds?'on':'off')+
         (rain?'-Nuit':'-Jour')+(duo?'-Duo':'')+'.csv'
     }
     rows=[]
@@ -552,8 +615,9 @@ if(!benchmarkScene) {
           if(!engine.glb || !engine.enhanced || !engine.local) return fail('Profil Ultra indisponible.')
           const setupMs=performance.now()-preparation
           status.textContent='Préparation de la cour · Ultra…'
-          const {sample,prep}=await engine.beginTransitions()
-          if(child!==frame) return
+          const {sample,prep,stop}=await engine.beginTransitions()
+          if(child!==frame) return stop()
+          stopTransitions=stop
           transitions={task:first,setupMs,prep,gpu}
           let previous
           function tickTransition(now) {
@@ -568,7 +632,7 @@ if(!benchmarkScene) {
               if(second!==progress.value || previous!==event.action) {
                 previous=event.action
                 progress.value=second
-                status.textContent='Ultra · '+first.height+'p · '+event.action+' · '+(progress.max-second)+' s'
+                status.textContent='Ultra · '+first.height+'p · '+event.step+' / '+event.total+' · '+event.action+' · '+(progress.max-second)+' s'
               }
               frameId=requestAnimationFrame(tickTransition)
             } catch(error) {fail(error.message)}

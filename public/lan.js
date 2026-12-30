@@ -476,7 +476,10 @@ function setLanTruck(state) {
 function makeLanTruck() {
   const materials=new Map(),parts=new Map()
   function copy(source) {
-    if(source.userData.glb || source===interior || source===cabMast || source===beam.target || source.isCamera || source.isLight) return null
+    // La doublure sans couleur suit uniquement l'effacement de la cabine
+    // locale en vue de dépose. Le véhicule distant reste opaque.
+    if(source.userData.glb || source.userData.depthPass || source===interior || source===cabMast ||
+       source===beam.target || source.isCamera || source.isLight) return null
     const node=source.clone(false)
     parts.set(source,node)
     if(node.isMesh) {

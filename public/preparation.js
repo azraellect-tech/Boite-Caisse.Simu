@@ -98,7 +98,13 @@ const courPreparation=(()=>{
         const main=pass==='seuil' || pass==='L1'
         offscreen(main && hdr?hdr:target,()=>{
           if(pass==='reflet') return lighting.prepareReflection(view,prepareStockMirror,stockMirror)
-          if(pass==='seuil') renderer.shadowMap.needsUpdate=true
+          // Comme le premier rétro en cabine, la carte d'ombre utilise les
+          // silhouettes instanciées des palettes et les racks regroupés.
+          if(pass==='seuil') {
+            prepareSecondary()
+            renderer.shadowMap.needsUpdate=true
+            return withRackGroups(()=>withSilhouettes(()=>renderer.render(scene,view)))
+          }
           const rear=pass==='retro'
           if(rear) courVisuel.rearDetail(true)
           try { renderer.render(scene,view) }
@@ -113,17 +119,32 @@ const courPreparation=(()=>{
       // Priorité au seuil et à la caméra. Charger progressivement les
       // étiquettes existantes. Un seul lot suffit pour les programmes.
       const occupied=new Set(pallets.filter(p=>p.active && p.bay).map(p=>p.bay))
-      let compiled=false
+      let loaded=false
       for(const bay of occupied) {
         await pause()
         if(!active()) return
         const batch=prepareStockBay(bay)
         if(!batch) continue
         renderer.initTexture(batch.atlas)
-        if(!compiled && renderer.compileAsync) {
+        if(!loaded && renderer.compileAsync) {
           await offscreen(hdr,()=>renderer.compileAsync(batch.main,camera,scene))
-          compiled=true
         }
+        loaded=true
+      }
+      // Même à stock réduit, les rayonnages apparaissent au premier panorama.
+      // compileAsync seul ne crée pas les buffers d'instances, ni les
+      // associations de sommets (VAO) propres à chaque lot et à son reflet.
+      const plan=new THREE.OrthographicCamera(-32,32,32,-32,.1,120)
+      plan.position.set(0,45,(north+depotPlan.bottom)/2)
+      plan.rotation.x=-Math.PI/2
+      plan.updateMatrixWorld()
+      for(const pass of (hdr?['reflet','stock']:['stock'])) {
+        await pause()
+        if(!active()) return
+        offscreen(hdr??target,()=>previewStock(()=>{
+          if(pass==='reflet') return lighting.prepareReflection(plan,prepareStockMirror,stockMirror)
+          renderer.render(scene,plan)
+        }))
       }
       if(active()) prepared=id
     } finally {

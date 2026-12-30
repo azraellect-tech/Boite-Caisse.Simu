@@ -2,9 +2,11 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
-Au menu principal, choisissez **F10 → Cour · Transitions et saccades · 45 s**. Le parcours 17.7.9 comporte 17 actions. Le rapport compare les deux ouvertures de la porte est et les deux activations de la caméra des fourches, à l’arrêt avec la même charge. Le profil de départ est Ultra. Les préférences du poste restent conservées.
+Au menu principal, choisissez **F10 → Cour · Transitions et saccades · 45 s**. Pour reproduire le test de résistance de la 17.7.10, sélectionnez **1 920 × 1 080, nuit pluvieuse, 144 palettes, LED allumées et duo simulé**. Le jeu démarre en Ultra et respecte les préférences enregistrées. Ce parcours utilise toujours Ultra.
+
+Au bilan, cliquez sur le nom d’une action pour comparer sa première image et son pic. Regardez surtout **Hall au repos**, **Ouverture est** et **Vue générale**. Le bouton **Exporter en CSV** enregistre les 17 actions. La mesure du duo simule un deuxième chariot sur le même PC.
 
 **[Portable précédent · 17.7.8 · 1e0bc9a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7-1e0bc9a-Windows-x64.exe)** · v0.2.11 · non signé · 133,5 Mo
 

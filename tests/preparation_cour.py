@@ -85,12 +85,50 @@ with sync_playwright() as pw:
       const stored=saved(),textures=new Set(),groups=new Set()
       renderer.initTexture=t=>textures.add(t)
       renderer.compileAsync=async g=>groups.add(g)
+      let shadow=false,preview=false,reflected=false
+      renderer.render=(world,eye)=>{
+        if(world!==scene) return
+        if(renderer.shadowMap.needsUpdate && secondaryRows.get(bay.row)?.group.parent===scene)
+          shadow=true
+        if(eye.isOrthographicCamera && stockInstances.parent===scene) {
+          if(scene.overrideMaterial) reflected=mirrorInstances.parent===stockMirror
+          else preview=stockInstances.visible && !!renderer.getRenderTarget()
+        }
+      }
       await courPreparation.prepare()
       const batch=stockBatches.get(bay)
       check(batch && batch.slots.length===2 && textures.has(batch.atlas) && groups.has(batch.main),
         'préparation des étiquettes et des pieds du lot')
       check(!stockInstances.parent && !mirrorInstances.parent && saved()===stored,
         'compteurs, modèles et distances des palettes inchangés')
+      check(shadow && reflected && preview,'préparation des ombres, du reflet et du panorama')
+      const untouched=()=>[batch.atlas.version,batch.label.attributes.ticketOffset.version,
+        ...['pbrfeet','pbrbox','ticket','reflection'].map(k=>batch.meshes.get(k).instanceMatrix.version)].join('/')
+      const distant=untouched()
+      const original=projectedStockSize
+      projectedStockSize=()=>94
+      withStockLevels(camera,()=>check(batch.meshes.get('pbrboards').count===2 &&
+        !batch.meshes.get('pbrdeck').visible,'planches intermédiaires'))
+      projectedStockSize=()=>15
+      withStockLevels(camera,()=>check(batch.meshes.get('pbrdeck').count===2 &&
+        !batch.meshes.get('pbrboards').visible,'plateaux lointains'))
+      projectedStockSize=original
+      check(untouched()===distant,'seuls les plateaux de bois changent de tampon')
+      const tiles=batch.current.slice(),version=batch.atlas.version
+      batch.current.reverse()
+      updateBayBatch(batch)
+      check(batch.atlas.version===version && batch.label.attributes.ticketOffset.getX(0)>.3,
+        'ordre des palettes indépendant des cases imprimées')
+      batch.current=tiles
+      updateBayBatch(batch)
+      check(batch.atlas.version===version && batch.label.attributes.ticketOffset.getX(0)<.1,
+        'retour aux étiquettes initiales')
+      let interrupted=false
+      try {previewStock(()=>{throw Error('interruption panorama')})}
+      catch(e) {interrupted=e.message==='interruption panorama'}
+      check(interrupted && !stockInstances.parent && !mirrorInstances.parent &&
+        items.every(p=>p.model.visible) && !scene.overrideMaterial,'sortie du panorama')
+      renderer.render=()=>{}
       cour.step(1/60)
       draw()
       check(scene.fog===fog && fog.near<100 && courVisuel.visible,'porte')

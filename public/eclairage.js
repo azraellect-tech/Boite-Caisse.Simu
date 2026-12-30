@@ -430,15 +430,20 @@ function warehouseEffects(renderer,scene,floor,westWall,slabs) {
     // Un demi-tour dans la cour peut ramener la dalle à l'écran dès
     // cette image. Seule la caméra principale échantillonne le reflet.
     const visible=seesFloor(view)
-    if(visible) reflect(view,prepareStock,stockMirror)
+    if(visible) {
+      if(renderProbe.active) renderProbe.enter('reflection')
+      reflect(view,prepareStock,stockMirror)
+      if(renderProbe.active) renderProbe.enter('main')
+    }
     try {
       mainPass.value=visible
       renderer.setRenderTarget(frame)
-      drawMain()
+      drawMain(visible)
     } finally {
       mainPass.value=false
       renderer.setRenderTarget(null)
     }
+    if(renderProbe.active) renderProbe.enter('post')
     invVP.multiplyMatrices(view.matrixWorld,view.projectionMatrixInverse)
     direction.subVectors(sun.position,sun.target.position)
     direction.divideScalar(direction.y)
@@ -461,6 +466,7 @@ function warehouseEffects(renderer,scene,floor,westWall,slabs) {
       source=target
     }
     pass(composite,null)
+    if(renderProbe.active) renderProbe.enter('main')
   }
   function dispose() {
     occlusion.dispose()

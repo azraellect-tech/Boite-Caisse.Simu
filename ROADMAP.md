@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · correctif 17.7.9 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · correctif 17.7.10 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `8315772`.
+**[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `8315772`.
 
 **[Portable précédent · 17.7.8 · 1e0bc9a](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7-1e0bc9a-Windows-x64.exe)** · v0.2.11 · non signé · 133,5 Mo · Sur les deux postes, vérifier la révision `1e0bc9a`.
 
@@ -327,8 +327,20 @@ Le créateur a validé le plan de correction après l’audit de `cf6011b`. La n
 - [x] Utiliser le format HDR et le MSAA du profil actif pour préparer le seuil et L1. Conserver les cibles légères des rétroviseurs.
 - [x] Conserver les 45 s de F10 et comparer deux activations en charge à l’arrêt, séparées par une seconde de coupure. Afficher aussi les pics d’ouverture et de réouverture et exporter les 17 actions.
 - [x] Contrôler les créations de ressources WebGL pendant les transitions en Ultra, de jour en solo avec 2 palettes et de nuit en duo simulé avec 144 palettes. Les deux ouvertures, les deux activations de la caméra et le panorama ne créent aucun programme ni texture sur ces parcours instrumentés sans rasterisation finale. Les durées Windows restent à mesurer.
-- [ ] Sur le même PC, relancer **F10 → Cour · Transitions et saccades · 45 s**, Ultra, 1080p, jour sec, 2 palettes, LED et solo. Comparer les deux premières images de caméra et les deux pics d’ouverture. Cible à 60 Hz après préparation, P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms. Contrôler aussi les bascules en conduite réelle.
-- [ ] Vérifier ensuite la nuit pluvieuse, 144 palettes, puis deux postes LAN. Relever les durées réelles avant toute décision d’intégration sur `main`.
+- [x] Relevé Windows `8315772` en Ultra 1080p de jour, 2 palettes, LED et solo. Sur 2 700 images, les deux activations sont à 16,6 ms et le maximum est de 16,9 ms.
+- [x] Relevé Windows de nuit sous la pluie, 144 palettes, LED et duo simulé. Les deux activations sont à 16,7 ms. Deux images dépassent 50 ms sur 2 669, dans le hall à 0 s (183,4 ms) et en vue générale à 35,072 s (66,8 ms).
+
+#### Correctif 17.7.10 · Hall, panorama et passage de la porte en charge
+
+- [x] Préparer hors écran les silhouettes instanciées utilisées pour les ombres du hall. Conserver la première image dans les mesures.
+- [x] Initialiser les tampons et les configurations de sommets des travées occupées et de leur reflet. Réutiliser les planches d’étiquettes et les pièces identiques entre deux niveaux de détail.
+- [x] Au seuil, mutualiser les matrices entre le reflet et la vue principale, avec une mise à jour complète pendant un gag de convoyeur.
+- [x] Regrouper les décors fixes des rétroviseurs, conserver les poses et halos distincts et retirer les doublures locales du modèle distant.
+- [x] Limiter les lots extérieurs aux secteurs utiles pour chaque vue et chaque carte d’ombre. Écarter les gouttes entièrement invisibles et dessiner le ciel après les surfaces opaques.
+- [x] Enrichir le détail F10 par action, avec durées JS, créations WebGL et compteurs de la première image et du pic. Conserver le trajet de 45 s et les anciennes colonnes.
+- [x] Comparer les [compteurs WebGL](tests/ressources_cour.py) à `8315772` sur des images repères du trajet Ultra 1080p de nuit en duo simulé, avec 144 palettes et LED. Au hall, les nouveaux programmes passent de 1 à 0. À l’ouverture, les rétros passent de 1 286 à 868 appels. Au panorama, les créations de tampons passent de 220 à 0, les configurations de sommets de 64 à 4. Ce contrôle sans rasterisation finale ne mesure pas les durées sur le PC Windows.
+- [ ] Relancer **F10 → Cour · Transitions et saccades · 45 s** en Ultra 1080p, nuit pluvieuse, 144 palettes, LED et duo simulé. Surveiller le hall, le seuil, les deux activations et le panorama. À 60 Hz, viser P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms.
+- [ ] Vérifier les lignes à distance, la conduite réelle et le LAN sur deux PC avant la décision d’intégration sur `main`.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

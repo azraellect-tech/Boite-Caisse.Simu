@@ -3539,6 +3539,24 @@ function renderForkCamera(shared) {
 // Les deux rétroviseurs partagent les mêmes silhouettes et la même carte
 // d'ombres. En extérieur, seule la passe d'ombres emprunte ces silhouettes.
 const secondaryRows=new Map()
+// Profilage F10 des transitions. Une seule tranche est ouverte à la fois,
+// même quand une carte d'ombre est dessinée au milieu d'un rétroviseur.
+const renderProbe={
+  active:false,
+  reset(){
+    this.scene=this.stock=this.mirrors=this.shadows=this.reflection=this.main=this.post=this.fork=this.weather=0
+    this.bays=this.atlases=this.mirrorPasses=0
+    this.section='scene'
+    this.since=performance.now()
+  },
+  enter(section){
+    const previous=this.section,now=performance.now()
+    this[previous]+=now-this.since
+    this.since=now
+    this.section=section
+    return previous
+  }
+}
 const secondaryStats={shadows:0,rear:0,forkCalls:0,forkTriangles:0,forkMs:0}
 function secondaryRow(row) {
   let batch=secondaryRows.get(row)
@@ -3628,6 +3646,57 @@ function hideInRear(node) {
     node.visible=false
   }
 }
+// Géométrie exacte des pièces répétées du bâtiment, par support et par
+// matériau. Garder les UV, les deux regards et la résolution des rétros.
+// Les rideaux, les rouleaux, les charges et les véhicules restent libres.
+function buildRearBatches() {
+  const batches=[]
+  function collect(parent,accept) {
+    const groups=new Map()
+    for(const node of parent.children) {
+      if(node.geometry!==cube || node.children.length || node.isInstancedMesh ||
+         node.userData.bevel || node.layers.mask!==1 || node.renderOrder) continue
+      const m=graphics.original(node.material)
+      if(!accept(m)) continue
+      if(!groups.has(m)) groups.set(m,[])
+      groups.get(m).push(node)
+    }
+    for(const [m,nodes] of groups) {
+      if(nodes.length<5) continue
+      const part=new THREE.Group()
+      detailParts(part,'rear-'+parent.id+'-'+m.id,bar=>{
+        for(const node of nodes) {
+          const {position:p,scale:s,rotation:r}=node
+          bar(p.x,p.y,p.z,s.x,s.y,s.z,m,r.x,r.y,r.z)
+        }
+      })
+      const mesh=part.children[0]
+      mesh.removeFromParent()
+      // Pour la carte d'ombres partagée, rearHidden rétablit les originaux.
+      mesh.visible=true
+      mesh.castShadow=false
+      mesh.receiveShadow=nodes[0].receiveShadow
+      batches.push({parent,nodes,mesh})
+    }
+  }
+  for(const parent of [scene,northExtension,annex]) collect(parent,m=>m.userData.surface==='paint')
+  for(const parent of [hall,northHall,annexHall,westDock.plate,manualDock.plate]) collect(parent,()=>true)
+  for(const parent of [westDock.site,manualDock.site,...baseExits.map(d=>d.portal)])
+    collect(parent,m=>m===material(yellow))
+  return batches
+}
+// Construire avec le bâtiment, avant la première entrée en cabine.
+const rearBatches=buildRearBatches()
+function groupRearFixtures() {
+  for(const {parent,nodes,mesh} of rearBatches) {
+    if(!parent.visible) continue
+    const m=nodes[0].material
+    if(!m.visible || m.transparent || nodes.some(n=>!n.visible || n.material!==m)) continue
+    for(const node of nodes) hideInRear(node)
+    mesh.material=m
+    parent.add(mesh)
+  }
+}
 function hideBehindFacade() {
   if(!courVisuel.visible || courVisuel.gate>0 || manualDock.vehicle.visible ||
      (reliefDock.portal.visible && reliefDock.load)) return
@@ -3659,6 +3728,7 @@ renderer.shadowMap.render=(lights,world,eye)=>{
   const pass=()=>renderShadowMap(lights,world,eye)
   if(world!==scene || !map.enabled || !map.needsUpdate) return pass()
   const before=renderer.info.render.calls
+  const previous=renderProbe.active && renderProbe.enter('shadows')
   if(eye===camera) withSilhouettes(pass)
   else if(mirrors.some(m=>m.lens===eye)) {
     // Le premier rétroviseur calcule aussi l'ombre de la vue principale.
@@ -3670,19 +3740,32 @@ renderer.shadowMap.render=(lights,world,eye)=>{
       courVisuel.rearDetail(true)
     }
   } else pass()
+  if(previous) renderProbe.enter(previous)
   secondaryStats.shadows+=renderer.info.render.calls-before
 }
 function renderRearViews() {
   const before=renderer.info.render.calls,shadows=secondaryStats.shadows
+  const auto=scene.matrixWorldAutoUpdate
   try {
     hideBehindFacade()
+    groupRearFixtures()
     courVisuel.rearDetail(true)
     for(const {lens,target} of mirrors) {
       renderer.setRenderTarget(target)
       drawTruckHalos(lens)
+      // Les deux objectifs sont solidaires du chariot. Seuls les halos
+      // dépendent du regard après le premier calcul des matrices de la scène.
+      if(!scene.matrixWorldAutoUpdate) {
+        if(halo.visible) halo.updateMatrixWorld()
+        if(lanModel?.halo.visible) lanModel.halo.updateMatrixWorld()
+      }
+      if(renderProbe.active) renderProbe.mirrorPasses++
       renderer.render(scene,lens)
+      scene.matrixWorldAutoUpdate=false
     }
   } finally {
+    scene.matrixWorldAutoUpdate=auto
+    for(const {mesh} of rearBatches) mesh.removeFromParent()
     for(const node of rearHidden) node.visible=true
     rearHidden.length=0
     courVisuel.rearDetail(false)
@@ -3699,7 +3782,9 @@ function renderDriver(aspect) {
   updateDial()
   interior.visible=cabMast.visible=false
   try {
+    if(renderProbe.active) renderProbe.enter('mirrors')
     withRackGroups(()=>withSilhouettes(renderRearViews))
+    if(renderProbe.active) renderProbe.enter('scene')
   } finally {
     renderer.setRenderTarget(null)
     interior.visible=true
@@ -3811,7 +3896,8 @@ function bayBatch(bay) {
   }
   const label=ticketShape.clone()
   label.setAttribute('ticketOffset',new THREE.InstancedBufferAttribute(new Float32Array(60),2))
-  const batch={main,mirror,atlas,ink,label,current:[],slots:[],meshes:new Map()}
+  const tiles=Array.from({length:6},(_,i)=>({u:i%3*400+8,v:Math.floor(i/3)*272+8}))
+  const batch={main,mirror,atlas,ink,label,tiles,current:[],slots:[],meshes:new Map()}
   stockBatches.set(bay,batch)
   return batch
 }
@@ -3843,44 +3929,59 @@ const deckReflection=new THREE.Matrix4().makeScale(1.4,.32,1.4).setPosition(0,.1
 const boxReflection=new THREE.Matrix4().makeScale(1.27,1.04,1.27).setPosition(0,.84,0)
 const mirrorTransform=new THREE.Matrix4()
 function updateBayBatch(batch) {
-  const {slots,current,main,mirror,meshes,atlas,label}=batch
+  const {slots,current,main,mirror,meshes,atlas,label,tiles}=batch
   const use=current.length>1
   main.visible=mirror.visible=use
   if(!use) return
   const style=graphics.detailed?'pbr':'classic'
+  let deckChanged=false
   let dirty=slots.length!==current.length || batch.style!==style || batch.enhanced!==graphics.enhanced
   for(let i=0;i<current.length;i++) {
     const shape=current[i],p=shape.p,old=slots[i]
     p.model.updateMatrix()
     // Film moves the four side labels outwards without changing their ink.
     if(!old || old.p!==p || old.version!==p.ticket.version || old.wrapped!==controlDesk.wrapped(p) ||
-       old.middle!==shape.slats.visible || !old.matrix.equals(p.model.matrix)) dirty=true
+       !old.matrix.equals(p.model.matrix)) dirty=true
+    else if(old.middle!==shape.slats.visible) deckChanged=true
   }
-  if(!dirty) return
+  if(!dirty && !deckChanged) return
+  if(renderProbe.active) renderProbe.bays++
+  let repainted=false
   batch.enhanced=graphics.enhanced
   batch.style=style
-  for(const mesh of meshes.values()) mesh.count=0
+  // Un changement de distance remplace seulement le plateau de bois.
+  // Conserver les données de toutes les autres instances, reflet compris.
+  const refresh=key=>dirty || key===style+'boards' || key===style+'deck'
+  for(const [key,mesh] of meshes) if(refresh(key)) mesh.count=0
   for(let i=0;i<current.length;i++) {
     const {p,legs,slats,top,body}=current[i]
     const slot=slots[i]??={matrix:new THREE.Matrix4()}
-    const u=i%3*400+8,v=Math.floor(i/3)*272+8
-    if(slot.p!==p || slot.version!==p.ticket.version) {
+    slot.middle=slats.visible
+    const put=(key,node,n=6)=>batchPart(batch,style+key,node.geometry,node.material,node.matrixWorld,n)
+    if(dirty) p.model.updateMatrixWorld(true)
+    else (slats.visible?slats:top).updateWorldMatrix(true,false)
+    if(slats.visible) put('boards',slats)
+    else put('deck',top)
+    if(!dirty) continue
+    // Une palette proche peut quitter le lot puis y revenir. Conserver la
+    // case d'impression tant qu'aucune nouvelle palette n'en a besoin.
+    const tile=tiles.find(t=>t.p===p) || tiles.find(t=>!t.p) ||
+      tiles.find(t=>!current.some(entry=>entry.p===t.p))
+    const {u,v}=tile
+    if(tile.p!==p || tile.version!==p.ticket.version) {
       const ctx=atlas.image.getContext('2d')
       ctx.fillStyle='#fffcf0'
       ctx.fillRect(u-8,v-8,400,272)
       ctx.drawImage(p.ticket.image,u,v)
-      atlas.needsUpdate=true
+      tile.p=p
+      tile.version=p.ticket.version
+      repainted=true
     }
     slot.p=p
     slot.version=p.ticket.version
     slot.wrapped=controlDesk.wrapped(p)
-    slot.middle=slats.visible
     slot.matrix.copy(p.model.matrix)
-    p.model.updateMatrixWorld(true)
-    const put=(key,node,n=6)=>batchPart(batch,style+key,node.geometry,node.material,node.matrixWorld,n)
     put('feet',legs)
-    if(slats.visible) put('boards',slats)
-    else put('deck',top)
     put('box',body)
     put('band',p.box.children[1],12)
     put('band',p.box.children[2],12)
@@ -3894,9 +3995,14 @@ function updateBayBatch(batch) {
       batchPart(batch,'reflection',cube,m,mirrorTransform,12,false)
     }
   }
+  if(repainted) {
+    atlas.needsUpdate=true
+    if(renderProbe.active) renderProbe.atlases++
+  }
   slots.length=current.length
-  label.attributes.ticketOffset.needsUpdate=true
-  for(const mesh of meshes.values()) {
+  if(dirty) label.attributes.ticketOffset.needsUpdate=true
+  for(const [key,mesh] of meshes) {
+    if(!refresh(key)) continue
     mesh.visible=mesh.count>0
     if(!mesh.visible) continue
     mesh.instanceMatrix.needsUpdate=true
@@ -3999,6 +4105,15 @@ function prepareStockBay(bay) {
     updateBayBatch(batch)
     return batch
   })
+}
+// Reprendre les vrais lots éloignés pour initialiser leurs tampons et leur
+// reflet. Toutes les substitutions sont synchrones et réversibles, sans
+// déplacer la caméra du joueur ni changer son historique de distances.
+function previewStock(render) {
+  const previous=groupedStock
+  try {
+    withStockShapes(pallets,null,[0,0,0],changed=>withStockBatches(changed,render))
+  } finally {groupedStock=previous}
 }
 function withStockShapes(items,view,counts,render) {
   const changed=[]
@@ -4289,17 +4404,34 @@ const contactBatch=(()=>{
 function renderMainView(view,feed=false) {
   // Réutiliser les LOD, les lots et leurs étiquettes avant leur retrait.
   // Les fourches ont leur propre cadrage et leur propre test de visibilité.
-  return withStockLevels(view,()=>{
+  if(renderProbe.active) renderProbe.enter('stock')
+  withStockLevels(view,()=>{
+    if(renderProbe.active) renderProbe.enter('main')
     renderStockView(view)
-    if(feed) renderForkCamera(true)
+    if(feed) {
+      if(renderProbe.active) renderProbe.enter('fork')
+      renderForkCamera(true)
+    }
+    if(renderProbe.active) renderProbe.enter('stock')
   })
+  if(renderProbe.active) renderProbe.enter('scene')
 }
 function renderStockView(view) {
   // Keep the sorting room out of the floor reflection and auxiliary cameras.
   const draw=()=>renderer.render(scene,view)
   const inside=view===driver || view===walking.camera
   if(!inside) tunnelGags.quiet()
-  const drawMain=inside?()=>tunnelGags.render(view,draw):draw
+  // Le reflet vient d'actualiser toutes les matrices, même celles des
+  // objets masqués pendant cette passe. Un gag actif peut encore changer
+  // la pose du colis entre les deux vues et exige une mise à jour normale.
+  const drawMain=reflected=>{
+    if(inside && baseExits.some(d=>d.load)) return tunnelGags.render(view,draw)
+    if(inside) tunnelGags.quiet()
+    if(!reflected) return draw()
+    const auto=scene.matrixWorldAutoUpdate
+    scene.matrixWorldAutoUpdate=false
+    try {return draw()} finally {scene.matrixWorldAutoUpdate=auto}
+  }
   if(!lighting.enabled) return drawMain()
   particles.begin(film.fx,activeEvent('outage'))
   try {
@@ -4315,6 +4447,7 @@ if(!benchmarkScene) new ResizeObserver(([entry])=>{
   dirty=true
 }).observe(document.querySelector('#view'))
 function draw(pedestrian=walking.state) {
+  if(renderProbe.active) renderProbe.reset()
   const immersive=detailOption.checked && lightingOption.checked && lighting.supported
   if(!immersive) lighting.disable()
   particles.releaseUnused(immersive?film.fx:phase7.base)
@@ -4424,8 +4557,11 @@ function draw(pedestrian=walking.state) {
   walking.prepare(aspect,pedestrian)
   chargeVisual.draw()
   yard.draw(seated)
+  if(renderProbe.active) renderProbe.enter('weather')
   cour.draw()
+  if(renderProbe.active) renderProbe.enter('stock')
   if(seated || renderer.shadowMap.enabled) prepareSecondary()
+  if(renderProbe.active) renderProbe.enter('scene')
   if(walking.active) {
     renderMainView(walking.camera)
   } else if(seated) renderDriver(aspect)
@@ -4436,6 +4572,7 @@ function draw(pedestrian=walking.state) {
   updateInspection()
   indicators()
   dirty=false
+  if(renderProbe.active) renderProbe.enter('scene')
 }
 function renderExterior(aspect,halfHeight,cx,cz) {
   const rise=Math.min(1,lift/tiers[2])
