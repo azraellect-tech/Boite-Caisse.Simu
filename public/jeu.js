@@ -1353,6 +1353,7 @@ function reset(keepTrialEquipment=false,exercise=null) {
   yard.reset()
   cour.reset()
   cour.init()
+  fittingRoom.close()
   fleetUI.reset()
   walking.reset()
   recharge.reset()
@@ -5979,6 +5980,7 @@ function cancelPurchase() {
 }
 shopButton.onclick=()=>lanRole==='guest'?openLanEquipment():showCatalog(catalog.hidden)
 function closeDay() {
+  fittingRoom.close()
   fleetUI.close()
   if(lanRole!=='guest') advanceCampaign()
   saveCareer()
@@ -8491,7 +8493,7 @@ function addTruckSound(channels,d,stopped) {
 
 // Conveyor motion stops when blocked. A diesel already in the yard idles.
 function mixWarehouse() {
-  if(!front.hidden || menu.open || fleetUI.open || contratsCour.opened || document.hidden) return effects.mix()
+  if(!front.hidden || menu.open || fittingRoom.open || fleetUI.open || contratsCour.opened || document.hidden) return effects.mix()
   const channels=[
     liftSound('lift',liftSpeed,cargo?.mass || 0),
     ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
@@ -8528,6 +8530,7 @@ function mixWarehouse() {
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
   exercices.reset()
+  fittingRoom.close()
   fleetUI.close()
   cancelSkipWarning()
   cancelLanSave()
@@ -9045,7 +9048,7 @@ canvas.addEventListener('click',event=>{
 const viewport=document.querySelector('#view')
 const fleetVisuals=createFleetVisuals()
 const fleetUI=createFleetUI()
-const driving=()=>!fleetUI.open && !contratsCour.opened && front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
+const driving=()=>!fittingRoom.open && !fleetUI.open && !contratsCour.opened && front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
   !document.querySelector('#freight-dialog').open && !document.querySelector('#job-dialog').open
 let pointerState='free'
 async function lockDriverPointer() {
@@ -9116,7 +9119,7 @@ const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const forkAdjustKeys={j:'sideshift',k:'sideshift',h:'sideshift',u:'tilt',o:'tilt'}
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey || savesDialog.open) return
+  if(e.ctrlKey||e.altKey||e.metaKey || savesDialog.open || fittingRoom.open) return
   if(contratsCour.opened) {
     if(e.key==='Escape' || key(e)==='y') {
       e.preventDefault()
@@ -9311,7 +9314,7 @@ function frame(now,simulationOnly=false) {
   if(lanRole==='host' && lanPeer) expireLanKeys(performance.now())
   // Bound catch-up for both clocks. A slow GPU must not shorten a shift
   // relative to the truck, batteries or conveyors.
-  const elapsed=!lanRole && (menu.open || fleetUI.open || contratsCour.opened || freightUi.open || handlingView.open || document.hidden)?0:clamp(now-last,0,250)
+  const elapsed=!lanRole && (menu.open || fittingRoom.open || fleetUI.open || contratsCour.opened || freightUi.open || handlingView.open || document.hidden)?0:clamp(now-last,0,250)
   last=now
   const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
   particles.advance(duration/1000)
@@ -9328,7 +9331,7 @@ function frame(now,simulationOnly=false) {
   if(lanRole) pumpLan(now)
   if(careerMode && lanRole!=='guest' && (lanRole==='host' || !menu.open) && now>=nextSave) autoSaveCareer()
   if(simulationOnly) return scheduleHostStep()
-  if(!essaiReflets.measure(now) && dirty && !(lanRole && document.hidden) && (lanRole!=='guest' || lanOther)) {
+  if(!fittingRoom.open && !essaiReflets.measure(now) && dirty && !(lanRole && document.hidden) && (lanRole!=='guest' || lanOther)) {
     if(lanRole==='guest') drawLanFrame(performance.now())
     else draw()
   }

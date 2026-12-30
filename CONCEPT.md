@@ -2,6 +2,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai local 17.7.19** · [Vestiaire du personnel](README.md#vestiaire--essai-17719) · LAN 29. Le lien suivant correspond au portable précédent.
+
 **[Télécharger l’essai 17.7.18 · Gants de travail · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
 
 Le menu de l’essai affiche **v0.2.11 · 1ccabfd**. L’exécutable a été ajouté dans `windows/` au [commit `f63e55e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f63e55e7c7b88260693623db84bd69709b70c7e8). En LAN, utilisez le même fichier sur les deux PC, protocole 28.
@@ -379,6 +381,16 @@ Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les d
 
 **08 · Recharger le chariot.** Vous démarrez à pied devant une borne avec le chariot garé à 32 %. Les quatre gestes sont la prise de la fiche, le branchement, le débranchement et le rangement. Pour essayer l’arrachement, remontez avec **X** après le branchement puis avancez. **F2** permet de relancer l’exercice. En duo, le partenaire peut observer la scène ou garer ensuite son propre chariot sur la zone verte.
 
+**Vestiaire du personnel · 17.7.19.** Depuis le garage sud, le passage **Personnel** et le chemin violet mènent à l’accueil. Les engins restent dans le dépôt. À pied, devant les vestes, ouvrir avec **E** ou le **clic droit** une fois les manipulations terminées. Le bâtiment abrite deux casiers latéraux, une penderie avec des cintres, un banc, un comptoir et des sièges. Le mobilier arrête le piéton et la caméra. Le toit abrite de la pluie.
+
+La cabine d’essayage présente le cariste et ses outils en 3D. Les six catégories sont la tête, le buste, le pantalon, les chaussures, les gants et la scanette. Chacune comporte 18 modèles. Les 18 ensembles couvrent les métiers, le sport et les déguisements. Les modèles se combinent librement. Le visage conserve ses réglages si on change d’ensemble. Glisser sur le personnage le fait tourner et la molette règle le zoom. Les flèches croisées mélangent les pièces.
+
+Le nuancier contient 48 teintes et accepte les valeurs RVB et les codes hexadécimaux. Chaque pièce a une teinte et une finition. Dans **Tenues → Couleurs**, les modifications concernent les six pièces. Dans une catégorie, **Assortir la tenue** étend les deux couleurs de la pièce aux autres. **Couleurs d’origine** restaure les couleurs du modèle. **Réinitialiser** reprend la tenue portée à l’entrée.
+
+Le cœur mémorise immédiatement jusqu’à 18 favoris sur ce poste, visage compris. On les retrouve dans **Tenues → Favoris**. **Porter cette tenue** enregistre l’apparence locale. **Annuler** ou **Échap** laisse la tenue portée inchangée. Les favoris et la tenue sont indépendants des sauvegardes de carrière. Une valeur illisible rétablit une tenue de travail. Aucun achat ni avantage en jeu n’est associé à ces choix.
+
+En solo, le service est suspendu pendant l’essayage. En LAN, la partie continue. Chaque poste communique son apparence validée à la connexion et aux changements. L’hôte la renvoie également lors d’une synchronisation complète. Le message contient six identifiants, douze couleurs et trois indices de visage sur 87 caractères contrôlés. Les essais et favoris restent privés. Une déconnexion efface l’apparence distante.
+
 **Gants de travail · 17.7.18.** En vue subjective, les deux mains au repos suivent le pas du cariste et dégagent le centre de l’image. À la troisième personne, les bras restent le long du corps au repos. Chaque gant a une paume profilée, quatre doigts de longueurs différentes, un pouce opposable et une manchette côtelée. Les coutures, le tricot et le caoutchouc ont chacun un relief et une rugosité propres.
 
 La prise dépend du geste. L’index rejoint la gâchette de la scanette. Le rouleau tourne sans entraîner le poignet. La sangle et le film partent du point de contact entre les doigts de la main gauche. Les deux mains se referment sur le timon du transpalette. La droite suit la poignée inclinée de la fiche de recharge et la gauche soutient le corps de la fiche. Chaque poste déduit la posture de l’action déjà transmise. Les commandes, les collisions et les sauvegardes restent inchangées.
@@ -671,7 +683,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Les essais 17.7.17 et 17.7.18 utilisent le protocole LAN 28.** Les conteneurs 17.7.16 utilisaient le 27. Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**Le vestiaire 17.7.19 utilise le protocole LAN 29** pour partager les apparences avec les mêmes collisions dans le hall. Les essais 17.7.17 et 17.7.18 utilisaient le protocole 28. Les conteneurs 17.7.16 utilisaient le 27. Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -1100,6 +1112,9 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/controle.js` | Lecture, inspection et protections par référence |
 | `public/transpalette.js` | Timon, roulement, collision, portage et dépose au sol |
 | `public/interventions.js` | Armoire, volet E04, diagnostic et entretien des pompes |
+| `public/casier.js` | Pavillon d’accueil, casiers, passage, mobilier et portée de l’interaction |
+| `public/vestiaire.js` et `public/tenues.js` | Essayage 3D, nuancier, favoris, préférences et validation des apparences |
+| `public/coupe.js` et `public/scanettes.js` | Modèles des vêtements, chaussures, visages, coiffures et lecteurs |
 | `public/cariste.js` | Modèles des caristes, animation corporelle et position des poignets |
 | `public/gants.js` | Forme des mains, prises et textures PBR partagées entre les deux joueurs et les deux vues |
 | `public/pieton.js` et `public/passages.js` | Descente et remontée, marche, caméras à pied et dégagement autour des obstacles |
@@ -1234,6 +1249,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+Pour le vestiaire 17.7.19, lancer `node tests/cariste.cjs`, `python3 scripts/test_game.py vestiaire cour ressources_cour atelier chutes controle pieton recharge transpalette` puis `node tests/lan.cjs --walk`. Vérifier la réouverture au casier, la tenue après rechargement, les couleurs et les favoris. En duo, vérifier la reconnexion sans échange des préférences locales. Tester sur deux PC avec la même révision.
 
 Pour les gants 17.7.18, exécuter `node tests/cariste.cjs` puis `python3 scripts/test_game.py atelier chutes controle pieton recharge transpalette`. Vérifier que le changement de caméra masque les mains de la vue précédente et que la sangle suit le pincement des doigts. Pour le duo, lancer `node tests/lan.cjs --walk`. En jeu, utiliser **F2 → Travail à pied** et examiner la prise en tournant autour du second cariste.
 
@@ -1832,3 +1849,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `e9c7b17` · Gants de travail 17.7.18** — Remplacement des volumes ovales par des paumes et des doigts profilés. Ajout des gants PBR, des prises propres à chaque geste et des mains libres en vue subjective. Les deux caméras utilisent les mêmes modèles pour les deux caristes. Le protocole LAN reste en version 28.
 
 **Portable 17.7.18 · `1ccabfd`** — L’archive Windows x64 non signée se trouve dans `windows/` au commit `f63e55e`. Les fichiers extraits de `public` et `desktop` correspondent aux sources. Les six scénarios de jeu ont réussi. Les tests de la posture des deux caristes et de la marche en LAN ont été exécutés sur le contenu extrait sous Linux. Il reste à essayer le lancement sous Windows et le duo sur deux PC.
+
+**Après `5d406a8` · Vestiaire 17.7.19** — Ouverture du hall d’accueil, penderie interactive et atelier d’essayage. Ajout de 108 pièces PBR, 18 ensembles assortis, réglages du visage, teintes personnalisées et favoris. Apparence en vue subjective et extérieure, sauvegarde par poste et synchronisation LAN 29. Contrôles de marche, essayage, chute et reconnexion sur une machine. Validation Windows sur deux PC à réaliser.

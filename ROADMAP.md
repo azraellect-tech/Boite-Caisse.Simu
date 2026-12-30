@@ -1,6 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Gants de travail 17.7.18 · v0.2.11**
+**Essai en cours · Vestiaire 17.7.19 · v0.2.11** · [Accès au casier et contrôles](#vestiaire-17719) · LAN 29
+
+**Dernier portable publié · Gants de travail 17.7.18 · v0.2.11**
 
 **[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · 158,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)
 
@@ -29,7 +31,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers et gants de travail 17.7.18 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers et vestiaire 17.7.19 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -466,6 +468,15 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier les sources extraites du [portable `1ccabfd`](CONCEPT.md#télécharger-lexécutable), les gestes et le jeu à pied avec deux sessions Electron sur une seule machine.
 - [ ] Dans **F2 → Travail à pied**, vérifier sur Windows la lisibilité de L001 et le rendu des gants au repos puis en mouvement. Observer le second cariste pendant le sanglage et le branchement sur deux PC.
 
+#### Vestiaire 17.7.19
+
+- [x] Rendre le pavillon d’accueil accessible à pied depuis le garage sud. Aménager le casier, les cintres, le mobilier, l’éclairage, la signalétique et les collisions.
+- [x] Ouvrir le [studio d’essayage](public/vestiaire.js) avec **E** ou un **clic droit** devant les trois vestes. Laisser tourner le service en LAN et le suspendre en solo.
+- [x] Proposer 18 ensembles et 108 pièces combinables. Ajouter le visage, les teintes et finitions indépendantes, les couleurs sur mesure, le tirage aléatoire et 18 favoris locaux.
+- [x] Conserver les gestes et les prises des deux caméras. Vérifier les 324 associations pantalon et chaussures et les contacts au sol pendant les chutes.
+- [x] Vérifier les tenues indépendantes, la reconnexion et la reprise de carrière sur deux instances Electron. Passer au protocole LAN 29 en raison des nouveaux passages et collisions du pavillon.
+- [ ] Sur deux PC Windows, [rejoindre le casier](README.md#vestiaire--essai-17719), assortir une tenue, l’ajouter aux favoris, la porter puis scanner un colis. Comparer les gants et la scanette de chacun en vue subjective et extérieure. Contrôler le retour après fermeture du jeu.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
@@ -581,6 +592,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 16 | Carrière partagée · publiée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
 | 17.7.17 | [Carrière progressive](#carrière-17717--sept-paliers-de-progression) · en essai | Vérifier la marge réelle en solo et la reprise sur deux PC avant de décider de l’intégration à `main`. |
 | 17.7.18 | [Gants de travail](#gants-de-travail-17718) · en essai | Vérifier les prises en vue subjective et extérieure dans l’atelier à pied. |
+| 17.7.19 | [Vestiaire](#vestiaire-17719) · en essai | Vérifier les couleurs, les favoris et les apparences des deux joueurs sur Windows. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.

@@ -71,7 +71,7 @@ const passages=(()=>{
       wall(-19,left,17.92,18.045),wall(-19,left,19.455,19.58),
       wall(-19,-18.82,3,18.045),wall(-19,-18.82,19.455,26),
       wall(-48,-19,2.85,3),wall(-48,-19,26,26.15),wall(-48.2,-48,3,26),
-      wall(-28.5,-20.15,4.3,15.68)]
+      ...staffHall.walls(wall)]
     for(let i=0;i<6;i++) for(const j of [0,1]) {
       if((i+j)%3) list.push(rect(-45.425+i*2.85,6.775+j*11.9,0,1,2.21))
     }
@@ -323,6 +323,8 @@ const passages=(()=>{
   }
   const canBoard=(px,pz,guest=false)=>!!boardingPoint(px,pz,guest)
   function cameraDistance(px,pz,dx,dz,maxDistance,guest=false) {
+    if(px< -16 && walking.state)
+      maxDistance=staffHall.clearance(px,pz,maxDistance,walking.state.pitch)
     const solids=nearby(px,pz,lens+maxDistance,guest,true)
     return maxDistance*sweep(solids,px,pz,dx*maxDistance,dz*maxDistance,lens).t
   }

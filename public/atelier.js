@@ -494,6 +494,10 @@ const floorWork=(()=>{
     if(walking.state?.fall) return true
     const guest=lanRole==='guest'
     if(k==='i') {record.hidden=true;return true}
+    if((k==='e' || k==='right') && fittingRoom.available()) {
+      fittingRoom.enter()
+      return true
+    }
     if(motion(guest)) {
       if(k==='right' && winding(motion(guest))) {
         if(guest) sendLanInput(undefined,'unwrap')
@@ -557,8 +561,16 @@ const floorWork=(()=>{
       icon.classList.toggle('usable',run?on:all.some(a=>toolFor(a.id)===id && !a.disabled))
     }
     if(chosen && a?.id!==chosen) chosen=''
-    actions.hidden=!a && !run && !plug
-    if(!actions.hidden) {
+    const locker=fittingRoom.available()
+    actions.hidden=!a && !run && !plug && !locker
+    if(locker) {
+      actions.classList.remove('wrapping','blocked')
+      text('field-key','E')
+      text('field-title','Ouvrir le vestiaire')
+      text('field-details','Essayez les tenues et choisissez vos couleurs.')
+      text('field-number','')
+      $('field-more').hidden=$('field-time').hidden=true
+    } else if(!actions.hidden) {
       const meter=$('field-time')
       const film=winding(run),lift=a?.id==='jack-lift'||a?.id==='jack-drop'
       actions.classList.toggle('wrapping',film)

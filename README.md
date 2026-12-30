@@ -2,15 +2,27 @@
 
 ## Essai 17.7 · Cour extérieure
 
+**En développement sur `essai-17.7`** · [Vestiaire 17.7.19](#vestiaire--essai-17719) · LAN 29. Les liens ci-dessous concernent le dernier portable publié, sans le vestiaire.
+
 **[Télécharger le portable Windows x64 · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 [Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Code du jeu `1ccabfd`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/1ccabfd0b185a22132dc38dcf834032e567065a0) · [Archivage `f63e55e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f63e55e7c7b88260693623db84bd69709b70c7e8) · [Suivi des essais](ROADMAP.md#gants-de-travail-17718)
 
 **Repère dans le menu** · `v0.2.11 · 1ccabfd` sur les deux postes en LAN (protocole 28). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Vestiaire · Essai 17.7.19
+
+Depuis le garage sud, descendez avec **X**, passez la porte **Personnel** à pied et suivez le chemin violet jusqu’au pavillon **Accueil**. Entrez et approchez-vous des vestes sur cintres. Appuyez sur **E** ou faites un **clic droit** pour ouvrir le vestiaire. Rangez le transpalette ou raccrochez la fiche de recharge avant d’y aller.
+
+- **Tenues** propose 18 ensembles. Portez la tenue de pompier ou mélangez, par exemple, une couronne, une marinière, un pantalon disco, des palmes, des maniques et une scanette grille-pain. Les flèches croisées composent une tenue au hasard.
+- Choisissez ensuite une pièce. Chaque catégorie contient 18 modèles. Dans **Tête → Visage**, changez le teint, la couleur des cheveux et des sourcils, la barbe, la moustache ou les lunettes.
+- Dans **Couleurs**, choisissez la teinte principale et les finitions sur le nuancier ou saisissez vos valeurs RVB ou hexadécimales. **Assortir la tenue** reprend les deux teintes de la pièce pour les six catégories.
+- Faites glisser le personnage pour le tourner et utilisez la **molette** pour zoomer. Le **cœur** mémorise une création dans **Tenues → Favoris**. Un deuxième clic la retire. Vous pouvez conserver jusqu’à 18 créations sur ce PC.
+- **Porter cette tenue** applique le résultat. **Échap** quitte l’essayage sans changer la tenue portée. En LAN, chacun conserve son vestiaire et voit la tenue choisie par son partenaire. Les deux PC doivent utiliser la même version.
+
 ### Gants de travail · Essai 17.7.18
 
-À pied, les mains libres apparaissent en bas de l’écran. La main droite tient la scanette avec l’index sur la gâchette. Pour le sanglage et le filmage, la gauche guide la bande entre le pouce et l’index. Les deux caristes portent les mêmes gants bleu nuit, avec une paume caoutchoutée et des renforts orange.
+À pied, les mains libres apparaissent en bas de l’écran. La main droite tient la scanette avec l’index sur la gâchette. Pour le sanglage et le filmage, la gauche guide la bande entre le pouce et l’index. Par défaut, les deux caristes portent les mêmes gants bleu nuit, avec une paume caoutchoutée et des renforts orange.
 
 Pour les voir de près, ouvrez **F2 → Travail à pied → Parcours complet**. Tournez la **molette** devant L001 puis utilisez le **clic droit**. Passez de la vue subjective à la vue extérieure avec **V**. Les exercices **Manœuvrer le transpalette** et **Recharger le chariot** permettent de vérifier les prises à deux mains.
 
@@ -300,7 +312,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Essai en cours · Gants 17.7.18 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)
+- [Dernier portable publié · Gants 17.7.18 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS

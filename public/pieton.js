@@ -461,11 +461,16 @@ const walking=(()=>{
 
   function figure(guest) {
     const i=Number(guest)
-    if(!figures[i]) {
+    if(figures[i]?.look!==uniforms.current(guest)) {
+      const previous=figures[i]
+      if(previous) {
+        scene.remove(previous.model)
+        previous.dispose()
+      }
       const actor=createOperator(guest)
       actor.model.traverse(configureShadows)
       scene.add(actor.model)
-      actor.shadows=actor.boots.map(()=>contactPatch(.50,.32,.78))
+      actor.shadows=previous?.shadows || actor.boots.map(()=>contactPatch(.50,.32,.78))
       figures[i]=actor
     }
     return figures[i]
@@ -576,6 +581,8 @@ const walking=(()=>{
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
+      fittingRoom.available()?'E ou clic droit · Ouvrir le vestiaire':
+      depotPlan.staff(state.x,state.z)?'Accueil · Suivez le passage du personnel pour rejoindre le vestiaire':
       cour.hint(state) || (state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint

@@ -1,10 +1,22 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.18 · v0.2.11**
+**Suivi de l’essai 17.7.19 · v0.2.11** · [Vestiaire](ROADMAP.md#vestiaire-17719)
+
+**Dernier portable publié · 17.7.18**
 
 [Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Suivi des gants](ROADMAP.md#gants-de-travail-17718)
 
 L’essai `essai-17.7` affiche `1ccabfd` dans le menu. Le commit `f63e55e` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version ajoute les gants de travail aux sept paliers de carrière. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+
+### Vestiaire du personnel · 17.7.19
+
+Le [hall](public/casier.js) s’ouvre sur le passage **Personnel**. L’intérieur comprend une penderie en bois éclairée, trois vestes haute visibilité, des cintres et deux casiers en tôle. Les détails intérieurs sont regroupés et affichés sur le trajet piéton. Les flèches au sol et l’enseigne guident le joueur depuis le garage.
+
+Le [studio](public/vestiaire.js) présente les modèles du jeu sur un plateau. Un seul rendu WebGL supplémentaire sert au portrait et aux vignettes. Les vignettes sont calculées à la demande puis réutilisées. Le portrait est redessiné quand la tenue, le cadrage ou les dimensions de la fenêtre changent. La scène du dépôt reste hors du rendu pendant l’essayage.
+
+Les [vêtements](public/coupe.js) et les [scanettes](public/scanettes.js) utilisent des maillages colorés et une texture partagée de relief, de rugosité et de métal. Le tissu, le cuir, les plastiques et les bandes réfléchissantes ont des réponses distinctes à la lumière. Les gants ajoutent 18 dessins personnalisables sur la maille existante, avec les mêmes normales et la même rugosité dans les deux vues. Les accessoires suivent les articulations et le point de prise des outils.
+
+Contrôler la silhouette de profil et de dos, le cadrage des chaussures et les motifs des gants. Comparer la scanette tenue en main et celle à la ceinture. En duo, vérifier le changement de tenue en vue subjective et extérieure. La compatibilité des ressources de la cour se contrôle séparément des mesures de cadence sur Windows.
 
 ### Gants du cariste · 17.7.18
 

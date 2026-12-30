@@ -1,0 +1,285 @@
+// Accessoires de ceinture. La poignée et le pivot restent communs à tous
+// les modèles. +X pointe vers le lecteur, -X vers l'écran et le cariste.
+// Toutes les pièces sont intégrées à la géométrie indexée du lecteur.
+function makeScanner(kit,[id,body,trim]) {
+  const {shape,oval,casing,cloth,leather,plastic,tape,ink,sole,white,alloy}=kit
+  const brass=0xe6b552,red=0xff4b37,glass=0x14384c,signal=0x6df2dc
+  const sides=[-1,1]
+  function shell(c,x,y,z,w,h,d,r=6,m=plastic) {
+    casing(c,m,x,y,z,w,h,d,r)
+  }
+  function bulb(c,x,y,z,w,h,d,m=plastic) {
+    oval(c,m,x,y,z,w,h,d,12)
+  }
+  // Fine trims and the barcode use four edges, without bevels.
+  function strip(c,x,y,z,w,h,d,m=plastic) {
+    const a=w*Math.SQRT1_2,b=d*Math.SQRT1_2
+    shape(c,m,[[y-h/2,0,0,x,z],[y-h/2,a,b,x,z],[y+h/2,a,b,x,z],[y+h/2,0,0,x,z]],
+      4,Math.PI*.25,Math.PI*2.25)
+  }
+  function disc(c,x,y,z,r,h,m=plastic,n=12) {
+    shape(c,m,[[y,0,0,x,z],[y,r,r,x,z],[y+h,r,r,x,z],[y+h,0,0,x,z]],n)
+  }
+  function lens(x=114,y=110) {
+    shell(ink,x,y,0,14,54,93,5,leather)
+    shell(glass,x+7,y,0,5,38,78,2,tape)
+    strip(red,x+11,y,0,3,13,68,tape)
+    strip(0xffc7a6,x+13,y+2,0,2,3,61,tape)
+  }
+  // Everything above the fingers is interchangeable, including the bezel.
+  // Leave the trigger at the bend in the index finger in every edition.
+  shell(body,27,42,0,18,29,25,5)
+  shell(trim,0,-94,0,74,25,69,7,leather)
+  shell(body,0,-105,0,67,9,63,3)
+  shell(ink,0,65,0,80,15,62,4,leather)
+  let frame=trim
+  switch(id) {
+    case 0: // Optique 07
+      shell(body,12,108,0,184,99,118,15)
+      shell(trim,85,110,0,67,102,125,13,leather)
+      for(const s of sides) {
+        shell(ink,6,112,s*59,53,48,8,4,leather)
+        for(let j=0;j<4;j++) strip(0x50687d,-9+j*10,112,s*64,4,33,5)
+      }
+      break
+    case 1: // Turbo V8, deux bancs de cylindres et filtre chromé
+      shell(body,9,99,0,202,77,106,11)
+      shell(sole,3,137,0,159,12,113,4,leather)
+      for(const s of sides) for(let j=0;j<4;j++) {
+        const x=-51+35*j,z=36*s
+        disc(trim,x,142,z,15,21,tape)
+        disc(alloy,x,163,z,13,5,tape)
+        disc(ink,x,168,z,9,2,leather)
+        bulb(alloy,x,113,s*52,11,20,10,tape)
+      }
+      disc(ink,0,143,0,23,26)
+      disc(body,0,169,0,28,8)
+      disc(alloy,0,177,0,9,4,tape)
+      break
+    case 2: // Lance à eau, raccords métalliques et voyant de pression
+      shell(body,-10,109,0,176,93,110,16)
+      for(const x of [51,84,108]) shell(x===84?trim:alloy,x,110,0,27,77,94,12,tape)
+      for(const s of sides) {
+        bulb(trim,-15,112,54*s,31,31,9,tape)
+        bulb(white,-15,112,59*s,23,23,6)
+        strip(ink,-15,120,65*s,4,17,3)
+        bulb(red,-15,112,66*s,5,5,2)
+      }
+      disc(ink,-23,151,0,30,9,leather)
+      bulb(red,-23,164,0,24,21,24,tape)
+      shell(trim,-57,144,0,17,49,116,7)
+      break
+    case 3: // Une carrosserie de rallye avec aileron
+      shell(body,8,96,0,207,69,105,14)
+      shell(glass,-12,134,0,91,36,93,13,tape)
+      shell(body,-12,153,0,73,11,94,5)
+      for(const s of sides) {
+        strip(trim,75,131,s*14,71,3,10)
+        strip(trim,-12,160,s*14,62,3,10)
+        strip(ink,-69,155,s*38,9,23,7)
+        for(const x of [-43,65]) {
+          bulb(sole,x,88,s*51,24,24,14,leather)
+          bulb(alloy,x,88,s*60,14,14,7,tape)
+          bulb(trim,x,88,s*66,7,7,3)
+        }
+      }
+      shell(trim,-68,169,0,28,9,125,4)
+      frame=body
+      break
+    case 4: // Sous-marin, périscope et hublots
+      bulb(body,10,111,0,102,55,66)
+      for(const s of sides) for(let i=0;i<3;i++) {
+        const x=-29+38*i,z=(i===1?64:60)*s
+        bulb(trim,x,111,z,16,16,6,tape)
+        bulb(glass,x,111,z+s*4,11,11,4,tape)
+        bulb(signal,x-3,116,z+s*6,5,2,2,tape)
+      }
+      disc(trim,0,157,0,28,14)
+      disc(body,0,171,0,12,29)
+      shell(trim,13,199,0,47,24,24,6)
+      bulb(glass,37,199,0,3,9,9,tape)
+      shell(trim,104,111,0,19,64,96,9)
+      frame=body
+      break
+    case 5: // Mini-cabine, suspension et galets de câble
+      shell(body,9,111,0,199,96,113,14)
+      shell(glass,10,128,0,200,40,118,9,tape)
+      shell(trim,8,154,0,209,14,125,6)
+      strip(trim,9,93,0,200,9,115)
+      for(const s of sides) {
+        for(const x of [-27,13,53]) strip(body,x,128,58*s,7,43,5)
+        strip(trim,0,178,s*33,12,38,9,tape)
+        bulb(ink,0,197,s*34,13,13,7,leather)
+      }
+      strip(alloy,0,197,0,7,7,91,tape)
+      frame=body
+      break
+    case 6: // Un petit jardin suspendu
+      shell(body,4,103,0,205,83,106,18)
+      shell(trim,0,138,0,183,16,115,7,leather)
+      shape(body,plastic,[[144,24,24],[176,36,36],[178,39,39],[184,39,39],[184,0,0]],20)
+      disc(0x523b2e,0,184,0,32,3,leather)
+      disc(0x53a455,0,184,0,4,34)
+      for(const s of sides) {
+        bulb(0x75ba4d,0,193,23*s,13,9,23,cloth)
+        for(let i=0;i<3;i++) bulb(trim,-25+38*i,107,s*52,9,13,4)
+      }
+      for(let j=0;j<6;j++) bulb(trim,13*Math.cos(j*Math.PI/3),215,13*Math.sin(j*Math.PI/3),10,7,10)
+      bulb(0xffb327,0,220,0,10,7,10)
+      frame=body
+      break
+    case 7: // Grille-pain, tranches grillées et commande à ressort
+      shell(body,10,111,0,201,96,118,18)
+      shell(alloy,5,154,0,175,14,105,6,tape)
+      for(const s of sides) {
+        const z=24*s
+        shell(sole,4,162,z,131,5,28,2)
+        shell(0xab5826,4,176,z,99,31,17,7,leather)
+        shell(0xe9aa58,4,192,z,109,15,20,7,cloth)
+        shell(0xffdc90,4,179,z+8*s,88,22,4,2,cloth)
+        strip(ink,35,111,s*59,11,47,4)
+        shell(trim,35,125,s*64,36,9,10,4)
+        bulb(trim,-7,109,s*58,17,17,8)
+        strip(white,-7,117,s*66,3,10,2)
+      }
+      break
+    case 8: // Comptoir de saloon et insigne étoilé
+      shell(body,9,110,0,205,90,111,13,leather)
+      for(const x of [-53,69]) shell(trim,x,110,0,15,99,119,6,tape)
+      for(const s of sides) {
+        for(let j=0;j<4;j++) strip(0x593929,7,83+17*j,s*56,106,3,3,leather)
+        bulb(ink,7,111,s*57,33,33,5,leather)
+        bulb(brass,7,111,s*62,16,16,4,tape)
+        for(let j=0;j<5;j++) {
+          const a=j*Math.PI*.4
+          bulb(brass,7+18*Math.sin(a),111+18*Math.cos(a),s*62,7,7,4,tape)
+        }
+      }
+      disc(trim,6,155,0,38,7,tape)
+      disc(body,6,162,0,24,13,leather)
+      break
+    case 9: // Appareil photo avec deux molettes et objectif à bagues
+      shell(body,-1,111,0,161,96,116,10,leather)
+      shell(trim,-1,151,0,164,17,119,6,tape)
+      for(const s of sides) {
+        disc(ink,-14,159,33*s,16,10)
+        disc(s===1?red:alloy,-14,169,33*s,12,6,tape)
+        for(let i=0;i<3;i++) strip(trim,28+9*i,109,s*59,4,56,4,tape)
+      }
+      for(const x of [75,85,95,105]) shell(x===95?trim:ink,x,110,0,7,78,94,3,tape)
+      shell(sole,88,110,0,52,68,80,12,leather)
+      break
+    case 10: // Orbiteur, verrière et propulseurs jumelés
+      bulb(body,4,110,0,102,54,58)
+      bulb(glass,8,155,0,48,25,34,tape)
+      for(const s of sides) {
+        bulb(trim,-6,106,s*49,80,23,17)
+        bulb(alloy,-65,106,s*54,26,24,16,tape)
+        bulb(signal,-85,106,s*55,7,14,12,tape)
+        strip(trim,-38,144,s*43,26,45,7)
+      }
+      shell(trim,93,111,0,38,73,95,12)
+      frame=body
+      break
+    case 11: { // Console de mixage et boule à facettes
+      shell(body,9,103,0,205,85,112,13,tape)
+      disc(ink,10,145,0,23,10)
+      const radii=[16,27,34,34,27,16]
+      for(let j=0;j<5;j++) {
+        const h=153+11*j,r=radii[j],next=radii[j+1]
+        for(let i=0;i<10;i++) {
+          const a=i*Math.PI*.2
+          shape([trim,alloy,body,0x68dccc][(i+j)%4],tape,
+            [[h,r,r,10],[h+11,next,next,10]],1,a,a+Math.PI*.2)
+        }
+      }
+      disc(alloy,10,208,0,16,1,tape)
+      for(const s of sides) for(let i=0;i<6;i++) {
+        const h=[19,38,23,14,28,41][i]
+        strip(i%2?trim:signal,-33+i*15,83+h*.5,s*56,9,h,3,tape)
+      }
+      break
+    }
+    case 12: // Coffre de bord et ferrures
+      shell(body,6,97,0,207,68,112,8,leather)
+      shell(body,6,141,0,203,48,107,16,leather)
+      shell(body,6,153,0,199,37,85,13,leather)
+      shell(trim,6,124,0,207,12,120,4,tape)
+      for(const s of sides) {
+        shell(trim,6+s*65,121,0,14,108,119,6,tape)
+        for(const y of [86,102,139]) strip(0x553320,6,y,s*(y<124?56:54),184,2,2,leather)
+        shell(trim,12,115,s*61,28,33,6,3,tape)
+        bulb(ink,12,118,s*64,6,6,3)
+        strip(ink,12,111,s*65,5,10,2)
+        for(const x of [-52,68]) bulb(brass,x,124,s*60,5,5,4,tape)
+      }
+      frame=body
+      break
+    case 13: // Visière de ninja et bandages
+      shell(body,8,106,0,204,82,107,14,leather)
+      shell(trim,17,127,0,198,23,114,8,cloth)
+      shell(ink,1,145,0,149,14,113,5,leather)
+      for(const s of sides) {
+        for(let i=0;i<3;i++) {
+          strip(alloy,-40+i*12,102,s*54,5,23,4,tape)
+          strip(trim,36+i*12,152,s*31,5,8,42,cloth)
+        }
+        bulb(trim,-65,134,s*54,15,14,12,cloth)
+        bulb(trim,-78,154,s*49,9,21,8,cloth)
+      }
+      frame=body
+      break
+    case 14: // Grenouille
+    case 15: { // Canard
+      const frog=id===14
+      bulb(body,12,111,0,106,54,67)
+      for(const s of sides) {
+        const z=34*s
+        bulb(body,10,159,z,30,30,28)
+        bulb(white,-5,166,z,19,19,19)
+        bulb(sole,-19,168,z,10,11,11,tape)
+        bulb(white,-27,173,z+3,4,4,4,tape)
+        bulb(frog?0xf69981:trim,23,115,s*59,28,16,9)
+        if(frog) bulb(trim,58,87,s*50,33,15,13)
+      }
+      shell(trim,103,108,0,53,frog?47:33,111,13)
+      if(!frog) shell(trim,102,85,0,47,12,105,5)
+      lens(130,108)
+      frame=body
+      break
+    }
+    case 16: { // Petit colis scellé, étiquette et renforts
+      shell(body,8,111,0,204,104,116,6,cloth)
+      strip(trim,9,111,0,205,107,27,cloth)
+      strip(trim,22,111,0,23,108,119,cloth)
+      for(const s of sides) {
+        strip(white,-22,115,s*58,54,39,3,cloth)
+        for(let j=0;j<7;j++) strip(ink,-40+6*j,114,s*60,j%3?2:4,23,2)
+      }
+      frame=body
+      break
+    }
+    case 17: // Sceptre du roi du quai
+      shell(body,7,104,0,201,84,110,17,leather)
+      disc(trim,6,142,0,48,10,tape)
+      for(let j=0;j<8;j++) {
+        const a=j*Math.PI/4,x=6+38*Math.cos(a),z=38*Math.sin(a)
+        shape(trim,tape,[[150,16,16,x,z],[164,11,11,x,z],[189,3,3,x,z]],8)
+        bulb(j%2?trim:0xcb4163,x,190,z,7,7,7,tape)
+      }
+      bulb(body,6,158,0,34,23,34,cloth)
+      for(const s of sides) {
+        bulb(trim,15,106,s*54,21,27,7,tape)
+        bulb(0x38cabe,15,106,s*59,14,19,6,tape)
+      }
+      break
+  }
+  if(id!==14 && id!==15) lens()
+  // Common read-out stays visible at the same angle in first person.
+  shell(frame,-72,111,0,45,98,122,11,leather)
+  shell(alloy,-94,112,0,13,77,102,4,tape)
+  shell(glass,-102,112,0,6,70,95,3)
+  strip(signal,-106,136,0,3,7,76,tape)
+  for(let i=0;i<14;i++) strip(0xccfff5,-106,109,i*5.5-36,3,26,i%4?2:4,tape)
+  for(const z of [-29,0,29]) shell(z?ink:trim,-97,71,z,8,8,19,2)
+}

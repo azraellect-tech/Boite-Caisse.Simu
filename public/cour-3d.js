@@ -70,6 +70,9 @@ const courVisuel=(()=>{
         [-24.3,15.7],[-12.4,18.75]]) light(x,z,9.5,.9)
       c.fillStyle='#00ff00'
       c.fillRect(78,-28,24,22)
+      // Le carrelage de l'accueil reste sec, même de nuit sous l'averse.
+      c.fillRect(-28.5,4.3,8.35,11.38)
+      for(const z of [6.82,9.86,13.43]) light(-24.4,z,6.12,.84)
       for(const x of [82,90,98]) for(const z of [-10,-17,-24]) light(x,z,9,.78)
     },true)
   }
@@ -707,6 +710,7 @@ const courVisuel=(()=>{
       }
     }
   }
+  let lobby
   function parking() {
     groundSheet(-48,3,29,23,.004,c=>{
       paved(c,-48,3,29,23)
@@ -717,6 +721,8 @@ const courVisuel=(()=>{
       line(c,-24.4,18.75,-19,18.75,1.41,lilac)
       arrow(c,-24.4,16.9,-q,white,.66)
       arrow(c,-20.3,18.75,0,white,.72)
+      letter(c,'VESTIAIRE',-22.66,17.63,.464,ink,3.126)
+      arrow(c,-24.4,17.78,-q,white,.35)
       letter(c,'GARAGE',-22.11,18.75,.41,white,2.32)
     },1024,1024)
     block(root,-51,-.07,12.7,6,.12,6,0x89969a)
@@ -732,7 +738,8 @@ const courVisuel=(()=>{
     for(const z of [9.7,15.7]) block(root,-48,.593,z,.33,1.186,.321,navy)
     block(root,-48,.91,12.7,.062,.157,6,ivory)
     for(let j=0;j<8;j++) block(root,-48,.91,10.03+.74*j,.067,.16,.37,0xbd352b)
-    booth(-24.325,9.99,8.35,11.38,'ACCUEIL')
+    lobby=staffHall.build({root,batch,block,lower,hard,wood,shell,lit,tube,treeShape,
+      texture,coated,groundSheet,letter,line,arrow})
     for(let i=0;i<6;i++) for(const j of [0,1]) {
       if((i+j)%3===0) continue
       const x=-45.425+i*2.85,z=6.775+j*11.9
@@ -780,7 +787,8 @@ const courVisuel=(()=>{
           bool gate=p.x>15.8 && abs(p.z+12.6)<3.2 && t<door;
           bool box=underContainer(p.xz);
           bool west=p.z>8. && p.x< -12.20 || p.x< -17.16;
-          bool shelter=p.x<17.16 && !gate && !west || room && t<7.4 || box && t<2.86;
+          bool staff=p.x> -28.7 && p.x< -19.95 && p.z>4.1 && p.z<15.88;
+          bool shelter=p.x<17.16 && !gate && !west || room && t<7.4 || box && t<2.86 || staff && t<3.36;
           float d=distance(p.xz,centre);
           opacity=shelter?0.:(.28-.18*tail)*(1.-smoothstep(11.,23.,d));
           gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -948,6 +956,8 @@ const courVisuel=(()=>{
       scene.background.copy(originalSky)
       return
     }
+    // Hors du trajet piéton, conserver uniquement la coque du pavillon.
+    lobby.visible=park
     high.visible=perspective
     sideVisuals.draw(c,perspective,p,covered.value)
     horizon.visible=perspective
@@ -980,7 +990,7 @@ const courVisuel=(()=>{
   // Utilisé uniquement le temps d'un rendu hors écran. Les vitesses, la météo,
   // les vues du joueur et la position physique du rideau restent intactes.
   function preview(render) {
-    const nodes=[root,high,horizon,street,rain,panel,...sideVisuals.previewNodes()]
+    const nodes=[root,high,horizon,street,rain,panel,lobby,...sideVisuals.previewNodes()]
     const before=nodes.map(o=>o.visible)
     try {
       for(const o of nodes) o.visible=true

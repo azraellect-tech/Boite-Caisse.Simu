@@ -3,7 +3,7 @@
 const workGloves=(()=>{
   const {PI,sin,cos,abs,min,max}=Math
   const patterns=new Map()
-  let material
+  let material,threads,shade
   function knit() {
     // UV islands, from bottom to top: back/palm, four fingers, thumb.
     // The seams, dipped coating and ribbing affect the relief as well as
@@ -12,6 +12,8 @@ const workGloves=(()=>{
     const heights=new Float32Array(n*n),normals=new Uint8Array(n*n*4)
     const navy=[37,58,77],blue=[61,94,119],edge=[19,30,44],rubber=[37,43,51]
     const ochre=[255,153,22],tape=[213,224,220],thread=[151,171,174]
+    threads=new Uint8Array(n*n)
+    shade=new Uint8Array(n*n)
     let seed=1718
     for(let j=0;j<n;j++) for(let i=0;i<n;i++) {
       const k=j*n+i,hand=j<256,thumb=j>=384
@@ -47,9 +49,8 @@ const workGloves=(()=>{
         const patch=max(d-46,abs(y-132)-29,(d+abs(y-132)-68)*.707)
         if(patch<4) {
           color=patch<0?edge:navy
-          h+=patch<0?.65:-.3
           if(abs(y-132)<18 && abs(x-.32*(y-132))<26 && (x-.32*(y-132)+81)%18<12)
-            color=ochre,h+=.56,rough=158
+            color=ochre
         }
         if(d>74 && d<89 && y>70 && y<162) {
           color=y<125?ochre:y<134?edge:tape
@@ -63,6 +64,8 @@ const workGloves=(()=>{
         if(d<28 && y>61 && y<87) color=ochre,h+=.28
         if(abs(d-42)<2 && y%16<10) color=thread,h+=.22
       }
+      threads[k]=color===blue?1:color===ochre?2:color===navy?3:0
+      shade[k]=min(255,light*160)
       heights[k]=h
       for(let c=0;c<3;c++) albedo[4*k+c]=min(255,color[c]*light)
       albedo[4*k+3]=surface[4*k+3]=255
@@ -91,6 +94,196 @@ const workGloves=(()=>{
     return new THREE.MeshStandardMaterial({name:'Gants de manutention 07',map:dye,
       normalMap:map(normals,'relief'),normalScale:new THREE.Vector2(.65,.65),
       roughness:1,roughnessMap:map(surface,'rugosité'),metalness:0})
+  }
+
+  // Indexed jacquard. One byte identifies the dyed thread, a second its
+  // lighting variation. The physical maps and the 3D hand stay shared.
+  // The accent stripe and the design on the knuckles are a single weave.
+  // 0 keeps the original rubber, 1/2 are dyes, 3/4 their shadows,
+  // 5/6 fixed thread and lining, 7 brass thread.
+  function motif(id,x,y) {
+    const d=abs(x),v=y-128,a=abs(v),r=x*x+v*v
+    const stripe=(Math.floor((x+y)/13)&1)===1
+    switch(id) {
+      case 1: { // Mechanic's open end spanner
+        const dx=x-21,dy=v-18
+        if(abs(v-x*.82)<6 && d<24) return 7
+        if((x+22)**2+(v+18)**2<134) return (x+22)**2+(v+18)**2<27?6:7
+        if(dx*dx+dy*dy<275 && (abs(dx-dy)>10 || dx+dy<0)) return 7
+        return d+a<57?6:stripe?2:4
+      }
+      case 2: { // Flame on a reflective bib
+        const h=v+30
+        if(x*x+(v+9)**2<527 || h>17 && h<65 && abs(x-5*sin(h*.135))<.46*(65-h))
+          return x*x+(v+15)**2<100 || a<15 && d<7-v*.46?5:2
+        return a>33?7:d>52?2:3
+      }
+      case 3: // Race chequers and a lightning bolt
+        if(d<14 && abs(x-.28*v+(v>3?5:-5))<7) return 2
+        return d<19?6:((Math.floor((x+v*.16)/17)+Math.floor(y/15))&1)?5:3
+      case 4: // Flukes, ring and crosspiece of a ship's anchor
+        if(d>45) return a%24<12?5:1
+        if(abs(x*x+(v-27)**2-72)<52 || d<4 && v<21 && v>-32 ||
+          d<21 && abs(v-13)<3 || v<-5 && abs(r-950)<212 ||
+          v>-15 && v<-1 && abs(d-28)<(1-v*.57)) return 2
+        return r<1610?3:1
+      case 5: { // Six-armed snow crystal
+        if(d>38) return abs((a+d)%28-14)<6?2:3
+        const dx=abs(.866*d-.5*a),dy=.5*d+.866*a
+        if(r<1380 && (min(a,dx)<3 || min(abs(d-a-20)+a*.28,abs(dy-dx-20)+dx*.28)<4)) return 5
+        return r<1460?1:3
+      }
+      case 6: // Leaves on a silkscreened stem
+        if(d<3 && a<30 || (d-15)**2*.38+(v-d*.65+4)**2<84 ||
+          (d-12)**2*.44+(v-d*.65+24)**2<60) return 2
+        return d<31?3:((d%17)-8)**2+((y%17)-8)**2<10?5:1
+      case 7: { // Gingham weave, crossed light and dark thread
+        const row=Math.floor(y/14)&1,col=Math.floor(x/16)&1
+        return row===col?(row?3:2):1
+      }
+      case 8: { // Five brass points on a stitched suede patch
+        const angle=Math.atan2(d,v)
+        if(r<1350 && Math.sqrt(r)<19+7*cos(5*angle)+6*cos(5*angle)**2) return r<95?2:7
+        return abs(r-1610)<137?2:d>50 && a%11<6?5:3
+      }
+      case 9: { // Loupe and houndstooth
+        if(abs((x+9)**2+(v-10)**2-351)<144 || abs(x+v)<6 && x>3 && x<35) return 7
+        if((x+9)**2+(v-10)**2<220) return 6
+        const u=(x+1024)%32,w=y%32
+        return u<16 && w<16 || u>16 && w>16 || (x+y+1024)%16<7?3:2
+      }
+      case 10: // Ringed planet
+        if(abs((x+.4*v)**2*.055+(v-.41*x)**2-108)<56 && (r>544 || v<.4*x)) return 5
+        if(r<570) return v+.35*x<0?4:2
+        return (d-48)**2+(a-19)**2<15 || (d-34)**2+(a-32)**2<10?5:3
+      case 11: // Disco tiles with directional glints
+        if(r<1350) return (x+960)%12<2 || y%10<2?6:[5,1,7,2,4][(Math.floor((x+60)/12)+3*Math.floor(y/10))%5]
+        return abs(v-(d-40)*1.3)<4?5:d>57?2:3
+      case 12: // Skull and crossbones
+        if(x*x+(v-11)**2<389) return (d-8)**2+(v-10)**2<27 || d<4 && abs(v-2)<5?6:5
+        if(d<13 && v>-16 && v<0) return d%7>4?6:5
+        return abs(d*.46-abs(v+24))<3 && d<29 || (d-29)**2+(abs(v+24)-13)**2<22?5:6
+      case 13: { // Four curved blades
+        const blade=max(d,a),cross=min(d,a)
+        if(r<45) return 6
+        if(blade<37 && (r<230 || cross<12-.31*blade && x*v*(d-a)>0)) return 7
+        return abs(a+d-46)<5?2:3
+      }
+      case 14: // Frog peering over a lily pad
+        if((d-16)**2+(v-13)**2<225) return (d-16)**2+(v-16)**2<42?6:5
+        if(x*x*.48+(v+3)**2<475) return d<17 && abs(v+13-d*.26)<2.7?6:2
+        return (a-20)**2+(d-48)**2<40?5:3
+      case 15: // Three webbed toes and contrasting heel
+        if(v>-21 && v<32 && d<21+.47*v && v<32-1.42*min(d,abs(d-33))) return 2
+        return (v+28)**2+x*x<78?2:a<29?3:5
+      case 16: // Printed upright arrows on the parcel label
+        if(a>31 || d>35) return a<8?2:1
+        if(abs(d-15)<5 && a<17 || v>6 && v<23 && abs(d-15)<23-v || abs(v+20)<3 && d<29) return 6
+        return 5
+      case 17: // Scalloped coronet with three jewels
+        if(abs(a-26)<6 && (d<6 || abs(d-32)<6) && v>0) return 5
+        if(v>-18 && d<31+v*.16 && v<22-1.42*min(d,abs(d-32))) return abs(d-15)+abs(v+7)<6?5:2
+        return abs(v+26)<4 && d<32?7:3
+    }
+    return 0
+  }
+
+  function jacquard(id) {
+    const out=threads.slice()
+    if(id) {
+      for(let y=78;y<175;y++) for(let x=-70;x<70;x++) {
+        const k=y*512+x+256
+        if(abs(x)<61+13*sin((y-86)*.025)) out[k]=motif(id,x,y)
+      }
+      // Finger gussets use the same print family on a smaller scale.
+      const bands=[1,3,2,4,3,4,1,2,2,4,2,4,1,3,1,2,2,3][id]
+      for(let j=26;j<=84;j++) for(let x=-88;x<88;x++) {
+        if(j%30<2) continue
+        const k=512*(256+j)+256+x
+        if(!out[k]) continue
+        const stripe=((j+Math.floor(abs(x)/6)*(id%2))%32)<bands*3
+        const check=(Math.floor(x/24)+Math.floor(j/13))&1
+        out[k]=out[k+512*128]=id===3 || id===7 || id===11?(check?2:5):stripe?2:1
+      }
+    }
+    return out
+  }
+
+  // Each edition computes its thread indices at most once. Re-dyeing it
+  // only converts those indices via a tiny lookup table, with no shader
+  // variant and no further calculation of normals or grain.
+  const editions=new Map(),dyes=new Map()
+  function dress([id,main,accent]=[0,0x3d5e77,0xff9916]) {
+    material??=knit()
+    if(!id && main===0x3d5e77 && accent===0xff9916) return {material,dispose(){}}
+    const key=[id,main,accent].join('/')
+    let item=dyes.get(key)
+    if(!item) {
+      if(!editions.has(id)) editions.set(id,jacquard(id))
+      const code=editions.get(id)
+      const palette=[0,main,accent,main,accent,0xeaf0df,0x142232,0xd3c088]
+      const bytes=new Uint8Array(4*palette.length*256)
+      for(let i=1;i<palette.length;i++) for(let j=0;j<256;j++) {
+        const k=(i*256+j)*4,c=palette[i],t=j*(i===3 || i===4?.66:1)/160
+        bytes[k]=min(255,(c>>16)*t)
+        bytes[k+1]=min(255,((c>>8)&255)*t)
+        bytes[k+2]=min(255,(c&255)*t)
+        bytes[k+3]=255
+      }
+      const table=new Uint32Array(bytes.buffer),cloth=material.map.image.data.slice()
+      const pixels=new Uint32Array(cloth.buffer)
+      for(let k=0;k<code.length;k++) if(code[k]) pixels[k]=table[(code[k]<<8)+shade[k]]
+      const dyed=material.clone()
+      dyed.map=new THREE.DataTexture(cloth,512,512)
+      dyed.map.name='Broderie '+id
+      dyed.map.magFilter=material.map.magFilter
+      dyed.map.minFilter=material.map.minFilter
+      dyed.map.anisotropy=material.map.anisotropy
+      dyed.map.colorSpace=material.map.colorSpace
+      dyed.map.generateMipmaps=dyed.map.needsUpdate=true
+      item={material:dyed,count:0}
+      dyes.set(key,item)
+    }
+    item.count++
+    let released=false
+    return {material:item.material,dispose() {
+      if(released) return
+      released=true
+      if(--item.count===0) {
+        dyes.delete(key)
+        item.material.map.dispose()
+        item.material.dispose()
+      }
+    }}
+  }
+
+  // Rings continue under the sleeve and over the pivot, never across the
+  // hand itself. Snowsuits and spacesuits have thicker insulated gauntlets.
+  function cuff({shape,ink,cloth,tape,leather,white},[id,main,accent]) {
+    const wide=id===2 || id===5 || id===10
+    const under=id===0?ink:main
+    shape(under,id===8 || id===12?leather:cloth,[
+      [-282,0,0],[-279,34,32],[-276,42,38],[-272,47,42],[-248,49,46],[-224,55,50],
+      [-208,57,54],[-206,52,47],[-206,44,40]],20)
+    const ring=(y,h,c,m=cloth,p=1)=>{
+      const x=48+(y+270)*.17+p,d=44+(y+270)*.17+p
+      shape(c,m,[[y,x-3,d-3],[y+.6,x,d],[y+h,x+.17*h,d+.17*h],[y+h+.6,x-3,d-3]],20)
+    }
+    ring(-225,8,accent)
+    if(wide) {
+      ring(-266,12,accent,leather,4)
+      ring(-249,15,id===2?white:main,tape,4)
+      ring(-217,7,ink,leather,3)
+    } else if(id===8 || id===12 || id===17) {
+      ring(-261,19,accent,leather,2)
+      for(let j=0;j<10;j++) {
+        const a=.2*Math.PI*j
+        shape(white,tape,[[-256,54,50],[-249,55,51]],3,a-.058,a+.058)
+      }
+    } else {
+      const count=id===0?4:2+id%4
+      for(let j=0;j<count;j++) ring(-269+6*j,2.4,id===0?main:j%2?white:accent)
+    }
   }
 
   // Local +X follows the metacarpals, +Y points to the index finger
@@ -231,5 +424,5 @@ const workGloves=(()=>{
     fit.webbing=out=>out.set(.049,.036,.003).applyQuaternion(hand.quaternion).add(hand.position)
     return fit
   }
-  return {sew}
+  return {sew,dress,cuff}
 })()

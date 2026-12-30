@@ -91,10 +91,38 @@ function plugRig(parent,eyes=false) {
   }
   return {grip,pose}
 }
-function createOperator(guest=false) {
+// Shared atlas. Green encodes roughness, blue the metal fraction, and
+// red the height of the weave, hide, moulded ABS or reflective trim.
+function operatorFabric() {
+  const size=256,data=new Uint8Array(size*size*4)
+  const roughness=[203,164,92,76]
+  for(let i=0;i<size*size;i++) {
+    const x=i%size,y=Math.floor(i/size),m=Math.floor(y/64)
+    const thread=m===0?36*Math.sin((x+y)*Math.PI/2)+16*Math.cos((x-y)*Math.PI/3):0
+    const grain=(m===1?38:14)*Math.sin(i*31.7+Math.sin(i*2.35)*37)
+    data[4*i]=128+thread+grain
+    data[4*i+1]=roughness[m]+grain+thread*.25
+    data[4*i+2]=m===3?55:0
+    data[4*i+3]=255
+  }
+  const atlas=new THREE.DataTexture(data,size,size)
+  atlas.magFilter=THREE.LinearFilter
+  atlas.minFilter=THREE.LinearMipmapLinearFilter
+  atlas.generateMipmaps=atlas.needsUpdate=true
+  return new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:atlas,bumpScale:.00075,
+    roughness:1,roughnessMap:atlas,metalness:1,metalnessMap:atlas})
+}
+function createOperator(guest=false,preview=null) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
-  const {parts,material}=createOperator[guest?'visitor':'uniform'] ??= tailor()
+  const key=guest?'visitor':'uniform',look=preview || uniforms.current(guest)
+  // The studio never overwrites either live operator's suit. A change of
+  // clothing replaces one cached set, including the first person sleeves.
+  if(!preview && createOperator[key]?.look!==look) {
+    createOperator[key]?.dispose()
+    createOperator[key]=tailor()
+  }
+  const {parts,material,mitts,dispose}=preview?tailor():createOperator[key]
   const model=new THREE.Group(),pelvis=new THREE.Group()
   model.name='Cariste 07'
   model.add(pelvis)
@@ -118,7 +146,9 @@ function createOperator(guest=false) {
     const boot=joint(shin,'chaussure',0,-link,0)
     const arm=joint(chest,'manche',0,.441,s*.216)
     const glove=joint(arm,'gant'+s,0,-.282,0)
-    return {s,thigh,shin,boot,arm,glove,fit:workGloves.sew(glove,s)}
+    const fit=workGloves.sew(glove,s)
+    glove.children[0].material=mitts.material
+    return {s,thigh,shin,boot,arm,glove,fit}
   })
   const {smoothstep,clamp,lerp}=THREE.MathUtils
   const axis=new THREE.Vector3(),twist=new THREE.Quaternion()
@@ -327,7 +357,13 @@ function createOperator(guest=false) {
     }
   }
   pose(0,0,0)
-  return {model,pose,boots:sides.map(side=>side.boot)}
+  return {model,pose,look,boots:sides.map(side=>side.boot),dispose() {
+    feed?.mesh.geometry.dispose()
+    if(plug && operatorPlug.models?.[+guest]===plug) operatorPlug.models[+guest]=null
+    // Live garments are shared with the first-person view and released
+    // when the slot is replaced. A studio rig owns its own garments.
+    if(preview) dispose()
+  }}
 
   // Articulated fall in the actor frame. The game moves the frame along
   // the ground. Only vertical and angular impulses act on this skeleton.
@@ -510,27 +546,12 @@ function createOperator(guest=false) {
     const parts={}
     const cloth=0,leather=1,plastic=2,tape=3
     const navy=0x20384f,seam=0x345570,ink=0x102030,sole=0x141820
-    const lime=guest?0x19d6f1:0xd4ed29,yellow=guest?0x188cef:0xffbb10,orange=0xff7617,white=0xe6f5f1
-    const skin=0xd48b63,cheek=0xc57454,hair=0x382629
-    // Packed 64 KiB atlas: red microrelief, green roughness, blue metallic.
-    // Successive rows represent woven fabric, leather, ABS and safety tape.
-    const texels=new Uint8Array(128*128*4)
-    const roughness=[211,164,85,69]
-    for(let i=0;i<128*128;i++) {
-      const x=i%128,y=i>>7,k=y>>5
-      const thread=k===cloth ? (x+y)%4<2 ? 48 : -48 : 0
-      const grain=19*sin(i*31.7+sin(i*2.35)*37)
-      texels[i*4]=128+thread+grain
-      texels[i*4+1]=roughness[k]+grain+thread*.24
-      texels[i*4+2]=k===tape?37:0
-      texels[i*4+3]=255
-    }
-    const textile=new THREE.DataTexture(texels,128,128)
-    textile.magFilter=THREE.LinearFilter
-    textile.minFilter=THREE.LinearMipmapLinearFilter
-    textile.generateMipmaps=textile.needsUpdate=true
-    const material=new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:textile,bumpScale:.0006,
-      roughness:1,roughnessMap:textile,metalness:1,metalnessMap:textile})
+    const orange=0xff7617,white=0xe6f5f1,alloy=0xb6c8cf
+    const skin=uniforms.skin[look.face[0]],hair=uniforms.hair[look.face[1]]
+    const cheek=new THREE.Color(skin).multiplyScalar(.82).getHex()
+    const material=createOperator.fabric??=operatorFabric()
+    const kit={shape,oval,pad,badge,casing,cloth,leather,plastic,tape,ink,sole,white,skin,alloy}
+    const cut=makeOutfitCut(kit,look)
     const color=new THREE.Color()
     const vertices=[],uv=[],colors=[],faces=[]
     function point(x,y,z,k,u,v) {
@@ -598,29 +619,7 @@ function createOperator(guest=false) {
       quad(.082,-.216,.19,.129,.177)
     }
 
-    // Work jacket, high visibility vest, zip, shoulder braces and collar.
-    shape(navy,cloth,[[-93,0,0],[-81,112,162],[-20,143,194],[78,132,180],
-      [228,125,166],[398,128,191],[474,108,203],[515,78,134],[536,62,70]],20)
-    const vest=[[23,145,194],[41,148,193],[146,138,186],[237,135,182],[364,149,207],
-      [432,147,212],[477,126,207],[506,99,167],[522,74,111],[524,56,64]]
-    shape(lime,cloth,vest,24)
-    shape(ink,cloth,[[18,142,191],[22,149,196],[33,149,196]],24)
-    for(const [h,a,b,d,e] of [[85,147,193,142,189],[182,139,186,138,184]]) {
-      shape(orange,cloth,[[h-6,a,b],[h+43,d,e]],24)
-      shape(white,tape,[[h,a+1,b+1],[h+37,d+1,e+1]],24)
-    }
-    const braces=vest.slice(3).map(([h,x,z])=>[h,x+4,z+4])
-    for(const s of [-1,1]) {
-      for(const mid of [s*.62,PI+s*.62]) shape(white,tape,braces,4,mid-.121,mid+.121)
-      oval(navy,cloth,0,440,s*184,87,68,67)
-    }
-    shape(ink,cloth,vest.map(([h,x,z])=>[h,x+7,z]),2,-.048,.048)
-    shape(seam,cloth,[[487,74,92],[551,81,98],[564,72,86],[565,49,65]],16)
-    shape(skin,leather,[[535,63,68],[627,58,65],[660,46,54]],16)
-    pad(ink,plastic,145,398,62,13,35,41)
-    pad(white,tape,155,398,62,6,24,31)
-    pad(orange,plastic,160,397,62,3,7,25)
-    badge(-155,366,142,-1)
+    cut.jacket()
     finish('veste')
 
     // Face, cropped hair, ears, brow line and the moulded hard hat.
@@ -641,53 +640,37 @@ function createOperator(guest=false) {
     oval(skin,leather,108,80,0,14,24,13)
     oval(cheek,leather,115,72,0,11,11,14)
     oval(0x753e33,leather,106,41,0,4,4,17)
-    shape(ink,leather,[[141,119,108,-6],[159,121,111,-6]],24)
-    shape(yellow,plastic,[[152,92,99],[156,126,119],[172,133,122],[214,123,116],
-      [246,102,94],[264,75,72],[273,42,49],[274,0,0]],24)
-    shape(0xffa014,plastic,[[151,120,110,1],[153,164,133,26],[159,169,135,25],
-      [164,163,132,25],[168,129,120,3]],24)
-    oval(yellow,plastic,0,235,0,114,44,22,18)
-    for(const s of [-1,1]) oval(yellow,plastic,0,216,57*s,108,49,14,14)
-    badge(129,202,72,1,.265)
+    if(look.face[2]===1 || look.face[2]===2) {
+      if(look.head[0]!==7) for(const s of [-1,1]) oval(hair,cloth,102,56,17*s,10,9,21)
+      if(look.face[2]===2) {
+        oval(hair,cloth,87,20,0,24,28,47)
+        for(const s of [-1,1]) oval(hair,cloth,69,39,49*s,23,37,22)
+      }
+    }
+    if(look.face[2]===3 && ![9,11,12].includes(look.head[0])) {
+      for(const s of [-1,1]) {
+        casing(ink,plastic,117,85,39*s,10,46,74,13)
+        casing(0x295469,tape,123,85,39*s,5,36,64,11)
+        casing(0xa6e1ef,tape,126,95,34*s,2,4,36,2)
+        pad(ink,plastic,65,88,s*91,50,5,5)
+      }
+      pad(ink,plastic,119,90,0,5,5,12)
+    }
+    cut.hat()
     finish('casque')
-
-    // Padded knees, ankle tapes, reinforced toe and layered tread.
-    shape(navy,cloth,[[-415,70,69],[-380,78,76],[-349,74,71],[-316,80,76,3],
-      [-239,82,79],[-103,89,82],[-15,80,79],[34,29,25]],14)
-    oval(ink,leather,66,2,0,32,87,64)
-    shape(white,tape,[[-298,83,81],[-266,84,82]],14)
+    cut.shin()
     finish('pantalon')
-    shape(sole,leather,[[-84,0,0,52],[-84,138,74,52],[-78,149,79,52],
-      [-53,149,79,52],[-47,141,76,52],[-47,0,0,52]],18)
-    shape(ink,leather,[[-55,143,75,53],[-15,142,72,52],[1,137,70,49],[11,115,69,34],
-      [46,95,70,7],[79,85,72,-4],[86,0,0]],18)
-    shape(sole,leather,[[-55,64,66,134],[-9,62,64,134],[4,56,60,134],[10,36,41,138],
-      [10,0,0,134]],14)
-    shape(seam,leather,[[42,98,81],[75,96,85],[83,91,85],[85,65,58]],14)
-    for(let i=0;i<3;i++) oval(0x738999,cloth,142-i*13,18+i*10,0,8,5,44,8)
+    cut.boot()
     finish('chaussure')
-    shape(navy,cloth,[[-313,17,21],[-290,65,57],[-220,70,60],[-98,78,72],[0,84,76],
-      [27,76,67,-2],[51,57,51],[61,32,28],[64,0,0]],14)
-    shape(white,tape,[[-176,78,69],[-146,81,71]],14)
-    shape(seam,cloth,[[-246,72,61],[-231,73,62]],14)
+    cut.sleeve()
     finish('manche')
     for(const s of [-1,1]) {
-      shape(navy,cloth,[[-460,36,46],[-413,79,80],[-356,91,81],[-205,101,88,-7],
-        [-93,113,93,-10],[-33,122,98,-10],[14,105,84,-8],[32,55,49],[42,0,0]],16)
-      pad(seam,cloth,0,-203,s*77,77,80,25)
-      pad(navy,cloth,0,-157,s*95,84,26,17)
-      oval(ink,plastic,0,-160,s*109,9,9,5,8)
+      cut.thigh(s)
       finish('cuisse'+s)
-      shape(navy,cloth,[[-263,31,31],[-217,48,44],[-117,66,56],[-48,69,60],
+      const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
+      shape(lower,cloth,[[-263,31,31],[-217,48,44],[-117,66,56],[-48,69,60],
         [8,63,56],[45,37,35],[49,0,0]],14)
-      // The elastic cuff overlaps both the sleeve and the rotating wrist.
-      shape(ink,cloth,[[-282,0,0],[-279,34,32],[-276,42,38],[-272,47,42],[-248,49,46],[-224,55,50],
-        [-208,57,54],[-206,52,47],[-206,44,40]],20)
-      shape(orange,cloth,[[-224,56,52],[-216,57,53]],20)
-      for(let j=0;j<4;j++) {
-        const y=-269+5*j
-        shape(seam,cloth,[[y,48+j*.5,44+j*.6],[y+2,48+j*.5,44+j*.6]],20)
-      }
+      workGloves.cuff(kit,look.gloves)
       finish('gant'+s)
     }
     // Rounded casings have flat faces for the screen, scan window and ribs.
@@ -713,7 +696,6 @@ function createOperator(guest=false) {
     }
     // Load-bearing nylon belt, stitched borders and two small lanyard
     // rings. Both empty sockets stay visible when the tools are in use.
-    const alloy=0xb6c8cf
     shape(ink,cloth,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
     for(const y of [-32,15]) shape(seam,cloth,[[y,155,204],[y+5,155,204]],32)
     casing(alloy,tape,156,-8,0,17,51,86,6)
@@ -734,7 +716,7 @@ function createOperator(guest=false) {
       // Reinforced loops link the two tool carriers to the side webbing.
       casing(ink,leather,-107,-15,s*160,108,66,59,12)
       casing(seam,cloth,-112,7,s*161,96,11,63,5)
-      casing(lime,tape,-122,-1,s*192,39,9,4,1)
+      casing(look.top[1],tape,-122,-1,s*192,39,9,4,1)
       oval(alloy,tape,-96,-24,s*190,6,6,4,8)
     }
     function socket(x,z,r,rows) {
@@ -771,23 +753,7 @@ function createOperator(guest=false) {
         disc(390,20,17,0x455b67,tape)
         disc(407,23,8,orange)
       } else if(key==='scan') {
-        casing(orange,plastic,12,108,0,184,99,118,15)
-        casing(0x141d2a,leather,85,110,0,67,102,125,13)
-        casing(0x293f4c,plastic,116,112,0,14,72,109,6)
-        casing(0xff3d37,tape,124,111,0,6,19,89,2)
-        casing(0x152635,leather,-68,112,0,52,102,121,11)
-        casing(0x485c71,plastic,-93,112,0,10,77,102,4)
-        casing(0x092439,plastic,-100,112,0,7,70,95,3)
-        casing(0x4effc8,tape,-105,136,0,3,7,76,1)
-        for(let i=0;i<14;i++) casing(0xccfff5,tape,-105,109,i*5.5-36,3,26,i%4?2:4,.6)
-        for(const z of [-29,0,29]) casing(z?0x405972:orange,plastic,-95,71,z,8,8,19,2)
-        for(const s of [-1,1]) {
-          casing(ink,leather,6,112,s*59,53,48,8,4)
-          for(let j=0;j<4;j++) casing(0x50687d,plastic,-9+j*10,112,s*64,4,33,5,1)
-        }
-        casing(orange,plastic,27,42,0,18,29,25,5)
-        casing(0x1f3849,leather,0,-94,0,74,25,69,7)
-        casing(orange,plastic,0,-105,0,67,9,63,3)
+        makeScanner(kit,look.scanner)
       } else if(key==='service') {
         pad(white,tape,0,114,0,15,53,11)
         for(const s of [-1,1]) oval(white,tape,s*22,163,0,14,35,12)
@@ -807,7 +773,11 @@ function createOperator(guest=false) {
       }
       finish(key)
     }
-    return {parts,material}
+    const mitts=workGloves.dress(look.gloves)
+    return {parts,material,mitts,look,dispose() {
+      for(const g of Object.values(parts)) g.dispose()
+      mitts.dispose()
+    }}
   }
 }
 
@@ -821,8 +791,8 @@ function operatorHands(camera,eyes,guest,action) {
     return
   }
   const key=guest?'visitor':'uniform'
-  if(!createOperator[key]) createOperator(guest)
-  const {parts,material}=createOperator[key]
+  if(createOperator[key]?.look!==uniforms.current(guest)) createOperator(guest)
+  const {parts,material,mitts}=createOperator[key]
   if(!view) {
     const root=new THREE.Group()
     root.name='Outils en main'
@@ -842,7 +812,11 @@ function operatorHands(camera,eyes,guest,action) {
   view.guest=guest
   if(view.plug) view.plug.grip.visible=false
   if(view.feed) view.feed.mesh.visible=false
-  for(const hand of hands) hand.material=material
+  for(let i=0;i<2;i++) {
+    hands[i].geometry=parts[i?'gant1':'gant-1']
+    hands[i].material=material
+    hands[i].children[0].material=mitts.material
+  }
   const pocket=pocketJack(action)
   if(action.hands || pocket && pocket.t>=.14) {
     // Both grips belong to the moving tiller in world space. Looking

@@ -954,6 +954,35 @@ async function testLan() {
     await guest.keyboard.press('x')
     await together(arriving)
     await together(()=>walking.state.first && walking.remote.first)
+    // Only the owning player confirms a local look. Let the usual LAN
+    // heartbeat carry each change, including custom colours and the face.
+    const hostLook=await host.evaluate(()=>{
+      const look=uniforms.outfit(17)
+      look.gloves=[8,0x054bb1,0xcca302]
+      return uniforms.apply(look) && uniforms.pack(look)
+    })
+    assert.ok(hostLook)
+    await wait(guest,code=>uniforms.pack(uniforms.current(false))===code,hostLook)
+    assert.ok(await guest.evaluate(()=>uniforms.pack(uniforms.current(true))===uniforms.pack(uniforms.outfit(0,true))))
+    const guestLook=await guest.evaluate(()=>{
+      const look=uniforms.outfit(14)
+      look.scanner=[7,0x020304,0xfea117]
+      look.face=[4,5,3]
+      return uniforms.apply(look) && uniforms.pack(look)
+    })
+    assert.ok(guestLook)
+    const checkOutfits=()=>Promise.all(both.map(page=>wait(page,([a,b])=>
+      uniforms.pack(uniforms.current(false))===a && uniforms.pack(uniforms.current(true))===b &&
+      localStorage.getItem('quai07.vestiaire.v1')===(lanRole==='guest'?b:a),[hostLook,guestLook])))
+    await checkOutfits()
+    for(const page of both) assert.ok(await page.evaluate(()=>{
+      walking.prepare(1.7)
+      const own=lanRole==='guest'?createOperator.visitor:createOperator.uniform
+      return createOperator.uniform.look===uniforms.current(false) &&
+        createOperator.visitor.look===uniforms.current(true) &&
+        operatorHands.view.root.getObjectByName('Main droite').material===own.mitts.material
+    }))
+    console.log('Vestiaire LAN, tenues indépendantes, couleurs, visage et gants des deux vues OK')
     const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
     const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])
     // Release locally, so the distance to the step does not depend on
@@ -1146,10 +1175,12 @@ async function testLan() {
     await wait(host,()=>!lanPeer && !walking.remote && walking.active && !!lanParked?.pedestrian)
     await joinGame(guest)
     await together(arriving)
+    await checkOutfits()
     assert.deepEqual(await host.evaluate(poses),saved)
     await leave()
     await join(true)
     await together(arriving)
+    await checkOutfits()
     assert.deepEqual(await host.evaluate(poses),saved)
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.fleet?.guest?.pedestrian))
     console.log('Carrière LAN à pied, tablette, déconnexion, reconnexion et réouverture de la sauvegarde OK')

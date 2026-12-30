@@ -635,6 +635,7 @@ function finishLanDriver(dt,before) {
 }
 function spawnLanPeer() {
   if(lanPeer || !lanConnectionId) return
+  uniforms.reset()
   sentMarket=null
   fullFrame=0
   ackFrame=sentFrame
@@ -864,7 +865,7 @@ function sendLanState(periodic=false,time=performance.now()) {
   lastWorld={importsStamp:stamp,freeImports:full || stamp!==lastWorld?.importsStamp?freeImports:undefined,sequence:++sentFrame,base,total,time,host,guest,
     cour:{...c,imports:imports.seq?structuredClone(imports):undefined,traffic,paid:ledger.length,job:sendJob?{...job,ledger:sendLedger?ledger:undefined}:undefined},
     yardVersion,yard:sendYard?{...yard.wire(),day:shift.day}:undefined,yardMotion:moved?motion:undefined,
-    field:floorWork.wire(full),station,trialBattery,
+    field:floorWork.wire(full),station,trialBattery,outfit:uniforms.delta(full),
     walkReply:walking.reply||undefined,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
     ramp2:careerMode?handling.latest()?.ramp2:undefined,
@@ -987,6 +988,7 @@ function validLanWorld(state) {
     list.every(d=>d && Number.isFinite(d.time) && d.time>=0 && lanId(d.load,count))
   return validLanTruck(state.host,count,back) && validLanTruck(state.guest,count,back) &&
     walking.validPose(state.host) && walking.validPose(state.guest) &&
+    (state.outfit===undefined || state.outfit==='' || uniforms.valid(state.outfit)) &&
     (!state.walkReply || (Number.isSafeInteger(state.walkReply.id) && typeof state.walkReply.reason==='string' &&
       state.walkReply.reason.length<=160)) &&
     !(state.host.truckPose && state.guest.truckPose) &&
@@ -1104,6 +1106,7 @@ function applyLanWorld(state) {
   setLanTruck(guest)
   lanOther=decodeLanTruck(state.host)
   paintLanTruck(lanOther)
+  uniforms.receive(state.outfit)
   walking.sync(guest,lanOther,state.walkReply)
   if(trialBattery!==state.trialBattery) {
     trialBattery=state.trialBattery
@@ -1253,7 +1256,7 @@ function sendLanInput(request,task) {
   lastKeys=held.join()+'|'+walking.mask()
   lastInput=performance.now()
   lanBridge.sendInput({marketView,view:seenFrame,repair:repairFrame,keys:held,actions:lanActions.splice(0),
-    operator:walking.input(request),task,paint:currentTruckPaint()})
+    operator:walking.input(request),task,paint:currentTruckPaint(),outfit:uniforms.delta()})
 }
 function flushLanKeys() {
   if(lanRole==='guest' && lanOther && lanMoves.filter(key=>keys.has(key)).join()+'|'+walking.mask()!==lastKeys) sendLanInput()
@@ -1289,6 +1292,7 @@ function updateLanStatus() {
   if(label!==lanStatus.textContent) lanStatus.textContent=label
 }
 function startLanGame(role,address,career=false) {
+  uniforms.reset()
   lanRole=role
   paintLocalTruck(currentTruckPaint())
   lanAddress=address
@@ -1329,6 +1333,7 @@ function startLanGame(role,address,career=false) {
   updateLanStatus()
 }
 function resetLanControls() {
+  uniforms.reset()
   walking.reset()
   tandem.reset()
   lanPhysics.reset()
@@ -1434,6 +1439,7 @@ if(lanBridge) {
     } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
       lastInput=performance.now()
       if(message.view<=sentFrame) ackFrame=Math.max(ackFrame,message.view)
+      if(uniforms.receive(message.outfit)) dirty=inputChanged=true
       const changed=walking.receive(message.operator)
       if(message.task && message.operator?.foot && !message.operator.request) {
         if(message.task==='unwrap') floorWork.cancelFilm(true)

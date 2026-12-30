@@ -6,7 +6,7 @@ const vm = require('node:vm')
 const THREE = require('../public/three.min.js')
 const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0,
   walking: { state: { x: 0, z: 0, face: 0 } } })
-for (const name of ['gants.js', 'cariste.js', 'transpalette.js']) {
+for (const name of ['tenues.js', 'coupe.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
 const { createOperator, operatorHands, jack } = vm.runInContext('({createOperator, operatorHands, jack})', world)
@@ -126,3 +126,42 @@ for (const guest of [true, false]) {
   assert.equal(operatorHands.view.root.visible, false)
 }
 console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vérifiés.')
+
+// A preview must not evict a live suit or change what goes out over LAN.
+const uniforms = vm.runInContext('uniforms', world)
+const live = createOperator.uniform
+const encoded = new Set()
+for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 18)
+for (let i = 0; i < 18; i++) {
+  const look = uniforms.outfit(i)
+  look.face = [i % 6, (i + 1) % 6, i % 4]
+  const code = uniforms.pack(look)
+  encoded.add(code)
+  assert.equal(uniforms.pack(uniforms.unpack(code)), code)
+  assert.equal(uniforms.unpack('18' + code.slice(2)), null)
+  assert.equal(uniforms.unpack(code.slice(0, -1) + '4'), null)
+  const preview = createOperator(false, look)
+  preview.pose(0, 0, 0)
+  assert.ok(Math.abs(floorGap(preview.model)) < .005, uniforms.names.set[i])
+  preview.model.traverseVisible(node => {
+    if (!node.isMesh) return
+    assert.ok(node.material.isMeshStandardMaterial && node.material.roughnessMap)
+    assert.ok(node.material.bumpMap || node.material.normalMap)
+    for (const attr of Object.values(node.geometry.attributes)) assert.ok(attr.array.every(Number.isFinite))
+  })
+  preview.dispose()
+  assert.equal(createOperator.uniform, live)
+  assert.equal(uniforms.current(false), live.look)
+}
+assert.equal(encoded.size, 18)
+assert.equal(uniforms.delta(), '')
+assert.equal(uniforms.delta(), undefined)
+assert.equal(uniforms.receive('invalid'), false)
+const royal = uniforms.pack(uniforms.outfit(17))
+assert.equal(uniforms.receive(royal), true)
+assert.equal(uniforms.receive(royal), false)
+assert.equal(uniforms.current(true).head[0], 17)
+assert.equal(uniforms.current(false), live.look)
+uniforms.reset()
+assert.equal(uniforms.current(true).head[0], 0)
+console.log('18 ensembles PBR, apparences locales et distantes, validation des données et isolement du studio vérifiés.')
