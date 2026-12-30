@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · progression 17.7.15 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · conteneurs 17.7.16 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `bb62b8d`.
+**[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `bb62b8d`.
 
 **[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `0b91edb`.
 
@@ -402,6 +402,16 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 - [x] Tester les commandes de départ, les achats en séquence, la migration et le partage sur deux instances Electron avec le protocole LAN 26.
 - [x] Vérifier le [stock pendant la levée courte du T18](tests/stock.py), la [double profondeur](tests/stockage_parc.py) et le [bloc de fonte](tests/fonte.py). Contrôler le contenu du portable et le relais après extraction.
 - [ ] Faire valider le rythme des acquisitions, la lecture de la profondeur en cabine et les manœuvres en charge sur Windows, puis à deux sur le réseau local.
+
+#### Conteneurs 17.7.16 · Approvisionnement et retour à vide
+
+- [x] Vérifier la [trajectoire du Side Loader](tests/side_route.cjs) sur le site validé sans déplacer les quais, les halls ni les lampadaires. Les 12 scénarios couvrent les trois emplacements, les portails, la circulation, la marche arrière et la pluie. Au pas de 2 cm, rétroviseurs inclus, les marges en mouvement atteignent au minimum 45 cm en C01 et 52 cm en C02 et C03. Les appuis déployés conservent au moins 14 cm.
+- [x] Ajouter les lots C01, C02 et C03, les remises et les prérequis T18, P24 et D50 dans la boutique et **Y → Conteneurs**. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716).
+- [x] Partager la file de livraison et d’enlèvement avec le contrat BC1. Animer la semi articulée, les appuis, les bras de levage, les verrous et les deux battants avec leurs collisions. Arrêter la manœuvre en cas d’obstacle.
+- [x] [Réceptionner les lots](tests/import_stock.py) à la dépose, conserver les arrivages D01 et D02, affecter les articles aux commandes et limiter les frais à 45 € par conteneur.
+- [x] [Extraire les six charges de C01](tests/importations.py), [les cinq charges de C02 et les trois blocs de C03](tests/import_engins.py). Tester la reprise du vide et la sauvegarde en cours de levage. Contrôler les anciennes cours à trois conteneurs ouverts.
+- [x] Tester les commandes de l’invité et la reprise de carrière sur deux instances Electron avec `node tests/lan.cjs --cour`, protocole 27.
+- [ ] Valider sur Windows la lisibilité des manœuvres, l’ouverture des battants et le rythme des rotations en carrière, puis décharger à deux sur le réseau local.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

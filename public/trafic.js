@@ -96,11 +96,11 @@ const trafic=(()=>{
     }
     return result
   }
-  function sensors() {
+  function sensors(south=-28) {
     const list=[]
-    function add(b) {if(b.x>14 && b.z<-28) list.push(b)}
-    if(x>14 && z<-28) shapes(rect(x,z,heading)).all.forEach(add)
-    if(lanOther && lanOther.x>14 && lanOther.z<-28) opposingTruck().all.forEach(add)
+    function add(b) {if(b.x>14 && b.z<south) list.push(b)}
+    if(x>14 && z<south) shapes(rect(x,z,heading)).all.forEach(add)
+    if(lanOther && lanOther.x>14 && lanOther.z<south) opposingTruck().all.forEach(add)
     for(const guest of [false,true]) {
       const p=walking.other(guest)
       if(p) add(rect(p.x,p.z,0,.32,.32))
@@ -108,10 +108,10 @@ const trafic=(()=>{
     yard.solids.forEach(add)
     jack.solids().forEach(add)
     for(const p of pallets) {
-      if(p.active && p!==cargo && p!==lanOther?.cargo && p.x>14 && p.z<-28) add(footprint(p))
+      if(p.active && p!==cargo && p!==lanOther?.cargo && p.x>14 && p.z<south) add(footprint(p))
       if(p.fall || p.loose?.carton || p.lanBroken) {
         const {x,z}=p.box.position
-        if(x>14 && z<-28) add(rect(x,z,p.a,.84,freight.span(p)*.5))
+        if(x>14 && z<south) add(rect(x,z,p.a,.84,freight.span(p)*.5))
       }
     }
     return list
@@ -159,15 +159,25 @@ const trafic=(()=>{
       if(f>0 && users.some(b=>overlaps(rect(x,-68.5,0,5.24,.82),b))) return f
       return Math.max(0,f-dt/1.45)
     }
-    t.entry=arm(t.entry,incoming(l1)||incoming(bypass),95)
-    t.exit=arm(t.exit,going(l1,false)||going(bypass,true),27)
+    // Le porte-conteneur emprunte les deux portails et reprend la voie de
+    // contournement en marche arrière. On laisse les semi engagées finir
+    // leur course. Une L1 déjà à l’arrêt reste desservie pendant ce temps.
+    const trip=c.imports?.trip
+    const reserve=trip && (trip.phase==='in' || trip.phase==='out')
+    const route=reserve && trip.r
+    t.entry=arm(t.entry,incoming(l1)||incoming(bypass)||!!route && sideRoute.entry(route),95)
+    t.exit=arm(t.exit,going(l1,false)||going(bypass,true)||!!route && sideRoute.exit(route),27)
     for(const branch of [false,true]) {
       const v=branch?bypass:l1,other=branch?l1:bypass
-      if(v.docked) {dock(c,users,dt);continue}
+      if(v.docked) {
+        dock(c,users,dt)
+        if(reserve && !v.docked) {v.docked=true;v.brake=true}
+        continue
+      }
       if(v.s===start) {
         v.wait=Math.max(0,v.wait-dt)
         if(!branch && atDock(c.job)) v.wait=0
-        if(v.wait || (other.s>start && other.s<37)) continue
+        if(reserve || v.wait || (other.s>start && other.s<37)) continue
       }
       let limit=end(branch)+13
       if(v.s<=queue && t.entry<1) limit=queue
@@ -239,7 +249,7 @@ const trafic=(()=>{
       parent.add(row)
     }
   }
-  function axleSet(parent,axles) {
+  function axleSet(parent,axles,directrices=false) {
     const wheels=group(parent,'Train roulant')
     const tire=new THREE.CylinderGeometry(.496,.496,.346,28)
     const hub=new THREE.CylinderGeometry(.288,.288,.354,20)
@@ -262,7 +272,7 @@ const trafic=(()=>{
       let i=0
       for(const x of axles) for(const side of [-1,1]) {
         tr.position.set(x,.502,side*1.044)
-        tr.rotation.set(0,x>2?-steering:0,-s/.496,'YXZ')
+        tr.rotation.set(0,directrices || x>2?-steering:0,-s/.496,'YXZ')
         tr.updateMatrix()
         for(let j=0;j<3;j++) parts[j].setMatrixAt(i,tr.matrix)
         let n=8*i++
@@ -346,19 +356,14 @@ const trafic=(()=>{
       rail.position.x=1.415-length*k
     }
   }
-  function vehicle(parent,branch) {
-    const root=group(parent,branch?'Navette · contournement':'Semi à rideau · L1')
-    const cab=group(root,'Tracteur'),bed=group(root,'Semi-remorque')
-    const paint=branch?0x069d92:0xf4a21d,chrome=0xb7c7cf,black=0x142029
-    const glass=material(0x224658,'glass')
-    const head=lens(0xfff0c4),tail=lens(0xff2717),flash=lens(0xff8904)
-    function shade(parent,x,w) {
-      const patch=contactPatch(w,3.45,.78)
-      patch.position.set(x,.032,0)
-      parent.add(patch)
-    }
+  function shade(parent,x,w) {
+    const patch=contactPatch(w,3.45,.78)
+    patch.position.set(x,.032,0)
+    parent.add(patch)
+  }
+  function tractor(cab,paint,head=lens(0xfff0c4),flash=lens(0xff8904)) {
+    const chrome=0xb7c7cf,black=0x142029,glass=material(0x224658,'glass')
     shade(cab,2,6)
-    shade(bed,-5.7,14.4)
     panelBox(cab,3.221,2.239,0,2.508,2.563,2.51,.166,paint).castShadow=true
     panelBox(cab,3.044,3.568,0,2.223,.56,2.415,.219,paint)
     panelBox(cab,4.456,2.599,0,.077,1.016,2.308,.034,glass)
@@ -394,6 +399,19 @@ const trafic=(()=>{
       }
     })
     const steer=axleSet(cab,[.25,3.544])
+    return (distance,steering,clock,braking,dark)=>{
+      steer(distance,steering)
+      head.emissiveIntensity=dark?4.8:.94
+      flash.emissiveIntensity=braking && Math.floor(clock*3)%2===0?4.7:dark?.61:.18
+    }
+  }
+  function vehicle(parent,branch) {
+    const root=group(parent,branch?'Navette · contournement':'Semi à rideau · L1')
+    const cab=group(root,'Tracteur'),bed=group(root,'Semi-remorque')
+    const paint=branch?0x069d92:0xf4a21d,chrome=0xb7c7cf,black=0x142029
+    const head=lens(0xfff0c4),tail=lens(0xff2717),flash=lens(0xff8904)
+    const steer=tractor(cab,paint,head,flash)
+    shade(bed,-5.7,14.4)
     const roll=axleSet(bed,[-9.3,-8,-6.7])
     const fabric=lettering(branch)
     const open=curtain(bed,fabric,-1)
@@ -437,15 +455,13 @@ const trafic=(()=>{
       root.position.set(p.x,0,p.z)
       cab.rotation.y=-p.a
       bed.rotation.y=-p.b
-      steer(v.s,Math.atan(3.29*(path(v.s+.55,branch).a-path(v.s-.55,branch).a)/1.1))
       roll(v.s,0)
       open(v.curtain||0)
       roof.visible=!v.curtain || wide===driverView || walking.active
       const stopping=v.brake || v.docked || v.v<.16
       const indicating=stopping || Math.abs(p.a-p.b)>.16
-      head.emissiveIntensity=dark?4.8:.94
+      steer(v.s,Math.atan(3.29*(path(v.s+.55,branch).a-path(v.s-.55,branch).a)/1.1),clock,indicating,dark)
       tail.emissiveIntensity=stopping?4.8:dark?1.54:.42
-      flash.emissiveIntensity=indicating && Math.floor(clock*3)%2===0?4.7:dark?.61:.18
     }
   }
   function barrier(parent,x,label) {
@@ -493,5 +509,5 @@ const trafic=(()=>{
     models.l1(t.l1,t.clock,c.night||c.rain)
     models.bypass(t.bypass,t.clock,c.night||c.rain)
   }
-  return {initial,valid,interpolate,step,obstacles,platform,ready,slot,sound,init,draw,get root(){return models?.root}}
+  return {initial,valid,interpolate,step,obstacles,platform,ready,slot,sound,init,draw,sensors,tractor,axleSet,get root(){return models?.root}}
 })()

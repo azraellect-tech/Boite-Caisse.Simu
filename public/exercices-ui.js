@@ -65,6 +65,7 @@ function createExercicesUI(panel,close,refreshContracts) {
     action()
   }
   function select(show) {
+    importsUI.hide()
     root.hidden=!show
     find('cour-contrats').hidden=show
     find('cour-title').textContent=show?'Atelier de conduite':'Cour extérieure'
@@ -79,7 +80,8 @@ function createExercicesUI(panel,close,refreshContracts) {
   find('cour-tabs').onkeydown=event=>{
     if(!['ArrowLeft','ArrowRight'].includes(event.key) || contracts.disabled) return
     event.preventDefault()
-    const other=event.target===tab?contracts:tab
+    const options=[contracts,tab,find('cour-tab-imports')].filter(el=>!el.disabled)
+    const other=options[(options.indexOf(event.target)+(event.key==='ArrowRight'?1:-1)+options.length)%options.length]
     other.click()
     other.focus()
   }

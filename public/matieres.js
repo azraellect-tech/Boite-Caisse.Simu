@@ -629,7 +629,7 @@ function createGraphics(renderer,classic,cube) {
   function apply(root) {
     root.traverse(mesh=>{
       if(!mesh.isMesh) return
-      if(mesh.userData.detail) mesh.visible=detailed
+      if(mesh.userData.detail) mesh.visible=detailed && !mesh.userData.bare
       if(mesh.userData.slab) {
         const shape=enhanced?mesh.userData.slab:detailed?mesh.userData.plain:cube
         if(mesh.geometry!==cube && mesh.geometry!==shape) mesh.geometry.dispose()

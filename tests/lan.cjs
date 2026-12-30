@@ -171,12 +171,12 @@ async function testLan() {
   }
   async function checkOutsideYard(host,guest) {
     const both=(test,arg)=>Promise.all([host,guest].map(page=>wait(page,test,arg)))
-    async function join(career) {
+    async function join(career,resume=false) {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
       // Retest the original L1 route with an existing E25 career. The
       // --parc scenario tests both T18s and the unlocks on a new company.
-      if(career) await host.evaluate(()=>{yard.restore();saveCareer()})
+      if(career && !resume) await host.evaluate(()=>{yard.restore();saveCareer()})
       await joinGame(guest)
       await both(mode=>front.hidden && careerMode===mode && !!cour.state,career)
     }
@@ -187,6 +187,34 @@ async function testLan() {
       await wait(guest,()=>!lanPendingOrder)
       const reply=await host.evaluate(()=>lastReceipt)
       assert.ok(reply?.ok,reply?.text)
+    }
+    async function deliver(i) {
+      // Accélérer seulement le temps du trajet, avec la route, les appuis et le
+      // déchargement réels de l’hôte. Ne jamais fabriquer le colis sur l’invité.
+      await host.evaluate(i=>{
+        const d=cour.state.imports
+        const ready=()=>d.slots[i]?.status==='yard' && !d.trip
+        for(let k=0;k<12000 && !ready();k++) cour.step(1/30)
+        if(!ready()) throw Error('Dépose inachevée · '+JSON.stringify(d))
+        update();sendLanState()
+      },i)
+      await both(i=>cour.state.imports.slots[i]?.status==='yard' && !cour.state.imports.trip,i)
+    }
+    async function order(i) {
+      await guest.keyboard.press('y')
+      await wait(guest,()=>contratsCour.opened && !driving())
+      await guest.locator('#cour-tab-imports').click()
+      await guest.locator('#cour-imports [data-select="'+i+'"]').click()
+      await guest.locator('#cour-imports [data-cmd="order"]').click()
+      await guest.locator('#cour-imports [data-cmd="commit"]').click()
+      await wait(guest,()=>!lanPendingOrder)
+      const reply=await host.evaluate(()=>lastReceipt)
+      assert.ok(reply?.ok,reply?.text)
+      await both(i=>shift.imports?.length===1 && shift.imports[0].bay===i && shift.imports[0].first===null,i)
+      await deliver(i)
+      await wait(guest,()=>document.getElementById('cour-imports').innerText.includes('encore dedans'))
+      await guest.keyboard.press('y')
+      await wait(guest,()=>!contratsCour.opened)
     }
     // Hors contrat, la palette doit rester sur le plateau à sa position réelle.
     // Seules la mise à quai et la position de départ sont préparées par l'hôte.
@@ -259,9 +287,16 @@ async function testLan() {
     await send('[data-setting=nuit]')
     await both(()=>cour.state.night && cour.state.rain)
     await send('[data-task=conteneur]')
+    await both(()=>cour.state.job.phase==='attente' && !pallets.some(p=>p.active && p.bill?.number===-101))
+    await deliver(0)
     await both(()=>cour.state.job.kind==='conteneur' && pallets.some(p=>p.active && p.bill?.number===-101))
     await wait(guest,()=>!contratsCour.opened)
-    console.log('Cour LAN · réglages météo et contrat de conteneur demandés par l’invité OK')
+    console.log('Cour LAN · météo, contrat demandé par l’invité et dépose physique de BC1 OK')
+    await order(1)
+    await both(()=>shift.imports[0].cost===0 && importStock.origin(7)?.bay===1 &&
+      pallets.some(p=>p.active && p.bill?.number===7 && importsYard.clampOnly(p)) &&
+      pallets.some(p=>p.active && p.bill?.number===9 && p.special?.sku==='VI'))
+    console.log('Cour LAN · commande gratuite C02, manifeste et marchandises sur les deux postes OK')
     await host.evaluate(()=>{
       Object.assign(lanPeer,{x:13,z:-12.6,heading:0,velocity:0,omega:0})
       update();sendLanState()
@@ -272,6 +307,16 @@ async function testLan() {
     finally { await guest.keyboard.up('z') }
     await both(()=>cour.state.gate===0 && cour.state.owner===-1 && yard.position('base',true).x>24.5)
     console.log('Cour LAN · attribution et passage de la porte est par l’invité OK')
+    await guest.keyboard.press('x')
+    await both(()=>lanRole==='host'?walking.remote && !walking.remote.seat:walking.active && !walking.state.seat)
+    await host.evaluate(()=>{
+      Object.assign(walking.remote,{x:26.8,z:-21.5,yaw:-Math.PI/2,face:-Math.PI/2})
+      sendLanState()
+    })
+    await wait(guest,()=>walking.state?.x===26.8)
+    await guest.keyboard.press('e')
+    await both(()=>cour.state.imports.slots[0].doors[0]===1)
+    console.log('Cour LAN · déverrouillage physique du battant gauche de C01 par l’invité OK')
     await host.evaluate(()=>closeLanGame())
     await wait(guest,()=>!lanRole && !front.hidden)
     await join(true)
@@ -315,6 +360,20 @@ async function testLan() {
       return save?.cour.job.ledger.length===1 && save.cour.job.loaded && save.fleet.guest.z>-32
     }))
     console.log('Cour LAN · semi en L1, levée et chargement par l’invité, dégagement, départ et prime unique OK')
+    await order(0)
+    const total=cash+155-64
+    const received=total=>careerMode && statement(shift.day).cash===total && shift.imports?.length===1 &&
+      importStock.received()===4 && cour.state.imports.slots[0]?.status==='yard' && stockItems().length===4
+    await both(received,total)
+    await guest.evaluate(()=>requestLanOrder({action:'import',type:'order',i:0,skus:['FO','FO','PA','IM']}))
+    await wait(guest,()=>!lanPendingOrder)
+    assert.ok(await host.evaluate(()=>!lastReceipt.ok))
+    await both(received,total)
+    await host.evaluate(()=>{saveCareer();closeLanGame()})
+    await wait(guest,()=>!lanRole && !front.hidden)
+    await join(true,true)
+    await both(received,total)
+    console.log('Cour LAN · achat C01 en carrière, doublon refusé et reprise hôte/invité sans second débit OK')
   }
   async function checkVehiclePool(host,guest) {
     const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))

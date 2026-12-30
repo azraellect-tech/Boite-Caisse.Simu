@@ -298,7 +298,9 @@ with sync_playwright() as pw:
         // référence interne négative ressemble à celles des missions F2.
         semi.plan(j).to.forEach(({x,z,a},i)=>Object.assign(handling.unit(i),{x,z,a}))
         check(statusE03().ready && cour.order('conteneur').ok,'Manifeste et contrat de cour')
+        for(let n=0;n<7200 && (cour.state.job.phase!=='quai' || cour.state.imports.trip);n++) cour.step(1/30)
         const bc=pallets.find(contratsCour.is)
+        check(bc && !cour.state.imports.trip,'Arrivée de BC1 sur le Side Loader')
         x=d.side*12.8;z=d.z;heading=d.side>0?0:Math.PI
         for(const depth of [.42,1.10,1.82]) {
           Object.assign(bc,{x:d.x+d.side*depth,z:d.z,a:heading})

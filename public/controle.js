@@ -118,7 +118,8 @@ const controlDesk=(()=>{
       }
       add('Valeur',euros.format(b.value))
       add('Masse',b.mass+' kg')
-      add('Emplacement',location(p))
+      add('Emplacement',importsYard.at(p) || location(p))
+      if(importsYard.clampOnly(p)) add('Prise','Sans palette · Pinces P24')
       if(!p.special) hint='Inspectez la charge au sol pour vérifier son maintien et son équilibre.'
     } else {
       add('Masse',b.mass+' kg')

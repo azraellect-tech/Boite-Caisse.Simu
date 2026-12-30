@@ -37,6 +37,9 @@ with sync_playwright() as pw:
         return n===140
       }
       const c=cour.state
+      // Les trois conteneurs ouverts d’une sauvegarde antérieure.
+      c.imports=importsYard.initial(true)
+      cour.step(1/60)
       c.gate=4.5
       c.owner=0
       for(const [name,px,pz,container] of [

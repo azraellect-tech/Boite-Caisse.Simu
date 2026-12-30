@@ -208,7 +208,7 @@ En cas de panne, garez-vous, descendez avec **X**, rejoignez le boîtier rouge *
 
 | Contrat | Manœuvre | Temps cible | Prime maximale |
 |---|---|---:|---:|
-| Sortie de conteneur | Entrez par le sud en C01, C02 ou C03, sortez la bobine en marche arrière et posez-la dans la case du hall 02. | 3 min 30 | 120 € |
+| Sortie de conteneur | Attendez la dépose en C01, C02 ou C03. Le chrono démarre à la pose. Ouvrez les portes au sud, sortez la bobine en marche arrière et déposez-la au hall 02. | 3 min 30 | 120 € |
 | Sous le rideau | Prenez les tuyaux au stock extérieur. Attendez l’ouverture complète de la bâche de L1. Chargez par le flanc sud au premier niveau, puis dégagez les hachures. | 3 min | 155 € |
 | Navette inter-halls | Avec le tracteur disponible dans **P**, chargez sa remorque au premier niveau avec un chariot dans le hall 01 ou le garage. Prenez le tracteur, attelez avec **Espace**, rejoignez T01 à T05 et dételez à l’arrêt. | 6 min | 235 € |
 
@@ -237,6 +237,26 @@ Le CSV conserve les 59 premières colonnes de la 17.7.9 et ajoute le rang de l�
 Un lot recalculé correspond à une travée dont les instances changent. Un atlas redessiné correspond à une planche d’étiquettes modifiée. Les tampons stockent notamment les géométries et les matrices, les VAO décrivent leur disposition pour le rendu. Les créations WebGL sont relevées pendant la préparation, par action et sur les images détaillées. Le chargement et la préparation répétés sur chaque ligne sont communs au trajet entier. Le duo simulé ne mesure pas le réseau, qui se contrôle sur deux postes.
 
 **Mesurer le rendu.** Au menu principal, choisissez **F10 → Cour · Jour sec / Nuit pluvieuse**, 1 920 × 1 080, 144 palettes, LED avec, 15 s et 1 passage. Avec la chauffe, comptez 40 secondes hors chargement. Le CSV compare les deux parcours en cabine en Ultra. Les variantes individuelles figurent aussi dans **Parcours au choix**. Le test représente le coût de la scène et de la météo. Il ne mesure ni les délais réseau ni le freinage.
+
+### Importations par conteneur · 17.7.16
+
+**Commander.** Ouvrez **Tab → Boutique → Conteneurs** en carrière, ou **Y → Conteneurs** dans les deux modes. Composez le lot avec les touches + et −. Vérifiez le total après remise, le solde et l’engin nécessaire, puis confirmez. Chaque emplacement accepte une réservation à la fois. L’entreprise règle le lot à la commande. En mode libre, tous les essais sont gratuits.
+
+| Emplacement | Contenu | Quantité | Engin requis | Remise |
+|---|---|---:|---|---:|
+| C01 · 40 pieds | Fournitures, papeterie, informatique, imprimés et textiles | 4 à 6 | T18 de départ | 20 % |
+| C02 · 40 pieds | Électroménager sur cales, verrerie et vitrage | 3 à 5 | P24 à pinces | 25 % |
+| C03 · 20 pieds | Blocs de fonte de 1 850 kg | 2 à 3 | D50 diesel | 30 % |
+
+**Observer l’arrivée.** Fermez le menu avec **Y** pour reprendre le temps en solo. Le Side Loader traite une demande à la fois, dans l’ordre des réservations et des retours. Il traverse le portail nord-est, suit la voie de contournement et se range à l’ouest de la place. Comptez environ une à deux minutes de simulation à partir de son départ, hors attente. Gardez libres la voie, le volume de levage et les zones d’appui. Le camion attend si une personne, un engin ou une charge gêne le passage. Il se stabilise, soulève la caisse fermée et la dépose latéralement avec ses deux bras. Il se dégage en marche arrière, puis repart par le portail nord-ouest.
+
+**Réceptionner.** Les articles du manifeste passent de la commande en attente au stock lors de la dépose. Le jeu leur attribue alors des références individuelles et les rapproche des commandes clients. Les arrivées D01 et D02 gardent leur calendrier. Descendez avec **X**, attendez le repli des appuis et restez à deux mètres devant le battant gauche. Appuyez sur **E**, décalez-vous à droite et répétez. Un obstacle arrête la porte. Écartez-vous pour la laisser finir ou appuyez à nouveau sur **E** pour inverser son mouvement. Choisissez la scanette à la molette et faites un clic droit sur le colis pour vérifier la référence, l’emplacement et la prise. Les appareils sur cales exigent les pinces. Entrez dans l’axe, levez avec **Espace** et reculez avec **S** avant de tourner. Consultez le manifeste dans **Y** pour suivre ce qui reste à sortir.
+
+**Rendre le vide.** Sortez tous les colis et les engins, vérifiez que votre collègue est sorti puis refermez chaque porte à pied avec **E**. Choisissez **Y → Conteneurs → Demander l’enlèvement** et confirmez. Le camion revient à vide et reprend la caisse. La place redevient disponible après sa sortie. En carrière, un conteneur acheté et déposé le jour 1 coûte 15 € au matin du jour 3, puis 15 € les jours 4 et 5 au maximum. Demander l’enlèvement arrête les frais, même si le camion est encore occupé. Les conteneurs des contrats de cour et ceux des anciennes parties sont exempts.
+
+**Contrat BC1.** La bobine réserve la première place disponible à partir de celle du jour. Le camion la livre dans un conteneur fermé. Le joueur peut annuler la demande en file avant le départ du camion. La prime dépend du délai à partir de la dépose et de l’état de la bobine. Faites aussi reprendre ce conteneur après usage.
+
+**Continuer une partie.** Les nouvelles parties démarrent avec trois emplacements libres. Une ancienne cour conserve ses trois conteneurs ouverts, y compris les charges déjà entreposées. Videz et faites reprendre celui que vous voulez réutiliser. La sauvegarde enregistre les commandes, les battants, la progression du camion et les frais. En LAN, l’hôte vérifie les actions des deux joueurs et tient la comptabilité commune.
 
 ### Atelier de conduite · 17.7.15
 
@@ -607,7 +627,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Le parc 17.7.15 utilise le protocole LAN 26.** Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**Les conteneurs 17.7.16 utilisent le protocole LAN 27.** Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -1285,7 +1305,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**[Télécharger le portable Windows x64 · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe) · 158 299 317 octets. SHA-256 `1d437b24a02e9cb2b3e18b9f077c2e7fc9845bd2783c82f0d7fc0da3c883b640`. Dans le menu, vérifiez `v0.2.11 · bb62b8d`. Commencez une nouvelle carrière avec le T18 ou choisissez **Mode libre → Y → Exercices véhicules** pour accéder aux sept engins.
+**[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe) · 158 299 317 octets. SHA-256 `1d437b24a02e9cb2b3e18b9f077c2e7fc9845bd2783c82f0d7fc0da3c883b640`. Dans le menu, vérifiez `v0.2.11 · bb62b8d`. Commencez une nouvelle carrière avec le T18 ou choisissez **Mode libre → Y → Exercices véhicules** pour accéder aux sept engins.
 
 **[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe) · 158 292 595 octets. SHA-256 `766ce2706e1a95c3b3040ad6d26cfb116fba47e0e098055c294eb144a9c7c396`. Dans le menu, vérifiez `v0.2.11 · 0b91edb`. Choisissez **Mode libre → Y → Exercices véhicules**. Lancez le relais ou sélectionnez un engin.
 
@@ -1730,3 +1750,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `5433935` · Progression 17.7.15** — Départ sur T18 en nouvelle carrière et acquisitions ordonnées dans le garage. Les sept véhicules ont des dimensions, vitesses, rayons de braquage et capacités distincts. La rangée A reçoit un troisième étage à double profondeur pour le R20. Le bloc de fonte donne au diesel une charge exclusive. Les offres de levage dépendent des engins disponibles. Le menu Y propose sept exercices individuels, un relais dans l’ordre d’acquisition et le bonus de la porte. La reprise conserve les anciens achats et le déport du mât. Protocole LAN 26.
 
 **Portable 17.7.15 · `bb62b8d`** — Version Windows x64 non signée, archivée avec Git LFS sur `essai-17.7`. Les fichiers extraits de l’exécutable correspondent aux sources. Les contrôles sur cette extraction couvrent le menu Y, les sept exercices, la porte est, le parc, la double profondeur de A04 et le trafic. Les tests de conduite utilisent les commandes et la physique du jeu avec des repositionnements pour isoler certaines manœuvres. Deux instances Electron sous Linux ont contrôlé le départ des deux joueurs sur le T18 et les achats en réseau. Le scénario de stock de la branche vérifie désormais la tablette en mouvement pendant la levée courte du T18 avec Espace. Le rendu sur le PC Windows de référence et le jeu sur deux postes physiques restent à vérifier.
+
+**Après `9d67303` · Conteneurs 17.7.16** — Ajout des lots C01 à C03, du manifeste partagé, des portes manuelles, du camion de dépose et de reprise, du contrôle des prises et des frais d’immobilisation. Le contrat BC1 passe par le transporteur. Les essais de trajectoire au pas de 2 cm sur le site existant donnent des marges de circulation minimales de 45, 52 et 52 cm. Les essais de manutention couvrent la dernière charge de chaque lot, l’arrêt de sécurité, le retour à vide et la reprise de sauvegarde pendant le levage. Le protocole LAN passe à 27.

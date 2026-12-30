@@ -8,11 +8,23 @@ const courVisuel=(()=>{
   const navy=0x203e52,edge=0x38596b,metal=0xa7bbc2,ivory=0xeaf0e9,amber=0xffb522,teal=0x07977d
   const ink='#193447',mint='#0a7567',gold='#ffc23c',white='#ffffed',lilac='#77559b'
   const lamps={value:0},wet={value:0},time={value:0},pools={value:null}
+  // Un bit par emplacement au sol. Une même empreinte pilote les reflets
+  // des flaques, la pénombre et le masque de pluie, sans repeindre la carte.
+  const covered={value:new THREE.Vector3()}
+  const dryBoxes=`
+    uniform vec3 shelteredSlots;
+    bool underContainer(vec2 p){
+      if(p.y>=-23.61 || p.y<=-35.80) return false;
+      return (shelteredSlots.x>.5 && abs(p.x-27.5)<1.22)
+          || (shelteredSlots.y>.5 && abs(p.x-34.5)<1.22)
+          || (shelteredSlots.z>.5 && abs(p.x-41.5)<1.22 && p.y> -29.67);
+    }
+  `
   const nightSky=new THREE.Color(0x233d61),daySky=new THREE.Color(0xbddbe6),rainSky=new THREE.Color(0x90a7ba)
   // Le type de brouillard fait partie de la clé de programme de Three.js.
   // À l'intérieur, placer la brume au-delà du plan lointain de toutes les vues.
   const haze=new THREE.Fog(0xbadce9,300,410)
-  let root,high,lids,horizon,rain,originalSky,changedSun=false,glow,panel,street
+  let root,high,horizon,rain,originalSky,changedSun=false,glow,panel,street
   let seed=17707
   function random() {return (seed=(1664525*seed+1013904223)>>>0)/4294967296}
   function texture(w,h,paint,raw=false) {
@@ -58,7 +70,6 @@ const courVisuel=(()=>{
         [-24.3,15.7],[-12.4,18.75]]) light(x,z,9.5,.9)
       c.fillStyle='#00ff00'
       c.fillRect(78,-28,24,22)
-      for(const x of [27.5,34.5,41.5]) c.fillRect(x-1.22,-23.61-(x>40?6.06:12.19),2.44,x>40?6.06:12.19)
       for(const x of [82,90,98]) for(const z of [-10,-17,-24]) light(x,z,9,.78)
     },true)
   }
@@ -68,7 +79,7 @@ const courVisuel=(()=>{
     const mat=new THREE.MeshStandardMaterial(options)
     mat.customProgramCacheKey=()=>ground?'cour-sol-177':'cour-177'
     mat.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,{courLamps:lamps,courWet:wet,courLight:pools,courTime:time})
+      Object.assign(shader.uniforms,{courLamps:lamps,courWet:wet,courLight:pools,courTime:time,shelteredSlots:covered})
       shader.vertexShader='varying vec3 courPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         vec4 sitePoint=vec4(transformed,1.);
@@ -80,11 +91,13 @@ const courVisuel=(()=>{
       shader.fragmentShader=`
         uniform float courLamps,courWet,courTime;
         uniform sampler2D courLight;
+        ${dryBoxes}
         varying vec3 courPos;
         vec2 siteUV(vec2 p){return vec2(0.,1.)+(p+vec2(55.,120.))*vec2(6.,-6.)/1024.;}
       `+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         vec2 pool=texture2D(courLight,siteUV(courPos.xz)).rg;
+        if(courPos.y<2.86 && underContainer(courPos.xz)) pool.g=1.;
         float water=courWet*(1.-pool.g);
         ${ground?'roughnessFactor=mix(roughnessFactor,0.22,water);':''}
       `).replace('#include <opaque_fragment>',`
@@ -311,8 +324,19 @@ const courVisuel=(()=>{
     line(c,17.15,-3.73,102,-3.73,.11,gold)
     letter(c,'E03   •   DÉNIVELÉ',46,-5.7,.67,ink,9)
     for(const [i,x] of [27.5,34.5,41.5].entries()) {
-      c.fillStyle='#31485636';c.fillRect(x-2.7,-36,5.4,12.75)
-      border(c,x-2.7,-36,5.4,12.75,white,[.42,.25])
+      const len=i===2?6.06:12.19,back=-23.61-len
+      const shade=['#2a6887','#a94822','#146c5a'][i]
+      // Séparer le couloir du camion et le rectangle des coins ISO.
+      c.fillStyle=shade+'42';c.fillRect(x-1.33,back-.11,2.66,len+.22)
+      border(c,x-1.33,back-.11,2.66,len+.22,white,[.42,.25])
+      for(const side of [-1,1]) for(const dir of [-1,1]) {
+        const px=x+side*1.35,pz=dir<0?back-.12:-23.49
+        line(c,px,pz,px-side*.59,pz,.14,gold)
+        line(c,px,pz,px,pz-dir*.59,.14,gold)
+      }
+      letter(c,i===2?'20′':'40′',x,back+len/2,.83,shade,1.98)
+      for(const s of [-1,1]) line(c,x-3.20+s*1.39,-36.96,x-3.20+s*1.39,-21.45,.082,white,[.64,.42])
+      arrow(c,x-3.2,-22.55,q,white,.84)
       c.fillStyle=ink;c.fillRect(x-1.17,-22.72,2.34,1.06)
       letter(c,'C0'+(i+1),x,-22.15,.82,white,2)
       line(c,x-1.1,-23.42,x+1.1,-23.42,.16,gold)
@@ -357,6 +381,14 @@ const courVisuel=(()=>{
       c.lineTo(95,z-15);c.arc(80,z-15,15,0,q);c.lineTo(42,z)
       c.arc(42,z-15,15,q,pi);c.lineTo(27,-86);c.stroke()
     }
+    // Les trois descentes rejoignent l'aire en béton. Le milieu du
+    // tracteur suit un arc de 12 m depuis l'axe du contournement.
+    const loaderLane=(x,width,color)=>{
+      c.lineWidth=width;c.strokeStyle=color
+      c.beginPath();c.arc(x+12,-41,12,-q,-pi,true);c.lineTo(x,-37);c.stroke()
+    }
+    for(const x of [24.3,31.3,38.3]) loaderLane(x,7.44,ink)
+    for(const x of [24.3,31.3,38.3]) loaderLane(x,7.2,'#495d67')
     for(const z of [-42,-53]) lane(z,10.3,ink)
     for(const z of [-42,-53]) lane(z,10,'#495d67')
     for(let i=0;i<55000;i++) {
@@ -369,6 +401,9 @@ const courVisuel=(()=>{
       for(const x of [44.8,76.1]) arrow(c,x,z,pi,gold,1.46)
       for(const s of [-1,1]) arrow(c,(s>0?80:42)+s*15/Math.SQRT2,z-15+15/Math.SQRT2,q+s*pi/4,gold,1.52)
     }
+    c.setLineDash([.54,.48])
+    for(const x of [24.3,31.3,38.3]) loaderLane(x,.12,'#ffc23cb0')
+    c.setLineDash([])
     line(c,42,-48.55,80,-48.55,.105,white)
     for(const x of [27,95]) {
       for(const s of [-1,1]) line(c,x+4.6*s,-86,x+4.6*s,-69,.112,white)
@@ -508,57 +543,6 @@ const courVisuel=(()=>{
       }
     }
     for(const x of [80,87,94,100]) block(high,x,6.82,-17,.14,.15,21.8,0xbd5040)
-  }
-  function container(i,x) {
-    const color=[0x2878a0,0xbb5530,0x338572][i]
-    const rib=[0x256688,0x9e4727,0x286a5c][i]
-    const length=i===2?6.06:12.19,z=-23.61-length/2,rear=-23.61-length
-    const id='C0'+(i+1)
-    // Plancher affleurant et seuil biseauté figuré par la tôle d'entrée.
-    const n=i===2?4:8,step=length/n
-    for(let row=0;row<n;row++) for(let j=0;j<6;j++) {
-      block(root,x+(j-2.5)*.405,.012,rear+(row+.5)*step,.405,.012,step,
-        (row+j)%3===0?0xab855d:0xa27b55,wood)
-    }
-    block(root,x,.019,-23.68,2.33,.012,.17,metal,hard)
-    block(lids,x,2.821,z,2.44,.102,length,color)
-    block(root,x,1.414,rear+.04,2.44,2.79,.08,color)
-    block(lids,x,2.747,-23.65,2.44,.154,.096,rib)
-    signAt(root,id+'   /   '+(i===2?'20′':'40′'),x,1.75,rear+.093,1.73,.41)
-    signAt(lids,id,x,2.743,-23.59,.66,.142)
-    for(const s of [-1,1]) {
-      const a=x+s*1.18,wall=s<0?root:high
-      block(root,a,.146,z,.08,.28,length,rib)
-      block(wall,a,1.51,z,.06,2.6,length,color)
-      block(wall,a,2.78,z,.087,.16,length,rib)
-      for(let j=.24;j<length-.1;j+=.31) block(wall,a,1.45,-23.61-j,.084,2.47,.102,rib)
-      for(const p of [rear+.053,-23.649]) {
-        block(wall,a,1.49,p,.08,2.72,.101,rib)
-        for(const y of [.114,2.785]) block(wall,a,y,p,.098,.159,.112,metal,hard)
-      }
-      signAt(wall,'QUAI  07',a+s*.05,1.65,z,3.71,.89,s*q,white,
-        ['#256688','#9e4727','#286a5c'][i])
-      // Les vantaux sont retournés le long de la façade. Les axes et
-      // tringles suivent la même rotation que le rectangle de collision.
-      const yaw=-s*Math.atan2(.34,1.16)
-      const door=(dx,y,dz,w,h,d,c,g=root,m=shell)=>{
-        block(g,x+s*1.80+dx*Math.cos(yaw)+dz*Math.sin(yaw),y,
-          -23.44-dx*Math.sin(yaw)+dz*Math.cos(yaw),w,h,d,c,m,yaw)
-      }
-      door(0,.15,0,1.21,.27,.09,rib,root)
-      door(0,1.51,0,1.21,2.45,.065,color)
-      for(let j=0;j<4;j++) door(0,.46+.565*j,.036,1.02,.105,.021,rib)
-      for(const dx of [-.38,.38]) {
-        door(dx,1.403,.085,.034,2.57,.034,metal,root,hard)
-        for(const y of [.36,1.30,2.43]) door(dx,y,.079,.095,.105,.058,edge)
-        door(dx+s*.107,.9,.13,.25,.041,.045,metal,root,hard)
-      }
-      for(const y of [.5,1.28,2.1]) post(root,x+s*1.216,y,-23.586,.039,.266,metal)
-      signAt(root,id,x+s*1.80,1.905,-23.381,.67,.242,yaw,white)
-      door(0,2.52,.04,.32,.11,.015,amber)
-      lower(root,a,z,.75,length*1.1)
-    }
-    lower(root,x,rear,3.6,1.34)
   }
   function outdoorStock() {
     // Le stock fixe est indépendant des cases de mission du poste L1.
@@ -771,9 +755,10 @@ const courVisuel=(()=>{
     geometry.setAttribute('position',new THREE.BufferAttribute(pts,3))
     geometry.setAttribute('tail',new THREE.BufferAttribute(end,1))
     const material=new THREE.ShaderMaterial({
-      uniforms:{tick:time,centre:windCentre,door:opening,night:lamps},
+      uniforms:{tick:time,centre:windCentre,door:opening,night:lamps,shelteredSlots:covered},
       transparent:true,depthWrite:false,
       vertexShader:`
+        ${dryBoxes}
         attribute float tail;
         uniform float tick,door;
         uniform vec2 centre;
@@ -793,8 +778,7 @@ const courVisuel=(()=>{
           p+=vec3(.049,.31,-.027)*tail;
           bool room=p.x>78. && p.z>-28. && p.z< -6.;
           bool gate=p.x>15.8 && abs(p.z+12.6)<3.2 && t<door;
-          bool box=((abs(p.x-27.5)<1.22||abs(p.x-34.5)<1.22)&&p.z>-35.8 ||
-                    abs(p.x-41.5)<1.22 && p.z>-29.67) && p.z< -23.61;
+          bool box=underContainer(p.xz);
           bool west=p.z>8. && p.x< -12.20 || p.x< -17.16;
           bool shelter=p.x<17.16 && !gate && !west || room && t<7.4 || box && t<2.86;
           float d=distance(p.xz,centre);
@@ -861,7 +845,6 @@ const courVisuel=(()=>{
   function init() {
     if(root) return
     root=new THREE.Group();high=new THREE.Group();horizon=new THREE.Group()
-    lids=new THREE.Group();lids.name='Toits des conteneurs';high.add(lids)
     root.name='Cour extérieure';high.name='Superstructures';horizon.name='Horizon'
     root.add(high,horizon)
     scene.add(root)
@@ -895,7 +878,7 @@ const courVisuel=(()=>{
     atlas=texture(1536,1536,c=>{brush=c})
     roads()
     hallTwo()
-    ;[27.5,34.5,41.5].forEach((value,i)=>container(i,value))
+    sideVisuals.init({root,block,lower,post,signAt,shell,hard,wood,tube})
     outdoorStock()
     landscape()
     parking()
@@ -966,10 +949,7 @@ const courVisuel=(()=>{
       return
     }
     high.visible=perspective
-    // Quand le suivi passe au-dessus du conteneur, sa toiture ne doit
-    // pas se placer entre la caméra et le cariste.
-    lids.visible=!(walking.active && !p.first && walking.camera.position.y>2.58 &&
-      p.z< -22 && p.z> -36 && [27.5,34.5,41.5].some(cx=>Math.abs(p.x-cx)<1.32))
+    sideVisuals.draw(c,perspective,p,covered.value)
     horizon.visible=perspective
     fences.children[0].visible=north>-44
     fences.children[1].visible=north>-32
@@ -1000,7 +980,7 @@ const courVisuel=(()=>{
   // Utilisé uniquement le temps d'un rendu hors écran. Les vitesses, la météo,
   // les vues du joueur et la position physique du rideau restent intactes.
   function preview(render) {
-    const nodes=[root,high,horizon,lids,street,rain,panel]
+    const nodes=[root,high,horizon,street,rain,panel,...sideVisuals.previewNodes()]
     const before=nodes.map(o=>o.visible)
     try {
       for(const o of nodes) o.visible=true

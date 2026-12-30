@@ -3,7 +3,7 @@
 const contratsCour=(()=>{
   const offers=[
     {kind:'conteneur',name:'Sortie de conteneur',sku:'BO',ref:'BC1',reward:120,limit:210,
-      text:'Entrez par le sud, fourches basses. Prenez la bobine et ressortez en marche arrière. Déposez-la au sol dans la case balisée du hall 02.',
+      text:'Attendez la dépose. À pied, ouvrez les deux portes avec E. Sortez la bobine en marche arrière et posez-la dans la case du hall 02.',
       icon:'M3 9 23 5 41 10 41 24 22 29 3 24Z M3 9 22 14 41 10 M22 14V29 M8 13V22 M13 14V23 M18 15V24 M27 16V25 M32 15V24 M37 14V23'},
     {kind:'lateral',name:'Sous le rideau',sku:'TU',ref:'TU1',reward:155,limit:180,
       text:'Prenez les tuyaux au stock extérieur. Attendez l’ouverture de la bâche de L1. Levez au 1er étage et déposez par le flanc sud. Reculez pour libérer la voie.',
@@ -68,7 +68,7 @@ const contratsCour=(()=>{
       typeof j.towed!=='boolean' || typeof j.loaded!=='boolean' || !Array.isArray(j.ledger) ||
       j.ledger.length>3*date || (j.kind===null?j.phase!=='libre':!offer(j.kind) ||
       !['attente','quai','route','livre','perdu'].includes(j.phase)) ||
-      j.phase==='attente' && j.kind!=='lateral' || j.phase==='route' && j.kind!=='transfert') return false
+      j.phase==='attente' && !['lateral','conteneur'].includes(j.kind) || j.phase==='route' && j.kind!=='transfert') return false
     const seen=new Set()
     for(const e of j.ledger) {
       if(!e || !offer(e.kind) || !positive(e.day) || !clock(e.time) || !score(e) ||
@@ -79,7 +79,7 @@ const contratsCour=(()=>{
   }
   function validLoads(j,list) {
     const loads=list.filter(is)
-    if(!loads.length) return !j || !active(j) || j.phase==='route'
+    if(!loads.length) return !j || !active(j) || j.phase==='route' || j.phase==='attente' && j.kind==='conteneur'
     if(loads.length!==1 || !j || !['attente','quai','perdu'].includes(j.phase)) return false
     const p=loads[0],expected=bill(p.bill.number)
     return offer(j.kind)?.ref===expected.ref && !p.shipped && !p.inbound && !p.destination &&
@@ -101,6 +101,11 @@ const contratsCour=(()=>{
     const p=load()
     if(id==='annuler') {
       if(!active(j)) return fail('Aucun contrat en cours.')
+      if(j.kind==='conteneur' && j.phase==='attente') {
+        const d=c.imports,i=j.index%3
+        if(d.trip?.i===i) return fail('Camion en route · Attendez la dépose.')
+        d.slots[i]=null
+      }
       if(p && !handling.stable(p)) return fail('Posez la charge avant d’annuler.')
       if(j.phase==='route') return fail('La remorque est chargée. Terminez la navette.')
       if(p) recycle(p)
@@ -118,7 +123,32 @@ const contratsCour=(()=>{
     }
     const next={...initial(),kind:id,phase:id==='lateral' && !trafic.ready(c)?'attente':'quai',
       day:day(),start:now(),ledger:j.ledger,index:careerMode?day()-1:j.index+(j.kind===null?0:1),loaded:j.loaded}
-    const source=pickup(next)
+    if(id==='conteneur') {
+      const d=c.imports
+      const delta=[0,1,2].find(k=>!d.slots[(next.index+k)%3])
+      if(delta===undefined) return fail('Les trois emplacements sont occupés. Faites enlever un conteneur vide.')
+      next.index+=delta
+      const result=importsYard.reserve(c,next.index%3,0)
+      if(!result.ok) return result
+      next.phase='attente'
+      c.job=next
+      return result
+    }
+    return provide(c,next)
+  }
+  function arrive(c) {
+    const j=c.job
+    if(j.kind!=='conteneur'||j.phase!=='attente') return false
+    const reply=provide(c,j)
+    if(!reply.ok) return false
+    j.phase='quai'
+    j.start=now()
+    j.day=day()
+    timedJob=null
+    return true
+  }
+  function provide(c,next) {
+    const task=offer(next.kind),source=pickup(next)
     if(!vacant(source,task)) return fail('Dégagez le départ · '+source.label+'.')
     const unit=pallets.find(q=>(careerMode || q.id>freeLoads) && !q.active && !q.inbound && !q.outbound && !q.fall && !q.loose)
     if(!unit && pallets.length>=poolLimit) return fail('Libérez une place dans le stock.')
@@ -155,6 +185,7 @@ const contratsCour=(()=>{
     const j=c.job
     if(j.loaded && !trafic.slot(c)) j.loaded=false
     if(!active(j)) return
+    if(j.kind==='conteneur' && j.phase==='attente') return
     if(timedJob!==j) {timedJob=j;elapsed=j.seconds}
     elapsed=Math.max(elapsed+dt,((day()-j.day)*closing+now()-j.start)/1000)
     if(Math.floor(elapsed)!==j.seconds) {
@@ -169,7 +200,7 @@ const contratsCour=(()=>{
       if(j.towed && !t.attached && Math.hypot(t.x-dest.x,t.z-dest.z)<2.35) finish(j)
       return
     }
-    if(j.phase==='attente' && trafic.ready(c)) {j.phase='quai';dirty=true}
+    if(j.phase==='attente' && j.kind==='lateral' && trafic.ready(c)) {j.phase='quai';dirty=true}
     const p=load()
     if(!p || p.lost || p.fall || p.loose?.broken) {
       j.phase='perdu'
@@ -331,6 +362,10 @@ const contratsCour=(()=>{
     model.rotation.y=-pose.a
   }
   function guide(j) {
+    if(j.kind==='conteneur' && j.phase==='attente') {
+      const b=importsYard.bays[j.index%3]
+      return {x:b.x,z:-20,label:b.code+' · '+importsYard.progress(cour.state,b.i)}
+    }
     const t=trailer()
     if(j.phase==='route') {
       if(!t) return {...pickup(j),label:'Sortez le tracteur'}
@@ -400,16 +435,26 @@ const contratsCour=(()=>{
         set(name,target.label+' · '+Math.round(Math.hypot(dx,dz))+' m')
         set(detail,time(j.seconds)+' · État '+j.condition+' %'+(careerMode?' · '+amount(j)+' €':''))
       }
-    } else if(!exercise) {
-      const complete=j.phase==='livre'
-      set(name,j.loaded && c.traffic.l1.docked && c.traffic.l1.brake?'L1 · Reculez hors des hachures':complete?'Livré'+(careerMode?' · +'+amount(j)+' €':' · '+j.condition+' %'):
-        j.phase==='perdu'?'Perte · Recommencer':'Cour')
-      set(detail,'')
     }
     if(exercise) {
       set(name,(exercices.series?(exercices.index+1)+'/'+exercices.seriesLength+' · ':'')+exercise.title)
       set(detail,exercise.text)
-    } else if(waiting) set(detail,'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.')
+      return
+    }
+    const obstruction=waiting?'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.':''
+    if(target) {
+      if(obstruction) set(detail,obstruction)
+      return
+    }
+    const {trip,slots}=c.imports
+    if(trip && !obstruction) {
+      set(name,'Side Loader · C0'+(trip.i+1))
+      set(detail,importsYard.progress(c,trip.i))
+      return
+    }
+    set(name,j.loaded && c.traffic.l1.docked && c.traffic.l1.brake?'L1 · Reculez hors des hachures':j.phase==='livre'?'Livré'+(careerMode?' · +'+amount(j)+' €':' · '+j.condition+' %'):
+      j.phase==='perdu'?'Perte · Recommencer':'Cour')
+    set(detail,obstruction || (slots.some(Boolean)?'Conteneurs · '+slots.map((s,i)=>s?'C0'+(i+1):'').filter(Boolean).join(' / '):''))
   }
   function init() {
     if(panel) return
@@ -511,6 +556,7 @@ const contratsCour=(()=>{
       <div id="cour-exercices" hidden></div>`
     document.body.append(panel)
     training=createExercicesUI(panel,close,refresh)
+    importsUI.init(panel)
     message=panel.querySelector('#cour-message')
     panel.querySelector('#cour-close').onclick=close
     panel.oncancel=e=>{e.preventDefault();close()}
@@ -524,6 +570,7 @@ const contratsCour=(()=>{
     }
   }
   function refresh() {
+    if(importsUI.visible) return importsUI.refresh()
     if(training.visible) return
     const c=cour.state,j=c.job
     set(panel.querySelector('.cour-conditions span'),[c.rain?'Pluie':'Temps sec',c.night?'Nuit':'Jour',
@@ -540,6 +587,7 @@ const contratsCour=(()=>{
       const noLift=kind==='lateral' && !canLift()
       const unavailable=noLift || kind==='transfert' && !trailer()
       const next=current?j:{kind,index:careerMode?day()-1:j.index+(j.kind===null?0:1)}
+      if(!current && kind==='conteneur') next.index+=[0,1,2].find(k=>!c.imports.slots[(next.index+k)%3])??0
       const target=destination(next)
       const route=pickup(next).label+' → '+(kind==='lateral'?'Semi L1':target.label)
       card.classList.toggle('current',current)
@@ -552,7 +600,7 @@ const contratsCour=(()=>{
     }
     set(panel.querySelector('#cour-rule'),careerMode?
       'Un règlement par contrat et par jour. La prime dépend de l’état du colis. Au-delà du délai indiqué, elle diminue progressivement de 40 % au maximum.':
-      'Entraînement libre · Répétez les contrats sans conséquence sur la carrière. Le chronomètre démarre à la prise du contrat.')
+      'Entraînement libre · Répétez les contrats sans conséquence sur la carrière. Pour la bobine, le chrono démarre à la dépose du conteneur.')
   }
   function result(response) {
     if(!panel?.open) return
@@ -580,7 +628,7 @@ const contratsCour=(()=>{
     syncDriverPointer()
     document.activeElement.blur()
   }
-  return {initial,valid,validLoads,number,is,bill,action,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,draw,open,close,result,
+  return {initial,valid,validLoads,number,is,bill,action,arrive,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,draw,open,close,result,
     destination(){
       const j=cour.state?.job
       if(!j?.kind) return 'Contrat de cour'

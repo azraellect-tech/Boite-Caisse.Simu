@@ -4,7 +4,11 @@ function supplyNeeds(orders,forecastDay=shift.day) {
   const rows=products.map(item=>({item,free:0,pending:0,missing:0}))
   const group=forecastDay>shift.day && planning.day(forecastDay)?.group
   if(group) rows[group.product].pending+=group.qty
-  const issued=issuedCount(shift)
+  const issued=issuedCount(shift)-importStock.received()
+  for(const entry of shift.imports || []) {
+    if(entry.first!==null) continue
+    for(const sku of entry.skus) rows[products.findIndex(p=>p.sku===sku)].pending++
+  }
   for(const lot of shift.supply.lots)
     rows[lot.product].pending+=clamp(lot.first+lot.qty-1-issued,0,lot.qty)
   for(let n=issued+1;n<=shift.supply.base;n++) {

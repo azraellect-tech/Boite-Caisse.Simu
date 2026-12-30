@@ -158,7 +158,7 @@ const jack=(()=>{
   function pickup(unit) {
     const t=frame(unit),parts=body(t)
     for(const p of pallets) {
-      if(!p.bill || carries(p) || !restingFloor(p)) continue
+      if(!p.bill || carries(p) || !restingFloor(p) || importsYard.clampOnly(p)) continue
       const {u,v,angle}=bearing(t,p)
       if(u<1.8 || u>2.16 || Math.abs(v)>.15 || Math.abs(Math.sin(angle*2))>.36 ||
         freight.span(p)>1.4 && Math.abs(Math.sin(angle))>.18) continue

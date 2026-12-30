@@ -422,7 +422,8 @@ const yard=(()=>{
   function refuse(g) {
     const id=current()
     let why=''
-    if(g.p.mass>spec().capacity) why='Charge trop lourde · Limite '+spec().capacity+' kg.'
+    if(id!=='pince' && importsYard.clampOnly(g.p)) why='Sans palette · Utilisez les pinces du P24.'
+    else if(g.p.mass>spec().capacity) why='Charge trop lourde · Limite '+spec().capacity+' kg.'
     else if(id==='pince' && (freight.span(g.p)>1.45 || Math.abs(g.v)>.15 || Math.abs(Math.sin(g.angle))>.17 ||
       g.front-g.back<.82)) why='Pinces · Centrez une palette simple dans l’axe.'
     if(!why) return false

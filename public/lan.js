@@ -276,7 +276,9 @@ function applyLanBusiness(market,elapsed) {
     if(market.deltaFrom!==marketView || shift.day!==market.calendar.day) return false
     const supply=market.calendar.supply
     supply.lots=shift.supply.lots.concat(supply.lots)
-  } else {
+  }
+  if(!importStock.valid({...market.calendar,elapsed})) return false
+  if(market.deltaFrom===undefined) {
     reservations.clear()
     assigned.clear()
     outcomes.clear()
@@ -313,7 +315,7 @@ function requestLanOrder(data) {
   lanBridge.sendCommand({id,...data,day:shift.day})
 }
 function doLanCommand(message) {
-  if((!careerMode && !['jobStep','vehicle','cour'].includes(message.action)) || !lanConnected) return
+  if((!careerMode && !['jobStep','vehicle','cour','import'].includes(message.action)) || !lanConnected) return
   // One pending order per guest, ordered delivery. A replay must not debit twice.
   if(lastReceipt && message.id<=lastReceipt.id) {
     if(message.id===lastReceipt.id) lanBridge.sendReceipt(lastReceipt)
@@ -322,6 +324,10 @@ function doLanCommand(message) {
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
+    case 'import':
+      ({ok,text}=importsYard.control(cour.state,message,true))
+      if(ok && message.type==='door' && careerMode) autoSaveCareer()
+      break
     case 'cour':
       ({ok,text}=cour.control(message.item,true))
       break
@@ -393,6 +399,10 @@ function showLanReceipt(message) {
   }
   lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
   if(pending.action==='cour' && pending.item!=='manuel') contratsCour.result({ok:message.ok,text:lanMarketNote.textContent})
+  if(pending.action==='import') {
+    if(pending.type==='door') instruction=lanMarketNote.textContent
+    else importsUI.result({ok:message.ok,text:lanMarketNote.textContent})
+  }
   if(pending.action==='vehicle') fleetUI.result({ok:message.ok,text:lanMarketNote.textContent})
   if(tablet.open) renderOrders(true)
 }
@@ -848,8 +858,11 @@ function sendLanState(periodic=false,time=performance.now()) {
   const {l1,bypass,entry,exit,clock}=c.traffic
   const flow=v=>[v.s,v.v,v.wait,v.brake]
   const traffic=[flow(l1),flow(bypass),l1.docked,l1.curtain,entry,exit,clock]
-  lastWorld={sequence:++sentFrame,base,total,time,host,guest,
-    cour:{...c,traffic,paid:ledger.length,job:sendJob?{...job,ledger:sendLedger?ledger:undefined}:undefined},
+  const imports=c.imports
+  const freeImports=careerMode?undefined:shift.imports
+  const stamp=freeImports && [freeImports.length,importStock.received()].join('/')
+  lastWorld={importsStamp:stamp,freeImports:full || stamp!==lastWorld?.importsStamp?freeImports:undefined,sequence:++sentFrame,base,total,time,host,guest,
+    cour:{...c,imports:imports.seq?structuredClone(imports):undefined,traffic,paid:ledger.length,job:sendJob?{...job,ledger:sendLedger?ledger:undefined}:undefined},
     yardVersion,yard:sendYard?{...yard.wire(),day:shift.day}:undefined,yardMotion:moved?motion:undefined,
     field:floorWork.wire(full),station,trialBattery,
     walkReply:walking.reply||undefined,
@@ -920,6 +933,9 @@ function validLanWorld(state) {
      (!state.base && state.loads.length!==state.total)) return false
   const count=state.total
   if(!state.cour) return false
+  state.cour.imports??=importsYard.initial()
+  if(!state.career && (!importStock.validFree(state.freeImports) ||
+     state.importsStamp && !state.freeImports && (!state.base || !shift.imports))) return false
   if(state.base && state.cour.job===undefined) state.cour.job=cour.state.job
   if(!state.cour.job) return false
   if(Array.isArray(state.cour.traffic)) {
@@ -1010,7 +1026,10 @@ function applyLanWorld(state) {
     shift.elapsed=state.elapsed
   }
   while(pallets.length<state.total) recycle(addPallet())
-  if(!state.career) shift.exercise=state.exercise
+  if(!state.career) {
+    shift.exercise=state.exercise
+    if(!state.base || state.freeImports) shift.imports=state.freeImports
+  }
   else if(state.ramp!==undefined) {
     const j=handling.latest()
     j.ramp=state.ramp

@@ -23,6 +23,21 @@ with sync_playwright() as pw:
       launch(false)
       unload(5)
       window.unit=()=>pallets.find(contratsCour.is)
+      window.receiveCoil=()=>{
+        const c=cour.state
+        const i=c.job.index%3
+        for(let n=0;n<7200 && (c.job.phase!=='quai' || c.imports.trip);n++) cour.step(1/30)
+        if(c.imports.trip || unit()?.bill.number!==-101) throw Error('Dépose BC1 manquante')
+        const s=c.imports.slots[i]
+        if(s.status!=='yard' || s.doors.some(Boolean)) throw Error('Conteneur ouvert à la réception')
+        for(const side of [-1,1]) {
+          walking.restore({x:importsYard.bays[i].x+side*.6,z:-21.65,yaw:0,face:0,pitch:0,first:true,view:driverView})
+          if(!cour.manual()) throw Error('Battant inaccessible')
+          for(let n=0;n<60;n++) cour.step(1/30)
+        }
+        walking.reset()
+        if(!s.doors.every(v=>v===1)) throw Error('Ouverture incomplète')
+      }
       window.pickUnit=()=>{
         const q=unit()
         heading=q.a
@@ -60,11 +75,15 @@ with sync_playwright() as pw:
         p.click(f'#cour-dialog [data-setting="{opt}"]')
     assert ev('cour.state.rain && cour.state.night && cour.state.fault')
     p.click('#cour-dialog [data-task="conteneur"]')
-    assert ev('!contratsCour.opened && unit().bill.number===-101')
+    assert ev("!contratsCour.opened && !unit() && cour.state.job.phase==='attente'")
+    assert ev("cour.valid(cour.state) && !cour.valid({...cour.state,imports:importsYard.initial()})")
     assert ev("!cour.order('lateral').ok && cour.order('annuler').ok && !unit()")
-    print('Y · sélection, météo et annulation OK')
+    assert ev('cour.state.imports.slots.every(s=>!s)')
+    ev("begin('conteneur');cour.step(1/30)")
+    assert ev("!unit() && !cour.order('annuler').ok")
+    print('Y · sélection, météo, annulation en file et camion engagé OK')
 
-    ev("begin('conteneur');pickUnit();transport(100.015,-21.675);dropTest()")
+    ev("receiveCoil();pickUnit();transport(100.015,-21.675);dropTest()")
     assert ev("!unit() && cour.state.job.phase==='livre' && !cour.state.job.ledger.length")
     ev("begin('lateral');pickUnit()")
     assert ev("cour.state.job.phase==='attente' && !cour.order('annuler').ok")
@@ -130,7 +149,7 @@ with sync_playwright() as pw:
     assert ev("cour.order('conteneur').ok")
     ev("window.snap=captureCareer()")
     assert ev("validCareer(snap)"), ev('[storageIssue, snap.cour, snap.pallets.filter(contratsCour.is)]')
-    ev("launch(true,parseCareer(JSON.stringify(snap)));pickUnit();cargo.wear=70;contratsCour.step(cour.state,315);transport(100.015,-21.675);dropTest()")
+    ev("launch(true,parseCareer(JSON.stringify(snap)));receiveCoil();pickUnit();cargo.wear=70;contratsCour.step(cour.state,315);transport(100.015,-21.675);dropTest()")
     assert ev("cour.state.job.phase==='livre' && cour.state.job.ledger.length===1 && !cour.order('conteneur').ok")
     assert ev("statement(shift.day).cash>before && statement(shift.day).cash<before+60"), ev('[before,statement(shift.day),cour.state.job]')
     ev("window.done=captureCareer()")

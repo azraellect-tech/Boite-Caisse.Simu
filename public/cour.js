@@ -10,11 +10,17 @@ const cour=(()=>{
   const hallGate=slab(77.76,78.24,-15.8,-9.4)
   const exterior=(x,z)=>x>doorX && z<=-3.3 && x<=102 && z>=-86
   const east=b=>b.x+b.w*Math.abs(b.c)+b.d*Math.abs(b.s)>doorX-.2 && b.z<-2.9
+  function obstacles(c) {
+    moving=trafic.obstacles(c)
+    containers.length=0
+    importsYard.geometry(c,moving,containers)
+  }
   function reset(saved) {
     state=saved?structuredClone(saved):{gate:0,owner:-1,from:0,delay:0,manual:false,fault:false,
       night:false,rain:false,job:contratsCour.initial(),traffic:trafic.initial()}
+    state.imports??=importsYard.initial(!!saved)
     rendered=null
-    moving=trafic.obstacles(state)
+    obstacles(state)
     gateMoving=false
   }
   function valid(c,day) {
@@ -22,7 +28,8 @@ const cour=(()=>{
       [-1,0,1].includes(c.owner) && [-1,0,1].includes(c.from) &&
       Number.isFinite(c.delay) && c.delay>=0 && c.delay<=2 &&
       ['manual','fault','rain','night'].every(k=>typeof c[k]==='boolean') &&
-      trafic.valid(c.traffic) && contratsCour.valid(c.job,day)
+      importsYard.valid(c.imports) && trafic.valid(c.traffic) && contratsCour.valid(c.job,day) &&
+      importsYard.matchesJob(c.imports,c.job)
   }
   function init() {
     if(started) return
@@ -41,16 +48,6 @@ const cour=(()=>{
     wall(78,102,-28.1,-27.9)
     wall(78,102,-6.1,-5.9)
     wall(101.9,102,-28,-6)
-    for(const x of [27.5,34.5,41.5]) {
-      const z=x===41.5?-29.67:-35.8
-      containers.push(slab(x-1.22,x+1.22,z,-23.61))
-      wall(x-1.22,x+1.22,z,z+.08,2.88)
-      for(const s of [-1,1]) {
-        const u=x+s*1.18
-        wall(u-.04,u+.04,z,-23.61,2.88)
-        fixed.push({...rect(x+s*1.80,-23.44,s*Math.atan2(.34,1.16),.605,.045),h:2.75})
-      }
-    }
     wall(77.6,86.52,-35.60,-30.59,1.24)
     wall(93.50,99.53,-35.05,-31.76,1.55)
     wall(80.1,87.95,-74.7,-68.95,3.8)
@@ -76,7 +73,7 @@ const cour=(()=>{
       const b=moving[i]
       const obj=solids[i+1] ||= obstacle(1,1,1,0,-12,0)
       if(!b){obj.position.y=-12;obj.aabbNeedsUpdate=true;continue}
-      const h=b.l1?ground+pitchHeight:3.85
+      const h=b.l1?ground+pitchHeight:b.h||3.85
       const shape=obj.shapes[0]
       if(shape.halfExtents.x!==b.w || shape.halfExtents.z!==b.d || shape.halfExtents.y!==h/2) {
         shape.halfExtents.set(b.w,h/2,b.d)
@@ -244,11 +241,13 @@ const cour=(()=>{
     return response
   }
   function manual() {
+    if(importsYard.interact(state)) return true
     if(!offline() || !nearControl(walking.state)) return false
     order('manuel')
     return true
   }
   function hint(p) {
+    if(p && state && p===walking.state && p.x>23) return importsYard.hint(state,p)
     if(!state || !p || Math.abs(p.x-doorX)>7 || Math.abs(p.z-doorZ)>4.15) return ''
     const c=rendered || state
     if(reserved(c,guestDriver())) return 'Porte est · Attendez le passage de votre collègue.'
@@ -268,7 +267,8 @@ const cour=(()=>{
     }
     gateStep(dt)
     trafic.step(state,dt)
-    moving=trafic.obstacles(state)
+    importsYard.step(state,dt)
+    obstacles(state)
     contratsCour.step(state,dt)
     if(courVisuel.visible || state.gate>0 || x>12 ||
        walking.active && (walking.state.x>12 || walking.state.x< -8 && walking.state.z>15)) dirty=true
@@ -277,6 +277,7 @@ const cour=(()=>{
     if(!state) return
     if(gateMoving) channels.push(['east-door','door',.12,1.05,{x:doorX,z:doorZ}])
     trafic.sound(state,channels)
+    importsYard.sound(state,channels)
   }
   function wet(px,pz) {
     return !!state?.rain && (exterior(px,pz) && !(px>78 && pz>=-28 && pz<=-6) &&
@@ -296,10 +297,10 @@ const cour=(()=>{
   function sync(c) {
     gateMoving=c.gate!==state?.gate
     state=c
-    moving=trafic.obstacles(c)
+    obstacles(c)
   }
   function interpolate(a,b,t) {
-    rendered=a && b?{...b,gate:a.gate+(b.gate-a.gate)*t,traffic:trafic.interpolate(a.traffic,b.traffic,t)}:null
+    rendered=a && b?{...b,imports:importsYard.interpolate(a.imports,b.imports,t),gate:a.gate+(b.gate-a.gate)*t,traffic:trafic.interpolate(a.traffic,b.traffic,t)}:null
   }
   return {init,reset,step,control,order,manual,hint,blocked,panelHits,high,gauge,required,wet,walls,valid,sync,syncPhysics,interpolate,
     draw,sound,east,exterior,get state(){return state},get obstacles(){return fixed.concat(moving,gateClearance(state?.gate)<gateHeight?[gate]:[])}}

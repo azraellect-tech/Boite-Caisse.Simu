@@ -2,7 +2,7 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
@@ -15,6 +15,10 @@
 **[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+
+**Conteneurs 17.7.16** — Dans **Mode libre → Y → Conteneurs**, commandez gratuitement un lot C01, fermez avec **Y** et regardez le Side Loader entrer par le nord. Laissez libres la voie et les appuis. Quand le camion se replie, restez en retrait. Descendez avec **X**, placez-vous à environ deux mètres de chaque battant et utilisez **E** sur chacun. Sortez les charges, refermez les deux portes puis demandez l’enlèvement dans le même onglet.
+
+En carrière, passez par **Tab → Boutique → Conteneurs** ou **Y**. C01 propose des produits courants dès le T18, C02 demande les pinces P24 et C03 le diesel D50. La remise varie de 20 à 30 %. Deux nuits après la dépose, la location coûte 15 € par jour dans la limite de 45 €. La demande de reprise arrête les frais. Sur une ancienne sauvegarde avec des conteneurs déjà à poste, libérez d’abord une place en faisant reprendre le vide. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716) · LAN 27 sur les deux postes.
 
 **Progression 17.7.15** — Une nouvelle carrière démarre sur le transpalette électrique. Ouvrez **P** pour acheter successivement le gerbeur, le classique, le mât rétractable, le gros diesel, le chariot à pinces et le tracteur. **X** permet de descendre et de changer d’engin à pied. Les anciennes carrières conservent le classique et leurs achats. En LAN, utilisez le même portable sur les deux postes.
 
