@@ -261,7 +261,10 @@ const garageVisuals=(()=>{
       const rail=fittingsRow.bar
       rail(0,0,0,w,h/6-.009,.116,0xaecbc9)
       rail(0,-.343,0,w-.016,.04,.143,0x8294a0)
-      if(!i) rail(0,-.332,0,w,.085,.173,rubber)
+      if(!i) {
+        const {y,h,d}=depotPlan.seal
+        rail(0,y,0,w,h,d,rubber)
+      }
       for(const side of [-1,1]) {
         if(i===2) for(const x of [-1.96,0,1.96]) {
           rail(x,0,side*.075,1.78,.642,.055,rubber)
@@ -323,19 +326,18 @@ const garageVisuals=(()=>{
     const dest=bayZ(3)+(nearby?1.48:0)
     staffDoor.position.z=approach(staffDoor.position.z,dest,dt*5.5)
     if(staffDoor.position.z!==dest) dirty=true
-    const clear=c.gate>=4.5
+    const clear=depotPlan.gateClearance(c.gate)>=cour.required(c)
     overhead.visible=!hall.visible
-    overhead.userData.stop.visible=!clear
     const owner=Number(lanRole==='guest')
+    overhead.userData.stop.visible=!clear || (c.owner>=0 && c.owner!==owner)
     for(const {light,red,green,dark,k,d} of signals) {
       const go=clear && (d?(!c.from || d===-c.from || c.owner<0):c.owner<0 || owner===c.owner)
       light.material=!k?(go?green:red):k>0?(go?dark:red):(go?green:dark)
     }
     for(let i=0;i<sections.length;i++) {
-      const p=sections[i],s=(i+.5)*.75+c.gate
-      const a=clamp((s-4.15)/.55,0,quarter)
-      p.position.y=Math.min(s,4.15)+.55*Math.sin(a)
-      p.position.z=.55*(1-Math.cos(a))+Math.max(0,s-4.15-.55*quarter)
+      const p=sections[i],{y,z,a}=depotPlan.gateSection(c.gate,i)
+      p.position.y=y
+      p.position.z=z
       p.rotation.x=a
     }
   }

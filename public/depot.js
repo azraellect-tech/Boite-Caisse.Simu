@@ -6,6 +6,19 @@ const depotPlan=(()=>{
   const left=-12.2,right=2.6,axis=-4.8,entryL=-8,entryR=-1.6,bottom=28
   const gateZ=-12.6,gateWidth=6.4,gateHeight=4.5
   const gatePostWidth=.232,gatePostAxis=(gateWidth+gatePostWidth)/2
+  // Le premier panneau emporte le joint, y compris dans le coude du rail.
+  const seal={y:-.332,h:.085,d:.173}
+  function gateSection(travel,i) {
+    const s=(i+.5)*gateHeight/6+travel
+    const a=Math.max(0,Math.min(Math.PI/2,(s-4.15)/.55))
+    return {a,y:Math.min(s,4.15)+.55*Math.sin(a),
+      z:.55*(1-Math.cos(a))+Math.max(0,s-4.15-.55*Math.PI/2)}
+  }
+  function gateClearance(travel) {
+    if(!travel) return 0
+    const {a,y}=gateSection(travel,0)
+    return Math.min(gateHeight,y+(seal.y-seal.h/2)*Math.cos(a)-seal.d/2*Math.sin(a))
+  }
   const approach={x:axis,z:5.05,a:0,w:3.2,d:2.95,s:0,c:1}
   function slot(id,guest=false) {
     const num=id==='base'?(guest?2:1):({elec:3,gerbeur:4,retract:5,diesel:6,pince:7,tracteur:8})[id]
@@ -37,7 +50,7 @@ const depotPlan=(()=>{
       rect(axis,bottom,0,(right-left)/2,.2)]
   }
   return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,gatePostWidth,gatePostAxis,
-    approach,slot,inside,staff,validPoint,walls}
+    seal,gateSection,gateClearance,approach,slot,inside,staff,validPoint,walls}
 })()
 
 // L'ancien module D occupait les 12 m derrière le mur sud. Les deux

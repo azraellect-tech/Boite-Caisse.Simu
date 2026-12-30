@@ -2,7 +2,8 @@
 // la zone de sécurité, le trafic et les règlements. Le client ne pilote que la vue.
 const cour=(()=>{
   let state,rendered,started=false,previous=0,moving=[],gateMoving=false
-  const fixed=[],containers=[],solids=[],doorX=17.15,doorZ=-12.6
+  const fixed=[],containers=[],solids=[],doorX=17.15,doorZ=depotPlan.gateZ
+  const {gateHeight,gateClearance}=depotPlan
   const slab=(l,r,n,s)=>({x:(l+r)/2,z:(s+n)/2,a:0,w:(r-l)/2,d:(s-n)/2,c:1,s:0})
   const gate=slab(16.95,17.35,-15.8,-9.4)
   const sensor=slab(16.43,17.87,-15.96,-9.24)
@@ -17,7 +18,7 @@ const cour=(()=>{
     gateMoving=false
   }
   function valid(c,day) {
-    return !!c && Number.isFinite(c.gate) && c.gate>=0 && c.gate<=4.5 &&
+    return !!c && Number.isFinite(c.gate) && c.gate>=0 && c.gate<=gateHeight &&
       [-1,0,1].includes(c.owner) && [-1,0,1].includes(c.from) &&
       Number.isFinite(c.delay) && c.delay>=0 && c.delay<=2 &&
       ['manual','fault','rain','night'].every(k=>typeof c[k]==='boolean') &&
@@ -62,13 +63,13 @@ const cour=(()=>{
       body.quaternion.setFromAxisAngle(vec(0,1,0),-b.a)
       body.aabbNeedsUpdate=true
     }
-    solids.push(obstacle(.30,4.5,6.4,doorX,2.25,doorZ))
+    solids.push(obstacle(2*gate.w,gateHeight,2*gate.d,doorX,gateHeight/2,doorZ))
     if(!state) reset()
   }
   function syncPhysics() {
     if(!started) return
     const panel=solids[0]
-    panel.position.y=2.25+state.gate
+    panel.position.y=gateHeight/2+gateClearance(state.gate)
     panel.aabbNeedsUpdate=true
     // Dynamic boxes are only needed while free rigid bodies are simulated.
     for(let i=0;i<Math.max(moving.length,solids.length-1);i++) {
@@ -88,38 +89,78 @@ const cour=(()=>{
       obj.aabbNeedsUpdate=true
     }
   }
-  function walls(add,guest) {
+  const reserved=(c,guest)=>c.owner!==-1 && c.owner!==Number(guest)
+  const guestDriver=()=>drivingGuestTruck || lanRole==='guest'
+  function walls(add,guest,top) {
     fixed.forEach(add)
     moving.forEach(add)
-    if(!state || state.gate<4.5 || state.owner!==-1 && state.owner!==Number(guest)) add(gate)
+    if(!state || reserved(state,guest) || gateClearance(state.gate)<top) add(gate)
   }
-  function blocked(b) {
+  const panelHits=b=>overlaps(b,gate) && gateClearance(state.gate)<(b.gateTop??ground+palletHeight)
+  function blocked(b,guest=guestDriver()) {
     if(!state || b.x>102 || b.z<-86 || b.z>-3.3) return true
-    if(overlaps(b,gate) && (state.gate<4.5 || state.owner!==-1 &&
-      Number(!!drivingGuestTruck)!==state.owner && !b.passive)) return true
+    if(panelHits(b) || (reserved(state,guest) && !b.passive && overlaps(b,gate))) return true
     if(fixed.some(o=>overlaps(o,b))) return true
     return moving.some(o=>(!o.l1 || !b.overBed) && overlaps(o,b))
   }
-  function high(parts,h,carried) {
+  // Cotes absolues depuis le repère du hall. Les pointes basses peuvent
+  // s'engager avant le mât, et une charge haute rencontre la porte en premier.
+  const mastTop=(h,id)=>Math.max(id==='retract'?2.40:id==='diesel'?2.36:2.32,h+.86)
+  const loadTop=h=>h+palletHeight+.12
+  function truckTop(h,loaded,carried,id) {
+    return Math.max(mastTop(h,id),loaded?loadTop(h):0,carried?h+2.55:0)
+  }
+  function gauge(parts,h,id,tilt) {
+    parts.chassis.gateTop=mastTop(h,id)
+    for(const blade of parts.blades) blade.gateTop=h+pivotY+Math.max(0,1.36*Math.sin(tilt))
+    if(parts.load) parts.load.gateTop=loadTop(h)
+  }
+  function high(parts,h,carried,base=0) {
     if(!parts.all.some(east)) return false
-    const top=carried?lift+2.55:Math.max(2.32,2.3+Math.max(0,h-1.44),h+(parts.load?palletHeight+.12:.57))
-    return parts.all.some(b=>(top>4.5 && (overlaps(gate,b) || overlaps(hallGate,b))) ||
-      (top>2.67 && containers.some(o=>overlaps(o,b))))
+    const top=base+truckTop(h,parts.load,carried,parts.vehicle)
+    return parts.all.some(b=>{
+      if(overlaps(gate,b)) {
+        if(top>gateHeight) return true
+        const open=gateClearance(state?.gate)
+        if(carried && top>open) return true
+        if((b.gateTop===undefined?top:base+b.gateTop)>open) return true
+      }
+      return top>gateHeight && overlaps(hallGate,b) || top>2.67 && containers.some(o=>overlaps(o,b))
+    })
+  }
+  // Un feu indique si l'ensemble peut passer, indépendamment de l'instant
+  // où les premières pointes s'engagent. La physique reste celle de l'hôte.
+  function vehicleAt(guest) {
+    if(guest!==guestDriver()) return lanOther || lanPeer
+    return {x,z,heading,lift,sideShift,mastTilt,cargo,carryingTruck,truckPose,base:fork.base,carry:fork.carry}
+  }
+  function convoyTop(t,guest) {
+    const h=Math.max(t.lift,(t.base||0)+(t.carry?clearance:0))
+    const top=truckTop(h,t.cargo,t.carryingTruck,yard.current(guest))
+    const rider=t.carryingTruck && vehicleAt(!guest)
+    if(!rider) return top
+    return Math.max(top,(rider.truckPose?.y||0)+truckTop(rider.lift,rider.cargo,false,yard.current(!guest)))
+  }
+  function required(c) {
+    const guest=c.owner<0?guestDriver():!!c.owner
+    if(walking.other(!guest)) return passages.standingTop
+    const trailer=yard.current(guest)==='tracteur' && yard.coupled?yard.trailerTop(c):0
+    const t=vehicleAt(guest)
+    return Math.max(trailer,t?convoyTop(t,guest):gateHeight)
   }
   const offline=()=>state.fault || !!activeEvent('outage')
   const nearControl=p=>p && !p.fall && Math.abs(p.x-doorX)<1.9 && Math.abs(p.z+8.84)<1.6
   function request(guest) {
-    const t=guest?lanPeer:{x,z,heading,lift,sideShift,mastTilt,cargo,carryingTruck,base:fork.base,carry:fork.carry}
+    const t=guest?lanPeer:vehicleAt(false)
     if(!t) return null
     const p=walking.other(!guest)
     let held=false,wants=false,tooTall=false,from=0,crossing=false
     if(Math.abs(t.x-doorX)<8 && Math.abs(t.z-doorZ)<7) {
       const parts=shapes(rect(t.x,t.z,t.heading),t.cargo,t.sideShift,t.mastTilt,t.lift,yard.current(guest))
       held=parts.all.some(b=>overlaps(b,sensor))
-      const h=Math.max(t.lift,(t.base||0)+(t.carry?clearance:0))
-      tooTall=!!t.carryingTruck || h+(t.cargo?palletHeight+.12:.86)>4.5
+      tooTall=convoyTop(t,guest)>gateHeight
       const approach=Math.abs(t.x-doorX)<6.65 && Math.abs(t.z-doorZ)<2.57 && Math.abs(Math.cos(t.heading))>.60
-      wants=!p && approach && !tooTall
+      wants=!p && !t.truckPose && approach && !tooTall
       crossing=t.x<doorX && t.x>11.9 && Math.abs(t.z-doorZ)<4.4 && Math.abs(Math.sin(t.heading))>.80
       from=Math.sign(t.x-doorX)
     }
@@ -139,6 +180,11 @@ const cour=(()=>{
     const near=([x,lanPeer?.x,walking.state?.x,walking.remote?.x]).some(u=>Math.abs(u-doorX)<8)
     if(!near && !old && !c.manual){c.owner=-1;c.delay=0;gateMoving=false;return}
     const a=near?[request(false),request(true)]:[]
+    // Le chariot porté prolonge le convoi, il ne réserve pas un second passage.
+    for(const i of [0,1]) if(a[i] && a[1-i] && (i?lanPeer.truckPose:truckPose)?.phase==='carried') {
+      a[1-i].held ||= a[i].held
+      a[i]=null
+    }
     const occupied=yard.solids.some(b=>overlaps(sensor,b)) ||
       jack.solids().some(b=>overlaps(sensor,b)) ||
       pallets.some(p=>(p.active || p.fall) && Math.abs(p.x-doorX)<3 && overlaps(sensor,footprint(p)))
@@ -162,7 +208,7 @@ const cour=(()=>{
     }
     if(held && old>0 || c.owner>=0) c.delay=1.35
     else c.delay=Math.max(0,c.delay-dt)
-    const target=lost?(c.manual?4.5:old):c.delay>0?4.5:0
+    const target=lost?(c.manual?gateHeight:old):c.delay>0?gateHeight:0
     c.gate=approach(old,target,dt*(c.manual?1.35:3.6))
     gateMoving=old!==c.gate
     if(gateMoving) dirty=true
@@ -204,11 +250,14 @@ const cour=(()=>{
   }
   function hint(p) {
     if(!state || !p || Math.abs(p.x-doorX)>7 || Math.abs(p.z-doorZ)>4.15) return ''
-    if(offline() && state.gate<4.5) return state.manual?'Porte est · Ouverture de secours':nearControl(p)?
+    const c=rendered || state
+    if(reserved(c,guestDriver())) return 'Porte est · Attendez le passage de votre collègue.'
+    const top=required(c)
+    if(top>gateHeight) return 'Porte est · Abaissez le mât avant de franchir le seuil.'
+    if(gateClearance(c.gate)>=top) return 'Accès cour · Passage libre'
+    if(offline()) return state.manual?'Porte est · Ouverture de secours':nearControl(p)?
       'E · Actionner la commande rouge de secours':'Porte est hors tension · À pied, commande rouge côté sud.'
-    if(p.yaw===undefined && (fork.target>3.5 || lift>3.5)) return 'Porte est · Abaissez le mât avant de franchir le seuil.'
-    if(state.owner>=0 && state.owner!==+(lanRole==='guest')) return 'Porte est · Attendez le passage de votre collègue.'
-    return state.gate===4.5?'Accès cour · Passage libre':state.delay?'Porte est · Ouverture…':''
+    return c.delay?'Porte est · Ouverture…':c.gate?'Porte est · Fermeture…':''
   }
   function step(dt) {
     if(!state || dt<=0 || benchmarkScene) return
@@ -252,6 +301,6 @@ const cour=(()=>{
   function interpolate(a,b,t) {
     rendered=a && b?{...b,gate:a.gate+(b.gate-a.gate)*t,traffic:trafic.interpolate(a.traffic,b.traffic,t)}:null
   }
-  return {init,reset,step,control,order,manual,hint,blocked,high,wet,walls,valid,sync,syncPhysics,interpolate,
-    draw,sound,east,exterior,get state(){return state},get obstacles(){return fixed.concat(moving,state?.gate<4.5?[gate]:[])}}
+  return {init,reset,step,control,order,manual,hint,blocked,panelHits,high,gauge,required,wet,walls,valid,sync,syncPhysics,interpolate,
+    draw,sound,east,exterior,get state(){return state},get obstacles(){return fixed.concat(moving,gateClearance(state?.gate)<gateHeight?[gate]:[])}}
 })()

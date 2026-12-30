@@ -634,7 +634,7 @@ function spawnLanPeer() {
   let energy=careerMode?selectGuest(lanConnectionId):undefined
   const here=shapes(rect(x,z,heading)).all
   const idle={lift:0,mastTilt:0,bend:0,steeringInput:0}
-  const occupied=(parts,pose=idle)=>passages.blocks(parts,null,pose) || parts.all.some(b=>outside(b) || yard.blocks(b) || here.some(a=>overlaps(a,b)) ||
+  const occupied=(parts,pose=idle)=>passages.blocks(parts,null,pose) || parts.all.some(b=>outside(b,true) || yard.blocks(b) || here.some(a=>overlaps(a,b)) ||
     pallets.some(p=>(p.active || p.inbound) && overlaps(footprint(p),b)))
   // A parked truck stays out of the way. Its old spot may have been filled.
   if(lanParked && !lanOther && occupied(shapes(rect(lanParked.x,lanParked.z,lanParked.heading),

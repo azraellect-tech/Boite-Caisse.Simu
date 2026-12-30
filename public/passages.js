@@ -102,7 +102,7 @@ const passages=(()=>{
     // La dalle au nord de la façade n’est accessible que côté cour.
     add(rect(0,north,0,sideWall,.2))
     if(px+reach>=sideWall-.2) {
-      cour.walls(add,guest)
+      cour.walls(add,guest,top)
       // E03 a sa propre voie en contrebas. Une semi ouverte ne doit
       // jamais ajouter de paroi dans la cour à la hauteur du passage est.
       const l=sideWall-.2,r=semi.open(semi.east)?trailerEnd():l
@@ -421,5 +421,5 @@ const passages=(()=>{
       jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
   }
   return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible,
-    hitTruck,hitPallet,throwStep,recovery,onBridge}
+    hitTruck,hitPallet,throwStep,recovery,onBridge,get standingTop(){return ground+height}}
 })()

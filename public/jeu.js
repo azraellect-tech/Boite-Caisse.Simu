@@ -1446,8 +1446,8 @@ function footprint(p) {
 }
 const inRack=b=>rows.some(row=>overlaps(row.bounds,b))
 const housing=rect(-dockX-3,2.2,0,1.22,3.83)
-function outside(b) {
-  if(cour.east(b)) return cour.blocked(b)
+function outside(b,guest) {
+  if(cour.east(b)) return cour.blocked(b,guest)
   const extent=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
   return (Math.abs(b.x)+Math.abs(b.c)*b.w+Math.abs(b.s)*b.d>sideWall-.2 && !semi.inside(b)) ||
     b.z-extent<north+.2 || (b.z+extent>south-.2 && (!depotPlan.inside(b.x,b.z,north) ||
@@ -1565,7 +1565,7 @@ function rackBlocks(parts,previous,canHit=false) {
   if(contratsCour.blocks(parts,previous)) return true
   if(passages.blocks(parts,previous,null,null,canHit)) return true
   if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck) || cour.high(parts,Math.max(lift,fork.target),carryingTruck)) return true
-  if(inRack(parts.chassis) || parts.all.some(outside)) return true
+  if(inRack(parts.chassis) || parts.all.some(b=>outside(b))) return true
   // The host solves both vehicle motions together, after both drivers have moved.
   if(parts.all.some((b,i)=>rackContact(b,previous?.all[i]))) return true
   return intersectsDeck(parts,lift)
@@ -1590,7 +1590,9 @@ function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift,veh
     for(const blade of blades) blade.overBed=true
     if(load && height>=pitchHeight+slack) load.overBed=true
   }
-  return {chassis,blades,load,all:[chassis,...blades,...(load?[load]:[])]}
+  const parts={chassis,blades,load,vehicle,all:[chassis,...blades,...(load?[load]:[])]}
+  if(Math.abs(t.x-sideWall)<6 && Math.abs(t.z-depotPlan.gateZ)<9) cour.gauge(parts,height,vehicle,tilt)
+  return parts
 }
 // When requested, visit every blocking pair at the attempted pose. In
 // ordinary physics checks stop as soon as the first obstruction is found.
@@ -1876,8 +1878,8 @@ function move(dx,dz,da,dt,deferHit=false) {
       if(canHit) jack.struck(parts,previous,speed,cargo)
       return false
     }
-    if(cour.high(parts,Math.max(lift,fork.target),carryingTruck)) {
-      instruction='Hauteur limitée · Abaissez le mât avant de franchir le passage.'
+    if(cour.high(parts,Math.max(lift,fork.target),carryingTruck) && !parts.all.some(cour.panelHits)) {
+      instruction=cour.hint({x,z}) || 'Hauteur limitée · Abaissez le mât avant de franchir le passage.'
       return false
     }
     if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck)) {
@@ -2630,12 +2632,16 @@ function fall(p,dt) {
   const f=p.fall,box=p.box
   if(!f.landed) {
     const next=box.position.clone().addScaledVector(f.dir,f.speed*dt)
-    if(blocked(rect(next.x,next.z,p.a,.8,Math.max(.8,freight.bodyDepth(p)/2)))) f.speed=0
+    const area=rect(next.x,next.z,p.a,.8,Math.max(.8,freight.bodyDepth(p)/2))
+    const rot=new THREE.Matrix4().makeRotationFromQuaternion(box.quaternion)
+    const axis=rot.elements
+    area.gateTop=next.y+.635*Math.abs(axis[1])+.52*Math.abs(axis[5])+freight.bodyDepth(p)/2*Math.abs(axis[9])
+    if(blocked(area)) f.speed=0
     else box.position.copy(next)
     box.rotateOnWorldAxis(f.axis,2.4*dt)
     f.vy-=gravity*dt
     box.position.y+=f.vy*dt
-    const m=new THREE.Matrix4().makeRotationFromQuaternion(box.quaternion).elements
+    const m=rot.makeRotationFromQuaternion(box.quaternion).elements
     const bottom=.045+.635*Math.abs(m[1])+freight.bodyDepth(p)/2*Math.abs(m[9])+.52*Math.abs(m[5])
     if(box.position.y<=bottom) {
       effects.contact('chute '+p.id,'drop',Math.abs(f.vy),p.mass,box.position,()=>{
@@ -2664,7 +2670,7 @@ function advanceLift(dt) {
   const target=fork.target
   const old=lift
   const gap=target-lift
-  if(gap>0 && x>13 && cour.high(shapes(rect(x,z,heading)),target,carryingTruck)) {
+  if(gap>0 && x>13 && cour.high(shapes(rect(x,z,heading),cargo,sideShift,mastTilt,target),target,carryingTruck)) {
     fork.base=tiers[Math.min(1,tierFor(lift))]
     if(fork.target>lift+.2) fork.base=0
     liftSpeed=0

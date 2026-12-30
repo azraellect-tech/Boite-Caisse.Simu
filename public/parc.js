@@ -52,7 +52,10 @@ const yard=(()=>{
   }
   const hitch=t=>offset(rect(t.x,t.z,t.heading),-1.20,0)
   const tongue=t=>offset(rect(t.x,t.z,t.heading),2.6,0)
-  const trailerBox=t=>rect(t.x,t.z,t.heading,1.9,.97)
+  // La navette chargée porte IN1 au premier étage, même après sa sortie du stock.
+  const trailerTop=c=>c?.job.phase==='route'?ground+pitchHeight+palletHeight:
+    c?.job.kind==='transfert' && c.job.phase==='quai'?2.20:2.154
+  const trailerBox=t=>({...rect(t.x,t.z,t.heading,1.9,.97),gateTop:trailerTop(cour.state)})
   function parkedBoxes(p) {
     const frame=rect(p.x,p.z,p.heading)
     const b=[offset(frame,-.09,0,1.16,.71)]
@@ -578,7 +581,7 @@ const yard=(()=>{
   return {catalog,current,spec,syncObstacles,position,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
     valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
     save:()=>data.purchases.length?{...structuredClone(data),day:shift.day}:undefined,
-    pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,
+    pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,trailerTop,
     draw,pick,deposit,switchSeat,disconnect,
     get displayTrailer(){return (interpolated || data).trailer},
     get solids(){return solids},get job(){return data.job},get version(){return version},

@@ -2,7 +2,7 @@
 // +Z points right. The same physical pallet remains in its inventory slot.
 const jack=(()=>{
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-  const axle=2.31,rise=.095,capacity=1500
+  const axle=2.31,rise=.095,jackClearance=.24-.144,capacity=1500
   // Slot 0 always belongs to the host, slot 1 to the guest. The
   // inventory contains no collider or world coordinates while folded.
   const units=[null,null],drives=[{speed:0,turn:0},{speed:0,turn:0}]
@@ -191,6 +191,13 @@ const jack=(()=>{
       next.push(location(t,unit,load))
       old.push(footprint(load))
     }
+    if(Math.abs(t.x-sideWall)<4) {
+      const raised=unit?.raised?jackClearance+rise:0
+      next[0].gateTop=ground+.58+raised
+      next[1].gateTop=next[2].gateTop=ground+.15+raised
+      next[3].gateTop=ground+1.23
+      if(load) next.at(-1).gateTop=ground+palletHeight+rise
+    }
     // Only the moving tool can damage goods. A deployment preview has
     // no speed, and a collision at the handle never counts against a load.
     function stop(i,p) {
@@ -204,7 +211,7 @@ const jack=(()=>{
       if(load && speed>=1 && !passages.clearJack([next.at(-1)],[old.at(-1)],guest)) return stop(next.length-1)
       return false
     }
-    const obstacle=next.findIndex((b,i)=>semi.enters(b) || outside(b) || rackContact(b,old[i]) || !from && inRack(b))
+    const obstacle=next.findIndex((b,i)=>semi.enters(b) || outside(b,guest) || rackContact(b,old[i]) || !from && inRack(b))
     if(obstacle>=0) return stop(obstacle)
     for(const p of pallets) {
       if(!p.active || p===load || p===cargo || p===lanOther?.cargo ||
@@ -538,10 +545,9 @@ const jack=(()=>{
       root.rotation.set(0,-(p.face??unit.a),0,'YXZ')
     }
     shaft.rotation.z=angle(action)
-    const clearance=.24-.144
-    let lift=unit?.raised?clearance+rise:0
-    if(action?.id==='jack-lift' && unit) lift=(underDeck(unit)?clearance:clearance+rise)*action.progress
-    if(action?.id==='jack-drop' && unit) lift=unit.load?clearance+elevation(unit):lift*(1-action.progress)
+    let lift=unit?.raised?jackClearance+rise:0
+    if(action?.id==='jack-lift' && unit) lift=(underDeck(unit)?jackClearance:jackClearance+rise)*action.progress
+    if(action?.id==='jack-drop' && unit) lift=unit.load?jackClearance+elevation(unit):lift*(1-action.progress)
     if(action?.id==='jack-release') lift*=1-THREE.MathUtils.smoothstep(action.progress,0,.15)
     carriage.position.y=lift
     links.rotation.z=-Math.asin((.038+lift)/.237)

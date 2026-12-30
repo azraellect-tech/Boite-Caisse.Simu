@@ -144,14 +144,15 @@ const lanPhysics=(()=>{
   }
   // Corrections and inertial slides cannot bypass a post or transfer a
   // truck into a pallet. Allow withdrawal from an existing shallow overlap.
-  function clearAt(candidate,old=null) {
+  function clearAt(candidate,old=null,guest=link?.i===0) {
     const next=parts(candidate),prev=old && parts(old)
     if(passages.blocks(next,prev,candidate,old,!!old && (walking.active || !!walking.remote))) return false
-    if(cour.high(next,candidate.lift,candidate.truckPose || candidate.carryingTruck)) return false
-    if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
-    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b) || rackContact(b,prev?.all[i]) ||
-      yard.blocks(b,prev?.all[i],candidate.vehicle==='tracteur' && yard.coupled))) return false
     const base=candidate.truckPose?.y||0
+    if(cour.high(next,candidate.lift,candidate.carryingTruck,base)) return false
+    if(candidate.truckPose?.phase==='carried') guest=link.i===1
+    if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
+    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b,guest) || rackContact(b,prev?.all[i]) ||
+      yard.blocks(b,prev?.all[i],candidate.vehicle==='tracteur' && yard.coupled))) return false
     const height=base+candidate.lift
     if(intersectsDeck(next,height,null,candidate.mastTilt)) return false
     // A previous 2D overlap with stock below the vehicle cannot justify
@@ -160,10 +161,10 @@ const lanPhysics=(()=>{
     return !pallets.some(p=>(p.active||p.inbound) && p!==candidate.cargo &&
       hits(next,footprint(p),p.tier,vertical?null:prev,null,height,base))
   }
-  function shiftBy(s,dx,dz) {
+  function shiftBy(s,dx,dz,guest) {
     if(!dx && !dz) return true
     const next={...s,x:s.x+dx,z:s.z+dz}
-    if(!clearAt(next,s)) return false
+    if(!clearAt(next,s,guest)) return false
     s.x=next.x
     s.z=next.z
     updateLoad(s)
@@ -174,7 +175,7 @@ const lanPhysics=(()=>{
     d.time=Math.max(0,d.time-dt)
     const speed=Math.hypot(d.x,d.z)
     if(!speed) return
-    if(!shiftBy(s,d.x*dt,d.z*dt)) {clearSlide(i);return}
+    if(!shiftBy(s,d.x*dt,d.z*dt,!!i)) {clearSlide(i);return}
     const f=Math.max(0,1-2.25*dt/speed)
     d.x*=f
     d.z*=f
@@ -218,9 +219,9 @@ const lanPhysics=(()=>{
       const share=mass(b)/(mass(a)+mass(b))
       const step=Math.min(.09,h.depth+.00001)
       const dx=h.nx*step,dz=h.nz*step
-      const first=shiftBy(a,-dx*share,-dz*share)
-      const second=shiftBy(b,dx*(first?1-share:1),dz*(first?1-share:1))
-      if(!second && first) shiftBy(a,-dx*(1-share),-dz*(1-share))
+      const first=shiftBy(a,-dx*share,-dz*share,false)
+      const second=shiftBy(b,dx*(first?1-share:1),dz*(first?1-share:1),true)
+      if(!second && first) shiftBy(a,-dx*(1-share),-dz*(1-share),false)
       h=collision(a,b)
     }
     if(h) {
