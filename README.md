@@ -4,6 +4,23 @@
 
 **[Télécharger le portable Windows x64 · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
+[Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Code du jeu `693de04`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/693de04dc9fa637daf9b880348ffd34db84bc7ff) · [Archivage `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da) · [Suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression)
+
+**Repère dans le menu** · `v0.2.11 · 693de04` sur les deux postes en LAN (protocole 28). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+
+### Carrière en sept paliers · Essai 17.7.17
+
+Lancez une nouvelle carrière. Laissez **Carrière en 7 paliers** cochée et choisissez votre temps moyen pour un aller-retour simple. Commencez à **45 s** ou sélectionnez **60 s** pour prendre davantage de temps. La journée dure toujours 12 minutes. **Continuer** conserve le calendrier de la sauvegarde. Pour conserver une copie indépendante, exportez votre partie dans **Options → Sauvegardes** avant de la remplacer.
+
+- **Tab → Commandes** affiche le travail du jour et sa durée estimée. Les commandes en retard et les tournées signées passent en premier. Les trois dates suivantes sont des prévisions.
+- **Tab → Campagne** présente les sept engins et le geste à réussir en service. Ouvrez **P** pour acquérir le prochain véhicule. Le palier suivant s’ouvre le matin après la dernière journée du palier, si vous avez réussi le geste en carrière et acheté le prochain engin. Les exercices de **Y** permettent de vous entraîner.
+- Pour commencer, livrez une commande complète avec le T18. Achetez le gerbeur avant la fin du deuxième jour pour aborder le premier rangement dès le troisième matin. Les [sept paliers et leurs conditions](CONCEPT.md#carrière-en-sept-paliers--17717) détaillent la suite.
+
+En LAN, utilisez le même portable sur les deux postes. L’hôte choisit le rythme à la création du dépôt partagé. Le volume reste celui d’un joueur en cas de déconnexion.
+
+<details>
+<summary>Portables précédents de la branche d’essai, de 17.7.16 à 17.7.9</summary>
+
 **[Portable précédent · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
@@ -20,19 +37,13 @@
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
-**Carrière en sept paliers · Essai 17.7.17**
+</details>
 
-Lancez une nouvelle carrière. Laissez **Carrière en 7 paliers** cochée et choisissez votre temps moyen pour un aller-retour simple. Commencez à **45 s** ou sélectionnez **60 s** pour prendre davantage de temps. La journée dure toujours 12 minutes. **Continuer** conserve le calendrier de la sauvegarde. Archivez votre partie avant de la remplacer si vous souhaitez la retrouver.
-
-- **Tab → Commandes** affiche le travail du jour et sa durée estimée. Les commandes en retard et les tournées signées passent en premier. Les trois dates suivantes sont des prévisions.
-- **Tab → Campagne** présente les sept engins et le geste à réussir en service. Ouvrez **P** pour acquérir le prochain véhicule. Le passage au palier suivant a lieu le matin, après le dernier exercice du palier, une fois la maîtrise et l’achat acquis.
-- Pour commencer, livrez une commande complète avec le T18. Achetez le gerbeur avant la fin du deuxième jour pour aborder le premier rangement dès le troisième matin. Les [sept paliers et leurs conditions](CONCEPT.md#carrière-en-sept-paliers--17717) détaillent la suite.
-
-En LAN, utilisez le même portable sur les deux postes. L’hôte choisit le rythme à la création du dépôt partagé. Le volume reste celui d’un joueur en cas de déconnexion.
+### Activités de la cour
 
 **Conteneurs 17.7.16** — Dans **Mode libre → Y → Conteneurs**, commandez gratuitement un lot C01, fermez avec **Y** et regardez le Side Loader entrer par le nord. Laissez libres la voie et les appuis. Quand le camion se replie, restez en retrait. Descendez avec **X**, placez-vous à environ deux mètres de chaque battant et utilisez **E** sur chacun. Sortez les charges, refermez les deux portes puis demandez l’enlèvement dans le même onglet.
 
-En carrière, passez par **Tab → Boutique → Conteneurs** ou **Y**. C01 propose des produits courants dès le T18, C02 demande les pinces P24 et C03 le diesel D50. La remise varie de 20 à 30 %. Deux nuits après la dépose, la location coûte 15 € par jour dans la limite de 45 €. La demande de reprise arrête les frais. Sur une ancienne sauvegarde avec des conteneurs déjà à poste, libérez d’abord une place en faisant reprendre le vide. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716) · LAN 27 sur les deux postes.
+En carrière, passez par **Tab → Boutique → Conteneurs** ou **Y**. C01 propose des produits courants dès le T18, C02 demande les pinces P24 et C03 le diesel D50. La remise varie de 20 à 30 %. Deux nuits après la dépose, la location coûte 15 € par jour dans la limite de 45 €. La demande de reprise arrête les frais. Sur une ancienne sauvegarde avec des conteneurs déjà à poste, libérez d’abord une place en faisant reprendre le vide. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716). L’archive 17.7.16 utilise le protocole LAN 27. Pour la carrière en sept paliers, utilisez la 17.7.17 sur les deux postes.
 
 **Progression 17.7.15** — Une nouvelle carrière démarre sur le transpalette électrique. Ouvrez **P** pour acheter successivement le gerbeur, le classique, le mât rétractable, le gros diesel, le chariot à pinces et le tracteur. **X** permet de descendre et de changer d’engin à pied. Les anciennes carrières conservent le classique et leurs achats. En LAN, utilisez le même portable sur les deux postes.
 
@@ -69,11 +80,13 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 - **Diesel et pinces** · Essayez une charge de 1 000 kg, puis une palette simple bien centrée entre les mâchoires.
 - **Tracteur** · À l’arrêt, utilisez **Espace** pour atteler la remorque. Suivez la flèche jusqu’au cercle et dételez.
 
-[Tarifs, défis et commandes](CONCEPT.md#parc-de-véhicules--essai-176) · [Feuille de route](ROADMAP.md) · En LAN, utilisez la même révision sur les deux postes.
+[Tarifs, défis et commandes](CONCEPT.md#parc-de-véhicules--progression-17715) · [Feuille de route](ROADMAP.md) · En LAN, utilisez la même révision sur les deux postes.
 
-## Version publiée sur main
+## Branche main et publications officielles
 
-**[Télécharger Quai 07 · Windows x64 · v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)** · Portable non signé · [Publications précédentes](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases)
+Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. La cour et les sept paliers sont en essai sur `essai-17.7`.
+
+**[Dernière publication GitHub Releases · Windows x64 · v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)** · Portable non signé · [Publications précédentes](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases)
 
 ## 17.5.8 · Recharge manuelle
 
@@ -201,7 +214,7 @@ Approchez du quai à vide et à l’arrêt. Appuyez sur **E** puis attendez le f
 
 Une fois le chargement terminé, dégagez le passage et appuyez sur **E** à vide et à l’arrêt pour autoriser le départ. La porte du dépôt reste en place.
 
-En carrière, **Tab → Commandes** indique l’équipement du camion avant la réservation dès le jour 5 d’une nouvelle partie. Les collectes sous contrat à E03 restent liées au chapitre L’expansion. L’archive `318b926` utilise le protocole LAN 15. L’hôte choisit le parcours F2 après la connexion du partenaire.
+Dans le calendrier historique, **Tab → Commandes** indique l’équipement du camion avant la réservation dès J5. En sept paliers, la première semi prévue est celle d’E04 au palier 3. Les collectes sous contrat à E03 restent liées au chapitre L’expansion. L’archive `318b926` utilise le protocole LAN 15. L’hôte choisit le parcours F2 après la connexion du partenaire.
 
 [Guide des quais et tarifs](CONCEPT.md#semi-remorques--essai-174) · [Roadmap](ROADMAP.md#étape-174--semi-remorques)
 
@@ -241,7 +254,7 @@ Sur `essai-journees-17-1`, ouvrez **Tab → Commandes → Jour 5** dès le deuxi
 
 Avant l’essai, exportez votre carrière dans **Options → Sauvegardes**. Pour jouer à deux, utilisez la même édition d’essai sur les deux postes (protocole LAN 11). [Règles et primes](CONCEPT.md#journées-variées--essai-171) · [Ordre des prochaines étapes](ROADMAP.md#étape-17--diversifier-la-carrière)
 
-## Version publiée sur `main`
+## Archive v0.2.11 · Révision e86aa35
 
 **[Télécharger Quai 07 v0.2.11 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe)**
 
@@ -281,8 +294,9 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
+- [Essai en cours · Sept paliers 17.7.17 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
-- [Copie du portable v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
+- [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS
 - [Archive des chariots en LAN v0.2.9](windows/Quai-07-v0.2.9-Windows-x64.exe) · révision [`0b6bd25`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6bd252c83f992960caaa0930aff43b1d6acbce) · Git LFS
 - [Archive sonore v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) · révision [`986295d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/986295de032a6c04f178a62fe79b4c5d63e52e65) · Git LFS

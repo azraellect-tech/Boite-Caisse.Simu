@@ -1,6 +1,14 @@
 # QUAI 07 — Roadmap graphique
 
-**Feuille de route graphique 1.0 · 27 décembre 2026**
+**Suivi de l’essai 17.7.17 · v0.2.11**
+
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Suivi de la carrière](ROADMAP.md#carrière-17717--sept-paliers-de-progression)
+
+L’essai `essai-17.7` affiche `693de04` dans le menu. Le commit `6f38dd2` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version introduit les sept paliers de carrière. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+
+**Contrôle court de la cour.** Dans **F10 → Cour · Transitions et saccades**, sélectionner 1 920 × 1 080, 144 palettes, nuit pluvieuse, LED allumées et duo simulé. Le parcours de 45 s permet de comparer le hall au repos, l’ouverture est et la vue générale avec le [suivi des correctifs de la cour](ROADMAP.md#correctif-17710--hall-panorama-et-passage-de-la-porte-en-charge). Conserver le CSV avec la révision du jeu. Le duo simulé fonctionne sur un seul PC. Le contrôle réseau entre deux PC reste ouvert.
+
+**Audit graphique d’origine · Version 1.0 · 27 décembre 2026**
 
 L’audit graphique porte sur la v0.2.6, révision `48a69e8e05a250b43e19b616e1e9f0440a3c338c`.
 
@@ -331,7 +339,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Repartir de la version courante de `main`. Conserver tous les outils de test à la demande de Martin, y compris les comparateurs, le benchmark F10, la référence de phase 0 et les exports CSV. Le bilan 1080p et le contrôle visuel des fourches sont acquis. Les essais sur deux PC et la stabilité en jeu prolongé restent à documenter.
+> Pour contrôler la cour et les paliers, reprendre sur `essai-17.7`. La branche `main` conserve le garage sud 17.6. Vérifier la révision du menu avant toute comparaison. Conserver tous les outils de test à la demande de Martin, y compris les comparateurs, le benchmark F10, la référence de phase 0 et les exports CSV. Le bilan 1080p et le contrôle visuel des fourches sont acquis. Les essais sur deux PC et la stabilité en jeu prolongé restent à documenter.
 
 
 

@@ -2,11 +2,13 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger Quai 07 v0.2.11 pour Windows 64 bits (.exe portable)](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)**
+**[Télécharger l’essai 17.7.17 · Sept paliers · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
+
+Le menu de l’essai affiche **v0.2.11 · 693de04**. L’exécutable a été ajouté dans `windows/` au [commit `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da). En LAN, utilisez le même fichier sur les deux PC, protocole 28.
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 17.6 sont sur `main`. Le plan de la [cour extérieure](#cour-extérieure--essai-177) a été validé. La branche `essai-17.7` réunit les huit étapes sur la base de `8e67411` et les huit correctifs de performance de la cour. Voir la [feuille de route](ROADMAP.md).
+**Avancement** — Les étapes 01 à 17.6 sont sur `main` avec le [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La branche `essai-17.7` réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs et la [carrière en sept paliers](#carrière-en-sept-paliers--17717). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -16,7 +18,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-La publication officielle part de `main`. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Pour les paliers, reprendre sur `essai-17.7`. La publication officielle part de `main`. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -145,9 +147,11 @@ Une nouvelle carrière commence la série par une journée régulière ou souten
 
 **Essai immédiat.** Depuis l’accueil, appuyez sur **F1** ou cliquez sur **Marchandises spéciales**. Choisissez une carte pour recevoir une unité sur **D01**. La fiche **I** rappelle la masse et la précaution à prendre. Après la dépose, reculez pour libérer le tapis. Le jeu indique si le quai était le bon. **F1** permet de choisir une autre charge ou de recommencer. **Échap** ferme le sélecteur. Choisir une carte réinitialise le service libre en cours, y compris pour le second pilote. La carrière reste intacte.
 
-**Carrière.** Dans **Tab → Commandes**, sélectionnez une date puis **Choisir ce lot** avant l’ouverture de la commande concernée. Le choix définitif remplace une seule ligne par une unité spéciale. Le code, l’heure d’ouverture et l’échéance sont conservés. Une offre ponctuelle de la 17.1 peut être acceptée en parallèle. Sans intervention, les commandes habituelles restent en place. Le choix n’effectue aucun achat. Consultez **Boutique → Marchandises spéciales** et vérifiez la quantité à acheter. Un produit acheté à l’avance attend en réserve jusqu’à son affectation.
+**Carrière.** Dans **Tab → Commandes**, sélectionnez la journée en cours puis **Choisir ce lot** avant l’ouverture de la commande concernée. Le choix définitif remplace une seule ligne par une unité spéciale. Le code, l’heure d’ouverture et l’échéance sont conservés. Une offre ponctuelle de la 17.1 peut être acceptée en parallèle. Sans intervention, les commandes habituelles restent en place. Le choix n’effectue aucun achat. Consultez **Boutique → Marchandises spéciales** et vérifiez la quantité à acheter. Un produit acheté à l’avance attend en réserve jusqu’à son affectation.
 
-La rotation suit l’ordre du tableau et se répète toutes les huit journées. Pour une nouvelle carrière, la première date est J5, visible dès J2. Pour une ancienne carrière, la rotation commence au premier jour du calendrier varié. Les prix et recettes sont par unité livrée dans les temps.
+**Avec les sept paliers**, les offres de substitution commencent au palier 3 les jours ordinaires, selon le temps disponible. Seule la journée en cours peut être modifiée. Les journées techniques et les journées de consolidation gardent leur programme.
+
+**Calendrier historique.** La rotation suit l’ordre du tableau et se répète toutes les huit journées. Sur une partie neuve, la première date est J5, visible dès J2. Pour une ancienne carrière, la rotation commence au premier jour du calendrier varié. Les prix et recettes sont par unité livrée dans les temps.
 
 | Code | Marchandise | Masse | Achat | Recette | Quai | Manœuvre |
 |---|---|---:|---:|---:|---|---|
@@ -170,7 +174,7 @@ L’hôte conduit les deux chariots à vitesse réduite et la charge reste basse
 
 **Essai immédiat.** Appuyez sur **F2** à l’accueil ou en mode libre. Cliquez sur une mission ou parcourez la liste avec ↑ et ↓, consultez le plan puis cliquez sur **Démarrer la mission**. En LAN, l’hôte effectue ce choix après connexion du partenaire. Une nouvelle sélection relance le service libre pour les deux pilotes. L’essai laisse la carrière intacte.
 
-**En carrière.** Dès la première journée variée (J5 sur une nouvelle partie), ouvrez **Tab → Commandes** le matin. La tablette présente les prévisions des trois prochains jours. **Prendre la mission** est disponible le jour même avant l’ouverture de la commande concernée. Le client fournit les charges et les reprend à la validation. Le calendrier alterne les sept activités dans l’ordre du tableau et change les emplacements à chaque cycle. Les départs, créneaux, missions ponctuelles et contrats des autres clients sont conservés. Une mission peut continuer le lendemain, y compris après le rachat du dépôt.
+**En carrière.** Ouvrez **Tab → Commandes** le matin. Les missions internes deviennent disponibles au palier 3 quand une commande ordinaire peut être remplacée dans le temps prévu. Avec le calendrier historique, elles commencent à J5. La tablette présente les prévisions des trois prochains jours. **Prendre la mission** est disponible le jour même avant l’ouverture de la commande concernée. Le client fournit les charges et les reprend à la validation. Le calendrier alterne les sept activités dans l’ordre du tableau et change les emplacements à chaque cycle. Les départs, créneaux, missions ponctuelles et contrats des autres clients sont conservés. Une mission peut continuer le lendemain, y compris après le rachat du dépôt.
 
 **Choix du créneau.** Conservez la commande prévue en laissant passer l’offre ou choisissez **Prendre la mission** ou **Choisir ce lot**. Ces deux choix sont exclusifs et définitifs pour ce créneau. Un lot spécial réservé à l’avance est prioritaire. Une seule mission de manutention peut rester ouverte. Si les emplacements de départ sont tous occupés, le dépôt conserve les commandes prévues. Dégagez les accès avant de réessayer.
 
@@ -216,7 +220,9 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 
 **Autoriser le départ.** Les cadres du camion concerné doivent être verts, le premier arrêt accessible et le chargement équilibré. Dégagez le passage, les lames et toute palette étrangère à ce camion. Appuyez sur **E** à proximité, à vide et à l’arrêt. Le pont ou le tapis se rétracte et les volets se ferment. Si une réception est déplacée entre-temps, le quai se rouvre. Avec deux tournées, chaque quai a son propre pont, ses feux, son diesel et sa jauge de charge. L’autre pilote peut continuer à travailler dans sa remorque. Le second départ valide la mission et verse le forfait unique de 480 € et les 10 XP.
 
-**Carrière et LAN.** Dès la première journée variée (J5 en nouvelle partie), ouvrez **Tab → Commandes** le matin. Choisissez la mission du jour à E03 ou E04, ou les deux tournées avant l’heure indiquée. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
+**Carrière et LAN.** Dans **Tab → Commandes**, le parcours propose E04 motorisée à l’étape 6, E03 manuelle à l’étape 8, un échange à E04 à l’étape 17, une double tournée à l’étape 24 puis E04 motorisée à l’étape 28. Ces missions ont déjà leur place dans le programme. Les accepter ne retire aucune autre commande. Un conflit avec une collecte sous contrat à E03 reporte la leçon concernée.
+
+Les missions facultatives sur les journées ordinaires remplacent une demande et excluent le lot spécial et la manutention interne du même créneau. Le calendrier historique les propose dès J5. Réservez avant l’heure indiquée. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
 
 **Contrats E03.** L’expansion donne accès aux collectes automatiques des commandes de Galerie Vermeil et Maison Aubépine. Leurs camions ont toujours un tapis embarqué. Une mission de semi et une collecte de commande utilisent la même porte à E03. Terminez l’opération en cours avant d’entamer la suivante. E04 reste indépendant.
 
@@ -461,11 +467,13 @@ Pendant la consultation, le clavier et la souris commandent la tablette. Le char
 | 0044 · Studio Rivage | 12 h 42 | 1 × IM | E01 · 17 h 20 | 50 € |
 | 0045 · Technova | 16 h 10 | 1 × IN | E02 · jour 2 à 10 h 15 | 180 € |
 
-**Exemple sur quatre jours.** À 8 h le premier jour, acheter 1 FO, 1 PA, 2 IN et 1 IM coûte 180 €. Les deux premiers colis arrivent sur les tapis à 8 h 10. Les trois suivants attendent de la place. Le joueur peut ensuite préparer trois textiles pour Maison Lenoir avant sa demande du jour 4 à 8 h 35. S’il en a quatre en réserve, le plus récent reste disponible.
+**Exemple sur quatre jours.** À 8 h le premier jour, acheter 1 FO, 1 PA, 2 IN et 1 IM coûte 180 €. Les deux premiers colis arrivent sur les tapis à 8 h 10. Les trois suivants attendent de la place. Dans le calendrier historique, le joueur peut ensuite préparer trois textiles pour Maison Lenoir avant sa demande du jour 4 à 8 h 35. S’il en a quatre en réserve, le plus récent reste disponible.
 
-**Nouvelles commandes.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Le groupage occupe le premier créneau quand il est prévu. La tablette affiche la masse, les précautions et la rémunération avant l’achat.
+**Calendrier historique.** Au jour 5, Centrale Ménager demande de l’électroménager à 120 € par palette. Au jour 6, Verrerie du Canal demande de la verrerie à 250 € par palette. Le groupage occupe le premier créneau quand il est prévu. La tablette affiche la masse, les précautions et la rémunération avant l’achat.
 
 ### Campagne et récompenses
+
+Les sept paliers de conduite et les cinq chapitres économiques avancent séparément. Terminer la navette au TR7 valide le geste du dernier palier. Le rachat du dépôt reste soumis aux conditions financières de la campagne.
 
 L’onglet **Campagne** de la tablette et le bilan de 18 h montrent l’objectif en cours et les sept succès. Les chapitres avancent dans l’ordre et restent acquis. Le mode libre utilise son propre dépôt et son service court.
 
@@ -504,6 +512,8 @@ Le panneau **Livraisons** montre les trois prochaines échéances avec le quai, 
 
 ### Contrats récurrents
 
+En sept paliers, le jeu réserve au moins un service sans contrat récurrent par cycle de quatre jours. Il accepte au maximum cinq colis sous contrat par jour. Si la tablette indique **Créneau complet**, réessayez le lendemain. Cette attente conserve les contrats signés.
+
 L’onglet **Contrats** de la tablette affiche les offres à partir du deuxième jour de la carrière. Le seuil dépend de la réputation. Une offre signée crée une première demande pour le lendemain, puis une tous les quatre jours. Il faut acheter et réceptionner les produits comme pour les autres commandes. Le jeu réserve les palettes disponibles lorsque la demande s’ouvre. Une offre refusée revient quatre jours plus tard.
 
 Chaque fiche indique le produit et le nombre de palettes à préparer, le quai de départ, l’heure limite et la recette si toute la commande est expédiée à temps. La date d’ouverture indique quand les palettes pourront être réservées. **Voir la prévision** ouvre la demande prévue au calendrier. Une fois la commande ouverte, la fiche suit les quantités livrées ou encore à réserver. **Voir la commande** mène aux références et à l’emplacement des palettes. Le paiement se fait au départ du camion, au bon quai. Les signatures contribuent à l’ouverture du quai E03 au chapitre **L’expansion**.
@@ -518,7 +528,9 @@ Chaque fiche indique le produit et le nombre de palettes à préparer, le quai d
 
 ### Imprévus pendant le service
 
-À partir du jour 7, les sept imprévus sont tirés dans un ordre différent à chaque série de 21 jours. Un événement survient au premier ou au deuxième jour de chaque tranche de trois jours. Il y a toujours au moins une journée libre entre deux événements. Le calendrier et le bilan indiquent l’horaire. Les anciennes prévisions restent valables pendant la transition.
+Avec les sept paliers, les étapes 11, 15 et 23 peuvent accueillir un imprévu si le programme prévu ne dépasse pas 8 min 10 s et que la journée reste ordinaire. Le jeu peut retarder le tapis, réduire la pression hydraulique, couper le courant, livrer une charge abîmée ou inspecter E01.
+
+Dans le calendrier historique, à partir du jour 7, les sept imprévus sont tirés dans un ordre différent à chaque série de 21 jours. Un événement survient au premier ou au deuxième jour de chaque tranche de trois jours. Il y a toujours au moins une journée libre entre deux événements. Le calendrier et le bilan indiquent l’horaire. Les anciennes prévisions restent valables pendant la transition.
 
 | Ancien calendrier | Événement | Effet |
 |---|---|---|
@@ -569,7 +581,7 @@ Le transfert au traitement ou le départ du camion déclenche le paiement ou la 
 
 La carte **Marchandises** du lendemain rapproche le solde après installation du coût des palettes manquantes à l’ouverture. Le même calcul sert à la boutique de la tablette. Il inclut les reports, les commandes prévues, les contrats signés et les remplacements après casse ou erreur de quai. Les palettes déjà réservées couvrent leur commande. Les palettes libres, sur les tapis, en attente ou encore en route sont déduites une seule fois.
 
-Si la trésorerie ne suffit pas pour tout commander à 8 h, la carte indique le manque et suggère un premier lot abordable, en donnant priorité aux reports. Par exemple, après l’achat des pneus avec 745 € en caisse, il reste 245 € sur les 340 € de marchandises du jour 2. Les deux palettes d’imprimés de Studio Rivage coûtent 50 €. L’achat de l’équipement reste possible et le joueur compose lui-même le panier du lendemain. En LAN, le jeu actualise la prévision après une dépense du partenaire et retire la confirmation si l’équipement est devenu inaccessible.
+Si la trésorerie ne suffit pas pour tout commander à 8 h, la carte indique le manque et suggère un premier lot abordable, en donnant priorité aux reports. Par exemple, dans le calendrier historique, après l’achat des pneus avec 745 € en caisse, il reste 245 € sur les 340 € de marchandises du jour 2. Les deux palettes d’imprimés de Studio Rivage coûtent 50 €. L’achat de l’équipement reste possible et le joueur compose lui-même le panier du lendemain. En LAN, le jeu actualise la prévision après une dépense du partenaire et retire la confirmation si l’équipement est devenu inaccessible.
 
 | Pièce | Prix | Effet de conduite | Repère sur le chariot |
 |---|---:|---|---|
@@ -620,7 +632,7 @@ Remonter à bord laisse le câble intact. **Repartir encore branché**, même à
 
 ### Sauvegarde automatique de la carrière
 
-L’essai utilise les emplacements habituels. **Exporter la partie avant l’essai** pour pouvoir la reprendre dans l’édition publiée. Le champ `shift.planning` conserve la graine du calendrier, le premier jour du nouveau programme et les choix des missions. Une ancienne partie garde le jour de reprise et les trois dates suivantes. La nouvelle série commence quatre jours après la reprise, au plus tôt après les quatre jours d’apprentissage. Recharger une partie conserve les mêmes prévisions, les lots fournis et les décisions.
+L’essai utilise les emplacements habituels. **Exporter la partie avant l’essai** pour pouvoir la reprendre dans l’édition publiée. Le champ `shift.planning` conserve la graine du calendrier, le premier jour du nouveau programme et les choix des missions. Dans le calendrier historique, une ancienne partie garde le jour de reprise et les trois dates suivantes. La nouvelle série commence quatre jours après la reprise, au plus tôt après les quatre jours d’apprentissage. Recharger une partie conserve les mêmes prévisions, les lots fournis et les décisions.
 
 La carrière solo et la carrière LAN de l’hôte disposent chacune de leur propre emplacement local. Le jeu enregistre la carrière au démarrage, toutes les deux secondes pendant la partie, à la pause, au retour au menu et lorsque la page devient invisible ou se ferme. **Échap** permet de vérifier la mention « Carrière sauvegardée ». En LAN, le service et les sauvegardes continuent pendant la pause individuelle de l’hôte. Le menu indique l’heure de jeu de la dernière sauvegarde réussie. **Continuer** restitue la scène sans faire avancer le temps écoulé hors jeu.
 
@@ -1075,6 +1087,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/gags-gants.js`, `public/gags-animaux.js` et `public/gags-fantaisie.js` | Modèles articulés et animations des neuf autres scènes de traitement |
 | `public/marchandises.js`, `public/charges-3d.js`, `public/essais-charges.js` et `public/tandem.js` | Charges spéciales, modèles, essais F1 et portage à deux |
 | `public/planning.js` | Journées, missions et conditions de prime, groupage, calendrier des imprévus et contrôle des décisions |
+| `public/paliers.js` | Programme sur 28 étapes, budget, engagements, primes et passage de palier |
+| `public/paliers-ui.js` | Programme de la tablette, marge estimée, accès aux missions et suivi des sept objectifs |
 | `public/carriere.js` | Besoins communs au bilan et à la boutique, prévision du lendemain, temps de carrière, comparaison locale et export CSV |
 | `public/chariots.js` | Contacts entre chariots, impulsions, appuis sur les lames, chute libre, redressement et stationnement en LAN |
 | `public/recharge.js` et `public/borne.js` | Branchement à pied, réserve, câble et trappe en 3D, affichage de la borne, rupture et réparation |
@@ -1189,6 +1203,8 @@ Les champs facultatifs `sideShift` et `mastTilt` conservent le déport et l’in
 
 Le champ facultatif `recharge` conserve la fiche en main, la position du chariot au branchement ou la rupture. La référence du profil invité reste dans la sauvegarde de l’hôte en cas d’arrachement. Les deux postes reçoivent uniquement l’état de la borne et l’indication de présence du véhicule concerné. Sans ce champ, une ancienne partie reprend avec la fiche rangée.
 
+Le champ facultatif `shift.paliers` identifie une carrière progressive. Il conserve le rythme (`seconds`) et le journal quotidien (`days`). Chaque ligne mémorise l’étape et les reports. Selon la situation, elle conserve aussi le geste acquis, la consolidation et le temps réservé à une mission en cours. Les projections n’ajoutent aucune ligne au journal. Une sauvegarde sans ce champ garde son calendrier historique. L’hôte transmet le programme aux deux joueurs.
+
 Les champs facultatifs `shift.contracts`, `shift.energy`, `shift.operationsDay` et `shift.damagedReceipt` conservent les décisions, la charge et la position dans le cycle des imprévus. La version 10 distingue la rangée C héritée des achats de C et D. Les anciennes carrières conservent C sans mouvement de trésorerie et retrouvent D si elle avait été achetée. La reprise rouvre les rangées et replace les quais avant de restaurer les palettes.
 
 **Intégrité et durée des sauvegardes en v0.2.2.** Le champ facultatif `companyId` identifie une entreprise, indépendamment des identifiants des pilotes. Les anciennes parties reçoivent un identifiant dès l’import ou la restauration, ou à la première reprise pour une partie locale. Pour chaque référence émise après `legacyThrough`, le jeu doit retrouver une palette présente ou en cours de réception, ou un résultat unique de livraison ou de casse. Une remorque encore visible après le paiement et un carton cassé en train de disparaître restent liés à leur résultat. Une copie incohérente est refusée avant le remplacement de la partie.
@@ -1213,6 +1229,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+Pour la 17.7.17, exécuter `python3 scripts/test_game.py paliers paliers_ui paliers_activites`, puis `node tests/lan.cjs --paliers`. Le premier groupe couvre les 28 étapes, dix rythmes de 30 à 75 secondes, les écrans de la tablette et les missions. Le second contrôle le choix de l’hôte, les reports et la reprise après redémarrage. Pour le calendrier historique et les anciennes sauvegardes, exécuter `python3 scripts/test_game.py planning plateaux_cour`. Les trajets simulés servent à vérifier les règles et les comptes. La marge de conduite réelle reste à mesurer sur Windows.
 
 Le scénario `python3 scripts/test_game.py recharge` vérifie le parcours 08, les deux capacités, la reprise et la réparation le lendemain. `node tests/lan.cjs --recharge` permet de rejouer le test de la borne avec deux instances et un changement d’invité.
 
@@ -1411,11 +1429,18 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
-Pour les essais sur `essai-17.7`, le [README](README.md) pointe vers le portable archivé dans `windows/` sur cette branche. Vérifier la révision du menu et comparer le SHA-256 du téléchargement à celui indiqué ci-dessus. Le workflow de publication ne se déclenche pas sur cette branche.
+Pour récupérer le portable **Paliers 17.7.17**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe"
+```
+
+Comparez le résultat à `9129fed286c1e8284c4fc9886ec26b41c00a860a535aa38a7fef6a09d72c997c`. Le workflow de publication ne se déclenche pas sur cette branche.
 
 Pour une publication sur `main`, après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
-Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [portable v0.2.11](windows/Quai-07-v0.2.11-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `af54dccddf93378d7f9e9abe82029c2acd91c2e279d6606af1b53dd65a58ed60`.
+Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [portable historique v0.2.11, révision e86aa35](windows/Quai-07-v0.2.11-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `af54dccddf93378d7f9e9abe82029c2acd91c2e279d6606af1b53dd65a58ed60`.
 
 Le [portable v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `520b33563847b471257bba8443977f73f89e453eb0780546560e90de580be0b5`.
 
@@ -1427,7 +1452,7 @@ Le [portable v0.2.8](windows/Quai-07-v0.2.8-Windows-x64.exe) est identique au fi
 
 L’empreinte SHA-256 du portable v0.2.7 est `cf334a2fff048ea9e798fc0efc45bcd811b0ab8ff4092765a7f2d5079f200c4f`.
 
-Pour récupérer la v0.2.11 dans le dépôt, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.11-Windows-x64.exe"`. Sous PowerShell, exécuter `Get-FileHash -Algorithm SHA256 .\windows\Quai-07-v0.2.11-Windows-x64.exe` à la racine du dépôt pour vérifier le fichier.
+Pour récupérer l’archive historique `e86aa35` dans le dépôt, ouvrir le fichier et choisir **Download**. Dans un clone avec Git LFS, utiliser `git lfs pull --include="windows/Quai-07-v0.2.11-Windows-x64.exe"`. Sous PowerShell, exécuter `Get-FileHash -Algorithm SHA256 .\windows\Quai-07-v0.2.11-Windows-x64.exe` à la racine du dépôt pour vérifier le fichier.
 
 Les mises à jour du jeu sur `main` lancent **Quai 07 Windows** dans GitHub Actions. La publication attend les scénarios Chromium, les tests Electron solo et LAN sur Windows ainsi que le lancement du portable avec contrôle de la version dans le titre. En cas d’échec, GitHub signale le scénario Python et la ligne concernée dans les annotations du contrôle. Les journaux et les captures disponibles des fenêtres Electron restent dans les artefacts pendant sept jours. En cas de succès, l’exécutable est joint à une publication GitHub identifiée par le commit. Le déclenchement manuel reste disponible dans Actions.
 
@@ -1791,3 +1816,6 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `6c26dd9` · Carrière 17.7.17** — Intégration de la courbe solo validée, des sept objectifs liés au parc et des 28 journées. Le programme tient compte du rythme, des retards et des contrats. Les missions de semi, les offres de la cour, les achats de conteneurs et le journal financier partagent ce calendrier. La tablette présente les estimations et les conditions du prochain palier. Le protocole LAN 28 transmet le programme de l’hôte. Les sauvegardes antérieures conservent leurs commandes.
 
 **Portable 17.7.17 · `693de04`** — Version Windows x64 non signée, archivée avec Git LFS sur `essai-17.7`. Les fichiers extraits de l’exécutable correspondent aux sources. Les essais sur les sources extraites couvrent le calendrier à dix rythmes, les objectifs, les reports, les missions de semi, les raccourcis vers la cour, la reprise et le calendrier historique. Les tests de compatibilité achètent le G16 pour la mission en hauteur du sixième jour et reprennent une sauvegarde équipée du classique pour les contrôles de plancher des remorques. Deux instances Electron sous Linux ont contrôlé le partage du rythme de l’hôte et le décompte des commandes reportées. Le lancement sur Windows et le réseau entre deux PC physiques restent à vérifier.
+
+
+**Après `6f38dd2` · Suivi de l’essai 17.7.17** — Le README, le guide et les deux feuilles de route identifient le même portable. Le téléchargement Git LFS a été comparé octet par octet au fichier compilé. Les consignes distinguent le parcours progressif, les parties historiques et les essais sur Windows encore ouverts. Cette mise à jour concerne uniquement la documentation.

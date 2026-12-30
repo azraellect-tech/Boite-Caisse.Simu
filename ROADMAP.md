@@ -1,12 +1,21 @@
 # Quai 07 — De cariste à patron
 
-**Feuille de route de la carrière et de la conduite · v0.2.11**
+**Essai en cours · Carrière 17.7.17 · v0.2.11**
+
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · 158,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)
+
+| Repère | État vérifié |
+|---|---|
+| Branche d’essai | `essai-17.7` · [code `693de04`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/693de04dc9fa637daf9b880348ffd34db84bc7ff) · [exécutable archivé par `6f38dd2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6f38dd279950654b3329ec7b53902b9ccb1c63da) |
+| À vérifier dans le menu | `v0.2.11 · 693de04` sur les deux postes · LAN 28 |
+| Prochaine validation | [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
-**Dernière publication sur `main`** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
+**Publication GitHub Releases de référence** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
 
 ## Étape 17 · Diversifier la carrière
 
@@ -23,6 +32,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.7** | **Cour extérieure · carrière en sept paliers 17.7.17 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
+
+Les volumes ci-dessous décrivent le calendrier historique. Pour les nouvelles parties avec les sept paliers activés, voir le [programme de 28 étapes](CONCEPT.md#carrière-en-sept-paliers--17717).
 
 **[Portable Windows x64 · v0.2.11 · 2a284b2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe)** · [Règles et primes](CONCEPT.md#journées-variées--essai-171). Les deux joueurs doivent lancer cette même révision pour tester les missions en LAN.
 
@@ -255,7 +266,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 **[Télécharger le portable Windows x64 · Garage sud 17.6 · 0509992](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe)** · Les deux postes doivent utiliser cette révision avec le protocole LAN 24.
 
-**Intégrée à `main` · essai archivé sur `essai-17.6`** — Ouvrir le garage avec **P** en service libre ou en carrière. [Guide des engins et des défis](CONCEPT.md#parc-de-véhicules--essai-176).
+**Intégrée à `main` · essai archivé sur `essai-17.6`** — Ouvrir le garage avec **P** en service libre ou en carrière. [Guide des engins et des défis](CONCEPT.md#parc-de-véhicules--progression-17715).
 
 | Étape | Fonction intégrée | Contrôle en jeu |
 |---|---|---|
@@ -421,7 +432,9 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 
 #### Carrière 17.7.17 · Sept paliers de progression
 
-La [courbe validée](CONCEPT.md#carrière-en-sept-paliers--17717) sert de repère sur 28 journées. Les dates dépendent des achats et de la maîtrise en service.
+**Courbe validée, intégration en essai.** Le [programme des sept engins](CONCEPT.md#carrière-en-sept-paliers--17717) couvre 28 étapes. Un achat différé, un geste à reprendre ou une mission reportée peut décaler les dates. Les cinq chapitres économiques continuent en parallèle.
+
+**Contrôles du portable 693de04**
 
 - [x] Proposer les sept paliers dès la création, conserver les sauvegardes et laisser le calendrier historique accessible.
 - [x] Relier les objectifs au T18, au G16, à l’E25, au R20, au D50, au P24 puis au TR7. Exiger l’engin suivant avant de changer de palier.
@@ -430,7 +443,18 @@ La [courbe validée](CONCEPT.md#carrière-en-sept-paliers--17717) sert de repèr
 - [x] Afficher dans [la tablette](tests/paliers_ui.py) les estimations et les objectifs. Relier les [missions et raccourcis](tests/paliers_activites.py) à la journée.
 - [x] Vérifier les [28 journées aux dix rythmes](tests/paliers.py), les achats du parc, les reports et la progression économique accélérée jusqu’au rachat.
 - [x] Contrôler le rythme partagé, le refus d’un calendrier invalide et la reprise après redémarrage avec deux instances Electron, protocole LAN 28.
-- [ ] Jouer sur Windows à 45 s puis 60 s. Mesurer la marge réelle au premier rangement, au déchargement en C01, au chargement latéral et à la navette. Vérifier la reprise entre deux PC.
+- [x] Comparer les sources du portable aux répertoires `public` et `desktop`. Récupérer le binaire depuis GitHub par Git LFS et vérifier son identité octet par octet. [Empreinte et méthode de contrôle](CONCEPT.md#télécharger-lexécutable).
+- [x] Vérifier le calendrier historique, l’achat du gerbeur avant une mission en hauteur et la reprise d’une ancienne carrière sur le plancher d’une remorque.
+
+La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, elle atteint l’étape 28 au jour 28 sans contrats. Avec les contrats signés dès que possible, elle atteint l’étape 26 au jour 28 et le rachat au jour 98. Ces résultats proviennent du [scénario accéléré](tests/paliers.py), avec des gestes simulés et des livraisons accélérées. Les durées de conduite restent à mesurer.
+
+**Essais restant à faire sur Windows**
+
+- [ ] Démarrer à 45 s et comparer avec une autre partie à 60 s. Pour chaque trajet, relever le temps réel et la marge à 18 h. La cible est de garder 3 minutes sur les 12 du service.
+- [ ] Au G16, ranger et reprendre une palette au premier étage. À l’E25, décharger E04 puis charger E03 lors de la mission suivante. Vérifier le passage de palier après l’achat et le geste requis.
+- [ ] Au R20, contrôler la double profondeur puis C01. Au D50, vérifier la fonte de C03 et le chargement latéral à L1. Au P24, décharger C02.
+- [ ] Au TR7, réaliser la navette et vérifier les deux tournées. Contrôler que les reports et les contrats réduisent le nouveau travail du lendemain.
+- [ ] Sur deux PC, régler l’hôte à 60 s. Après une seule livraison de J1, vérifier au redémarrage les quatre reports et les deux nouveaux colis du jour 2 sur chaque poste.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
@@ -545,6 +569,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 14 | Premiers investissements · v0.2.11 | Essayer l’achat des pneus au jour 1 et vérifier l’utilité de la suggestion au jour 2. |
 | 15 | Progression de la carrière · v0.2.11 | Exporter les quatre temps en solo et en LAN. Repérer les étapes où l’attente est excessive. |
 | 16 | Carrière partagée · publiée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
+| 17.7.17 | [Carrière progressive](#carrière-17717--sept-paliers-de-progression) · en essai | Vérifier la marge réelle en solo et la reprise sur deux PC avant de décider de l’intégration à `main`. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.
