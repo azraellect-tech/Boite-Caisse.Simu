@@ -2,7 +2,7 @@
 
 ## Essai 17.6 · Parc de véhicules
 
-**[Télécharger le portable Windows x64 · 17.6 · 9f59bcf](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Parc-17.6-9f59bcf-Windows-x64.exe)** · v0.2.11 · non signé · 136,0 Mo
+**[Télécharger le portable Windows x64 · Garage sud 17.6 · 0509992](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe)** · v0.2.11 · non signé · 158,2 Mo
 
 Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. En service libre, les six engins vous attendent aux places 03 à 08 du garage sud. Les deux premières places sont réservées aux chariots personnels. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
 

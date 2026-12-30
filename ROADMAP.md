@@ -253,7 +253,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.6 · Parc de véhicules
 
-**[Télécharger le portable Windows x64 · 17.6 · 9f59bcf](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Parc-17.6-9f59bcf-Windows-x64.exe)** · Utiliser cette révision sur les deux postes.
+**[Télécharger le portable Windows x64 · Garage sud 17.6 · 0509992](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe)** · Les deux postes doivent utiliser cette révision avec le protocole LAN 24.
 
 **Essai groupé · `essai-17.6`** — Ouvrir le garage avec **P** en service libre ou en carrière. [Guide des engins et des défis](CONCEPT.md#parc-de-véhicules--essai-176).
 
