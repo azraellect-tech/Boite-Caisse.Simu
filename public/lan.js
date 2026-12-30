@@ -162,7 +162,7 @@ function validLanFleet(fleet,s,loads,park) {
     }
   }
   const vehicle=park?.active?.[1] ?? 'base'
-  if(fleet.guest===null) return vehicle==='base'
+  if(fleet.guest===null) return vehicle===yard.starter(park)
   const guest=fleet.guest
   if(!guest || (guest.vehicle??'base')!==vehicle) return false
   if(park?.parked?.some(t=>t.guest && t.id==='base' && t.energy>guestBatteryLimit(fleet.parts))) return false
@@ -217,7 +217,7 @@ function selectGuest(id) {
   // Return the previous driver's plug and shared vehicle before changing
   // the profile, so their own parked battery follows them, not the visitor.
   recharge.disconnect(true)
-  if(lanParked && (lanParked.cargo || yard.current(true)!=='base')) {
+  if(lanParked && (lanParked.cargo || yard.current(true)!==yard.starter())) {
     lanPeer=lanParked
     dropDisconnectedLoad()
   }
@@ -227,6 +227,7 @@ function selectGuest(id) {
   const arriving=inactiveGuests.get(id)
   inactiveGuests.delete(id)
   readParts(arriving?.parts || [],guestPurchases)
+  if(!guestPurchases.has('battery')) yard.chargeBase(true,100)
   refreshArchivedInvestments()
   lanPeer=lanParked=lanOther=null
   removeLanTruck()
@@ -336,7 +337,7 @@ function doLanCommand(message) {
       text=ok?'Étape validée.':'Arrêtez le chariot et vérifiez les consignes.'
       break
     case 'special':
-      ok=freight.accept(message.date)
+      ok=freight.accept(message.date,message.heavy===true)
       text=ok?'Lot spécial choisi pour le jour '+message.date+'.':'Cette offre est déjà traitée ou expirée.'
       break
     case 'mission':
@@ -664,12 +665,12 @@ function spawnLanPeer() {
   const bay=depotPlan.slot('base',true)
   const spots=[[dockX-3,3],[bay.x,bay.z,bay.heading],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24],[6,-36]]
   const [sx,sz,angle=0]=spots.find(([px,pz,a=0])=>{
-    const spawn=shapes(rect(px,pz,a),null,0,0,0,'base')
+    const spawn=shapes(rect(px,pz,a),null,0,0,0,yard.current(true))
     return !occupied(spawn) && !spawn.all.some(inRack)
   }) || [0,4]
   lanPeer={vehicle:yard.current(true),x:sx,z:sz,heading:angle,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
     steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
-    beaconAngle:0,energy:energy ?? (partInventory('battery',true).has('battery')?150:100),instruction:''}
+    beaconAngle:0,energy:Math.min(energy??150,batteryCapacity(true)),instruction:''}
   // F1 starts both drivers on the two marked approaches. Never reposition
   // a truck when joining an ongoing service or restoring a career.
   if(freight.trial?.sku==='PD' && !careerMode && z===-.79 && x===inlets[0].x+4 &&
@@ -693,7 +694,7 @@ function dropDisconnectedLoad() {
   floorWork.disconnect()
   // An operator next to a shared machine cannot reappear there next to
   // another driver after it has been returned to the site pool.
-  const pedestrian=yard.current(true)!=='base'?null:walking.remote?walking.save(walking.remote):lanPeer.pedestrian
+  const pedestrian=yard.current(true)!==yard.starter()?null:walking.remote?walking.save(walking.remote):lanPeer.pedestrian
   walking.disconnect()
   tandem.disconnect()
   lanPhysics.disconnect()
@@ -705,8 +706,7 @@ function dropDisconnectedLoad() {
       // Secure the load vertically where the driver left it. Use the same
       // supports as a manual descent, including overhangs and stacked pallets.
       const b=footprint(cargo)
-      const rack=inRack(b) || baysFor(b).length
-      const level=rack?tiers.findLastIndex(h=>h<=lift+.001):0
+      const level=Math.max(0,tiers.findLastIndex((h,i)=>h<=lift+.001 && onShelf(b,i)))
       const stacked=!level && lift>=palletHeight &&
         resting().some(p=>!p.tier && overlaps(footprint(p),b))
       lift=fork.base=stacked?palletHeight:tiers[level]
@@ -878,7 +878,8 @@ function validLanTruck(state,count,back=northFor(storageRows.length)) {
     (state.truckPose==null || (['carried','fall','right'].includes(state.truckPose.phase) &&
       Number.isFinite(state.truckPose.y) && Math.abs(state.truckPose.y)<12 &&
       finiteVector(state.truckPose.q,4) && Math.abs(Math.hypot(...state.truckPose.q)-1)<.001)) &&
-    state.lift>=0 && state.lift<=raised+.01 && [...tiers,palletHeight].includes(state.base) &&
+    state.lift>=0 && state.lift<=(state.vehicle==='retract'?highReach:raised)+.01 &&
+    (state.base!==tiers[3] || state.vehicle==='retract') && [...tiers,palletHeight].includes(state.base) &&
     typeof state.carry==='boolean' && finiteVector(state.spins,tyres.length) &&
     (state.paint===undefined || validTruckPaint(state.paint)) &&
     Array.isArray(state.axes) && state.axes.length===axes.length && state.axes.every(a=>finiteVector(a,2)) &&
@@ -899,7 +900,7 @@ function validLanLoad(p,job) {
   return p && freight.validMotion(p.motion) && Number.isSafeInteger(p.number) &&
     Number.isSafeInteger(p.wear) && p.wear>=0 && (!p.wear || p.number!==0) &&
     (p.number>=0 || contratsCour.number(p.number) || !!job && p.number>=-handling.size(job)) &&
-    [0,1,2].includes(p.tier) && [p.x,p.z,p.a,p.damage].every(Number.isFinite) &&
+    [0,1,2,3].includes(p.tier) && [p.x,p.z,p.a,p.damage].every(Number.isFinite) &&
     finiteVector(p.position,3) && finiteVector(p.quaternion,4) &&
     (p.carton===null || p.carton && finiteVector(p.carton.position,3) && finiteVector(p.carton.quaternion,4))
 }

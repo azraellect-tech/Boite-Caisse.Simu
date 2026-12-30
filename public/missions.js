@@ -250,7 +250,7 @@ const handlingView=(()=>{
     const fleet={id:handling.doubleId,drive:handling.equipment(day,handling.doubleId)}
     return `<div class="job-terms"><div><strong>${label} · ${task.name} · ${euros.format(task.pay)}</strong>
       <p>${semi.is(j)?instructions(j):task.brief}</p><small>${details}</small></div>
-      ${handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`+
+      ${!j && !handling.equipped(task)?'<small>Gerbeur requis · Garage (P)</small>':handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`+
       (j?'':`<div class="job-terms"><div><strong>Semi · ${next.name} · ${euros.format(next.pay)}</strong>
         <p>${equipmentText(fleet)}</p><small>Avec tapis, prenez ou déposez les palettes au seuil. Au chariot, entrez dans la remorque. E pour ouvrir et valider.</small></div>
         ${handling.eligible(day)?`<div class="semi-actions">

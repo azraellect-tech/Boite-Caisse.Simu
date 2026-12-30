@@ -415,7 +415,10 @@ for(const s of [-1,1]) {
 
 const safetyStrip=new THREE.MeshPhongMaterial({map:finish.hazard})
 const ground=.045, pitchHeight=1.90, deck=.14, palletHeight=1.38
-const tiers=[0,pitchHeight,2*pitchHeight]
+const tiers=[0,pitchHeight,2*pitchHeight,5.70]
+// Le porte-à-faux est réservé au haut de A, avec deux zones utiles de
+// 1,50 m. Les passages et les places des trois niveaux d’origine restent libres.
+const upperExtra=1.5
 const halfDepth=1.05, bayHalfWidth=(spacing-postWidth)/2, floorStripe=.10
 const rackMark='#b6cbd6'
 function buildRow(letter,z,parent=scene) {
@@ -425,8 +428,16 @@ function buildRow(letter,z,parent=scene) {
   const frame=new THREE.Group()
   parent.add(frame)
   const row={frame,z,bays:[],posts:[],guards:[],bounds:rect(0,z,0,rowHalfWidth+postWidth/2,halfDepth)}
+  row.levels=letter==='A'?tiers:tiers.slice(0,3)
+  if(letter==='A') row.upper=rect(0,z-upperExtra/2,0,row.bounds.w,halfDepth+upperExtra/2)
   for(let i=0;i<=6;i++) {
     const x=(i-3)*spacing
+    if(row.upper) {
+      // Consoles triangulées, arrêt arrière et lisse orange de repérage.
+      box(frame,x,5.49,z-halfDepth-upperExtra/2,.12,.17,upperExtra,0x244864)
+      box(frame,x,5.03,z-halfDepth-.65,.10,.10,1.58,0x647987).rotation.x=.57
+      box(frame,x,5.88,z-halfDepth-upperExtra+.05,.11,.73,.11,0x244864)
+    }
     for(const side of [-1,1]) {
       const rail=z+side*(halfDepth-.055)
       box(frame,x,2.9,rail,.11,5.8,.11,0x244864)
@@ -443,22 +454,28 @@ function buildRow(letter,z,parent=scene) {
     // Include exact edge and corner contact in stock without changing the
     // strict collision checks used by the truck.
     const zone=rect(x,z,0,bayHalfWidth+1e-10,halfDepth+1e-10)
-    row.bays.push({x,z,id,row,zone})
+    const upper=row.upper && rect(x,row.upper.z,0,zone.w,row.upper.d+1e-10)
+    row.bays.push({x,z,id,row,zone,upper})
     markFloor(x,z,2*bayHalfWidth,2*halfDepth,0x37637a,.031)
     for(const side of [-1,1]) markFloor(x+side*(spacing/2-.2),z+1.36,.06,.6,0xf6ca64)
     // Painted reference marks only. Placement stays continuous.
     for(const side of [-1,1]) {
       const centre=x+side*(palletWidth+margin)/2
       markFloor(centre,z+halfDepth+.12,.18,.22,0xfff1cc)
-      for(const y of tiers.slice(1))
+      for(const y of row.levels.slice(1))
         box(frame,centre,ground+y-deck/2,z+halfDepth+.024,.18,.095,.006,0xfff1cc)
     }
-    for(const y of tiers.slice(1)) {
-      box(frame,x,ground+y-deck/2,z,spacing,deck,2*halfDepth,0x587184)
+    for(const y of row.levels.slice(1)) {
+      const extra=y===tiers[3]?upperExtra:0
+      box(frame,x,ground+y-deck/2,z-extra/2,spacing,deck,2*halfDepth+extra,0x587184)
+      if(extra) {
+        box(frame,x,ground+y+.002,z-extra/2,spacing,.004,.055,yellow)
+        box(frame,x,ground+y+.26,z-halfDepth-extra+.04,spacing,.08,.08,orange)
+      }
       box(frame,x,ground+y-deck/2,z+halfDepth,spacing,deck,.045,edge)
-      box(frame,x,ground+y+.08,z-halfDepth+.04,spacing,.16,.08,steel)
+      box(frame,x,ground+y+.08,z-halfDepth-extra+.04,spacing,.16,.08,steel)
     }
-    for(const side of [-1,1]) for(const y of tiers.slice(1)) {
+    for(const side of [-1,1]) for(const y of row.levels.slice(1)) {
       const pin=x+side*(spacing/2-.121)
       box(frame,pin,ground+y-.069,z+halfDepth+.027,.124,.211,.015,orange)
       box(frame,pin,ground+y-.069,z+halfDepth+.04,.047,.047,.015,0x9aaab0)
@@ -469,7 +486,7 @@ function buildRow(letter,z,parent=scene) {
     floorLabel(id,x,.055,z+1.41,2,'white',true)
   }
   for(const s of [-1,1]) floorLabel(letter,s*(rowHalfWidth+1.18),.04,z+2,4.5,rackMark,true)
-  rackHardware(frame,parent,z)
+  rackHardware(frame,parent,z,row.levels)
   // Keep opacity independent of shared forklift and warehouse materials.
   const surfaces=new Map()
   for(const mesh of frame.children) {
@@ -971,7 +988,7 @@ const equipment=[
     benefit:'Récupération d’énergie au ralentissement',
     description:'Rend une partie de l’énergie à la batterie lors du freinage.'},
   {id:'truck',name:'Chariot haute capacité',price:8000,boost:1.30,
-    benefit:'Capacité hydraulique et accélération accrues',description:'Remplace le chariot par le modèle bleu H30 aux mêmes dimensions.'},
+    benefit:'Capacité hydraulique et accélération accrues',description:'Améliore le classique E25 (modèle bleu H30), sans changer sa charge nominale de 1 350 kg.'},
   {id:'rackc',name:'Agrandissement nord · Rayonnage C',price:1600,
     benefit:'+36 places · +12 m de profondeur',description:'Ajoute une rangée et recule les deux quais de départ.'},
   {id:'annex',name:'Extension nord et rayonnage D',price:3200,
@@ -983,7 +1000,7 @@ const equipment=[
   {id:'scanner',name:'Inventaire assisté',price:450,
     benefit:'Recherche et filtres dans Stock',description:'Retrouve un colis par référence, produit, client ou travée.'},
   {id:'battery',name:'Batterie haute capacité',price:2000,
-    benefit:'Autonomie accrue de 50 %',description:'Étend la réserve de la même station de charge.'}
+    benefit:'Autonomie accrue de 50 %',description:'Réservée à l’électrique classique E25. Reste disponible dès son acquisition.'}
 ]
 const purchases=new Map(),guestPurchases=new Map()
 let guestPastPurchases=[]
@@ -1312,9 +1329,9 @@ const fork={
   get target(){return this.base+(this.carry?clearance:0)}
 }
 const levels=[0,...tiers.map(y=>y+clearance)]
-const raised=levels[3]
-const tierFor=h=>clamp(Math.round(h/pitchHeight),0,2)
-const tierName=['Sol','1er étage','2e étage']
+const raised=levels[3],highReach=levels[4]
+const tierFor=h=>clamp(Math.round(h/pitchHeight),0,3)
+const tierName=['Sol','1er étage','2e étage','3e étage · A']
 let instruction=''
 const modeMeter=document.querySelector('#mode-meter')
 const modeLabel=document.querySelector('#mode')
@@ -1458,10 +1475,15 @@ function outside(b,guest) {
     inlets.some(inlet=>inlet.load && overlaps(inlet.area,b))
 }
 const blocked=b=>outside(b)||inRack(b)
-function fullyInside(b,bay) {
+function onShelf(b,tier) {
+  return tier===3?overlaps(storageRows[0].upper,b):inRack(b)
+}
+function fullyInside(b,bay,tier=0) {
+  const zone=tier===3?bay.upper:bay.zone
+  if(!zone) return false
   const width=Math.abs(b.c)*b.w+Math.abs(b.s)*b.d
   const depth=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
-  return Math.abs(b.x-bay.x)+width<=bayHalfWidth && Math.abs(b.z-bay.z)+depth<=halfDepth
+  return Math.abs(b.x-bay.x)+width<=bayHalfWidth && Math.abs(b.z-zone.z)+depth<=(tier===3?halfDepth+upperExtra/2:halfDepth)
 }
 // Polygon of the intersection, in the coordinates of the fixed box.
 // Also used by the visual effects, including oblique and side contacts.
@@ -1489,9 +1511,9 @@ function clippedFootprint(b,box) {
   }
   return points
 }
-function coverage(b,bay) {
-  if(fullyInside(b,bay)) return 1
-  const points=clippedFootprint(b,rect(bay.x,bay.z,0,bayHalfWidth,halfDepth))
+function coverage(b,bay,tier=0) {
+  if(fullyInside(b,bay,tier)) return 1
+  const points=clippedFootprint(b,tier===3?bay.upper:rect(bay.x,bay.z,0,bayHalfWidth,halfDepth))
   let twiceArea=0
   for(let i=0;i<points.length;i++) {
     const [x1,z1]=points[i], [x2,z2]=points[(i+1)%points.length]
@@ -1501,12 +1523,13 @@ function coverage(b,bay) {
 }
 // A corner is enough at every level. Compare actual clipped areas, not
 // rounded percentages. Allow only floating point noise in a symmetric tie.
-function baysFor(b) {
+function baysFor(b,tier=0) {
   const ties=[],epsilon=64*Number.EPSILON
   let largest=0
   for(const bay of bays) {
-    if(!overlaps(b,bay.zone)) continue
-    const share=coverage(b,bay)
+    const zone=tier===3?bay.upper:bay.zone
+    if(!zone || !overlaps(b,zone)) continue
+    const share=coverage(b,bay,tier)
     if(share<largest-epsilon) continue
     if(share>largest+epsilon) ties.length=0
     ties.push(bay)
@@ -1514,7 +1537,7 @@ function baysFor(b) {
   }
   return ties
 }
-function locateStock(p,matches=baysFor(footprint(p))) {
+function locateStock(p,matches=baysFor(footprint(p),p.tier)) {
   // At most two neighbouring bays fit under a pallet. Keep one primary
   // reference for the camera and older saves. Both follow the actual pose.
   const [bay=null,tiedBay=null]=matches
@@ -1523,25 +1546,28 @@ function locateStock(p,matches=baysFor(footprint(p))) {
   p.tiedBay=tiedBay
   if(p.bay) p.stored=true
 }
-const bayLabel=p=>p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id
+const bayLabel=p=>(p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id)+
+  (p.tier===3?(p.z<p.bay.upper.z?' · fond':' · avant'):'')
+const storageCapacity=()=>bays.length*6+(yard.owned('retract')?24:0)
 function stockCount() {
   let n=0
   for(const p of pallets) if(p.active && p!==cargo && p.bay && !handling.taskLoad(p)) n++
   return n
 }
 function inserted(parts) {
-  return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
+  const tier=tierFor(parts.height)
+  return parts.blades.some(b=>onShelf(b,tier)) || (parts.load && onShelf(parts.load,tier))
 }
 // Block solid intersections rather than requiring exact lift presets.
 function intersectsDeck(parts,h,report,tilt=mastTilt) {
   const under=h*Math.cos(tilt)+.11, top=under+.08+1.36*Math.sin(tilt)
-  for(const y of tiers.slice(1)) {
-    const surface=ground+y
-    if(under<surface && top>surface-deck && parts.blades.some(inRack)) {
+  for(let i=1;i<tiers.length;i++) {
+    const y=tiers[i],surface=ground+y
+    if(under<surface && top>surface-deck && parts.blades.some(b=>onShelf(b,i))) {
       if(!report) return true
       for(const blade of parts.blades) report(blade,surface)
     }
-    if(parts.load && inRack(parts.load) && h<y+slack-.001 &&
+    if(parts.load && onShelf(parts.load,i) && h<y+slack-.001 &&
        h-slack+palletHeight+1.36*Math.sin(tilt)>y-deck) {
       if(!report) return true
       report(parts.load,surface)
@@ -1557,7 +1583,14 @@ const rowStops=row=>[
 ]
 for(const row of storageRows) row.solids=[...row.posts,...rowStops(row)]
 const rackSolids=rows.flatMap(row=>row.solids)
-function rackContact(b,previous) {
+const upperStops=[
+  rect(0,storageRows[0].z-halfDepth-upperExtra+.04,0,rowHalfWidth,.04),
+  ...[-1,1].map(side=>rect(side*rowHalfWidth,storageRows[0].upper.z,0,postWidth/2,storageRows[0].upper.d))
+]
+// À pleine hauteur les lames peuvent dépasser la butée du deuxième étage.
+// La butée du fond et les rives du nouveau plateau restent solides.
+function rackContact(b,previous,h=0) {
+  if(h>=tiers[3]-.04) return upperStops.some(s=>obstructs(b,s,previous))
   return charger.visible && obstructs(b,chargerBase,previous) || rackSolids.some(s=>obstructs(b,s,previous))
 }
 function rackBlocks(parts,previous,canHit=false) {
@@ -1569,7 +1602,7 @@ function rackBlocks(parts,previous,canHit=false) {
   if(semi.tooHigh(parts,Math.max(lift,fork.target),carryingTruck) || cour.high(parts,Math.max(lift,fork.target),carryingTruck)) return true
   if(inRack(parts.chassis) || parts.all.some(b=>outside(b))) return true
   // The host solves both vehicle motions together, after both drivers have moved.
-  if(parts.all.some((b,i)=>rackContact(b,previous?.all[i]))) return true
+  if(parts.all.some((b,i)=>rackContact(b,previous?.all[i],i?parts.height:0))) return true
   return intersectsDeck(parts,lift)
 }
 function opposingTruck() {
@@ -1580,8 +1613,14 @@ function opposingTruck() {
 function forkReach(u,height,tilt) {
   return pivotX+(u-pivotX)*Math.cos(tilt)-height*Math.sin(tilt)
 }
+// Garder le tablier à la même abscisse sur chaque modèle. Le contrepoids
+// et les flancs changent de place, sans décaler le point de prise des lames.
+function fleetChassis(t,vehicle) {
+  const {length,width}=yard.spec(vehicle)
+  return offset(t,1.07-length/2,0,length/2,width/2)
+}
 function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift,vehicle=yard.current()) {
-  const chassis=offset(t,-.09,0,1.16,.71)
+  const chassis=fleetChassis(t,vehicle)
   const extension=yard.boost(vehicle)
   const reach=extension+forkReach(pivotX+.68,height,tilt)
   const blades=[-.305,.305].map(v=>vehicle==='tracteur'?offset(t,0,v,.01,.01):offset(t,reach,v+side,.68*Math.cos(tilt),.0575))
@@ -1592,7 +1631,9 @@ function shapes(t,loadOnForks=cargo,side=sideShift,tilt=mastTilt,height=lift,veh
     for(const blade of blades) blade.overBed=true
     if(load && height>=pitchHeight+slack) load.overBed=true
   }
-  const parts={chassis,blades,load,vehicle,all:[chassis,...blades,...(load?[load]:[])]}
+  const backplate=vehicle==='retract' && extension>0?
+    offset(t,extension+forkReach(pivotX-.095,height,tilt),side,.04,.48):null
+  const parts={chassis,blades,load,vehicle,height,backplate,all:[chassis,...blades,...(load?[load]:[])]}
   if(Math.abs(t.x-sideWall)<6 && Math.abs(t.z-depotPlan.gateZ)<9) cour.gauge(parts,height,vehicle,tilt)
   return parts
 }
@@ -1605,10 +1646,11 @@ function hits(parts,b,tier=0,previous,report,height=lift,base=0) {
     report(part,solid)
     return false
   }
-  if(base<ground+tiers[tier]+palletHeight && touches(parts.chassis,b,previous?.chassis)) return true
+  if((tier!==3 || base+Math.max(2.4,height+.92)>ground+tiers[tier]) && base<ground+tiers[tier]+palletHeight && touches(parts.chassis,b,previous?.chassis)) return true
   const difference=height-tiers[tier]
   if(parts.load && difference>slack-palletHeight && difference<slack+palletHeight && touches(parts.load,b,previous?.load)) return true
   if(difference>1.32 || difference<-.14) return false
+  if(parts.backplate && touches(parts.backplate,b,previous?.backplate)) return true
   const forkTouches=solid=>parts.blades.some((f,i)=>touches(f,solid,previous?.blades[i]))
   if(difference>slack+.0001) return forkTouches(b)
   if(!parts.blades.some(f=>overlaps(f,b))) return false
@@ -1889,7 +1931,7 @@ function move(dx,dz,da,dt,deferHit=false) {
       instruction=semi.wall({x}).id+' · Abaissez les fourches avant d’entrer dans la semi.'
       return false
     }
-    const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i])) || inRack(parts.chassis) || intersectsDeck(parts,lift)
+    const metal=parts.all.some((b,i)=>rackContact(b,previous.all[i],i?parts.height:0)) || inRack(parts.chassis) || intersectsDeck(parts,lift)
     // A counterweight or a blade can hit first without touching the
     // goods. Use the actual face and its normal, even with particles off.
     const faces=cargo && speed>=1?impactContacts.truck(parts,previous):null
@@ -1954,7 +1996,7 @@ function move(dx,dz,da,dt,deferHit=false) {
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
       const b=footprint({x:px,z:pz,a:p.a+da,special:p.special})
       const before=footprint(p)
-      if(passages.blocksPallet(b,before,p.tier,canHit) || palletBlocked(b,before) || others.some(q=>q.tier===p.tier &&
+      if(passages.blocksPallet(b,before,p.tier,canHit) || palletBlocked(b,before,p.tier) || others.some(q=>q.tier===p.tier &&
         !contacts.includes(q) && obstructs(b,footprint(q),before))) return false
       pushed.push({p,px,pz})
     }
@@ -1972,16 +2014,16 @@ function move(dx,dz,da,dt,deferHit=false) {
   if(cargo) Object.assign(cargo,{x:parts.load.x,z:parts.load.z,a:parts.load.a})
   return true
 }
-function palletBlocked(b,previous) {
-  return yard.blocks(b,previous) || outside(b) || rackContact(b,previous) ||
+function palletBlocked(b,previous,tier=0) {
+  return yard.blocks(b,previous) || outside(b) || rackContact(b,previous,tiers[tier]) ||
     !!opposingTruck()?.all.some(solid=>obstructs(b,solid,previous))
 }
 // Contact determines the inventory entry, never the physical support.
 // An overhanging load must still be able to slide, tip and fall.
 function reassessSupport(p,base=tiers[p.tier]) {
   const b=footprint(p)
-  locateStock(p,base===tiers[p.tier]?baysFor(b):[])
-  if(p.tier>0 && !contratsCour.onDeck(p) && (!p.bay || !fullyInside(b,p.bay))) freePallet(p,base)
+  locateStock(p,base===tiers[p.tier]?baysFor(b,p.tier):[])
+  if(p.tier>0 && !contratsCour.onDeck(p) && (!p.bay || !fullyInside(b,p.bay,p.tier))) freePallet(p,base)
 }
 function slide(dt) {
   const others=resting()
@@ -1996,7 +2038,7 @@ function slide(dt) {
     p.vz*=k
     const b=footprint({x:p.x+p.vx*dt,z:p.z+p.vz*dt,a:p.a,special:p.special})
     const before=footprint(p)
-    const blockedByRack=rackContact(b,before)
+    const blockedByRack=rackContact(b,before,tiers[p.tier])
     const atLimit=outside(b)
     const hitPeer=other?.all.some(solid=>obstructs(b,solid,before))
     if(passages.blocksPallet(b,before,p.tier,true)) {p.vx=p.vz=0;continue}
@@ -2127,11 +2169,13 @@ for(const wall of garageWalls) obstacle(2*wall.w,8,2*wall.d,wall.x,4,wall.z)
 const warehouseFloors=[concrete,northConcrete,annexConcrete,garageConcrete]
 const [manualDock,westDock]=semi.docks.map(createManualDock)
 for(const [i,row] of storageRows.entries()) {
-  row.decks=tiers.map(height=>height===0?warehouseFloors[Math.max(0,i-1)]:
+  row.decks=row.levels.map(height=>height===0?warehouseFloors[Math.max(0,i-1)]:
+    height===tiers[3]?obstacle(2*rowHalfWidth,deck,2*row.upper.d,0,ground+height-deck/2,row.upper.z):
     obstacle(2*rowHalfWidth,deck,2*halfDepth,0,ground+height-deck/2,row.z))
   row.bodies=[...row.decks.slice(i<2?1:0),
     obstacle(2*rowHalfWidth,.24,.1,0,5.65,row.z+halfDepth-.055),
-    ...row.solids.map(b=>obstacle(2*b.w,5.8,2*b.d,b.x,2.9,b.z))]
+    ...row.solids.map(b=>obstacle(2*b.w,5.74,2*b.d,b.x,2.87,b.z)),
+    ...(row.upper?upperStops.map(b=>obstacle(2*b.w,.34,2*b.d,b.x,ground+tiers[3]+.17,b.z)):[])]
   if(i>=2) for(const body of row.bodies) world.removeBody(body)
 }
 function syncWarehouse(count) {
@@ -2267,7 +2311,7 @@ function bodyPose(p) {
 function trackLooseStock(p,upright,touching) {
   const level=tiers[p.tier]
   const flat=upright>.999 && Math.abs(p.model.position.y-ground-level)<.012
-  const matches=!p.loose.broken && p.loose.base===level ? baysFor(footprint(p)) : []
+  const matches=!p.loose.broken && p.loose.base===level ? baysFor(footprint(p),p.tier) : []
   // A tilted pallet can still be touching the shelf. When resuming a save,
   // keep its last contact until the solver refreshes its contact list.
   if(!flat && matches.length) {
@@ -2282,6 +2326,15 @@ function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt,vehicle=ya
   const noMast=vehicle==='tracteur' || vehicle==='elec'
   carriage.collisionFilterMask=vehicle==='tracteur'?0:-1
   syncCollider(cab,model)
+  const {length,width}=yard.spec(vehicle)
+  const body=cab.shapes[0]
+  if(body.halfExtents.x!==length/2 || body.halfExtents.z!==width/2) {
+    body.halfExtents.x=length/2
+    body.halfExtents.z=width/2
+    cab.shapeOffsets[0].x=1.07-length/2
+    body.updateConvexPolyhedronRepresentation()
+    body.updateBoundingSphereRadius()
+  }
   cab.shapes.slice(1).forEach((shape,i)=>{
     const y=1.15+mastHeight/2
     if(shape.halfExtents.y!==y) {
@@ -2290,7 +2343,7 @@ function alignTruckColliders(cab,carriage,model,tines,mastHeight,tilt,vehicle=ya
       shape.updateBoundingSphereRadius()
     }
     const rail=cab.shapeOffsets[i+1]
-    rail.x=yard.boost(vehicle)+forkReach(.98,y-pivotY,tilt)
+    rail.x=Math.min(.65,yard.boost(vehicle))+forkReach(.98,y-pivotY,tilt)
     rail.y=noMast?-y:pivotY+(y-pivotY)*Math.cos(tilt)+(.98-pivotX)*Math.sin(tilt)
     cab.shapeOrientations[i+1].setFromAxisAngle(mastAxis,tilt)
   })
@@ -2435,7 +2488,7 @@ function handle(step=0,render=true) {
     fork.carry=!fork.carry
   } else {
     const tier=tierFor(fork.base)
-    const next=fork.base===palletHeight ? (step>0?1:0) : clamp(tier+step,0,2)
+    const next=fork.base===palletHeight ? (step>0?1:0) : clamp(tier+step,0,yard.spec().tier)
     if(!truckPose && !carryingTruck && step>0 && !fork.carry && support(tier,fork.base)) {
       instruction='Espace pour passer en mode Porter avant de monter.'
     } else if(!truckPose && !carryingTruck && step<0 && fork.carry && tier>0 && inserted(shapes(rect(x,z,heading))) &&
@@ -2495,7 +2548,7 @@ function tip(axis,center,height,low,high,inertia,mass,g,accel,limit,dt) {
   }
 }
 function rackBase() {
-  return cargo && inRack(footprint(cargo)) ? tiers[tierFor(lift)] : 0
+  return cargo && onShelf(footprint(cargo),tierFor(lift)) ? tiers[tierFor(lift)] : 0
 }
 // Critically damped chassis response. Integrate the step exactly so a
 // steering reversal changes the torque, never the angle instantaneously.
@@ -2615,7 +2668,7 @@ function pose(p) {
   p.model.position.copy(anchor).add(delta)
   p.model.rotateY(-p.angle)
   const m=new THREE.Matrix4().makeRotationFromQuaternion(p.model.quaternion).elements
-  const base=other?(inRack(footprint(p))?tiers[tierFor(lanOther.lift)]:0):rackBase()
+  const base=other?(onShelf(footprint(p),tierFor(lanOther.lift))?tiers[tierFor(lanOther.lift)]:0):rackBase()
   p.model.position.y=Math.max(p.model.position.y,ground+base+.7*Math.abs(m[1])+freight.depth(p)/2*Math.abs(m[9]))
 }
 function rupture(p) {
@@ -2697,7 +2750,7 @@ function advanceLift(dt) {
   const travel=liftSpeed*dt
   const next=lift+travel
   lift=gap>0 ? Math.min(next,target) : Math.max(next,target)
-  lift=clamp(lift,0,raised)
+  lift=clamp(lift,0,yard.current()==='retract'?highReach:raised)
   if(lift===target) liftSpeed=0
   // A suspended truck can move its mast but cannot pick up a pallet
   // several metres below it, or put a carried load through the floor.
@@ -2713,7 +2766,7 @@ function advanceLift(dt) {
   // The feet touch the shelf before the blades do. Transfer the load
   // before checking whether the forks themselves would cross the deck.
   if(cargo && old>=contactHeight && lift<=contactHeight &&
-     (tier===0 || inRack(moving.load) || baysFor(moving.load).length)) {
+     (tier===0 || onShelf(moving.load,tier) || baysFor(moving.load,tier).length)) {
     // Also cover entering the rack during a descent started in the aisle.
     if(tier>0 && fork.carry) {
       lift=old
@@ -2724,11 +2777,11 @@ function advanceLift(dt) {
     lower(tier)
     moving.load=null
   }
-  if(inserted(moving) && intersectsDeck(moving,lift)) {
+  if(intersectsDeck(moving,lift)) {
     markImpact(cargo,Math.abs(liftSpeed))
     effects.contact('fourches contre rayon','metal',Math.abs(liftSpeed),430,cargo || {x,z},
       ()=>impactContacts.truck(moving,null,{vertical:lift-old}))
-    const current=clamp(Math.floor((old+.07)/pitchHeight),0,2)
+    const current=clamp(Math.floor((old+.07)/pitchHeight),0,yard.spec().tier)
     lift=old
     liftSpeed=0
     fork.base=tiers[current]
@@ -2769,7 +2822,7 @@ function advanceLift(dt) {
       yard.pick(p)
       tabletDirty=true
       cargo.destination=null
-      cargo.withdrawing=inRack(footprint(p))
+      cargo.withdrawing=onShelf(footprint(p),tier)
       Object.assign(cargo,{...contact,bay:null,tiedBay:null,moved:true,vx:0,vz:0,pushed:false})
     }
   }
@@ -2981,12 +3034,14 @@ function updateForkMeters(tier,target) {
   if(heightLabel.textContent!==height) heightLabel.textContent=height
   if(travelLabel.textContent!==travel) travelLabel.textContent=travel
   const current=String(tierFor(lift))
+  const max=String(yard.spec().tier)
+  if(levelMeter.dataset.max!==max) levelMeter.dataset.max=max
   if(levelMeter.dataset.level!==current) levelMeter.dataset.level=current
 }
 // En rattrapage, un plein suivi d'un retrait peut avoir lieu entre deux images.
 function recordOccupancy(count) {
   if(!careerMode || lanRole==='guest') return
-  const occupancy=clamp(Math.floor(count/(bays.length*6)*100),0,100)
+  const occupancy=clamp(Math.floor(count/storageCapacity()*100),0,100)
   if(occupancy>campaign.peakStock) {
     campaign.peakStock=occupancy
     if(lanRole==='host') notifyLanBusiness()
@@ -3299,7 +3354,7 @@ function resetDriver() {
   head.tilt=lookHeight()
 }
 function lookHeight() {
-  return -.365+1.16*THREE.MathUtils.smoothstep(lift,.2,raised)
+  return -.365+1.16*THREE.MathUtils.smoothstep(lift,.2,yard.current()==='retract'?highReach:raised)
 }
 function moveHead(dt,acceleration) {
   const smooth=(value,target,speed)=>THREE.MathUtils.lerp(value,target,1-Math.exp(-dt*speed))
@@ -3586,7 +3641,7 @@ function secondaryRow(row) {
   let batch=secondaryRows.get(row)
   if(batch) return batch
   // Les palettes hors travée partagent un lot distinct sans fausse adresse.
-  const capacity=row?row.bays.length*6:poolLimit
+  const capacity=row?row.bays.length*(row.upper?10:6):poolLimit
   const parts=new THREE.Group()
   detailParts(parts,'secondary-pallet',bar=>{
     for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
@@ -4233,7 +4288,7 @@ function prepareStockMirror(hidden) {
 // Même direction lumineuse pour les deux essais. Ajuster le volume une
 // seule fois par configuration, indépendamment du déplacement du chariot.
 let solarKey=''
-const solarHeight=Math.max(5.8,ground+raised+palletHeight+.6)
+const solarHeight=Math.max(5.8,ground+highReach+palletHeight+.6)
 function fitSun(immersive,enhanced) {
   const end=depotPlan.bottom,key=[north,end,immersive,enhanced].join('/')
   if(key===solarKey) return
@@ -4411,7 +4466,7 @@ const contactBatch=(()=>{
         if(gap<-.025 || gap>=.22) continue
         let row=null
         if(tier) {
-          row=rows.find(r=>r.frame.visible && r.alpha>.5 && Math.abs(r.z-point.z)<=halfDepth)
+          row=rows.find(r=>r.frame.visible && r.alpha>.5 && (tier===3?r.upper && Math.abs(r.upper.z-point.z)<=r.upper.d:Math.abs(r.z-point.z)<=halfDepth))
           if(!row || Math.abs(point.x)>rowHalfWidth) continue
         }
         const fade=1-THREE.MathUtils.smoothstep(gap,0,.22)
@@ -5205,7 +5260,7 @@ const glassware={
   client:'Verrerie du Canal',dock:'E01',value:6500,fragility:'Très élevée',mass:740,
   handling:'Fragile · Éviter les chocs et garder les fourches basses',glass:true
 }
-products.push(heavyAppliance,glassware,...freight.list)
+products.push(heavyAppliance,glassware,...freight.list,freight.block)
 const productFor=bill=>bill && products.find(p=>p.goods===bill.goods)
 // Previously each client had one fixed two-load slot and deadline per day.
 const hourlyPlan={
@@ -5978,7 +6033,7 @@ document.querySelector('#next-day').onclick=()=>{
   const {day,pending,flowDay,stockDay,freightDay}=shift
   const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:planning.nextSupply(day+1,shift)
   launch(true,{...suspended,recharge:undefined,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
-    planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
+    planning:shift.planning,...(shift.specials?{specials:shift.specials}:{}),...(shift.blocks?{blocks:shift.blocks}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
     ...(shift.rounds?{rounds:shift.rounds}:{}),
     contracts:shift.contracts,energy:yard.spec().fuel?shift.energy:batteryCapacity(),operationsDay:shift.operationsDay,
     ...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
@@ -6778,7 +6833,7 @@ function renderStock(panel) {
   const quantities=(total,held)=>(total-held)+' en réserve · '+held+(held>1?' réservés':' réservé')
   document.querySelector('#order-summary').textContent=quantities(items.length,items.length-free)
   const next=dayPlan(shift.day).times.find(t=>t>shift.elapsed)
-  panel.innerHTML=`<div class="stock-total">${tracking?`${visible.length} sur ${items.length} colis · ${stockCount()} rangés / ${bays.length*6} places`:
+  panel.innerHTML=`<div class="stock-total">${tracking?`${visible.length} sur ${items.length} colis · ${stockCount()} rangés / ${storageCapacity()} places`:
     `${items.length} colis présents · ${shift.pending} en attente`}
     <span>${next?'Prochaine entrée à '+clockLabel(next):'Aucune autre entrée prévue ce jour'}</span></div>`+
     products.map(product=>{
@@ -6858,6 +6913,7 @@ function renderSupply(orders) {
   const {rows}=supplyNeeds(orders)
   productRows.forEach((row,i)=>{
     const {free,pending,missing}=rows[i]
+    if(products[i]===freight.block) row.hidden=!yard.owned('diesel')
     row.querySelector('.free').textContent=free
     row.querySelector('.transit').textContent=pending
     const shortage=row.querySelector('.shortage')
@@ -6878,7 +6934,8 @@ productList.onclick=e=>{
 }
 function buySupplies(qty) {
   if(!careerMode || shift.elapsed>=closing || shift.day<shift.stockDay ||
-    !Array.isArray(qty) || (qty.length!==7 && qty.length!==products.length) ||
+    !Array.isArray(qty) || ![7,15,products.length].includes(qty.length) ||
+    (qty[products.indexOf(freight.block)] && !yard.owned('diesel')) ||
     !qty.every(q=>Number.isInteger(q) && q>=0 && q<=99)) return null
   const count=qty.reduce((sum,q)=>sum+q,0)
   const cost=qty.reduce((sum,q,i)=>sum+q*products[i].price,0)
@@ -7362,8 +7419,11 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift) || !recharge.validSave(s)) return false
   if(s.cour!==undefined && !cour.valid(s.cour,s.shift.day)) return false
   if(!Array.isArray(s.pallets) || !contratsCour.validLoads(s.cour?.job,s.pallets)) return false
-  if(s.yard!==undefined && (!yard.valid(s.yard,s.shift.day) || !s.fleet && s.yard.active[1]!=='base')) return false
+  if(s.yard!==undefined && (!yard.valid(s.yard,s.shift.day) || !s.fleet && s.yard.active[1]!==yard.starter(s.yard))) return false
   if(s.pedestrian!==undefined && !walking.valid(s)) return false
+  if(s.shift.blocks?.length && !s.yard?.purchases?.some(e=>e.id==='diesel')) return false
+  if((s.base===tiers[3] || s.lift>levels[3]+.01) && s.yard?.active[0]!=='retract') return false
+  if(s.lift>highReach+.01) return false
   const list=(a,n)=>Array.isArray(a) && a.length===n
   const vector=(a,n)=>list(a,n) && a.every(Number.isFinite)
   const numbers=(o,fields)=>fields.every(k=>Number.isFinite(o[k]))
@@ -7520,7 +7580,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
       }
     }
     if((p.hit!==undefined && typeof p.hit!=='boolean') || !numbers(p,palletNumbers) || !palletFlags.every(k=>typeof p[k]==='boolean') ||
-      ![0,1,2].includes(p.tier) || !ref(savedBays,p.bay) || !ref(savedExits,p.destination) ||
+      ![0,1,2,3].includes(p.tier) || !ref(savedBays,p.bay) || !ref(savedExits,p.destination) ||
       p.inbound!==s.inlets.some(d=>d.load===p.id)) return false
     if(l!==null && (!numbers(l,['base','still','age']) || typeof l.broken!=='boolean' ||
       !body(l.body) || (l.carton!==null && !body(l.carton)))) return false

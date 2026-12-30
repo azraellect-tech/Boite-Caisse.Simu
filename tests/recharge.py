@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         run(20)
       }
       window.hook=()=>walkTo(sideWall-1.42,chargeZ-.57)
-      window.port=()=>walkTo(x+1.33,z-.858)
+      window.port=()=>walkTo(x+1.33,z+recharge.port().x)
       window.park=()=>{
         launch(true)
         Object.assign(window,{sparks:0,arcs:0})
@@ -126,6 +126,10 @@ with sync_playwright() as pw:
 
     assert ev("""()=>{
       park()
+      // A career without a park record resumes at the wheel of the E25.
+      // Its optional 150-unit battery does not apply to the starter T18.
+      if(yard.current()!=='elec' || batteryCapacity()!==100) return false
+      yard.restore(undefined)
       purchases.set('battery',equipment.find(i=>i.id==='battery'))
       shift.energy=48
       recharge.restore({state:'connected',guest:false,x,z,heading})

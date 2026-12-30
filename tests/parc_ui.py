@@ -1,4 +1,4 @@
-"""Parc 17.6 — garage, devis, guidage et raccourcis à pied ou au volant."""
+"""Parc 17.7.15 — garage, devis, guidage et raccourcis à pied ou au volant."""
 from shutil import which
 from playwright.sync_api import sync_playwright
 from standalone import root
@@ -65,28 +65,38 @@ with sync_playwright() as pw:
     print('Garage · 7 modèles, 5 tailles, mission, flèche, accès à pied et abandon confirmé OK')
 
     ev('launch(true)')
-    cash = ev('statement(shift.day).cash')
-    price = ev('yard.spec("elec").price')
     click('#fleet-toggle')
+    assert ev("yard.current()==='elec' && yard.owned('elec') && !yard.owned('base')")
+    assert p.locator('[data-vehicle]').evaluate_all('(rows)=>rows.map(r=>r.dataset.vehicle)') == [
+        'elec','gerbeur','base','retract','diesel','pince','tracteur']
+    assert '1,65' in p.locator('#fleet-size').inner_text()
     click('[data-vehicle=diesel]')
     assert p.locator('#fleet-main').is_disabled()
+    assert 'Gerbeur' in p.locator('#fleet-notice').inner_text()
+    click('[data-vehicle=gerbeur]')
+    assert 'Trésorerie' in p.locator('#fleet-notice').inner_text()
+    ev("""window.realStatement=statement
+      statement=day=>{const account=realStatement(day);return {...account,cash:account.cash+1000}}""")
+    cash = ev('statement(shift.day).cash')
+    price = ev('yard.spec("gerbeur").price')
     press('Home')
     press('ArrowDown')
     press('Enter')
-    assert ev('fleetUI.open && !yard.owned("elec") && !document.getElementById("fleet-cancel").hidden')
+    assert ev('fleetUI.open && !yard.owned("gerbeur") && !document.getElementById("fleet-cancel").hidden')
     press('Escape')
-    assert ev('fleetUI.open && !yard.owned("elec")')
+    assert ev('fleetUI.open && !yard.owned("gerbeur")')
     press('Enter')
     press('Enter')
     assert ev("""()=>{
-        const q=yard.position('elec'),s=depotPlan.slot('elec')
-        return yard.owned('elec') && q && q.x===s.x && q.z===s.z && q.heading===s.heading
+        const q=yard.position('gerbeur'),s=depotPlan.slot('gerbeur')
+        return yard.owned('gerbeur') && q && q.x===s.x && q.z===s.z && q.heading===s.heading
     }""")
-    assert 'place 03' in p.locator('#fleet-notice').inner_text()
+    assert 'place 04' in p.locator('#fleet-notice').inner_text()
+    assert 'Prochain' in p.locator('[data-vehicle=base]').inner_text()
     assert ev('statement(shift.day).cash') == cash-price
     click('#fleet-main')
-    assert ev('!fleetUI.open && yard.target?.id==="elec" && yard.current()==="base"')
+    assert ev('!fleetUI.open && yard.target?.id==="gerbeur" && yard.current()==="elec"')
     assert ev('statement(shift.day).cash') == cash-price
     assert not errors, errors
-    print('Garage · Solde, devis refusé et annulé, achat unique et livraison en place 03 OK')
+    print('Garage · T18 offert, devis refusé et annulé, achat unique et livraison en place 04 OK')
     browser.close()

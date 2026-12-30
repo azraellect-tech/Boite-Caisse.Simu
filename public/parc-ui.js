@@ -69,6 +69,11 @@ function createFleetUI() {
 #fleet-list svg{width:3.37em;height:2.24em;flex:none}
 #fleet-list small{display:block;margin-top:.25em;font-weight:540;font-size:.81em;color:var(--muted)}
 #fleet-list [aria-pressed=true] small{color:var(--aqua)}
+#fleet-list [data-next] small{color:var(--accent);font-weight:700}
+#fleet-list [data-locked] small{color:#a7bac8}
+#fleet-image #fleet-size{position:absolute;right:.7em;top:.82em;text-align:right;font:700 .8em/1.45 monospace;
+ background:#102431ed;border-radius:.32em;padding:.2em .48em;letter-spacing:0;pointer-events:none}
+#fleet-image #fleet-size span{display:block;color:#a6e8df}
 #fleet-detail{display:flex;flex-direction:column;justify-content:space-between;overflow:auto;scrollbar-width:thin;
  padding:var(--gap);gap:.87em}
 #fleet-specimen{display:grid;grid-template-columns:1.17fr 1fr;align-items:center;gap:var(--gap);flex:1}
@@ -145,7 +150,7 @@ function createFleetUI() {
  #fleet-foot{justify-content:space-around}
 }
 @media(max-height:380px){
- #fleet-foot,#fleet-head>svg,#fleet-image small{display:none}
+ #fleet-foot,#fleet-head>svg,#fleet-image small,#fleet-image #fleet-size{display:none}
  #fleet-dialog{--gap:5px}
  #fleet-list{grid-template-rows:repeat(7,minmax(33px,1fr))}
  #fleet-image{min-height:80px}
@@ -206,6 +211,7 @@ function createFleetUI() {
         <div id="fleet-specimen">
           <div id="fleet-image" role="group" aria-label="Aperçu du véhicule">
             <small></small>
+            <span id="fleet-size" title="Châssis hors fourches et rayon de braquage en mode lent à vide"><span></span><span></span></span>
             <div id="fleet-spin">
               <button aria-label="Tourner le modèle vers la gauche" data-turn="-1">↶</button>
               <button aria-label="Tourner le modèle vers la droite" data-turn="1">↷</button>
@@ -334,7 +340,7 @@ function createFleetUI() {
     gl.render(scene,camera)
   }
   function status(item) {
-    if(!yard.owned(item.id)) return amount(item.price)
+    if(!yard.owned(item.id)) return (item===yard.nextPurchase()?'Prochain · ':'Verrouillé · ')+amount(item.price)
     if(item.id===yard.current()) return walking.active?'Votre engin':'Au volant'
     const p=yard.position(item.id)
     if(!p) return 'En réserve'
@@ -358,14 +364,21 @@ function createFleetUI() {
     text($('fleet-budget').firstElementChild,careerMode?'Solde':'Parc')
     set('balance',careerMode?amount(cash):'Essai libre')
     set('mode',lanRole?'En réseau · Temps réel':'Simulation en pause')
+    const next=yard.nextPurchase()
     for(const entry of yard.catalog) {
       const row=rows.get(entry.id)
+      row.toggleAttribute('data-next',entry===next)
+      row.toggleAttribute('data-locked',!yard.owned(entry.id) && entry!==next)
       row.setAttribute('aria-pressed',String(selected===entry.id))
       row.tabIndex=selected===entry.id?0:-1
       text(row.querySelector('small'),yard.place(entry.id)+' · '+status(entry))
     }
     text(image.querySelector('small'),'PLACE '+yard.place(item.id))
-    set('status',!owned?'À acquérir':status(item)+(v?' · Usure '+Math.round(v.wear)+' %':''))
+    const dim=m=>m.toFixed(2).replace('.',',')
+    text($('fleet-size').firstElementChild,dim(item.length)+' × '+dim(item.width)+' m')
+    text($('fleet-size').lastElementChild,'Rayon Maj · '+dim(item.radius)+' m')
+    const state=!owned?(item===next?'Prochain achat':'Verrouillé'):status(item)+(v?' · Usure '+Math.round(v.wear)+' %':'')
+    set('status',(careerMode?String(yard.catalog.indexOf(item)+1)+' / 7 · ':'')+state)
     set('name',item.name)
     set('description',item.desc)
     set('controls',item.controls)
@@ -382,7 +395,7 @@ function createFleetUI() {
     mission.disabled=!!blocked || !!waiting || !!confirming
     mission.title=blocked
     primary.dataset.action=type
-    primary.textContent=!owned?'Acheter · '+amount(item.price):
+    primary.textContent=!owned?(item===next?'Acheter · '+amount(item.price):'Verrouillé'):
       current && !walking.active?'Au volant':v?'Rejoindre à pied':'Livrer'
     primary.disabled=!!why || !!waiting
     primary.title=why
@@ -395,7 +408,8 @@ function createFleetUI() {
       const action=confirming.type
       const quote=action==='mission'?'Abandonner le défi ?':action==='buy'?
         'Acheter cet engin pour '+amount(item.price)+' ?':'Effectuer l’entretien pour '+amount(cost)+' ?'
-      notice(quote,'warning')
+      const caution=action==='buy' && bankrupt(cash-item.price)
+      notice(caution?quote+' Attention, solde insuffisant pour commander un colis.':quote,'warning')
       primary.dataset.action=action
       primary.disabled=!!yard.reason(selected,action)
       primary.textContent='Confirmer'

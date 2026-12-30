@@ -42,7 +42,13 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.evaluate('run(200);frame(nextSave+1)')
     assert page.evaluate('JSON.parse(localStorage.getItem(saveKey)).inlets.every(i=>i.load && i.time>1)')
     reload_game()
+    assert page.evaluate("yard.current()==='elec'")
+    # Continue with the historical fleet to test the second shelf on an E25.
     page.evaluate("""() => {
+      const legacy=captureCareer()
+      delete legacy.yard
+      launch(true,parseCareer(JSON.stringify(legacy)))
+      if(yard.current()!=='base') throw Error('E25 manquant à la migration')
       run(450)
       const bay=bays[2]
       x=bay.x+.65;z=bay.z+5.4;heading=-Math.PI/2

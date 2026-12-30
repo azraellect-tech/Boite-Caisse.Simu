@@ -143,11 +143,14 @@ const handling=(()=>{
     z=first.z-4.1*Math.sin(heading)
     if(definition(j).kind==='machine') z+=.14
   }
+  function equipped(task) {
+    return !['sort','mix','count'].includes(task.kind) || yard.catalog.some(v=>v.tier>0 && yard.owned(v.id))
+  }
   function eligible(day) {
     return day===shift.day && !current() && freight.available(day)
   }
   function begin(day,id=idFor(day,shift),dock) {
-    if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift)) return false
+    if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift) || !equipped(catalog[id])) return false
     if(dock!==undefined && (dock!==semi.west.id || id!==semiFor(day,shift))) return false
     if(semi.bays({id,dock}).includes(semi.east) && (reliefDock.load ||
       pallets.some(p=>p.active && p.destination===reliefDock))) return false
@@ -348,5 +351,5 @@ const handling=(()=>{
     return true
   }
   return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,unit,stable,equipment,
-    eligible,begin,replaced,removed,lost,progress,aimed,scan,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
+    eligible,equipped,begin,replaced,removed,lost,progress,aimed,scan,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
 })()

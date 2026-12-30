@@ -30,8 +30,9 @@ const passages=(()=>{
     if(steeringInput && air<top && air+.67>bottom) for(const side of [-1,1]) {
       const tangent=steeringInput*.86
       const yaw=chassis.a-Math.atan2(wheelbase*tangent,wheelbase-side*halfTrack*tangent)
-      const axle=offset(chassis,rearAxle+.09,side*halfTrack)
-      solids[side<0?4:5]=rect(axle.x,axle.z,yaw,tyreRadius,treadWidth/2)
+      const gear=yard.runningGear(parts.vehicle)
+      const axle=offset(chassis,gear.axle+chassis.w-1.07,side*gear.track)
+      solids[side<0?4:5]=rect(axle.x,axle.z,yaw,gear.radius,gear.tireWidth/2)
     }
     return solids
   }
@@ -290,15 +291,16 @@ const passages=(()=>{
   }
   // The door is between the fore and aft pillars, above the tread plate.
   // Local -Z is the driver's left. Never jump over clutter to a clear spot.
-  function step(frame,side) {
-    return offset(frame,-.055,side*(.71+radius+.002))
+  function step(frame,side,s) {
+    const gear=yard.runningGear(s.vehicle ?? s.id)
+    return offset(frame,gear.step,side*(gear.half+radius+.002))
   }
   function exit(guest=false) {
     const s=owner(guest)
     if(!s || s.truckPose || s.carryingTruck) return null
     const frame=frameOf(s)
     for(const side of [-1,1]) {
-      const door=step(frame,side)
+      const door=step(frame,side,s)
       if(!free(door.x,door.z,guest)) continue
       const dx=-.21*side*frame.s,dz=.21*side*frame.c
       const t=sweep(nearby(door.x,door.z,radius+.21,guest),door.x,door.z,dx,dz,radius).t
@@ -310,7 +312,7 @@ const passages=(()=>{
     if(!s || s.truckPose || s.carryingTruck) return false
     const frame=frameOf(s)
     const side=(pz-s.z)*frame.c-(px-s.x)*frame.s<0?-1:1
-    const door=step(frame,side)
+    const door=step(frame,side,s)
     const distance=Math.hypot(door.x-px,door.z-pz)
     if(!(distance<=1)) return null
     const solids=nearby(px,pz,radius+distance+.21,guest)

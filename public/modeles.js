@@ -151,7 +151,7 @@ function createModelKit() {
       const feet=batch(row.guards[0].parent,'foot',finish,placements)
       feet.children[0].castShadow=true
       const pins=[]
-      for(const bay of row.bays) for(const side of [-1,1]) for(const y of tiers.slice(1))
+      for(const bay of row.bays) for(const side of [-1,1]) for(const y of row.levels.slice(1))
         pins.push(new THREE.Matrix4().makeTranslation(bay.x+side*(spacing/2-.121),ground+y-.069,row.z+halfDepth+.027))
       const locks=batch(row.frame,'lock',finish,pins)
       fixed.push((close,px,pz)=>{

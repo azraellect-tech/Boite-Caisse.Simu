@@ -313,7 +313,6 @@ const chargeVisual=(()=>{
     mount.visible=false
     scene.add(mount)
     mount.add(face)
-    face.position.set(-.858,.93,-.7)
     face.rotation.y=pi
     part(face,'Socle',geometry('socket',portBody))
     const lid=part(face,'Volet',geometry('flap',portLid))
@@ -325,6 +324,7 @@ const chargeVisual=(()=>{
     const port=portals[Number(guest)]
     port.mount.visible=!!vehicle?.visible && charger.visible && !yard.spec(yard.current(guest)).fuel
     if(!port.mount.visible) return
+    port.face.position.copy(recharge.port(guest))
     port.mount.position.copy(vehicle.position)
     port.mount.quaternion.copy(vehicle.quaternion)
     // The automatic lid rises as the connector approaches. Drive it from
@@ -391,7 +391,7 @@ const chargeVisual=(()=>{
       }
       pos.needsUpdate=normals.needsUpdate=true
     }
-    function route(grip,vehicle,cut) {
+    function route(grip,vehicle,cut,guest) {
       if(cut) {
         const retract=Math.max(0,1-elapsed/.48)
         end.copy(cut).lerp(anchor.set(sideWall-1.10,.198,chargeZ-.725),1-retract*retract)
@@ -427,10 +427,11 @@ const chargeVisual=(()=>{
       // the cable around the rear bumper rather than through the engine.
       if(vehicle && !cut) {
         vehicle.worldToLocal(anchor.copy(exit))
-        if(anchor.z>-.66) {
-          vehicle.localToWorld(low.set(-1.48,.126,-.82))
-          vehicle.localToWorld(middle.set(-1.49,.156,Math.min(.94,anchor.z)))
-          vehicle.localToWorld(sweep.set(-1.16,.228,-1.03))
+        const {back,z}=recharge.port(guest)
+        if(anchor.z>z+.04) {
+          vehicle.localToWorld(low.set(back-.23,.126,z-.12))
+          vehicle.localToWorld(middle.set(back-.24,.156,Math.min(.24-z,anchor.z)))
+          vehicle.localToWorld(sweep.set(back+.09,.228,z-.33))
         }
       }
       shapeLead()
@@ -562,7 +563,8 @@ const chargeVisual=(()=>{
     brokenEnd.visible=broken
     if(connector.visible) {
       if(mounted) {
-        vehicle.localToWorld(connector.position.set(-.858,.884,-.905))
+        const a=portals[Number(guest)].face.position
+        vehicle.localToWorld(connector.position.set(a.x,a.y-.046,a.z-.205))
         connector.quaternion.copy(vehicle.quaternion)
         connector.rotateY(-pi/2)
       } else {
@@ -570,7 +572,7 @@ const chargeVisual=(()=>{
         connector.rotation.set(0,0,0)
       }
     }
-    lead.route(grip || connector,grip?null:mounted,broken?cutPoint:null)
+    lead.route(grip || connector,grip?null:mounted,broken?cutPoint:null,guest)
     updateDisplay(info)
   }
   return {install,plug,draw,step,burst,reset}

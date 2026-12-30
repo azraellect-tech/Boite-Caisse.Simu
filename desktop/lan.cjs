@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 25
+const revision = 26
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -87,12 +87,12 @@ function validCommand(message) {
         Number.isInteger(message.task) && message.task>=0 && message.task<=10 &&
         (message.dock===undefined || message.action==='job' && message.dock==='E04' && message.task>=7 && message.task<=9)
     case 'special':
-      return Number.isSafeInteger(message.date) && message.date>=message.day && message.date<=message.day+3
+      return (message.heavy===undefined || typeof message.heavy==='boolean') && Number.isSafeInteger(message.date) && message.date>=message.day && message.date<=message.day+3
     case 'mission':
       return Number.isSafeInteger(message.date) && message.date>=message.day && message.date<=message.day+3 &&
         typeof message.accepted==='boolean'
     case 'supplies':
-      return Array.isArray(message.qty) && [7,15].includes(message.qty.length) &&
+      return Array.isArray(message.qty) && [7,15,16].includes(message.qty.length) &&
         message.qty.every(qty => Number.isInteger(qty) && qty >= 0 && qty <= 99)
     case 'contract':
       return Number.isInteger(message.slot) && message.slot >= 0 && message.slot < 5 &&

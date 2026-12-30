@@ -32,7 +32,10 @@ p{color:#a7e6d5;font-size:clamp(13px,1.4vw,16px)}
 .blade{transition:transform .18s ease-out}
 .ticks{display:grid;flex:none;gap:3px;width:16px}
 .ticks i{height:4px;background:currentColor;opacity:.22;border-radius:1px}
-[data-level="0"] i:last-child,[data-level="1"] i:nth-child(2),[data-level="2"] i:first-child{opacity:1;box-shadow:0 0 5px #86e2ec66}
+[data-level="0"] i:last-child,[data-level="1"] i:nth-last-child(2),[data-level="2"] i:nth-last-child(3),[data-level="3"] i:first-child{opacity:1;box-shadow:0 0 5px #86e2ec66}
+#level-meter:not([data-max="3"]) .ticks i:first-child,
+#level-meter[data-max="1"] .ticks i:nth-child(2),
+#level-meter[data-max="0"] .ticks i:not(:last-child){display:none}
 #level-meter .readout{gap:6px}
 #level-meter[data-towing] .ticks,#forks:has([data-towing]) .readout svg{display:none}
 #travel:empty{display:none}
@@ -1629,7 +1632,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <div class="meter" id="level-meter" data-level="0">
     <small>NIVEAU <kbd>↑ ↓</kbd></small>
     <div class="readout">
-      <span class="ticks" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span id="height" aria-live="polite">Sol</span><span id="travel" aria-hidden="true"></span>
     </div>
   </div>
@@ -1846,7 +1849,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     <section id="briefing" class="sheet" hidden aria-labelledby="mission-title">
       <strong>Carrière &nbsp; / &nbsp; Chapitre 01</strong>
       <h2 id="mission-title">Les débuts</h2>
-      <p>Ouvrez la tablette avec Tab. Consultez les commandes, puis achetez les produits dans la boutique. Réception sur D01 et D02. Rangez où vous voulez et expédiez les références réservées.</p>
+      <p>Vous démarrez au transpalette électrique. Avec Tab, consultez les commandes et achetez les produits. Prenez les palettes à D01 et D02 avec Espace. Rangez-les au sol ou livrez-les directement. Dans le garage (P), achetez le gerbeur pour accéder au premier étage.</p>
       <p id="career-note"></p>
       <button class="primary" id="begin">Démarrer la carrière</button>
       <button id="cancel-career" data-back>Retour</button>

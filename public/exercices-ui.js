@@ -33,7 +33,6 @@ function createExercicesUI(panel,close,refreshContracts) {
 #cour-exercices .ex-card::after{content:'';flex:none;width:.43em;height:.43em;border:solid #abcbd8;
  border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:.22em}
 #cour-exercices .ex-card.finished small{color:#95ecd5}
-#cour-exercices [data-exercice=porte]{grid-column:1/-1}
 @media(min-width:681px) and (max-height:840px){
  #cour-dialog:has(#cour-exercices:not([hidden])){font-size:clamp(13px,1.9dvh,15px);padding:1.2em}
  #cour-tabs{margin:.75em 0}
@@ -51,8 +50,6 @@ function createExercicesUI(panel,close,refreshContracts) {
  #cour-exercices .ex-box:has(.ex-actions:not([hidden])){display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
  #cour-exercices .ex-box>.ex-row{flex:1 1 270px}
  #cour-exercices .ex-card span{gap:.08em}
- #cour-exercices [data-exercice=porte] span{display:flex;align-items:baseline;gap:1em}
- #cour-exercices [data-exercice=porte] svg{height:2em}
 }
 @media(max-width:680px){
  #cour-exercices .ex-grid{grid-template-columns:1fr}
@@ -139,18 +136,18 @@ function createExercicesUI(panel,close,refreshContracts) {
       <div class="ex-grid"></div>`
     root.querySelector('.cour-eyebrow').textContent=active?stage:'Mode libre · Solo'
     root.querySelector('h3').textContent=finish?'Relais terminé · '+series.length+' sur '+series.length:
-      active?current.name+(done?' · Réussi':''):'Le relais des six engins'
+      active?current.name+(done?' · Réussi':''):'Le relais des sept engins'
     root.querySelector('p').textContent=!ready()?
       'Revenez à l’accueil, lancez le mode libre en solo et ouvrez les exercices avec Y.':
-      !active?'De D01 à A04, puis l’attelage et la citerne. Suivez les repères et validez les gestes de chaque engin.':
-      finish?'Les six exercices sont réussis. Essayez la porte est en bonus ou rejouez un exercice.':
+      !active?'Du quai D01 au troisième étage d’A04, puis charge lourde, pinces et attelage.':
+      finish?'Les sept exercices sont réussis. Essayez la porte est en bonus ou rejouez un exercice.':
       done?(next?'À suivre · '+next.name:'Choisissez un autre exercice ou revenez en mode libre.'):
       [guide?.title,guide?.text].filter(Boolean).join(' · ')
     const relay=find('exercices-serie')
     relay.disabled=!ready()
     relay.hidden=active && exercices.series && !finish
     if(finish) relay.textContent='Rejouer le relais'
-    relay.onclick=()=>confirmLaunch('#exercices-serie','Le relais des six engins',
+    relay.onclick=()=>confirmLaunch('#exercices-serie','Le relais des sept engins',
       'Commencez au transpalette électrique. Ouvrez Y après chaque réussite pour passer à l’engin suivant.',
       ()=>exercices.start(series[0].id,true))
     find('exercices-reprendre').onclick=close

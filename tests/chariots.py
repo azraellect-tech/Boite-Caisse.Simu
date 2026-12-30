@@ -252,6 +252,7 @@ with sync_playwright() as pw:
       // vehicle back on its wheels, no matter which player was on top.
       lanHostId='a356ab90-be23-4321-8000-772d951a0111'
       launch(true)
+      yard.restore() // Les deux E25 du parc historique permettent le portage en hauteur.
       lanGuestId='a356ab90-be23-4321-8000-772d951a0222'
       for(const swap of [false,true]) {
         start(2,.05,Math.PI/2)

@@ -9,12 +9,20 @@ const recharge=(()=>{
   const missing=()=>socket.missing || !!(socket.owner && (socket.owner!==lanGuestId || !lanOther))
   const phase=(guest=local())=>socket.guest===guest && !missing()?socket.state:'free'
   const held=guest=>phase(guest)==='held'
+  // Même ancrage local pour la trappe, la fiche, le câble et l'action à pied.
+  // Sur un châssis court, la prise suit l’essieu près du poste de conduite.
+  const ports=new Map()
+  function port(guest=local()) {
+    const v=yard.runningGear(yard.current(guest))
+    if(!ports.has(v)) ports.set(v,{x:Math.max(-.858,v.rear+.322),y:.93,z:.01-v.half,back:v.rear})
+    return ports.get(v)
+  }
   function target(id,guest=local()) {
     if(id==='plug-take' || id==='plug-return') return {x:sideWall-.78,y:1.08,z:chargeZ-.57,yaw:0}
     const t=truckOf(guest)
     if(!t) return null
-    const c=Math.cos(t.heading),s=Math.sin(t.heading)
-    return {x:t.x-.858*c+.70*s,y:.93,z:t.z-.858*s-.70*c,yaw:t.heading+Math.PI/2}
+    const c=Math.cos(t.heading),s=Math.sin(t.heading),a=port(guest)
+    return {x:t.x+a.x*c-a.z*s,y:a.y,z:t.z+a.x*s+a.z*c,yaw:t.heading+Math.PI/2}
   }
   function status() {
     const {state,guest}=socket
@@ -144,6 +152,6 @@ const recharge=(()=>{
     shift.energy=.32*batteryCapacity()
     return {x:sideWall-1.42,z:chargeZ-.57,yaw:0}
   }
-  return {rate,phase,status,target,held,inRange,hint,actions,perform,drop,disconnect,step,reset,
+  return {rate,phase,status,target,port,held,inRange,hint,actions,perform,drop,disconnect,step,reset,
     wire,valid,sync,save,validSave,restore,practice}
 })()

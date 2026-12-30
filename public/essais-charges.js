@@ -65,8 +65,9 @@ const freightUi=(()=>{
   panel.onclick=e=>{
     const date=Number(e.target.closest('[data-special]')?.dataset.special)
     if(!tablet.open || orderTab!=='orders' || date!==orderDay || !freight.available(date)) return
-    if(lanRole==='guest') return requestLanOrder({action:'special',date})
-    if(freight.accept(date)) {
+    const heavy=!!e.target.closest('[data-block]')
+    if(lanRole==='guest') return requestLanOrder({action:'special',date,heavy})
+    if(freight.accept(date,heavy)) {
       effects.play('confirm',.63)
       renderOrders(true)
     }

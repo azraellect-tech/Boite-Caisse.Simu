@@ -30,6 +30,13 @@ const lanPhysics=(()=>{
   // Local dimensions in metres from the model in jeu.js. Keep the spaces
   // between the wheels, the uprights, and the two blades completely open.
   // The wheel chord is evaluated at the height of the actual contact.
+  // The truck reference stays at the mast, so shortening the battery tray
+  // shifts both the rear axle and the underside available to the other player.
+  function underside(id) {
+    if(!id || id==='base') return [centre.x,1.06,bellyHalfWidth]
+    const {rear,half}=yard.runningGear(id)
+    return [(rear+.065+.956)/2,(.956-rear-.065)/2,half*.515]
+  }
   function volumes(s) {
     const t=frame(s),list=[],y=s.truckPose?.y||0
     function add(u,h,v,w,height,d,kind='body',angle=0) {
@@ -41,35 +48,53 @@ const lanPhysics=(()=>{
       list.push(b)
       return b
     }
-    add(centre.x,.41,0,2.12,.42,2*bellyHalfWidth,'belly')
-    add(-.09,.69,0,2.18,.102,1.22)
-    add(-.86,.914,0,.71,.472,1.22)
-    add(-1.192,.735,0,.126,.22,1.16)
-    add(-.36,.812,0,.54,.205,.68)
-    add(-.58,1.129,0,.15,.65,.66)
-    add(-.611,1.444,0,.14,.17,.43)
-    add(.39,.84,0,.37,.295,1.068)
-    add(.32,1.033,.224,.19,.205,.355)
-    add(0,2,0,1.54,.14,1.24)
-    add(-.59,2.19,.44,.215,.24,.215)
+    const id=s.vehicle||'base'
+    const {rear,half,compact,axle:back,track,radius,tireWidth,step}=yard.runningGear(id)
+    const [centerU,bw,bd]=underside(id)
+    add(centerU,.41,0,2*bw,.42,2*bd,'belly')
+    if(id==='base') {
+      add(-.09,.69,0,2.18,.102,1.22)
+      add(-.86,.914,0,.71,.472,1.22)
+      add(-1.192,.735,0,.126,.22,1.16)
+      add(-.36,.812,0,.54,.205,.68)
+      add(-.58,1.129,0,.15,.65,.66)
+      add(-.611,1.444,0,.14,.17,.43)
+      add(.39,.84,0,.37,.295,1.068)
+      add(.32,1.033,.224,.19,.205,.355)
+      add(0,2,0,1.54,.14,1.24)
+      add(-.59,2.19,.44,.215,.24,.215)
+    } else {
+      const wall=compact?.027:-.547
+      add((rear+.968)/2,.647,0,.968-rear,.105,half*1.67)
+      add((rear+wall)/2,compact?.681:.942,0,wall-rear,compact?.185:.49,half*1.8)
+      add(-.31,.83,0,.5,.21,.65)
+      add(id==='elec'?-.538:-.577,1.14,0,.085,.67,.61)
+      add(.58,.725,0,.66,.48,half*1.73)
+      if(!compact) add(0,2,0,1.54,.14,half*1.82)
+      add(-.54,2.19,.44,.17,.24,.14)
+    }
     const raisedBy=Math.max(0,s.lift-1.44)
     const tilt=s.mastTilt
     const rail=(u,h,v,w,height,d)=>{
       if(s.vehicle==='tracteur' || s.vehicle==='elec') return
-      const reach=yard.boost(s.vehicle)+forkReach(u,h-pivotY,tilt)
+      const extension=yard.boost(id)
+      const reach=(u>pivotX-.06?extension:Math.min(.65,extension))+forkReach(u,h-pivotY,tilt)
       add(reach,pivotY+(h-pivotY)*Math.cos(tilt)+(u-pivotX)*Math.sin(tilt),
         v,w,height,d,'mast')
     }
     for(const side of [-1,1]) {
-      for(const axle of [frontAxle,rearAxle]) {
+      for(const axle of [frontAxle,back]) {
         const tan=s.steeringInput*.86
-        const steering=axle===rearAxle?-Math.atan2(wheelbase*tan,wheelbase-side*halfTrack*tan):0
-        add(axle,.343,side*halfTrack,.66,.66,.27,'wheel',steering)
-        add(axle,.712,side*.51,.76,.092,.341)
+        const steering=axle===back?-Math.atan2((frontAxle-back)*tan,frontAxle-back-side*track*tan):0
+        const tiny=id==='retract' && axle===frontAxle
+        const r=tiny?.113:id==='base'?tyreRadius:radius
+        add(tiny?1.829:axle,r+.013,side*(tiny?.578:track),2*r,2*r,
+          tiny?.076:id==='base'?.27:tireWidth,'wheel',steering)
+        if(!tiny) add(axle,id==='diesel'?.78:compact?.49:.712,side*(half-.20),compact?.48:.76,.092,compact?.20:.341)
       }
-      add(-.055,.459,side*.485,.511,.27,.25)
-      add(-.055,.301,side*.52,.51,.069,.271)
-      for(const u of [-.67,.56]) add(u,1.29,side*.51,.085,1.42,.085)
+      add(step,.459,side*(half-.225),compact?.28:.511,.27,.25)
+      add(step,.301,side*(half-.19),compact?.28:.51,.069,.271)
+      if(!compact) for(const u of [-.67,.56]) add(u,1.29,side*(half-.20),.085,1.42,.085)
       rail(.98,1.16,side*.44,.13,2.26,.12)
       rail(.96,1.14+raisedBy/2,side*.33,.105,2.24,.105)
       rail(.96,1.14+raisedBy,side*.23,.095,2.24,.095)
@@ -95,7 +120,7 @@ const lanPhysics=(()=>{
     if(b.kind!=='wheel') return b
     const h=(b.high+b.low)/2
     const dy=h-clamp(h,low,high)
-    return {...b,w:Math.sqrt(Math.max(0,tyreRadius**2-dy**2))}
+    return {...b,w:Math.sqrt(Math.max(0,b.w**2-dy**2))}
   }
   function manifold(a,b) {
     const low=Math.max(a.low,b.low),high=Math.min(a.high,b.high)
@@ -151,7 +176,7 @@ const lanPhysics=(()=>{
     if(cour.high(next,candidate.lift,candidate.carryingTruck,base)) return false
     if(candidate.truckPose?.phase==='carried') guest=link.i===1
     if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
-    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b,guest) || rackContact(b,prev?.all[i]) ||
+    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b,guest) || rackContact(b,prev?.all[i],i?base+candidate.lift:0) ||
       yard.blocks(b,prev?.all[i],candidate.vehicle==='tracteur' && yard.coupled))) return false
     const height=base+candidate.lift
     if(intersectsDeck(next,height,null,candidate.mastTilt)) return false
@@ -237,7 +262,7 @@ const lanPhysics=(()=>{
   // Coordinates of the support edges stay in the carrier's reference frame.
   function supportPatch(driver,rider) {
     if(driver.vehicle==='tracteur' || driver.vehicle==='elec' || rider.vehicle==='tracteur' && yard.coupled) return null
-    const t=frame(driver),under=offset(frame(rider),centre.x,0,1.06,bellyHalfWidth)
+    const t=frame(driver),[u0,w0,d0]=underside(rider.vehicle),under=offset(frame(rider),u0,0,w0,d0)
     const points=[]
     const middle=(under.x-t.x)*t.c+(under.z-t.z)*t.s
     let depth=Infinity
@@ -259,7 +284,7 @@ const lanPhysics=(()=>{
     const us=points.map(p=>p[0]),vs=points.map(p=>p[1])
     const dx=rider.x-driver.x,dz=rider.z-driver.z
     return {u:dx*t.c+dz*t.s,v:dz*t.c-dx*t.s-driver.sideShift,angle:rider.heading-driver.heading,
-      assist:THREE.MathUtils.smoothstep(depth,0,bellyHalfWidth/2),
+      assist:THREE.MathUtils.smoothstep(depth,0,d0/2),
       back:Math.min(...us),front:Math.max(...us),left:Math.min(...vs),right:Math.max(...vs)}
   }
   function balancePoint(patch,rider) {
@@ -268,9 +293,9 @@ const lanPhysics=(()=>{
     // With a centred grip, compensate the static overhang past the front
     // axle. Keep the full payload mass, height, lateral offset and inertia.
     // A shallow or single-tine pickup gets the full overturning moment.
-    const reach=load?forkReach(load.u,rider.lift,rider.mastTilt):0
+    const reach=load?yard.boost(rider.vehicle)+forkReach(load.u,rider.lift,rider.mastTilt):0
     const arm=reach-patch.assist*Math.max(0,reach-frontAxle)
-    return offset(rect(patch.u,patch.v,patch.angle),centre.x*(1-w)+arm*w,
+    return offset(rect(patch.u,patch.v,patch.angle),underside(rider.vehicle)[0]*(1-w)+arm*w,
       ((load?.v||0)+rider.sideShift)*w)
   }
   function hint(driver,rider) {

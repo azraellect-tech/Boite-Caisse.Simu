@@ -62,6 +62,7 @@ with sync_playwright() as pw:
     assert evaluate("inlets[0].load.bill.code==='0041' && !inlets[1].load && task.textContent.includes('09:05')")
     # Place the first load on the upper deck using the actual forks.
     evaluate("""() => {
+      yard.restore() // Ancien parc, exercice de rangement à deux étages sur E25
       run(620)
       const bay=bays[2]
       x=bay.x+.65;z=bay.z+5.4;heading=-Math.PI/2

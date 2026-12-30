@@ -302,6 +302,7 @@ const controlDesk=(()=>{
   // its own. Never run webbing through an axle, a valve or the glass panes.
   function routing(sku) {
     switch(sku) {
+      case 'BL': return {band:.39,path:[[.588,.646],[.561,.679]],film:[.612,.617,.683,.036]}
       case 'TU': return {band:.335,path:[[.563,.489],[.23,1.044]]}
       case 'VI': return {band:.476,path:[[.651,.432],[.593,.455]]}
       case 'CI': return {band:.396,path:[[.607,1.27],[.572,1.293]]}

@@ -93,6 +93,8 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    # Hydraulic, acceleration and braking measurements on the historical E25.
+    evaluate('yard.restore()')
     stock = evaluate('measure()')
     evaluate('perfectDay()')
     choose('shop')

@@ -25,7 +25,10 @@ const depotPlan=(()=>{
     if(num===8) return {num,x:axis,z:21.72,heading:-Math.PI/2,
       trailer:{x:axis,z:25.52,heading:-Math.PI/2,attached:false}}
     const west=num>=5
-    return {num,x:west?-10.66:1.06,z:10.05+((num-1)%4)*2.9,heading:west?0:Math.PI}
+    // Les fourches restent dans l’axe du marquage. Avancer les deux
+    // contrepoids les plus longs pour laisser le mur ouest dégagé.
+    const x=id==='diesel'?-10.10:id==='pince'?-10.50:west?-10.66:1.06
+    return {num,x,z:10.05+((num-1)%4)*2.9,heading:west?0:Math.PI}
   }
   function inside(x,z,back=annexNorth) {
     return z>=back && z<=bottom && (z<=south?Math.abs(x)<=sideWall:x>=left && x<=right)
@@ -57,6 +60,17 @@ const depotPlan=(()=>{
 // morceaux d'allée se rejoignent désormais entre C et D. Une translation
 // commune conserve l'orientation de chaque charge et de ses corps libres.
 function migrateDepot(s) {
+  // L’allongement du diesel et du chariot à pinces modifierait leur
+  // position par rapport au mur. Ne reprendre que l’ancien repère exact,
+  // pour les engins à vide, garés ou occupés.
+  function realign(p,id) {
+    if(!p || p.x!==-10.66 || p.heading!==0 || p.load || p.cargo || !['diesel','pince'].includes(id)) return
+    const bay=depotPlan.slot(id)
+    if(p.z===bay.z) p.x=bay.x
+  }
+  for(const p of s.yard?.parked || []) realign(p,p.id)
+  realign(s,s.yard?.active?.[0])
+  realign(s.fleet?.guest,s.yard?.active?.[1])
   if(s.depotLayout!==undefined) return
   s.depotLayout=2
   if(!s.purchases.some(item=>item.id==='annex')) return

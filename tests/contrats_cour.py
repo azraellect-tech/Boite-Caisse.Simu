@@ -142,6 +142,14 @@ with sync_playwright() as pw:
     }""")
     ev("launch(true,parseCareer(JSON.stringify(done)))")
     assert ev("cour.state.job.ledger.length===1 && !cour.order('conteneur').ok")
+    assert ev("yard.current()==='elec' && !cour.order('lateral').ok")
+    # The first contract has funded the G16, the first model that can reach L1.
+    assert ev("""()=>{
+        if(!yard.action('gerbeur','buy').ok) return false
+        const g=yard.position('gerbeur')
+        const step=offset(rect(g.x,g.z,g.heading),.198,-1.20)
+        return !yard.switchSeat(step,readLanTruck(),false) && yard.current()==='gerbeur'
+    }""")
     assert ev("cour.order('lateral').ok")
     ev("pickUnit();atL1();handle(1);run(360);transport(62,-41.62,-Math.PI/2);window.aboard=captureCareer()")
     assert ev("validCareer(aboard)"), ev('[storageIssue,aboard.cour,aboard.pallets.filter(contratsCour.is)]')

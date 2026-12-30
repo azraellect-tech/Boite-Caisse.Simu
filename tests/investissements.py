@@ -131,14 +131,14 @@ with sync_playwright() as pw:
           const plan=tomorrowBudget(1000)
           return [plan.rows.map(r=>r.missing),plan.covered,plan.cost,plan.shortage]
         }""")
-        assert data == [[4,4,7,2]+[0]*11,6,610,0], data
+        assert data == [[4,4,7,2]+[0]*12,6,610,0], data
     check_needs()
     p.reload()
     choose('continue')
     check_needs()
     choose('next-day')
     ev("openOrders();selectOrderTab('shop')")
-    assert ev("productRows.map(row=>Number(row.querySelector('.shortage').textContent))") == [4,4,7,2]+[0]*11
+    assert ev("productRows.map(row=>Number(row.querySelector('.shortage').textContent))") == [4,4,7,2]+[0]*12
     assert not errors, errors
     print('Reports, casse, réserve, contrat, tapis, file, trajet et reprise OK')
     browser.close()

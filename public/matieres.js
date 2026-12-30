@@ -832,7 +832,7 @@ function dockHardware(parent,key,x,z,yaw) {
     }
   })
 }
-function rackHardware(frame,parent,z) {
+function rackHardware(frame,parent,z,levels) {
   const feet=new THREE.Group()
   feet.position.z=z
   parent.add(feet)
@@ -848,7 +848,7 @@ function rackHardware(frame,parent,z) {
   // Each frame has its own fade materials. Keep the fittings in that frame.
   detailParts(frame,'rack-'+z,(bar,pin)=>{
     const lip=material(0x3c596a,'metal'),head=material(0xd8dee0,'metal')
-    for(const y of tiers.slice(1)) {
+    for(const y of levels.slice(1)) {
       const beamY=ground+y-deck/2
       for(let i=-3;i<=3;i++) {
         const x=i*spacing

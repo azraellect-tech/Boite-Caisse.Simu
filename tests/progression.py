@@ -136,7 +136,7 @@ with sync_playwright() as pw:
     assert evaluate("""bays.length===24 && north===-44 && warehouseSouth()===8 && rows[3].z===-42.6 &&
       baseExits.every(d=>d.frame.z===north) && !outside(rect(0,-37,0,.4,.4)) &&
       !outside(rect(-4.8,16,0,.4,.4)) && world.bodies.includes(annexConcrete) &&
-      purchases.has('rackc') && purchases.has('annex') && batteryCapacity()===150""")
+      purchases.has('rackc') && purchases.has('annex') && purchases.has('battery') && yard.current()==='elec' && batteryCapacity()===100""")
     evaluate("""seedReceipt();clockAt(10);unload(5)
       const p=stockItems()[0],bay=bays.at(-1)
       Object.assign(p,{x:bay.x,z:bay.z,a:0,tier:0})

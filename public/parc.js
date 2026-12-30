@@ -2,47 +2,70 @@
 // Les positions actives et les commandes hydrauliques restent dans le simulateur
 // existant. Une sortie à pied ne déplace jamais l'engin.
 const yard=(()=>{
+  // Ordre d’acquisition, indépendant des places physiques du garage.
+  // Les rayons sont ceux du pivot en mode lent à vide (Maj, 0,75 m/s).
   const catalog=[
-    ['base','Chariot électrique',0,1350,2,18.09,1,1,1,1,
-      'Votre chariot personnel. Sa batterie et ses améliorations restent les vôtres.',
-      'Espace · Prise   ↑ ↓ · Étage','',0],
-    ['elec','Transpalette électrique',120,1100,0,10,1.34,.86,.92,1.17,
-      'Transport horizontal et manœuvres serrées. Levée courte au sol.',
+    ['elec','Transpalette électrique',0,1600,0,10,1.65,1.02,1.05,.86,.92,1.17,
+      'Compact et maniable pour les trajets au sol. Livraison directe ou rangement au pied des rayons.',
       'Espace · Lever ou poser au sol','Déplacez une palette de 5 m et posez-la intacte au sol.',35],
-    ['gerbeur','Gerbeur',235,1150,1,11,1.16,.85,1.28,1.11,
-      'Précis en allée et rapide au levage. Accès au premier étage.',
+    ['gerbeur','Gerbeur',235,1150,1,11,1.90,1.12,1.25,.85,1.28,1.11,
+      'Levage rapide et gabarit étroit pour desservir le premier étage.',
       'Espace · Prise   ↑ ↓ · Étage','Rangez une palette au premier étage d’un rayon.',55],
-    ['retract','Chariot à mât rétractable',460,1350,2,14,.91,.94,1.12,.93,
-      'Déport de 65 cm pour atteindre le fond du rayonnage. Rentrez le mât avant de rouler.',
-      'M · Sortir ou rentrer le mât   ↑ ↓ · Étage','Posez une palette en rayon à l’étage avec le mât sorti.',85],
-    ['diesel','Gros chariot diesel',530,2500,2,21,.76,.79,1.15,.85,
-      'Couple élevé pour les charges lourdes. Plein de gazole lors de l’entretien.',
+    ['base','Électrique classique',350,1350,2,18.09,2.32,1.42,.75/.42,1,1,1,
+      'Chariot personnel rapide pour les deux étages. Une acquisition équipe les deux conducteurs.',
+      'Espace · Prise   ↑ ↓ · Étage','',0],
+    ['retract','Chariot à mât rétractable',460,1350,3,14,2.04,1.26,1.35,.94,1.12,.93,
+      'Troisième étage et déport de 1,60 m. Rentrez le mât avant de rouler.',
+      'M · Déployer ou rentrer le mât   ↑ ↓ · Étage','Posez une palette en rayon à l’étage avec le mât sorti.',85],
+    ['diesel','Gros chariot diesel',530,2500,2,21,2.85,1.68,2.65,.79,1.15,.85,
+      'Forte capacité pour charges lourdes. Prévoyez des virages larges et le plein lors de l’entretien.',
       'Espace · Prise   ↑ ↓ · Étage','Transportez au moins 1 000 kg sur 4 m puis déposez la charge.',95],
-    ['pince','Chariot à pinces',385,1350,2,13,.83,.88,.86,.9,
+    ['pince','Chariot à pinces',385,1350,2,13,2.42,1.46,2.15,.88,.86,.9,
       'Mâchoires latérales pour les palettes simples. Centrez le colis avant de serrer.',
       'Espace · Serrer et lever ou desserrer','Déplacez une palette simple de 4 m entre les pinces sans nouveau dégât.',70],
-    ['tracteur','Tracteur de remorques',610,0,0,16,.68,.77,0,.78,
-      'Attelage arrière articulé. Alignez le crochet avec la flèche de la remorque à l’arrêt.',
-      'Espace · Atteler ou dételer à l’arrêt','Amenez la remorque chargée sur la cible puis dételez à l’arrêt.',110]
-  ].map(([id,name,price,capacity,tier,speed,steer,accel,pump,tone,desc,controls,mission,reward])=>({
-    id,name,price,capacity,tier,lift:[.2,2.1,4][tier]*(id==='tracteur'?0:1),
-    speed,steer,accel,pump,tone,desc,controls,mission,reward,fuel:id==='diesel'||id==='tracteur'
+    ['tracteur','Tracteur de remorques',610,0,0,16,2.35,1.42,2.40,.77,0,.78,
+      'Remorque chargée de 1 900 kg. Alignez le crochet avec la flèche à l’arrêt.',
+      'Espace · Atteler ou dételer','Amenez la remorque chargée sur la cible puis dételez à l’arrêt.',110]
+  ].map(([id,name,price,capacity,tier,speed,length,width,radius,accel,pump,tone,desc,controls,mission,reward])=>({
+    id,name,price,capacity,tier,lift:[.2,2.1,4,5.9][tier]*(id==='tracteur'?0:1),
+    speed,length,width,radius,steer:.75/(.42*radius),accel,pump,tone,desc,controls,mission,reward,fuel:id==='diesel'||id==='tracteur'
   }))
   const specs=new Map(catalog.map(v=>[v.id,v]))
   const local=()=>drivingGuestTruck || lanRole==='guest'
-  const fresh=()=>({active:['base','base'],parked:[],purchases:[],ledger:[],reserve:{},wear:{},
+  // Sans marqueur, le chariot classique reste acquis et le T18 reste partagé.
+  // Chaque nouvelle carrière fournit un T18 par poste, y compris en solo
+  // pour que le second cariste puisse rejoindre la partie à tout moment.
+  const stroke=1.60
+  const fresh=(progression=false)=>({stroke,...(progression?{progression:1}:{}),
+    active:Array(2).fill(progression?'elec':'base'),parked:[],purchases:[],ledger:[],reserve:{},wear:{},
     trailer:null,reach:0,extended:false,clamp:0,job:null})
   let data=fresh(),version=0,tracked=null,solids=[],interpolated=null
+  function starter(s) {
+    return (arguments.length?s:data)?.progression===1?'elec':'base'
+  }
   const current=(guest=local())=>data.active[+guest]
-  const spec=(id=current())=>specs.get(id) || catalog[0]
-  const boost=id=>id==='base'?0:id==='retract'?.65*(interpolated?.reach??data.reach):0
-  const slot=(id,guest)=>id==='base' && guest?'guest':id
+  const spec=(id=current())=>specs.get(id) || specs.get('base')
+  // Même géométrie pour l’animation, les collisions et la montée à bord.
+  const trains=new Map(catalog.map(({id,length,width})=>{
+    const compact=id==='elec'||id==='gerbeur',big=id==='diesel'
+    const rear=1.07-length,half=width/2
+    const radius=compact?.208:big?.366:id==='tracteur'?.287:id==='retract'?.286:id==='base'?.33:.329
+    const tireWidth=compact?.148:big?.259:.21
+    const axle=rear+(compact?.29:big?.55:id==='retract'?.375:.49)
+    const track=id==='base'?.57:half-tireWidth/2-.062
+    return [id,{rear,half,axle,radius,tireWidth,track,compact,big,step:compact?.198:-.064}]
+  }))
+  const runningGear=(id=current())=>trains.get(id)||trains.get('base')
+  const boost=id=>id==='retract'?stroke*(interpolated?.reach??data.reach):0
+  const personal=(id,s=data)=>id==='base' || id==='elec' && s.progression===1
+  const slot=(id,guest,s=data)=>guest && personal(id,s)?(id==='base'?'guest':'guestElec'):id
   const place=(id,guest=local())=>String(depotPlan.slot(id,guest).num).padStart(2,'0')
-  const owns=(id,s=data)=>id==='base' || s.purchases.some(item=>item.id===id)
+  const owns=(id,s=data)=>id==='elec' || id==='base' && !s.progression || s.purchases.some(item=>item.id===id)
   const owned=id=>specs.has(id) && (!careerMode || owns(id))
-  const parked=(id,guest)=>data.parked.find(p=>p.id===id && (id!=='base' || guest===p.guest))
+  const nextPurchase=()=>catalog.find(item=>!owned(item.id))
+  const parked=(id,guest)=>data.parked.find(p=>p.id===id && (!personal(id) || guest===p.guest))
   const driver=guest=>guest===local()?{x,z,heading,energy:shift.energy,velocity,omega,lift,cargo,sideShift,mastTilt,truckPose,carryingTruck}:lanOther
-  const activeBy=(id,guest)=>id==='base'?(current(guest)==='base'?+guest:-1):data.active.indexOf(id)
+  const activeBy=(id,guest)=>personal(id)?(current(guest)===id?+guest:-1):data.active.indexOf(id)
   function position(id,guest=local()) {
     const n=activeBy(id,guest),p=n<0?parked(id,guest):driver(!!n)
     if(!p) return null
@@ -58,7 +81,7 @@ const yard=(()=>{
   const trailerBox=t=>({...rect(t.x,t.z,t.heading,1.9,.97),gateTop:trailerTop(cour.state)})
   function parkedBoxes(p) {
     const frame=rect(p.x,p.z,p.heading)
-    const b=[offset(frame,-.09,0,1.16,.71)]
+    const b=[fleetChassis(frame,p.id)]
     if(p.id!=='tracteur') for(const v of [-.305,.305]) b.push(offset(frame,1.72,v,.68,.058))
     return b
   }
@@ -73,9 +96,9 @@ const yard=(()=>{
     tabletDirty=true
   }
   function reset() {
-    data=fresh()
+    data=fresh(careerMode)
     tracked=interpolated=null
-    pausedReach=false
+    data.pausedReach=false
     change()
   }
   function blocks(b,old,ownTrailer=false) {
@@ -100,7 +123,8 @@ const yard=(()=>{
   function delivery(id,guest) {
     const {x,z,heading,trailer}=depotPlan.slot(id,guest)
     const f=rect(x,z,heading)
-    const space=id==='tracteur'?offset(f,-.09,0,1.19,1.35):offset(f,.575,0,1.85,1.35)
+    const back=1.07-spec(id).length,front=id==='tracteur'?1.07:2.40
+    const space=offset(f,(back+front)/2,0,(front-back)/2+.025,1.35)
     if(blocks(space) || !clear(space)) return null
     // A disconnected driver can leave the trailer in the warehouse.
     const tow=id==='tracteur' && !data.trailer
@@ -108,11 +132,12 @@ const yard=(()=>{
       const body=offset(rect(trailer.x,trailer.z,trailer.heading),.35,0,2.25,1.25)
       if(blocks(body) || !clear(body)) return null
     }
-    return {p:{id,guest,x,z,heading,energy:data.reserve[id]??100},trailer:tow?{...trailer}:null}
+    const max=id==='base' && partInventory('battery',guest).has('battery')?150:100
+    return {p:{id,guest,x,z,heading,energy:data.reserve[slot(id,guest)]??max},trailer:tow?{...trailer}:null}
   }
   function park(spot) {
     data.parked.push(spot.p)
-    delete data.reserve[spot.p.id]
+    delete data.reserve[slot(spot.p.id,spot.p.guest)]
     if(spot.trailer) data.trailer=spot.trailer
   }
   function stockGarage() {
@@ -141,6 +166,8 @@ const yard=(()=>{
     if(!driver(guest) || benchmarkScene || careerMode && shift.elapsed>=closing) return 'Service indisponible.'
     if(type==='buy') {
       if(owned(id)) return 'Déjà disponible.'
+      const next=nextPurchase()
+      if(next.id!==id) return 'Débloquez d’abord le véhicule suivant · '+next.name+'.'
       if(statement(shift.day).cash<spec(id).price) return 'Trésorerie insuffisante.'
       return ''
     }
@@ -171,7 +198,7 @@ const yard=(()=>{
     for(const e of [...data.purchases,...data.ledger]) {
       if(e.day>day) continue
       const purchase=e.type==='buy',bonus=e.type==='mission'
-      const amount=bonus?spec(e.id).reward:purchase?-spec(e.id).price:-e.price
+      const amount=bonus?spec(e.id).reward:-e.price // Conserver les anciens achats du T18 à 120 €.
       account.cash+=amount
       if(day!==e.day) continue
       if(purchase) account.spent-=amount
@@ -203,6 +230,10 @@ const yard=(()=>{
       log(id,type,v.price)
       const spot=delivery(id,guest)
       if(spot) park(spot)
+      if(id==='base' && driver(!guest)) {
+        const second=delivery(id,!guest)
+        if(second) park(second)
+      }
       text=spot?'Achat effectué · Garage sud, place '+place(id,guest)+'.':
         'Achat effectué · Engin en réserve. Libérez la place '+place(id,guest)+' puis choisissez « Livrer ».'
     } else if(type==='service') {
@@ -243,7 +274,7 @@ const yard=(()=>{
     return {ok:true,text}
   }
   function switchSeat(p,t,guest) {
-    const near=data.parked.filter(q=>q.id!=='base' || guest===q.guest)
+    const near=data.parked.filter(q=>!personal(q.id) || guest===q.guest)
       .filter(q=>Math.hypot(p.x-q.x,p.z-q.z)<2.2 && passages.boardingPoint(p.x,p.z,guest,q))
       .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))
     const next=near[0]
@@ -267,23 +298,25 @@ const yard=(()=>{
   }
   function disconnect(guest) {
     const id=current(guest)
-    if(id==='base') return
-    const base=parked('base',guest)
+    if(id===starter()) return
+    const base=parked(starter(),guest)
     if(!base) return
-    data.reserve[id]=shift.energy
+    data.reserve[slot(id,guest)]=shift.energy
     if(id==='tracteur' && data.trailer) data.trailer.attached=false
-    if(id==='retract') {data.reach=0;data.extended=false;pausedReach=false}
+    if(id==='retract') {data.reach=0;data.extended=false;data.pausedReach=false}
     if(id==='pince') data.clamp=0
-    data.active[+guest]='base'
+    data.active[+guest]=starter()
     data.parked.splice(data.parked.indexOf(base),1)
     x=base.x;z=base.z;heading=base.heading;shift.energy=base.energy
     sideShift=mastTilt=lift=fork.base=bend=steeringInput=0
     fork.carry=false
     change()
   }
-  function chargeBase(guest) {
-    const b=parked('base',guest)
-    if(b) {b.energy=150;change()}
+  function chargeBase(guest,cap=150) {
+    const b=parked('base',guest),key=slot('base',guest)
+    const adjust=energy=>cap===150?150:Math.min(energy,cap)
+    if(b) {b.energy=adjust(b.energy);change()}
+    else if(Object.hasOwn(data.reserve,key)) {data.reserve[key]=adjust(data.reserve[key]);change()}
   }
   function complete(id) {
     const job=data.job
@@ -308,7 +341,7 @@ const yard=(()=>{
     const job=data.job,id=current()
     if(!job || job.id!==id || job.done || !job.load || job.load.number!==p.bill.number) return
     const d=Math.hypot(p.x-job.load.x,p.z-job.load.z)
-    const rack=tier>0 && inRack(footprint(p)) && !!p.bay
+    const rack=tier>0 && onShelf(footprint(p),tier) && !!p.bay
     const ok=id==='elec'?tier===0 && d>=5:
       id==='gerbeur'?tier===1 && rack:
       id==='retract'?rack && data.reach>.95:
@@ -357,7 +390,7 @@ const yard=(()=>{
     const h=Math.atan2(a.z-axle.z,a.x-axle.x)
     const next={x:a.x-2.6*Math.cos(h),z:a.z-2.6*Math.sin(h),heading:h,attached:true}
     const b=trailerBox(next),old=trailerBox(r)
-    if(Math.cos(h-t.a)<.39 || obstructs(offset(t,-.09,0,1.16,.71),b) ||
+    if(Math.cos(h-t.a)<.39 || obstructs(fleetChassis(t,'tracteur'),b) ||
       !clear(b,false) || blocks(b,old,true) || opposingTruck()?.all.some(p=>obstructs(b,p,old))) return false
     return next
   }
@@ -375,7 +408,7 @@ const yard=(()=>{
     if(step===2) {
       if(id==='retract') {
         if(Math.abs(velocity)>.2 || truckPose || carryingTruck || batteryEmpty()) instruction='Immobilisez le chariot, alimentation disponible.'
-        else {pausedReach=false;data.extended=!data.extended;instruction=data.extended?'Sortie du mât…':'Rentrée du mât…';change()}
+        else {data.pausedReach=false;data.extended=!data.extended;instruction=data.extended?'Sortie du mât…':'Rentrée du mât…';change()}
       }
       return true
     }
@@ -388,7 +421,6 @@ const yard=(()=>{
   }
   function refuse(g) {
     const id=current()
-    if(id==='base') return false
     let why=''
     if(g.p.mass>spec().capacity) why='Charge trop lourde · Limite '+spec().capacity+' kg.'
     else if(id==='pince' && (freight.span(g.p)>1.45 || Math.abs(g.v)>.15 || Math.abs(Math.sin(g.angle))>.17 ||
@@ -405,7 +437,7 @@ const yard=(()=>{
       data.clamp=approach(data.clamp,Number(!!cargo || fork.carry),dt*2.9)
       return
     }
-    if(pausedReach || current()!=='retract' || data.reach===+data.extended || batteryEmpty() || truckPose) return
+    if(data.pausedReach || current()!=='retract' || data.reach===+data.extended || batteryEmpty() || truckPose) return
     const t=rect(x,z,heading),previous=shapes(t),old=data.reach
     data.reach=approach(old,+data.extended,dt*1.1)
     const next=shapes(t)
@@ -414,14 +446,13 @@ const yard=(()=>{
       data.reach=old
       instruction='Mât bloqué · Dégagez la trajectoire ou inversez avec M.'
       // M reverses the requested direction after a blocked extension.
-      pausedReach=true
+      data.pausedReach=true
       change()
       return
     }
     if(cargo) Object.assign(cargo,{x:next.load.x,z:next.load.z})
     if(data.reach===+data.extended) instruction=data.extended?'Mât sorti · M pour rentrer.':'Mât rentré.'
   }
-  let pausedReach=false
   function condition(dt,previousLift) {
     const id=current()
     if(id==='base') return
@@ -429,13 +460,13 @@ const yard=(()=>{
     const use=(Math.abs(velocity)*.018+Math.abs(omega)*.012)*dt+Math.abs(lift-previousLift)*.085
     if(use>0) data.wear[key]=Math.min(100,(data.wear[key]||0)+use*(cargo?1.35:1))
   }
-  const health=()=>1-.35*Math.max(0,((data.wear[current()]||0)-60)/40)
+  const health=()=>1-.35*Math.max(0,((data.wear[slot(current(),local())]||0)-60)/40)
   function motion() {
     const {reach,clamp,trailer}=data
-    return {reach,clamp,trailer,damage:data.active.map(id=>data.wear[id]||0)}
+    return {reach,clamp,trailer,damage:data.active.map((id,i)=>data.wear[slot(id,i)]||0)}
   }
   function syncMotion(m) {
-    if(m.damage) data.active.forEach((id,i)=>{if(id!=='base') data.wear[id]=m.damage[i]})
+    if(m.damage) data.active.forEach((id,i)=>{if(id!=='base') data.wear[slot(id,i)]=m.damage[i]})
     data.reach=m.reach
     data.clamp=m.clamp
     data.trailer=m.trailer && {...m.trailer}
@@ -458,13 +489,14 @@ const yard=(()=>{
     (m.trailer===null || !!poseOK(m.trailer) && typeof m.trailer.attached==='boolean')
   function valid(s,day=null) {
     if(!validMotion(s) || (day!==null && (!Number.isSafeInteger(s.day) || s.day<1 || s.day>day)) ||
-      !Array.isArray(s.active) || s.active.length!==2 ||
+      (s.stroke!==undefined && s.stroke!==stroke) || (s.pausedReach!==undefined && typeof s.pausedReach!=='boolean') ||
+      (s.progression!==undefined && s.progression!==1) || !Array.isArray(s.active) || s.active.length!==2 ||
       !s.active.every(id=>specs.has(id)) || typeof s.extended!=='boolean' ||
       !Array.isArray(s.parked) || s.parked.length>7 || !Array.isArray(s.purchases) || s.purchases.length>6 ||
       !Array.isArray(s.ledger) || !s.wear || !s.reserve) return false
     const used=new Set()
     function add(id,guest) {
-      const key=slot(id,guest)
+      const key=slot(id,guest,s)
       if(!specs.has(id) || used.has(key) || day!==null && !owns(id,s)) return false
       used.add(key)
       return true
@@ -472,10 +504,17 @@ const yard=(()=>{
     const dates=new Map(),paidDays=new Set()
     const dateOK=e=>e && specs.has(e.id) && Number.isSafeInteger(e.day) && e.day>=1 &&
       (!day || e.day<=day) && finite(e.time,0,closing)
-    for(const e of s.purchases) {
-      if(!dateOK(e) || e.id==='base' || e.type!=='buy' || dates.has(e.id) || e.price!==spec(e.id).price) return false
+    for(const [i,e] of s.purchases.entries()) {
+      if(!dateOK(e) || e.type!=='buy' || dates.has(e.id)) return false
+      if(s.progression) {
+        const previous=s.purchases[i-1]
+        if(e.id!==catalog[i+1].id || e.price!==spec(e.id).price ||
+          previous && (e.day<previous.day || e.day===previous.day && e.time<previous.time)) return false
+      } else if(e.id==='base' || e.price!==(e.id==='elec'?120:spec(e.id).price)) return false
       dates.set(e.id,e.day)
     }
+    // Le T18 offert peut être entretenu et gagner sa prime dès le premier jour.
+    if(!dates.has('elec')) dates.set('elec',1)
     for(const e of s.ledger) {
       if(!dateOK(e) || !dates.has(e.id) || e.day<dates.get(e.id)) return false
       if(e.type==='mission') {
@@ -488,10 +527,16 @@ const yard=(()=>{
     for(const p of s.parked)
       if(!poseOK(p) || typeof p.guest!=='boolean' || !add(p.id,p.guest) ||
          !finite(p.energy,0,p.id==='base'?150:100)) return false
-    if(!used.has('base') || !used.has('guest') || s.trailer?.attached && !s.active.includes('tracteur') ||
+    if(!used.has(starter(s)) || !used.has(slot(starter(s),true,s)) || s.trailer?.attached && !s.active.includes('tracteur') ||
        s.reach && !s.active.includes('retract') || s.clamp && !s.active.includes('pince')) return false
-    if(![s.wear,s.reserve].every(o=>typeof o==='object' && !Array.isArray(o) && Object.entries(o).every(
-      ([id,value])=>specs.has(id) && id!=='base' && finite(value,0,100) && (!day || dates.has(id))))) return false
+    for(const o of [s.wear,s.reserve]) {
+      if(typeof o!=='object' || Array.isArray(o)) return false
+      for(const [key,value] of Object.entries(o)) {
+        const id=s.progression && key==='guestElec'?'elec':s.progression && key==='guest'?'base':key
+        if(!specs.has(id) || id==='base' && o===s.wear || !finite(value,0,id==='base'?150:100) ||
+           day && !dates.has(id)) return false
+      }
+    }
     if([...used].some(id=>Object.hasOwn(s.reserve,id)) || !!s.trailer!==(used.has('tracteur') || Object.hasOwn(s.reserve,'tracteur'))) return false
     const j=s.job
     return j===null || !!j && specs.has(j.id) && j.id!=='base' && (!day || dates.has(j.id)) &&
@@ -501,23 +546,29 @@ const yard=(()=>{
   }
   function restore(s) {
     data=s?structuredClone(s):fresh()
+    // Les anciennes sauvegardes codent le déport comme une fraction de
+    // 65 cm. Conserver la portée physique et attendre M avant tout mouvement.
+    if(!data.stroke) {
+      data.reach*=.65/stroke
+      data.pausedReach=data.reach>0
+      data.stroke=stroke
+    }
     if(data.day && data.day<shift.day) {
       data.job=null
       for(const b of data.parked) if(!spec(b.id).fuel)
         b.energy=b.id==='base' && partInventory('battery',b.guest).has('battery')?150:100
       for(const id of Object.keys(data.reserve)) if(!spec(id).fuel) data.reserve[id]=100
     }
-    if(!lanRole && data.active[1]!=='base') {
+    if(!lanRole && data.active[1]!==starter()) {
       const id=data.active[1]
-      data.active[1]='base'
-      data.reserve[id]=100
-      data.parked=data.parked.filter(p=>p.id!=='base'||!p.guest)
+      data.active[1]=starter()
+      data.reserve[slot(id,true)]=100
+      data.parked=data.parked.filter(p=>p.id!==starter()||!p.guest)
       if(id==='tracteur' && data.trailer) data.trailer.attached=false
-      if(id==='retract') {data.reach=0;data.extended=false}
+      if(id==='retract') {data.reach=0;data.extended=false;data.pausedReach=false}
       if(id==='pince') data.clamp=0
     }
     tracked=interpolated=null
-    pausedReach=false
     change()
   }
   function sync(s) {
@@ -582,17 +633,17 @@ const yard=(()=>{
   function draw(seated) {
     markStop(data.job)
     const m=interpolated || data
-    const model=id=>({id,reach:id==='retract'?m.reach:0,clamp:id==='pince'?m.clamp:0})
-    fleetVisuals.draw(model(current()),lanOther?model(current(!local())):null,data.parked,seated,m.trailer)
+    const model=(id,guest)=>({id,guest,reach:id==='retract'?m.reach:0,clamp:id==='pince'?m.clamp:0})
+    fleetVisuals.draw(model(current(),local()),lanOther?model(current(!local()),!local()):null,data.parked,seated,m.trailer)
   }
-  return {catalog,current,spec,syncObstacles,position,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
+  return {catalog,current,spec,starter,nextPurchase,runningGear,syncObstacles,position,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
     valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
-    save:()=>data.purchases.length?{...structuredClone(data),day:shift.day}:undefined,
+    save:()=>data.progression || data.purchases.length || data.ledger.length || data.parked.length || data.job?{...structuredClone(data),day:shift.day}:undefined,
     pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,trailerTop,
     draw,pick,deposit,switchSeat,disconnect,
     get displayTrailer(){return (interpolated || data).trailer},
     get solids(){return solids},get job(){return data.job},get version(){return version},
-    get busy(){return !pausedReach && data.reach!==+data.extended || data.clamp>0 && data.clamp<1},
+    get busy(){return !data.pausedReach && data.reach!==+data.extended || data.clamp>0 && data.clamp<1},
     get target(){return tracked && (tracked!==current() || walking.active)?position(tracked):null},
     get goal(){return towGoal()},get coupled(){return !!data.trailer?.attached},
     get pressure(){return data.clamp},get out(){return data.reach}}

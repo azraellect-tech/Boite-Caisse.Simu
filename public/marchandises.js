@@ -14,7 +14,12 @@ const freight=(()=>{
     sku,goods,client,color,mass,price,rate,dock,handling,span,height,surface,special:true,
     glass:sku==='VI',value:price*40,fragility:sku==='VI'?'Très élevée':['MA','CI','BO'].includes(sku)?'Élevée':'Standard'
   }))
-  const bySku=sku=>list.find(p=>p.sku===sku)
+  // Choix facultatif du diesel. Garder la rotation des huit offres et les
+  // indices des vieux journaux, même après l’acquisition du D50.
+  const block={sku:'BL',goods:'Bloc de fonte',client:'Fonderie du Parc',color:'#ffad64',
+    mass:1850,price:180,rate:580,dock:'E02',handling:'Diesel requis · Gardez la charge basse.',
+    span:1.4,height:.53,surface:'metal',special:true,glass:false,value:7200,fragility:'Standard'}
+  const bySku=sku=>sku===block.sku?block:list.find(p=>p.sku===sku)
   let trial=null,result=null
   function alternative(date,s=shift) {
     const info=planning.day(date,s)
@@ -24,7 +29,7 @@ const freight=(()=>{
     const slot=options.find(i=>info.orders[i][1]!==2) ?? options[0]
     if(slot===undefined) return null
     const [at,owner,qty]=info.orders[slot]
-    const item=list[(date-planning.start(s))%list.length]
+    const item=s.blocks?.includes(date)?block:list[(date-planning.start(s))%list.length]
     return {slot,item,at:at*minuteMs,qty,owner}
   }
   function substitute(order,slot,s) {
@@ -35,6 +40,8 @@ const freight=(()=>{
   }
   function valid(s) {
     const days=s.specials
+    if(s.blocks!==undefined && (!Array.isArray(s.blocks) || !Array.isArray(days) ||
+      new Set(s.blocks).size!==s.blocks.length || !s.blocks.every(d=>days.includes(d)))) return false
     if(days===undefined) return true
     return Array.isArray(days) && days.length<=s.day+3 && new Set(days).size===days.length &&
       days.every(date=>Number.isSafeInteger(date) && date>=5 && date<=s.day+3 && alternative(date,s))
@@ -45,8 +52,10 @@ const freight=(()=>{
     const offer=alternative(date)
     return !!offer && (date>shift.day || shift.elapsed<offer.at)
   }
-  function accept(date) {
+  function accept(date,heavy=false) {
+    if(heavy && !yard.owned('diesel')) return false
     if(lanRole==='guest' || !available(date)) return false
+    if(heavy) (shift.blocks??=[]).push(date)
     ;(shift.specials??=[]).push(date)
     tabletDirty=true
     refreshSkipLabel()
@@ -64,6 +73,8 @@ const freight=(()=>{
     if(!accepted && (date<shift.day || date===shift.day && shift.elapsed>=at)) return ''
     const order=orderInfo(beforeDay(date).orders+slot)
     const when=clockLabel(at)
+    const diesel=available(date) && yard.owned('diesel')?
+      `<button data-special="${date}" data-block="1">Choisir le bloc de fonte · D50 · 1 850 kg · E02 · Achat 180 € · Départ 580 €</button>`:''
     const button=available(date)?`<button data-special="${date}" class="primary">Choisir ce lot</button>`:''
     return `<div class="freight-terms" style="--route:${item.color}"><b class="rack">${item.sku}</b>
       <div><strong>${item.goods} · ${item.mass} kg</strong> <b>${item.dock} · ${dueLabel(order)}</b>
@@ -71,7 +82,7 @@ const freight=(()=>{
       <p>${item.handling}</p>
       <small>${accepted?'Lot choisi · 1 unité à prévoir dans la boutique.':
         `Option avant J${date} à ${when} · Remplace ${qty} × ${products[owner].goods} par une seule charge. Choix définitif.`}</small>
-      </div>${button}</div>`
+      </div><div>${button}${diesel}</div></div>`
   }
   const span=p=>p?.special?.span ?? 1.4
   const feet=p=>p?.special?.sku==='PD'?[-.79,0,.79]:[-.61,0,.61]
@@ -165,7 +176,7 @@ const freight=(()=>{
     }
     return ''
   }
-  return {list,bySku,alternative,substitute,valid,available,accept,offerCard,span,feet,depth,bodyDepth,plate,
+  return {list,block,bySku,alternative,substitute,valid,available,accept,offerCard,span,feet,depth,bodyDepth,plate,
     setup,validMotion,restore,react,inertia,hint,get trial(){return trial},set trial(sku){trial=bySku(sku) || null},
     get result(){return result},set result(id){result=id}}
 })()

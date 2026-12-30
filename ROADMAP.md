@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · atelier 17.7.14 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · progression 17.7.15 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `0b91edb`.
+**[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `0b91edb`.
 
 **[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b5549a2`.
 
@@ -384,11 +384,21 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 
 #### Atelier de conduite 17.7.14 · Menu Y
 
-- [x] Proposer les [six exercices du parc](CONCEPT.md#atelier-de-conduite--17714) en mode libre solo, à la carte et en relais. Reprendre la palette de 740 kg de D01 jusqu’à A04.
+- [x] Proposer les [six exercices du parc](CONCEPT.md#atelier-de-conduite--17715) en mode libre solo, à la carte et en relais. Reprendre la palette de 740 kg de D01 jusqu’à A04.
 - [x] Contrôler les butées, le serrage, le déport, les dépôts, la remorque, le refus de surcharge et le changement à pied vers le diesel.
 - [x] Ajouter les deux allers-retours de la porte est en bonus, les cibles, les consignes, le bilan et la relance de l’étape.
 - [x] Tester [la navigation au clavier et à la souris](tests/exercices_ui.py) et [le déroulement du relais](tests/exercices_vehicules.py). Protéger la carrière et le service partagé.
 - [ ] Valider sur Windows la lisibilité en cabine et le confort des manœuvres au clavier, notamment la remise dans l’axe de la remorque et la dépose en hauteur.
+
+#### Progression 17.7.15 · Sept véhicules
+
+- [x] Démarrer chaque nouvelle carrière sur le T18, y compris pour le second joueur. Débloquer dans **P** le gerbeur, l’électrique classique, le mât rétractable, le gros diesel, le chariot à pinces puis le tracteur. Préserver les anciennes carrières et l’accès immédiat en mode libre.
+- [x] Distinguer les [capacités, vitesses, châssis, hauteurs et rayons](CONCEPT.md#parc-de-véhicules--progression-17715). Adapter les collisions, les roues et les prises de recharge.
+- [x] Rendre les 24 places du troisième étage de A accessibles au R20. Déployer le tablier jusqu’à 1,60 m avec **M**. Indiquer l’avant et le fond dans l’inventaire.
+- [x] Proposer une commande facultative de fonte de 1 850 kg avec le D50. Écarter les missions exigeant une levée indisponible.
+- [x] Refaire [le relais et les sept exercices Y](CONCEPT.md#atelier-de-conduite--17715). Transmettre L001 du sol au fond du troisième étage. Vérifier la surcharge, les pinces et l’attelage. Conserver le bonus de la porte est.
+- [x] Tester les commandes de départ, les achats en séquence, la migration et le partage sur deux instances Electron avec le protocole LAN 26.
+- [ ] Faire valider le rythme des acquisitions, la lecture de la profondeur en cabine et les manœuvres en charge sur Windows, puis à deux sur le réseau local.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

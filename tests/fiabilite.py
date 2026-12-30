@@ -155,7 +155,7 @@ with sync_playwright() as pw:
     print('Journal compact, lecture, rejet de ligne manquante, export autonome et reprise OK')
 
     ev("""()=>{
-      launch(true);buySupplies([2,0,0,0,0,0,0]);advanceClock(transit);unload(5)
+      launch(true);yard.restore();buySupplies([2,0,0,0,0,0,0]);advanceClock(transit);unload(5)
       x=inlets[0].x+2;handle();handle(1);run(270)
       z=inlets[1].z;move(0,0,0,physicsStep)
       handle(-1);run(270);handle();run(70)

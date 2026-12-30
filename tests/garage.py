@@ -20,6 +20,15 @@ with sync_playwright() as pw:
       const check=(ok,name)=>{if(!ok) throw Error(name)}
       const {axis,left,right,bottom,gateZ,gateWidth,gateHeight}=depotPlan
       check(Math.abs((bottom-south)*(right-left)-296)<1e-6,'Surface du garage')
+      for(const id of ['diesel','pince']) {
+        const {x,z,heading}=depotPlan.slot(id)
+        const box=fleetChassis(rect(x,z,heading),id)
+        check(!outside(box) && box.x-box.w>left+.2,'Mur ouest du garage · '+id)
+        const old={depotLayout:2,yard:{active:[id,'base'],parked:[{id,x:-10.66,z,heading}]},
+          x:-10.66,z,heading}
+        migrateDepot(old)
+        check(old.x===x && old.yard.parked[0].x===x,'Migration de la place · '+id)
+      }
       const frame=scene.getObjectByName('Accès cour · porte est')
       check(frame && gateWidth===6.4 && gateHeight===4.5,'Porte est')
       check(outside(rect(sideWall-.5,gateZ,0,.4,.4)) &&

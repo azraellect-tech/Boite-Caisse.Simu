@@ -238,48 +238,52 @@ Un lot recalculé correspond à une travée dont les instances changent. Un atla
 
 **Mesurer le rendu.** Au menu principal, choisissez **F10 → Cour · Jour sec / Nuit pluvieuse**, 1 920 × 1 080, 144 palettes, LED avec, 15 s et 1 passage. Avec la chauffe, comptez 40 secondes hors chargement. Le CSV compare les deux parcours en cabine en Ultra. Les variantes individuelles figurent aussi dans **Parcours au choix**. Le test représente le coût de la scène et de la météo. Il ne mesure ni les délais réseau ni le freinage.
 
-### Atelier de conduite · 17.7.14
+### Atelier de conduite · 17.7.15
 
-Choisissez **Mode libre** en solo, puis **Y → Exercices véhicules**. **Lancer le relais** propose les six engins dans l’ordre. Chaque carte permet aussi un départ indépendant. Le démarrage remplace le service libre et ses contrats après confirmation. L’atelier laisse la carrière intacte et reste inaccessible pendant une partie en réseau. Les contrats, la météo et la panne de porte restent disponibles dans l’onglet **Contrats de cour** hors atelier.
+Choisissez **Mode libre** en solo, puis **Y → Exercices véhicules**. **Lancer le relais** propose les sept engins dans l’ordre d’acquisition. Chaque carte permet aussi un départ indépendant. Le démarrage remplace le service libre et ses contrats après confirmation. L’atelier laisse la carrière intacte et reste inaccessible pendant une partie en réseau. Les contrats, la météo et la panne de porte restent disponibles dans l’onglet **Contrats de cour** hors atelier.
 
 Le véhicule, la palette et la zone de travail sont prêts dès le départ. Le bandeau Y donne le geste attendu. Suivez la flèche et le cercle. Maintenez **Maj** pour les manœuvres lentes. Après la pose, dégagez les lames sans endommager la charge. L’atelier vérifie les prises, les refus, la stabilité et la position finale. Une charge perdue ou abîmée impose de reprendre l’étape.
 
 | Étape | Véhicule | Manœuvre à réussir |
 |---|---|---|
-| 1 · 03 | Transpalette électrique | Engagez les lames sous L001 à D01. Soulevez avec **Espace**, essayez **↑** puis reculez de 6 m vers le cercle. Posez au sol. |
-| 2 · 07 | Chariot à pinces | Testez avec **Espace** la prise décalée préparée au départ. Après le refus, maintenez **H** pour recentrer le tablier. Serrez avec **Espace**, déplacez la palette de 6 m et relâchez-la dans le cercle. |
-| 3 · 04 | Gerbeur | Reprenez la palette. Levez au premier étage et appuyez à nouveau sur **↑** pour vérifier la butée. Posez en A04 avec tous les pieds dans le rayon. |
-| 4 · 05 | Mât rétractable | Reprenez L001 au premier étage d’A04 et reculez. Montez au deuxième, sortez le mât à l’arrêt avec **M**, posez en A04, rentrez le mât et retirez les lames. |
-| 5 · 08 | Tracteur | Attelez avec **Espace** à l’arrêt. Virez, reculez d’au moins 60 cm, dételez hors cible et réattelez. Arrêtez le centre de la remorque à 2 m ou moins du centre du cercle avant de dételer. |
-| 6 · 06 | Gros diesel | Essayez d’abord la citerne de 1 230 kg avec le 03. Après le refus, libérez D01 et quittez le transpalette à vide avec **X**. Rejoignez à pied le diesel proche de D01, montez avec **X** et déposez la citerne dans le cercle, à environ 6 m. |
+| 1 · 03 | Transpalette électrique | Soulevez L001 à D01 avec **Espace**, essayez **↑** puis reculez tout droit jusqu’au cercle devant A04. Posez au sol. |
+| 2 · 04 | Gerbeur | Reprenez L001. Levez au premier étage et appuyez à nouveau sur **↑** pour vérifier la butée. Posez en A04. |
+| 3 · 01 | Électrique classique | Reprenez L001 au premier étage, sortez du rayon, levez au deuxième étage et déposez la palette. |
+| 4 · 05 | Mât rétractable | Reprenez L001 au deuxième étage et reculez. Montez au troisième, déployez le mât avec **M** à l’arrêt. Posez au fond, rentrez le mât et retirez les lames. |
+| 5 · 06 | Gros diesel | Essayez de prendre le bloc de fonte de 1 850 kg avec le T18. Après le refus, libérez D01 et quittez le transpalette à vide avec **X**. Rejoignez à pied le diesel proche de D01, montez avec **X** et déposez le bloc dans le cercle. |
+| 6 · 07 | Chariot à pinces | Testez avec **Espace** la prise décalée. Après le refus, maintenez **H** pour recentrer le tablier. Serrez avec **Espace**, reculez de 6 m et relâchez la palette dans le cercle. |
+| 7 · 08 | Tracteur | Attelez avec **Espace** à l’arrêt. Virez, reculez d’au moins 60 cm, dételez hors cible et réattelez. Arrêtez le centre de la remorque à 2 m ou moins du centre du cercle avant de dételer. |
 | Bonus | Porte est en mouvement | En diesel, reculez vers la cour. Attendez le début de la fermeture puis revenez dans le hall. Prenez la citerne et refaites l’aller-retour à faible hauteur. |
 
-Le relais reprend la position de L001 entre les quatre premières étapes. À chaque réussite, ouvrez **Y** et choisissez **Exercice suivant**. **Recommencer** dans le menu ou en bas de l’écran replace l’exercice au départ. **Quitter l’exercice** ouvre un nouveau service libre. Les validations restent affichées pendant la session du jeu. Lancer un nouveau relais remet le compteur à zéro. Le bonus est indépendant du bilan des six engins. Les défis de **P** sont séparés et ne rapportent aucune prime dans l’atelier.
+Le relais reprend la position de L001 entre les quatre premières étapes. À chaque réussite, ouvrez **Y** et choisissez **Exercice suivant**. **Recommencer** dans le menu ou en bas de l’écran replace l’exercice au départ. **Quitter l’exercice** ouvre un nouveau service libre. Les validations restent affichées pendant la session du jeu. Lancer un nouveau relais remet le compteur à zéro. Le bonus est indépendant du bilan des sept engins. Les défis de **P** sont séparés et ne rapportent aucune prime dans l’atelier.
 
-### Parc de véhicules · Essai 17.6
+### Parc de véhicules · Progression 17.7.15
 
-**P** ouvre le garage en service libre et en carrière, au volant ou à pied. Les touches **↑ ↓** sélectionnent un véhicule et **← →** font tourner son aperçu. En service libre, les six engins attendent dans le garage dès le départ. En carrière, l’achat débite la caisse commune après confirmation et livre l’engin à sa place. Si celle-ci est occupée, dégagez-la puis sélectionnez à nouveau l’engin pour le recevoir sans frais. Chaque véhicule reste là où le conducteur le laisse. La flèche guide le cariste par l’ouverture du garage lorsque le mur coupe le chemin.
+**Nouvelle carrière.** Chaque conducteur commence avec son transpalette électrique T18. Les premières commandes se traitent au sol. Ouvrez **P** pour consulter la prochaine acquisition. Les flèches **↑ ↓** sélectionnent un véhicule et **← →** font tourner son aperçu. L’achat confirmé débite la caisse commune. Le classique équipe les deux postes en un achat. Le gerbeur, le rétractable, le diesel, les pinces et le tracteur sont partagés. En mode libre, le classique et les six engins du garage sont disponibles immédiatement.
 
-**Garage sud.** Les places 01 et 02 accueillent les chariots personnels. En entrant, vous trouverez à gauche le transpalette électrique en 03 et le gerbeur en 04. À droite, le mât rétractable occupe la place 05, le diesel la 06 et le chariot à pinces la 07. La zone piétonne prolonge cette file. En 08, le tracteur et sa remorque sont alignés face au dépôt. Pour sortir, attachez la remorque à l’arrêt et avancez tout droit.
+**Changer d’engin.** Choisissez l’engin dans **P** et suivez la flèche. Descendez avec **X** à l’arrêt, fourches basses, à vide et hors de la semi. Débranchez le câble avant de changer de véhicule. La fiche arrachée bloque le changement jusqu’au lendemain. À pied, approchez d’un flanc libre et appuyez à nouveau sur **X**. Chaque engin reste là où vous le laissez. Si sa place de livraison est occupée, dégagez-la et sélectionnez-le à nouveau pour le recevoir sans frais.
 
-**X** permet de descendre à l’arrêt, fourches basses, sans charge et hors de la semi. Approchez à pied d’un flanc libre et appuyez à nouveau sur **X**. Pour retrouver le chariot de départ, choisissez le chariot électrique dans le garage. Chaque poste garde sa propre base. Les six autres engins existent chacun en un seul exemplaire pour toute l’équipe. Débranchez le câble avant de changer de véhicule. La fiche arrachée bloque le changement jusqu’au lendemain.
+| Ordre et véhicule | Achat | Charge | Vitesse à vide | Châssis L × l | Levée maxi | Rayon lent | Défi du garage et prime |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 1 · T18 Transpalette électrique | Offert | 1 600 kg | 10 km/h | 1,65 × 1,02 m | 0,20 m | 1,05 m | Déplacer une palette de 5 m au sol · 35 € |
+| 2 · G16 Gerbeur | 235 € | 1 150 kg | 11 km/h | 1,90 × 1,12 m | 2,10 m | 1,25 m | Ranger au premier étage · 55 € |
+| 3 · E25 Électrique classique | 350 € | 1 350 kg | 18,09 km/h | 2,32 × 1,42 m | 4 m | 1,79 m | Desservir deux étages, sans défi rémunéré |
+| 4 · R20 Mât rétractable | 460 € | 1 350 kg | 14 km/h | 2,04 × 1,26 m | 5,90 m | 1,35 m | Ranger en hauteur mât sorti · 85 € |
+| 5 · D50 Gros diesel | 530 € | 2 500 kg | 21 km/h | 2,85 × 1,68 m | 4 m | 2,65 m | Déplacer au moins 1 000 kg sur 4 m · 95 € |
+| 6 · P24 Chariot à pinces | 385 € | 1 350 kg | 13 km/h | 2,42 × 1,46 m | 4 m | 2,15 m | Déplacer une palette simple de 4 m entre les mâchoires · 70 € |
+| 7 · TR7 Tracteur | 610 € | Remorque chargée de 1 900 kg | 16 km/h | 2,35 × 1,42 m | Aucune | 2,40 m | Dételer dans les 2 m du centre de la cible · 110 € |
 
-| Engin | Achat | Limite | Défi | Prime |
-|---|---:|---|---|---:|
-| Transpalette électrique | 120 € | 1 100 kg · sol | Déplacer une palette de 5 m et la reposer au sol | 35 € |
-| Gerbeur | 235 € | 1 150 kg · premier étage | Ranger au premier étage d’un rayon | 55 € |
-| Mât rétractable | 460 € | 1 350 kg · deux étages | Ranger en hauteur avec le mât sorti | 85 € |
-| Gros diesel | 530 € | 2 500 kg · deux étages | Déplacer au moins 1 000 kg sur 4 m | 95 € |
-| Chariot à pinces | 385 € | 1 350 kg · deux étages | Déplacer une palette simple de 4 m entre les mâchoires | 70 € |
-| Tracteur | 610 € | Remorque chargée de 1 900 kg | Arrêter la remorque à moins de 2 m du centre de la cible et dételer | 110 € |
+Les rayons sont ceux du pivot en manœuvre lente à vide avec **Maj**. Les vitesses correspondent aux engins en bon état avant améliorations. La longueur du châssis exclut les fourches et la remorque. Les numéros des places du garage sud restent indépendants des rangs d’achat. Les places 01 et 02 accueillent les classiques, la 03 le transpalette, la 04 le gerbeur, la 05 le rétractable, la 06 le diesel, la 07 les pinces et la 08 le tracteur aligné avec sa remorque.
 
-**Espace** lève ou pose. Les flèches changent de niveau dans les limites du mât. Sur le rétractable, **M** déploie ou rentre le mât de 65 cm. Une obstruction arrête le mouvement. Une nouvelle pression inverse la course. La vitesse est réduite mât sorti. Sur le chariot à pinces, alignez les deux lames sous une palette simple. La fermeture accompagne la prise. Les mâchoires stabilisent la charge latéralement. Les tuyaux longs et palettes doubles dépassent l’ouverture.
+**Levée et stockage.** **Espace** lève ou pose. Les flèches changent de niveau dans les limites du mât. Seul le R20 dessert le troisième étage de A01 à A06. Chaque travée offre deux places de front et deux en profondeur à cet étage. Remplissez le fond en premier. À l’arrêt, **M** déploie le mât sur 65 cm puis avance le tablier de 95 cm. Une obstruction arrête le mouvement. Une nouvelle pression inverse la course. Rentrez le mât avant de repartir. L’inventaire distingue l’avant et le fond.
+
+**Manutention spéciale.** Avec le D50, le joueur peut choisir le bloc de fonte de 1 850 kg sur une offre spéciale à partir du jour 5. Il coûte 180 € et part sur E02 pour 580 € avant ajustements. Avec les pinces, alignez les deux lames sous une palette simple. La fermeture accompagne la prise et stabilise la charge latéralement. Les tuyaux longs et palettes doubles dépassent l’ouverture.
 
 **Tracteur** — La première livraison place la flèche de la remorque derrière le crochet. À l’arrêt, **Espace** attelle ou dételle. Pour reprendre la remorque, alignez le crochet à moins de 72 cm de la flèche. L’essieu suit le virage et la remorque peut se mettre en travers en marche arrière. Avancez pour la réaligner. Le repère de dépose vise le centre de la remorque. Cette remorque de parc est distincte des semi-remorques des missions E03 et E04.
 
 **Défis et frais** — Lancez le défi avant la prise. La distance correspond à l’écart entre prise et dépose. Le colis doit être stable et n’avoir subi aucun nouveau dégât. On peut abandonner sans frais. Une seule mission de parc est active pour l’équipe. En carrière chaque défi paie une seule fois par journée, même si les deux joueurs interviennent. Les achats, les révisions et les primes figurent dans les finances. Les engins spécialisés s’usent en roulant et en levant, plus vite en charge. La perte de performance commence au-delà de 60 % d’usure. La révision rétablit les performances et fait le plein des deux diesels. Les électriques utilisent la borne et retrouvent leur autonomie le lendemain.
 
-**Sauvegarde et LAN** — Les anciennes carrières commencent avec le chariot habituel. Le champ facultatif `yard` conserve les achats, les frais et primes, les véhicules garés, l’affectation des engins, l’état des accessoires et le défi. L’hôte décide des opérations et envoie les mouvements intermédiaires séparément. Si un invité part avec un engin partagé, celui-ci retourne en réserve. L’hôte peut le rappeler. Le véhicule personnel reste lié au poste.
+**Sauvegarde et LAN** — Les anciennes carrières conservent le classique, les achats et les frais historiques. Le T18 y reste partagé. Les nouvelles portent le marqueur `yard.progression = 1`. Une sauvegarde antérieure avec le mât sorti de 65 cm reprend à cette distance. Le champ facultatif `yard` conserve les achats, les frais et primes, les véhicules garés, l’affectation des engins, l’état des accessoires et le défi. L’hôte décide des opérations et envoie les mouvements intermédiaires séparément. Si un invité part avec un engin partagé, celui-ci retourne en réserve. L’hôte peut le rappeler. Le véhicule personnel reste lié au poste.
 
 ### Travail à pied · Essai 17.5.1
 
@@ -603,7 +607,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**La cour utilise le protocole LAN 25.** Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**Le parc 17.7.15 utilise le protocole LAN 26.** Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -757,9 +761,9 @@ Le bandeau supérieur affiche la version du jeu, la vitesse, les expéditions en
 |---|---|
 | Rayonnages | A et B au départ. C et D prolongent tour à tour le hall vers le nord. |
 | Travées | Six par rangée, numérotées de 01 à 06 |
-| Niveaux | Sol, 1er étage à 1,90 m, 2e étage à 3,80 m |
-| Dimensions | 3,85 m d’axe à axe, 3,70 m utiles entre protections, 2,10 m de profondeur |
-| Capacité | 36 places par rangée, soit **72**, **108**, puis **144 places** |
+| Niveaux | Sol, 1er étage à 1,90 m, 2e étage à 3,80 m et 3e étage à 5,70 m sur A |
+| Dimensions | 3,85 m d’axe à axe, 3,70 m utiles entre protections, 2,10 m de profondeur, 3,60 m au troisième étage de A |
+| Capacité | 36 places par rangée, soit **72**, **108**, puis **144 places**. Avec le R20, ajouter 24 places, soit **96**, **132** puis **168 places** |
 | Marges | Deux palettes de 1,40 m laissent 30 cm entre elles et 30 cm de chaque côté si elles sont bien réparties |
 
 **Plan de référence.** Le dépôt de départ mesure 28 m de profondeur et conserve la réception, la rangée A à −6,60 m et la rangée B à −18,60 m. Avec C à −30,60 m, il retrouve le plan d’origine de 40 m, sur le même sol de −32 à +8 m. Avec D à −42,60 m, le hall mesure 52 m de profondeur, de −44 à +8 m. La largeur reste de 34,30 m. Les zones de départ E01 et E02 accompagnent le mur du fond. À 18 h, chaque palette conserve sa progression sur le tapis. Les palettes en attente sur l’ancien marquage restent en place, prêtes à être reprises. La réception et les deux quais latéraux gardent leurs coordonnées.
@@ -1281,7 +1285,7 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 ### Télécharger l’exécutable
 
-**[Télécharger le portable Windows x64 · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe) · 158 292 595 octets. SHA-256 `766ce2706e1a95c3b3040ad6d26cfb116fba47e0e098055c294eb144a9c7c396`. Dans le menu, vérifiez `v0.2.11 · 0b91edb`. Choisissez **Mode libre → Y → Exercices véhicules**. Lancez le relais ou sélectionnez un engin.
+**[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe) · 158 292 595 octets. SHA-256 `766ce2706e1a95c3b3040ad6d26cfb116fba47e0e098055c294eb144a9c7c396`. Dans le menu, vérifiez `v0.2.11 · 0b91edb`. Choisissez **Mode libre → Y → Exercices véhicules**. Lancez le relais ou sélectionnez un engin.
 
 **[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe) · 158 282 346 octets. SHA-256 `8781a4df2ea6be3fb473c3575a9ed798c51c119532c07d0a6850349325e3a55e`. Dans le menu, vérifiez `v0.2.11 · b5549a2`. À la porte est, comparez le passage à pied, en chariot à vide et avec une palette levée pendant la montée et la descente du tablier. Utilisez cette même révision pour les deux joueurs.
 
@@ -1718,3 +1722,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `b5549a2` · Atelier de conduite 17.7.14** — Ajout au menu Y de six exercices individuels, d’un relais avec reprise de la position de L001 et d’un bonus sur la porte est. Les commandes de conduite, les collisions, les refus et les changements à pied déclenchent les étapes. Le bandeau et les cibles guident le joueur. Relance locale, bilan en session et confirmation avant de remplacer le service libre. Les défis du parc et les contrats de la cour restent accessibles séparément.
 
 **Portable 17.7.14 · `0b91edb`** — Version Windows x64 non signée, archivée avec Git LFS sur `essai-17.7`. Les fichiers extraits de l’exécutable correspondent aux sources. Les contrôles sur cette extraction couvrent les menus, les six exercices, la porte est, le parc, la cour, le trafic et les contrats. Le test du relais utilise les commandes et la physique du jeu avec des repositionnements pour isoler certaines manœuvres, dont l’alignement en A04 et le changement de poste. Deux instances Electron sous Linux ont contrôlé le passage du seuil, la manutention à L1 et le paiement unique. Le rendu sur le PC Windows de référence et le jeu sur deux postes physiques restent à vérifier.
+
+**Après `5433935` · Progression 17.7.15** — Départ sur T18 en nouvelle carrière et acquisitions ordonnées dans le garage. Les sept véhicules ont des dimensions, vitesses, rayons de braquage et capacités distincts. La rangée A reçoit un troisième étage à double profondeur pour le R20. Le bloc de fonte donne au diesel une charge exclusive. Les offres de levage dépendent des engins disponibles. Le menu Y propose sept exercices individuels, un relais dans l’ordre d’acquisition et le bonus de la porte. La reprise conserve les anciens achats et le déport du mât. Protocole LAN 26.

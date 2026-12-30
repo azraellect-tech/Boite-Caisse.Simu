@@ -216,74 +216,91 @@ function createFleetVisuals() {
     parent.add(m)
     return m
   }
-  function chassis(id,p) {
+  // The driving point, mast pivot, eye and hands keep their world calibration.
+  // Build the frame from its front face back towards the counterweight, just
+  // like shapes(). Scaling the whole truck would also scale the fork pockets.
+  function chassis(id,p,running) {
     const {box,round,bar,decal}=p
     const [color]=models[id],label=emblem+names.indexOf(id)
-    const compact=id==='elec'||id==='gerbeur',big=id==='diesel',tug=id==='tracteur',reach=id==='retract'
-    const rear=big?-1.26:-1.22,height=big?1.245:compact?1.076:1.15
+    const {rear,half,axle,step,compact,big}=running
+    const tug=id==='tracteur',reach=id==='retract'
+    const height=big?1.245:compact?1.076:1.15
     const edge=tug?frost:color
-    // Footboard and sprung seat stay at the operator's physical seat point.
-    box(dark,-.12,.382,0,2.095,.42,.702,.064)
-    box(steel,-.09,.647,0,2.11,.105,1.14,.033,metal)
-    box(black,.026,.722,0,1.27,.039,1.088,0,grate)
+    // Floor, battery trays and side steps. Even the shortest T18 has a seat
+    // at x = -0.325, with a slim backrest above its shortened rear axle.
+    const short=id==='elec',back=short?-.538:-.577
+    const floor=rear+.065
+    box(dark,(floor+.956)/2,.382,0,.956-floor,.42,half*1.03,.064)
+    box(steel,(floor+.968)/2,.647,0,.968-floor,.105,half*1.67,.033,metal)
+    box(black,.026,.722,0,compact?.959:1.27,.039,half*1.57,0,grate)
     box(dark,-.305,.762,0,.49,.118,.54,.041)
-    box(rubber,-.333,.858,0,.529,.137,.61,.058,cloth)
-    box(rubber,-.577,1.119,0,.136,.628,.602,.062,cloth,.096)
-    box(black,-.615,1.443,0,.107,.174,.391,.046,tire)
+    box(rubber,-.317,.858,0,.507,.137,.61,.058,cloth)
+    box(rubber,back,1.119,0,short?.075:.136,.628,.602,.062,cloth,short?0:.096)
+    box(black,back-(short?0:.038),1.443,0,short?.078:.107,.174,.391,.046,tire)
     for(const s of S) {
       box(dark,-.321,.871,s*.282,.42,.151,.078,.036,tire)
       box(dark,-.33,1.008,s*.312,.374,.076,.061,.025,tire)
       bar(steel,-.504,.835,s*.314,-.485,1.017,s*.314,.025,metal)
-      box(steel,-.064,.311,s*.51,.46,.075,.284,.024,metal)
-      box(black,-.064,.355,s*.568,.432,.019,.157,0,grate)
-      box(edge,-.053,.52,s*.512,.455,.259,.234,.032)
-      decal(vent,-.053,.52,s*.631,.356,.155,s<0?pi:0)
+      box(steel,step,.311,s*(half-.142),compact?.281:.46,.075,.284,.024,metal)
+      box(black,step,.355,s*(half-.105),compact?.259:.432,.019,.157,0,grate)
+      box(edge,step,.52,s*(half-.145),compact?.281:.455,.259,.234,.032)
+      decal(vent,step,.52,s*(half-.026),compact?.209:.356,.155,s<0?pi:0)
     }
-    const slab=compact?.571:big?.661:.615
+    const slab=half-(compact?.049:.072)
     const top=compact?.617:big?.781:.72
-    box(color,(rear-.547)/2,(height+top)/2,0,-.547-rear,height-top,slab*2,.087)
-    box(rubber,rear+.047,top-.017,0,.105,.174,slab*2+.01,.038,tire)
-    box(steel,-.866,top-.053,0,.724,.129,1.227,.034)
+    const face=rear+.049,front=compact?.027:-.547
+    const span=front-face,centre=(front+face)/2
+    box(color,centre,compact?.698:(height+top)/2,0,span,compact?.149:height-top,compact?.72:slab*2,.062)
+    box(rubber,face+.047,top-.017,0,.105,.174,slab*2+.01,.038,tire)
+    box(steel,centre,top-.053,0,span,.129,2*slab,.034)
     for(const s of S) {
       if(compact) {
-        box(color,-.754,.474,s*.484,.896,.386,.168,.044)
-        box(dark,-.845,.315,s*.522,.718,.119,.099,.028)
-        box(frost,-.834,.484,s*.572,.512,.033,.009)
-        // The small battery trolley still takes the standard charge socket.
-        box(steel,-.855,.916,s*.583,.611,.241,.077,.025)
+        box(color,centre,.557,s*(half-.101),span,.242,.168,.044)
+        box(dark,centre,.474,s*(half-.057),span,.068,.099,.028)
+        box(frost,centre,.547,s*(half-.016),span-.12,.033,.009)
+        // The socket on the left is mounted on the outside of the battery
+        // housing, at the same offset that recharge.port() uses for the lead.
+        box(color,centre,.856,s*(slab+.34)/2,span,.44,slab-.34,.041)
       }
-      decal(label,-.867,.931,s*(compact?.624:slab+.002),.474,.19,s<0?pi:0)
-      box(dark,rear-.006,height-.158,s*.428,.058,.137,.197,.025)
-      box(red,rear-.04,height-.136,s*.428,.018,.064,.148,.007,lens)
-      box(amber,rear-.04,height-.195,s*.428,.018,.034,.148,.006,lens)
-      box(frost,rear-.009,top+.018,s*.34,.012,.021,.391,0,reflective)
-      if(!compact) for(const ax of [-.76,.66]) {
-        const y=big?.78:tug?.65:.706
-        box(dark,ax,y,s*.525,big?.84:.778,.092,big?.406:.352,.036,tire)
-        box(edge,ax,y+.052,s*.566,big?.806:.735,.045,.244,.017)
+      const labelW=Math.min(.474,span-.071)
+      if(s>0 || big || tug) decal(label,centre,.931,s*(slab+.002),labelW,.19,s<0?pi:0)
+      const side=s*(slab-.123)
+      box(dark,face-.006,height-.158,side,.058,.137,.197,.025)
+      box(red,face-.04,height-.136,side,.018,.064,.148,.007,lens)
+      box(amber,face-.04,height-.195,side,.018,.034,.148,.006,lens)
+      box(frost,face-.009,top+.018,s*slab*.56,.012,.021,slab*.63,0,reflective)
+      if(!compact) for(const ax of [axle,.66]) {
+        if(reach && ax>0) continue
+        const y=big?.78:tug?.65:reach?.63:.706
+        const w=big?.81:reach?.715:.778
+        box(dark,ax,y,s*(half-.176),w,.092,.352,.036,tire)
+        box(edge,ax,y+.052,s*(half-.144),w-.043,.045,.244,.017)
       }
     }
-    if(!tug) decal(vent,rear-.002,(height+top)/2,0,.517,height-top-.124,-pi/2)
+    if(!tug) decal(vent,face-.002,compact?.677:(height+top)/2,0,.517,compact?.094:height-top-.124,-pi/2)
     if(compact) {
       // Low ride-on power unit, visible isolator and open access rails.
-      box(color,.609,.512,0,.656,.741,1.007,.088)
-      box(dark,.609,.875,0,.641,.084,.98,.038)
+      box(color,.609,.66,0,.656,.445,half*1.78,.074)
+      box(dark,.609,.875,0,.641,.084,half*1.71,.038)
       box(steel,.61,.934,0,.448,.062,.77,.024)
       box(black,.619,.976,0,.317,.029,.637,.011,grate)
-      round(red,.493,.959,-.436,.036,.051,'y',lens)
-      round(amber,.493,.932,-.436,.05,.024,'y')
+      round(red,.493,.959,-.396,.036,.051,'y',lens)
+      round(amber,.493,.932,-.396,.05,.024,'y')
       for(const s of S) {
-        box(color,.475,.752,s*.512,.729,.281,.079,.031)
-        decal(vent,.534,.754,s*.554,.392,.162,s<0?pi:0)
-        box(black,.09,.786,s*.559,.1,.181,.091,.022,tire)
-        bar(color,.104,.796,s*.57,.034,1.086,s*.57,.031)
-        bar(color,.034,1.086,s*.57,-.519,1.086,s*.57,.031)
-        bar(color,-.519,1.086,s*.57,-.71,.989,s*.57,.031)
-        bar(dark,.014,1.086,s*.57,-.41,1.086,s*.57,.035,tire)
+        const rail=s*(half-.047)
+        box(color,.475,.752,rail,.729,.281,.079,.031)
+        decal(vent,.534,.754,rail+s*.042,.392,.162,s<0?pi:0)
+        box(black,.09,.786,rail,.1,.181,.091,.022,tire)
+        bar(color,.104,.796,rail,.034,1.12,rail,.031)
+        bar(color,.034,1.12,rail,face+.14,1.12,rail,.031)
+        bar(color,face+.14,1.12,rail,face+.057,1.038,rail,.031)
+        bar(dark,.014,1.12,rail,face+.172,1.12,rail,.035,tire)
       }
-      // Short pole for the rotating warning beacon.
-      round(dark,-.59,1.574,.44,.03,1.086,'y')
-      round(color,-.59,1.326,.44,.046,.592,'y')
+      // A cranked pole keeps the live beacon at its original mount.
+      const pole=Math.max(face+.084,-.59)
+      round(color,pole,1.233,.398,.046,.386,'y')
+      bar(dark,pole,1.392,.398,-.59,1.597,.44,.03)
+      round(dark,-.59,1.847,.44,.03,.533,'y')
       if(id==='gerbeur') {
         box(dark,.794,1.016,0,.088,.159,.959,.016)
         decal(warning,.748,1.029,0,.899,.079,-pi/2)
@@ -294,7 +311,7 @@ function createFleetVisuals() {
       box(dark,.43,.981,0,.394,.037,1.092,.014)
       box(rubber,.25,.861,0,.055,.073,1.04,.024,tire)
       for(const s of S) {
-        const z=s*(big?.569:.529)
+        const z=s*(big?.569:reach?.51:.529)
         bar(dark,-.704,1.027,z,-.661,2.0,z,big?.059:.047)
         bar(dark,.557,.946,z,reach?.409:.623,2.0,z,big?.051:.042)
         bar(edge,.531,.965,z,reach?.396:.6,1.98,z,.025)
@@ -302,7 +319,7 @@ function createFleetVisuals() {
         box(dark,-.699,1.825,z,.121,.113,.113,.017)
         box(dark,.63,1.901,s*.437,.126,.112,.212,.018)
         box(white,.7,1.901,s*.437,.018,.075,.179,.008,lens)
-        box(edge,-.016,1.995,s*.574,1.55,.14,.12,.031)
+        box(edge,-.016,1.995,s*(reach?.57:.574),1.55,.14,.12,.031)
       }
       if(big || tug || id==='base') {
         box(edge,0,2.022,0,1.566,.124,big?1.398:1.255,.051)
@@ -311,17 +328,15 @@ function createFleetVisuals() {
         for(let i=-2;i<=2;i++) box(steel,.276*i,2.001,0,.084,.093,1.103,.022)
         box(edge,.721,2,0,.138,.14,1.161,.025)
         box(edge,-.663,2,0,.238,.14,1.161,.026)
-        if(reach) {
-        box(steel,.649,.23,0,.367,.169,1.271,.039,metal)
-        box(color,.666,.435,0,.383,.317,1.137,.042)
-        box(dark,.647,.589,0,.429,.083,1.204,.031)
-      }
-      if(reach) for(const s of S) {
+        if(reach) for(const s of S) {
           bar(steel,-.703,1.582,s*.546,-.472,1.987,s*.546,.052)
           bar(steel,.103,1.98,s*.546,.425,1.732,s*.546,.039)
         }
       }
       if(big) {
+        // On the D50 the engine extends behind the protective cab.
+        box(dark,-1.49,1.245,0,.364,.038,1.012,.013,grate)
+        for(let i=0;i<5;i++) box(steel,-1.63+i*.068,1.272,0,.036,.027,.91,.008,metal)
         // Exhaust stack with slotted heat shield, rain cap and silencer.
         round(steel,-.984,1.388,.47,.093,.494,'y')
         round(dark,-.984,1.782,.47,.058,1.083,'y')
@@ -331,7 +346,7 @@ function createFleetVisuals() {
         round(black,-.922,1.304,-.433,.103,.155,'y',tire)
         round(steel,-.922,1.4,-.433,.124,.05,'y')
         for(let i=-3;i<=3;i++) box(black,-1.041,1.248,.078*i,.293,.016,.041,.005)
-        decal(warning,-1.266,.855,0,.91,.057,-pi/2)
+        decal(warning,face-.005,.855,0,.91,.057,-pi/2)
       }
       if(tug) {
         box(frost,.772,.675,0,.519,.553,1.248,.091)
@@ -354,21 +369,21 @@ function createFleetVisuals() {
         for(const y of [.288,.457]) box(steel,-1.137,y,0,.281,.054,.244,.016,metal)
         round(amber,-1.20,.38,0,.037,.284,'y')
         round(steel,-1.20,.535,0,.065,.038,'y')
-        decal(livery,-1.227,.923,0,.472,.19,-pi/2)
+        decal(livery,face-.007,.923,0,.472,.19,-pi/2)
       }
       if(reach) {
-        box(steel,.649,.23,0,.367,.169,1.271,.039,metal)
+        box(steel,.649,.23,0,.367,.169,1.25,.039,metal)
         box(color,.666,.435,0,.383,.317,1.137,.042)
         box(dark,.647,.589,0,.429,.083,1.204,.031)
       }
       if(reach) for(const s of S) {
         // Fixed outriggers under the mast carriage. The reach axis slides
         // inside two inverted channels and never carries the small rollers.
-        box(steel,1.177,.146,s*.578,1.51,.138,.141,.029)
-        box(color,1.142,.232,s*.578,1.436,.084,.153,.028)
-        box(chrome,1.165,.282,s*.578,1.34,.019,.068,.008,metal)
-        box(dark,1.816,.181,s*.578,.264,.198,.141,.042)
-        decal(warning,1.4,.221,s*.658,.678,.047,s<0?pi:0)
+        box(steel,1.177,.146,s*.55,1.51,.138,.141,.029)
+        box(color,1.142,.232,s*.55,1.436,.084,.153,.028)
+        box(chrome,1.165,.282,s*.55,1.34,.019,.068,.008,metal)
+        box(dark,1.816,.181,s*.55,.264,.198,.141,.042)
+        decal(warning,1.4,.221,s*.63,.678,.047,s<0?pi:0)
       }
       if(id==='pince') for(const s of S) {
         box(amber,-.697,1.611,s*.574,.074,.376,.032,.011)
@@ -377,7 +392,7 @@ function createFleetVisuals() {
     }
     // Mirror arms align with the optical camera mounts.
     for(const s of S) {
-      bar(steel,.54,.947,s*.503,.628,1.691,s*.524,.017,metal)
+      bar(steel,.54,.936,s*(compact?.36:.503),.628,1.691,s*.524,.017,metal)
       bar(steel,.628,1.691,s*.524,.557,1.691,s*.701,.016,metal)
     }
     round(black,-.59,2.101,.44,.098,.052,'y',tire)
@@ -429,8 +444,8 @@ function createFleetVisuals() {
         round(black,.967,top-.059,s*(spread-.104),.082,.041,'z')
         round(chrome,.967,top-.059,s*(spread-.104),.035,.056,'z')
         if(reach) {
-          box(dark,1.027,.325,s*.576,.387,.115,.193,.026)
-          round(chrome,1.031,.382,s*.577,.046,.592,'x')
+          box(dark,1.027,.325,s*.533,.387,.115,.193,.026)
+          round(chrome,1.031,.382,s*.533,.046,.592,'x')
         } else {
           bar(steel,.637,.324,s*.416,.854,.844,s*.416,.039,metal)
         }
@@ -439,16 +454,41 @@ function createFleetVisuals() {
       decal(warning,.904,top-.047,0,.608,.081,-pi/2)
       box(dark,.98,.168,0,.143,.137,.882,.022)
     })
-    if(!low) for(const [stage,g] of [[0,mid],[1,high]]) {
+    // Three moving sections keep the R20 rails overlapping even at 5.90 m.
+    const extra=reach?group(frame):null
+    if(!low) for(const [stage,g] of [[0,mid],[1,high],[2,extra]]) {
+      if(!g) continue
       part(g,'Glissières '+stage,({box,round})=>{
+        const track=[.351,.287,.415][stage],tint=stage===1?steel:dark
         for(const s of S) {
-          const z=s*(stage?.287:.351)
-          box(stage?steel:dark,.997,1.111,z,.084,2.053,.06,.008,metal)
+          const z=s*track
+          box(tint,.997,1.111,z,.084,2.053,.06,.008,metal)
           box(chrome,.949,1.117,z,.013,2.037,.039,0,metal)
           round(chrome,.987,.223,z,.039,.086,'z')
         }
-        box(stage?steel:dark,1,2.106,0,.085,.079,stage?.644:.773,.012,metal)
+        // The three crosspieces must not share faces when stowed.
+        box(tint,.994-stage*.009,2.082+stage*.023,0,.085,.079,track*2+.069,.012,metal)
       })
+    }
+    // The base slides along the outriggers, then two nested steel guides
+    // push only the fork carriage forward. Their root follows the lifted
+    // rail. Their tips follow the fork heel, including side shift and tilt.
+    let slide
+    if(reach) {
+      slide=part(frame,'Tablier télescopique R20',({box,round})=>{
+        for(const s of S) {
+          const z=s*.294
+          for(const y of [.136,.337]) {
+            box(dark,.143,y,z,.39,.105,.109,.011,metal)
+            box(steel,.488,y,z,.349,.085,.085,.009,metal)
+            box(chrome,.824,y,z,.351,.063,.062,.007,metal)
+          }
+          round(steel,.241,.237,z,.038,.548,'x')
+          round(chrome,.74,.237,z,.022,.458,'x')
+        }
+        box(dark,0,.237,0,.086,.36,.755,.021,metal)
+      })
+      slide.visible=false
     }
     const blades=part(carriage,'Lames '+(low?'électriques':'acier'),({box,bar})=>{
       for(const s of S) {
@@ -525,20 +565,21 @@ function createFleetVisuals() {
         jaws.push({arm,s})
       }
     }
-    return {pivot,mid,high,carriage,jaws,bogies}
+    return {pivot,mid,high,extra,slide,carriage,jaws,bogies}
   }
   function vehicle(id) {
     const model=new THREE.Group(),[color,code]=models[id]
     model.name='Parc · '+code
-    part(model,'Châssis '+id,p=>chassis(id,p))
+    const running=yard.runningGear(id)
+    part(model,'Châssis '+id,p=>chassis(id,p,running))
     const gear=liftGear(id,model)
     const wheels=[],small=id==='gerbeur'||id==='elec',tug=id==='tracteur',reach=id==='retract'
-    const radius=small?.208:id==='diesel'?.366:tug?.287:.329
+    const {radius,track,tireWidth,axle}=running
     for(const s of S) for(const rear of [true,false]) {
       const tiny=reach && !rear
       const r=tiny?.113:radius
-      const pivot=group(model,tiny?1.829:rear?-.76:.66,r+.012,s*(small?.421:.553))
-      const rim=wheelParts(pivot,r,tiny?.076:small?.148:.21,s,color)
+      const pivot=group(model,tiny?1.829:rear?axle:.66,r+.012,s*(tiny?.53:track))
+      const rim=wheelParts(pivot,r,tiny?.076:tireWidth,s,color)
       wheels.push({s,rear,pivot,rim,r})
     }
     // A tiller replaces the wheel on both compact power trucks.
@@ -666,12 +707,13 @@ function createFleetVisuals() {
   }
   function bay(parent,id) {
     const mesh=part(parent,'Emplacement '+id,({box,decal})=>{
-      const end=id==='tracteur'?1.235:2.464
-      for(const x of [-1.348,end]) for(const s of S) {
-        box(frost,x,.048,s*.682,.047,.004,.473)
-        box(frost,x+(x<0?.227:-.227),.048,s*.892,.433,.004,.052)
+      const {rear,half}=yard.runningGear(id)
+      const end=id==='tracteur'?1.235:2.464,side=id==='pince'?1.04:half+.182
+      for(const x of [rear-.098,end]) for(const s of S) {
+        box(frost,x,.048,s*(side-.21),.047,.004,.473)
+        box(frost,x+(x<0?.227:-.227),.048,s*side,.433,.004,.052)
       }
-      decal(parking+names.indexOf(id),-.023,.051,.886,.566,.246,'top')
+      decal(parking+names.indexOf(id),.10,.051,side,.566,.246,'top')
     })
     mesh.castShadow=false
     return mesh
@@ -715,7 +757,7 @@ function createFleetVisuals() {
   function show(state,source,remote,seated,style) {
     if(!state || !models[state.id] || source && state.id==='base') return
     const {id}=state
-    const key=id==='base'?id+!!state.guest:id
+    const key=(id==='base'||id==='elec')?id+!!state.guest:id
     let unit=slots.get(key)
     if(!unit) {
       unit=vehicle(id)
@@ -757,17 +799,32 @@ function createFleetVisuals() {
     }
     if(tiller) tiller.rotation.y=source?.wheels[0].knuckle.rotation.y || 0
     if(!gear) return
-    const {pivot,mid,high,carriage,jaws}=gear
-    pivot.position.x=1.04+(id==='retract'?.65*(state.reach || 0):0)
+    const {pivot,mid,high,extra,slide,carriage,jaws}=gear
+    const travel=slide && source?yard.boost(id):0,rail=Math.min(.65,travel)
+    pivot.position.x=1.04+rail
     pivot.rotation.z=source?.mastPivot.rotation.z || 0
     high.position.y=source?.mast.position.y || 0
-    mid.position.y=source?.middleMast.position.y || 0
+    mid.position.y=extra?2*high.position.y/3:source?.middleMast.position.y || 0
+    if(extra) extra.position.y=high.position.y/3
     if(source) {
       carriage.position.copy(source.forks.position)
       carriage.quaternion.copy(source.forks.quaternion)
     } else {
       carriage.position.set(1.04,.19,0)
       carriage.quaternion.identity()
+    }
+    if(slide) {
+      const advance=travel-rail
+      slide.visible=advance>0
+      if(slide.visible) {
+        slide.position.copy(carriage.position)
+        // The simulation adds horizontal travel in truck space. Express it
+        // in the tilted mast's frame so the visual tip still meets the load.
+        slide.rotation.z=-pivot.rotation.z
+        slide.scale.x=advance
+        carriage.position.x+=advance*Math.cos(slide.rotation.z)
+        carriage.position.y+=advance*Math.sin(slide.rotation.z)
+      }
     }
     gear.bogies?.(source?.wheels[0].rim.rotation.z || 0)
     for(const {arm,s} of jaws) arm.position.z=s*(.847-.152*(state.clamp || 0))

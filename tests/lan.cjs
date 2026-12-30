@@ -174,6 +174,9 @@ async function testLan() {
     async function join(career) {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
+      // Retest the original L1 route with an existing E25 career. The
+      // --parc scenario tests both T18s and the unlocks on a new company.
+      if(career) await host.evaluate(()=>{yard.restore();saveCareer()})
       await joinGame(guest)
       await both(mode=>front.hidden && careerMode===mode && !!cour.state,career)
     }
@@ -491,65 +494,93 @@ async function testLan() {
       lanPeer.energy=48
       sendLanState()
     })
+    await both(()=>yard.current(false)==='elec' && yard.current(true)==='elec' &&
+      !yard.owned('base') && statement(shift.day).cash===200 &&
+      yard.position('elec',false).energy===67 && yard.position('elec',true).energy===48)
+    // An out-of-order purchase request must also be rejected by the host.
+    await guest.evaluate(()=>requestLanOrder({action:'vehicle',item:'diesel',type:'buy'}))
+    await wait(guest,()=>!lanPendingOrder)
+    assert.ok(await host.evaluate(()=>!lastReceipt.ok && statement(shift.day).cash===200))
+    // Supply and ship two days of real orders to pay for the first four upgrades.
+    // The test only skips travel to avoid depending on rendering speed.
+    async function serve(day) {
+      await host.evaluate(()=>{
+        const needs=Array(products.length).fill(0)
+        for(const [,index,qty] of calls[shift.day-1]) needs[index]+=qty
+        if(!buySupplies(needs)) throw Error('Achat du lot de J'+shift.day)
+        advanceClock(transit)
+        for(let i=0;i<20 && inlets.some(d=>d.load);i++) {
+          unload(5)
+          for(const [index,p] of stockItems().entries()) {
+            const bay=bays[index]
+            Object.assign(p,{bay,x:bay.x,z:bay.z})
+          }
+          replenish()
+        }
+        for(const [minute] of calls[shift.day-1]) {
+          advanceClock(minute*minuteMs-shift.elapsed)
+          for(const p of stockItems().filter(p=>p.bill.dock)) {
+            const dock=exits.find(d=>d.id===p.bill.dock)
+            Object.assign(p,{x:dock.x,z:dock.z,tier:0,bay:null})
+            startShipment(dock,p)
+            dispatch(12.4)
+          }
+        }
+        notifyLanBusiness()
+        sendLanState()
+      })
+      await both(day=>delivered===(day===1?5:11),day)
+    }
+    await serve(1)
+    const budget=await host.evaluate(()=>statement(shift.day).cash-yard.spec('gerbeur').price)
     await guest.keyboard.press('p')
-    await guest.locator('#fleet-list [data-vehicle="elec"]').click()
+    await guest.locator('#fleet-list [data-vehicle="gerbeur"]').click()
     await guest.locator('#fleet-main').click()
     await guest.locator('#fleet-main').click()
     await wait(guest,()=>!lanPendingOrder && document.querySelector('#fleet-notice').dataset.state==='ok')
     await guest.keyboard.press('Escape')
-    await both(()=>statement(shift.day).cash===80 && yard.wire().purchases.length===1)
-    await both(inBay,'elec')
-    // Even a direct duplicate bypassing the guest's catalogue is denied.
-    await guest.evaluate(()=>requestLanOrder({action:'vehicle',item:'elec',type:'buy'}))
+    await both(b=>statement(shift.day).cash===b && yard.wire().purchases.length===1,budget)
+    await both(inBay,'gerbeur')
+    await guest.evaluate(()=>requestLanOrder({action:'vehicle',item:'gerbeur',type:'buy'}))
     await wait(guest,()=>!lanPendingOrder)
-    assert.ok(await host.evaluate(()=>!lastReceipt.ok && statement(shift.day).cash===80))
-    await order('elec','mission')
-    await board('elec',true,true)
-    await both(()=>yard.wire().job?.id==='elec' && yard.current(false)==='base')
+    assert.ok(await host.evaluate(b=>!lastReceipt.ok && statement(shift.day).cash===b,budget))
+    await order('gerbeur','mission')
+    await board('gerbeur',true,true)
+    await both(()=>yard.wire().job?.id==='gerbeur' && yard.current(false)==='elec')
     assert.ok(await host.evaluate(()=>{
       saveCareer()
       const copy=parseCareer(savedText)
-      if(!copy || copy.fleet.guest.vehicle!=='elec' || copy.yard.active[1]!=='elec' ||
-         copy.fleet.guest.z!==depotPlan.slot('elec').z) return false
-      // The former southern extension is not a legal position outside
-      // the new garage, even if the driver owns all four storage rows.
+      if(!copy || copy.fleet.guest.vehicle!=='gerbeur' || copy.yard.active[1]!=='gerbeur' ||
+         copy.fleet.guest.z!==depotPlan.slot('gerbeur').z) return false
       if(validCareer({...copy,fleet:{...copy.fleet,guest:{...copy.fleet.guest,x:10,z:16}}})) return false
       copy.fleet.guest.vehicle='diesel'
       return !validCareer(copy)
     }))
     await guest.evaluate(()=>closeLanGame())
-    await wait(host,()=>!lanPeer && yard.current(true)==='base' && lanParked?.energy===48)
+    await wait(host,()=>!lanPeer && yard.current(true)==='elec' && lanParked?.energy===48)
     assert.ok(await host.evaluate(()=>shift.energy===67 && !lanParked.pedestrian &&
-      !!parseCareer(savedText) && yard.action('elec','select').ok))
+      !!parseCareer(savedText) && yard.action('gerbeur','select').ok))
     await joinGame(guest)
-    await wait(guest,()=>careerMode && !walking.active && shift.energy===48 && yard.current()==='base')
-    await board('elec',false)
+    await wait(guest,()=>careerMode && !walking.active && shift.energy===48 && yard.current()==='elec')
+    await board('gerbeur',false)
     await leave()
     await join(true)
-    await both(()=>yard.current(false)==='elec' && yard.current(true)==='base' &&
-      yard.wire().job?.id==='elec' && statement(shift.day).cash===80)
+    await both(b=>yard.current(false)==='gerbeur' && yard.current(true)==='elec' &&
+      yard.wire().job?.id==='gerbeur' && statement(shift.day).cash===b,budget)
+    await board('elec',false)
     assert.equal(await guest.evaluate(()=>shift.energy),48)
-    console.log('Achat par l’invité, reprise à pied dans le garage, retour des batteries et transfert du défi OK')
-    // Finance the diesel with the five real orders of the first shift.
-    // Keep the host on an electric unit and the guest on a thermal one.
-    await host.evaluate(()=>{
-      for(const [minute,index] of [[95,0],[145,1],[214,2],[282,3],[490,2]]) {
-        advanceClock(minute*minuteMs-shift.elapsed)
-        const qty=Array(7).fill(0)
-        qty[index]=1
-        if(!buySupplies(qty)) throw Error('Achat du lot de '+minute+' min')
-        advanceClock(transit)
-        unload(5)
-        const p=stockItems().find(p=>p.bill.dock)
-        if(!p) throw Error('Commande non préparée à '+minute+' min')
-        const dock=exits.find(d=>d.id===p.bill.dock)
-        Object.assign(p,{x:dock.x,z:dock.z,tier:0,bay:null})
-        startShipment(dock,p)
-        dispatch(12.4)
-      }
-      sendLanState()
-    })
-    await both(()=>delivered===5 && statement(shift.day).cash>=yard.spec('diesel').price)
+    console.log('Duo T18, gerbeur acheté par l’invité, reprise à pied, retour des batteries et transfert du défi OK')
+    await host.evaluate(()=>advanceClock(closing-shift.elapsed))
+    await both(()=>!front.hidden && shift.elapsed===closing)
+    await host.locator('#next-day').click()
+    await both(()=>front.hidden && shift.day===2 && yard.current(true)==='elec')
+    await serve(2)
+    await order('base','buy')
+    await both(inBay,'base')
+    await both(()=>yard.position('base',false).z===depotPlan.slot('base',false).z)
+    await board('base')
+    await board('elec')
+    await order('retract','buy')
     await order('diesel','buy')
     await order('diesel','select')
     await board('diesel')
@@ -560,7 +591,7 @@ async function testLan() {
     })
     await both(()=>!front.hidden && shift.elapsed===closing)
     await host.locator('#next-day').click()
-    await both(()=>front.hidden && shift.day===2 && yard.current(true)==='diesel' &&
+    await both(()=>front.hidden && shift.day===3 && yard.current(true)==='diesel' &&
       yard.position('elec').energy===100 && yard.position('base',true).energy===100)
     assert.equal(await guest.evaluate(()=>shift.energy),37)
     const original=sessions.get(guest).profile
@@ -568,16 +599,16 @@ async function testLan() {
     await shutdown(guest)
     guest=await open()
     await join(true)
-    await both(()=>yard.current(true)==='base' && yard.wire().reserve.diesel===37)
+    await both(()=>yard.current(true)==='elec' && yard.wire().reserve.diesel===37)
     await order('diesel','select')
     await board('diesel')
     assert.equal(await guest.evaluate(()=>shift.energy),37)
     await guest.evaluate(()=>closeLanGame())
-    await wait(host,()=>!lanPeer && yard.current(true)==='base')
+    await wait(host,()=>!lanPeer && yard.current(true)==='elec')
     await shutdown(guest)
     guest=await open(original)
     await joinGame(guest)
-    await both(()=>yard.current(false)==='elec' && yard.current(true)==='base' && yard.wire().reserve.diesel===37)
+    await both(()=>yard.current(false)==='elec' && yard.current(true)==='elec' && yard.wire().reserve.diesel===37)
     assert.equal(await guest.evaluate(()=>shift.energy),100)
     console.log('Nouvelle journée LAN, recharge électrique, gazole conservé, départ de l’hôte et nouveau partenaire OK')
     await checkExtensions(host,guest)

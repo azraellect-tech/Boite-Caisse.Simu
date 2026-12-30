@@ -92,6 +92,8 @@ const contratsCour=(()=>{
     return !hit(shapes(rect(x,z,heading))) && !hit(opposingTruck()) && !jack.intersects(b) &&
       !yard.blocks(b) && !rackContact(b) && !pallets.some(p=>(p.active || p.inbound || p.fall) && overlaps(footprint(p),b))
   }
+  // The T18 cannot reach the side-loading bed. Keep floor contracts open.
+  const canLift=()=>yard.catalog.some(v=>v.tier>0 && yard.owned(v.id))
   const fail=text=>({ok:false,text})
   function action(c,id,guest=false) {
     const j=c.job
@@ -108,6 +110,7 @@ const contratsCour=(()=>{
     const task=offer(id)
     if(!task || active(j) || paid(j,id)) return fail('Ce contrat n’est plus disponible.')
     if(p) return fail('Dégagez la palette endommagée avant de recommencer.')
+    if(id==='lateral' && !canLift()) return fail('L1 · Achetez le gerbeur dans le garage (P).')
     if(id==='lateral' && j.loaded) return fail('Attendez le départ de la semi chargée.')
     if(id==='transfert') {
       if(!trailer()) return fail('Sortez le tracteur et sa remorque depuis le parc.')
@@ -404,7 +407,7 @@ const contratsCour=(()=>{
       set(detail,'')
     }
     if(exercise) {
-      set(name,(exercices.series?(exercices.index+1)+'/6 · ':'')+exercise.title)
+      set(name,(exercices.series?(exercices.index+1)+'/'+exercices.seriesLength+' · ':'')+exercise.title)
       set(detail,exercise.text)
     } else if(waiting) set(detail,'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.')
   }
@@ -534,7 +537,8 @@ const contratsCour=(()=>{
     for(const b of panel.querySelectorAll('[data-task]')) {
       const kind=b.dataset.task,task=offer(kind),card=b.parentElement
       const current=busy && j.kind===kind,done=paid(j,kind)
-      const unavailable=kind==='transfert' && !trailer()
+      const noLift=kind==='lateral' && !canLift()
+      const unavailable=noLift || kind==='transfert' && !trailer()
       const next=current?j:{kind,index:careerMode?day()-1:j.index+(j.kind===null?0:1)}
       const target=destination(next)
       const route=pickup(next).label+' → '+(kind==='lateral'?'Semi L1':target.label)
@@ -544,7 +548,7 @@ const contratsCour=(()=>{
       const driving=current && j.phase==='route'
       b.disabled=done || driving || !current && (busy || unavailable || kind==='lateral' && j.loaded)
       set(b,done?'Déjà réglé':driving?'En livraison':current?'Annuler le contrat':busy?'Indisponible':
-        unavailable?'Tracteur requis':kind==='lateral' && j.loaded?'Semi en départ':careerMode?'Accepter':'S’entraîner')
+        noLift?'Gerbeur requis · P':unavailable?'Tracteur requis':kind==='lateral' && j.loaded?'Semi en départ':careerMode?'Accepter':'S’entraîner')
     }
     set(panel.querySelector('#cour-rule'),careerMode?
       'Un règlement par contrat et par jour. La prime dépend de l’état du colis. Au-delà du délai indiqué, elle diminue progressivement de 40 % au maximum.':

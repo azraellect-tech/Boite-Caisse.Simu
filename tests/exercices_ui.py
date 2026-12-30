@@ -36,8 +36,9 @@ with sync_playwright() as pw:
     assert dialog.locator('[data-task]:visible').count() == 3
     click('[data-setting="pluie"]')
     click('#cour-tab-exercices')
-    assert set(exercises.evaluate_all('cards=>cards.map(c=>c.dataset.exercice)')) == {
-        'elec', 'pince', 'gerbeur', 'retract', 'tracteur', 'diesel', 'porte'}
+    assert exercises.evaluate_all('cards=>cards.map(c=>c.dataset.exercice)') == [
+        'elec', 'gerbeur', 'base', 'retract', 'diesel', 'pince', 'tracteur', 'porte']
+    assert '0 / 7' in dialog.locator('.ex-count').inner_text()
     for w, h in [(1280, 720), (800, 450)]:
         page.set_viewport_size({'width': w, 'height': h})
         # Le contenu peut défiler en hauteur, sans défilement horizontal.
@@ -71,7 +72,7 @@ with sync_playwright() as pw:
     assert ev('[x,z]') == start
     leave()
 
-    # Lancement direct du dernier exercice, sans imposer les cinq précédents.
+    # Lancement direct du diesel, sans imposer les quatre précédents.
     press('y')
     click('#cour-tab-exercices')
     click('[data-exercice="diesel"]')
@@ -80,7 +81,7 @@ with sync_playwright() as pw:
     ev("handle(0,false);for(let i=0;i<140;i++) simulate(physicsStep)")
     assert ev("exercices.guide().title.includes('refusée')")
     page.click('#restart')
-    assert ev("exercices.id==='diesel' && !exercices.done && exercices.guide().title.includes('Citerne')")
+    assert ev("exercices.id==='diesel' && !exercices.done && exercices.guide().title.includes('Bloc de fonte')")
     leave()
     press('y')
     click('[data-task="conteneur"]')

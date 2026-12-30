@@ -1,4 +1,4 @@
-"""Parc 17.6 — essais reproductibles du matériel et de la carrière."""
+"""Parc 17.7.15 — essais reproductibles du matériel et de la carrière."""
 from shutil import which
 from playwright.sync_api import sync_playwright
 from standalone import root
@@ -85,16 +85,16 @@ with sync_playwright() as pw:
         if i=='elec':
             ev('handle(1);run(20)')
             assert ev('!fork.base && !lift')
-            ev('loadTest(1300)')
+            ev('loadTest(1601)')
             assert ev("!cargo && !fork.carry && instruction.includes('lourde')")
         if i=='pince':
             ev('loadTest(740,.2)')
             assert ev("!cargo && !fork.carry && instruction.includes('Centrez')")
-        ev("loadTest(yard.current()==='diesel'?1300:740)")
+        ev("loadTest(yard.current()==='diesel'?2000:yard.current()==='elec'?1600:740)")
         assert ev('!!cargo && lift===clearance'), ev('[x,z,lift,instruction]')
         if i=='pince':
             assert ev("yard.pressure===1")
-        ev("keys.add('z');for(let i=0;i<520 && x<5.4;i++) simulate(physicsStep);keys.clear();run(120);dropTest()")
+        ev("keys.add('z');for(let i=0;i<860 && x<5.4;i++) simulate(physicsStep);keys.clear();run(120);dropTest()")
         assert ev("!cargo && yard.job.done && yard.pressure===0"), ev('[yard.job,x,z,lift,instruction,pallets[0].wear]')
         print(i,'· prise, déplacement, dépose, mission validée')
     for i in ['gerbeur','retract']:
@@ -107,8 +107,8 @@ with sync_playwright() as pw:
         else:
             press('m')
             ev('run(125)')
-            assert ev('yard.out===1 && Math.abs(cargo.x-2.65)<1e-6'), ev('[yard.out,cargo.x,instruction]')
-        ev("transport(bays[3].x-.85,bays[3].z+2.28+.65*yard.out,-Math.PI/2);dropTest()")
+            assert ev('yard.out===1 && Math.abs(cargo.x-3.60)<1e-6'), ev('[yard.out,cargo.x,instruction]')
+        ev("transport(bays[3].x-.85,bays[3].z+2.28+1.6*yard.out,-Math.PI/2);dropTest()")
         assert ev("!cargo && yard.job.done"),ev('[yard.job,x,z,lift,instruction,pallets[0].bay?.id,pallets[0].tier]')
         print(i,'· levée et stockage en rayon validés')
 
@@ -151,45 +151,57 @@ with sync_playwright() as pw:
 
 
     ev('launch(true); window.firstSave=captureCareer()')
-    assert ev('!firstSave.yard && validCareer(firstSave)')
-    assert not ev("yard.action('diesel','buy').ok")
     assert ev("""()=>{
-        const original={x,z,heading}
-        ;({x,z,heading}=depotPlan.slot('elec'))
-        const sale=yard.action('elec','buy')
-        const denied=yard.action('elec','select')
-        if(!sale.ok || !sale.text.includes('réserve') || denied.ok || !denied.text.includes('03') ||
-           yard.action('elec','mission').ok || yard.job || yard.position('elec') || !validCareer(captureCareer())) return false
-        ;({x,z,heading}=original)
-        return yard.action('elec','select').ok && atGarage('elec') && statement(1).cash===80
+        const s=firstSave.yard
+        return s.progression===1 && s.active.every(id=>id==='elec') && validCareer(firstSave) &&
+          statement(1).cash===200 && yard.owned('elec') && !yard.owned('base') && !yard.position('base') &&
+          yard.position('elec').active && !yard.action('elec','buy').ok && !yard.action('gerbeur','buy').ok &&
+          !yard.action('base','select').ok && !yard.action('diesel','buy').ok
+    }"""),ev('[firstSave.yard,storageIssue]')
+    assert ev("""()=>{
+        const order=['elec','gerbeur','base','retract','diesel','pince','tracteur']
+        const values=[[1600,1.65,1.02,1.05,0],[1150,1.9,1.12,1.25,1],[1350,2.32,1.42,.75/.42,2],
+          [1350,2.04,1.26,1.35,3],[2500,2.85,1.68,2.65,2],[1350,2.42,1.46,2.15,2],[0,2.35,1.42,2.4,0]]
+        return yard.catalog.every((v,i)=>{
+          const [kg,l,w,r,t]=values[i],b=shapes(rect(0,0,0),null,0,0,0,v.id).chassis
+          return v.id===order[i] && v.capacity===kg && b.w===l/2 && b.d===w/2 && v.tier===t &&
+            Math.abs(.75/(.42*v.steer)-r)<.00001
+        })
     }""")
+    # Anciennes carrières avant et après l’achat du transpalette à 120 €.
+    assert ev("""()=>{
+      const save=structuredClone(firstSave)
+      delete save.yard
+      launch(true,save)
+      if(yard.current()!=='base' || !yard.owned('base') || statement(1).cash!==200) return false
+      save.yard={...yard.wire(),day:1,purchases:[{id:'elec',price:120,time:0,day:1,type:'buy'}],
+        parked:[{...depotPlan.slot('elec'),id:'elec',guest:false,energy:65}]}
+      const old=parseCareer(JSON.stringify(save))
+      if(!old) return false
+      launch(true,old)
+      return yard.position('elec').energy===65 && statement(1).cash===80 && statement(1).spent===120 &&
+        !yard.action('elec','buy').ok && validCareer(captureCareer())
+    }""")
+    assert ev("""()=>{
+        const old={...yard.wire(),day:1,active:['retract','base'],reach:1,extended:true,
+          parked:[{...depotPlan.slot('base'),id:'base',guest:false,energy:100}],
+          purchases:[{id:'retract',price:460,time:0,day:1,type:'buy'}]}
+        delete old.stroke
+        if(!yard.valid(old,1)) return false
+        yard.restore(old)
+        if(yard.busy || Math.abs(yard.boost('retract')-.65)>1e-8) return false
+        yard.restore(yard.save())
+        return !yard.busy && Math.abs(yard.boost('retract')-.65)<1e-8
+    }""")
+    print('Sept gabarits et rayons, départ gratuit, anciennes carrières et ancien prix du T18 OK')
     ev("launch(true,firstSave)")
-    assert ev("yard.action('elec','buy').ok && !yard.action('elec','buy').ok")
-    assert ev("atGarage('elec') && !yard.target")
-    assert ev("statement(1).cash===80 && statement(1).spent===120 && parseCareer(savedText)!==null"),ev('[statement(1),storageIssue]')
+    # Le T18 doit assurer le service sans imposer un achat le jour 1.
     ev("""() => {
-        buySupplies([1,0,0,0,0,0,0])
+        if(!buySupplies([1,0,0,0,0,0,0])) throw Error('Achat initial')
         advanceClock(transit)
         unload(5)
-        shift.energy=42
         if(!yard.action('elec','mission').ok) throw Error('Défi non lancé')
-        board('elec')
         shift.energy=75
-        window.loaded=captureCareer()
-    }""")
-    assert ev("validCareer(loaded) && yard.position('base').energy===42")
-    ev("launch(true,parseCareer(JSON.stringify(loaded)))")
-    assert ev("yard.current()==='elec' && yard.position('base').energy===42 && shift.energy===75")
-    assert ev("""()=>{
-        for (const change of [s=>s.active[1]='elec',s=>s.purchases[0].price=1,s=>s.parked[0].energy=-1,
-          s=>s.trailer={x:1,z:1,heading:1,attached:true},s=>s.purchases.push(s.purchases[0])]) {
-          const s=structuredClone(loaded)
-          change(s.yard)
-          if(validCareer(s)) return false
-        }
-        return true
-    }""")
-    ev("""()=>{
         window.initial=statement(1).cash
         const p=pallets.find(p=>p.active)
         Object.assign(p,{x:2,z:0,a:0})
@@ -202,12 +214,50 @@ with sync_playwright() as pw:
     assert ev("validCareer(captureCareer()) && !!parseCareer(savedText)?.yard?.job?.load"),ev('[storageIssue,yard.job]')
     ev("launch(true,parseCareer(savedText));keys.add('z');run(235);keys.clear();run(120);handle();run(130);saveCareer()")
     assert ev("yard.job.done && statement(1).cash===initial+35 && !yard.action('elec','mission').ok"),ev('[yard.job,x,statement(1)]')
-    ev("launch(true,parseCareer(savedText));window.charge=shift.energy;board('base')")
-    assert ev("shift.energy===42 && yard.position('elec').energy===charge && yard.position('elec').wear>0")
-    assert ev("yard.action('elec','service').ok && yard.cost('elec')===0")
+    ev("launch(true,parseCareer(savedText));window.charge=shift.energy")
+    assert ev("yard.position('elec').wear>0 && yard.action('elec','service').ok && yard.cost('elec')===0")
     assert ev("validCareer(captureCareer()) && !storageIssue"),ev('storageIssue')
-    ev("launch(true,firstSave)")
-    assert ev("!yard.owned('elec') && yard.current()==='base' && statement(1).cash===200")
+    # Crédit du scénario limité au test pour passer les six devis dans une même journée.
+    ev("""()=>{
+      launch(true)
+      window.realStatement=statement
+      statement=day=>{const account=realStatement(day);return {...account,cash:account.cash+10000}}
+      if(yard.action('base','buy').ok || yard.action('tracteur','buy').ok) throw Error('Achat hors progression')
+      const original={x,z,heading}
+      ;({x,z,heading}=depotPlan.slot('gerbeur'))
+      const sale=yard.action('gerbeur','buy')
+      const denied=yard.action('gerbeur','select')
+      if(!sale.ok || !sale.text.includes('réserve') || denied.ok || !denied.text.includes('04') ||
+         yard.position('gerbeur') || !validCareer(captureCareer())) throw Error('Place occupée')
+      ;({x,z,heading}=original)
+      if(!yard.action('gerbeur','select').ok || !atGarage('gerbeur')) throw Error('Relivraison')
+      shift.energy=42
+      board('gerbeur')
+      if(yard.position('elec').energy!==42) throw Error('Batterie de départ')
+      for(const id of ['base','retract','diesel','pince','tracteur']) {
+        const before=statement(1).cash
+        if(yard.nextPurchase().id!==id || !yard.action(id,'buy').ok || yard.action(id,'buy').ok ||
+          !atGarage(id) || statement(1).cash!==before-yard.spec(id).price ||
+          !validCareer(captureCareer())) throw Error('Progression '+id)
+      }
+      board('base')
+      shift.energy=75
+      window.loaded=captureCareer()
+    }""")
+    assert ev("validCareer(loaded) && !yard.nextPurchase()")
+    ev("launch(true,parseCareer(JSON.stringify(loaded)))")
+    assert ev("yard.current()==='base' && yard.position('elec').energy===42 && shift.energy===75")
+    assert ev("""()=>{
+        for (const change of [s=>s.active[1]='base',s=>s.purchases[0].price=1,s=>s.parked[0].energy=-1,
+          s=>s.trailer.attached=true,s=>s.purchases.pop(),s=>s.purchases.reverse(),s=>s.purchases.push(s.purchases[0])]) {
+          const s=structuredClone(loaded)
+          change(s.yard)
+          if(validCareer(s)) return false
+        }
+        board('elec')
+        statement=realStatement
+        return shift.energy===42 && yard.position('base').energy===75 && validCareer(captureCareer())
+    }""")
     assert not errors, errors
-    print('Parc en carrière · achat unique, reprise pendant le défi en charge, prime, usure et entretien, sauvegardes invalides et anciennes OK')
+    print('Carrière · progression complète, reprises, défis, usure et validation des sauvegardes OK')
     browser.close()

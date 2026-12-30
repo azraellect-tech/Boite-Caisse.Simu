@@ -123,6 +123,23 @@ const freightModels=(()=>{
         }
       }
       bar(0,.935,0,1.25,.07,.094,steel)
+    } else if(item.sku==='BL') {
+      // Bloc usiné posé sur deux madriers, sanglé sur son berceau.
+      for(const s of sides) {
+        bar(.39*s,.061,0,.17,.122,1.22,oak)
+        for(const k of sides) bar(.39*s,.161,.55*k,.17,.087,.108,darkWood)
+      }
+      bar(0,.248,0,1.14,.252,.97,iron)
+      for(const s of sides) {
+        bar(.33*s,.25,0,.048,.263,.99,paint)
+        bar(.33*s,.39,0,.076,.031,.13,steel)
+        for(const k of sides) {
+          cyl(.49*s,.379,.39*k,.046,.017,steel)
+          cyl(.49*s,.39,.39*k,.024,.009,black)
+        }
+      }
+      cyl(0,.396,0,.176,.045,steel)
+      cyl(0,.42,0,.116,.006,black)
     } else if(item.sku==='MA') {
       bar(0,.081,0,1.24,.162,1.23,iron)
       bar(0,.245,.21,1.11,.185,.73,blue)
