@@ -241,7 +241,7 @@ const garageVisuals=(()=>{
   const sections=[],signals=[]
   let overhead
   function gate() {
-    const {gateZ,gateWidth:w,gateHeight:h}=depotPlan
+    const {gateZ,gateWidth:w,gateHeight:h,gatePostWidth,gatePostAxis}=depotPlan
     const frame=new THREE.Group()
     frame.name='Accès cour · porte est'
     frame.rotation.y=-quarter
@@ -273,18 +273,20 @@ const garageVisuals=(()=>{
     }
     // Les indications restent lisibles même quand le tablier roule au plafond.
     bar(0,h+.65,0,w+.52,.55,.44,navy)
-    plaque(frame,'ACCÈS COUR',0,h+.65,.28,0,3.18,.57)
-    plaque(frame,'HALL 01',0,h+.65,-.42,halfTurn,3.18,.57)
+    plaque(frame,'ACCÈS COUR',0,h+.65,.26,0,3.18,.57)
+    plaque(frame,'HALL 01',0,h+.65,-.26,halfTurn,3.18,.57)
     const lens=new THREE.CylinderGeometry(.075,.075,.026,24)
     for(const s of [-1,1]) {
-      const x=s*(w/2+.116)
-      bar(x,h/2,0,.232,h,.25,navy)
+      const x=s*gatePostAxis
+      // Le mur va de −20 à 0 cm. Le profil dépasse de 11 cm sur chaque
+      // face pour recevoir les feux et les protections du hall et de la cour.
+      bar(x,h/2,-.10,gatePostWidth,h,.42,navy)
       bar(x,4.94,2.4,.136,.14,4.8,navy)
       for(const d of [-1,1]) {
         const a=d<0?-.2:0
         bar(x,.761,a+.079*d,.218,1.522,.158,rubber)
         for(let i=0;i<6;i++) bar(x,.115+.25*i,a+.161*d,.215,.13,.025,yellow)
-        bar(x,2.615,a+.147*d,.289,.626,.079,rubber)
+        bar(x,2.615,a+.147*d,.22,.626,.079,rubber)
         for(const k of [-1,1]) {
           const y=2.615+k*.133
           bar(x,y+.101,a+.213*d,.207,.027,.072,navy)

@@ -2,7 +2,7 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 

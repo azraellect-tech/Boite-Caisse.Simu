@@ -3296,7 +3296,7 @@ const hallLamps=[]
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
   const ceiling=material(0x71899a,'ceiling')
-  const {entryL,entryR,gateZ,gateWidth,gateHeight}=depotPlan
+  const {entryL,entryR,gateZ,gatePostAxis,gateHeight}=depotPlan
   hallWindows(backHall,0,0,0,2*sideWall)
   for(const s of [-1,1]) {
     const sx=s*(sideWall+.10),angle=-s*Math.PI/2
@@ -3341,14 +3341,16 @@ function buildHall() {
     const opening=1.77
     const bayZ=side<0?westDockZ:sideDockZ
     if(side>0) {
-      sideSpan(hall,side,compactNorth,gateZ-gateWidth/2)
-      sideSpan(hall,side,gateZ-gateWidth/2,gateZ+gateWidth/2,gateHeight)
+      // Le bardage et ses bandeaux s'arrêtent au cœur de chaque montant.
+      // Un arrêt au bord du passage superposait leurs chants à la face visible.
+      sideSpan(hall,side,compactNorth,gateZ-gatePostAxis)
+      sideSpan(hall,side,gateZ-gatePostAxis,gateZ+gatePostAxis,gateHeight)
     }
-    sideSpan(hall,side,side>0?gateZ+gateWidth/2:compactNorth,bayZ-opening)
+    sideSpan(hall,side,side>0?gateZ+gatePostAxis:compactNorth,bayZ-opening)
     sideSpan(hall,side,bayZ-opening,bayZ+opening,3.5)
     sideSpan(hall,side,bayZ+opening,south)
     for(let z=compactNorth+2;z<south;z+=4) {
-      if(Math.abs(z-bayZ)<opening || (side>0 && Math.abs(z-gateZ)<gateWidth/2)) continue
+      if(Math.abs(z-bayZ)<opening || (side>0 && Math.abs(z-gateZ)<gatePostAxis)) continue
       box(hall,sx-side*.14,4,z,.09,8,.12,beam)
     }
   }

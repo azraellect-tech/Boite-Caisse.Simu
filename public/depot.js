@@ -5,6 +5,7 @@ function northFor(count) {
 const depotPlan=(()=>{
   const left=-12.2,right=2.6,axis=-4.8,entryL=-8,entryR=-1.6,bottom=28
   const gateZ=-12.6,gateWidth=6.4,gateHeight=4.5
+  const gatePostWidth=.232,gatePostAxis=(gateWidth+gatePostWidth)/2
   const approach={x:axis,z:5.05,a:0,w:3.2,d:2.95,s:0,c:1}
   function slot(id,guest=false) {
     const num=id==='base'?(guest?2:1):({elec:3,gerbeur:4,retract:5,diesel:6,pince:7,tracteur:8})[id]
@@ -35,7 +36,8 @@ const depotPlan=(()=>{
       ...[left,right].map(x=>rect(x,(south+bottom)/2,0,.2,(bottom-south)/2)),
       rect(axis,bottom,0,(right-left)/2,.2)]
   }
-  return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,approach,slot,inside,staff,validPoint,walls}
+  return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,gatePostWidth,gatePostAxis,
+    approach,slot,inside,staff,validPoint,walls}
 })()
 
 // L'ancien module D occupait les 12 m derrière le mur sud. Les deux

@@ -20,9 +20,24 @@ with sync_playwright() as pw:
       const check=(ok,name)=>{if(!ok) throw Error(name)}
       const {axis,left,right,bottom,gateZ,gateWidth,gateHeight}=depotPlan
       check(Math.abs((bottom-south)*(right-left)-296)<1e-6,'Surface du garage')
-      check(scene.getObjectByName('Accès cour · porte est') && gateWidth===6.4 && gateHeight===4.5,'Porte est')
+      const frame=scene.getObjectByName('Accès cour · porte est')
+      check(frame && gateWidth===6.4 && gateHeight===4.5,'Porte est')
       check(outside(rect(sideWall-.5,gateZ,0,.4,.4)) &&
         !passages.path({x:sideWall-1,z:gateZ},{x:sideWall+.2,z:gateZ}),'Cour fermée')
+      // Depuis le passage, une seule face doit border chaque côté de la baie,
+      // même à la hauteur des bandeaux et dans l'épaisseur du bardage.
+      garageVisuals.opening({...cour.state,gate:gateHeight},0)
+      hall.updateMatrixWorld(true)
+      for(const sign of [-1,1]) {
+        const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,0,sign),0,gateWidth/2+.001)
+        for(const y of [.64,1.26,2.61,4.23]) for(const dx of [-.109,-.013,.044,.186,.309]) {
+          ray.ray.origin.set(sideWall+dx,y,gateZ)
+          const hits=ray.intersectObject(hall)
+          check(hits.length===1 && hits[0].object.parent===frame &&
+            Math.abs(hits[0].distance-gateWidth/2)<.0001,'Montant est '+[sign,y,dx,hits.length])
+        }
+      }
+      garageVisuals.opening(cour.state,0)
       for(const px of [left-2,right+2,-9.5,0]) {
         check(outside(rect(px,south,Math.PI/4,.3,.2)),'Mur sud à '+px)
         check(!passages.path({x:px,z:south-1},{x:px,z:south+1}),'Traversée du mur à pied')

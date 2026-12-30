@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · correctif 17.7.10 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · correctif 17.7.11 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `1194543`.
+**[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `1194543`.
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `8315772`.
 
@@ -343,6 +343,13 @@ Le créateur a validé le plan de correction après l’audit de `cf6011b`. La n
 - [x] Comparer les [compteurs WebGL](tests/ressources_cour.py) à `8315772` sur des images repères du trajet Ultra 1080p de nuit en duo simulé, avec 144 palettes et LED. Au hall, les nouveaux programmes passent de 1 à 0. À l’ouverture, les rétros passent de 1 286 à 868 appels. Au panorama, les créations de tampons passent de 220 à 0, les configurations de sommets de 64 à 4. Ce contrôle sans rasterisation finale ne mesure pas les durées sur le PC Windows.
 - [ ] Relancer **F10 → Cour · Transitions et saccades · 45 s** en Ultra 1080p, nuit pluvieuse, 144 palettes, LED et duo simulé. Surveiller le hall, le seuil, les deux activations et le panorama. À 60 Hz, viser P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms.
 - [ ] Vérifier les lignes à distance, la conduite réelle et le LAN sur deux PC avant la décision d’intégration sur `main`.
+
+#### Correctif 17.7.11 · Montants de la porte est
+
+- [x] Encastrer le bardage et les bandeaux du hall dans les deux montants pour éliminer le scintillement en vue oblique.
+- [x] Prolonger les montants jusqu’aux feux côté hall et côté cour. Ajuster les boîtiers et les plaques sans réduire le passage.
+- [x] [Contrôler la géométrie de l’ouverture](tests/garage.py) en 40 points. Chaque rayon doit rencontrer une seule face à 3,20 m de l’axe.
+- [ ] Confirmer sur le PC Windows le rendu en cabine en tournant la tête devant la porte ouverte, dans les deux sens de circulation.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
