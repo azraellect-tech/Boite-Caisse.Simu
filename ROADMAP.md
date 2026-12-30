@@ -2,7 +2,7 @@
 
 **Feuille de route de la carrière et de la conduite · v0.2.11**
 
-Les étapes **01 à 17.5.8** sont sur `main`. Le créateur a validé le travail à pied et le découpage du parc. Les huit parties de **17.6** sont réunies avec le garage sud, les extensions nord et la porte est fermée sur la branche `essai-17.6`. La branche précédente `essai-journees-17-1` conserve les essais de 17.1 à 17.5. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
+Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
@@ -19,8 +19,8 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.3** | **Missions de manutention · validée** | Libérer une rangée, réorganiser le dépôt, récupérer un chargement accidenté, reconstituer une palette, déplacer une machine, faire un inventaire et préparer des commandes mixtes. |
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
-| **17.6** | **Parc de véhicules · essai groupé** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| 17.7 | Cour extérieure | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
+| **17.7** | **Cour extérieure · essai groupé** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -255,7 +255,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 **[Télécharger le portable Windows x64 · Garage sud 17.6 · 0509992](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe)** · Les deux postes doivent utiliser cette révision avec le protocole LAN 24.
 
-**Essai groupé · `essai-17.6`** — Ouvrir le garage avec **P** en service libre ou en carrière. [Guide des engins et des défis](CONCEPT.md#parc-de-véhicules--essai-176).
+**Intégrée à `main` · essai archivé sur `essai-17.6`** — Ouvrir le garage avec **P** en service libre ou en carrière. [Guide des engins et des défis](CONCEPT.md#parc-de-véhicules--essai-176).
 
 | Étape | Fonction intégrée | Contrôle en jeu |
 |---|---|---|
@@ -274,14 +274,26 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 - [x] Réunir les six nouveaux engins avec le chariot d’origine, les deux modes de jeu et le retour aux anciennes carrières.
 - [x] Ajouter les contrôles [de conduite et d’économie](tests/parc.py), [du garage](tests/parc_ui.py) et [du parc partagé](tests/lan.cjs) avec `--parc`.
 - [ ] Sur deux PC Windows, comparer la conduite et la visibilité, les arrêts sous charge et le placement de l’attelage dans les deux sens.
-- [ ] Sur plusieurs services, régler les tarifs, l’entretien et les primes avec le créateur. Recueillir sa validation avant intégration sur `main`.
+- [ ] Sur plusieurs services, ajuster les tarifs, l’entretien et les primes selon les retours du créateur.
 
 ### Étape 17.7 · Cour extérieure
 
-- [ ] Raccorder le seuil est à la cour de plain-pied et dégager les 12 premiers mètres dans l’axe. Séparer cette circulation de la voie basse d’E03 par une glissière. Maintenir les missions des semi-remorques E03 et E04.
-- [ ] Motoriser la porte, synchroniser les feux et le passage en LAN. Détecter le cariste, les fourches, la charge et la remorque avant la fermeture. Prévoir le cas du mât levé et une commande manuelle en cas de panne.
-- [ ] Tester le croisement avec E02 et le passage du tracteur attelé dans les deux sens. Introduire le trafic, les conteneurs, le chargement latéral et les transferts entre bâtiments.
-- [ ] Vérifier la visibilité de nuit, l’entrée de pluie au seuil et la perte d’adhérence en cour.
+**Essai groupé sur `essai-17.7`** · [Plan validé du site de 160 × 120 m](docs/Quai-07-Site-17.7.pdf) · [Guide des contrats et commandes](CONCEPT.md#cour-extérieure--essai-177)
+
+| Étape | Fonction intégrée | Contrôle en jeu |
+|---|---|---|
+| 17.7.1 | Porte sectionnelle est | Longer E02, se présenter de face, contrôler les feux, le mât levé et le secours à pied avec E. |
+| 17.7.2 | Cour et circulations | Parcourir les 60,85 m entre les halls, repérer la glissière d’E03 et rejoindre le parking à pied depuis le garage. |
+| 17.7.3 | Trafic des semi-remorques | Observer les deux itinéraires, les barrières, le freinage et le contournement de L1. |
+| 17.7.4 | Conteneurs | Extraire la bobine en marche arrière, puis la déposer au hall 02. |
+| 17.7.5 | Chargement latéral | Déposer les tuyaux dans la semi débâchée et reculer pour la laisser repartir. |
+| 17.7.6 | Navette inter-halls | Charger la remorque, changer de véhicule, atteler et dételer sur la cible du hall 02. |
+| 17.7.7 | Pluie et nuit | Avec Y en service libre, comparer le freinage à sec et sous la pluie, le seuil ouvert et les zones abritées. |
+| 17.7.8 | Carrière, LAN et F10 | Vérifier le paiement commun, reprendre un contrat en cours, tester les deux sens et exporter la paire jour et nuit. |
+
+- [x] Conserver les quais E03 et E04 indépendants, les extensions au nord, le garage, les anciennes parties et les outils d’essai.
+- [x] Ajouter les contrôles de [franchissement](tests/cour.py), de [trafic](tests/trafic.cjs), des [contrats](tests/contrats_cour.py), du [LAN](tests/lan.cjs) avec `--cour` et du [CSV F10](tests/benchmark_cour.py).
+- [ ] Sur deux PC Windows, valider le croisement avec l’attelage, la lisibilité de nuit et les manœuvres en charge. Recueillir le CSV F10 et l’avis du créateur avant toute intégration sur `main`.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

@@ -12,7 +12,8 @@ async function testLan() {
   const parcelState = process.argv.includes('--etat')
   const chargingStation = process.argv.includes('--recharge')
   const vehiclePool = process.argv.includes('--parc')
-  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge','--parc'].includes(arg))
+  const outsideYard = process.argv.includes('--cour')
+  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge','--parc','--cour'].includes(arg))
   const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
@@ -167,6 +168,85 @@ async function testLan() {
       {id,count,rear})
     }
     console.log('Deux agrandissements au nord, limites et quais E01 et E02 synchronisés OK')
+  }
+  async function checkOutsideYard(host,guest) {
+    const both=(test,arg)=>Promise.all([host,guest].map(page=>wait(page,test,arg)))
+    async function join(career) {
+      await host.locator(career?'#lan-host-career':'#lan-host').click()
+      await wait(host,()=>lanRole==='host' && front.hidden)
+      await joinGame(guest)
+      await both(mode=>front.hidden && careerMode===mode && !!cour.state,career)
+    }
+    async function send(selector) {
+      if(!await guest.evaluate(()=>contratsCour.opened)) await guest.keyboard.press('y')
+      await wait(guest,()=>contratsCour.opened && !driving() && !document.pointerLockElement)
+      await guest.locator('#cour-dialog '+selector).click()
+      await wait(guest,()=>!lanPendingOrder)
+      const reply=await host.evaluate(()=>lastReceipt)
+      assert.ok(reply?.ok,reply?.text)
+    }
+    await join(false)
+    await send('[data-setting=pluie]')
+    await both(()=>cour.state.rain && cour.wet(25,-12.6) && !cour.wet(85,-12.6))
+    await send('[data-setting=nuit]')
+    await both(()=>cour.state.night && cour.state.rain)
+    await send('[data-task=conteneur]')
+    await both(()=>cour.state.job.kind==='conteneur' && pallets.some(p=>p.active && p.bill?.number===-101))
+    await wait(guest,()=>!contratsCour.opened)
+    console.log('Cour LAN · réglages météo et contrat de conteneur demandés par l’invité OK')
+    await host.evaluate(()=>{
+      Object.assign(lanPeer,{x:13,z:-12.6,heading:0,velocity:0,omega:0})
+      update();sendLanState()
+    })
+    await both(()=>cour.state.gate===4.5 && cour.state.owner===1)
+    await guest.keyboard.down('z')
+    try { await both(()=>yard.position('base',true).x>24.5) }
+    finally { await guest.keyboard.up('z') }
+    await both(()=>cour.state.gate===0 && cour.state.owner===-1 && yard.position('base',true).x>24.5)
+    console.log('Cour LAN · attribution et passage de la porte est par l’invité OK')
+    await host.evaluate(()=>closeLanGame())
+    await wait(guest,()=>!lanRole && !front.hidden)
+    await join(true)
+    const cash=await host.evaluate(()=>statement(shift.day).cash)
+    await send('[data-task=lateral]')
+    await both(()=>cour.state.job.kind==='lateral' && pallets.some(p=>p.active && p.bill?.number===-102))
+    await wait(guest,()=>!contratsCour.opened)
+    // Skip the road wait and long straight drives. The host still advances
+    // both articulated trucks, operates the gates and owns every collision.
+    await host.evaluate(()=>{
+      for(let i=0;i<2400 && !trafic.ready(cour.state);i++) cour.step(1/60)
+      if(!trafic.ready(cour.state)) throw Error('Semi absente de L1')
+      const p=pallets.find(p=>p.active && p.bill?.number===-102)
+      Object.assign(lanPeer,{x:p.x,z:p.z+2,heading:-Math.PI/2,velocity:0,omega:0})
+      update();sendLanState()
+    })
+    await both(()=>cour.state.job.phase==='quai' && trafic.ready(cour.state))
+    await guest.keyboard.press('Space')
+    await wait(guest,()=>cargo?.bill.number===-102 && lift===clearance)
+    await guest.keyboard.press('ArrowUp')
+    await both(()=>lanRole==='host'?lanPeer.lift===tiers[1]+clearance:lift===tiers[1]+clearance)
+    console.log('Cour LAN · arrivée articulée de L1, ouverture et prise des tuyaux OK')
+    await host.evaluate(()=>{
+      const p=lanPeer.cargo
+      Object.assign(lanPeer,{x:62-p.v,z:-41.62+p.u,heading:-Math.PI/2,velocity:0,omega:0})
+      Object.assign(p,{x:62,z:lanPeer.z-p.u,a:lanPeer.heading+p.angle})
+      update();sendLanState()
+    })
+    await wait(guest,()=>cargo?.z<-41 && x>61)
+    await guest.keyboard.press('Space')
+    await both(money=>cour.state.job.phase==='livre' && cour.state.job.loaded && cour.state.job.ledger.length===1 &&
+      statement(shift.day).cash===money+155 && trafic.ready(cour.state) && cour.state.traffic.l1.brake,cash)
+    await guest.keyboard.down('s')
+    try { await both(()=>yard.position('base',true).z>-31.85) }
+    finally { await guest.keyboard.up('s') }
+    await both(money=>cour.state.traffic.l1.curtain===0 && trafic.slot(cour.state)?.x<61 &&
+      statement(shift.day).cash===money+155,cash)
+    assert.ok(await host.evaluate(()=>{
+      saveCareer()
+      const save=parseCareer(savedText)
+      return save?.cour.job.ledger.length===1 && save.cour.job.loaded && save.fleet.guest.z>-32
+    }))
+    console.log('Cour LAN · semi en L1, levée et chargement par l’invité, dégagement, départ et prime unique OK')
   }
   async function checkVehiclePool(host,guest) {
     const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))
@@ -841,6 +921,11 @@ async function testLan() {
   try {
     let host = await open()
     let guest = await open()
+    if(outsideYard) {
+      await checkOutsideYard(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(vehiclePool) {
       await checkVehiclePool(host,guest)
       assert.deepEqual(errors,[])

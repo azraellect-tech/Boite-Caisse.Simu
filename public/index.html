@@ -1989,13 +1989,16 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <p class="pair-note"><b>Palette double</b> · Seul, visez le centre. En LAN, placez les chariots côte à côte, un par repère jaune, puis appuyez chacun sur Espace. L’hôte conduit. Chaque pilote peut déposer.</p>
 </dialog>
 <dialog id="bench" aria-labelledby="bench-title">
-  <div class="bench-row"><strong>QUAI 07　/　ESSAI 8.1</strong><button id="bench-close">Fermer · Échap</button></div>
+  <div class="bench-row"><strong>QUAI 07　/　ESSAI 17.7</strong><button id="bench-close">Fermer · Échap</button></div>
   <h2 id="bench-title">Comparateur graphique</h2>
   <div id="bench-config">
     <label>Test à lancer
       <select id="bench-test">
         <optgroup label="8.1 · Caméra des fourches">
           <option value="fork">Prise et levée · Caméra initiale / optimisée</option>
+        </optgroup>
+        <optgroup label="17.7 · Site industriel">
+          <option value="yard">Cour · Jour sec / Nuit pluvieuse</option>
         </optgroup>
         <optgroup label="8 · Validation finale">
           <option value="final">Bilan complet · Phase 0 / Ultra et cinq parcours</option>
@@ -2094,6 +2097,10 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="parc-ui.js"></script>
 <script src="depot.js"></script>
 <script src="garage-3d.js"></script>
+<script src="cour-3d.js"></script>
+<script src="trafic.js"></script>
+<script src="contrats-cour.js"></script>
+<script src="cour.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="lan.js"></script>

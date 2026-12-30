@@ -16,9 +16,15 @@ const depotPlan=(()=>{
   function inside(x,z,back=annexNorth) {
     return z>=back && z<=bottom && (z<=south?Math.abs(x)<=sideWall:x>=left && x<=right)
   }
+  // L’accès du personnel est réservé au cariste à pied. Le mur du garage
+  // reste plein pour les engins, les colis et le transpalette manuel.
+  function staff(x,z) {
+    return Number.isFinite(x) && Number.isFinite(z) && (x>=-48 && x<=-19 && z>=3 && z<=26 ||
+      x>=-19 && x<=left && Math.abs(z-18.75)<=.705)
+  }
   function validPoint(x,z,back=annexNorth) {
     if(!Number.isFinite(x) || !Number.isFinite(z)) return false
-    return inside(x,z,back) || (Math.abs(x)>sideWall && Math.abs(x)<=sideWall+semi.gap+semi.length &&
+    return inside(x,z,back) || cour.exterior(x,z) || (Math.abs(x)>sideWall && Math.abs(x)<=sideWall+semi.gap+semi.length &&
       Math.abs(z-(x<0?westDockZ:sideDockZ))<=semi.half)
   }
   // Créés après les constantes du hall. Les mêmes obstacles servent aux
@@ -29,7 +35,7 @@ const depotPlan=(()=>{
       ...[left,right].map(x=>rect(x,(south+bottom)/2,0,.2,(bottom-south)/2)),
       rect(axis,bottom,0,(right-left)/2,.2)]
   }
-  return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,approach,slot,inside,validPoint,walls}
+  return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,approach,slot,inside,staff,validPoint,walls}
 })()
 
 // L'ancien module D occupait les 12 m derrière le mur sud. Les deux

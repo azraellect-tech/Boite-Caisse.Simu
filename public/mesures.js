@@ -253,7 +253,7 @@ if(!benchmarkScene) {
       custom:['ultra','custom']
     }[test]
     let needsCustom=profiles?.includes('custom') && !custom
-    const final=['fork','final','origin','circuit'].includes(test)
+    const final=['yard','fork','final','origin','circuit'].includes(test)
     get('routes').hidden=test!=='circuit'
     if(profiles) {
       // Même état graphique qu'en conduite. À chaque changement de vue,
@@ -308,6 +308,7 @@ if(!benchmarkScene) {
       needsCustom=plan8.missing
       const runs='Levée avec caméra des fourches, dépose, demi-tour, coupure à E03 et deux chariots simulés hors réseau.'
       const preview={
+        yard:'Cour 17.7 · Même trajet en cabine, de la porte est au hall 02 avec deux semi-remorques. Jour sec puis nuit pluvieuse en Ultra. Chaque cycle dure 15 s.',
         fork:'Même prise et levée en Ultra, caméra allumée dans les deux cas. Chaque série compare la caméra initiale (8.0) à la caméra optimisée (8.1).',
         final:'Phase 0 et Ultra à stock identique en vues générale et cabine. Cinq parcours supplémentaires en Ultra. '+runs,
         origin:'Moteur d’origine (9e77418) puis Ultra sur le même PC, en vues générale et cabine. MSAA automatique d’origine et ×4 demandé en Ultra.',
@@ -443,8 +444,8 @@ if(!benchmarkScene) {
     plan()
     if(get('start').disabled) return
     const size=get('size').value==='both'?'1080p-720p':get('size').value+'p'
-    const tag=({fork:'Fourches',final:'Bilan',origin:'Phase0-Ultra',circuit:'Parcours-'+get('route').value+'-'+get('quality').value,profiles:'Profils','profiles-custom':'Quatre-Profils',custom:'Personnalise',models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
-    exportName='Quai-07-Benchmark-'+tag+'-8.1-'+size+'-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+(get('repeat').value==='3'?'-x3':'')+'.csv'
+    const tag=({yard:'Cour',fork:'Fourches',final:'Bilan',origin:'Phase0-Ultra',circuit:'Parcours-'+get('route').value+'-'+get('quality').value,profiles:'Profils','profiles-custom':'Quatre-Profils',custom:'Personnalise',models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
+    exportName='Quai-07-Benchmark-'+tag+(test==='yard' || ['siteDay','siteRain'].includes(get('route').value) && test==='circuit'?'-17.7-':'-8.1-')+size+'-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+(get('repeat').value==='3'?'-x3':'')+'.csv'
     rows=[]
     ui.scrollTop=0
     get('config').hidden=get('note').hidden=get('report').hidden=true
@@ -486,7 +487,7 @@ if(!benchmarkScene) {
           const label=original?'Actuel':hdr?film.names[mode]:'Sans HDR'
           const fx=settings?(hdr?settings.fx:phase7.base):phase7.preset(profile)
           const camera=route==='lift'?(task.legacyFork?'8.0 · Initiale':'8.1 · Optimisée'):''
-          const effect=test==='fork'?camera:title || (['models','light','materials','tone','aa'].includes(test)?'':phase7.labels[profile])
+          const effect=test==='yard'?(route==='siteDay'?'Jour sec':'Nuit pluvieuse'):test==='fork'?camera:title || (['models','light','materials','tone','aa'].includes(test)?'':phase7.labels[profile])
           const {name:location,view}=labelScene(task)
           engine.stage(task,ref===index)
           if(!original){

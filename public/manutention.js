@@ -184,7 +184,7 @@ const handling=(()=>{
   }
   function lost(p) {
     const j=current()
-    if(!j || !taskLoad(p)) return
+    if(!j || !taskLoad(p) || contratsCour.is(p)) return
     const bit=1<<(-1-p.bill.number)
     if(semi.is(j)) {
       const field=semi.feedKey(semi.assigned(j,-1-p.bill.number))
@@ -281,7 +281,7 @@ const handling=(()=>{
   }
   function scan(p) {
     const j=current(),i=-1-p.bill.number
-    if(lanRole==='guest' || !j || definition(j).kind!=='count' || !taskLoad(p) ||
+    if(lanRole==='guest' || !j || definition(j).kind!=='count' || !taskLoad(p) || contratsCour.is(p) ||
        !stable(p) || unit(i)!==p || scanBit(j,i) || (careerMode && shift.elapsed>=closing)) return false
     const {items}=progress(j,{x,z,heading,cargo})
     countUnit(j,i,items)
@@ -327,7 +327,7 @@ const handling=(()=>{
   }
   function validLoads(s) {
     const j=current(s.shift)
-    const loads=s.pallets.filter(taskLoad)
+    const loads=s.pallets.filter(p=>taskLoad(p) && (!s.cour || !contratsCour.is(p)))
     if(!j) return !loads.length
     if(loads.some(p=>p.bill.number < -size(j) || p.destination || p.shipped || p.inbound ||
       s.exits.some(d=>d.load===p.id))) return false

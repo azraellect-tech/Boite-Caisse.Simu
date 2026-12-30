@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 24
+const revision = 25
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -101,6 +101,8 @@ function validCommand(message) {
       return Number.isSafeInteger(message.number) && message.number > 0
     case 'upgrade':
       return typeof message.item === 'string' && /^[a-z]{3,16}$/.test(message.item)
+    case 'cour':
+      return ['manuel','conteneur','lateral','transfert','annuler','nuit','pluie','panne'].includes(message.item)
     case 'vehicle':
       return ['base','elec','gerbeur','retract','diesel','pince','tracteur'].includes(message.item) &&
         ['buy','select','mission','service','attach'].includes(message.type)

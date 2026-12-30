@@ -6,7 +6,7 @@
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle partie commence en cabine dans tous les modes. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Le créateur a validé les étapes 17.1 à 17.5.8, intégrées à `main`. La révision `650c756` est le point de départ de la branche `essai-17.6`. Le garage sud et les deux agrandissements au nord y préparent la future sortie vers la cour. Le [parc de véhicules](#parc-de-véhicules--essai-176) y réunit les huit parties de la 17.6 pour un essai groupé. Voir la [feuille de route](ROADMAP.md).
+**Avancement** — Les étapes 01 à 17.6 sont sur `main`. Le plan de la [cour extérieure](#cour-extérieure--essai-177) a été validé. La branche `essai-17.7` réunit les huit étapes sur la base de `8e67411`. Voir la [feuille de route](ROADMAP.md).
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -191,6 +191,28 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 **Carrière et LAN.** Dès la première journée variée (J5 en nouvelle partie), ouvrez **Tab → Commandes** le matin. Choisissez la mission du jour à E03 ou E04, ou les deux tournées avant l’heure indiquée. Le choix remplace une demande ordinaire et exclut le lot spécial et la manutention interne du même créneau. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
 
 **Contrats E03.** L’expansion donne accès aux collectes automatiques des commandes de Galerie Vermeil et Maison Aubépine. Leurs camions ont toujours un tapis embarqué. Une mission de semi et une collecte de commande utilisent la même porte à E03. Terminez l’opération en cours avant d’entamer la suivante. E04 reste indépendant.
+
+### Cour extérieure · Essai 17.7
+
+En **service libre**, appuyez sur **Y** pour ouvrir la cour. Sélectionnez un contrat et suivez la flèche. La cible au sol ou sur le plateau indique le point de prise ou de dépose. Le bandeau affiche la distance, le temps écoulé et l’état du colis. **Y** permet aussi de provoquer la pluie, la nuit ou une panne de porte. Ces trois réglages sont indépendants. En carrière, les conditions dépendent de la journée et de l’heure.
+
+**Passer la porte est.** Entre A et B, tournez vers les hachures jaunes. Laissez passer le collègue qui remonte vers E02 et attendez le feu vert. L’ouverture mesure 6,40 m sur 4,50 m. Gardez le mât et le chargement bas. Une fois le seuil franchi, gardez libres les 12 premiers mètres de l’allée. À 60,85 m du premier seuil, la porte du hall 02 se trouve dans l’axe. Les quais E03 et E04 gardent leurs propres voies en contrebas.
+
+En cas de panne, garez-vous, descendez avec **X**, rejoignez le boîtier rouge **Secours** du côté sud de l’ouverture, puis appuyez sur **E**. La porte monte plus lentement. Dans le garage sud, la porte **Personnel** près de la place 07 donne sur le chemin violet du parking. Seul un cariste à pied peut y passer. L’accueil, le bassin et les réserves du [plan validé](docs/Quai-07-Site-17.7.pdf) servent de décor.
+
+| Contrat | Manœuvre | Temps cible | Prime maximale |
+|---|---|---:|---:|
+| Sortie de conteneur | Entrez par le sud en C01, C02 ou C03, sortez la bobine en marche arrière et posez-la dans la case du hall 02. | 3 min 30 | 120 € |
+| Sous le rideau | Prenez les tuyaux au stock extérieur. Attendez l’ouverture complète de la bâche de L1. Chargez par le flanc sud au premier niveau, puis dégagez les hachures. | 3 min | 155 € |
+| Navette inter-halls | Avec le tracteur disponible dans **P**, chargez sa remorque au premier niveau avec un chariot dans le hall 01 ou le garage. Prenez le tracteur, attelez avec **Espace**, rejoignez T01 à T05 et dételez à l’arrêt. | 6 min | 235 € |
+
+**Trafic et conduite.** Une semi dessert L1, l’autre emprunte la voie de contournement. Les conducteurs ralentissent devant un obstacle. Dégagez le flanc de L1 après la livraison pour que le rideau se referme. Sur le béton mouillé, anticipez les freinages et ralentissez avant de braquer. Les halls et l’intérieur des conteneurs restent abrités. Les premiers mètres du seuil ouvert peuvent être mouillés.
+
+**Paiement et reprise.** Les entraînements sont gratuits. En carrière, l’équipe réalise un contrat de cour à la fois et peut toucher chaque prime une fois par jour. La prime dépend du pourcentage d’état restant. Passé le temps cible, la part liée au délai diminue progressivement jusqu’à 40 % de réduction au double du temps cible. Un contrat terminé à 90 % d’état en 3 minutes sur L1 rapporte 140 €. Les écritures apparaissent au bilan. La sauvegarde contient la mission, la porte, le trafic, la météo et les règlements. Les parties antérieures sans champ `cour` commencent avec une cour libre.
+
+**Essai sur deux postes.** Lancez la même révision sur les deux PC. L’hôte attribue le passage, calcule le trafic et règle la prime commune. L’invité peut choisir un contrat avec **Y**. Pour vérifier le passage unique, sortez avec le tracteur et sa remorque lorsque l’autre pilote revient du hall 02. Le second attend hors du dégagement, puis entre après le passage du dernier essieu.
+
+**Mesurer le rendu.** Au menu principal, choisissez **F10 → Cour · Jour sec / Nuit pluvieuse**, 1 920 × 1 080, 144 palettes, LED avec, 15 s et 1 passage. Avec la chauffe, comptez 40 secondes hors chargement. Le CSV compare les deux parcours en cabine en Ultra. Les variantes individuelles figurent aussi dans **Parcours au choix**. Le test représente le coût de la scène et de la météo. Il ne mesure ni les délais réseau ni le freinage.
 
 ### Parc de véhicules · Essai 17.6
 
@@ -539,7 +561,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Le garage sud utilise le protocole LAN 24.** Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
+**La cour utilise le protocole LAN 25.** Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
@@ -701,7 +723,7 @@ Le bandeau supérieur affiche la version du jeu, la vitesse, les expéditions en
 
 **Au sud**, le garage de 14,80 × 20 m ajoute 296 m² dès le départ. Il va de −12,20 à +2,60 m sur X et de +8 à +28 m sur Z. L’allée de 6,40 m se prolonge sans marche dans le hall, entre X = −8 et −1,60 m. Les sept places latérales mesurent 4,20 × 2,90 m. Le garage, la borne et l’armoire Énergie 07 restent fixes quand le dépôt grandit.
 
-**À l’est**, la porte sectionnelle « Accès cour » de 6,40 × 4,50 m fait face à E04, dans l’axe de l’allée A–B à Z = −12,60 m. Les feux rouges indiquent que le passage reste fermé. Les hachures réservent le croisement avec l’allée vers E02. E03 continue de recevoir les semi-remorques.
+**À l’est**, la porte sectionnelle « Accès cour » de 6,40 × 4,50 m fait face à E04, dans l’axe de l’allée A–B à Z = −12,60 m. Les feux passent au vert après ouverture complète, dans le sens autorisé. Les hachures réservent le croisement avec l’allée vers E02. E03 continue de recevoir les semi-remorques.
 
 **Reprise des carrières.** Le chargement reconnaît l’ancienne annexe sud et déplace son stock, ses engins et les deux caristes dans l’extension nord. Les départs en cours sur les tapis suivent leur nouveau mur. Une sauvegarde issue du nouveau plan porte le repère `depotLayout: 2` pour éviter une seconde conversion.
 
@@ -1600,3 +1622,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `535eaa5` · Garage sud 17.6** — Huit emplacements et guidage par le passage central. Les agrandissements C et D repoussent le mur nord et ses tapis de douze mètres chacun. La caméra générale couvre le garage. Les anciennes carrières avec D sont converties au chargement. Porte est fermée en attente de la cour 17.7. Les deux postes utilisent le protocole LAN 24.
 
 **Portable du garage sud 17.6 · `0509992`** — Compilation Windows x64 et archivage Git LFS sur `essai-17.6`. Le contenu de `desktop` et `public` extrait du portable a été comparé aux sources. Contrôles sous Linux avec Chromium et Electron, dont les six défis, le garage, la reprise de carrière et deux postes LAN simulés. Le contrôle sur deux PC Windows et les réglages des prix et primes restent ouverts.
+
+**Après `8e67411` · Cour 17.7** — Le créateur valide le plan d’ensemble. Le seuil est mène au hall 02, le chemin du personnel relie le garage au parking. Les trois contrats, le trafic, la pluie et la nuit sont réunis dans le menu Y. Le protocole LAN 25 synchronise les passages, les règlements et les semi-remorques. Le comparateur F10 ajoute la paire jour sec et nuit pluvieuse.

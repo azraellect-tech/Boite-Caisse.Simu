@@ -73,6 +73,7 @@ const impactContacts=(()=>{
     for(const solid of rackSolids) if(obstructs(b,solid,before)) add(solid,'metal')
     if(other) for(const solid of other.all) if(obstructs(b,solid,before)) add(solid,'metal')
     if(!outside(b)) return
+    if(cour.east(b)) {for(const wall of cour.obstacles) add(wall,'metal');return}
     for(const wall of boundaries()) add(wall,'mineral')
     add(housing,'metal')
     for(const exit of exits) if(exit.area) add(exit.area,'metal')

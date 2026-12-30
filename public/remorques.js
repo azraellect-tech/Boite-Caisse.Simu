@@ -83,7 +83,7 @@ const semi=(()=>{
   const wall=b=>b.x<0?west:east
   const extent=b=>Math.abs(b.c)*b.w+Math.abs(b.s)*b.d
   const width=(b,d)=>Math.abs(b.z-d.z)+Math.abs(b.s)*b.w+Math.abs(b.c)*b.d
-  const enters=b=>Math.abs(b.x)+extent(b)>sideWall-.2
+  const enters=b=>Math.abs(b.x)+extent(b)>sideWall-.2 && !cour.east(b)
   const inside=b=>open(wall(b)) && !powered(handling.current(),wall(b)) &&
     width(b,wall(b))<=half && Math.abs(b.x)+extent(b)<=sideWall+gap+length-.12
   const tooHigh=(parts,h,carried)=> (carried || h>clearance+.001) && parts.all.some(enters)

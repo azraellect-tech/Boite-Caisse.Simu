@@ -61,6 +61,21 @@ const passages=(()=>{
     const d=px>0?semi.east:semi.west
     return Math.abs(pz-d.z)<semi.half && semi.open(d) ? .21 : radius
   }
+  // Même plan que les deux rangées de voitures et le chemin violet.
+  let personnel
+  function footWalls() {
+    const wall=(l,r,n,s)=>rect((l+r)/2,(s+n)/2,0,(r-l)/2,(s-n)/2)
+    const {left,bottom}=depotPlan
+    const list=[wall(left-.2,left+.2,south,18.045),wall(left-.2,left+.2,19.455,bottom),
+      wall(-19,left,17.92,18.045),wall(-19,left,19.455,19.58),
+      wall(-19,-18.82,3,18.045),wall(-19,-18.82,19.455,26),
+      wall(-48,-19,2.85,3),wall(-48,-19,26,26.15),wall(-48.2,-48,3,26),
+      wall(-28.5,-20.15,4.3,15.68)]
+    for(let i=0;i<6;i++) for(const j of [0,1]) {
+      if((i+j)%3) list.push(rect(-45.425+i*2.85,6.775+j*11.9,0,1,2.21))
+    }
+    return list
+  }
   function nearby(px,pz,reach,guest,camera=false,skipJack=false,throwing=false,source=null) {
     const list=[],bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
     function add(b) {
@@ -75,7 +90,26 @@ const passages=(()=>{
       for(const post of row.posts) add(post)
     }
     add(housing)
-    garageWalls.forEach(add)
+    for(const w of garageWalls) if(w.x!==depotPlan.left) add(w)
+    if(px-reach<depotPlan.left+.21) {
+      if(!personnel) personnel=footWalls()
+      personnel.forEach(add)
+      // Le quai E04 et le parking n’ont pas de liaison entre eux.
+      const l=-sideWall+.2
+      if(!semi.open(semi.west)) add(rect(l-.1,(north+south)/2,0,.1,(south-north)/2))
+      else add(rect(-trailerEnd()-.1,westDockZ,0,.1,semi.half))
+    }
+    // La dalle au nord de la façade n’est accessible que côté cour.
+    add(rect(0,north,0,sideWall,.2))
+    if(px+reach>=sideWall-.2) {
+      cour.walls(add,guest)
+      // E03 a sa propre voie en contrebas. Une semi ouverte ne doit
+      // jamais ajouter de paroi dans la cour à la hauteur du passage est.
+      const l=sideWall-.2,r=semi.open(semi.east)?trailerEnd():l
+      add(rect((l+105)/2,(-3.3-semi.half)/2,0,(105-l)/2,(3.3-semi.half)/2))
+      add(rect((l+105)/2,(30+semi.half)/2,0,(105-l)/2,(30-semi.half)/2))
+      add(rect((r+105)/2,0,0,(105-r)/2,semi.half))
+    }
     yard.solids.forEach(add)
     if(charger.visible) add(chargerBase)
     // Floor markings, rollers and the travel reservations used by the
@@ -91,7 +125,7 @@ const passages=(()=>{
       gate(rect(d.x,d.z,d.side*Math.PI/2))
       // The trailer floor is flush once the bridge (or belt) is down.
       // Split the side wall into two solids flanking the open passage.
-      if(!semi.open(d)) continue
+      if(d===semi.east || !semi.open(d)) continue
       const start=sideWall-.2,end=trailerEnd(),cx=d.side*(start+end)/2
       for(const sign of [-1,1]) {
         const edge=d.z+sign*semi.half,limit=sign>0?warehouseSouth():north
@@ -147,10 +181,9 @@ const passages=(()=>{
       else if(motion<0) contact(Math.max(0,gap)/-motion,nx,nz)
     }
     if(walls) {
-      const end=d=>semi.open(d)?trailerEnd():sideWall-.2
-      wall(end(semi.east)-probe-px,-dx,-1,0)
-      wall(end(semi.west)-probe+px, dx, 1,0)
-      wall(pz-north-.2-probe, dz,0, 1)
+      wall(102-probe-px,-dx,-1,0)
+      wall(48-probe+px, dx, 1,0)
+      wall(pz+86-probe, dz,0, 1)
       wall(depotPlan.bottom-.2-probe-pz,-dz,0,-1)
     }
     for(const box of solids) {
@@ -194,7 +227,7 @@ const passages=(()=>{
     return hit
   }
   function free(px,pz,guest=false) {
-    return depotPlan.validPoint(px,pz,north) &&
+    return (depotPlan.validPoint(px,pz,north) || depotPlan.staff(px,pz)) &&
       sweep(nearby(px,pz,radius,guest),px,pz,0,0,radiusAt(px,pz)).t===1
   }
   // The target is on the parcel itself. A few centimetres of tolerance

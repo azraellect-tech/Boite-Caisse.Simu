@@ -312,7 +312,7 @@ function requestLanOrder(data) {
   lanBridge.sendCommand({id,...data,day:shift.day})
 }
 function doLanCommand(message) {
-  if((!careerMode && !['jobStep','vehicle'].includes(message.action)) || !lanConnected) return
+  if((!careerMode && !['jobStep','vehicle','cour'].includes(message.action)) || !lanConnected) return
   // One pending order per guest, ordered delivery. A replay must not debit twice.
   if(lastReceipt && message.id<=lastReceipt.id) {
     if(message.id===lastReceipt.id) lanBridge.sendReceipt(lastReceipt)
@@ -321,6 +321,9 @@ function doLanCommand(message) {
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
+    case 'cour':
+      ({ok,text}=cour.control(message.item,true))
+      break
     case 'vehicle':
       ({ok,text}=yard.action(message.item,message.type,true))
       break
@@ -388,6 +391,7 @@ function showLanReceipt(message) {
     if(pending.action==='upgrade') lanUpgrade=null
   }
   lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
+  if(pending.action==='cour' && pending.item!=='manuel') contratsCour.result({ok:message.ok,text:lanMarketNote.textContent})
   if(pending.action==='vehicle') fleetUI.result({ok:message.ok,text:lanMarketNote.textContent})
   if(tablet.open) renderOrders(true)
 }
@@ -771,7 +775,7 @@ function changedLanLoads(total,full) {
   sentLoads.length=sentAssignments.length=total
   return changes
 }
-let lastWorld=null,lastYardMotion=null
+let lastWorld=null,lastYardMotion=null,lastCourJob=null
 // The list of vehicles and investments changes rarely. While a trailer is
 // moving only its hitch, pose and the two attachments need another packet.
 function sameYardMotion(a,b) {
@@ -797,7 +801,7 @@ function sendLanState(periodic=false,time=performance.now()) {
     paintLanTruck(lanPeer)
     pose(lanPeer.cargo)
   }
-  const total=careerMode?pallets.length:freeLoads
+  const total=pallets.length
   // A new northern wall moves both sorting lines and any load travelling
   // on them. Start a new display timeline with the new building and poses.
   const full=!fullFrame || total<sentLoads.length ||
@@ -811,7 +815,10 @@ function sendLanState(periodic=false,time=performance.now()) {
   const moved=!sendYard && !sameYardMotion(motion,lastYardMotion)
   const loads=changedLanLoads(total,full)
   // Idle clocks need only a heartbeat. Always send the final position after a stop.
-  if(periodic && !sendYard && !moved && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
+  const c=cour.state
+  const onSite=x>11 || lanPeer.x>11 || walking.state?.x>11 || walking.remote?.x>11 ||
+    c.gate!==lastWorld?.cour?.gate || c.job.phase!==lastCourJob?.phase || c.owner!==lastWorld?.cour?.owner
+  if(periodic && !onSite && !sendYard && !moved && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
      trialBattery===lastWorld.trialBattery && station.state===lastWorld.station.state && station.guest===lastWorld.station.guest &&
      !floorWork.sending && !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
@@ -825,7 +832,18 @@ function sendLanState(periodic=false,time=performance.now()) {
   const base=full?0:sentFrame
   if(full) fullFrame=sentFrame+1
   if(sendYard || moved) lastYardMotion={...motion,trailer:motion.trailer && {...motion.trailer}}
+  // Le journal des primes reste sur l’hôte entre deux écritures.
+  const {ledger,...job}=c.job
+  const sendLedger=full || lastWorld.cour.paid!==ledger.length
+  const sendJob=sendLedger || Object.keys(job).some(k=>job[k]!==lastCourJob[k])
+  lastCourJob=job
+  // Les modèles 3D reconstruisent les articulations à partir des distances.
+  // Deux tableaux évitent les clés répétées dans les trames de conduite.
+  const {l1,bypass,entry,exit,clock}=c.traffic
+  const flow=v=>[v.s,v.v,v.wait,v.brake]
+  const traffic=[flow(l1),flow(bypass),l1.docked,l1.curtain,entry,exit,clock]
   lastWorld={sequence:++sentFrame,base,total,time,host,guest,
+    cour:{...c,traffic,paid:ledger.length,job:sendJob?{...job,ledger:sendLedger?ledger:undefined}:undefined},
     yardVersion,yard:sendYard?{...yard.wire(),day:shift.day}:undefined,yardMotion:moved?motion:undefined,
     field:floorWork.wire(full),station,trialBattery,
     walkReply:walking.reply||undefined,
@@ -847,7 +865,8 @@ function validLanTruck(state,count,back=northFor(storageRows.length)) {
   return state && vehicleNumbers.every(key=>Number.isFinite(state[key])) &&
     // A falling or righting truck can briefly project beyond its footprint.
     (state.truckPose || depotPlan.validPoint(state.x,state.z,back)) &&
-    (!state.pedestrian || depotPlan.validPoint(state.pedestrian.x,state.pedestrian.z,back)) &&
+    (!state.pedestrian || depotPlan.validPoint(state.pedestrian.x,state.pedestrian.z,back) ||
+      depotPlan.staff(state.pedestrian.x,state.pedestrian.z)) &&
     validForkAdjustments(state) &&
     (state.carryingTruck===undefined || typeof state.carryingTruck==='boolean') &&
     (state.truckPose==null || (['carried','fall','right'].includes(state.truckPose.phase) &&
@@ -873,7 +892,7 @@ function decodeLanTruck(state) {
 function validLanLoad(p,job) {
   return p && freight.validMotion(p.motion) && Number.isSafeInteger(p.number) &&
     Number.isSafeInteger(p.wear) && p.wear>=0 && (!p.wear || p.number!==0) &&
-    (p.number>=0 || !!job && p.number>=-handling.size(job)) &&
+    (p.number>=0 || contratsCour.number(p.number) || !!job && p.number>=-handling.size(job)) &&
     [0,1,2].includes(p.tier) && [p.x,p.z,p.a,p.damage].every(Number.isFinite) &&
     finiteVector(p.position,3) && finiteVector(p.quaternion,4) &&
     (p.carton===null || p.carton && finiteVector(p.carton.position,3) && finiteVector(p.carton.quaternion,4))
@@ -889,10 +908,22 @@ function validLanWorld(state) {
      !Number.isFinite(state.elapsed) || state.elapsed<0 || state.elapsed>closing ||
      !Number.isFinite(state.time) || !Number.isSafeInteger(state.sequence) || state.sequence<1 ||
      !(state.base===0 || state.base===state.sequence-1) ||
-     !Number.isInteger(state.total) || state.total<freeLoads || state.total>(state.career?poolLimit:freeLoads) ||
+     !Number.isInteger(state.total) || state.total<freeLoads || state.total>poolLimit ||
      !Array.isArray(state.loads) || state.loads.length>state.total ||
      (!state.base && state.loads.length!==state.total)) return false
   const count=state.total
+  if(!state.cour) return false
+  if(state.base && state.cour.job===undefined) state.cour.job=cour.state.job
+  if(!state.cour.job) return false
+  if(Array.isArray(state.cour.traffic)) {
+    const [main,side,docked,curtain,entry,exit,clock]=state.cour.traffic
+    if(!Array.isArray(main) || !Array.isArray(side) || main.length!==4 || side.length!==4) return false
+    const truck=([s,v,wait,brake])=>({s,v,wait,brake})
+    state.cour.traffic={l1:{...truck(main),docked,curtain},bypass:truck(side),entry,exit,clock}
+  }
+  if(state.cour.job.ledger===undefined && state.base && cour.state.job.ledger.length===state.cour.paid)
+    state.cour.job.ledger=cour.state.job.ledger
+  if(!cour.valid(state.cour,state.day) || state.cour.job.ledger.length!==state.cour.paid) return false
   if(!Number.isSafeInteger(state.yardVersion) || state.yardVersion<0) return false
   const previous=lanFrames.at(-1)
   if(state.yard!==undefined) {
@@ -992,11 +1023,11 @@ function applyLanWorld(state) {
     const i=data.slot
     const p=pallets[i]
     const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')+
-      (data.number<0?':'+job.day+':'+job.id+':'+job.packed+':'+(job.dock || ''):'')
+      (data.number<0 && !contratsCour.number(data.number)?':'+job.day+':'+job.id+':'+job.packed+':'+(job.dock || ''):'')
     // The limit depends on the product, known only after merging the
     // current order book. Never trust a capacity supplied by the sender.
     const changed=p.lanIdentity!==identity
-    const bill=!changed?p.bill:data.number<0?handling.bill(job,-1-data.number):
+    const bill=!changed?p.bill:contratsCour.number(data.number)?contratsCour.bill(data.number):data.number<0?handling.bill(job,-1-data.number):
       data.number?shipment(data.number,masses[i%masses.length],careerMode):null
     if(!validParcelWear(data.wear,bill,data.lost || data.broken || data.carton)) return requestLanRepair(state)
     receivedLoads[i]=data
@@ -1041,6 +1072,7 @@ function applyLanWorld(state) {
     paintDeparture(dock)
   })
   const guest=decodeLanTruck(state.guest)
+  cour.sync(state.cour)
   if(state.yard) yard.sync(state.yard)
   else if(state.yardMotion) yard.syncMotion(state.yardMotion)
   setLanTruck(guest)
@@ -1098,7 +1130,7 @@ function rememberLanFrame(state,guest,host) {
     // to the camera. Clocks on the two PCs need not have the same origin.
     lanClockOffset=Math.min(offset,lanClockOffset+.05)
   }
-  lanFrames.push({time:state.time,guest,host,yard:park,yardVersion:state.yardVersion,
+  lanFrames.push({time:state.time,guest,host,cour:state.cour,yard:park,yardVersion:state.yardVersion,
     loads:state.loads.length?receivedLoads.slice():previous.loads,
     changed:state.loads})
   if(lanFrames.length>5) lanFrames.shift()
@@ -1148,6 +1180,7 @@ function drawLanFrame(now) {
   for(let i=1;i<lanFrames.length;i++) for(const data of lanFrames[i].changed) slots.add(data.slot)
   try {
     const guest=blendLanTruck(a.guest,b.guest,t)
+    cour.interpolate(a.cour,b.cour,t)
     if(animateYard) yard.interpolate(a.yard,b.yard,t)
     displayLanTrucks(guest,blendLanTruck(a.host,b.host,t))
     for(const slot of slots) {
@@ -1160,6 +1193,7 @@ function drawLanFrame(now) {
     }
     draw(guest.pedestrian)
   } finally {
+    cour.interpolate(null)
     if(animateYard) yard.interpolate(latest.yard,latest.yard,1)
     displayLanTrucks(latest.guest,latest.host)
     for(const slot of slots) {

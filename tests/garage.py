@@ -57,7 +57,7 @@ with sync_playwright() as pw:
       x=axis; z=16
       const data=captureCareer()
       check(parseCareer(JSON.stringify(data))?.z===16,'Reprise dans le garage')
-      for(const [px,pz] of [[-13,16],[6,16],[axis,29],[0,-25],[18,gateZ]]) {
+      for(const [px,pz] of [[-13,16],[6,16],[axis,29],[0,-25],[103,gateZ],[18,-2.5]]) {
         const bad={...data,x:px,z:pz}
         check(!parseCareer(JSON.stringify(bad)),'Position hors du dépôt acceptée')
       }

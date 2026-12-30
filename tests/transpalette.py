@@ -116,7 +116,8 @@ with sync_playwright() as pw:
       if(!blocked(sideWall-1,5,0) || !blocked(rack.bounds.x,rack.z+2.6,-Math.PI/2) ||
          !blocked(0,5,-Math.PI/2) || !blocked(-5,6.4,0) || !blocked(-8,south-.9,0)) return false
       const visitor={...op,x:-6,z:6.1,yaw:0}
-      if(!blocked(-5,6.1,Math.PI/2) || jack.perform('jack-grab',visitor,true)) return false
+      // Le passage du garage sud est ouvert sur l’axe -4,80. Viser le mur à sa gauche.
+      if(!blocked(-9.4,6.1,Math.PI/2) || jack.perform('jack-grab',visitor,true)) return false
       const box=p.box.position.clone()
       p.fall=true
       p.box.position.set(-4.15,ground+.52,4.45)

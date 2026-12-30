@@ -294,7 +294,7 @@ const yard=(()=>{
   }
   function pick(p) {
     const job=data.job
-    if(!job || job.done || job.id!==current() || p.lost) return
+    if(!job || job.done || job.id!==current() || p.lost || contratsCour.is(p)) return
     job.load={number:p.bill.number,x:p.x,z:p.z,wear:p.wear||0}
     change()
   }
@@ -580,6 +580,7 @@ const yard=(()=>{
     save:()=>data.purchases.length?{...structuredClone(data),day:shift.day}:undefined,
     pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,
     draw,pick,deposit,switchSeat,disconnect,
+    get displayTrailer(){return (interpolated || data).trailer},
     get solids(){return solids},get job(){return data.job},get version(){return version},
     get busy(){return !pausedReach && data.reach!==+data.extended || data.clamp>0 && data.clamp<1},
     get target(){return tracked && (tracked!==current() || walking.active)?position(tracked):null},

@@ -11,6 +11,11 @@ const validation8=(()=>{
     duo:{view:'Suivi',name:'Deux chariots · gyrophares simulés'}
   }
   const ids=Object.keys(routes)
+  // Les sept scènes historiques restent identiques. La paire jour / pluie
+  // réutilise la même trajectoire chronométrée et le même profil.
+  const outdoor=['siteDay','siteRain']
+  routes.siteDay={view:'Cabine',name:'Cour 17.7 · Jour sec'}
+  routes.siteRain={view:'Cabine',name:'Cour 17.7 · Nuit pluvieuse'}
   function plan({test,route,mode,sizes,lights,custom}) {
     const tasks=[]
     if(test==='fork') {
@@ -18,6 +23,14 @@ const validation8=(()=>{
       for(const leds of lights) for(const count of sizes) {
         const common={...preset,route:'lift',cab:true,dock:false,count,leds,ref:tasks.length}
         tasks.push({...common,legacyFork:true},{...common,legacyFork:false})
+      }
+      return {tasks,missing:false}
+    }
+    if(test==='yard') {
+      const preset=profileBenchmark('ultra')
+      for(const leds of lights) for(const count of sizes) {
+        const ref=tasks.length
+        for(const route of outdoor) tasks.push({...preset,route,count,leds,cab:true,dock:false,ref})
       }
       return {tasks,missing:false}
     }
@@ -43,6 +56,7 @@ const validation8=(()=>{
   // Les deux charges mobiles font partie du stock demandé.
   function setup(id) {
     route=id
+    if(benchmarkScene && typeof cour!=='undefined') cour.reset()
     blackout=false
     resetPlacementView()
     cargo=lanOther=null
@@ -93,6 +107,22 @@ const validation8=(()=>{
   function animate(seconds) {
     const t=cycle(seconds)
     if(route==='lift' || route==='deposit') liftCycle(t)
+    if(outdoor.includes(route)) {
+      const c=cour.state,tour=c.traffic
+      c.night=c.rain=route==='siteRain'
+      c.gate=4.5*ease(t,0,1.3)*(1-ease(t,5,7))
+      // Départ dans A–B, approche de L1, fin devant le second hall.
+      x=10+66*ease(t,0,15)
+      z=-13.46
+      heading=0
+      head.turn=-1.42*(ease(t,3.8,8.9)-ease(t,9.3,14))
+      head.tilt=-.08
+      const stop=29+15*Math.PI/2+23.25
+      Object.assign(tour.l1,{s:stop-16*(1-ease(t,0,7)),v:t<7?3:0,docked:t>=7,curtain:ease(t,7,10)})
+      Object.assign(tour.bypass,{s:32+4*t,v:4,wait:0})
+      tour.clock=t%2
+      alignForks()
+    }
     if(route==='outage'){
       x=sideWall-6.2
       z=sideDockZ

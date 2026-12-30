@@ -110,7 +110,7 @@ const controlDesk=(()=>{
       if(handling.taskLoad(p)) {
         const job=handling.current()
         const target=job && handling.plan(job).to[-1-b.number]
-        add('Destination',target?.label || 'Inventaire sur place')
+        add('Destination',contratsCour.is(p)?contratsCour.destination():target?.label || 'Inventaire sur place')
         if(b.s01) add('Tournée',(b.semiDock || 'E03')+' · '+b.s01)
       } else {
         add('Destination',b.dock || 'Stock disponible')

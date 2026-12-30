@@ -1,7 +1,7 @@
 // The same two bodies are used in solo, at the host and in the guest's
 // interpolated scene. Only the authoritative simulation moves them.
 const walking=(()=>{
-  const camera=new THREE.PerspectiveCamera(58,1,.04,110)
+  const camera=new THREE.PerspectiveCamera(58,1,.04,195)
   camera.layers.enable(1)
   const notice=document.querySelector('#walk-notice'),meter=document.querySelector('#walk-meter')
   const arrow=meter.querySelector('svg'),distance=meter.querySelector('strong')
@@ -574,8 +574,8 @@ const walking=(()=>{
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
-      state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
-      'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser')
+      cour.hint(state) || (state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
+      'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint
   }
   return {get active(){return !!state},get remote(){return remote},get reply(){return reply},

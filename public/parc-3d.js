@@ -592,7 +592,7 @@ function createFleetVisuals() {
   function carrier() {
     const model=new THREE.Group(),wheels=[]
     model.name='Remorque de fret'
-    part(model,'Remorque',({box,round,bar,decal})=>{
+    const roof=part(model,'Remorque',({box,round,bar,decal})=>{
       box(dark,0,.529,0,3.737,.21,1.635,.054)
       box(chrome,0,.652,0,3.784,.125,1.91,.039,metal)
       box(steel,0,.734,0,3.729,.082,1.867,.027)
@@ -637,7 +637,32 @@ function createFleetVisuals() {
       box(rubber,0,-.398,0,.169,.031,.14,.012)
     })
     foot.position.set(1.829,.442,0)
-    return {model,wheels,foot}
+    // During a yard transfer the trailer exchanges its cover for a
+    // loading table at the first shelf height. The drawbar stays low.
+    const platform=part(model,'Plateau de navette',({box,round,bar,decal})=>{
+      box(dark,0,.529,0,3.737,.21,1.635,.054)
+      round(dark,-.962,.344,0,.081,1.61,'z')
+      round(dark,2.6,.374,0,.098,.064,'y')
+      round(chrome,2.6,.374,0,.069,.074,'y')
+      box(steel,0,1.855,0,3.773,.18,1.916,.028,metal)
+      for(const s of S) {
+        bar(steel,1.474,.455,s*.58,2.583,.372,s*.019,.054,metal)
+        box(dark,-1.864,.544,s*.62,.062,.157,.301,.027)
+        box(red,-1.902,.565,s*.62,.02,.077,.252,.007,lens)
+        box(amber,-1.902,.507,s*.62,.02,.034,.252,.007,lens)
+        box(dark,-.956,.642,.805*s,.883,.069,.308,.018)
+        for(const t of S) {
+          bar(amber,t*1.16,.64,s*(.63+t*.058),-t*1.16,1.78,s*(.63+t*.058),.067)
+          round(chrome,t*1.16,1.756,s*.629,.1,.25,'z',metal)
+        }
+        round(chrome,0,1.21,s*.645,.124,.298,'z',metal)
+        round(dark,0,1.21,s*.8,.074,.044,'z')
+        decal(reflective,0,1.852,s*.96,3.688,.104,s<0?pi:0)
+        box(amber,s*1.79,2.065,0,.112,.266,1.888,.019)
+        decal(warning,s*1.848,2.065,0,1.841,.182,s*pi/2)
+      }
+    })
+    return {model,wheels,foot,roof,platform}
   }
   function bay(parent,id) {
     const mesh=part(parent,'Emplacement '+id,({box,decal})=>{
@@ -755,6 +780,8 @@ function createFleetVisuals() {
     const {model,wheels,foot}=trailer
     model.visible=!!p
     if(!p) {trailer.last=null;return}
+    trailer.platform.visible=contratsCour.flatbed
+    trailer.roof.visible=!trailer.platform.visible
     useFinish(trailer,style)
     const last=trailer.last
     if(last && p.attached && Math.hypot(p.x-last.x,p.z-last.z)<1) {

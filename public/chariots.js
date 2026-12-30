@@ -147,6 +147,7 @@ const lanPhysics=(()=>{
   function clearAt(candidate,old=null) {
     const next=parts(candidate),prev=old && parts(old)
     if(passages.blocks(next,prev,candidate,old,!!old && (walking.active || !!walking.remote))) return false
+    if(cour.high(next,candidate.lift,candidate.truckPose || candidate.carryingTruck)) return false
     if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
     if(inRack(next.chassis) || next.all.some((b,i)=>outside(b) || rackContact(b,prev?.all[i]) ||
       yard.blocks(b,prev?.all[i],candidate.vehicle==='tracteur' && yard.coupled))) return false

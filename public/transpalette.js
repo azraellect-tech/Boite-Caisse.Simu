@@ -165,7 +165,7 @@ const jack=(()=>{
       const b=footprint(p)
       if(overlaps(parts[0],b) || parts.slice(1).some(f=>touchFeet(f,b,p))) continue
       if(pallets.some(q=>q!==p && q.active && (q.loose || !q.tier) && overlaps(footprint(q),b))) continue
-      if(handling.taskLoad(p)) {
+      if(handling.taskLoad(p) && !contratsCour.is(p)) {
         const job=handling.current(),index=-p.bill.number
         if(!job || job.feed===index || job.feed2===index) continue
       }

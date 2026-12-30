@@ -1,12 +1,18 @@
 # Quai 07
 
-## Essai 17.6 · Parc de véhicules
+## Essai 17.7 · Cour extérieure
+
+Ouvrez **Service libre → Y · Cour**. Essayez la sortie de conteneur, le chargement latéral et la navette vers le hall 02. **Y** permet de combiner pluie, nuit et panne de porte. La sortie se trouve à l’est, entre A et B. En LAN, utilisez la même révision sur les deux PC.
+
+[Plan du site](docs/Quai-07-Site-17.7.pdf) · [Guide de la cour](CONCEPT.md#cour-extérieure--essai-177) · [Huit étapes et essais](ROADMAP.md#étape-177--cour-extérieure)
+
+## Parc de véhicules · Version précédente 17.6
 
 **[Télécharger le portable Windows x64 · Garage sud 17.6 · 0509992](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe)** · v0.2.11 · non signé · 158,2 Mo
 
 Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. En service libre, les six engins vous attendent aux places 03 à 08 du garage sud. Les deux premières places sont réservées aux chariots personnels. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
 
-La porte **Accès cour** à l’est reste fermée jusqu’à la 17.7. Les extensions C et D prolongent le stockage au nord.
+Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. Les extensions C et D prolongent le stockage au nord.
 
 - **Transpalette électrique et gerbeur** · Comparez la levée au sol et le rangement au premier étage.
 - **Rétractable** · Déployez le mât avec **M**, déposez la palette et rentrez le mât avec **M**.

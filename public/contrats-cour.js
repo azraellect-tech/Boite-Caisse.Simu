@@ -1,0 +1,482 @@
+// Cour extérieure. Les palettes sont confiées par un client et ne font
+// jamais partie des réceptions, du stock acheté ou des ventes du dépôt.
+const contratsCour=(()=>{
+  const offers=[
+    {kind:'conteneur',name:'Sortie de conteneur',sku:'BO',ref:'BC1',reward:120,limit:210,
+      text:'Entrez par le sud, fourches basses. Prenez la bobine et ressortez en marche arrière. Déposez-la au sol dans la case balisée du hall 02.',
+      icon:'M3 9 23 5 41 10 41 24 22 29 3 24Z M3 9 22 14 41 10 M22 14V29 M8 13V22 M13 14V23 M18 15V24 M27 16V25 M32 15V24 M37 14V23'},
+    {kind:'lateral',name:'Sous le rideau',sku:'TU',ref:'TU1',reward:155,limit:180,
+      text:'Prenez les tuyaux au stock extérieur. Attendez l’ouverture de la bâche de L1. Levez au 1er étage et déposez par le flanc sud. Reculez pour libérer la voie.',
+      icon:'M2 5H30V23H2Z M30 12H38L42 18V23H30 M6 6V19H29 M10 6V17 M13 6V17 M33 15H37L39 18H33Z M7 23a3 3 0 1 0 6 0 M31 23a3 3 0 1 0 6 0'},
+    {kind:'transfert',name:'Navette inter-halls',sku:'IN',ref:'IN1',reward:235,limit:360,
+      text:'Dégagez le flanc de la remorque au garage ou dans le hall 01. Chargez au 1er étage. Prenez le tracteur et attelez avec Espace. Dételez dans la zone T du hall 02.',
+      icon:'M3 20V12H22V20 M7 12V6H17V12 M2 20H27 M27 20V6H35L39 15H42V21H27 M31 9V15H39 M8 21a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M32 22a4 4 0 1 0 8 0a4 4 0 1 0-8 0'}
+  ]
+  const offer=kind=>offers.find(e=>e.kind===kind)
+  const number=n=>Number.isSafeInteger(n) && n<=-101 && n>=-103
+  const is=p=>number(p?.bill?.number)
+  const load=()=>pallets.find(is)
+  const active=j=>j && (j.phase==='quai' || j.phase==='attente' || j.phase==='route')
+  const day=()=>careerMode?shift.day:1
+  const now=()=>careerMode?shift.elapsed:0
+  const holding=p=>p && (p===cargo || p===lanOther?.cargo || jack.carries(p))
+  const trailer=()=>yard.motion().trailer
+  const initial=()=>({kind:null,phase:'libre',day:1,start:0,index:0,seconds:0,condition:100,
+    ledger:[],towed:false,loaded:false})
+  function bill(n) {
+    if(!number(n)) return null
+    const task=offers[-101-n]
+    const {goods,fragility,value,mass}=products.find(e=>e.sku===task.sku)
+    return {number:n,ref:task.ref,goods,fragility,value,mass:mass || 820,
+      client:task.name,dock:null,day:1,due:null,half:false,incident:false}
+  }
+  function pickup(j) {
+    const n=j.index
+    if(j.kind==='conteneur') return {x:27.5+7*(n%3),z:-25.5,a:-Math.PI/2,label:'Conteneur C0'+(n%3+1)}
+    if(j.kind==='lateral') return {x:66.965+1.58*(n%4),z:-24.36,a:-Math.PI/2,label:'Stock L1'}
+    return {x:1,z:-10.15,a:0,label:'Hall 01'}
+  }
+  function destination(j) {
+    if(j.kind==='conteneur') return {x:100.015,z:-21.675+(j.index%3)*2.65,label:'Hall 02 · au sol'}
+    if(j.kind==='lateral') return {x:62,z:-41.62,y:1.9,label:'L1 · 1er étage'}
+    const i=j.index%5
+    return {x:82.36+3.82*i,z:-25.96,label:'Hall 02 · T0'+(i+1)}
+  }
+  const paid=(j,kind)=>careerMode && j.ledger.some(e=>e.day===day() && e.kind===kind)
+  function amount(e) {
+    const item=offer(e.kind)
+    const time=1-.4*Math.min(1,Math.max(0,e.seconds/item.limit-1))
+    return Math.round(item.reward*e.condition/100*time)
+  }
+  function pay(c,account,date) {
+    for(const entry of c.job.ledger) {
+      if(entry.day>date) continue
+      const value=amount(entry)
+      account.cash+=value
+      if(entry.day!==date) continue
+      account.net+=value
+      account.entries.push({time:clockLabel(entry.time),label:'Cour · '+offer(entry.kind).name,
+        amount:value,change:0,xp:0,category:'bonus'})
+    }
+  }
+  function valid(j,date=Infinity) {
+    const positive=n=>Number.isSafeInteger(n) && n>0 && n<=date
+    const clock=n=>Number.isFinite(n) && n>=0 && n<=closing
+    const score=e=>Number.isInteger(e.condition) && e.condition>=0 && e.condition<=100 &&
+      Number.isFinite(e.seconds) && e.seconds>=0 && e.seconds<=Number.MAX_SAFE_INTEGER
+    if(!j || !positive(j.day) || !clock(j.start) || !score(j) || !Number.isSafeInteger(j.index) || j.index<0 ||
+      typeof j.towed!=='boolean' || typeof j.loaded!=='boolean' || !Array.isArray(j.ledger) ||
+      j.ledger.length>3*date || (j.kind===null?j.phase!=='libre':!offer(j.kind) ||
+      !['attente','quai','route','livre','perdu'].includes(j.phase)) ||
+      j.phase==='attente' && j.kind!=='lateral' || j.phase==='route' && j.kind!=='transfert') return false
+    const seen=new Set()
+    for(const e of j.ledger) {
+      if(!e || !offer(e.kind) || !positive(e.day) || !clock(e.time) || !score(e) ||
+        seen.has(e.kind+e.day) || active(j) && e.kind===j.kind && e.day>=j.day) return false
+      seen.add(e.kind+e.day)
+    }
+    return true
+  }
+  function validLoads(j,list) {
+    const loads=list.filter(is)
+    if(!loads.length) return !j || !active(j) || j.phase==='route'
+    if(loads.length!==1 || !j || !['attente','quai','perdu'].includes(j.phase)) return false
+    const p=loads[0],expected=bill(p.bill.number)
+    return offer(j.kind)?.ref===expected.ref && !p.shipped && !p.inbound && !p.destination &&
+      !p.bill.received && !p.bill.code && Object.keys(expected).every(k=>p.bill[k]===expected[k]) &&
+      (j.phase==='perdu'?!!(p.lost || p.loose?.broken || p.fall):!!p.active)
+  }
+  function vacant(source,item) {
+    const b=rect(source.x,source.z,source.a,.74,item.sku==='TU'?1.29:.74)
+    const hit=parts=>parts?.all.some(s=>overlaps(s,b))
+    return !hit(shapes(rect(x,z,heading))) && !hit(opposingTruck()) && !jack.intersects(b) &&
+      !yard.blocks(b) && !rackContact(b) && !pallets.some(p=>(p.active || p.inbound || p.fall) && overlaps(footprint(p),b))
+  }
+  const fail=text=>({ok:false,text})
+  function action(c,id,guest=false) {
+    const j=c.job
+    if(lanRole==='guest' || careerMode && now()>=closing) return fail('Service terminé.')
+    const p=load()
+    if(id==='annuler') {
+      if(!active(j)) return fail('Aucun contrat en cours.')
+      if(p && !handling.stable(p)) return fail('Posez la charge avant d’annuler.')
+      if(j.phase==='route') return fail('La remorque est chargée. Terminez la navette.')
+      if(p) recycle(p)
+      c.job={...initial(),ledger:j.ledger,index:j.index,loaded:j.loaded}
+      return {ok:true,text:'Contrat annulé.'}
+    }
+    const task=offer(id)
+    if(!task || active(j) || paid(j,id)) return fail('Ce contrat n’est plus disponible.')
+    if(p) return fail('Dégagez la palette endommagée avant de recommencer.')
+    if(id==='lateral' && j.loaded) return fail('Attendez le départ de la semi chargée.')
+    if(id==='transfert') {
+      if(!trailer()) return fail('Sortez le tracteur et sa remorque depuis le parc.')
+      if(trailer().x>16.2) return fail('Ramenez la remorque dans le hall 01 avant de charger.')
+    }
+    const next={...initial(),kind:id,phase:id==='lateral' && !trafic.ready(c)?'attente':'quai',
+      day:day(),start:now(),ledger:j.ledger,index:careerMode?day()-1:j.index+(j.kind===null?0:1),loaded:j.loaded}
+    const source=pickup(next)
+    if(!vacant(source,task)) return fail('Dégagez le départ · '+source.label+'.')
+    const unit=pallets.find(q=>(careerMode || q.id>freeLoads) && !q.active && !q.inbound && !q.outbound && !q.fall && !q.loose)
+    if(!unit && pallets.length>=poolLimit) return fail('Libérez une place dans le stock.')
+    const q=unit || addPallet()
+    recycle(q)
+    assignShipment(q,bill(-101-offers.indexOf(task)))
+    Object.assign(q,{x:source.x,z:source.z,a:source.a,tier:0,active:true})
+    locateStock(q)
+    pose(q)
+    c.job=next
+    return {ok:true,text:task.name+' · '+source.label}
+  }
+  function report() {
+    tabletDirty=dirty=true
+    if(careerMode) {
+      updateCash()
+      // The host may be temporarily simulating its partner’s truck.
+      if(drivingGuestTruck) nextSave=0
+      else autoSaveCareer()
+    }
+    if(lanRole==='host') notifyLanBusiness()
+  }
+  // Keep the fractional stopwatch local on the host. A changing floating
+  // point field would otherwise force the full job into every LAN packet.
+  let timedJob,elapsed=0
+  function finish(j) {
+    if(!active(j)) return
+    j.phase='livre'
+    if(timedJob===j) j.seconds=Math.ceil(elapsed)
+    if(careerMode && !paid(j,j.kind)) j.ledger.push({kind:j.kind,day:day(),time:now(),seconds:j.seconds,condition:j.condition})
+    report()
+  }
+  function step(c,dt) {
+    const j=c.job
+    if(j.loaded && !trafic.slot(c)) j.loaded=false
+    if(!active(j)) return
+    if(timedJob!==j) {timedJob=j;elapsed=j.seconds}
+    elapsed=Math.max(elapsed+dt,((day()-j.day)*closing+now()-j.start)/1000)
+    if(Math.floor(elapsed)!==j.seconds) {
+      j.seconds=Math.floor(elapsed)
+      dirty=true
+    }
+    if(j.phase==='route') {
+      const t=trailer()
+      if(!t) return
+      if(t.attached) j.towed=true
+      const dest=destination(j)
+      if(j.towed && !t.attached && Math.hypot(t.x-dest.x,t.z-dest.z)<2.35) finish(j)
+      return
+    }
+    if(j.phase==='attente' && trafic.ready(c)) {j.phase='quai';dirty=true}
+    const p=load()
+    if(!p || p.lost || p.fall || p.loose?.broken) {
+      j.phase='perdu'
+      j.condition=0
+      report()
+      return
+    }
+    j.condition=parcelHealth.percent(p)
+    if(j.kind==='conteneur' && handling.stable(p) && p.tier===0) {
+      const dest=destination(j)
+      if(Math.abs(p.x-dest.x)<.65 && Math.abs(p.z-dest.z)<.7 && j.condition) {
+        recycle(p)
+        finish(j)
+      }
+    }
+  }
+  // The truck and its trailer remain solid. Only the raised blades and
+  // the correct load may cross the open side of the loading platform.
+  function approachDeck() {
+    const j=cour.state?.job
+    return j?.kind==='transfert' && (j.phase==='quai' || j.phase==='route' && !cargo) && !!trailer() &&
+      lift>=tiers[1] && (!cargo || cargo.bill?.number===-103 && lift>=tiers[1]+slack)
+  }
+  function deckContact(moving,previous) {
+    if(previous<tiers[1] || lift>=previous || lift>tiers[1]+slack) return false
+    const c=cour.state,j=c?.job
+    if(!j) return false
+    const side=j.kind==='lateral' && j.phase==='quai' || j.loaded
+    const train=j.kind==='transfert' && (j.phase==='quai' || j.phase==='route') && trailer()
+    const l=side && trafic.ready(c) && trafic.platform(c)
+    const area=l && rect(l.x,l.z,0,l.w,l.d)
+    const over=deck=>deck && (moving.load && overlaps(moving.load,deck) || moving.blades.some(b=>overlaps(b,deck)))
+    const lateral=over(area)
+    if(!lateral && !over(train && rect(train.x,train.z,train.heading,1.9,.97))) return false
+    if(!cargo) {
+      if(lift<tiers[1]) {fork.base=lift=tiers[1];liftSpeed=0}
+      return true
+    }
+    const target=lateral?destination(j):train,b=moving.load
+    const a=lateral?0:train.heading,dx=b.x-target.x,dz=b.z-target.z
+    const aligned=Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<(lateral?1.25:1) &&
+      Math.abs(dz*Math.cos(a)-dx*Math.sin(a))<(lateral?.47:.54) && Math.abs(Math.cos((lateral?b.a:heading)-a))<.38
+    fork.base=tiers[1]
+    if(fork.carry || j.phase!=='quai' || !lateral && train.x>16.2 || !parcelHealth.percent(cargo) || cargo.bill?.number!==(lateral?-102:-103) ||
+        !aligned || cargo.lost || Math.abs(velocity)>.45 || Math.abs(omega)>.3) {
+      lift=previous
+      liftSpeed=0
+      fork.carry=true
+      instruction=!lateral && train.x>16.2?'Chargez la remorque dans le hall 01.':'À l’arrêt · centrez la charge de côté au 1er étage.'
+      return true
+    }
+    j.condition=parcelHealth.percent(cargo)
+    playSharedSound('rack',.65,cargo)
+    if(tandem.active) tandem.finish()
+    recycle(cargo)
+    cargo=null
+    if(lateral) {j.loaded=true;finish(j)}
+    else {j.phase='route';j.towed=train.attached;report()}
+    return true
+  }
+  // Dedicated display instances survive a resume on the road and do not
+  // occupy a stock slot. All cargo meshes and labels use the original assets.
+  const freightMeshes=new Map()
+  function carried(kind,pose) {
+    let model=freightMeshes.get(kind)
+    if(!pose) {if(model) model.visible=false;return}
+    if(!model) {
+      model=parcel()
+      const box=model.userData.carton
+      const unit={model,box,id:0,ticket:attachTickets(box),surfaces:fadeMaterials(box)}
+      assignShipment(unit,bill(kind==='lateral'?-102:-103))
+      model.traverse(configureShadows)
+      graphics.apply(model)
+      freightMeshes.set(kind,model)
+    }
+    model.visible=true
+    model.position.set(pose.x,tiers[1]+ground,pose.z)
+    model.rotation.y=-pose.a
+  }
+  function guide(j) {
+    const t=trailer()
+    if(j.phase==='route') {
+      if(!t) return {...pickup(j),label:'Sortez le tracteur'}
+      if(!t.attached) {
+        const tug=yard.position('tracteur')
+        if(yard.current()!=='tracteur' && tug) return {...tug,label:'Montez dans le tracteur'}
+        if(!tug) return {...t,label:'Parc · Livrez le tracteur'}
+        return {...offset(rect(t.x,t.z,t.heading),2.6,0),label:'Atteler · Espace'}
+      }
+      const d=destination(j)
+      return {...d,label:Math.hypot(t.x-d.x,t.z-d.z)<2.35?'Dételer · Espace':d.label}
+    }
+    const p=load()
+    if(p && !holding(p)) {
+      const start=pickup(j)
+      return {x:p.x,z:p.z,label:(Math.hypot(p.x-start.x,p.z-start.z)<1?start.label:'Reprendre')+' · '+p.bill.ref}
+    }
+    if(j.kind==='transfert' && t) return {x:t.x,z:t.z,y:1.9,label:'Remorque · 1er étage'}
+    const d=destination(j)
+    if(j.phase==='attente') d.label='L1 · Attendez l’ouverture'
+    return d
+  }
+  let pin,panel,hud,arrow,name,detail,message,requested
+  function marker(target) {
+    if(!target) {if(pin) pin.visible=false;return}
+    if(!pin) {
+      pin=new THREE.Group()
+      const ink=new THREE.MeshBasicMaterial({color:0xffc247,toneMapped:false})
+      const base=new THREE.Mesh(new THREE.RingGeometry(.87,.914,40),ink)
+      base.rotation.x=-Math.PI/2
+      pin.add(base)
+      const point=new THREE.Mesh(new THREE.ConeGeometry(.184,.35,4),ink)
+      point.rotation.z=Math.PI
+      pin.add(point)
+      scene.add(pin)
+    }
+    pin.visible=true
+    pin.position.set(target.x,(target.y || 0)+ground+.025,target.z)
+    pin.children[1].position.y=1.74+.08*Math.sin(performance.now()*.004)
+  }
+  const time=seconds=>Math.floor(seconds/60)+' min '+String(Math.floor(seconds%60)).padStart(2,'0')+' s'
+  const set=(el,text)=>{if(el.textContent!==text) el.textContent=text}
+  function draw(c,dt) {
+    if(!hud) return
+    const j=c.job,playing=front.hidden && !benchmarkScene
+    const train=j.phase==='route' && yard.displayTrailer
+    carried('lateral',j.loaded && trafic.slot(c))
+    carried('transfert',train && {x:train.x,z:train.z,a:train.heading+Math.PI/2})
+    if(panel.open) refresh()
+    const target=active(j) && playing && guide(j)
+    marker(target)
+    hud.hidden=!playing
+    if(!playing) return
+    arrow.toggleAttribute('hidden',!target)
+    if(target) {
+      const current=walking.state || {x,z}
+      const dx=target.x-current.x,dz=target.z-current.z
+      const m=(walking.active?walking.camera:wide===driverView?driver:camera).matrixWorld.elements
+      const bearing=Math.atan2(dx*m[0]+dz*m[2],dx*m[2]-dz*m[0])
+      arrow.style.transform='rotate('+bearing.toFixed(3)+'rad)'
+      set(name,target.label+' · '+Math.round(Math.hypot(dx,dz))+' m')
+      set(detail,time(j.seconds)+' · État '+j.condition+' %'+(careerMode?' · '+amount(j)+' €':''))
+    } else {
+      const complete=j.phase==='livre'
+      set(name,j.loaded && c.traffic.l1.docked && c.traffic.l1.brake?'L1 · Reculez hors des hachures':complete?'Livré'+(careerMode?' · +'+amount(j)+' €':' · '+j.condition+' %'):
+        j.phase==='perdu'?'Perte · Recommencer':'Cour')
+      set(detail,'')
+    }
+  }
+  function init() {
+    if(panel) return
+    const style=document.createElement('style')
+    style.textContent=`
+#cour-hud{position:absolute;top:2%;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;
+ gap:.62em;padding:.43em .72em;background:#102633f5;border:1px solid #61899a;color:#ecf7f9;font-size:clamp(11px,1vw,16px);
+ border-radius:8px;max-width:35%;font-variant-numeric:tabular-nums;box-shadow:0 3px 8px #08121735}
+#cour-hud svg{width:1.55em;height:1.55em;flex:none;color:#ffc04b}
+#cour-hud kbd{font:bold .92em monospace;min-width:1.6em;padding:.08em .25em;border-width:1px 1px 2px}
+#cour-hud small{display:block;color:#9bead4;font-size:.88em;font-weight:650;text-align:left}
+#view.driving #cour-hud{pointer-events:none}
+#view:has(#fleet-route:not([hidden]),#job-hud:not([hidden])) #cour-hud{top:auto;bottom:2.5%}
+@container (width < 920px){
+ #view:has(#job-hud:not([hidden])) #cour-hud{bottom:auto;top:2%}
+ #cour-hud{padding:.32em .45em;gap:.45em;max-width:34%;font-size:11px}
+}
+@container (width < 660px){
+ #cour-hud,#view:has(#job-hud:not([hidden])) #cour-hud{top:calc(2% + 33px);max-width:62%}
+ #view:has(#fleet-route:not([hidden])) #cour-hud{top:auto;bottom:2%}
+}
+#cour-dialog{width:min(920px,95vw);max-height:94dvh;padding:clamp(14px,2.1vw,28px);color:#eaf3f8;
+ background:#10232f;border:1px solid #547481;border-radius:16px;box-shadow:0 12px 50px #0006;
+ font-size:clamp(13px,1.14vw,16px);text-align:left;overflow:auto}
+#cour-dialog::backdrop{background:#07141cb8;backdrop-filter:blur(4px)}
+#cour-dialog h2,#cour-dialog h3,#cour-dialog p{margin:0}
+#cour-dialog h2{font-size:1.82em;letter-spacing:-.03em}
+#cour-dialog h3{font-size:1.22em;line-height:1.2;letter-spacing:-.01em;color:#eaf3f8}
+#cour-dialog p{color:#c3d7de;line-height:1.45;font-size:.94em}
+#cour-dialog button{width:auto;padding:.61em .9em;min-height:0;font:inherit;font-weight:720;
+ background:#1b3444;color:#ebf9fc;border:1px solid #557681;border-radius:.5em;cursor:pointer}
+#cour-dialog button:disabled{opacity:.62;cursor:default}
+#cour-dialog button:enabled:hover{border-color:#e4fffa;background:#275065}
+#cour-dialog button:focus-visible{outline:2px solid #ffbd46;outline-offset:3px}
+#cour-dialog button[aria-pressed=true]{color:#a0f4dc;background:#194749;border-color:#539b90}
+#cour-dialog .cour-top,#cour-dialog .cour-line,#cour-dialog .cour-conditions{display:flex;align-items:center;justify-content:space-between;gap:.7em}
+#cour-dialog .cour-conditions{flex-wrap:wrap;margin:.9em 0 1.3em;background:#0b1c27;border-radius:.62em;
+ padding:.65em .8em;justify-content:flex-start;font-size:.92em}
+#cour-dialog .cour-conditions span{margin-right:auto;color:#96ead8;font-weight:680}
+#cour-dialog .cour-conditions button{padding:.35em .62em}
+#cour-dialog .cour-eyebrow{display:block;color:#96ead8;font-size:.77em;font-weight:760;text-transform:uppercase;letter-spacing:.13em}
+#cour-dialog .cour-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9em;margin:1.1em 0}
+#cour-dialog .cour-job{display:flex;flex-direction:column;gap:.7em;padding:1em;border-radius:12px;
+ background:#182f3d;border:1px solid #3c5967}
+#cour-dialog .cour-job.current{border-color:#ffbf47;background:#1a3742}
+#cour-dialog .cour-job svg{width:3.45em;height:2.62em;color:#9de8d4}
+#cour-dialog .cour-job .cour-line{color:#ffd27c;font-weight:720;font-size:.92em}
+#cour-dialog .cour-job p{flex:1}
+#cour-dialog .cour-job .cour-target{color:#98ecd6;font-size:.91em;font-weight:650}
+#cour-dialog .cour-job button:enabled{color:#17222b;background:#ffbc45;border-color:#ffbc45}
+#cour-dialog .cour-job button:enabled:hover{background:#ffd07a}
+#cour-dialog .cour-job.current button:enabled{color:#ffdad5;background:#583434;border-color:#bd746e}
+#cour-dialog #cour-message{color:#9fe8cf;font-weight:670;min-height:1.45em;margin-top:.7em}
+#cour-dialog #cour-message.problem{color:#ffb6a2}
+@media (max-width:660px){#cour-dialog .cour-list{grid-template-columns:1fr}#cour-dialog .cour-job{gap:.44em}}
+`
+    document.head.append(style)
+    hud=document.createElement('button')
+    hud.id='cour-hud'
+    hud.hidden=true
+    hud.setAttribute('aria-keyshortcuts','Y')
+    hud.title='Y · Contrats de la cour'
+    hud.innerHTML='<kbd>Y</kbd><svg hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 21 22 12 17 3 22Z"/></svg><span><strong></strong><small></small></span>'
+    document.getElementById('view').append(hud)
+    arrow=hud.querySelector('svg')
+    name=hud.querySelector('strong')
+    detail=hud.querySelector('small')
+    hud.onclick=open
+    panel=document.createElement('dialog')
+    panel.id='cour-dialog'
+    panel.setAttribute('aria-labelledby','cour-title')
+    panel.innerHTML=`
+      <div class="cour-top"><div><span class="cour-eyebrow">Quai 07 · Exploitation</span>
+      <h2 id="cour-title">Cour extérieure</h2></div><button id="cour-close">Retour · Y</button></div>
+      <div class="cour-conditions"><span></span>
+       <button data-setting="pluie">Pluie</button><button data-setting="nuit">Nuit</button><button data-setting="panne">Panne de porte</button>
+      </div>
+      <p>Porte est entre A et B · E à pied en cas de panne</p>
+      <div class="cour-list">${offers.map(e=>`
+        <div class="cour-job"><div class="cour-line">
+          <svg viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${e.icon}"/></svg>
+          <span class="cour-rate"></span></div>
+          <h3>${e.name}</h3>
+          <span class="cour-target"></span>
+          <p>${e.text}</p>
+          <button data-task="${e.kind}"></button>
+        </div>`).join('')}</div>
+      <p id="cour-rule"></p><p id="cour-message" role="status"></p>`
+    document.body.append(panel)
+    message=panel.querySelector('#cour-message')
+    panel.querySelector('#cour-close').onclick=close
+    panel.oncancel=e=>{e.preventDefault();close()}
+    for(const b of panel.querySelectorAll('[data-setting],[data-task]')) {
+      b.onclick=()=>{
+        if(lanRole==='guest' && lanPendingOrder) return
+        const id=b.dataset.setting || (b.closest('.current')?'annuler':b.dataset.task)
+        requested=id
+        cour.order(id)
+      }
+    }
+  }
+  function refresh() {
+    const c=cour.state,j=c.job
+    set(panel.querySelector('.cour-conditions span'),[c.rain?'Pluie':'Temps sec',c.night?'Nuit':'Jour',
+      c.fault || !!activeEvent('outage')?'Porte en panne':'Porte automatique'].join(' · '))
+    for(const b of panel.querySelectorAll('[data-setting]')) {
+      b.hidden=careerMode
+      const key={pluie:'rain',nuit:'night',panne:'fault'}[b.dataset.setting]
+      b.setAttribute('aria-pressed',String(c[key]))
+    }
+    const busy=active(j)
+    for(const b of panel.querySelectorAll('[data-task]')) {
+      const kind=b.dataset.task,task=offer(kind),card=b.parentElement
+      const current=busy && j.kind===kind,done=paid(j,kind)
+      const unavailable=kind==='transfert' && !trailer()
+      const next=current?j:{kind,index:careerMode?day()-1:j.index+(j.kind===null?0:1)}
+      const target=destination(next)
+      const route=pickup(next).label+' → '+(kind==='lateral'?'Semi L1':target.label)
+      card.classList.toggle('current',current)
+      set(card.querySelector('.cour-rate'),(careerMode?task.reward+' € · ':'')+time(task.limit))
+      set(card.querySelector('.cour-target'),current?guide(j).label+' · '+j.condition+' %':route)
+      const driving=current && j.phase==='route'
+      b.disabled=done || driving || !current && (busy || unavailable || kind==='lateral' && j.loaded)
+      set(b,done?'Déjà réglé':driving?'En livraison':current?'Annuler le contrat':busy?'Indisponible':
+        unavailable?'Tracteur requis':kind==='lateral' && j.loaded?'Semi en départ':careerMode?'Accepter':'S’entraîner')
+    }
+    set(panel.querySelector('#cour-rule'),careerMode?
+      'Un règlement par contrat et par jour. La prime dépend de l’état du colis. Au-delà du délai indiqué, elle diminue progressivement de 40 % au maximum.':
+      'Entraînement libre · Répétez les contrats sans conséquence sur la carrière. Le chronomètre démarre à la prise du contrat.')
+  }
+  function result(response) {
+    if(!panel?.open) return
+    message.classList.toggle('problem',!response.ok)
+    set(message,response.text || '')
+    if(response.ok && offer(requested)) close()
+    else refresh()
+  }
+  function open() {
+    if(!front.hidden || benchmarkScene || !cour.state || document.querySelector('dialog[open]')) return
+    cancelRecovery()
+    cancelSkipWarning()
+    keys.clear()
+    requested=null
+    message.textContent=''
+    refresh()
+    panel.showModal()
+    syncDriverPointer()
+    effects.play('open',.61)
+  }
+  function close() {
+    if(!panel?.open) return
+    panel.close()
+    keys.clear()
+    syncDriverPointer()
+    document.activeElement.blur()
+  }
+  return {initial,valid,validLoads,number,is,bill,action,step,pay,approachDeck,deckContact,init,draw,open,close,result,
+    destination(){
+      const j=cour.state?.job
+      if(!j?.kind) return 'Contrat de cour'
+      return j.kind==='transfert'?'Remorque → '+destination(j).label:destination(j).label
+    },
+    get opened(){return !!panel?.open},
+    get flatbed(){const j=cour.state?.job;return j?.kind==='transfert' && active(j)}}
+})()

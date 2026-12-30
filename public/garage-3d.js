@@ -161,6 +161,7 @@ const garageVisuals=(()=>{
     part(plate,0,0,.044,print,new THREE.PlaneGeometry(w,h))
   }
 
+  let staffDoor
   function garage() {
     const {left,right,entryL,entryR,axis,bottom}=depotPlan
     const width=right-left,length=bottom-south
@@ -200,10 +201,28 @@ const garageVisuals=(()=>{
     // The existing south cladding already occupies the first 18 cm. Terminate
     // the two side panels against its back face, not on its visible front.
     const mid=(south+bottom)/2
-    wall(left,mid+.09,quarter,length-.18,3,5)
+    const passage=bayZ(3),gap=.705
+    wall(left,(south+.18+passage-gap)/2,quarter,passage-gap-south-.18,3,5)
+    wall(left,(bottom+passage+gap)/2,quarter,bottom-passage-gap,0,0)
+    bar(left-.1,5.25,passage,.2,5.5,2*gap,beam)
+    bar(left-.04,.012,passage,.48,.024,1.42,navy)
+    for(const s of [-1,1]) {
+      bar(left-.1,1.25,passage+s*.753,.31,2.5,.096,navy)
+      bar(left-.1,.58,passage+s*.753,.32,1.16,.104,yellow)
+    }
+    staffDoor=new THREE.Group()
+    room.add(staffDoor)
+    staffDoor.position.set(left-.105,0,passage)
+    box(staffDoor,0,1.24,0,.09,2.48,1.4,beam)
+    for(const s of [-1,1]) {
+      box(staffDoor,.054*s,1.58,0,.02,1.05,1.15,navy)
+      box(staffDoor,.068*s,1.58,0,.017,.95,1.05,0x83a6b0)
+      box(staffDoor,.068*s,.9,0,.079,.065,1.04,yellow)
+    }
+    plaque(room,'GARAGE',left-.265,2.82,passage,-quarter,1.85,.46)
     wall(right,mid+.09,-quarter,length-.18,4,1)
     wall(axis,bottom,halfTurn,width,1,8)
-    plaque(room,'PIÉTONS',left+.062,2.3,bayZ(3),quarter,1.85,.46)
+    plaque(room,'PERSONNEL',left+.062,2.82,bayZ(3),quarter,1.85,.46)
     for(const x of [left+.054,right-.054]) {
       for(const z of [8.6,11.5,14.4,17.3,20.2,24,27.8]) bar(x,4,z,.087,8,.125,beam)
     }
@@ -217,8 +236,10 @@ const garageVisuals=(()=>{
     bayMarkings()
   }
 
-  // Closed sectional door. The opaque glass uses the same reflective finish
-  // as the dock glazing. There is no outdoor driving surface on this side yet.
+  // Six panneaux guidés dans deux rails. En fin de course, chaque
+  // panneau se couche sous le plafond au lieu de traverser le toit.
+  const sections=[],signals=[]
+  let overhead
   function gate() {
     const {gateZ,gateWidth:w,gateHeight:h}=depotPlan
     const frame=new THREE.Group()
@@ -229,42 +250,92 @@ const garageVisuals=(()=>{
     const {bar,finish}=fittings(frame)
     const glass=material(0x94cfe0,'glass')
     glass.emissive.setHex(0x29414a)
-    const red=material(0xe43421,'lens')
-    red.emissive.setHex(0xff1804)
-    red.emissiveIntensity=3.1
-    bar(0,h/2,-.12,w,h,.12,navy)
-    for(let j=0;j<6;j++) {
-      const y=(j+.5)*h/6
-      bar(0,y,-.021,w,h/6-.017,.090,0xaecbc9)
-      bar(0,y-h/12+.032,.031,w-.03,.026,.015,0x8294a0)
+    const red=new THREE.MeshBasicMaterial({color:0xff391e,toneMapped:false})
+    const green=new THREE.MeshBasicMaterial({color:0x42ff98,toneMapped:false})
+    const dark=new THREE.MeshBasicMaterial({color:0x203841})
+    for(let i=0;i<6;i++) {
+      const strip=new THREE.Group()
+      frame.add(strip)
+      sections.push(strip)
+      const fittingsRow=fittings(strip)
+      const rail=fittingsRow.bar
+      rail(0,0,0,w,h/6-.009,.116,0xaecbc9)
+      rail(0,-.343,0,w-.016,.04,.143,0x8294a0)
+      if(!i) rail(0,-.332,0,w,.085,.173,rubber)
+      for(const side of [-1,1]) {
+        if(i===2) for(const x of [-1.96,0,1.96]) {
+          rail(x,0,side*.075,1.78,.642,.055,rubber)
+          rail(x,0,side*.105,1.66,.536,.024,glass)
+          rail(x-.49,0,side*.119,.112,.50,.003,0xc0e4eb,-.43*side)
+        }
+      }
+      fittingsRow.finish()
     }
-    bar(0,.067,.039,w,.118,.043,rubber)
-    for(const x of [-1.96,0,1.96]) {
-      bar(x,1.87,.054,1.788,.646,.077,rubber)
-      bar(x,1.87,.095,1.715,.58,.028,0x728697)
-      bar(x,1.87,.115,1.663,.522,.024,glass)
-      bar(x-.469,1.87,.129,.135,.505,.003,0xc0e4eb,-.43)
-      bar(x-.313,1.87,.129,.046,.547,.003,0xc0e4eb,-.43)
-    }
-    plaque(frame,'ACCÈS COUR',0,3.38,.074,0,3.18,.604)
-    bar(0,h+.161,0,w+.52,.322,.34,navy)
-    bar(0,h+.044,.174,w+.24,.052,.022,0x8294a0)
+    // Les indications restent lisibles même quand le tablier roule au plafond.
+    bar(0,h+.65,0,w+.52,.55,.44,navy)
+    plaque(frame,'ACCÈS COUR',0,h+.65,.28,0,3.18,.57)
+    plaque(frame,'HALL 01',0,h+.65,-.42,halfTurn,3.18,.57)
     const lens=new THREE.CylinderGeometry(.075,.075,.026,24)
     for(const s of [-1,1]) {
       const x=s*(w/2+.116)
       bar(x,h/2,0,.232,h,.25,navy)
-      bar(x,.761,.079,.218,1.522,.158,rubber)
-      for(let i=0;i<6;i++) bar(x,.115+.25*i,.161,.215,.13,.025,yellow)
-      bar(x,2.615,.147,.289,.626,.079,rubber)
-      for(const k of [-1,1]) {
-        const y=2.615+k*.133
-        bar(x,y+.101,.213,.207,.027,.072,navy)
-        part(frame,x,y,.197,k>0?red:material(0x10554b,'lens'),lens).rotation.x=quarter
+      bar(x,4.94,2.4,.136,.14,4.8,navy)
+      for(const d of [-1,1]) {
+        const a=d<0?-.2:0
+        bar(x,.761,a+.079*d,.218,1.522,.158,rubber)
+        for(let i=0;i<6;i++) bar(x,.115+.25*i,a+.161*d,.215,.13,.025,yellow)
+        bar(x,2.615,a+.147*d,.289,.626,.079,rubber)
+        for(const k of [-1,1]) {
+          const y=2.615+k*.133
+          bar(x,y+.101,a+.213*d,.207,.027,.072,navy)
+          const light=part(frame,x,y,a+.197*d,dark,lens)
+          light.rotation.x=quarter
+          signals.push({light,red,green,dark,k,d})
+        }
+        if(s===1) {
+          bar(3.77,1.29,a+.1*d,.34,.54,.19,navy)
+          bar(3.77,1.29,a+.22*d,.265,.44,.062,0xd73122)
+          bar(3.77,1.3,a+.29*d,.19,.075,.09,0xffefcf)
+          plaque(frame,'SECOURS',3.79,1.78,a+.108*d,d===1?0:halfTurn,.96,.235)
+        }
       }
     }
     finish()
     crossing()
+    // La vue en coupe masque le bardage. Garder la limite mobile et ses feux.
+    overhead=new THREE.Group()
+    scene.add(overhead)
+    overhead.position.set(sideWall,0,gateZ)
+    const stop=box(overhead,0,.27,0,.15,.54,w,navy)
+    for(let i=0;i<14;i++) box(stop,0,0,(i-6.5)/14,1.06,.4,.037,yellow)
+    overhead.userData.stop=stop
+    for(const d of [-1,1]) {
+      const light=box(overhead,0,.32,3.29*d,.38,.7,.25,red)
+      signals.push({light,red,green,dark,k:0,d:0})
+    }
   }
-
-  return {build(){garage();gate()}}
+  function opening(c,dt) {
+    if(!overhead) return
+    const nearby=[walking.state,walking.remote].some(p=>p && Math.abs(p.x-depotPlan.left)<2.1 &&
+      Math.abs(p.z-bayZ(3))<1.46)
+    const dest=bayZ(3)+(nearby?1.48:0)
+    staffDoor.position.z=approach(staffDoor.position.z,dest,dt*5.5)
+    if(staffDoor.position.z!==dest) dirty=true
+    const clear=c.gate>=4.5
+    overhead.visible=!hall.visible
+    overhead.userData.stop.visible=!clear
+    const owner=Number(lanRole==='guest')
+    for(const {light,red,green,dark,k,d} of signals) {
+      const go=clear && (d?(!c.from || d===-c.from || c.owner<0):c.owner<0 || owner===c.owner)
+      light.material=!k?(go?green:red):k>0?(go?dark:red):(go?green:dark)
+    }
+    for(let i=0;i<sections.length;i++) {
+      const p=sections[i],s=(i+.5)*.75+c.gate
+      const a=clamp((s-4.15)/.55,0,quarter)
+      p.position.y=Math.min(s,4.15)+.55*Math.sin(a)
+      p.position.z=.55*(1-Math.cos(a))+Math.max(0,s-4.15-.55*quarter)
+      p.rotation.x=a
+    }
+  }
+  return {build(){garage();gate()},opening}
 })()
