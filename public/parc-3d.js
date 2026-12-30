@@ -724,6 +724,7 @@ function createFleetVisuals() {
       stage.add(unit.model)
     }
     const {model,gear,accessories,wheels,tiller,mark,shellMirrors}=unit
+    unit.parked=!source
     model.visible=true
     mark.visible=!source && state.z<south
     accessories.visible=!source
@@ -789,7 +790,7 @@ function createFleetVisuals() {
       const delta=Math.sin(p.heading-last.yaw)
       for(const {s,rim} of wheels) rim.rotation.z-=(path-s*.787*delta)/.332
     }
-    trailer.last={x:p.x,z:p.z,yaw:p.heading}
+    trailer.last={x:p.x,z:p.z,yaw:p.heading,attached:p.attached}
     model.position.set(p.x,0,p.z)
     model.rotation.y=-p.heading
     foot.rotation.z=p.attached?-pi/2:0
@@ -820,5 +821,17 @@ function createFleetVisuals() {
     maps[1].dispose()
     maps[2].dispose()
   }
-  return {draw,end,releasePBR,preview(id){return vehicle(models[id]?id:'base').model}}
+  function parkedInGarage(visit) {
+    if(!stage.parent) return
+    for(const unit of slots.values()) {
+      const {model,parked}=unit
+      if(parked && model.visible && model.position.z>south &&
+        depotPlan.inside(model.position.x,model.position.z)) visit(model)
+    }
+    if(trailer?.model.visible && !trailer.last?.attached) {
+      const {x,z}=trailer.model.position
+      if(z>south && depotPlan.inside(x,z)) visit(trailer.model)
+    }
+  }
+  return {draw,end,releasePBR,parkedInGarage,preview(id){return vehicle(models[id]?id:'base').model}}
 }

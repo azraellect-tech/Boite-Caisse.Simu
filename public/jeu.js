@@ -7,6 +7,10 @@ document.title='Quai 07 · v'+gameVersion
 const canvas = document.querySelector('canvas')
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
 
+canvas.addEventListener('webglcontextrestored',()=>{
+  dirty=true
+  courPreparation.invalidate()
+})
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x15252e)
 const lighting=createWarehouseLighting(renderer,scene)
@@ -384,6 +388,7 @@ function buildFloor(parent,start,end,x=0,width=2*sideWall) {
   shape.setAttribute('quaiLightUv',lightUv)
   slab.userData.plain=cube.clone().setAttribute('quaiLightUv',lightUv.clone())
   parent.add(slab)
+  lighting.registerSlab(slab)
   for(let i=Math.ceil((x-width/2)/4)*4;i<x+width/2;i+=4) parent.add(floor(i,centre,.022,length,0x71838e))
   for(let i=start+2;i<end;i+=4) parent.add(floor(x,i,width,.022,0x71838e))
   if(start>=south) return
@@ -1068,6 +1073,7 @@ function syncEquipment() {
     for(const group of fittings[item.id] || upgradedPart[item.id]) group.visible=partInventory(item.id).has(item.id)
   syncWarehouse(storageRowCount(legacyRowC,id=>purchases.has(id)))
   if(lanModel) syncLanTruckEquipment(lanRole==='host')
+  if(!benchmarkScene && front.hidden && partInventory('forkcam').has('forkcam')) courPreparation.schedule()
   for(const id of ['sideshift','tilt','forkcam'])
     document.getElementById(id+'-hint').hidden=!partInventory(id).has(id)
   dirty=true
@@ -1516,7 +1522,11 @@ function locateStock(p,matches=baysFor(footprint(p))) {
   if(p.bay) p.stored=true
 }
 const bayLabel=p=>p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id
-const stockCount=()=>pallets.filter(p=>p.active && p!==cargo && p.bay && !handling.taskLoad(p)).length
+function stockCount() {
+  let n=0
+  for(const p of pallets) if(p.active && p!==cargo && p.bay && !handling.taskLoad(p)) n++
+  return n
+}
 function inserted(parts) {
   return parts.blades.some(inRack) || (parts.load && inRack(parts.load))
 }
@@ -2951,6 +2961,15 @@ function updateForkMeters(tier,target) {
   const current=String(tierFor(lift))
   if(levelMeter.dataset.level!==current) levelMeter.dataset.level=current
 }
+// En rattrapage, un plein suivi d'un retrait peut avoir lieu entre deux images.
+function recordOccupancy(count) {
+  if(!careerMode || lanRole==='guest') return
+  const occupancy=clamp(Math.floor(count/(bays.length*6)*100),0,100)
+  if(occupancy>campaign.peakStock) {
+    campaign.peakStock=occupancy
+    if(lanRole==='host') notifyLanBusiness()
+  }
+}
 function update() {
   dirty=true
   // The E03 contract lane and its booked trailer share one opening.
@@ -2966,13 +2985,7 @@ function update() {
     if(p.model.visible && lanRole!=='guest') pose(p)
   }
   const count=stockCount()
-  if(careerMode && lanRole!=='guest') {
-    const occupancy=clamp(Math.floor(count/(bays.length*6)*100),0,100)
-    if(occupancy>campaign.peakStock) {
-      campaign.peakStock=occupancy
-      if(lanRole==='host') notifyLanBusiness()
-    }
-  }
+  recordOccupancy(count)
   const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
@@ -3530,6 +3543,8 @@ const secondaryStats={shadows:0,rear:0,forkCalls:0,forkTriangles:0,forkMs:0}
 function secondaryRow(row) {
   let batch=secondaryRows.get(row)
   if(batch) return batch
+  // Les palettes hors travée partagent un lot distinct sans fausse adresse.
+  const capacity=row?row.bays.length*6:poolLimit
   const parts=new THREE.Group()
   detailParts(parts,'secondary-pallet',bar=>{
     for(const u of [-.61,0,.61]) for(const v of [-.61,0,.61])
@@ -3538,11 +3553,11 @@ function secondaryRow(row) {
   })
   const group=new THREE.Group()
   for(const geometry of [parts.children[0].geometry,cube]) {
-    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshLambertMaterial({map:geometry===cube?finish.rearCarton:null}),row.bays.length*6)
+    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshLambertMaterial({map:geometry===cube?finish.rearCarton:null}),capacity)
     mesh.castShadow=mesh.receiveShadow=true
     group.add(mesh)
   }
-  batch={group,items:[],slots:[]}
+  batch={group,capacity,items:[],slots:[]}
   secondaryRows.set(row,batch)
   return batch
 }
@@ -3554,8 +3569,8 @@ function prepareSecondary() {
   for(const batch of secondaryRows.values()) batch.items.length=0
   for(const p of pallets) {
     if(!stableStock(p) || p===placement.load || p===selected || !eligibleStock(p)) continue
-    const {items}=secondaryRow(p.bay.row)
-    if(items.length<p.bay.row.bays.length*6) items.push(p)
+    const {items,capacity}=secondaryRow(p.bay?.row??null)
+    if(items.length<capacity) items.push(p)
   }
 }
 function withSilhouettes(render) {
@@ -3603,6 +3618,39 @@ function withSilhouettes(render) {
     for(const node of hidden) node.visible=true
   }
 }
+// À l'est, les deux regards doivent faire face à un mur plein entre le
+// nord et le sud du dépôt. Au-delà des coins on peut voir les deux quais
+// depuis le côté. Ne jamais couper le trafic, les joueurs ni les charges.
+const rearHidden=[]
+function hideInRear(node) {
+  if(node.visible) {
+    rearHidden.push(node)
+    node.visible=false
+  }
+}
+function hideBehindFacade() {
+  if(!courVisuel.visible || courVisuel.gate>0 || manualDock.vehicle.visible ||
+     (reliefDock.portal.visible && reliefDock.load)) return
+  for(const {lens} of mirrors) {
+    lens.updateWorldMatrix(true,false)
+    const e=lens.matrixWorld.elements
+    if(e[12]<sideWall+1 || e[14]<north+.5 || e[14]>sideDockZ-2 || e[13]>4) return
+  }
+  for(const row of rows) {
+    hideInRear(row.frame)
+    for(const guard of row.guards) hideInRear(guard)
+  }
+  for(const inlet of inlets) {
+    hideInRear(inlet.door)
+    hideInRear(inlet.belt)
+  }
+  // Les tunnels dépassent du mur nord. Garder leur enveloppe extérieure.
+  for(const d of baseExits)
+    for(const part of d.portal.children) if(part!==d.tunnel) hideInRear(part)
+  if(!westDock.vehicle.visible) hideInRear(westDock.site)
+  hideInRear(charger)
+  fleetVisuals.parkedInGarage(hideInRear)
+}
 // Three r160 appelle ce crochet avant les couleurs, après la mise à jour
 // des matrices. Ne jamais modifier les objets de la passe principale.
 const renderShadowMap=renderer.shadowMap.render.bind(renderer.shadowMap)
@@ -3612,15 +3660,32 @@ renderer.shadowMap.render=(lights,world,eye)=>{
   if(world!==scene || !map.enabled || !map.needsUpdate) return pass()
   const before=renderer.info.render.calls
   if(eye===camera) withSilhouettes(pass)
-  else pass()
+  else if(mirrors.some(m=>m.lens===eye)) {
+    // Le premier rétroviseur calcule aussi l'ombre de la vue principale.
+    // Restaurer la scène complète le temps de ce calcul partagé.
+    for(const node of rearHidden) node.visible=true
+    courVisuel.rearDetail(false)
+    try {pass()} finally {
+      for(const node of rearHidden) node.visible=false
+      courVisuel.rearDetail(true)
+    }
+  } else pass()
   secondaryStats.shadows+=renderer.info.render.calls-before
 }
 function renderRearViews() {
   const before=renderer.info.render.calls,shadows=secondaryStats.shadows
-  for(const {lens,target} of mirrors) {
-    renderer.setRenderTarget(target)
-    drawTruckHalos(lens)
-    renderer.render(scene,lens)
+  try {
+    hideBehindFacade()
+    courVisuel.rearDetail(true)
+    for(const {lens,target} of mirrors) {
+      renderer.setRenderTarget(target)
+      drawTruckHalos(lens)
+      renderer.render(scene,lens)
+    }
+  } finally {
+    for(const node of rearHidden) node.visible=true
+    rearHidden.length=0
+    courVisuel.rearDetail(false)
   }
   secondaryStats.rear=renderer.info.render.calls-before-(secondaryStats.shadows-shadows)
 }
@@ -3892,7 +3957,9 @@ function withStockBatches(changed,render) {
   for(const batch of stockBatches.values()) batch.current.length=0
   for(const shape of changed) {
     const p=shape.p
-    if(!eligibleStock(p)) continue
+    // Au sol, garder les vraies étiquettes sur le modèle allégé. Les
+    // atlas six places sont réservés aux travées de stockage.
+    if(!p.bay || !eligibleStock(p)) continue
     let batch=stockBatches.get(p.bay)
     if(!batch) {
       batch=bayBatch()
@@ -3965,11 +4032,16 @@ function withStockLevels(view,render) {
 }
 function stableStock(p) {
   if(p.special || handling.taskLoad(p) || jack.carries(p) || controlDesk.near(p)) return false
-  if(!p.active || !p.model.visible || !p.bay || p.inbound || p.outbound ||
+  if(!p.active || !p.model.visible || p.inbound || p.outbound ||
      p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
      p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
      !p.box.visible || Math.hypot(p.x-x,p.z-z)<3.5 ||
      (lanOther && Math.hypot(p.x-lanOther.x,p.z-lanOther.z)<3.5)) return false
+  if(!p.bay) {
+    if(p.tier!==0 || p.destination || p===selected || p===placement.load || !eligibleStock(p)) return false
+    if((walking.state && Math.hypot(p.x-walking.state.x,p.z-walking.state.z)<3.5) ||
+       (walking.remote && Math.hypot(p.x-walking.remote.x,p.z-walking.remote.z)<3.5)) return false
+  }
   const body=p.box.children[0]
   return body.visible && body.material.visible && !body.material.transparent
 }
@@ -4321,7 +4393,11 @@ function draw(pedestrian=walking.state) {
   lightBeacon(seated)
   for(const light of [beam,lanModel?.beam]) if(light) {
     const enabled=immersive && film.fx.beacons && renderer.shadowMap.enabled
-    light.castShadow=enabled && light.intensity>0
+    // Garder le nombre de projecteurs à ombre stable. Three.js change les
+    // programmes de tous les matériaux éclairés si castShadow suit la charge.
+    light.castShadow=enabled
+    light.shadow.autoUpdate=false
+    light.shadow.needsUpdate=enabled && (!light.shadow.map || light.intensity>0)
     if(!enabled && light.shadow.map) {
       light.shadow.dispose()
       light.shadow.map=light.shadow.mapPass=null
@@ -4500,6 +4576,7 @@ const film=(()=>{
   }
   function persist() {
     if(benchmarkScene) return
+    if(front.hidden) courPreparation.schedule()
     const settings=snapshot()
     try {
       localStorage.setItem('quai07.display',JSON.stringify({...settings,profile:selected,custom:personal}))
@@ -8265,6 +8342,7 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   viewLabel()
   update()
   scheduleFrame()
+  if(!benchmarkScene) courPreparation.schedule()
 }
 function updateGameMode() {
   document.querySelector('#game-mode').textContent=careerMode?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
@@ -8973,7 +9051,7 @@ function frame(now,simulationOnly=false) {
   let refresh=false
   for(let i=0;i<slices;i++) {
     const ms=careerMode && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
-    if(stepFrame(ms,lanRole==='host' && slices>1)) refresh=true
+    if(stepFrame(ms,slices>1)) refresh=true
     if(!front.hidden) return
   }
   if(refresh) update()
@@ -9008,10 +9086,12 @@ function stepFrame(activeMs,deferUpdate=false) {
       simulate(physicsStep)
       remainder-=physicsStep
     }
-    // Physics may catch up over several slices. Pose the stock and rebuild
-    // the HUD once per displayed LAN frame, including the final stop.
-    if(deferUpdate) refresh=true
-    else update()
+    // Conserver les pas à 120 Hz et les records transitoires. Une seule pose
+    // du stock et une seule mise à jour du HUD par image, même au dernier arrêt.
+    if(deferUpdate) {
+      if(careerMode) recordOccupancy(stockCount())
+      refresh=true
+    } else update()
   } else if(dt>0 && handling.current()?.drive) {
     // Both trucks may be stationary when a pallet becomes available
     // (opening, saved game, hand-off or restored power). Start the belt

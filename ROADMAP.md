@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · essai groupé** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · optimisation en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Cour 17.7 · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `cf6011b`.
+**[Portable initial de la cour · avant correctifs · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `cf6011b`.
 
 **Essai groupé sur `essai-17.7`** · [Plan validé du site de 160 × 120 m](docs/Quai-07-Site-17.7.pdf) · [Guide des contrats et commandes](CONCEPT.md#cour-extérieure--essai-177)
 
@@ -296,6 +296,27 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 - [x] Conserver les quais E03 et E04 indépendants, les extensions au nord, le garage, les anciennes parties et les outils d’essai.
 - [x] Ajouter les contrôles de [franchissement](tests/cour.py), de [trafic](tests/trafic.cjs), des [contrats](tests/contrats_cour.py), du [LAN](tests/lan.cjs) avec `--cour` et du [CSV F10](tests/benchmark_cour.py).
 - [ ] Sur deux PC Windows, valider le croisement avec l’attelage, la lisibilité de nuit et les manœuvres en charge. Recueillir le CSV F10 et l’avis du créateur avant toute intégration sur `main`.
+
+#### Correctifs 17.7.1 à 17.7.8 · Fluidité de la cour
+
+Le créateur a validé le plan de correction après l’audit de `cf6011b`. La numérotation ci-dessous désigne la passe de performance sur les huit fonctionnalités déjà livrées. Elle reste sur `essai-17.7` pour les essais.
+
+| Correctif | Travail intégré | Contrôle |
+|---|---|---|
+| 17.7.1 | F10 · Cour · Transitions et saccades, 45 s hors préparation, 15 actions et CSV dédié. | Comparer la première ouverture et la réouverture, puis la prise de TU1 et la reprise. Vérifier la pire image et les dépassements de 33, 50 et 100 ms. |
+| 17.7.2 | Brouillard neutre dans le hall, préchargement progressif des textures et des programmes, préparation hors écran de la cour. | Sur un lancement neuf, contrôler la préparation séparément et la première ouverture. Tourner vers le dépôt sous la pluie. |
+| 17.7.3 | Carte d’ombre réservée au gyrophare en Ultra, actualisée en charge pour chaque pilote. | À L1, prendre, poser, reprendre et lever au premier étage. En duo, charger un seul chariot puis les deux. |
+| 17.7.4 | Filtre d’occlusion normalisé et rejet des voisins trop éloignés en profondeur. | Comparer le bassin, la pelouse, les bords des conteneurs et le mât en GTAO et SSAO, en 720p et 1080p. |
+| 17.7.5 | Reflet du béton suspendu quand toutes les dalles sont hors champ. | Regarder vers le dépôt, y compris le garage et les extensions, et vérifier le retour du reflet. |
+| 17.7.6 | Décor simplifié dans les rétros et masquage de l’intérieur derrière la façade fermée. | Comparer les rétros porte fermée, entrouverte et au-delà du bâtiment. Contrôler le trafic et les ombres. |
+| 17.7.7 | Niveaux de détail des palettes ordinaires immobiles au sol. | Garder les sangles et le film lisibles, récupérer les détails en approche et lors d’une manipulation. |
+| 17.7.8 | Une mise à jour des poses et de l’interface après rattrapage, physique à 120 Hz et suivi du record de remplissage. | Vérifier les horloges, la progression, les états reçus et la reprise LAN. |
+
+- [x] Conserver Ultra au premier lancement, les préférences locales, les outils de test et les parcours F10 antérieurs.
+- [x] Contrôler la [préparation et le rattrapage](tests/preparation_cour.py), les [transitions F10](tests/transitions.py), les [reflets et l’occlusion](tests/effets_cour.py) et les [rétros et palettes au sol](tests/retros_cour.py).
+- [x] Comparer les compteurs WebGL en Ultra 1080p avec `cf6011b` sur un parcours instrumenté sans rasterisation finale. Après préparation, l’ouverture passe de 41 à 0 nouveaux programmes et de 11 à 0 nouvelles textures. Les deux premières images de prise de TU1 passent de 32 à 0 nouveaux programmes. À x = 34 m, les rétros passent de 1 996 à 1 265 appels. Ces compteurs ne mesurent pas la durée d’une image.
+- [ ] Valider sur le PC Windows de référence. Commencer par 1080p, jour sec, 2 palettes, solo. Cible à 60 Hz après préparation, P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms sur les transitions. Examiner séparément l’ouverture, la prise et la caméra des fourches.
+- [ ] Vérifier ensuite la nuit pluvieuse, 144 palettes, puis deux postes LAN. Relever les durées réelles avant toute décision d’intégration sur `main`.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

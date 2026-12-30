@@ -8,17 +8,29 @@ function createWarehouseLighting(renderer,scene) {
     gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)):[]
   const levels=[0,...[2,4].filter(n=>supported && formats.every(a=>a?.includes(n)))]
   const autoSamples=levels[1]??0
+  // Les dalles sont fixes. Les extensions C et D masquent leur groupe
+  // parent et le garage sud occupe seulement une partie de la largeur.
+  const slabs=[]
   let effects=null
   return {
     levels,autoSamples,supported,get enabled(){return !!effects},
-    enable(floor,westWall){if(supported && !effects) effects=warehouseEffects(renderer,scene,floor,westWall)},
+    prepareReflection(view,prepareStock,stockMirror){
+      if(!effects) return
+      const target=renderer.getRenderTarget()
+      try {
+        view.updateWorldMatrix(true,false)
+        effects.reflect(view,prepareStock,stockMirror)
+      } finally {renderer.setRenderTarget(target)}
+    },
+    registerSlab(mesh){slabs.push({mesh,bounds:new THREE.Box3().setFromObject(mesh)})},
+    enable(floor,westWall){if(supported && !effects) effects=warehouseEffects(renderer,scene,floor,westWall,slabs)},
     disable(){if(effects) {effects.dispose();effects=null}},
     configure(...args){effects.configure(...args)},
     render(...args){effects.render(...args)}
   }
 }
 
-function warehouseEffects(renderer,scene,floor,westWall) {
+function warehouseEffects(renderer,scene,floor,westWall,slabs) {
   const frame=new THREE.WebGLRenderTarget(1,1,{
     type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(1,1),
     samples:0
@@ -29,6 +41,14 @@ function warehouseEffects(renderer,scene,floor,westWall) {
   const buffer=()=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false})
   const volume=buffer(),bloom=[buffer(),buffer(),buffer()]
   const size=new THREE.Vector2(),invVP=new THREE.Matrix4()
+  const frustum=new THREE.Frustum(),vp=new THREE.Matrix4()
+  function seesFloor(view){
+    frustum.setFromProjectionMatrix(vp.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse))
+    for(const {mesh,bounds} of slabs) {
+      if(mesh.visible && mesh.parent?.visible && frustum.intersectsBox(bounds)) return true
+    }
+    return false
+  }
   const mainPass={value:false}
   // Only the concrete shader sees this texture. Painted lines, pallet shadows
   // and rack labels remain in front. Use the existing PBR normal and ORM.
@@ -402,9 +422,12 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     const {width,height}=renderer.domElement
     if(width!==size.x || height!==size.y) resize(width,height)
     view.updateWorldMatrix(true,false)
-    reflect(view,prepareStock,stockMirror)
+    // Un demi-tour dans la cour peut ramener la dalle à l'écran dès
+    // cette image. Seule la caméra principale échantillonne le reflet.
+    const visible=seesFloor(view)
+    if(visible) reflect(view,prepareStock,stockMirror)
     try {
-      mainPass.value=true
+      mainPass.value=visible
       renderer.setRenderTarget(frame)
       drawMain()
     } finally {
@@ -443,7 +466,7 @@ function warehouseEffects(renderer,scene,floor,westWall) {
     indirect.bind(floor)
     for(const resource of [frame,reflected,volume,...bloom,triangle,mirrorMaterial,glow,scatter,composite]) resource.dispose()
   }
-  return {render,configure,dispose}
+  return {render,configure,dispose,reflect}
 }
 
 // Phase 5. The static lighting atlas spans both extensions, hall and garage

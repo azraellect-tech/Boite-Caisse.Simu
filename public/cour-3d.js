@@ -9,7 +9,9 @@ const courVisuel=(()=>{
   const ink='#193447',mint='#0a7567',gold='#ffc23c',white='#ffffed',lilac='#77559b'
   const lamps={value:0},wet={value:0},time={value:0},pools={value:null}
   const nightSky=new THREE.Color(0x233d61),daySky=new THREE.Color(0xbddbe6),rainSky=new THREE.Color(0x90a7ba)
-  const haze=new THREE.Fog(0xbadce9,60,145)
+  // Le type de brouillard fait partie de la clé de programme de Three.js.
+  // À l'intérieur, placer la brume au-delà du plan lointain de toutes les vues.
+  const haze=new THREE.Fog(0xbadce9,300,410)
   let root,high,lids,horizon,rain,originalSky,changedSun=false,glow,panel,street
   let seed=17707
   function random() {return (seed=(1664525*seed+1013904223)>>>0)/4294967296}
@@ -106,6 +108,12 @@ const courVisuel=(()=>{
   // Les groupes en hauteur peuvent être coupés sans masquer les seuils.
   let grain,shell,hard,wood,leaf,glass,wire,lit,shade,tube,treeShape,quad,canopy
   const batches=new Map(),tmp=new THREE.Object3D()
+  // Les deux rétros de 240 × 156 px réemploient les mêmes matrices et
+  // finitions. Réduire les facettes sans découper les lots du site.
+  const rearShapes=[]
+  function rearDetail(simple) {
+    for(const shape of rearShapes) shape.mesh.geometry=simple?shape.low:shape.full
+  }
   function batch(parent,model,m,c,x,y,z,w,h,d,yaw=0,pitch=0,roll=0) {
     const key=parent.id+'-'+model.id+'-'+m.id
     if(!batches.has(key)) batches.set(key,{parent,model,m,parts:[]})
@@ -125,6 +133,9 @@ const courVisuel=(()=>{
     batch(g,quad,shade,new THREE.Color().setScalar(opacity),x,y,z,w,d,1,0,-q)
   }
   function finishBatches() {
+    const crown=new THREE.IcosahedronGeometry(1,0)
+    const pole=new THREE.CylinderGeometry(1,1,1,5)
+    const trunk=new THREE.CylinderGeometry(1,1,1,5,1,true)
     for(const {parent,model,m,parts} of batches.values()) {
       const obj=new THREE.InstancedMesh(model,m,parts.length)
       for(let i=0;i<parts.length;i++) {
@@ -134,6 +145,10 @@ const courVisuel=(()=>{
       obj.castShadow=parent!==horizon && [hard,shell,wood,leaf].includes(m)
       obj.receiveShadow=!m.transparent
       obj.name='Cour · '+parent.name+' / '+parts.length
+      if(model===treeShape || model===tube) {
+        obj.computeBoundingSphere()
+        rearShapes.push({mesh:obj,full:model,low:model===treeShape?crown:m===wood?trunk:pole})
+      }
       if(m===glow) street=obj
       parent.add(obj)
     }
@@ -793,6 +808,7 @@ const courVisuel=(()=>{
     scene.add(root)
     root.visible=false
     originalSky=scene.background.clone()
+    scene.fog=haze
     grain=noise(512)
     pools.value=illumination()
     tube=new THREE.CylinderGeometry(1,1,1,9)
@@ -885,7 +901,8 @@ const courVisuel=(()=>{
     fill.intensity=.88
     sun.color.setHex(0xfff0d8)
     if(!see) {
-      scene.fog=null
+      haze.near=300
+      haze.far=410
       scene.background.copy(originalSky)
       return
     }
@@ -921,5 +938,17 @@ const courVisuel=(()=>{
     scene.background.copy(perspective?haze.color:originalSky)
     scene.fog=haze
   }
-  return {lights,init,draw,get visible(){return !!root?.visible}}
+  // Utilisé uniquement le temps d'un rendu hors écran. Les vitesses, la météo,
+  // les vues du joueur et la position physique du rideau restent intactes.
+  function preview(render) {
+    const nodes=[root,high,horizon,lids,street,rain,panel]
+    const before=nodes.map(o=>o.visible)
+    try {
+      for(const o of nodes) o.visible=true
+      return render()
+    } finally {
+      nodes.forEach((o,i)=>o.visible=before[i])
+    }
+  }
+  return {lights,init,draw,preview,rearDetail,get root(){return root},get poolMap(){return pools.value},get gate(){return opening.value},get visible(){return !!root?.visible}}
 })()

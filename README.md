@@ -2,7 +2,9 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Cour 17.7 · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+Au menu principal, choisissez **F10 → Cour · Transitions et saccades · 45 s**. Le rapport détaille quinze actions, dont l’ouverture est, la prise de charge à L1 et le panorama. Le profil de départ est Ultra. Les préférences du poste restent conservées.
+
+**[Portable initial de la cour · avant correctifs · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 Ouvrez **Service libre → Y · Cour**. Essayez la sortie de conteneur, le chargement latéral et la navette vers le hall 02. **Y** permet de combiner pluie, nuit et panne de porte. La sortie se trouve à l’est, entre A et B. En LAN, utilisez la même révision sur les deux PC.
 

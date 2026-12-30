@@ -481,5 +481,5 @@ const trafic=(()=>{
     models.l1(t.l1,t.clock,c.night||c.rain)
     models.bypass(t.bypass,t.clock,c.night||c.rain)
   }
-  return {initial,valid,interpolate,step,obstacles,platform,ready,slot,sound,init,draw}
+  return {initial,valid,interpolate,step,obstacles,platform,ready,slot,sound,init,draw,get root(){return models?.root}}
 })()

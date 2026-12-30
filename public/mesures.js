@@ -67,7 +67,7 @@ const essaiReflets=(()=>{
     pending=gl.createQuery()
     if(!pending) return false
     gl.beginQuery(timer.TIME_ELAPSED_EXT,pending)
-    return true
+    return timer.TIME_ELAPSED_EXT
   }
   function sample(r,now) {
     const stats=renderer.info,auto=stats.autoReset
@@ -166,21 +166,23 @@ const essaiReflets=(()=>{
     if(!reference0){
       film.test(mode,samples,materials,phase,models,profile)
       particles.reset()
-      if(route) validation8.setup(route)
+      if(task.transitions) validation8.setup('cabin')
+      else if(route) validation8.setup(route)
     }
     if(first || route) {
       while(pallets.length<n) addPallet()
       pallets.forEach((p,i)=>{
         recycle(p)
-        if(i>=n) return
+        if(i>=n-(task.transitions?1:0)) return
         const bay=bays[Math.floor(i/6)]
         Object.assign(p,{active:true,x:bay.x+(i%2?.84:-.84),z:bay.z,
           tier:Math.floor(i/2)%3,a:i===0 && (route==='lift' || route==='deposit')?0:.02,bay,stored:true})
         assignShipment(p,shipment(p.id,p.mass,false))
       })
+      if(task.transitions) transitions177.setup(task)
       update()
     }
-    animate(0)
+    if(!task.transitions) animate(0)
     draw()
     if(route==='lift' && forkCameraScreen.hidden) throw Error('Caméra des fourches indisponible.')
     const fixed=!route || validation8.routes[route].fixed
@@ -210,6 +212,7 @@ const essaiReflets=(()=>{
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
   }
   return {get measuring(){return !!run},measure,stop,prepare,stage,sample,summary,animate,gpuName,
+    beginTransitions:()=>transitions177.begin(gl,gpuSample,discardQuery,median),
     get legacyFork(){return legacyFork},
     get outage(){return !!route && validation8.outage},get beacon(){return atDock},warm:()=>draw(),get enhanced(){return graphics.enhanced},get local(){return indirect.enabled},
     get ready(){return reference0 || workshop?.ready},get glb(){return !!workshop?.active}}
@@ -234,6 +237,25 @@ if(!benchmarkScene) {
   // de la série est mesuré isolément, jamais par rapport au précédent.
   function plan() {
     test=get('test').value
+    const quick=test==='transitions'
+    get('quick').hidden=!quick
+    get('standard').hidden=get('warm').hidden=quick
+    get('routes').hidden=test!=='circuit'
+    if(quick) {
+      duration=transitions177.duration*1000
+      const task={...profileBenchmark('ultra'),transitions:true,cab:true,dock:false,ref:0,
+        rain:get('quick-rain').value==='rain',duo:get('quick-duo').value==='2',
+        height:Number(get('quick-size').value),count:Number(get('quick-stock').value),
+        leds:get('quick-led').value==='on'}
+      tasks=[task]
+      get('protocol').textContent='Première ouverture puis réouverture, traversée, prise et dépose des tuyaux à L1, levée, caméra des fourches, vue générale et demi-tour. Aucun tour de chauffe. Le stock inclut TU1. Le duo se joue hors réseau.'
+      get('start').disabled=!lighting.supported
+      get('start').textContent='Lancer la mesure'
+      progress.max=transitions177.duration
+      get('estimate').textContent=lighting.supported?'Ultra · '+progress.max+' s hors chargement et préparation':'Comparaison indisponible sur ce PC'
+      if(get('report').hidden) status.textContent=''
+      return
+    }
     duration=Number(get('duration').value)*1000
     const agx={mode:film.names.indexOf('AgX'),samples:film.samples}
     const defaults={...agx,models:'6',phase:'5',materials:'4'}
@@ -254,7 +276,6 @@ if(!benchmarkScene) {
     }[test]
     let needsCustom=profiles?.includes('custom') && !custom
     const final=['yard','fork','final','origin','circuit'].includes(test)
-    get('routes').hidden=test!=='circuit'
     if(profiles) {
       // Même état graphique qu'en conduite. À chaque changement de vue,
       // de stock, de scène ou de rampes, remesurer Ultra en premier.
@@ -343,8 +364,8 @@ if(!benchmarkScene) {
       fixed+' · '+Math.floor(seconds/60)+' min'+(seconds%60?' '+seconds%60+' s':'')+' hors chargement'
     if(get('report').hidden) status.textContent=''
   }
-  for(const key of ['test','duration','stock','led','size','repeat','route','quality']) get(key).onchange=plan
-  let frameId,child,rows=[],exportName
+  for(const key of ['test','duration','stock','led','size','repeat','route','quality','quick-led','quick-size','quick-stock','quick-duo','quick-rain']) get(key).onchange=plan
+  let frameId,child,rows=[],exportName,transitions
   function cleanup() {
     cancelAnimationFrame(frameId)
     child=null
@@ -385,11 +406,28 @@ if(!benchmarkScene) {
   }
   function results() {
     cleanup()
+    const quick=!!transitions
+    get('quick-head').hidden=get('quick-info').hidden=!quick
+    get('info').hidden=quick
     const fork=test==='fork'
     get('fork-head').hidden=get('fork-info').hidden=!fork
-    get('main-head').hidden=fork
+    get('main-head').hidden=fork || quick
     const body=ui.querySelector('tbody')
     body.replaceChildren()
+    if(quick) {
+      const ms=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2})
+      for(const row of rows) {
+        const tr=body.insertRow()
+        for(const v of [row.action,row.fps,row.p95,row.p99,row.max,row.over33,row.over50,row.over100,row.programs,row.textures])
+          tr.insertCell().textContent=typeof v==='string'?v:ms(v)
+      }
+      const worst=rows.reduce((a,b)=>a.max>b.max?a:b)
+      const {task,prep}=transitions
+      status.textContent='Ultra · '+task.height+'p · '+(task.rain?'Nuit pluvieuse':'Jour sec')+
+        ' · Pire image à '+ms(worst.worstAt)+' s · '+worst.action+' · '+ms(worst.max)+' ms · Préparation cour '+ms(prep.ms)+' ms'
+      get('report').hidden=false
+      return
+    }
     const percent=value=>value===''?'—':value.toLocaleString('fr-FR',{maximumFractionDigits:2,signDisplay:'exceptZero'})+' %'
     for(const row of rows) {
       const tr=body.insertRow()
@@ -416,6 +454,21 @@ if(!benchmarkScene) {
       worst[34]+' · '+worst[0]+' palettes · '+(worst[26]==='Oui'?'Avec LED':'Sans LED')
     get('report').hidden=false
   }
+  function transitionTable({task,setupMs,prep,gpu}) {
+    const columns=['Version','Révision','Largeur','Hauteur','Profil','Mode','MSAA','Palettes','Rampes LED','Météo','Chariots',
+      'Scène','Vue','Caméra fourches','Début prévu s','Durée s','Images','FPS','Médiane ms','P95 ms','P99 ms','Max ms',
+      'Instant du pic s','Première image ms','Max première seconde ms','Programmes première seconde','Textures première seconde',
+      'Images > 33 ms','Images > 50 ms','Images > 100 ms','Programmes créés','Textures créées',
+      'Appels','Triangles','Appels ombres','Appels rétros','Appels fourches','JS ms','JS max ms','GPU ms','Mesures GPU',
+      'Chargement et hall ms','Préparation cour ms','Programmes préparation','Textures préparation','CPU','RAM Gio','GPU','Pilote','Système']
+    const cells=rows.map(r=>[gameVersion,window.quaiLan?.revision||'',task.height*16/9,task.height,'Ultra','AgX',
+      task.samples,task.count,task.leds?'Oui':'Non',task.rain?'Nuit pluvieuse':'Jour sec',task.duo?2:1,
+      r.action,r.view,r.feed?'Oui':'Non',r.from,r.seconds,r.frames,r.fps,r.median,r.p95,r.p99,r.max,r.worstAt,
+      r.first,r.peakFirstSecond,r.earlyPrograms,r.earlyTextures,r.over33,r.over50,r.over100,r.programs,r.textures,r.calls,r.triangles,r.shadows,r.rear,r.fork,
+      r.cpu,r.peakCpu,r.gpu,r.samples,setupMs,prep.ms,prep.programs,prep.textures,
+      hardware.cpu,hardware.ram,gpu,hardware.driver,hardware.system])
+    return {columns,cells}
+  }
   get('export').onclick=()=>{
     const columns=['Version','Révision','Largeur','Hauteur','Palettes','Mode','FPS','Médiane ms','P95 ms','P99 ms','Appels','Triangles','JS ms','Proches','Intermédiaires','Lointaines','Regroupées','Vue','Appels ombres','Appels rétros','Travées couvertes','Travées D couvertes','Contacts pieds','Contacts pneus','MSAA','Durée s','Écart FPS %','Écart JS %','Matériaux','Éclairage','Rampes LED','GPU ms','Écart GPU %','Mesures GPU','Modèles','Écart appels %','Écart triangles %','Effet','Scène','Occlusion','Pas volumétriques','Poussières','Impacts','Brume quais','Ombres gyrophares','Usure protections','Gyrophare actif',
       'Profil','Référence','MSAA demandé','Graphismes','Éclairage immersif','Ombres dynamiques','Contacts détaillés','Halos','Écart P95 %','Écart P99 %',
@@ -429,12 +482,12 @@ if(!benchmarkScene) {
       const text=/^\s*[=+@-]/.test(value)?"'"+value:value
       return /[;"]/.test(text)?'"'+text.replaceAll('"','""')+'"':text
     }
-    const lines=rows.map(row=>[gameVersion,window.quaiLan?.revision||'',row.height*16/9,row.height,...row,
+    const table=transitions?transitionTable(transitions):{columns,cells:rows.map(row=>[gameVersion,window.quaiLan?.revision||'',row.height*16/9,row.height,...row,
       row.repeat,...row.diagnostics,hardware.cpu,hardware.ram,row.gpu,hardware.driver,hardware.system,hardware.launch,
-      row.camera,...row.fork,...row.forkDelta,row.slowShare]
-      .map(csvCell).join(';'))
+      row.camera,...row.fork,...row.forkDelta,row.slowShare])}
+    const lines=table.cells.map(row=>row.map(csvCell).join(';'))
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob(['\uFEFF'+[columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
+    a.href=URL.createObjectURL(new Blob(['\uFEFF'+[table.columns.join(';'),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}))
     a.download=exportName
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -446,6 +499,12 @@ if(!benchmarkScene) {
     const size=get('size').value==='both'?'1080p-720p':get('size').value+'p'
     const tag=({yard:'Cour',fork:'Fourches',final:'Bilan',origin:'Phase0-Ultra',circuit:'Parcours-'+get('route').value+'-'+get('quality').value,profiles:'Profils','profiles-custom':'Quatre-Profils',custom:'Personnalise',models:'Modeles',light:'Eclairage',materials:'Materiaux',aa:'MSAA',tone:'Filmique',suite:'Serie',ao:'Occlusion'})[test]||test
     exportName='Quai-07-Benchmark-'+tag+(test==='yard' || ['siteDay','siteRain'].includes(get('route').value) && test==='circuit'?'-17.7-':'-8.1-')+size+'-'+duration/1000+'s-'+get('stock').value+'-LED-'+get('led').value+(get('repeat').value==='3'?'-x3':'')+'.csv'
+    transitions=null
+    if(test==='transitions'){
+      const {height,rain,duo,count,leds}=tasks[0]
+      exportName='Quai-07-Benchmark-Transitions-17.7-'+height+'p-45s-'+count+'-LED-'+(leds?'on':'off')+
+        (rain?'-Nuit':'-Jour')+(duo?'-Duo':'')+'.csv'
+    }
     rows=[]
     ui.scrollTop=0
     get('config').hidden=get('note').hidden=get('report').hidden=true
@@ -471,6 +530,34 @@ if(!benchmarkScene) {
           return fail('Les modèles GLB sont indisponibles.')
         engine.prepare(first.height)
         const gpu=engine.gpuName()
+        if(first.transitions) {
+          engine.stage(first,true)
+          if(!engine.glb || !engine.enhanced || !engine.local) return fail('Profil Ultra indisponible.')
+          const setupMs=performance.now()-preparation
+          status.textContent='Préparation de la cour · Ultra…'
+          const {sample,prep}=await engine.beginTransitions()
+          if(child!==frame) return
+          transitions={task:first,setupMs,prep,gpu}
+          let previous=-1
+          function tickTransition(now) {
+            if(child!==frame) return
+            try {
+              const event=sample(now)
+              if(event.rows) {
+                rows=event.rows
+                return results()
+              }
+              const second=Math.floor(event.elapsed)
+              if(second!==previous) {
+                previous=progress.value=second
+                status.textContent='Ultra · '+first.height+'p · '+event.action+' · '+(progress.max-second)+' s'
+              }
+              frameId=requestAnimationFrame(tickTransition)
+            } catch(error) {fail(error.message)}
+          }
+          frameId=requestAnimationFrame(tickTransition)
+          return
+        }
         function next() {
           const index=rows.length
           if(index===tasks.length) return results()
@@ -553,7 +640,7 @@ if(!benchmarkScene) {
           frameId=requestAnimationFrame(tick)
         }
         next()
-      } catch(error) { fail(error.message) }
+      } catch(error) { if(child===frame) fail(error.message) }
     }
     frame.src=source(tasks[0])
     stage.append(frame)

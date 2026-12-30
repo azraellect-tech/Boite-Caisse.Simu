@@ -83,7 +83,16 @@ with sync_playwright() as pw:
     enhanced = ev('sample()')
     assert enhanced['textures'] > before['textures']
     option.uncheck()
-    assert ev('sample()') == before
+    # La caméra du premier reflet découvre jusqu'à quatre géométries des
+    # verrières hautes. Elles appartiennent au dépôt, les textures HDR
+    # doivent en revanche être toutes libérées dès la première bascule.
+    warmed = ev('sample()')
+    assert warmed['textures'] == before['textures'], (before, warmed)
+    assert before['geometries'] <= warmed['geometries'] <= before['geometries'] + 4, (before, warmed)
+    option.check()
+    assert ev('sample()') == enhanced
+    option.uncheck()
+    assert ev('sample()') == warmed
     option.check()
     assert ev('sample()') == enhanced
     page.get_by_role('radio', name='Classique').check()

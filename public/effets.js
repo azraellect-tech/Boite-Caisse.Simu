@@ -162,16 +162,23 @@ function createScreenOcclusion(shader,buffer,depth) {
       float depth=-q.z/q.w;
       ivec2 dim=textureSize(aoField,0);
       vec2 p=uv0*vec2(dim)-.5,f=fract(p);
-      float sum=0.,weight=.015;
+      // Taille verticale d'un pixel à cette profondeur. La vue générale
+      // couvre 98 m, un seuil fixe confondrait pente et contour.
+      float pixel=abs(aoProjection[1][1]/q.w)/float(dim.y);
+      float limit=clamp(3.*pixel,.055,.34);
+      float sum=0.,weight=0.;
       for(int i=0;i<2;i++) for(int j=0;j<2;j++){
         ivec2 at=clamp(ivec2(floor(p))+ivec2(i,j),ivec2(0),dim-1);
         vec2 s=texelFetch(aoField,at,0).rg;
         vec2 b=mix(1.-f,f,vec2(float(i),float(j)));
-        float w=b.x*b.y/(1.+pow(abs(depth-s.y)*42.,2.));
+        float dz=abs(depth-s.y);
+        float w=b.x*b.y*(1.-smoothstep(limit,1.5*limit,dz))/(1.+1764.*dz*dz);
         sum+=s.x*w;
         weight+=w;
       }
-      return 1.-aoStrength*sum/weight;
+      // Normaliser sans poids de fond, sinon une rangée sur deux pâlit.
+      // En l'absence de voisin compatible, ne pas reporter son ombre.
+      return 1.-aoStrength*sum/max(weight,.000001);
     }
   `
   const uniforms={aoStrength:strength,aoField:{value:null},aoProjection:inverse}
@@ -179,7 +186,8 @@ function createScreenOcclusion(shader,buffer,depth) {
     kind.value=option==='gtao'?2:option==='ssao'?1:0
     strength.value=kind.value ? .85*(1-THREE.MathUtils.smoothstep(fade,0,.32)):0
     if(!strength.value) {
-      if(uniforms.aoField.value) {raw.dispose();filtered.dispose();uniforms.aoField.value=null}
+      // Un fondu de dépose est temporaire, garder les cibles pour le retour.
+      if(!kind.value && uniforms.aoField.value) {raw.dispose();filtered.dispose();uniforms.aoField.value=null}
       return
     }
     for(const target of [raw,filtered]) target.setSize(Math.ceil(width/2),Math.ceil(height/2))

@@ -515,7 +515,10 @@ function removeLanTruck() {
   dirty=true
 }
 function paintLanTruck(state,isGuest=lanRole==='host') {
-  lanModel??=makeLanTruck()
+  if(!lanModel) {
+    lanModel=makeLanTruck()
+    if(!benchmarkScene) courPreparation.schedule()
+  }
   const {truck:model,mastPivot:pivot,mast:top,middleMast:mid,forks:tines,wheels,beacon:light,lens,beam,halo,paintSurfaces}=lanModel
   const paint=state.paint || (isGuest?guestTruckPaint:hostTruckPaint)
   if(!lanModel.paint || paint.some((color,i)=>color!==lanModel.paint[i])) {
