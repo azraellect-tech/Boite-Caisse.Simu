@@ -20,7 +20,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · conteneurs 17.7.16 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · carrière en sept paliers 17.7.17 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -278,7 +278,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1999f86`.
+**[Portable précédent · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1999f86`.
 
 **[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `bb62b8d`.
 
@@ -416,6 +416,19 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 - [x] [Extraire les six charges de C01](tests/importations.py), [les cinq charges de C02 et les trois blocs de C03](tests/import_engins.py). Tester la reprise du vide et la sauvegarde en cours de levage. Contrôler les anciennes cours à trois conteneurs ouverts.
 - [x] Tester les commandes de l’invité et la reprise de carrière sur deux instances Electron avec `node tests/lan.cjs --cour`, protocole 27.
 - [ ] Valider sur Windows la lisibilité des manœuvres, l’ouverture des battants et le rythme des rotations en carrière, puis décharger à deux sur le réseau local.
+
+#### Carrière 17.7.17 · Sept paliers de progression
+
+La [courbe validée](CONCEPT.md#carrière-en-sept-paliers--17717) sert de repère sur 28 journées. Les dates dépendent des achats et de la maîtrise en service.
+
+- [x] Proposer les sept paliers dès la création, conserver les sauvegardes et laisser le calendrier historique accessible.
+- [x] Relier les objectifs au T18, au G16, à l’E25, au R20, au D50, au P24 puis au TR7. Exiger l’engin suivant avant de changer de palier.
+- [x] Prévoir 9 minutes de travail sur 12, déduire les reports et les contrats, préserver une journée sans tournée récurrente et reporter les opérations incompatibles.
+- [x] Alterner livraisons directes, stockage en hauteur, groupages, semi manuelles et motorisées, C01 à C03, L1 et navette. Rémunérer le stockage et les importations livrées à temps.
+- [x] Afficher dans [la tablette](tests/paliers_ui.py) les estimations et les objectifs. Relier les [missions et raccourcis](tests/paliers_activites.py) à la journée.
+- [x] Vérifier les [28 journées aux dix rythmes](tests/paliers.py), les achats du parc, les reports et la progression économique accélérée jusqu’au rachat.
+- [x] Contrôler le rythme partagé, le refus d’un calendrier invalide et la reprise après redémarrage avec deux instances Electron, protocole LAN 28.
+- [ ] Jouer sur Windows à 45 s puis 60 s. Mesurer la marge réelle au premier rangement, au déchargement en C01, au chargement latéral et à la navette. Vérifier la reprise entre deux PC.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

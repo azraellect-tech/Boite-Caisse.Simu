@@ -59,6 +59,7 @@ const planning=(()=>{
   const start=s=>Math.max(s.planning?.from ?? Infinity,s.stockDay+4)
   function day(date,s=shift) {
     const p=s.planning
+    if(s.paliers) return date===1?null:paliers.scheduled(date,s,offers)
     const from=start(s)
     if(!p || date<from) return null
     const days=memo(p).days
@@ -108,6 +109,7 @@ const planning=(()=>{
     return Math.max(operationsStart(s),start(s)+1)
   }
   function event(date,s) {
+    if(s.paliers) return paliers.event(date,s)
     const offset=date-eventStart(s)
     if(offset<0 || offset%3===2) return null
     const p=s.planning,events=memo(p).events
@@ -123,6 +125,7 @@ const planning=(()=>{
   // Count complete blocks arithmetically. Save validation checks only the
   // current partial blocks, independently of the length of a career.
   function counts(before,s) {
+    if(s.paliers) return paliers.counts(before,s)
     const from=start(s)
     const legacy=Math.max(0,Math.min(before,from)-operationsStart(s))
     const size=operatingEvents.length
@@ -146,6 +149,7 @@ const planning=(()=>{
     return result
   }
   function valid(s) {
+    if(!paliers.valid(s)) return false
     const p=s.planning
     if(p===undefined) return true
     if(!p || !Number.isSafeInteger(p.from) || p.from<5 ||
@@ -183,6 +187,7 @@ const planning=(()=>{
     return m && (m.rule==='express' || (m.rule==='stored'?receipt.sorted:receipt.intact))?m.bonus:0
   }
   function canDecide(date) {
+    if(shift.paliers && date!==shift.day) return false
     if(!careerMode || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+3 ||
        shift.elapsed>=closing || choice(date)!==undefined) return false
     const info=day(date)
@@ -232,6 +237,7 @@ const planning=(()=>{
         La boutique déduit déjà cet arrivage des besoins.</p></div>
         <b>${order.dock} · ${order.due} · ${euros.format(order.rate)} / palette</b>`
     }
+    if(!m && shift.paliers) return ''
     if(!m) return '<div><strong>Journée calme</strong><p>Profitez des creux pour ranger les réserves et préparer les prochaines commandes.</p></div>'
     const [at,owner,qty]=info.orders[2]
     const arrival=at*minuteMs,opening=clockLabel(arrival),decision=choice(date)

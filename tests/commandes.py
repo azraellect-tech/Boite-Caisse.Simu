@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -24,6 +25,7 @@ with sync_playwright() as pw:
         if(d.load!==p) throw Error('Dépôt manqué')
         x=z=0
       }""")
+    classic_calendar(page)
     page.goto(url)
     evaluate = page.evaluate
     press = page.keyboard.press

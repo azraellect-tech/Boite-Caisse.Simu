@@ -1,7 +1,7 @@
 """Clic droit, sécurités du quai et interventions sur les pannes planifiées."""
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import root
+from standalone import classic_calendar, root
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
@@ -11,6 +11,7 @@ with sync_playwright() as pw:
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script('window.requestAnimationFrame=()=>0; Element.prototype.requestPointerLock=undefined')
+    classic_calendar(p)
     p.goto(url)
     ev, press = p.evaluate, p.keyboard.press
     assert not errors, errors

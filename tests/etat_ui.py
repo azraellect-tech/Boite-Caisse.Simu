@@ -1,7 +1,7 @@
 """Jauges individuelles, stock, fiche épinglée et rapport de la scanette."""
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import root
+from standalone import classic_calendar, root
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
@@ -11,6 +11,7 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.add_init_script('window.requestAnimationFrame=()=>0')
+    classic_calendar(page)
     page.goto(url)
     ev = page.evaluate
     ev("""()=>{

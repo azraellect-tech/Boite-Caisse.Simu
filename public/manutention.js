@@ -1,5 +1,5 @@
 // Customer-owned loads have negative numbers. They never enter the purchase,
-// dispatch or storage ledgers. A job replaces exactly one regular call.
+// dispatch or storage ledgers. Only optional jobs replace a regular call.
 const handling=(()=>{
   const catalog=[
     {name:'Libérer une rangée',pay:205,kind:'clear',goods:['FO','PA'],
@@ -31,9 +31,43 @@ const handling=(()=>{
   }
   const idFor=(day,s)=>(day-planning.start(s))%internalCount
   const semiFor=(day,s)=>internalCount+(day-planning.start(s))%(doubleId-internalCount)
-  const offered=(id,day,s)=>id===idFor(day,s) || id===semiFor(day,s) || id===doubleId
+  // Les semi du parcours ont déjà leur place dans le budget du matin.
+  // Le transporteur fixe le quai et le tapis, même si le palier a été reporté.
+  function assignment(day,s=shift) {
+    if(!s.paliers || !Number.isSafeInteger(day) || day<1) return null
+    const program=paliers.program(day,s)
+    if(!program?.activity) return null
+    const id=catalog.findIndex(t=>t.incoming!==undefined && t.kind===program.activity)
+    if(id<0) return null
+    const powered=program.activity==='unload' || program.step===28
+    return {id,dock:powered || program.activity==='swap'?semi.west.id:undefined,
+      drive:powered?semi.bit(semi.west):0}
+  }
+  function seconds(id,dock,day,s=shift) {
+    if(!s.paliers) return 0
+    const program=paliers.program(day,s),planned=assignment(day,s)
+    if(planned && planned.id===id && planned.dock===dock)
+      return program.total-program.ordinary*program.seconds
+    const task=catalog[id],n=task.goods.length
+    if(task.kind==='double') return 75+n*(program.seconds+35)
+    if(task.incoming===undefined) return 40+n*(program.seconds+20)
+    if(equipment(day,id,dock,s)) return 30+n*(program.seconds+20)
+    return 45+n*(program.seconds+(task.kind==='load'?40:35))
+  }
+  function offered(id,day,s,dock) {
+    const planned=assignment(day,s)
+    if(planned) return id===planned.id && dock===planned.dock
+    if(dock!==undefined && (dock!==semi.west.id || id!==semiFor(day,s))) return false
+    if(id!==idFor(day,s) && id!==semiFor(day,s) && id!==doubleId) return false
+    // Le quai de secours reste disponible pour la tournée déjà signée.
+    if(s.paliers && semi.bays({id,dock}).includes(semi.east) &&
+      specialOrders(day,s).some(o=>o.dock===semi.east.id)) return false
+    return freight.fits(day,s,seconds(id,dock,day,s))
+  }
   // The carrier, not the player, supplies the equipment in career mode.
   function equipment(day,id,dock,s=shift) {
+    const planned=assignment(day,s)
+    if(planned && planned.id===id && planned.dock===dock) return planned.drive
     const powered=(day-planning.start(s))%2?semi.east:semi.west
     return semi.bays({id,dock}).includes(powered)?semi.bit(powered):0
   }
@@ -147,11 +181,17 @@ const handling=(()=>{
     return !['sort','mix','count'].includes(task.kind) || yard.catalog.some(v=>v.tier>0 && yard.owned(v.id))
   }
   function eligible(day) {
-    return day===shift.day && !current() && freight.available(day)
+    if(day!==shift.day || current()) return false
+    if(!assignment(day)) return freight.windowOpen(day)
+    return careerMode && shift.elapsed<closing && !byDay(day) && !shift.specials?.includes(day)
   }
-  function begin(day,id=idFor(day,shift),dock) {
-    if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift) || !equipped(catalog[id])) return false
-    if(dock!==undefined && (dock!==semi.west.id || id!==semiFor(day,shift))) return false
+  function begin(day,id,dock) {
+    if(id===undefined) {
+      const planned=assignment(day)
+      id=planned?.id ?? idFor(day,shift)
+      if(planned) dock=planned.dock
+    }
+    if(lanRole==='guest' || !eligible(day) || !offered(id,day,shift,dock) || !equipped(catalog[id])) return false
     if(semi.bays({id,dock}).includes(semi.east) && (reliefDock.load ||
       pallets.some(p=>p.active && p.destination===reliefDock))) return false
     if(poolLimit-pallets.length+pallets.filter(usable).length<catalog[id].goods.length) return false
@@ -183,7 +223,8 @@ const handling=(()=>{
     return byDay(day,s) && freight.alternative(day,s)?.slot===slot
   }
   function removed(s) {
-    return s.jobs?.filter(j=>j.day<s.day || s.elapsed>=freight.alternative(j.day,s).at).length || 0
+    return s.jobs?.filter(j=>!assignment(j.day,s) &&
+      (j.day<s.day || s.elapsed>=freight.alternative(j.day,s)?.at)).length || 0
   }
   function lost(p) {
     const j=current()
@@ -319,9 +360,10 @@ const handling=(()=>{
     for(const j of s.jobs) {
       if(!validJob(j) || j.day>s.day || (previous && (!previous.done || j.day<=previous.day ||
         j.day<previous.done || (j.day===previous.done && j.start<previous.time))) ||
-        !offered(j.id,j.day,s) || s.specials?.includes(j.day)) return false
-      const offer=freight.alternative(j.day,s)
-      if(!offer || !Number.isFinite(j.start) || j.start<0 || j.start>=offer.at ||
+        !offered(j.id,j.day,s,j.dock) || s.specials?.includes(j.day)) return false
+      if(s.paliers && (j.drive||0)!==equipment(j.day,j.id,j.dock,s)) return false
+      const deadline=assignment(j.day,s)?closing:freight.alternative(j.day,s)?.at
+      if(!Number.isFinite(deadline) || !Number.isFinite(j.start) || j.start<0 || j.start>=deadline ||
         (j.day===s.day && j.start>elapsed) || (j.done && (j.done>s.day ||
         j.done===j.day && j.time<j.start || j.done===s.day && j.time>elapsed))) return false
       previous=j
@@ -351,5 +393,5 @@ const handling=(()=>{
     return true
   }
   return {catalog,ref,definition,byDay,latest,current,idFor,size,taskLoad,plan,bill,collar,practice,unit,stable,equipment,
-    eligible,equipped,begin,replaced,removed,lost,progress,aimed,scan,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
+    eligible,equipped,assignment,seconds,offered,begin,replaced,removed,lost,progress,aimed,scan,act,valid,validJob,validLoads,semiFor,doubleId,advanceDock}
 })()

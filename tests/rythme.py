@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import classic_calendar
 import csv
 
 root = Path(__file__).resolve().parents[1] / 'public'
@@ -53,6 +54,7 @@ with sync_playwright() as pw:
           check(campaign.acquiredDay===shift.day,'rachat')
         } else document.querySelector('#next-day').click()
       }""")
+    classic_calendar(p)
     p.goto(url)
     ev = p.evaluate
     ev("""()=>{

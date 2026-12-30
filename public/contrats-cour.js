@@ -504,6 +504,7 @@ const contratsCour=(()=>{
 #cour-dialog .cour-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9em;margin:1.1em 0}
 #cour-dialog .cour-job{display:flex;flex-direction:column;gap:.7em;padding:1em;border-radius:12px;
  background:#182f3d;border:1px solid #3c5967}
+#cour-dialog .cour-job.planned{border-color:#8cdfca;background:#16323c}
 #cour-dialog .cour-job.current{border-color:#ffbf47;background:#1a3742}
 #cour-dialog .cour-job svg{width:3.45em;height:2.62em;color:#9de8d4}
 #cour-dialog .cour-job .cour-line{color:#ffd27c;font-weight:720;font-size:.92em}
@@ -580,7 +581,7 @@ const contratsCour=(()=>{
       const key={pluie:'rain',nuit:'night',panne:'fault'}[b.dataset.setting]
       b.setAttribute('aria-pressed',String(c[key]))
     }
-    const busy=active(j)
+    const busy=active(j),planned=careerMode && shift.paliers && paliers.program(day()).activity
     for(const b of panel.querySelectorAll('[data-task]')) {
       const kind=b.dataset.task,task=offer(kind),card=b.parentElement
       const current=busy && j.kind===kind,done=paid(j,kind)
@@ -591,6 +592,8 @@ const contratsCour=(()=>{
       const target=destination(next)
       const route=pickup(next).label+' → '+(kind==='lateral'?'Semi L1':target.label)
       card.classList.toggle('current',current)
+      card.classList.toggle('planned',kind===planned)
+      set(card.querySelector('h3'),(kind===planned?'Mission du jour · ':'')+task.name)
       set(card.querySelector('.cour-rate'),(careerMode?task.reward+' € · ':'')+time(task.limit))
       set(card.querySelector('.cour-target'),current?guide(j).label+' · '+j.condition+' %':route)
       const driving=current && j.phase==='route'
@@ -609,7 +612,7 @@ const contratsCour=(()=>{
     if(response.ok && offer(requested)) close()
     else refresh()
   }
-  function open() {
+  function open(preferred) {
     if(!front.hidden || benchmarkScene || !cour.state || document.querySelector('dialog[open]')) return
     cancelRecovery()
     cancelSkipWarning()
@@ -618,6 +621,11 @@ const contratsCour=(()=>{
     message.textContent=''
     training.open()
     panel.showModal()
+    if(offer(preferred)) {
+      const b=panel.querySelector(`[data-task="${preferred}"]`)
+      b.parentElement.scrollIntoView({block:'nearest'})
+      if(!b.disabled) b.focus({preventScroll:true})
+    }
     syncDriverPointer()
     effects.play('open',.61)
   }

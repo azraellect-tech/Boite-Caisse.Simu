@@ -1387,7 +1387,10 @@ function reset(keepTrialEquipment=false,exercise=null) {
   setInspection(false)
   companyId=newCompanyId()
   shift=newShift()
-  if(careerMode) shift.planning=planning.create(shift.stockDay+4)
+  if(careerMode) {
+    shift.planning=planning.create(shift.stockDay+4)
+    if(document.getElementById('progressive').checked) shift.paliers=paliers.create(+document.getElementById('trip-seconds').value)
+  }
   charger.visible=batteryActive()
   shift.energy=batteryCapacity()
   campaign=newCampaign()
@@ -5317,7 +5320,7 @@ function operationsStart(s) {
   return Math.max(s.operationsDay ?? Infinity,s.stockDay+6)
 }
 function operationsEvent(day,s=shift) {
-  if(day>=planning.start(s)) return planning.event(day,s)
+  if(s.paliers || day>=planning.start(s)) return planning.event(day,s)
   const offset=day-operationsStart(s)
   return offset>=0?operatingEvents[offset%operatingEvents.length]:null
 }
@@ -6041,9 +6044,11 @@ document.querySelector('#next-day').onclick=()=>{
   // Resume the frozen scene. A departing truck keeps its shipped flag so it
   // cannot count again when the next shift begins.
   const {day,pending,flowDay,stockDay,freightDay}=shift
-  const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:planning.nextSupply(day+1,shift)
+  const path=paliers.advance()
+  schedules.delete(shift.supply)
+  const supply=day<stockDay?{base:beforeDay(stockDay).loads,lots:[]}:planning.nextSupply(day+1,path?{...shift,paliers:path}:shift)
   launch(true,{...suspended,recharge:undefined,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
-    planning:shift.planning,...(shift.imports?{imports:shift.imports}:{}),...(shift.specials?{specials:shift.specials}:{}),...(shift.blocks?{blocks:shift.blocks}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
+    planning:shift.planning,...(path?{paliers:path}:{}),...(shift.imports?{imports:shift.imports}:{}),...(shift.specials?{specials:shift.specials}:{}),...(shift.blocks?{blocks:shift.blocks}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
     ...(shift.rounds?{rounds:shift.rounds}:{}),
     contracts:shift.contracts,energy:yard.spec().fuel?shift.energy:batteryCapacity(),operationsDay:shift.operationsDay,
     ...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
@@ -6261,6 +6266,8 @@ function statement(day) {
         if(!late) {
           const premium=planning.bonus(order,event)
           if(premium) post(time,ref+'Mission · '+order.client,premium,0,0,'bonus')
+          const technical=paliers.premium(order,event)
+          if(technical) post(time,ref+'Manutention technique',technical,0,0,'bonus')
           if(event.sorted && order.day>=shift.flowDay && (order.dueDay || event.number===order.first))
             post(time,ref+'Mise en stock',sortingBonus,0,0,'bonus')
           // A call can span two shifts. Count only punctual departures for this call.
@@ -6692,6 +6699,7 @@ function renderCampaign(panel) {
     campaignPages.set(panel,html)
   }
   careerPace.refresh(panel)
+  paliersUI.campaign(panel)
 }
 const campaignPurchase=document.querySelector('#campaign-purchase')
 let reviewingAcquisition=null
@@ -6798,6 +6806,7 @@ function renderCalendar() {
     servicePlan.innerHTML=card
     renderedPlan=card
   }
+  paliersUI.orders(orderDay,!calendar.hidden)
   if(calendar.hidden) return
   // Keep the focus and scroll position of the open tablet on remote purchases.
   if(calendar.childElementCount===4 && calendar.firstElementChild.dataset.day===String(shift.day)) {
@@ -7005,6 +7014,7 @@ function contractStatus(offer,rating) {
     return {label:'Offre fermée',text:'Les signatures reprennent pendant le prochain service.'}
   if(rating<offer.rating)
     return {label:'À débloquer',text:`Réputation requise · ${stars(offer.rating)} ★`}
+  if(!paliers.canSign(offer)) return {label:'Créneau complet',text:'Créneau réservé aux opérations longues ou déjà complet. Réessayez demain.'}
   return {label:'À signer',offered:true,day:shift.day+1}
 }
 const contractOrderButton=(order,label)=>`<button type="button" data-contract-order="${order.code}"
@@ -8549,6 +8559,14 @@ function showScreen(id,focusId) {
       'Carrière sauvegardée. Rouvrez ce jeu dans ce navigateur pour continuer.'):
     'Vous pouvez fermer cet onglet pour quitter le jeu.'
   const panel=document.getElementById(id)
+  if(id==='lan' || id==='briefing') {
+    const setup=document.getElementById('career-setup')
+    panel.insertBefore(setup,document.getElementById(id==='lan'?'lan-host-career':'begin'))
+    setup.hidden=false
+    if(id==='lan') {
+      try { setup.hidden=!!localStorage.getItem(lanSaveKey) } catch { /* Stockage local indisponible. */ }
+    }
+  }
   const focus=focusId && document.getElementById(focusId)
   const target=focus || panel.querySelector('button:enabled,input')
   target.focus()

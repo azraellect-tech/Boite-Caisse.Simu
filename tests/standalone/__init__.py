@@ -15,3 +15,11 @@ def standalone_html():
 
     html = (root / 'index.html').read_text()
     return re.sub(r'<script src="([\w./-]+\.js)"></script>', inline, html)
+
+
+def classic_calendar(page):
+    """Use the original orders, prices and deadlines, even after a page reload."""
+    page.add_init_script("""window.addEventListener('DOMContentLoaded',()=>{
+      const option=document.querySelector('#progressive')
+      if(option.checked) option.click()
+    },{once:true})""")

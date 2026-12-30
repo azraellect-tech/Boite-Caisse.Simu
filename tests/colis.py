@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -12,6 +13,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
     page.add_init_script('window.requestAnimationFrame=()=>0')
+    classic_calendar(page)
     page.goto(url)
     evaluate = page.evaluate
 

@@ -2,7 +2,7 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+**[Portable précédent · Conteneurs 17.7.16 · 1999f86](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Conteneurs-17.7.16-1999f86-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
@@ -17,6 +17,16 @@
 **[Portable précédent · Fluidité 17.7.10 · 1194543](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fluidite-17.7.10-1194543-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
 
 **[Portable précédent · Fourches 17.7.9 · 8315772](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Fourches-17.7.9-8315772-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo
+
+**Carrière en sept paliers · Essai 17.7.17**
+
+Lancez une nouvelle carrière. Laissez **Carrière en 7 paliers** cochée et choisissez votre temps moyen pour un aller-retour simple. Commencez à **45 s** ou sélectionnez **60 s** pour prendre davantage de temps. La journée dure toujours 12 minutes. **Continuer** conserve le calendrier de la sauvegarde. Archivez votre partie avant de la remplacer si vous souhaitez la retrouver.
+
+- **Tab → Commandes** affiche le travail du jour et sa durée estimée. Les commandes en retard et les tournées signées passent en premier. Les trois dates suivantes sont des prévisions.
+- **Tab → Campagne** présente les sept engins et le geste à réussir en service. Ouvrez **P** pour acquérir le prochain véhicule. Le passage au palier suivant a lieu le matin, après le dernier exercice du palier, une fois la maîtrise et l’achat acquis.
+- Pour commencer, livrez une commande complète avec le T18. Achetez le gerbeur avant la fin du deuxième jour pour aborder le premier rangement dès le troisième matin. Les [sept paliers et leurs conditions](CONCEPT.md#carrière-en-sept-paliers--17717) détaillent la suite.
+
+En LAN, utilisez le même portable sur les deux postes. L’hôte choisit le rythme à la création du dépôt partagé. Le volume reste celui d’un joueur en cas de déconnexion.
 
 **Conteneurs 17.7.16** — Dans **Mode libre → Y → Conteneurs**, commandez gratuitement un lot C01, fermez avec **Y** et regardez le Side Loader entrer par le nord. Laissez libres la voie et les appuis. Quand le camion se replie, restez en retrait. Descendez avec **X**, placez-vous à environ deux mètres de chaque battant et utilisez **E** sur chacun. Sortez les charges, refermez les deux portes puis demandez l’enlèvement dans le même onglet.
 

@@ -338,6 +338,7 @@ const yard=(()=>{
   }
   function deposit(p,tier) {
     if(exercices.active) exercices.deposit(p,tier)
+    else if(careerMode) paliers.deposit(p,tier,current())
     const job=data.job,id=current()
     if(!job || job.id!==id || job.done || !job.load || job.load.number!==p.bill.number) return
     const d=Math.hypot(p.x-job.load.x,p.z-job.load.z)

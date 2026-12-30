@@ -238,8 +238,18 @@ const handlingView=(()=>{
   }
   function card(day) {
     const j=handling.byDay(day) || (day===shift.day && handling.current())
-    if(!j && (!freight.available(day) || handling.current())) return ''
-    const task=j?handling.definition(j):handling.catalog[handling.idFor(day,shift)]
+    const planned=handling.assignment(day)
+    if(!j && planned) {
+      if(day!==shift.day || !handling.eligible(day)) return ''
+      const task=handling.definition(planned)
+      const action=semi.double(planned)?'pair':planned.dock?'west':'semi'
+      return `<div class="job-terms"><div><strong>${equipmentText(planned)} · ${task.name} · ${euros.format(task.pay)}</strong>
+        <p>${instructions(planned)}</p><small>Mission du jour · ${task.goods.length} palettes fournies. E à l’arrêt pour ouvrir et valider. Reprise possible demain.</small></div>
+        <button class="primary" data-start-${action}="${day}">Prendre la mission</button></div>`
+    }
+    if(!j && (!freight.windowOpen(day) || handling.current())) return ''
+    const internal=handling.idFor(day,shift)
+    const task=j?handling.definition(j):handling.catalog[internal]
     const slot=freight.alternative(day)
     const details=j?(j.done?`Terminée à ${clockLabel(j.time)} le jour ${j.done} · +10 XP`:
       `En cours depuis J${j.day} · E pour agir à l’arrêt. La mission peut se poursuivre demain.`):
@@ -248,15 +258,19 @@ const handlingView=(()=>{
     const label=semi.is(j)?equipmentText(j):'Manutention'
     const pair=handling.catalog[handling.doubleId]
     const fleet={id:handling.doubleId,drive:handling.equipment(day,handling.doubleId)}
-    return `<div class="job-terms"><div><strong>${label} · ${task.name} · ${euros.format(task.pay)}</strong>
+    const local=!j && handling.offered(internal,day,shift)
+    const east=!j && handling.offered(road,day,shift)
+    const west=!j && handling.offered(road,day,shift,'E04')
+    const both=!j && handling.offered(handling.doubleId,day,shift)
+    return (j || local?`<div class="job-terms"><div><strong>${label} · ${task.name} · ${euros.format(task.pay)}</strong>
       <p>${semi.is(j)?instructions(j):task.brief}</p><small>${details}</small></div>
-      ${!j && !handling.equipped(task)?'<small>Gerbeur requis · Garage (P)</small>':handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`+
-      (j?'':`<div class="job-terms"><div><strong>Semi · ${next.name} · ${euros.format(next.pay)}</strong>
-        <p>${equipmentText(fleet)}</p><small>Avec tapis, prenez ou déposez les palettes au seuil. Au chariot, entrez dans la remorque. E pour ouvrir et valider.</small></div>
+      ${!j && !handling.equipped(task)?'<small>Gerbeur requis · Garage (P)</small>':handling.eligible(day)?`<button class="primary" data-start-job="${day}">Prendre la mission</button>`:''}</div>`:'')+
+      (!east && !west && !both?'':`<div class="job-terms"><div><strong>Semi · ${next.name} · ${euros.format(next.pay)}</strong>
+        <p>${equipmentText(fleet)}</p><small>${local?'Avec tapis, prenez ou déposez les palettes au seuil. Au chariot, entrez dans la remorque. E pour ouvrir et valider.':details}</small></div>
         ${handling.eligible(day)?`<div class="semi-actions">
-          <button class="primary" data-start-semi="${day}">E03 · ${semi.mode(fleet,semi.east)}</button>
-          <button class="primary" data-start-west="${day}">E04 · ${semi.mode(fleet,semi.west)}</button>
-          <button data-start-pair="${day}">Deux tournées · ${euros.format(pair.pay)}</button></div>`:''}</div>`)
+          ${east?`<button class="primary" data-start-semi="${day}">E03 · ${semi.mode(fleet,semi.east)}</button>`:''}
+          ${west?`<button class="primary" data-start-west="${day}">E04 · ${semi.mode(fleet,semi.west)}</button>`:''}
+          ${both?`<button data-start-pair="${day}">Deux tournées · ${euros.format(pair.pay)}</button>`:''}</div>`:''}</div>`)
   }
   let previous=''
   function renderOffer() {
@@ -273,7 +287,7 @@ const handlingView=(()=>{
     const {startJob,startSemi,startWest,startPair}=button.dataset
     const date=Number(startJob ?? startSemi ?? startWest ?? startPair)
     if(!tablet.open || orderTab!=='orders' || date!==orderDay || !handling.eligible(date)) return
-    const task=startPair?handling.doubleId:startJob?handling.idFor(date,shift):handling.semiFor(date,shift)
+    const task=handling.assignment(date)?.id ?? (startPair?handling.doubleId:startJob?handling.idFor(date,shift):handling.semiFor(date,shift))
     const dock=startWest?'E04':undefined
     if(lanRole==='guest') return requestLanOrder({action:'job',date,task,dock})
     if(handling.begin(date,task,dock)) {

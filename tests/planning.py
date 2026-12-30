@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -41,6 +42,7 @@ with sync_playwright() as pw:
         advanceClock(closing-shift.elapsed)
         check(!storageIssue && !stockItems().length && validCareer(captureCareer()),'Clôture '+storageIssue)
       }""")
+    classic_calendar(p)
     p.goto(url)
     ev = p.evaluate
     ev("""()=>{

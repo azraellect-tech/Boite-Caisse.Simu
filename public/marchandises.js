@@ -24,6 +24,9 @@ const freight=(()=>{
   function alternative(date,s=shift) {
     const info=planning.day(date,s)
     if(!info) return null
+    // Le programme du matin a déjà réservé les unités des travaux techniques.
+    // Seule une journée ordinaire peut céder l'un de ses appels à une option.
+    if(s.paliers && (info.level<3 || info.activity || info.pause)) return null
     // Keep the mission, heavy goods, groupage and cancellable last call.
     const options=[1,3,4,0].filter(i=>i<info.orders.length-1 && !(info.group && !i) && info.orders[i][1]<5)
     const slot=options.find(i=>info.orders[i][1]!==2) ?? options[0]
@@ -31,6 +34,15 @@ const freight=(()=>{
     const [at,owner,qty]=info.orders[slot]
     const item=s.blocks?.includes(date)?block:list[(date-planning.start(s))%list.length]
     return {slot,item,at:at*minuteMs,qty,owner}
+  }
+  function seconds(date,s=shift,heavy=s.blocks?.includes(date)) {
+    return s.paliers?s.paliers.seconds+(heavy?55:45):0
+  }
+  function fits(date,s,cost) {
+    if(!s.paliers) return true
+    const day=paliers.program(date,s)
+    const offer=alternative(date,s)
+    return !!offer && day.total-offer.qty*day.seconds+cost<=paliers.budget
   }
   function substitute(order,slot,s) {
     if(!s.specials?.includes(order.day)) return order
@@ -44,17 +56,22 @@ const freight=(()=>{
       new Set(s.blocks).size!==s.blocks.length || !s.blocks.every(d=>days.includes(d)))) return false
     if(days===undefined) return true
     return Array.isArray(days) && days.length<=s.day+3 && new Set(days).size===days.length &&
-      days.every(date=>Number.isSafeInteger(date) && date>=5 && date<=s.day+3 && alternative(date,s))
+      days.every(date=>Number.isSafeInteger(date) && date>=5 && date<=s.day+3 && alternative(date,s) &&
+        (!s.paliers || date<=s.day && fits(date,s,seconds(date,s))))
   }
-  function available(date) {
+  function windowOpen(date) {
     if(!careerMode || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+3 ||
        shift.elapsed>=closing || shift.specials?.includes(date) || handling.byDay(date)) return false
+    if(date!==shift.day && shift.paliers) return false
     const offer=alternative(date)
     return !!offer && (date>shift.day || shift.elapsed<offer.at)
   }
+  function available(date,heavy=false) {
+    return windowOpen(date) && fits(date,shift,seconds(date,shift,heavy))
+  }
   function accept(date,heavy=false) {
     if(heavy && !yard.owned('diesel')) return false
-    if(lanRole==='guest' || !available(date)) return false
+    if(lanRole==='guest' || !available(date,heavy)) return false
     if(heavy) (shift.blocks??=[]).push(date)
     ;(shift.specials??=[]).push(date)
     tabletDirty=true
@@ -70,10 +87,10 @@ const freight=(()=>{
     if(!offer) return ''
     const {item,qty,owner,slot,at}=offer
     const accepted=shift.specials?.includes(date)
-    if(!accepted && (date<shift.day || date===shift.day && shift.elapsed>=at)) return ''
+    if(!accepted && !available(date)) return ''
     const order=orderInfo(beforeDay(date).orders+slot)
     const when=clockLabel(at)
-    const diesel=available(date) && yard.owned('diesel')?
+    const diesel=available(date,true) && yard.owned('diesel')?
       `<button data-special="${date}" data-block="1">Choisir le bloc de fonte · D50 · 1 850 kg · E02 · Achat 180 € · Départ 580 €</button>`:''
     const button=available(date)?`<button data-special="${date}" class="primary">Choisir ce lot</button>`:''
     return `<div class="freight-terms" style="--route:${item.color}"><b class="rack">${item.sku}</b>
@@ -176,7 +193,7 @@ const freight=(()=>{
     }
     return ''
   }
-  return {list,block,bySku,alternative,substitute,valid,available,accept,offerCard,span,feet,depth,bodyDepth,plate,
+  return {list,block,bySku,alternative,seconds,fits,windowOpen,substitute,valid,available,accept,offerCard,span,feet,depth,bodyDepth,plate,
     setup,validMotion,restore,react,inertia,hint,get trial(){return trial},set trial(sku){trial=bySku(sku) || null},
     get result(){return result},set result(id){result=id}}
 })()

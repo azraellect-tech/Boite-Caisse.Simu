@@ -13,7 +13,8 @@ async function testLan() {
   const chargingStation = process.argv.includes('--recharge')
   const vehiclePool = process.argv.includes('--parc')
   const outsideYard = process.argv.includes('--cour')
-  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge','--parc','--cour'].includes(arg))
+  const careerSteps = process.argv.includes('--paliers')
+  const path = process.argv.slice(2).find(arg => !['--cadence','--walk','--etat','--recharge','--parc','--cour','--paliers'].includes(arg))
   const target = path && resolve(path)
   const executablePath = target?.endsWith('.exe') ? target : undefined
   const headless = process.platform === 'linux' && !process.env.DISPLAY
@@ -58,6 +59,85 @@ async function testLan() {
     // Two cold SwiftShader contexts can take over 20 s to present the first
     // frame. Keep the usual deadline for all subsequent simulation checks.
     await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, headless?60000:20000)
+  }
+  async function classicCalendar(page) {
+    await page.evaluate(()=>{
+      const option=document.querySelector('#progressive')
+      if(option.checked) option.click()
+    })
+  }
+  async function checkCareerSteps(host,guest) {
+    const snapshot=()=>({
+      calendar:shift.paliers, today:paliers.day(shift.day),
+      orders:dispatchList(shift.day).map(o=>[o.day,o.code,o.sku,o.size,o.dock,o.arrival,o.due]),
+      cash:statement(shift.day).cash
+    })
+    async function join(day) {
+      await host.locator('#lan-host-career').click()
+      await wait(host,d=>careerMode && shift.day===d && front.hidden && lanRole==='host',day)
+      await joinGame(guest)
+      await wait(guest,d=>careerMode && shift.day===d,day)
+    }
+    async function compare() {
+      const expected=await host.evaluate(snapshot)
+      assert.equal(expected.calendar.seconds,60)
+      assert.deepEqual(await guest.evaluate(snapshot),expected)
+      return expected
+    }
+    assert.ok(await host.locator('#lan #progressive').isChecked())
+    const tempo=host.locator('#lan #trip-seconds')
+    assert.equal(await tempo.inputValue(),'45')
+    await tempo.selectOption('60')
+    // The guest's local preference must never override the host's calendar.
+    await classicCalendar(guest)
+    await join(1)
+    const first=await compare()
+    assert.equal(first.today.step,1)
+    assert.equal(first.today.level,1)
+    assert.equal(first.today.carry,0)
+    assert.ok(await guest.evaluate(()=>{
+      const market=structuredClone(businessSnapshot())
+      market.revision=marketView+1
+      if(!planning.valid(market.calendar)) return false
+      market.calendar.paliers.seconds=0
+      return !applyLanBusiness(market,shift.elapsed) && shift.paliers.seconds===60
+    }))
+    console.log('Rythme de l’hôte partagé et calendrier invalide rejeté par l’invité OK')
+
+    // Ship the first order, leaving a non-zero backlog for the next shift.
+    await host.evaluate(()=>{
+      if(!buySupplies([1,0,0,0,0,0,0])) throw Error('Achat initial')
+      advanceClock(transit)
+      unload(5)
+      advanceClock(ordersOn(1)[0].arrival-shift.elapsed)
+      const p=stockItems()[0],d=exits.find(d=>d.id===p.bill.dock)
+      Object.assign(p,{x:d.x,z:d.z})
+      startShipment(d,p)
+      dispatch(12.4)
+      advanceClock(closing-shift.elapsed)
+    })
+    await wait(guest,()=>screenId==='complete' && outcomes.has(1))
+    await host.locator('#next-day').click()
+    await wait(guest,()=>front.hidden && shift.day===2)
+    const second=await compare()
+    assert.equal(second.today.carry,first.today.count-1)
+    assert.ok(second.today.carry>0)
+    assert.equal(second.today.count,second.today.carry+second.today.fresh)
+    assert.equal(second.today.total,second.today.count*60)
+    assert.ok(second.today.total<=540)
+    console.log('Livraison, reports et programme partagé du lendemain OK')
+
+    const hostProfile=sessions.get(host).profile,guestProfile=sessions.get(guest).profile
+    await host.evaluate(()=>closeLanGame())
+    await wait(guest,()=>!lanRole)
+    await Promise.all([shutdown(host),shutdown(guest)])
+    host=await open(hostProfile)
+    guest=await open(guestProfile)
+    await classicCalendar(host)
+    await join(2)
+    assert.deepEqual(await compare(),second)
+    assert.ok(await guest.evaluate(()=>!localStorage.getItem(lanSaveKey)))
+    console.log('Carrière par paliers et rythme retrouvés après redémarrage des deux postes OK')
   }
   // Optional comparison against a second checkout or an extracted app.asar.
   // Keep the real clocks, inputs, TCP, simulation and autosaves. Only measure
@@ -547,6 +627,7 @@ async function testLan() {
     await wait(guest,()=>shift.energy===100 && yard.cost('diesel')===0)
     console.log('Gerbeur limité au premier étage, pinces et plein du diesel par l’invité OK')
     await leave()
+    await classicCalendar(host)
     await join(true)
     await host.evaluate(()=>{
       shift.energy=67
@@ -1076,6 +1157,11 @@ async function testLan() {
   try {
     let host = await open()
     let guest = await open()
+    if(careerSteps) {
+      await checkCareerSteps(host,guest)
+      assert.deepEqual(errors,[])
+      return
+    }
     if(outsideYard) {
       await checkOutsideYard(host,guest)
       assert.deepEqual(errors,[])
@@ -1466,6 +1552,8 @@ async function testLan() {
     await host.keyboard.press('Escape')
     await host.locator('#quit').click()
     await wait(guest,()=>lanFeedback.textContent.includes('connexion a été interrompue'))
+    // The original fixtures rely on eleven pallets on day two and contracts on day five.
+    await classicCalendar(host)
     await host.locator('#lan-host-career').click()
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
     await joinGame(guest)
@@ -1731,6 +1819,7 @@ async function testLan() {
     // A fresh career must be independent of the archive and the solo profile.
     await host.evaluate(()=>closeLanGame())
     await wait(guest,()=>lanRole===null)
+    await classicCalendar(host)
     await host.locator('#lan-saves').click()
     // Electron uses native OS dialogs. Exercise both answers without requiring a display.
     await host.evaluate(()=>{window.confirm=()=>false})

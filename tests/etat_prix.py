@@ -1,7 +1,7 @@
 """Settlement by delivery condition, penalties and historical ledgers."""
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import root
+from standalone import classic_calendar, root
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
@@ -13,6 +13,7 @@ with sync_playwright() as pw:
     p.add_init_script("""window.requestAnimationFrame=()=>0
       window.check=(ok,label)=>{if(!ok) throw Error(label)}
     """)
+    classic_calendar(p)
     p.goto(url)
     ev = p.evaluate
     ev("""()=>{

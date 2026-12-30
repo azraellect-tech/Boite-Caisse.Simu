@@ -3,8 +3,9 @@ const importsUI=(()=>{
   let panel,tab,root,active=0,confirm=false,notice='',error=false,last='',owner
   const get=id=>document.getElementById(id)
   const {types,bays}=importsYard
-  const defaults=()=>[['FO','FO','PA','IM'],['EL','VE','VI'],['BL','BL']]
-  let drafts=defaults()
+  const defaults=()=>bays.map(b=>paliers.manifests[b.code].slice())
+  const planned=()=>careerMode && shift.paliers && paliers.program(shift.day).activity
+  let drafts
   const color=['#4097c8','#e47748','#46ae94']
   const money=n=>euros.format(n)
   function icon(i) {
@@ -22,9 +23,17 @@ const importsUI=(()=>{
     tab.disabled=exercices.active
     tab.setAttribute('aria-pressed','false')
   }
-  function open() {
+  function open(preferred) {
     if(!panel?.open || exercices.active) return
-    if(shift!==owner) {owner=shift;drafts=defaults();active=0}
+    // Première visite du jour ou raccourci explicite de la tablette.
+    // Un retour par Y conserve la baie et les quantités choisies.
+    if(!drafts || shift!==owner) {
+      owner=shift
+      drafts=defaults()
+      const code=planned()
+      active=bays.find(b=>b.code===code)?.i ?? 0
+    }
+    if(Number.isInteger(preferred) && bays[preferred]) active=preferred
     confirm=false
     notice=last=''
     for(const n of ['contrats','exercices']) {
@@ -56,6 +65,7 @@ const importsUI=(()=>{
       const {select,sku,step,cmd}=button.dataset
       notice=''
       if(select!==undefined) {active=Number(select);confirm=false}
+      if(cmd==='reset') {drafts[active]=paliers.manifests[bays[active].code].slice();confirm=false}
       if(sku) {
         const list=drafts[active]
         if(step==='1') list.push(sku)
@@ -124,9 +134,10 @@ const importsUI=(()=>{
     const bill=s?.id>0?importStock.get(s.id):null
     if(confirm && (confirm.type==='order'?!!s:s?.n!==confirm.n)) confirm=false
     const skus=s?(bill?.skus || (s.id===0?['BO']:[])):drafts[i]
+    const codeToday=planned()
     const cards=bays.map(({code,i})=>`
       <button data-select="${i}" aria-pressed="${i===active}">${icon(i)}
-      <span><strong>${code}</strong><small>${importsYard.progress(c,i)}</small></span></button>`).join('')
+      <span><strong>${code}</strong>${code===codeToday?'<em> · Lot du jour</em>':''}<small>${importsYard.progress(c,i)}</small></span></button>`).join('')
     const waiting=!!lanPendingOrder
     const cash=careerMode?statement(shift.day).cash:0
     const delivered=s?.status==='yard'
@@ -148,6 +159,8 @@ const importsUI=(()=>{
         <p>${confirm?'Confirmer la réservation de '+b.code+' et la livraison de ce lot ?':t.min+' à '+t.max+' colis · '+t.short+'<br>Dépose par Side Loader, environ 1 à 2 min après son départ. '+(d.trip?'Camion déjà en mission.':'')}</p>
         <small ${reason?'data-warn':''}>${reason || (careerMode?'Économie de '+money(q.standard-q.cost)+' sur le lot':'Tarif carrière · '+money(Math.round(q.standard*(100-q.discount)/100)))}</small>`
       buttons=action('order','Commander le lot',!!reason || waiting)
+      if(codeToday===b.code && skus.join()!==paliers.manifests[b.code].join())
+        buttons=action('reset','Rétablir le lot du jour',waiting)+buttons
     } else {
       for(const [k,sku] of skus.entries()) {
         const p=products.find(item=>item.sku===sku)
