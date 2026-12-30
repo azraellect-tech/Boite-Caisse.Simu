@@ -200,6 +200,8 @@ with sync_playwright() as pw:
     evaluate("""() => {
       const p=pallets[1]
       x=p.x;z=p.z+4.4;heading=-Math.PI/2
+      // Only the inspection DOM is asserted. Skip the software GPU passes.
+      renderer.render=()=>{}
       update();setInspection(true,p);draw()
     }""")
     assert page.locator('#location').inner_text()=='B01 / B02 · 1er étage'
@@ -247,7 +249,7 @@ with sync_playwright() as pw:
       ordersOn(2)[0].code==='0046' && dispatchList(2).some(o=>o.code==='0042')""")
     resume()
     # The tablet stays live from a moving lift through the end of the day.
-    evaluate('launch(true);buyFirst();handle(1);advanceClock(10*minuteMs-50)')
+    evaluate('renderer.render=()=>{};launch(true);buyFirst();handle(0);advanceClock(10*minuteMs-50)')
     page.keyboard.press('Tab')
     choose('show-stock')
     evaluate('nextSave=last+20;frame(last+100)')
@@ -256,7 +258,7 @@ with sync_playwright() as pw:
     assert page.locator('.stock-line').count()==0
     evaluate('for(let i=0;i<370;i++) simulate(physicsStep);frame(last+100)')
     assert page.locator('.stock-line').count()==1
-    assert evaluate("tablet.open && tabletTime.textContent==='08:10' && lift===tiers[1]")
+    assert evaluate("tablet.open && tabletTime.textContent==='08:10' && yard.current()==='elec' && lift===clearance")
     choose('show-orders')
     evaluate('advanceClock(95*minuteMs-shift.elapsed)')
     assert 'Q001' in page.locator('#order-list').inner_text()

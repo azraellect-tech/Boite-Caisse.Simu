@@ -278,6 +278,8 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
+**[Télécharger le portable Windows x64 · Progression 17.7.15 · bb62b8d](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Parc-17.7.15-bb62b8d-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `bb62b8d`.
+
 **[Portable précédent · Atelier de conduite 17.7.14 · 0b91edb](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Atelier-17.7.14-0b91edb-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `0b91edb`.
 
 **[Portable précédent · Porte mobile 17.7.13 · b5549a2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Porte-mobile-17.7.13-b5549a2-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `b5549a2`.
@@ -398,6 +400,7 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 - [x] Proposer une commande facultative de fonte de 1 850 kg avec le D50. Écarter les missions exigeant une levée indisponible.
 - [x] Refaire [le relais et les sept exercices Y](CONCEPT.md#atelier-de-conduite--17715). Transmettre L001 du sol au fond du troisième étage. Vérifier la surcharge, les pinces et l’attelage. Conserver le bonus de la porte est.
 - [x] Tester les commandes de départ, les achats en séquence, la migration et le partage sur deux instances Electron avec le protocole LAN 26.
+- [x] Vérifier le [stock pendant la levée courte du T18](tests/stock.py), la [double profondeur](tests/stockage_parc.py) et le [bloc de fonte](tests/fonte.py). Contrôler le contenu du portable et le relais après extraction.
 - [ ] Faire valider le rythme des acquisitions, la lecture de la profondeur en cabine et les manœuvres en charge sur Windows, puis à deux sur le réseau local.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
