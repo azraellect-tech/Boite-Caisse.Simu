@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**[Télécharger le portable Windows x64 · Cariste féminine 17.7.40 · c466f33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Tenues PBR 17.7.41 · 16c2a36](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
 **Essai en cours · [Tenues PBR 17.7.41](#tenues-pbr-17741)** · `correction-visuelle-personnage` · LAN 34
 
@@ -699,6 +699,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Différencier les tissus par pièce et conserver les couleurs, favoris et codes LAN 34 des deux modèles.
 - [x] Ajuster les coutures et fermetures à la coupe. Détailler les coiffes, semelles, gants, outils et 19 scanettes dans leurs maillages existants.
 - [x] Contrôler les coordonnées de texture, les réponses des matériaux, les articulations et les prises sur les 38 combinaisons.
+- [x] Compiler et contrôler le [portable `16c2a36`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [les tenues sous Windows](README.md#tenues-pbr--essai-17741) dans le vestiaire, en extérieur et à bord.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
