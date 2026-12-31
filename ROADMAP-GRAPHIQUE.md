@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.22 · v0.2.11** · [Tenues de plage](ROADMAP.md#plage-17722)
+**Suivi de l’essai 17.7.23 · v0.2.11** · [Silhouettes des deux caristes](ROADMAP.md#silhouettes-17723)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Plage-17.7.22-d04064b-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Plage-17.7.22-d04064b-Windows-x64.exe) · [Contrôles du vestiaire](ROADMAP.md#plage-17722)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe) · [Contrôles des silhouettes](ROADMAP.md#silhouettes-17723)
 
-L’essai `essai-17.7` affiche `d04064b` dans le menu. Le commit `373190b` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le vestiaire propose une tenue de plage pour chaque modèle, des tongs, une scanette en forme de seau et des mains nues avec un vernis facultatif pour la cariste. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `457b168` dans le menu. Le commit `97abbc9` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Les deux modèles ont été ajustés à partir des vues de face, de trois quarts et de profil. Les contrôles portent en particulier sur la jonction du bassin et des cuisses. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Silhouettes · 17.7.23
 
