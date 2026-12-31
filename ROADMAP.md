@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Vestiaire 17.7.19 · v0.2.11** · [Accès au casier et contrôles](#vestiaire-17719) · LAN 29
+**Essai en cours · Accueil 17.7.20 · v0.2.11** · [Accès au casier et contrôles](#accueil-et-caristes-17720) · LAN 30
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `11abc51`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/11abc5126a2cee581781a5bada23418e77025a01) · [exécutable archivé par `f2f3f92`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f2f3f925dcff35ac9c14e30668e1aae8fb0f6821) |
-| À vérifier dans le menu | `v0.2.11 · 11abc51` sur les deux postes · LAN 29 |
-| Prochaine validation | [Vestiaire et outils](#vestiaire-17719) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `3e48633`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3e486330bf5bbc94c7c2e1b03ed77ba9acdedccc) · [exécutable archivé par `e7c3901`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e7c3901eadf15d914a719dae1c07590b3deac9e1) |
+| À vérifier dans le menu | `v0.2.11 · 3e48633` sur les deux postes · LAN 30 |
+| Prochaine validation | [Accueil et caristes](#accueil-et-caristes-17720) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Vestiaire 17.7.19 · 11abc51](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `11abc51`.
+**[Télécharger le portable Windows x64 · Accueil 17.7.20 · 3e48633](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `3e48633`.
+
+**[Portable précédent · Vestiaire 17.7.19 · 11abc51](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `11abc51`.
 
 **[Portable précédent · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1ccabfd`.
 
@@ -484,6 +486,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Assouplir les épaules et les hanches. Vérifier la continuité des coudes et des genoux en mouvement et le contact au sol sur les deux silhouettes.
 - [x] Commencer à pied à l’accueil en carrière et en service libre. Adapter le briefing aux petits écrans. Guider le joueur jusqu’au garage sud et laisser les reprises et les exercices à leur emplacement.
 - [x] Garer les T18 en 03 et 03B, les E25 en 01 et 02. Vérifier le dégagement de la 03B et du tracteur 08, la montée en cabine et la synchronisation à deux sous le protocole LAN 30.
+- [x] Vérifier le [portable `3e48633`](CONCEPT.md#télécharger-lexécutable), la correspondance avec les sources, les raccords des 36 combinaisons et la synchronisation des deux caristes sur le contenu extrait.
 - [ ] Sur deux PC Windows, [choisir deux modèles](README.md#accueil-et-caristes--essai-17720), rejoindre les deux T18, contrôler les tenues en mouvement puis reprendre la carrière après fermeture du jeu.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
