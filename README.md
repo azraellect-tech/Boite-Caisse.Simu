@@ -1,12 +1,18 @@
 # Quai 07
 
+**Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
+
+Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
+
+**Archive précédente · LAN à quatre**
+
 **[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)**
 
 v0.2.11 · non signé · 153 323 873 octets · [Fichier sur `multi-3-4-joueurs`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [Sources `a294639`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834)
 
 SHA-256 `d674ee9435cbedc26893f72c176c0ab0698e9742a4f5cab12e007bfbc48c7758`
 
-**Essai en cours · LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
+**LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
 
 L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
 

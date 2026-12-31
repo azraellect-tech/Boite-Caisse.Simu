@@ -1,8 +1,14 @@
 # Quai 07 — De cariste à patron
 
+**Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
+
+Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
+
+**Archive précédente · LAN à quatre**
+
 **[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834)
 
-**Essai en cours · LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
+**LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
 
 L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
 
@@ -21,7 +27,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Même révision sur les deux à quatre PC · protocole 35 |
+| Menu en LAN | Même révision sur les deux à quatre PC · protocole 36 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
 | Archive précédente | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
@@ -31,6 +37,16 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
 **Publication historique** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
+
+## Salon LAN · protocole 36
+
+- [x] Préparer deux à quatre fiches avant toute simulation. Partager les pseudos uniques, les tenues du vestiaire solo et les portraits.
+- [x] Réserver le lancement à l’hôte une fois tous les joueurs prêts. Accepter une annulation avant le départ.
+- [x] Laisser le service en marche si un invité perd le réseau. Réessayer automatiquement et proposer la dernière adresse.
+- [x] Accepter une arrivée en cours de service après validation individuelle. Refuser un cinquième poste.
+- [x] Suivre chaque tête en vue subjective et en cabine, avec atténuation selon la distance et prise en compte des obstacles.
+- [x] Vérifier la coupure TCP d’un invité et son retour dans un groupe de quatre instances Electron. [Mode d’emploi et contrôles](docs/MULTI-4.md).
+- [ ] Essayer le salon sur quatre PC Windows, couper le Wi-Fi d’un invité puis contrôler sa tenue, son pseudo et la continuité du service.
 
 ## LAN à quatre · protocole 35
 

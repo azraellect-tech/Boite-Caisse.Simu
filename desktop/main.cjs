@@ -103,6 +103,7 @@ if (!app.requestSingleInstanceLock()) {
     lan.leave()
     game.webContents.setBackgroundThrottling(true)
   })
+  ipcMain.on('lan:lobby', (event, data) => { if (fromGame(event) && data) lan.sendLobby(data) })
   ipcMain.on('lan:input', (event, data) => { if (fromGame(event) && data) lan.sendInput(data) })
   ipcMain.on('lan:state', (event, data) => { if (fromGame(event) && data) lan.sendState(data) })
   ipcMain.on('lan:command', (event, data) => { if (fromGame(event)) lan.sendCommand(data) })

@@ -73,8 +73,34 @@ async function connect(page, slot) {
 async function start(career) {
   if (career) await host.evaluate(()=>{const c=document.querySelector('#progressive'); if (c.checked) c.click()})
   await host.locator(career?'#lan-host-career':'#lan-host').click({ timeout:90000 })
-  await wait(host, () => lanRole==='host' && front.hidden, undefined, 60000)
-  for (let i=1;i<=3;i++) await connect(pages[i],i)
+  await host.locator('#salon').waitFor({state:'visible'})
+  assert.ok(await host.locator('#salon-start').isDisabled())
+  for(let i=1;i<=3;i++) {
+    await pages[i].locator('#lan-ip').fill('127.0.0.1')
+    await pages[i].locator('#lan-join').click({timeout:90000})
+    await wait(pages[i],()=>screenId==='salon' && !document.getElementById('salon-ready').disabled)
+    assert.equal(await pages[i].evaluate(()=>localLanSlot),i)
+  }
+  const names=['Aurélie','Marc 07','Dépôt-Z','Lison']
+  for(let i=0;i<4;i++) await pages[i].locator('#salon-name').fill(names[i])
+  await all(n=>n.every((name,i)=>lanLobby.name(i)===name) && !lanRole && !front.hidden,names)
+  await pages[2].locator('#salon-name').fill('  MARC 07 ')
+  assert.ok(await pages[2].locator('#salon-ready').isDisabled())
+  await pages[2].locator('#salon-name').fill(names[2])
+  await pages[1].locator('#salon-skin').click()
+  await pages[1].locator('#wd-body [data-body="1"]').click()
+  await pages[1].locator('#wd-save').click()
+  await Promise.all(pages.slice(0,3).map(p=>p.locator('#salon-ready').click()))
+  await wait(host,()=>document.querySelectorAll('#salon-players .ready').length===3)
+  assert.ok(await host.locator('#salon-start').isDisabled())
+  await pages[3].locator('#salon-ready').click()
+  await all(()=>!lanRole && document.querySelectorAll('#salon-players .ready').length===4)
+  await pages[3].locator('#salon-ready').click()
+  await wait(host,()=>document.getElementById('salon-start').disabled)
+  await pages[3].locator('#salon-ready').click()
+  await host.locator('#salon-start').click({timeout:90000})
+  await all(n=>n.every((name,i)=>lanLobby.name(i)===name) && !!lanRole && front.hidden && uniforms.current(1).body===1,names)
+  console.log('Salon · quatre pseudos, doublon refusé, vestiaire, prêt annulé, départ groupé et apparence de J2 OK')
   await all(c => lanTrucks().length===3 && careerMode===c, career)
   const expected = career?'elec':'base'
   const states = await read(() => ({
@@ -192,10 +218,53 @@ async function disconnect(slot) {
 }
 
 async function reconnect(slot) {
-  await connect(pages[slot],slot)
+  if(slot===2) {
+    await pages[slot].locator('#lan-rejoin').click()
+    await wait(pages[slot],()=>lanRole==='guest' && front.hidden && lanOther)
+  } else await connect(pages[slot],slot)
   await all(()=>lanTrucks().length===3)
   assert.deepEqual(await read(()=>lanSelf()),[0,1,2,3])
+  await all(n=>lanLobby.name(n)===['Aurélie','Marc 07','Dépôt-Z','Lison'][n] && uniforms.current(1).body===1,slot)
   console.log('Déconnexion et retour de la place',slot,'· les autres continuent de recevoir les états')
+}
+
+async function interruptions() {
+  // Couper la vraie socket, sans passer par le bouton de départ volontaire.
+  for(const menu of ['Y','Rendu +']) {
+    const before=await pages[1].evaluate(()=>seenFrame)
+    await pages[3].evaluate(name=>{
+      if(name==='Y') contratsCour.open()
+      else document.getElementById('film-open').click()
+      if(!document.querySelector('dialog[open]')) throw Error('Dialogue absent · '+name)
+    },menu)
+    await apps[3].evaluate(()=>{
+      const socket=process._getActiveHandles().find(h=>h.remotePort===47007)
+      if(!socket) throw Error('Connexion TCP de J4 absente')
+      socket.destroy()
+    })
+    await wait(pages[3],()=>!lanRole && screenId==='lan' && !document.querySelector('dialog[open]'))
+    await wait(pages[3],()=>lanRole==='guest' && lanSelf()===3 && lanOther && front.hidden,undefined,40000)
+    await all(()=>lanTrucks().length===3 && lanLobby.name(3)==='Lison')
+    await wait(pages[1],n=>seenFrame>n,before)
+    console.log('Coupure TCP de J4 dans',menu,'· reconnexion automatique et service continu')
+  }
+  await disconnect(3)
+  let frames=0
+  const late=createLan(e=>{if(e.kind==='state') frames++})
+  try {
+    assert.equal((await late.join('127.0.0.1',randomUUID())).slot,3)
+    const visitor={name:'Visiteur',outfit:'',ready:false}
+    late.sendLobby(visitor)
+    await wait(host,()=>lanLobby.name(3)==='Visiteur' && lanTrucks().length===2)
+    assert.equal(frames,0)
+    late.sendLobby({...visitor,ready:true})
+    await wait(host,()=>lanTrucks().length===3)
+    for(let i=0;i<100 && !frames;i++) await sleep(50)
+    assert.ok(frames>0)
+  } finally {late.leave()}
+  await wait(host,()=>lanTrucks().length===2)
+  await reconnect(3)
+  console.log('Visiteur en cours de partie · entrée après Prêt uniquement, retour de J4')
 }
 
 async function purchase() {
@@ -270,11 +339,12 @@ async function hostBench() {
   }
   try {
     await host.locator('#lan-host').click()
-    await wait(host,()=>lanRole==='host' && front.hidden)
+    await host.locator('#salon').waitFor({state:'visible'})
     for (let slot=1;slot<=3;slot++) {
       const p={slot,seq:0,keys:[],frames:[]}
       links.push(p)
       p.lan=createLan(e=>{
+        if(e.kind==='lobby') return
         if(e.kind!=='state') return errors.push(e.kind)
         const s=e.state
         if(s.slot!==slot || s.sequence<=p.seq || s.base && s.base!==p.seq || s.to || s.toPlayerId)
@@ -286,7 +356,10 @@ async function hostBench() {
       })
       const r=await p.lan.join('127.0.0.1',randomUUID())
       assert.equal(r.slot,slot,r.error)
+      p.lan.sendLobby({name:'Pilote '+slot,ready:true,outfit:''})
     }
+    await host.locator('#salon-ready').click()
+    await host.locator('#salon-start').click()
     timer=setInterval(()=>links.forEach(p=>input(p)),48)
     await wait(host,()=>lanTrucks().length===3)
     await until(()=>links.every(p=>p.state?.others.length===2),'trois invités visibles')
@@ -320,12 +393,22 @@ async function hostBench() {
         const elapsed=performance.now()-start
         const frames=links.map(p=>p.frames.slice())
         const hz=frames.map(f=>(1000*f.length/elapsed).toFixed(2))
+        let restartX
         if(lag) {
           // The host may finish only a few in-flight states for the late
           // guest. The recovery uses this client's own base and the newest
           // version of every missed row. Both other streams must continue.
           assert.ok(frames[2].length<=5)
           assert.ok(frames[0].length>=10 && frames[1].length>=10)
+          // Les commandes de J4 expirent au bout de 500 ms. À partir de
+          // l’arrêt, contrôler une vraie reprise de mouvement avant de lâcher Z.
+          const stopped=await host.evaluate(()=>{
+            const t=lanTruckAt(3)
+            return {x:t.x,velocity:t.velocity,others:[x,lanTruckAt(1).x,lanTruckAt(2).x]}
+          })
+          restartX=stopped.x
+          assert.equal(stopped.velocity,0)
+          assert.ok(stopped.x>-9 && stopped.others.every(x=>x>stopped.x),JSON.stringify(stopped))
           const before=slow.seq
           slow.paused=false
           slow.awaiting=true
@@ -343,11 +426,18 @@ async function hostBench() {
         console.log('Hôte Electron · 144 palettes · essai',i+1,lag?'(J4 retardé)':'',
           '· J2/J3/J4',hz.join('/'),'Hz · intervalles p50/95/99',percentiles(gaps),
           'ms ·',steps.length,'pas physiques p50/95/99',percentiles(steps),'ms')
+        if(lag) {
+          console.log('J4 · freinage automatique après', (restartX+9).toFixed(2), 'm')
+          await wait(host,x0=>lanTruckAt(3).velocity>0 && lanTruckAt(3).x>Math.max(x0+.1,-8),restartX)
+        }
       } finally {
         for(const p of links) {p.keys=[];input(p)}
         await host.keyboard.up('z')
       }
-      await wait(host,()=>!velocity && x>-8 && lanTrucks().every(t=>!t.truck.velocity && t.truck.x>-8))
+      await wait(host,()=>!velocity && x>-8 && lanTrucks().every(t=>!t.truck.velocity && t.truck.x>-8)).catch(async e=>{
+        console.error('Arrêts des pilotes',await host.evaluate(()=>lanTrucks().map(t=>[t.slot,t.truck.x,t.truck.z,t.truck.velocity])))
+        throw e
+      })
       await until(()=>links.every(p=>!p.state.guest.velocity && p.state.guest.x>-8),'immobilisation')
       assert.deepEqual(errors,[])
     }
@@ -458,6 +548,7 @@ async function run() {
     try { assert.match((await fifth.join('127.0.0.1',randomUUID())).error,/quatre/) }
     finally { fifth.leave() }
     console.log('5e joueur refusé')
+    await interruptions()
     await sharedSeat()
     for (const n of [1,2,3]) {
       await disconnect(n)
@@ -465,6 +556,8 @@ async function run() {
     }
     await restart(true)
     await purchase()
+    assert.deepEqual(errors,[])
+    if(process.argv.includes('--salon')) return
     await restart(false)
     await loadTest()
     assert.equal(errors.length,0)

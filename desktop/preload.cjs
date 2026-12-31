@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('quaiLan', {
   host: () => ipcRenderer.invoke('lan:host'),
   join: address => ipcRenderer.invoke('lan:join', address),
   leave: () => ipcRenderer.invoke('lan:leave'),
+  sendLobby: data => ipcRenderer.send('lan:lobby', data),
   sendInput: data => ipcRenderer.send('lan:input', data),
   sendState: data => ipcRenderer.send('lan:state', data),
   sendCommand: data => ipcRenderer.send('lan:command', data),

@@ -8,6 +8,7 @@ const { setTimeout: sleep } = require('node:timers/promises')
 const { createLan } = require('../desktop/lan.cjs')
 
 const address = '127.0.0.1'
+const revision = 36
 const paint = ['#ffb113', '#304052', '#ffb113', '#ca5906', '#ff9508']
 const input = { paint, keys: ['z', 'q'], actions: [1], view: 0, repair: 0, marketView: 1,
   operator: { foot: false, first: true, mask: 0, view: 0, yaw: .45, pitch: .12 } }
@@ -31,10 +32,10 @@ function player() {
   return p
 }
 
-async function until(check, label) {
+async function until(check, label, timeout = 6000) {
   const start = performance.now()
   while (!check()) {
-    assert.ok(performance.now() - start < 6000, 'Délai dépassé · ' + label)
+    assert.ok(performance.now() - start < timeout, 'Délai dépassé · ' + label)
     await sleep(2)
   }
 }
@@ -54,8 +55,8 @@ async function tests(port) {
   const old = await rawClient(port)
   // Rejected hello followed by a valid one in the same chunk must not
   // admit this socket and must leave all three slots available.
-  const hello = JSON.stringify({ kind: 'hello', revision: 35, playerId: spare.id }) + '\n'
-  old.write(hello.replace(':35', ':34') + hello)
+  const hello = JSON.stringify({ kind: 'hello', revision, playerId: spare.id }) + '\n'
+  old.write(hello.replace(':36', ':35') + hello)
   const [reply] = await once(old, 'data')
   assert.equal(JSON.parse(reply).kind, 'version')
   await until(() => !raw.has(old), 'ancien client')
@@ -77,6 +78,31 @@ async function tests(port) {
     assert.deepEqual(queue.find(e => e.slot === p.slot),
       { kind: 'connected', slot: p.slot, playerId: p.id })
   }
+  queue.length = 0
+
+  // Only the host may publish a room. Transport identities are not part
+  // of the player-editable form, even when the form includes extra fields.
+  const profile = p => ({ name: 'Chloé ' + p.slot, outfit: '0'.repeat(88), ready: p.slot !== 2 })
+  for (const p of all) {
+    p.lan.sendLobby({ ...profile(p), ready: 'no' })
+    p.lan.sendLobby({ ...profile(p), outfit: 'x'.repeat(97) })
+    p.lan.sendLobby({ ...profile(p), name: 'X'.repeat(129) })
+    p.lan.sendLobby({ ...profile(p), kind: 'connected', room: {}, slot: 0, playerId: hostId })
+  }
+  await until(() => queue.length >= 3, 'profils du salon')
+  assert.equal(queue.length, 3)
+  const room = p => ({ players: all.map(profile), self: p.slot, started: false })
+  for (const p of all) {
+    assert.deepEqual(queue.find(e => e.slot === p.slot),
+      { kind: 'lobby', slot: p.slot, playerId: p.id, ...profile(p) })
+    host.sendLobby({ room: {} })
+    host.sendLobby({ to: p.slot, room: {} })
+    host.sendLobby({ to: p.slot, toPlayerId: hostId, room: {} })
+    host.sendLobby({ to: p.slot, toPlayerId: p.id, room: [] })
+    host.sendLobby({ to: p.slot, toPlayerId: p.id, room: room(p), name: 'intrus' })
+  }
+  await until(() => all.every(p => p.events.length), 'diffusion du salon')
+  for (const p of all) assert.deepEqual(p.events.splice(0), [{ kind: 'lobby', room: room(p) }])
   queue.length = 0
 
   // Simultaneous orders with the same sequence are distinct. Joining
@@ -115,6 +141,7 @@ async function tests(port) {
   assert.deepEqual(queue.shift(), { kind: 'peer-left', slot: b.slot, playerId: b.id })
   await spare.open()
   assert.equal(spare.slot, b.slot)
+  host.sendLobby({ to: b.slot, toPlayerId: b.id, room: room(b) })
   host.sendReceipt({ to: b.slot, toPlayerId: b.id, id: 7, ok: true })
   host.sendState({ to: spare.slot, seq: 7 })
   await until(() => spare.events.length, 'réattribution')
@@ -129,6 +156,39 @@ async function tests(port) {
     b.lan.leave()
     await until(() => queue.length >= 2, 'reconnexion')
     assert.deepEqual(queue.map(e => e.kind), ['connected', 'peer-left'])
+  }
+
+  // A silent client stops sending at all. The other two real main
+  // processes should keep their seats even with no renderer traffic.
+  if (process.argv.includes('--heartbeat')) {
+    queue.length = 0
+    const silent = await rawClient(port)
+    silent.setTimeout(0)
+    silent.write(hello)
+    const [welcome] = await once(silent, 'data')
+    assert.deepEqual(JSON.parse(welcome), { kind: 'welcome', revision, slot: b.slot })
+    const fields = { kind: 'lobby', ...profile(b), playerId: hostId, slot: 0, room: {} }
+    silent.write(JSON.stringify(fields) + '\n')
+    await until(() => queue.length >= 2, 'identité du salon')
+    assert.deepEqual(queue[1], { kind: 'lobby', ...profile(b), playerId: spare.id, slot: b.slot })
+    const start = performance.now()
+    await until(() => queue.length > 2, 'perte de connexion', 15000)
+    assert.deepEqual(queue[2], { kind: 'peer-left', slot: b.slot, playerId: spare.id })
+    assert.ok(performance.now() - start >= 9500)
+    silent.destroy()
+    queue.length = 0
+    for (const p of [a, c]) {
+      p.lan.sendLobby(profile(p))
+      host.sendLobby({ to: p.slot, toPlayerId: p.id, room: room(p) })
+    }
+    await until(() => queue.length >= 2 && a.events.length && c.events.length, 'salon inactif')
+    for (const p of [a, c]) {
+      assert.deepEqual(p.events.splice(0), [{ kind: 'lobby', room: room(p) }])
+      assert.deepEqual(queue.find(e => e.slot === p.slot),
+        { kind: 'lobby', slot: p.slot, playerId: p.id, ...profile(p) })
+    }
+    console.log('Absence de trafic du jeu · deux postes conservés, client muet exclu en',
+      ((performance.now() - start) / 1000).toFixed(2), 's')
   }
 
   // A non-reading peer must be the only driver evicted on backpressure.
@@ -149,11 +209,11 @@ async function tests(port) {
   // An oversized message must not trigger a phantom join.
   queue.length = 0
   const malformed = await rawClient(port)
-  malformed.write(JSON.stringify({ kind: 'hello', revision: 35, playerId: spare.id, junk: 'é'.repeat(1200) }) + '\n')
+  malformed.write(JSON.stringify({ kind: 'hello', revision, playerId: spare.id, junk: 'é'.repeat(1200) }) + '\n')
   await once(malformed, 'close')
   assert.deepEqual(queue, [])
   await b.open()
-  console.log('Protocole 35 · limite 4, doublons, attribution, contrats, reçus privés, 10 reconnexions, client lent et limites OK')
+  console.log('Protocole 36 · salon, limite 4, doublons, attribution, contrats, reçus privés, 10 reconnexions, client lent et limites OK')
   return all
 }
 
@@ -206,6 +266,30 @@ async function run(group, changed, count, hz) {
     'aller-retour p50/p95/p99/max en ms ' + [.50, .95, .99, 1].map(quantile).join(' / '))
 }
 
+async function droppedHost(port) {
+  const p = player()
+  const server = net.createServer()
+  let connection
+  server.on('connection', socket => {
+    connection = socket
+    socket.once('data', () => socket.write(JSON.stringify({ kind: 'welcome', slot: 1, revision }) + '\n'))
+  })
+  server.listen(port, address)
+  await once(server, 'listening')
+  try {
+    await p.open()
+    connection.destroy()
+    await until(() => p.events.length, 'connexion interrompue')
+    assert.deepEqual(p.events.splice(0), [{ kind: 'host-left' }])
+    await p.open()
+    assert.equal(p.slot, 1)
+  } finally {
+    p.lan.leave()
+    connection?.destroy()
+    server.close()
+  }
+}
+
 async function main() {
   try {
     const { port, slot, error } = await host.host(hostId)
@@ -231,8 +315,9 @@ async function main() {
     for (const p of group) p.on = e => p.events.push(e)
     host.leave()
     await until(() => group.every(p => p.events.length), 'fermeture hôte')
-    for (const p of group) assert.deepEqual(p.events, [{ kind: 'host-left' }])
-    console.log('Fermeture de la session sur les trois postes OK')
+    for (const p of group) assert.deepEqual(p.events, [{ kind: 'host-left', deliberate: true }])
+    await droppedHost(port)
+    console.log('Fermeture volontaire signalée aux trois postes, interruption et reconnexion OK')
   } finally {
     host.leave()
     for (const p of clients) p.lan.leave()

@@ -926,12 +926,100 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
 @container (width < 560px){
  #view:has(#fork-camera-screen:not([hidden])) .delivery-row small:last-child{display:none}
 }
-.lan-tag{transform:translate(-50%,-100%);white-space:nowrap}
+.lan-tag{top:0;left:0;white-space:nowrap;font-size:clamp(11px,.87vw,13px);line-height:1.28;
+ padding:3px 8px;letter-spacing:.015em;font-weight:650;color:#f5fcff;background:#0b202fdf;
+ border:1px solid #bcf6ff54;border-radius:6px;box-shadow:0 2px 6px #08161e36;user-select:none}
+.lan-tag::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+ border:4px solid transparent;border-top-color:#8ae0df}
 
 #lan-market-note{min-height:1.35em;color:#ffcf74;font-size:.88em}
 #lan-market-note:empty{display:none}
 #tablet:has(#show-equipment:not([hidden])) .tablet-nav{flex-wrap:wrap}
 .settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Salon LAN */
+#front:has(#salon:not([hidden])){place-items:center;padding:2dvh 3vw;grid-template-columns:minmax(0,1fr)}
+#front:has(#salon:not([hidden]))::before{content:"";position:absolute;inset:0;z-index:-1;background:#04101a80;backdrop-filter:blur(4px)}
+#front:has(#salon:not([hidden])) :is(.wordmark,#shortcuts){display:none}
+.front-body:has(#salon:not([hidden])){width:min(820px,94vw);max-width:100%;min-width:0}
+#salon{--dim:#a7bac7;--mint:#78edc6;--border:#375262;--pad:clamp(16px,2.4vw,32px);--gap:clamp(10px,1.9dvh,21px);
+ background:linear-gradient(115deg,#112836,#0a1925 72%);box-shadow:0 24px 80px #020913b3;
+ border:1px solid #4b606c;border-radius:16px;max-height:91dvh;overflow:auto;scrollbar-width:thin;
+ padding:var(--pad);gap:var(--gap);grid-template-columns:minmax(0,1fr);font-size:clamp(14px,1.15vw,16px)}
+.salon-head,.salon-actions,.salon-list-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#salon h2{font-size:clamp(26px,3.8vw,40px);line-height:1.24;letter-spacing:-.04em}
+#salon h3,.salon-cap,.salon-role{font-weight:760;text-transform:uppercase;letter-spacing:.12em;font-size:.74em}
+.salon-cap{color:#c1d5e0;display:flex;align-items:center;gap:12px;margin-bottom:5px}
+.salon-cap span:first-child::before{content:"";display:inline-block;background:repeating-linear-gradient(110deg,#ffb521 0 4px,transparent 4px 7px);width:23px;height:1.05em;vertical-align:-.1em;margin-right:7px;transform:skew(-2deg)}
+.salon-cap i{width:1px;height:1em;background:#77909e}
+#salon-mode{color:#ffcb6e}
+#salon button,#lan-rejoin{font-size:1em;line-height:1.25;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:.62em;border-radius:7px;padding:.78em 1.1em}
+#salon svg{width:1.26em;height:1.26em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.salon-network{display:grid;justify-items:end;gap:4px;max-width:44%}
+#salon-invite{font-size:.8em;color:var(--dim)}
+#salon #salon-copy{padding:.52em .76em;max-width:100%;min-width:0;white-space:normal;
+ font-size:.95em;color:var(--mint);border-color:#33685f;background:#103334;font-variant-numeric:tabular-nums}
+#salon-copy svg{width:1em;flex:none}
+#salon-address{user-select:text;overflow-wrap:anywhere;letter-spacing:.025em}
+#salon h3{margin:0;padding:0;border:none;color:#d4e4ee}
+#salon-count{color:#ffce71;padding-left:.3em}
+.salon-list-title{border-top:1px solid var(--border);padding-top:var(--gap);margin-bottom:calc(var(--gap)*-.45)}
+#salon-total{font-weight:650;color:var(--mint);font-size:.86em}
+#salon-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75em;padding:0;margin:0}
+#salon-players li{display:flex;align-items:center;gap:1em;min-width:0;overflow:hidden;padding-right:10px;
+ background:#193141;border:1px solid #365464;border-radius:10px}
+#salon-players .mine{border-color:var(--seat);background:#193546}
+#salon-players .empty{background:#0b1c29;border:1px dashed #385566;color:#829ba9}
+.salon-portrait{position:relative;flex:none;width:clamp(72px,12.6dvh,100px);aspect-ratio:7/8;display:grid;place-items:center;
+ background:radial-gradient(ellipse at 42% 60%,color-mix(in srgb,var(--seat) 38%,#18313d),#132738);isolation:isolate}
+.empty .salon-portrait{background:#112431}
+#salon .salon-portrait svg{width:40%;height:auto;color:#6b8898;stroke-width:2.4}
+.salon-portrait canvas{position:absolute;inset:0}
+.salon-portrait:has(canvas:not([hidden])) svg{visibility:hidden}
+.salon-id{min-width:0;display:grid;gap:.23em}
+.salon-role{color:var(--seat);font-size:.69em}
+.empty .salon-role{color:#7894a4}
+.salon-id h4{margin:0;line-height:1.3;font-size:1.24em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.empty h4{font-size:1.03em;font-weight:530}
+.salon-state{display:flex;align-items:center;gap:.5em;color:#d0dbe1;font-size:.83em}
+.salon-state:empty{display:none}
+.salon-state::before{content:"";width:.55em;height:.55em;border-radius:50%;background:#ffbf59}
+.ready .salon-state{color:var(--mint)}
+.ready .salon-state::before{background:var(--mint);box-shadow:0 0 9px #41eac973}
+.salon-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(25%,auto);align-items:end;gap:.75em}
+#salon label{display:grid;gap:.34em;min-width:0;font:600 .85em system-ui;color:#c7d7e0}
+#salon-name{min-width:0;width:100%;font:560 1.18em system-ui;border-radius:7px;background:#081926;color:white;border:1px solid #63808e;padding:0 .9em}
+#salon-name:focus{outline:2px solid #ffbc4c;outline-offset:1px}
+#salon-name[aria-invalid=true]{border-color:#ff8676}
+#salon-name,.salon-controls button{height:clamp(39px,5.75dvh,46px)}
+#salon-skin,#salon-back{background:#1b3241;border-color:#496776}
+#salon-ready,#lan-rejoin{color:#95f5d6;border-color:#5cc7ab;background:#163d40}
+#salon-ready[aria-pressed=false]::before{content:"";width:.78em;height:.4em;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
+#salon-ready[aria-pressed=true]{color:#ccede7;background:#1f494c;font-size:.9em}
+#salon-start{background:#ffbc43;border-color:#ffcb70;color:#172331}
+#salon button:disabled,#salon-name:disabled{filter:none;opacity:.62;cursor:default}
+#salon #salon-start:disabled{background:#29404e;border-color:#3a5361;color:#cad3d9}
+#salon-note{color:#bad0db;font-size:.87em;margin-top:calc(var(--gap)*-.35)}
+#salon-note.invalid{color:#ffbc9b}
+.salon-actions{border-top:1px solid var(--border);padding-top:var(--gap)}
+@media(max-height:620px),(max-width:780px){
+ #salon{--gap:10px;--pad:15px;font-size:13px;border-radius:11px;max-height:95dvh}
+ #salon .salon-portrait{width:58px}
+ #salon h2{font-size:25px}
+ #salon-players li{gap:.7em}
+ #salon-players{gap:7px}
+ #salon button{padding:.65em .8em}
+ #front:has(#salon:not([hidden]))>.version{display:none}
+}
+@media(max-width:590px){
+ .salon-controls{grid-template-columns:1fr 1fr}
+ .salon-controls label{grid-column:1/-1}
+ #salon-players{grid-template-columns:1fr}
+ .salon-head{align-items:flex-start;flex-direction:column}
+ .salon-network{display:flex;align-items:center;max-width:100%;gap:8px}
+ #salon{font-size:12px;--pad:12px}
+ .salon-actions{gap:4px}
+ #salon button{padding:.64em}
+}
 #lan,#settings{max-height:87dvh;overflow:auto;scrollbar-width:thin}
 #lan-saves{white-space:normal}
 #saves[open]{display:grid;gap:12px;width:min(560px,96vw)}
@@ -2044,7 +2132,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     </nav>
     <section id="lan" class="sheet" hidden aria-labelledby="lan-title">
       <h2 id="lan-title">Multijoueur LAN <small class="version"></small></h2>
-      <p>De 2 à 4 joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu. Chacun a son véhicule de départ. Les autres engins sont partagés, à un exemplaire chacun. En service libre, l’hôte choisit la marchandise avec F1.</p>
+      <p>De 2 à 4 joueurs. Créez un salon ou saisissez l’adresse de l’hôte. Choisissez votre pseudo et votre tenue avant le départ.</p>
       <button class="primary" id="lan-host-career">Héberger une carrière</button>
       <button id="lan-saves">Sauvegardes et nouvelle carrière LAN</button>
       <button id="lan-host">Héberger un service libre</button>
@@ -2053,8 +2141,54 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
         <input id="lan-ip" type="text" inputmode="decimal" maxlength="15" autocomplete="off" placeholder="192.168.1.42" required>
         <button id="lan-join" type="submit">Rejoindre</button>
       </form>
+      <button id="lan-rejoin" hidden>Se reconnecter</button>
       <p id="lan-feedback" role="status"></p>
       <button id="lan-back">Retour</button>
+    </section>
+    <section id="salon" class="sheet" hidden aria-labelledby="salon-title">
+      <div class="salon-head">
+        <div>
+          <div class="salon-cap"><span>QUAI <b>07</b></span> <i></i> <span id="salon-mode"></span></div>
+          <h2 id="salon-title">Salon d’équipe</h2>
+        </div>
+        <div class="salon-network">
+          <span id="salon-invite">Adresse de l’hôte</span>
+          <button id="salon-copy" title="Copier l’adresse de l’hôte" aria-label="Copier l’adresse de l’hôte">
+            <span id="salon-address"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4q-1 0-1-2V5q0-2 2-2h10q1 0 1 2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="salon-list-title"><h3>Équipe <span id="salon-count"></span></h3><span id="salon-total"></span></div>
+      <ol id="salon-players" aria-label="Joueurs connectés"></ol>
+      <template id="salon-seat">
+        <li>
+          <div class="salon-portrait">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="16" r="8"/><path d="M8 40c0-15 32-15 32 0"/></svg>
+            <canvas width="168" height="192" hidden></canvas>
+          </div>
+          <div class="salon-id">
+            <div class="salon-role"></div>
+            <h4></h4>
+            <div class="salon-state"></div>
+          </div>
+        </li>
+      </template>
+      <div class="salon-controls">
+        <label for="salon-name">Mon pseudo<input id="salon-name" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="salon-note"></label>
+        <button id="salon-skin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1 3 3v1L2 17q-1 2 1 2h18q2 0 1-2L12 10"/></svg>
+          Mon personnage
+        </button>
+        <button id="salon-ready" aria-pressed="false" disabled>Prêt</button>
+      </div>
+      <div id="salon-note" role="status"></div>
+      <div class="salon-actions">
+        <button id="salon-back">Quitter le salon</button>
+        <button id="salon-start" disabled>Lancer la partie
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
     </section>
     <section id="briefing" class="sheet" hidden aria-labelledby="mission-title">
       <strong>Carrière &nbsp; / &nbsp; Chapitre 01</strong>
@@ -2400,6 +2534,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="vestiaire.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
+<script src="salon.js"></script>
 <script src="lan.js"></script>
 <script src="essais-charges.js"></script>
 <script src="missions.js"></script>

@@ -87,6 +87,80 @@ const passages=(()=>{
     }
     return list
   }
+  // Segment œil–visage. On teste les volumes du dépôt sans parcourir les
+  // triangles des modèles ni relire la profondeur sur le GPU.
+  function visibleHead(eye,face,slot) {
+    const dx=face.x-eye.x,dy=face.y-eye.y,dz=face.z-eye.z
+    function cuts(b,low=0,high=b.h??8) {
+      const px=eye.x-b.x,pz=eye.z-b.z
+      let start=0,end=1
+      function axis(u,v,r) {
+        if(Math.abs(v)<epsilon) return Math.abs(u)<=r
+        const t=-u/v,d=r/Math.abs(v)
+        start=Math.max(start,t-d)
+        end=Math.min(end,t+d)
+        return start<end
+      }
+      return axis(eye.y-(high+low)*.5,dy,(high-low)*.5) &&
+        axis(px*b.c+pz*b.s,dx*b.c+dz*b.s,b.w) && axis(pz*b.c-px*b.s,dz*b.c-dx*b.s,b.d)
+    }
+    for(const wall of garageWalls) if(wall.x!==depotPlan.left && cuts(wall)) return false
+    if(Math.min(eye.x,face.x)<depotPlan.left+.21) {
+      personnel??=footWalls()
+      for(const wall of personnel) if(cuts(wall)) return false
+    }
+    // À l'est, tenir compte du jour réel sous le tablier, y compris
+    // lorsque la circulation est réservée à un autre chariot.
+    if(Math.max(eye.x,face.x)>=sideWall-.2) {
+      let hidden=false
+      const c=cour.state
+      cour.walls(b=>{if(!hidden && cuts(b)) hidden=true},c?.owner??0,Math.max(eye.y,face.y))
+      if(hidden) return false
+    }
+    for(const dock of semi.docks) {
+      if(Math.max(eye.x*dock.side,face.x*dock.side)<sideWall-.2) continue
+      const edge=dock.side>0?-3.3:north
+      if(Math.max(eye.z,face.z)<edge || Math.min(eye.z,face.z)>south) continue
+      const half=semi.open(dock)?semi.half:0
+      if(cuts(rect(dock.x,(edge+dock.z-half)/2,0,.2,(dock.z-half-edge)/2)) ||
+         cuts(rect(dock.x,(south+dock.z+half)/2,0,.2,(south-dock.z-half)/2))) return false
+    }
+    for(const row of rows) {
+      if(!cuts(row.bounds)) continue
+      if(row.posts.some(post=>cuts(post))) return false
+      for(const h of row.levels) if(h && cuts(row.bounds,h-deck,h+.05)) return false
+    }
+    if(cuts(housing) || yard.solids.some(b=>cuts(b,0,b.d<.1 ? .18 : 1.55))) return false
+    for(const i of slots) {
+      const t=owner(i)
+      if(!t) continue
+      const base=t.truckPose?.y||0,frame=frameOf(t),id=t.vehicle
+      const cab=i===lanSelf() && !walking.active
+      if(!cab && (i!==slot || walking.remoteAt(i)) && cuts(fleetChassis(frame,id),base,base+1.24)) return false
+      // Même depuis sa propre cabine, une tête peut être entièrement
+      // occultée par un montant. Tester le plan incliné du mât en local
+      // pour préserver le jour entre les glissières et le centre du cadre.
+      if(id==='elec' || id==='tracteur') continue
+      const u=eye.x-t.x,v=eye.z-t.z,tilt=Math.tan(t.mastTilt)
+      const delta=dx*frame.c+dz*frame.s+dy*tilt
+      if(Math.abs(delta)<epsilon) continue
+      const hit=(.98+Math.min(.65,yard.boost(id))-u*frame.c-v*frame.s-(eye.y-base-pivotY)*tilt)/delta
+      if(hit<=0 || hit>=1) continue
+      const h=eye.y+dy*hit-base
+      if(h<0 || h>Math.max(2.31,t.lift+.85)) continue
+      const z=Math.abs((v+dz*hit)*frame.c-(u+dx*hit)*frame.s)
+      if(id==='base') {
+        if(z>(cab ? .315 : .18) && z<.5) return false
+      } else if(z>.256 && z<.385 || z>.39 && z<(id==='retract' ? .565 : .52)) return false
+    }
+    for(const p of pallets) {
+      if(!p.active && !p.inbound) continue
+      const base=p.model.position.y,top=base+(p.lost ? .32 : p.bill?.half ? .87 : palletHeight)
+      if(Math.min(eye.y,face.y)>=top || Math.max(eye.y,face.y)<=base) continue
+      if(cuts(footprint(p),base,top)) return false
+    }
+    return true
+  }
   function nearby(px,pz,reach,guest,camera=false,skipJack=false,throwing=false,source=null) {
     const list=[],bottom=camera?ground+1.18-lens:ground,top=camera?2.30:ground+height
     function add(b) {
@@ -442,6 +516,6 @@ const passages=(()=>{
     return tier===0 && (yard.blocks(box,before) || slots.some(i=>blocksPerson(blocker(walking.remoteAt(i),ignoreWalking),box,before)) ||
       jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
   }
-  return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible,
+  return {free,exit,canBoard,boardingPoint,visibleHead,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible,
     hitTruck,hitPallet,throwStep,recovery,onBridge,get standingTop(){return ground+height}}
 })()

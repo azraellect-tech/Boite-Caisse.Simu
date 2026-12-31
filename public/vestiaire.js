@@ -50,10 +50,10 @@ function makeStudio(stage) {
   const thumbnails=new Map()
   let actor,signature,handView,focus='set',angle=.46,zoom=1,tilt=.105,frame,queue,changed=null
   const target=new THREE.Vector3()
-  function render(canvas,model,centre,span,yaw,pitch,display) {
+  function render(canvas,model,centre,span,yaw,pitch,display,bust=null) {
     const w=canvas.width,h=canvas.height,aspect=w/h
     if(!w || !h) return
-    const width=Math.max(span*aspect,display?span*.516:span)
+    const width=Math.max(span*aspect,display || bust?span*.516:span)
     camera.left=-width/2
     camera.right=width/2
     camera.top=width/(2*aspect)
@@ -63,8 +63,8 @@ function makeStudio(stage) {
     camera.updateProjectionMatrix()
     // Give portraits more side light without adding another
     // pass or changing the lighting of the cards and hand close-ups.
-    const portrait=display && focus!=='gloves'
-    const softFill=portrait && actor.look.body===1
+    const portrait=!!bust || display && focus!=='gloves'
+    const softFill=portrait && (bust || actor.look).body===1
     sky.intensity=softFill?1.06:portrait?.94:1.42
     key.intensity=softFill?2.82:portrait?3.05:2.1
     key.color.setHex(portrait?0xfff4ea:0xfff0d7)
@@ -77,11 +77,46 @@ function makeStudio(stage) {
     renderer.setViewport(0,0,w,h)
     renderer.setScissor(0,0,w,h)
     renderer.setScissorTest(true)
-    renderer.render(scene,camera)
-    scene.remove(model)
+    try { renderer.render(scene,camera) } finally { scene.remove(model) }
     const paint=canvas.getContext('2d')
     paint.clearRect(0,0,w,h)
     paint.drawImage(renderer.domElement,0,renderer.domElement.height-h,w,h,0,0,w,h)
+  }
+  // Les fiches du salon conservent uniquement huit petites images RGBA.
+  // Une mise à jour des places ou du statut « prêt » n’exige aucun rendu.
+  const portraits=new Map(),sample=document.createElement('canvas')
+  sample.width=336
+  sample.height=384
+  function portrait(canvas,code) {
+    let image=portraits.get(code)
+    if(!image) {
+      image=document.createElement('canvas')
+      image.width=168
+      image.height=192
+      const look=uniforms.unpack(code)
+      const subject=createOperator(false,look)
+      try {
+        // Buste de trois quarts, yeux vers la caméra. Élargir le cadre
+        // pour les coiffes hautes (toque, couronne) et les cheveux afro.
+        subject.pose(0,0,.7,.35)
+        const {model}=subject
+        model.updateMatrixWorld(true)
+        const head=model.getObjectByName('casque')
+        const top=new THREE.Box3().setFromObject(head,true).max.y
+        const rise=Math.max(0,top-1.764)
+        target.set(.018,1.49+rise/2,0)
+        render(sample,model,target,.636+rise,.54,.04,false,look)
+        image.getContext('2d').drawImage(sample,0,0,image.width,image.height)
+      } finally {
+        subject.dispose()
+        renderer.renderLists.dispose()
+      }
+      if(portraits.size===8) portraits.delete(portraits.keys().next().value)
+    } else portraits.delete(code)
+    portraits.set(code,image)
+    canvas.width=image.width
+    canvas.height=image.height
+    canvas.getContext('2d').drawImage(image,0,0)
   }
   function show() {
     frame=0
@@ -206,7 +241,7 @@ function makeStudio(stage) {
     actor=signature=null
     renderer.renderLists.dispose()
   }
-  return {aim,move,fill,clear,forget(code){thumbnails.delete(code)},update(look) {
+  return {aim,move,fill,clear,portrait,forget(code){thumbnails.delete(code)},update(look) {
     const next=uniforms.pack(look)
     if(next===signature) return
     signature=next
@@ -325,7 +360,7 @@ const fittingRoom=(()=>{
   document.body.append(room)
   const $=key=>room.querySelector('#wd-'+key)
   const list=$('list')
-  let draft,slot,mode,channel,initial,studio,styles
+  let draft,slot,mode,channel,initial,studio,styles,lobby=null
   const favKey='quai07.favoris.v1',limit=18
   let favorites=[]
   try {
@@ -356,7 +391,7 @@ const fittingRoom=(()=>{
   const base=(suit=draft)=>slot==='set'?(bareChest(suit)?'legs':'top'):slot
   const colorTab=$('modes').querySelector('[data-mode="color"]')
   const dyeable=()=>!(bare(slot) && !draft.body || slot==='top' && bareChest(draft))
-  const guest=()=>lanRole==='guest'
+  const guest=()=>lobby?!!lobby.slot:lanRole==='guest'
   function refresh() {
     if(mode==='color' && !dyeable()) return switchMode('grid')
     const tabName=bare(slot)?'Vernis':'Couleurs'
@@ -482,16 +517,32 @@ const fittingRoom=(()=>{
     list.scrollTop=0
     if(tile) list.scrollTop=Math.max(0,tile.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.25)
   }
+  function portrait(canvas,code,slot=0) {
+    studio??=makeStudio($('stage'))
+    studio.portrait(canvas,uniforms.valid(code)?code:uniforms.defaultCode(slot))
+  }
+  function openLobby(callback,slot=lanSelf()) {
+    if(room.open || front.hidden || screenId!=='salon' || document.querySelector('dialog[open]')) return false
+    lobby={callback,slot}
+    open(uniforms.localCode() || uniforms.defaultCode(slot))
+    return true
+  }
+  function closeLobby() {
+    if(lobby) close()
+  }
   function enter() {
     if(!available() || !front.hidden || benchmarkScene || document.querySelector('dialog[open]')) return
-    initial=pack(uniforms.current(guest()))
-    draft=unpack(initial)
-    styles=[]
     cancelRecovery()
     cancelSkipWarning()
+    open(pack(uniforms.current(guest())))
+  }
+  function open(code) {
+    initial=code
+    draft=unpack(initial)
+    styles=[]
     keys.clear()
     room.showModal()
-    syncDriverPointer()
+    if(!lobby) syncDriverPointer()
     effects.play('open',.61)
     studio??=makeStudio($('stage'))
     select('set')
@@ -499,30 +550,40 @@ const fittingRoom=(()=>{
   }
   function close() {
     if(!room.open) return
+    const inLobby=!!lobby
+    lobby=null
     keys.clear()
     room.close()
     studio?.clear()
     list.replaceChildren()
     draft=null
-    dirty=true
-    syncDriverPointer()
+    if(!inLobby) {
+      dirty=true
+      syncDriverPointer()
+    }
+  }
+  function finish(applied) {
+    const callback=lobby?.callback
+    close()
+    callback?.(applied)
   }
   $('save').onclick=()=>{
-    if(!available()) return close()
+    if(!lobby && !available()) return close()
     const saved=uniforms.apply(draft)
+    if(lobby) return finish(true)
     close()
     if(guest()) sendLanInput()
     else if(lanPeer) inputChanged=true
     walking.inform(saved?'Tenue enregistrée sur ce poste.':'Stockage indisponible. Tenue portée pour cette session.')
   }
   $('reset').onclick=()=>{draft=unpack(initial);styles=[];select(slot)}
-  $('cancel').onclick=close
-  room.oncancel=e=>{e.preventDefault();close()}
+  $('cancel').onclick=()=>finish(false)
+  room.oncancel=e=>{e.preventDefault();finish(false)}
   room.onkeydown=e=>{
     // Focus can remain on the last fitting-room button until the next paint.
     if(!room.open) return
     e.stopPropagation()
-    if(e.key==='Escape') { e.preventDefault();close() }
+    if(e.key==='Escape') { e.preventDefault();finish(false) }
     if(!e.target.matches('input') && (e.key==='ArrowLeft' || e.key==='ArrowRight')) {
       e.preventDefault()
       studio.move(e.key==='ArrowLeft'?-.32:.32,0)
@@ -642,5 +703,5 @@ const fittingRoom=(()=>{
     studio.aim('set')
     refresh()
   }
-  return {available,enter,close,get open(){return room.open}}
+  return {available,enter,close,openLobby,closeLobby,portrait,get open(){return room.open}}
 })()

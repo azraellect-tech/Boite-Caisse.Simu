@@ -53,12 +53,33 @@ async function testLan() {
   async function localIdentity(profile) {
     return (await readFile(join(profile,'lan-player-id'),'utf8')).trim()
   }
-  async function joinGame(page) {
+  // A new session starts only once both operators are ready. When joining
+  // an ongoing shift, a returning profile can resume directly while a new
+  // guest first confirms their appearance in the lobby.
+  async function joinGame(page, host = null) {
+    const timeout=headless?90000:30000
+    if(host) await host.locator('#salon').waitFor({state:'visible',timeout})
     await page.locator('#lan-ip').fill('127.0.0.1')
     // On a shared CPU the first frame from two cold SwiftShader contexts
     // may also block completion of the click itself. Keep gameplay timeouts.
-    await page.locator('#lan-join').click({timeout:headless?90000:30000})
-    await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, headless?90000:20000)
+    await page.locator('#lan-join').click({timeout})
+    if(host) {
+      await page.locator('#salon-ready').click({timeout})
+      await host.locator('#salon-ready').click({timeout})
+      await host.locator('#salon-start').click({timeout})
+      await wait(host,()=>lanRole==='host' && front.hidden,undefined,timeout)
+    } else {
+      // Automatic resume can hide the lobby between the Playwright
+      // visibility check and a click. Check and act in one renderer task.
+      await wait(page,()=>{
+        if(lanRole==='guest') return true
+        const ready=document.querySelector('#salon-ready')
+        if(!ready || ready.disabled || !ready.getClientRects().length) return false
+        ready.click()
+        return true
+      },undefined,timeout)
+    }
+    await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, timeout)
   }
   // Only driving scenarios skip the walk from reception to the garage.
   // Leave saved drivers and operators already on the floor in place.
@@ -97,9 +118,20 @@ async function testLan() {
   }
   // These legacy careers exercise E25 tyre purchases, collisions and lifting
   // to three levels. Only seed a new company, never overwrite a resumed one.
+  async function seedClassicFleet(host) {
+    await host.evaluate(()=>{
+      // Seed the park before the lobby starts both operators together.
+      const reset=yard.reset
+      yard.reset=()=>{
+        yard.reset=reset
+        reset()
+        yard.restore()
+      }
+    })
+  }
   async function joinClassicFleet(host,guest) {
-    await host.evaluate(()=>{yard.restore();saveCareer()})
-    await joinGame(guest)
+    await seedClassicFleet(host)
+    await joinGame(guest,host)
     await boardOperators(host,guest)
     await wait(guest,()=>careerMode && shift.day===1)
     for(const page of [host,guest]) assert.equal(await page.evaluate(()=>yard.current()),'base')
@@ -112,8 +144,8 @@ async function testLan() {
     })
     async function join(day) {
       await host.locator('#lan-host-career').click()
+      await joinGame(guest,host)
       await wait(host,d=>careerMode && shift.day===d && front.hidden && lanRole==='host',day)
-      await joinGame(guest)
       await wait(guest,d=>careerMode && shift.day===d,day)
     }
     async function compare() {
@@ -182,8 +214,8 @@ async function testLan() {
   // the poses supplied to draw(), independently of the test machine's GPU.
   async function measureDriving(host,guest) {
     await host.locator('#lan-host-career').click()
+    await joinGame(guest,host)
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
-    await joinGame(guest)
     await boardOperators(host,guest)
     await wait(guest,()=>careerMode && shift.day===1)
     async function park() {
@@ -292,11 +324,10 @@ async function testLan() {
     const both=(test,arg)=>Promise.all([host,guest].map(page=>wait(page,test,arg)))
     async function join(career,resume=false) {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
-      await wait(host,()=>lanRole==='host' && front.hidden)
       // Retest the original L1 route with an existing E25 career. The
       // --parc scenario tests both T18s and the unlocks on a new company.
-      if(career && !resume) await host.evaluate(()=>{yard.restore();saveCareer()})
-      await joinGame(guest)
+      if(career && !resume) await seedClassicFleet(host)
+      await joinGame(guest,host)
       await boardOperators(host,guest)
       await both(mode=>front.hidden && careerMode===mode && !!cour.state,career)
     }
@@ -504,15 +535,15 @@ async function testLan() {
     }
     async function join(career=false) {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
-      await wait(host,()=>lanRole==='host' && front.hidden)
+      await host.locator('#salon').waitFor({state:'visible'})
       if(!career) {
-        // A v34 client cannot decode four seats. Refuse it before play.
+        // A v35 client cannot participate in a lobby. Refuse it before play.
         const response=await new Promise((resolve,reject)=>{
           const socket=createConnection({host:'127.0.0.1',port:47007})
           socket.setTimeout(3000,()=>socket.destroy(Error('Ancien protocole sans réponse')))
           socket.on('error',reject)
           socket.on('connect',()=>socket.write(JSON.stringify({
-            kind:'hello',revision:34,playerId:'a356ab90-be23-4321-8000-772d951a0111'
+            kind:'hello',revision:35,playerId:'a356ab90-be23-4321-8000-772d951a0111'
           })+'\n'))
           let line=''
           socket.on('data',data=>{line+=data})
@@ -520,7 +551,7 @@ async function testLan() {
         })
         assert.equal(JSON.parse(response).kind,'version')
       }
-      await joinGame(guest)
+      await joinGame(guest,host)
       await boardOperators(host,guest)
       await both(c=>careerMode===c && front.hidden,career)
     }
@@ -862,14 +893,13 @@ async function testLan() {
     }
     const enterCareer=async()=>{
       await host.locator('#lan-host-career').click()
+      await joinGame(guest,host)
       await wait(host,()=>careerMode && front.hidden && lanRole==='host')
-      await joinGame(guest)
       await boardOperators(host,guest)
       await both(()=>careerMode && shift.day===1)
     }
     await host.locator('#lan-host').click()
-    await wait(host,()=>lanRole==='host' && front.hidden)
-    await joinGame(guest)
+    await joinGame(guest,host)
     await host.keyboard.press('F2')
     await host.locator('#field-tab').click()
     await host.locator('[data-field="8"]').click()
@@ -973,8 +1003,8 @@ async function testLan() {
 
   async function checkParcelState(host,guest) {
     await host.locator('#lan-host-career').click()
+    await joinGame(guest,host)
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
-    await joinGame(guest)
     await wait(guest,()=>careerMode && shift.day===1,undefined,headless?60000:20000)
     await host.evaluate(()=>{
       advanceClock(95*minuteMs)
@@ -1041,8 +1071,7 @@ async function testLan() {
     }
     const join=async career=>{
       await host.locator(career?'#lan-host-career':'#lan-host').click()
-      await wait(host,()=>front.hidden && lanRole==='host')
-      await joinGame(guest)
+      await joinGame(guest,host)
       // The first shared frame can still be compiling on a software GPU.
       await wait(guest,v=>careerMode===v,career,headless?60000:20000)
     }
@@ -1468,8 +1497,10 @@ async function testLan() {
     await guest.locator('#lan-join').click()
     await wait(guest,()=>lanFeedback.textContent.includes('Saisissez l’adresse IPv4 locale'))
     await host.locator('#lan-host').click()
-    await wait(host,()=>lanStatus.textContent.includes('En attente'))
-    await joinGame(guest)
+    await host.locator('#salon').waitFor({state:'visible'})
+    assert.ok(await host.locator('#salon-start').isDisabled())
+    assert.ok(await host.evaluate(()=>!lanRole && !lanPeer))
+    await joinGame(guest,host)
     await boardOperators(host,guest)
     assert.ok(await host.evaluate(() => !!lanPeer && !!lanModel && front.hidden))
     for(const page of [host,guest]) assert.ok(await page.evaluate(()=>wide===driverView && driving()))
@@ -1813,7 +1844,6 @@ async function testLan() {
     // The original fixtures rely on eleven pallets on day two and contracts on day five.
     await classicCalendar(host)
     await host.locator('#lan-host-career').click()
-    await wait(host,()=>careerMode && front.hidden && lanRole==='host')
     await joinClassicFleet(host,guest)
     for(const page of [host,guest]) {
       assert.ok(await page.evaluate(()=>wide===driverView && driving()))
@@ -2014,8 +2044,8 @@ async function testLan() {
     host=await open(hostProfile)
     guest=await open(guestProfile)
     await host.locator('#lan-host-career').click()
+    await joinGame(guest,host)
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
-    await joinGame(guest)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
     for(const page of [host,guest]) assert.deepEqual(await page.evaluate(()=>ordersOn(5)),dayFive)
     console.log('Mission et tuyaux du jour 5 choisis par l’invité et conservés après reconnexion OK')
@@ -2088,11 +2118,11 @@ async function testLan() {
     assert.ok(await host.evaluate(()=>!lanRole && savesDialog.open && parseCareer(localStorage.getItem(lanSaveKey)).shift.day===2))
     await host.evaluate(()=>{window.confirm=()=>true})
     await host.locator('#new-lan').click()
+    await joinClassicFleet(host,guest)
     await wait(host,()=>lanRole==='host' && shift.day===1 && front.hidden)
     assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey+'.archive')).shift.day===2 &&
       !localStorage.getItem(lanSaveKey+'.closing') && !localStorage.getItem(lanSaveKey+'.yesterday') &&
       !localStorage.getItem(saveKey) && !purchases.size))
-    await joinClassicFleet(host,guest)
     await Promise.all([host,guest].map(page=>page.evaluate(()=>{
       window.auditSounds=[]
       const play=effects.play
@@ -2138,7 +2168,6 @@ async function testLan() {
     await wait(guest,()=>!lanRole)
     await host.locator('#lan-saves').click()
     await host.locator('#new-lan').click()
-    await wait(host,()=>lanRole==='host' && front.hidden)
     await joinClassicFleet(host,guest)
     await guest.keyboard.press('Space')
     await wait(host,()=>lanPeer.carry && lanPeer.lift===clearance && canSkip())
@@ -2200,7 +2229,10 @@ async function testLan() {
     await wait(guest,()=>!lanRole)
     assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey)).fleet.guest.load===null))
     await host.locator('#lan-host-career').click()
-    await wait(host,()=>lanRole==='host' && front.hidden)
+    await joinGame(guest,host)
+    // Recover the unattended warehouse with the real disconnect path.
+    await guest.evaluate(()=>closeLanGame())
+    await wait(host,()=>!lanPeer && !!lanParked)
     const available=()=>!lanOther && !lanModel && !lanParked.cargo && resting().length===1 &&
       resting()[0].bill.ref==='Q001' && resting()[0].bill.code==='0041' && !outcomes.size &&
       orderRefs(orderInfo(0)).join()==='1' && validCareer(captureCareer())

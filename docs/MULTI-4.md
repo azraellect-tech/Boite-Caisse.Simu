@@ -1,10 +1,12 @@
 # Quai 07 · Jouer à deux, trois ou quatre
 
-Installez le portable de la branche `multi-3-4-joueurs` sur chaque PC. Comparez les sept caractères de révision au menu. Le protocole 35 est incompatible avec les anciennes versions.
+Installez le portable de la branche `multi-3-4-joueurs` sur chaque PC. Comparez les sept caractères de révision au menu. Le protocole 36 est incompatible avec les anciennes versions.
 
 1. Un joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. Sous Windows, autorisez le jeu sur le réseau privé (TCP 47007).
 2. Les autres renseignent l’adresse IPv4 affichée par l’hôte et choisissent **Rejoindre**. Utilisez des profils distincts. Un profil connecté ne peut pas occuper une deuxième place.
-3. Depuis l’accueil, rejoignez le garage sud par la porte du personnel. Utilisez **X** au marchepied de votre véhicule. Chaque invité reçoit le premier numéro libre.
+3. Dans le salon, saisissez un pseudo unique de 1 à 16 caractères. Ouvrez **Mon personnage** pour retrouver le vestiaire solo, ses modèles et ses couleurs. Enregistrez votre tenue et vérifiez le portrait qui apparaît pour vos collègues.
+4. Cliquez sur **Prêt** pour verrouiller votre fiche ou **Annuler « Prêt »** pour la modifier. Dès que tout le groupe est prêt, hôte compris, l’hôte choisit **Lancer la partie**. Le service ne commence pas pendant la préparation.
+5. Depuis l’accueil, rejoignez le garage sud par la porte du personnel. Utilisez **X** au marchepied de votre véhicule. Chaque invité reçoit le premier numéro libre.
 
 | Garage | J1 · hôte | J2 | J3 | J4 | Modèle commun |
 |---|---|---|---|---|---|
@@ -17,7 +19,17 @@ Pour passer un engin commun à un collègue, arrêtez-le à vide, fourches basse
 
 **Reprendre.** L’hôte sauvegarde la carrière LAN. Les profils permettent de retrouver les équipements de chacun même si l’ordre de connexion change. La trésorerie et les commandes confirmées sont communes. La fermeture de l’hôte termine la session.
 
-## Résultats des essais
+**Retour en jeu.** Une coupure côté invité déclenche jusqu’à cinq tentatives de reconnexion. **Multijoueur LAN → Se reconnecter** reprend la dernière adresse. Si l’hôte est toujours en jeu et qu’une place est disponible, un profil déjà admis retrouve son pseudo sans nouvelle validation s’il reste libre. Un nouvel arrivant prépare sa fiche puis choisit **Prêt · Rejoindre**. Les autres poursuivent leur service. Les places ne sont pas réservées et la fermeture du jeu de l’hôte termine la session.
+
+**Repérage.** À pied en vue subjective et en cabine, le pseudo suit la tête du collègue. Il s’estompe entre 14 et 24 m. Les obstacles sont évalués avec des volumes simplifiés. Si deux étiquettes se superposent, celle du collègue le plus proche reste affichée.
+
+## Essais du salon · protocole 36
+
+Quatre instances Electron sur la même machine ont rejoint le salon en TCP local. Le test vérifie les quatre pseudos, le refus des doublons, le changement de modèle, l’annulation de la préparation et le lancement. Il coupe la connexion de J4 avec le menu Y ouvert, puis avec Rendu + ouvert, et vérifie les deux retours automatiques. Un nouveau profil rejoint ensuite une place libre et ne reçoit les états du jeu qu’après sa validation. Les contrôles visuels des portraits et des pseudos utilisent le moteur 3D séparément.
+
+Avec 144 palettes, un hôte Electron sans rendu 3D et trois clients TCP sur la même machine, les trois passages de deux secondes ont livré 24,51 à 28,96 états par seconde et par invité. Pendant un quatrième passage, J4 a cessé d’envoyer ses commandes et ses accusés de réception pendant deux secondes. Son chariot a freiné après 0,84 m de déplacement. J2 et J3 ont continué à recevoir 27,99 et 26,49 états par seconde. J4 a récupéré les deux lignes modifiées en 68,7 ms après reprise, puis a pu accélérer et s’arrêter de nouveau. Ces mesures courtes portent sur les échanges réseau. La fréquence d’affichage dépend de chaque PC.
+
+## Mesures de référence de la version précédente · protocole 35
 
 Les essais tournent sous Linux sur une machine virtuelle à quatre processeurs virtuels. Le réseau utilise la boucle locale. Ces mesures ne couvrent ni le Wi-Fi ni le rendu 3D sur quatre PC Windows.
 
@@ -51,6 +63,10 @@ Depuis le dépôt avec les dépendances de développement installées, exécutez
 
 ```sh
 npm run test:lan4
+node tests/transport4.cjs --heartbeat
+node tests/multi4.cjs --salon
+python3 tests/salon_tenues.py
+python3 tests/etiquettes.py
 node tests/transport4.cjs --bench
 node tests/multi4.cjs --host-bench
 node tests/multi4.cjs --bench
@@ -65,6 +81,6 @@ node tests/lan.cjs --parc
 
 ## Essai à faire sur quatre PC Windows
 
-1. Lancez une nouvelle carrière. Vérifiez les quatre T18 puis faites deux demandes simultanées pour le même gerbeur. Contrôlez le débit unique dans la trésorerie et l’absence de doublon au garage.
+1. Ouvrez le salon de carrière. Choisissez des tenues distinctes, annulez un « Prêt » et vérifiez que le départ est bloqué. Lancez une nouvelle carrière dès que tous sont prêts. Repérez un collègue à pied puis en cabine. Vérifiez les quatre T18 puis faites deux demandes simultanées pour le même gerbeur. Contrôlez le débit unique dans la trésorerie et l’absence de doublon au garage.
 2. En libre, faites circuler les quatre joueurs à stock élevé, avec deux manœuvres en cabine et deux déplacements dans la cour. Relevez les temps d’image avec F9 sur chaque PC et surveillez les saccades des autres chariots.
 3. Déconnectez un invité au volant d’un engin commun. Vérifiez que les autres continuent de conduire, puis faites reprendre l’engin par un autre joueur. Reconnectez les invités dans un autre ordre et vérifiez les équipements personnels.

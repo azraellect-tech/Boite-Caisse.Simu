@@ -539,6 +539,7 @@ const walking=(()=>{
         previous.dispose()
       }
       const actor=createOperator(guest)
+      actor.helmet=actor.model.getObjectByName('casque')
       actor.model.traverse(configureShadows)
       scene.add(actor.model)
       actor.shadows=previous?.shadows || actor.boots.map(()=>contactPatch(.50,.32,.78))
@@ -733,7 +734,8 @@ const walking=(()=>{
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint
   }
-  return {get active(){return !!state},get remote(){return bodies[lanRemoteSlot()]},get reply(){return replies[lanRemoteSlot()]},
+  return {helmet:i=>figures[i]?.model.visible?figures[i].helmet:null,
+    get active(){return !!state},get remote(){return bodies[lanRemoteSlot()]},get reply(){return replies[lanRemoteSlot()]},
     get busy(){return !!(settle>0 || masks.some(Boolean) || moving(state) || bodies.some(moving))},
     get parked(){return !!(drivingGuestTruck?bodies[lanRemoteSlot()]:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(masks[lanRemoteSlot()] || moving(bodies[lanRemoteSlot()]))},

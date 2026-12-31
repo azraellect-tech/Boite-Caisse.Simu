@@ -4,7 +4,7 @@ const lanStatus=document.querySelector('#lan-status')
 const lanTag=document.querySelector('#lan-tag')
 const lanMoves=['z','q','s','d','shift','j','k','h','u','o']
 let lanActions=[]
-let lanHeld=[],lanAddress='',lanAttempt=0,lanPending=null,lanWaitingState=null
+let lanHeld=[],lanAddress='',lanAttempt=0,lanPending=null
 const lanPeriod=1000/30
 let nextLanTick=0,lastInput=0,lastKeys='',inputChanged=false
 let sentFrame=0,ackFrame=0,fullFrame=0,seenFrame=0,repairFrame=0
@@ -650,25 +650,69 @@ const lanTags=[lanTag,...[1,2,3].map(()=>{
   lanTag.after(tag)
   return tag
 })]
+// Le moteur vient de rendre les os interpolés. Reprendre leur matrice
+// évite de décaler le pseudo d'une trame pendant la marche ou une montée.
+const lanEye=new THREE.Vector3(),lanPoint=new THREE.Vector3(),lanProjection=new THREE.Vector3()
+const lanLabels=lanTags.map((tag,slot)=>({slot,tag}))
+const lanVisible=[]
+let lanViewSize
+new ResizeObserver(([entry])=>{lanViewSize=entry.contentRect}).observe(viewport)
 function drawLanTag(camera) {
-  for(const [slot,tag] of lanTags.entries()) if(slot===lanSelf() || !lanTruckAt(slot)) tag.hidden=true
-  lanEachPeer(slot=>drawLanLabel(camera,lanTags[slot],slot))
+  const perspective=camera.isPerspectiveCamera
+  const {width,height}=lanViewSize || viewport.getBoundingClientRect()
+  lanEye.setFromMatrixPosition(camera.matrixWorld)
+  lanVisible.length=0
+  for(const entry of lanLabels) {
+    const {slot,tag}=entry
+    const helmet=slot!==lanSelf() && lanTruckAt(slot) && walking.helmet(slot)
+    if(!helmet || benchmarkScene || !front.hidden || !drawLanLabel(camera,entry,helmet,width,height)) {
+      if(!tag.hidden) tag.hidden=true
+      continue
+    }
+    lanVisible.push(entry)
+  }
+  // Deux casques alignés : donner la priorité au plus proche du joueur.
+  lanVisible.sort((a,b)=>a.distance-b.distance)
+  for(let i=0;i<lanVisible.length;i++) {
+    const {tag,x,y,distance,half}=lanVisible[i]
+    let hidden=false
+    for(let j=0;j<i;j++) {
+      const prev=lanVisible[j]
+      if(!prev.tag.hidden && Math.abs(prev.x-x)<half+prev.half+5 && Math.abs(prev.y-y)<27) hidden=true
+    }
+    if(tag.hidden!==hidden) tag.hidden=hidden
+    if(hidden) continue
+    tag.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)'
+    tag.style.opacity=perspective?(1-THREE.MathUtils.smoothstep(distance,14,24)).toFixed(2):'1'
+  }
 }
-function drawLanLabel(camera,lanTag,slot) {
-  if(!lanOther || !lanModel) {
-    lanTag.hidden=true
-    return
+function drawLanLabel(camera,entry,helmet,width,height) {
+  const {slot,tag}=entry
+  const point=lanPoint.set(0,.14,0).applyMatrix4(helmet.matrixWorld)
+  const distance=point.distanceTo(lanEye)
+  if(camera.isPerspectiveCamera) {
+    if(distance>=24 || distance<.25) return false
+    const q=lanProjection.copy(point).project(camera)
+    if(Math.abs(q.x)>1 || Math.abs(q.y)>1 || Math.abs(q.z)>1 || !passages.visibleHead(lanEye,point,slot)) return false
   }
-  const partner=lanRole==='guest'?lanOther.pedestrian:walking.remote
-  const point=(partner?new THREE.Vector3(partner.x,2.04,partner.z):
-    new THREE.Vector3(lanOther.x,2.7+(lanOther.truckPose?.y||0),lanOther.z)).project(camera)
-  const label='J'+(slot+1)+' · Coéquipier'+(partner?' · À pied':'')
-  if(lanTag.textContent!==label) lanTag.textContent=label
-  lanTag.hidden=point.z>1 || point.z<-1 || Math.abs(point.x)>.95 || Math.abs(point.y)>.9
-  if(!lanTag.hidden) {
-    lanTag.style.left=(50+50*point.x)+'%'
-    lanTag.style.top=(50-50*point.y)+'%'
-  }
+  // Chaque couvre-chef a sa propre hauteur, même au vestiaire.
+  const geometry=helmet.geometry
+  if(!geometry.boundingBox) geometry.computeBoundingBox()
+  point.set(0,geometry.boundingBox.max.y,0).applyMatrix4(helmet.matrixWorld)
+  point.y+=.045
+  point.project(camera)
+  if(Math.abs(point.z)>1) return false
+  const name=lanLobby.name(slot) || 'Joueur '+(slot+1)
+  const label=camera.isPerspectiveCamera?name:'J'+(slot+1)+' · '+name
+  if(tag.textContent!==label) tag.textContent=label
+  const x=Math.round((.5+.5*point.x)*width),y=Math.round((.5-.5*point.y)*height)-7
+  const half=Math.ceil(label.length*4.5)+10
+  if(x<half || x>width-half || y<27 || y>height-12) return false
+  entry.x=x
+  entry.y=y
+  entry.half=half
+  entry.distance=distance
+  return true
 }
 function withLanPeer(action) {
   const host=readLanTruck(),hostKeys=[...keys]
@@ -918,7 +962,7 @@ function stationaryTruck(a,b) {
     a.spins.every((spin,i)=>spin===b.spins[i]) && a.axes.every(([q],i)=>q===b.axes[i][0])
 }
 function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
-  if(!lanPeer) return
+  if(!lanPeer || lanLobby.starting) return
   // An immediate send (join, transaction) can precede the next pose pass.
   if(!periodic && cargo) {
     alignForks()
@@ -1485,7 +1529,41 @@ function updateLanStatus() {
     count>1?'LAN · Hôte · '+count+'/4'+(count<4?' · '+lanAddress:''):'LAN · En attente · 1/4 · '+lanAddress
   if(label!==lanStatus.textContent) lanStatus.textContent=label
 }
-const waitingGuests=new Map()
+// Electron peut livrer le premier message juste avant la fin de join().
+const waitingMessages=[]
+const rejoin=document.querySelector('#lan-rejoin'),lanIp=document.querySelector('#lan-ip')
+let retryTimer,lastAddress=''
+try {lastAddress=localStorage.getItem('quai07.lan.host') || ''} catch {}
+function rememberLanAddress(address) {
+  lastAddress=address
+  lanIp.value=address
+  rejoin.hidden=!address
+  rejoin.textContent='Se reconnecter · '+address
+  try {localStorage.setItem('quai07.lan.host',address)} catch {}
+}
+function retryLan(retry) {
+  if(!lastAddress || retry>5 || screenId!=='lan' || front.hidden) return
+  const serial=lanAttempt
+  lanFeedback.textContent='Connexion interrompue. Reconnexion automatique… ('+retry+'/5)'
+  retryTimer=setTimeout(()=>{
+    if(serial!==lanAttempt || screenId!=='lan' || front.hidden || document.querySelector('dialog[open]')) return
+    lanIp.value=lastAddress
+    startLan('guest',false,retry)
+  },Math.min(5000,900*retry))
+}
+function admitLanGuest(slot,id,outfit) {
+  lanWithPeer(slot,()=>{
+    if(lanPeer) return
+    uniforms.drop(slot)
+    uniforms.receive(outfit,slot)
+    clearStream(slot)
+    lastReceipt=null
+    lanConnectionId=id
+    lanConnected=true
+    spawnLanPeer()
+  })
+  choosePrimaryPeer()
+}
 function choosePrimaryPeer() {
   if(lanRole!=='host') return
   const first=[1,2,3].find(i=>i===selectedLanSlot?lanPeer:lanRoster[i].lanPeer)
@@ -1498,6 +1576,7 @@ function startLanGame(role,address,career=false) {
   if(role==='guest') guestPurchases=lanRoster[localLanSlot].inventory
   uniforms.reset()
   lanRole=role
+  lanLobby.install()
   paintLocalTruck(currentTruckPaint())
   lanAddress=address
   nextLanTick=lastInput=sentFrame=ackFrame=fullFrame=seenFrame=repairFrame=0
@@ -1547,7 +1626,7 @@ function resetLanControls() {
     clearStream(selectedLanSlot)
     lanRoster[i].inventory.clear()
   })
-  waitingGuests.clear()
+  waitingMessages.length=0
   lastDrivers=[]
   switchLanSlot(1)
   localLanSlot=1
@@ -1565,7 +1644,7 @@ function resetLanControls() {
   lanHostId=lanGuestId=lanConnectionId=null
   inactiveGuests.clear()
   refreshArchivedInvestments()
-  lanRole=lanPeer=lanOther=lanParked=lanPending=lanWaitingState=null
+  lanRole=lanPeer=lanOther=lanParked=lanPending=null
   paintLocalTruck(hostTruckPaint)
   lanPendingOrder=lanUpgrade=null
   impactEvents.length=0
@@ -1583,9 +1662,11 @@ function resetLanControls() {
 }
 function cancelLanJoin() {
   lanAttempt++
-  waitingGuests.clear()
+  waitingMessages.length=0
   lanPending=null
-  lanWaitingState=null
+  clearTimeout(retryTimer)
+  lanLobby.reset()
+  rejoin.disabled=false
   lanBridge.leave()
   lanFeedback.textContent=''
   document.querySelector('#lan-saves').disabled=false
@@ -1594,6 +1675,8 @@ function cancelLanJoin() {
   document.querySelector('#lan-join').disabled=false
 }
 function closeLanGame() {
+  if(contratsCour.opened) contratsCour.close()
+  document.querySelector('#film-dialog')?.close()
   if(lanRole==='host' && careerMode) {
     lanEachPeer(()=>{if(lanPeer) dropDisconnectedLoad()})
     writeCareer(captureCareer())
@@ -1603,14 +1686,16 @@ function closeLanGame() {
   showScreen('lan','lan-host-career')
 }
 
-async function startLan(role,career=false) {
+async function startLan(role,career=false,retry=0) {
+  clearTimeout(retryTimer)
+  waitingMessages.length=0
   const host=document.querySelector('#lan-host')
   const careerHost=document.querySelector('#lan-host-career')
   const join=document.querySelector('#lan-join')
   const address=document.querySelector('#lan-ip').value.trim()
   const attempt=++lanAttempt
   lanPending=role
-  host.disabled=careerHost.disabled=join.disabled=document.querySelector('#lan-saves').disabled=true
+  rejoin.disabled=host.disabled=careerHost.disabled=join.disabled=document.querySelector('#lan-saves').disabled=true
   lanFeedback.textContent=role==='host'?'Ouverture du dépôt…':'Connexion au dépôt…'
   let result
   try {
@@ -1620,23 +1705,27 @@ async function startLan(role,career=false) {
   }
   if(attempt!==lanAttempt) return
   lanPending=null
-  host.disabled=careerHost.disabled=join.disabled=document.querySelector('#lan-saves').disabled=false
+  rejoin.disabled=host.disabled=careerHost.disabled=join.disabled=document.querySelector('#lan-saves').disabled=false
   if(!result || result.error) {
+    waitingMessages.length=0
     lanFeedback.textContent=result?.error || 'Connexion LAN indisponible.'
+    if(retry && retry<5) retryLan(retry+1)
     return
   }
-  const first=lanWaitingState
-  lanWaitingState=null
   lanHostId=role==='host'?result.playerId:null
   localLanSlot=role==='guest'?result.slot||1:1
-  if(role==='host') for(const [slot,id] of waitingGuests) lanWithPeer(slot,()=>{lanConnectionId=id})
-  lanConnected=!!waitingGuests.size
-  waitingGuests.clear()
-  startLanGame(role,role==='host'?(result.addresses.join(' / ') || '127.0.0.1'):address,career)
-  if(role==='guest' && first) applyLanWorld(first)
-  if(role==='host' && lanConnected && !lanPeer) resumeLanPeer()
+  if(role==='guest') rememberLanAddress(address)
+  lanFeedback.textContent=''
+  lanLobby.begin(role,role==='host'?(result.addresses.join(' / ') || '127.0.0.1'):address,career)
+  for(const message of waitingMessages.splice(0)) dispatchLanMessage(message)
 }
 if(lanBridge) {
+  if(lastAddress) rememberLanAddress(lastAddress)
+  lanIp.oninput=()=>clearTimeout(retryTimer)
+  rejoin.onclick=()=>{
+    lanIp.value=lastAddress
+    startLan('guest')
+  }
   document.querySelector('#lan-menu').hidden=false
   document.querySelector('#lan-menu').onclick=()=>showScreen('lan','lan-host-career')
   document.querySelector('#lan-host-career').onclick=()=>startLan('host',true)
@@ -1649,84 +1738,82 @@ if(lanBridge) {
     cancelLanJoin()
     showScreen('choices','lan-menu')
   }
-  lanBridge.receive(message=>{
-    if((lanRole || lanPending)==='host') {
-      const slot=message.slot??1
-      if(!Number.isInteger(slot) || slot<1 || slot>3) return
-      lanWithPeer(slot,()=>{
-        if(message.kind!=='connected' && message.playerId && lanRole==='host' && message.playerId!==lanConnectionId) return
-        receiveLanMessage(message)
-      })
-      if(message.kind==='connected' || message.kind==='peer-left') {
-        choosePrimaryPeer()
-        if(message.kind==='peer-left' && lanPeer) {fullFrame=0;sendLanState()}
-      }
-    } else receiveLanMessage(message)
-  })
-  function receiveLanMessage(message) {
-    if(message.kind==='connected' && validPlayerId(message.playerId)) {
-      if(lanRole==='host') {
-        if(lanConnectionId===message.playerId && lanPeer) return
-        uniforms.drop(selectedLanSlot)
-        clearStream(selectedLanSlot)
-        lastReceipt=null
-        lanConnectionId=message.playerId
-        lanConnected=true
-        spawnLanPeer()
-      }
-      else if(lanPending==='host') waitingGuests.set(selectedLanSlot,message.playerId)
-    } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
-      lastInput=performance.now()
-      if(message.view<=(lanRoster[selectedLanSlot].stream?.sent??sentFrame) && message.view>ackFrame) {
-        ackFrame=message.view
-        const stream=lanRoster[selectedLanSlot].stream
-        if(stream) {
-          const paused=!canSend()
-          while(stream.queue.length && stream.queue[0]<=ackFrame) stream.queue.shift()
-          if(paused && canSend() && stream.sent<sentFrame) nextLanTick=0
-        }
-      }
-      if(uniforms.receive(message.outfit)) dirty=inputChanged=true
-      const changed=walking.receive(message.operator)
-      if(message.task && message.operator?.foot && !message.operator.request) {
-        if(message.task==='unwrap') floorWork.cancelFilm(true)
-        else floorWork.start(true,message.task)
-        inputChanged=true
-      }
-      if(changed || message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true
-      if(walking.remote || message.operator?.foot || message.operator?.request) {
-        lanHeld=[]
-        lanActions.length=0
-      } else {
-        lanHeld=message.keys
-        lanActions.push(...message.actions.slice(0,12-lanActions.length))
-      }
-      if(validTruckPaint(message.paint) && !message.paint.every((color,i)=>color===lanPeer.paint?.[i])) {
-        lanPeer.paint=message.paint
-        paintLanTruck(lanPeer)
-        inputChanged=true
-      }
-      if((message.repair && message.repair>=fullFrame && message.repair<=sentFrame) ||
-         (careerMode && message.marketView!==marketRevision && lastInput-marketLast>500 && message.view===sentFrame)) {
-        fullFrame=0
-        sendLanState()
-      }
-    } else if(message.kind==='command' && lanRole==='host' && lanPeer) {
-      doLanCommand(message)
-    } else if(message.kind==='receipt' && lanRole==='guest') {
-      showLanReceipt(message)
-    } else if(message.kind==='peer-left' && (lanRole==='host' || lanPending==='host')) {
-      waitingGuests.delete(selectedLanSlot)
-      lanConnectionId=null
-      if(lanPeer) releaseLanPeer()
-      uniforms.drop(selectedLanSlot)
-      clearStream(selectedLanSlot)
-    } else if(message.kind==='state') {
-      if(lanRole==='guest') applyLanWorld(message.state)
-      else if(lanPending==='guest') lanWaitingState=message.state
-    } else if(message.kind==='host-left' && lanRole==='guest') {
-      closeLanGame()
-      lanFeedback.textContent='L’hôte a fermé la session ou la connexion a été interrompue.'
+  lanBridge.receive(dispatchLanMessage)
+}
+function dispatchLanMessage(message) {
+  if(lanPending) {
+    if(waitingMessages.length<32) waitingMessages.push(message)
+    return
+  }
+  if(message.kind==='host-left' && (lanLobby.guest || lanRole==='guest')) {
+    closeLanGame()
+    lanFeedback.textContent='L’hôte a fermé la session ou la connexion a été interrompue.'
+    if(!message.deliberate) retryLan(1)
+    return
+  }
+  if(lanLobby.message(message)) return
+  if(lanRole==='host') {
+    const slot=message.slot??1
+    if(!Number.isInteger(slot) || slot<1 || slot>3) return
+    lanWithPeer(slot,()=>{
+      if(message.kind!=='connected' && message.playerId && lanRole==='host' && message.playerId!==lanConnectionId) return
+      receiveLanMessage(message)
+    })
+    if(message.kind==='connected' || message.kind==='peer-left') {
+      choosePrimaryPeer()
+      if(message.kind==='peer-left' && lanPeer) {fullFrame=0;sendLanState()}
     }
+  } else receiveLanMessage(message)
+}
+function receiveLanMessage(message) {
+  if(message.kind==='connected' && validPlayerId(message.playerId) && lanRole==='host') {
+    admitLanGuest(selectedLanSlot,message.playerId,'')
+  } else if(message.kind==='input' && lanRole==='host' && lanPeer) {
+    lastInput=performance.now()
+    if(message.view<=(lanRoster[selectedLanSlot].stream?.sent??sentFrame) && message.view>ackFrame) {
+      ackFrame=message.view
+      const stream=lanRoster[selectedLanSlot].stream
+      if(stream) {
+        const paused=!canSend()
+        while(stream.queue.length && stream.queue[0]<=ackFrame) stream.queue.shift()
+        if(paused && canSend() && stream.sent<sentFrame) nextLanTick=0
+      }
+    }
+    if(uniforms.receive(message.outfit)) dirty=inputChanged=true
+    const changed=walking.receive(message.operator)
+    if(message.task && message.operator?.foot && !message.operator.request) {
+      if(message.task==='unwrap') floorWork.cancelFilm(true)
+      else floorWork.start(true,message.task)
+      inputChanged=true
+    }
+    if(changed || message.actions.length || message.keys.join()!==lanHeld.join()) inputChanged=true
+    if(walking.remote || message.operator?.foot || message.operator?.request) {
+      lanHeld=[]
+      lanActions.length=0
+    } else {
+      lanHeld=message.keys
+      lanActions.push(...message.actions.slice(0,12-lanActions.length))
+    }
+    if(validTruckPaint(message.paint) && !message.paint.every((color,i)=>color===lanPeer.paint?.[i])) {
+      lanPeer.paint=message.paint
+      paintLanTruck(lanPeer)
+      inputChanged=true
+    }
+    if((message.repair && message.repair>=fullFrame && message.repair<=sentFrame) ||
+       (careerMode && message.marketView!==marketRevision && lastInput-marketLast>500 && message.view===sentFrame)) {
+      fullFrame=0
+      sendLanState()
+    }
+  } else if(message.kind==='command' && lanRole==='host' && lanPeer) {
+    doLanCommand(message)
+  } else if(message.kind==='receipt' && lanRole==='guest') {
+    showLanReceipt(message)
+  } else if(message.kind==='peer-left' && lanRole==='host') {
+    lanConnectionId=null
+    if(lanPeer) releaseLanPeer()
+    uniforms.drop(selectedLanSlot)
+    clearStream(selectedLanSlot)
+  } else if(message.kind==='state') {
+    if(lanRole==='guest') applyLanWorld(message.state)
   }
 }

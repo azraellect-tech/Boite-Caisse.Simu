@@ -1,8 +1,14 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
+**Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
+
+Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
+
+**Archive précédente · LAN à quatre**
+
 **[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834)
 
-**Essai en cours · LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
+**LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
 
 L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
 
@@ -50,7 +56,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Pour poursuivre le LAN à quatre, reprendre sur `multi-3-4-joueurs` depuis la base `c1ada9a` de `main`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Poursuivre le salon sur `multi-3-4-joueurs`, à la suite de l’essai à quatre `8847242`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -772,13 +778,15 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Protocole 35 · de deux à quatre joueurs, hôte compris.** Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Protocole 36 · de deux à quatre joueurs, hôte compris.** Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
 
 **Garage.** Une nouvelle carrière réserve un T18 par pilote. Le service libre et les anciennes carrières commencées sur E25 gardent le classique comme véhicule personnel. L’achat de chaque autre engin ajoute un seul exemplaire au parc. Pour le céder, arrêtez-le à vide, fourches basses, sans attelage ni branchement. Descendez avec **X**. Le collègue monte avec **X** au marchepied. L’hôte traite chaque prise à son tour. En cas de départ d’un invité, le véhicule commun est remis à disposition avec son énergie restante. [Places et vérifications](docs/MULTI-4.md).
 
 **Synchronisation.** L’hôte traite les six paires de chariots, la marche, les actions et les décisions de gestion. Chaque invité acquitte ses propres états. L’hôte regroupe les lignes de stock modifiées pour un destinataire ralenti et lui transmet un état complet s’il a manqué une transaction. Les autres continuent de recevoir les déplacements.
 
 #### Compatibilité des archives
+
+L’essai à quatre `a294639` utilise le protocole 35, incompatible avec le salon.
 
 **Les versions 17.7.40 et 17.7.41 utilisent le protocole LAN 34.** Les deux PC doivent utiliser la même version. Les codes locaux de 87 ou 88 caractères restent lisibles. Un code transmis comprend le modèle, puis éventuellement `w` pour les cheveux longs féminins et `#rrggbb` pour la teinte libre, soit 88 à 96 caractères. Le choix reste propre à chaque joueur, même après reconnexion.
 
@@ -796,9 +804,15 @@ Tous les postes reçoivent les positions des caristes, des chariots et des charg
 
 L’invité transmet immédiatement les changements de direction, l’accélération, les commandes des fourches et le relâchement des touches. Chaque poste garde sa propre caméra. L’hôte calcule les contacts, les charges et les résultats. Sur le poste invité, les déplacements sont lissés entre deux positions confirmées, y compris pendant le portage. En cas d’interruption, l’affichage s’arrête à la dernière position reçue. Après une demi-seconde sans nouvelles de l’invité, l’hôte relâche ses commandes. Le chariot conserve son inertie.
 
-1. Le premier joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. L’adresse IPv4 à communiquer s’affiche dans le bandeau supérieur, au-dessus du bouton **Commandes**. Si Windows demande d’autoriser le port TCP **47007**, permettre les connexions sur le réseau privé.
+1. Le premier joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. L’adresse IPv4 à communiquer s’affiche dans le salon, avec un bouton pour la copier. Si Windows demande d’autoriser le port TCP **47007**, permettre les connexions sur le réseau privé.
 2. Chaque invité choisit **Multijoueur LAN**, saisit l’adresse affichée et clique sur **Rejoindre**.
-3. Chaque joueur peut conduire son chariot ou [marcher dans le dépôt](#marche-en-lan--essai-1752). Les véhicules se heurtent entre eux, déplacent les mêmes palettes et partagent les mêmes convoyeurs. Les chocs sont spatialisés et leur volume suit le réglage de chaque joueur.
+3. Dans le salon, saisissez un pseudo unique de 1 à 16 caractères. Ouvrez **Mon personnage** pour retrouver le vestiaire solo, ses modèles et ses couleurs. Enregistrez votre tenue et vérifiez le portrait qui apparaît pour vos collègues.
+4. Cliquez sur **Prêt** pour verrouiller votre fiche ou **Annuler « Prêt »** pour la modifier. Dès que tout le groupe est prêt, hôte compris, l’hôte choisit **Lancer la partie**. Le service ne commence pas pendant la préparation.
+5. Chaque joueur peut conduire son chariot ou [marcher dans le dépôt](#marche-en-lan--essai-1752). Les véhicules se heurtent entre eux, déplacent les mêmes palettes et partagent les mêmes convoyeurs. Les chocs sont spatialisés et leur volume suit le réglage de chaque joueur.
+
+**Retour en jeu.** Une coupure côté invité déclenche jusqu’à cinq tentatives de reconnexion. **Multijoueur LAN → Se reconnecter** reprend la dernière adresse. Si l’hôte est toujours en jeu et qu’une place est disponible, un profil déjà admis retrouve son pseudo sans nouvelle validation s’il reste libre. Un nouvel arrivant prépare sa fiche puis choisit **Prêt · Rejoindre**. Les autres poursuivent leur service. Les places ne sont pas réservées et la fermeture du jeu de l’hôte termine la session.
+
+**Repérage.** À pied en vue subjective et en cabine, le pseudo suit la tête du collègue. Il s’estompe entre 14 et 24 m. Les obstacles sont évalués avec des volumes simplifiés. Si deux étiquettes se superposent, celle du collègue le plus proche reste affichée.
 
 En service libre comme en carrière LAN, **Échap → Peinture** permet à chacun de choisir les couleurs de sa carrosserie, de son châssis, de son toit et ses garnitures, du cabochon du gyrophare et de son faisceau avec halo. Tous les postes voient les changements en direct. Les réglages sont gratuits et suivent le profil Windows d’une session à l’autre. **Réinitialiser** rétablit la peinture du poste (jaune, bleu, vert ou violet) et le gyrophare orange.
 
@@ -1236,7 +1250,8 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/cariste.js` | Modèles des caristes, animation corporelle et position des poignets |
 | `public/gants.js` | Forme des mains, prises et textures PBR partagées entre les deux joueurs et les deux vues |
 | `public/pieton.js` et `public/passages.js` | Descente et remontée, marche, caméras à pied et dégagement autour des obstacles |
-| `public/lan.js` | Déplacements des deux joueurs à pied et au volant, états partagés, affichage de l’invité et gestion des reconnexions |
+| `public/salon.js` | Pseudos, portraits, état de préparation et admission par l’hôte |
+| `public/lan.js` | Déplacements à deux, trois ou quatre, états partagés, étiquettes et gestion des reconnexions |
 | `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
 | `.github/workflows/windows.yml` | Compilation, test et publication Windows après mise à jour de `main` |
 | `public/accueil.webp` | Illustration du menu embarquée |
@@ -2294,3 +2309,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `c1ada9a` · LAN à quatre** — Protocole 35, trois invités, emplacements personnels et engins uniques partagés. Commandes, collisions, portages, tenues, outillage, énergie et reprise des profils testés avec quatre joueurs. Les essais de charge distinguent les échanges TCP, la simulation de l’hôte et quatre jeux sur une machine. [Détail](docs/MULTI-4.md).
 
 **Portable LAN 35 · `a294639`** — [Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834) · 153 323 873 octets · SHA-256 `d674ee9435cbedc26893f72c176c0ab0698e9742a4f5cab12e007bfbc48c7758`. Révision, sources et icônes vérifiées. Neuf tests réussis après extraction, dont le transport, les quatre profils, le parc et les piétons. Essai sur quatre PC Windows à confirmer.
+
+**Après `8847242` · Salon multijoueur** — Protocole 36. Pseudos uniques, vestiaire et portraits, préparation commune et départ par l’hôte en libre et en carrière. Reconnexion des invités, arrivée tardive et noms au-dessus des caristes à pied et en cabine. [Essais du salon](docs/MULTI-4.md).

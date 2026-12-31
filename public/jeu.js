@@ -3031,7 +3031,7 @@ function refreshMeters(node,p,tag=false) {
 }
 const markerPoint=new THREE.Vector3()
 const markerObstacles=document.querySelectorAll('#inspection,#pin,#orders-toggle,#delivery-hud,#guide,#fork-camera-screen,'+
-  '#job-hud,#task,#lan-tag,#walk-notice,#field-action,#field-report,#field-tools,#field-guide,#reticle,#skip-warning')
+  '#job-hud,#task,#walk-notice,#field-action,#field-report,#field-tools,#field-guide,#reticle,#skip-warning')
 let activeTags=[]
 function indicators() {
   const foot=walking.state,guest=lanRole==='guest',cab=!foot && wide===driverView
@@ -3085,6 +3085,7 @@ function indicators() {
     // Le bandeau Y est construit à la première partie, après markerObstacles.
     const course=document.getElementById('cour-hud')
     if(course && !course.hidden) occupied.push(course.getBoundingClientRect())
+    if(lanRole) for(const tag of lanTags) if(!tag.hidden) occupied.push(tag.getBoundingClientRect())
     for(const node of markerObstacles) if(!node.hidden) {
       const r=node.getBoundingClientRect()
       if(r.width && r.height) occupied.push(r)
@@ -8971,6 +8972,7 @@ function navigateMenu(event) {
   }
   if(event.key==='Escape') {
     event.preventDefault()
+    if(screenId==='salon' && !event.repeat) return lanLobby.back()
     if(screenId==='lan' && !event.repeat && window.quaiLan) {
       cancelLanJoin()
       return showScreen('choices','lan-menu')

@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 35
+const revision = 36
 const guestSlots = [1, 2, 3]
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
@@ -26,15 +26,28 @@ function write(socket, data) {
   socket.write(line + '\n')
 }
 
-function read(socket, consume, limit = maxFrame) {
+function read(socket, admitted, consume, limit = maxFrame) {
   socket.setEncoding('utf8')
   socket.setNoDelay(true)
-  // Slow shader initialisation can block a renderer on the first frame.
-  // After startup only incoming traffic proves the other end is alive.
-  const started = Date.now()
-  let deadline = started + 8000
+  socket.setKeepAlive(true, 5000)
+  // The main process keeps a quiet lobby alive, even while a renderer is
+  // loading shaders. During gameplay regular packets replace the heartbeat.
+  let lastCheck = performance.now(), deadline = lastCheck + 8000
+  let written = 0, idle = 0
   const check = setInterval(() => {
-    if (Date.now() > deadline) socket.destroy()
+    const now = performance.now()
+    // Let queued packets through after the local PC wakes from sleep.
+    if (now - lastCheck > 5000 && admitted()) deadline = now + 10000
+    lastCheck = now
+    if (now > deadline) return socket.destroy()
+    if (!admitted()) return
+    if (written === socket.bytesWritten) idle++
+    else idle = 0
+    if (idle >= 2) {
+      write(socket, { kind: 'heartbeat' })
+      idle = 0
+    }
+    written = socket.bytesWritten
   }, 1000)
   socket.once('close', () => clearInterval(check))
   socket.on('error', () => socket.destroy())
@@ -49,7 +62,7 @@ function read(socket, consume, limit = maxFrame) {
       pending = pending.slice(end + 1)
       try {
         consume(JSON.parse(line))
-        deadline = Math.max(started + 30000, Date.now() + 8000)
+        if (admitted()) deadline = performance.now() + 10000
       } catch {
         return socket.destroy()
       }
@@ -57,6 +70,17 @@ function read(socket, consume, limit = maxFrame) {
     }
     if (pending.length > limit) socket.destroy()
   })
+}
+
+// Names and outfit choices are interpreted by the host's lobby. Only the
+// three fields of the visitor's form may cross from a guest to the host.
+function validLobby(data) {
+  return data && typeof data.name === 'string' && data.name.length <= 128 &&
+    typeof data.outfit === 'string' && data.outfit.length <= 96 && typeof data.ready === 'boolean'
+}
+
+function validRoom(room) {
+  return room && typeof room === 'object' && !Array.isArray(room)
 }
 
 function validOperator(p) {
@@ -135,7 +159,15 @@ function createLan(notify) {
     active = false
     guest?.destroy()
     guest = null
-    for (const { socket } of peers.values()) socket.destroy()
+    // Let guests distinguish a closed session from a dropped connection.
+    // Only the explicit marker is conclusive, never a TCP FIN by itself.
+    for (const { socket } of peers.values()) {
+      if (!socket.writable) socket.destroy()
+      else {
+        socket.end(JSON.stringify({ kind: 'closed' }) + '\n')
+        socket.destroySoon()
+      }
+    }
     for (const socket of pending) socket.destroy()
     peers.clear()
     pending.clear()
@@ -158,7 +190,7 @@ function createLan(notify) {
         }
         pending.add(socket)
         let slot, id
-        read(socket, message => {
+        read(socket, () => !!slot, message => {
           if (listener !== server || socket.writableEnded) return
           if (!slot) {
             if (message?.kind !== 'hello' || message.revision !== revision || !isPlayerId(message.playerId)) {
@@ -171,8 +203,10 @@ function createLan(notify) {
             if (!slot) return refuse('busy')
             pending.delete(socket)
             peers.set(slot, { socket, playerId: id })
-            write(socket, { kind: 'welcome', slot })
+            write(socket, { kind: 'welcome', revision, slot })
             notify({ kind: 'connected', slot, playerId: id })
+          } else if (message?.kind === 'lobby' && validLobby(message)) {
+            notify({ kind: 'lobby', slot, playerId: id, name: message.name, outfit: message.outfit, ready: message.ready })
           } else if (message?.kind === 'input' && validInput(message)) {
             notify({ kind: 'input', slot, playerId: id, outfit: message.outfit, keys: message.keys,
               actions: message.actions, paint: message.paint, view: message.view, repair: message.repair,
@@ -187,12 +221,14 @@ function createLan(notify) {
             notify(message)
           }
         }, maxClientFrame)
-        socket.on('close', () => {
+        function release() {
           pending.delete(socket)
           if (peers.get(slot)?.socket !== socket) return
           peers.delete(slot)
           notify({ kind: 'peer-left', slot, playerId: id })
-        })
+        }
+        socket.once('end', release)
+        socket.once('close', release)
       })
       listener = server
       server.on('error', error => {
@@ -216,11 +252,12 @@ function createLan(notify) {
     return new Promise(resolve => {
       const socket = createConnection({ host: address, port })
       guest = socket
+      let deliberate = false
       let failure = 'Impossible de joindre le dépôt à cette adresse.'
-      read(socket, message => {
+      read(socket, () => guest === socket && active, message => {
         if (guest !== socket) return
         if (!active && message?.kind === 'welcome') {
-          if (!guestSlots.includes(message.slot)) {
+          if (message.revision !== revision || !guestSlots.includes(message.slot)) {
             failure = 'Utilisez la même version que l’hôte.'
             return socket.destroy()
           }
@@ -233,6 +270,11 @@ function createLan(notify) {
             duplicate: 'Ce profil est déjà utilisé dans ce dépôt.'
           }[message.kind]
           socket.destroy()
+        } else if (active && message?.kind === 'closed') {
+          deliberate = true
+          socket.end()
+        } else if (active && message?.kind === 'lobby' && validRoom(message.room)) {
+          notify({ kind: 'lobby', room: message.room })
         } else if (active && message?.kind === 'state' && message.state && typeof message.state === 'object') {
           notify({ kind: 'state', state: message.state })
         } else if (active && message?.kind === 'receipt' && Number.isSafeInteger(message.id) &&
@@ -244,7 +286,7 @@ function createLan(notify) {
       socket.on('close', () => {
         if (guest === socket) {
           guest = null
-          if (active) notify({ kind: 'host-left' })
+          if (active) notify(deliberate ? { kind: 'host-left', deliberate: true } : { kind: 'host-left' })
           active = false
         }
         resolve({ error: failure })
@@ -263,6 +305,13 @@ function createLan(notify) {
 
   return {
     host, join, leave,
+    sendLobby(data) {
+      if (active && guest && validLobby(data)) {
+        write(guest, { kind: 'lobby', name: data.name, outfit: data.outfit, ready: data.ready })
+      } else if (listener && guestSlots.includes(data?.to) && isPlayerId(data.toPlayerId) && validRoom(data.room)) {
+        sendTo('lobby', { to: data.to, toPlayerId: data.toPlayerId, room: data.room })
+      }
+    },
     sendInput(data) {
       if (active && guest && validInput(data)) write(guest, { ...data, kind: 'input' })
     },

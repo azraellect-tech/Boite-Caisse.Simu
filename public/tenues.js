@@ -104,9 +104,13 @@ const uniforms=(()=>{
     local=unpack(s)
     try { localStorage.setItem(store,s);return true } catch {return false}
   }
+  // Dans le salon, le numéro du poste est déjà connu mais le rôle
+  // réseau de la simulation n’est pas encore actif.
+  const localCode=()=>local?pack(local):''
+  const defaultCode=i=>pack(defaults[i] || defaults[0])
   // Reliable LAN stream: resend on connection, a full refresh or an edit.
   function delta(full=false) {
-    const code=local?pack(local):''
+    const code=localCode()
     if(!full && code===previous) return
     previous=code
     return code
@@ -117,8 +121,8 @@ const uniforms=(()=>{
     visitors[i]=unpack(code)
     return true
   }
-  function code(i) { return i===self()?(local?pack(local):''):received[i]||'' }
+  function code(i) { return i===self()?localCode():received[i]||'' }
   function drop(i) { visitors[i]=received[i]=undefined }
   function reset() { visitors.length=received.length=0;previous=undefined }
-  return {skin,hair,canWearLongHair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,slot,delta,receive,code,drop,reset}
+  return {skin,hair,canWearLongHair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,slot,delta,receive,code,localCode,defaultCode,drop,reset}
 })()
