@@ -1,12 +1,12 @@
 # Quai 07
 
-**[Télécharger le portable Windows x64 · Corps en vue subjective 17.7.32 · 0a175d4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe)**
+**[Télécharger le portable Windows x64 · Descente des véhicules 17.7.33 · 9a02560](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Descente-17.7.33-9a02560-Windows-x64.exe)**
 
-v0.2.11 · non signé · 153 292 986 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) · [Sources `0a175d4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0a175d442ba8d9eff8b37cb506e94090268fdae7)
+v0.2.11 · non signé · 153 295 020 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Descente-17.7.33-9a02560-Windows-x64.exe) · [Sources `9a02560`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9a02560343663539986e99d06f518ab557d15a0b)
 
-SHA-256 `1e51305e8149dc11122e1a174986ea2db2584affaa956d4c82657f2702844ea1`
+SHA-256 `de47432828988af8ac271c6a0e72cef851ecb610b33f2d95b677f60205a4196e`
 
-Au menu, vérifiez **v0.2.11 · 0a175d4**. Installez cette même révision sur les deux postes en LAN. [Essayer les nouvelles vues](#corps-en-vue-subjective--essai-17732).
+Au menu, vérifiez **v0.2.11 · 9a02560**. Installez cette même révision sur les deux postes en LAN. [Essayer la descente](#descente-des-véhicules--essai-17733).
 
 ## Quai 07 pour Windows · v0.2.11
 
