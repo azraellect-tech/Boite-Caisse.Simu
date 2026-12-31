@@ -515,6 +515,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Redessiner le bassin et le haut des cuisses sur les deux modèles. Raccorder le maillot sous le bassin et adoucir le devant du pantalon.
 - [x] Revoir les volumes du buste, des épaules, des hanches et des jambes à partir des trois vues. Conserver les tenues, les prises et les favoris.
 - [x] Comparer les silhouettes à échelle égale dans le moteur 3D. Contrôler les articulations des 38 combinaisons de base et mesurer les raccords du maillot dans six poses.
+- [x] Vérifier la continuité des raccords sur 200 positions, y compris les petites variations des coudes en fin de chute. Contrôler le vestiaire, l’accueil, les chutes, les interventions, les outils et la marche.
 - [ ] Sur Windows, [essayer les deux silhouettes](README.md#silhouettes--essai-17723) avec Plage et Quai 07. Vérifier la course, la montée en cabine et le rendu chez le partenaire.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

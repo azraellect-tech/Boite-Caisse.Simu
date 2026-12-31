@@ -12,6 +12,7 @@ L’essai `essai-17.7` affiche `d04064b` dans le menu. Le commit `373190b` conti
 - [x] Redessiner les hanches, la taille et les jambes des deux caristes. Conserver un raccord commun au genou et ajuster la coupe avant des pantalons.
 - [x] Modeler le relief du buste et des bras, adoucir le raccord des épaules et donner à la peau un grain mat dans la texture PBR commune.
 - [x] Comparer les deux versions de face, de trois quarts et de profil à la même échelle, puis observer la course et la position assise.
+- [x] Maintenir la continuité de l’éclairage au coude et au genou lorsque le mouvement ralentit en fin de chute.
 - [ ] Valider [les deux modèles sous Windows](README.md#silhouettes--essai-17723), y compris avec des pièces dépareillées et en LAN.
 
 ### Plage · 17.7.22

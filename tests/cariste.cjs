@@ -247,6 +247,24 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   assert.equal(createOperator.uniform, live)
   assert.equal(uniforms.current(false), live.look)
 }
+// Check the small changes between successive frames as well. A pose
+// sampled in isolation cannot catch stale normals in the joint cache.
+for (const body of [0, 1]) {
+  const rig = createOperator(false, uniforms.outfit(18, false, body))
+  for (const mode of ['walk', 'run', 'climb', 'fall']) {
+    const speed = mode === 'walk' ? 1 : mode === 'run' ? 3 : 0
+    for (let frame = 0; frame <= 24; frame++) {
+      const t = frame / 24
+      const seat = mode === 'climb' ? t : 0
+      const fall = mode === 'fall' ? { t: t * 4.19, force: 1, side: body ? 1 : -1 } : null
+      rig.pose(t, speed, 1 / 24, .3 * Math.sin(t * 2 * Math.PI), -.2, .09, seat, 1, null, fall)
+      verifySeams(rig.model)
+      verifyPelvis(rig.model, body)
+    }
+  }
+  rig.dispose()
+}
+console.log('Bassin, taille, coudes et genoux vérifiés sur 200 positions successives.')
 const [man, woman] = profiles
 assert.ok(woman.chest > .16 && woman.chest < .18 && woman.waist < .14, 'Coupe du gilet')
 assert.ok(woman.hips > woman.waist + .035 && woman.hips < .195, 'Contour des hanches')

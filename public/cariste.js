@@ -202,8 +202,10 @@ function drapeJoint(parent,child,width,shoulder=false) {
   const upper=panel(parent,true),lower=panel(child,false)
   return {
     pose() {
-      const bend=Math.abs(last.dot(child.quaternion))<1-1e-10
-      const roll=Math.abs(proximal.dot(parent.quaternion))<1-1e-10
+      // Even at the end of a fall, keep the half-angle dot threshold
+      // tight enough for the normals on both sides to agree to 1e-5.
+      const bend=Math.abs(last.dot(child.quaternion))<1-1e-12
+      const roll=Math.abs(proximal.dot(parent.quaternion))<1-1e-12
       if(!bend && !roll) return
       upper(bend,roll)
       if(bend) {
