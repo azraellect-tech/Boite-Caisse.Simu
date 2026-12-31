@@ -8249,6 +8249,9 @@ const warehouseSounds={
   click:[.09,false,(t,n)=>Math.exp(-t*59)*(.19*n+.36*Math.sin(tau*920*t))],
   open:[.16,false,t=>Math.exp(-t*24)*(.32*Math.sin(tau*(690*t+740*t*t))+.08*Math.sin(tau*1390*t))],
   confirm:[.20,false,t=>Math.exp(-t*19)*(.23*Math.sin(tau*(790*t+1220*t*t))+.13*Math.sin(tau*1310*t))],
+  // Brève réponse du transducteur de la scanette, après lecture de l’étiquette.
+  scanOK:[.114,false,t=>Math.min(1,t/.004)*Math.exp(-Math.max(0,t-.068)*100)*
+    (.24*Math.sin(tau*1980*t)+.042*Math.sin(tau*3960*t))],
   order:[.34,false,t=>Math.exp(-t*10)*.29*Math.sin(tau*(510*t+810*t*t))+
     .11*Math.exp(-t*20)*Math.sin(tau*1140*t)],
   late:[.42,false,t=>{
@@ -8324,11 +8327,12 @@ function setupEffects() {
   }
   function sample(name) {
     if(samples.has(name)) return samples.get(name)
-    if(warehousePCM[name]) {
+    const foot=pedestrianPCM[name]
+    if(foot || warehousePCM[name]) {
       // Little-endian PCM. Decode only once per sound, synchronously even in
       // the single-file edition, without an extra request on first contact.
-      const bytes=atob(warehousePCM[name])
-      const buffer=context.createBuffer(1,bytes.length/2,24000)
+      const bytes=atob(foot || warehousePCM[name])
+      const buffer=context.createBuffer(1,bytes.length/2,foot?48000:24000)
       const channel=buffer.getChannelData(0)
       for(let i=0;i<channel.length;i++) {
         const value=bytes.charCodeAt(2*i) | (bytes.charCodeAt(2*i+1)<<8)
@@ -8411,9 +8415,9 @@ function setupEffects() {
     const position=spatial(point)
     if(pan) pan.pan.value=position.pan
     gain.gain.value=amount*position.level
-    const variation=take===name ? .07 : .032
+    const variation=take===name && !pedestrianPCM[name] ? .07 : .032
     const gag=name.startsWith('gag-')
-    if(!gag) source.playbackRate.value=1+variation*(2*Math.random()-1)
+    if(!gag && name!=='scanOK') source.playbackRate.value=1+variation*(2*Math.random()-1)
     shots.add(source)
     source.start()
     if(gag) return ()=>{
@@ -8552,8 +8556,9 @@ function addTruckSound(channels,d,stopped) {
 }
 
 // Conveyor motion stops when blocked. A diesel already in the yard idles.
-function mixWarehouse() {
-  if(!front.hidden || menu.open || fittingRoom.open || fleetUI.open || contratsCour.opened || document.hidden) return effects.mix()
+function mixWarehouse(dt=0) {
+  if(!front.hidden || menu.open || fittingRoom.open || fleetUI.open || contratsCour.opened || handlingView.open ||
+    freightUi.open || document.hidden) return effects.mix()
   const channels=[
     liftSound('lift',liftSpeed,cargo?.mass || 0),
     ['reverse','reverse',velocity<-.18 ? .26 : 0,1,null]
@@ -8584,6 +8589,7 @@ function mixWarehouse() {
   semi.sound(channels)
   cour.sound(channels)
   interventions.sound(channels)
+  walking.sound(channels,dt)
   effects.mix(channels)
 }
 
@@ -9406,7 +9412,7 @@ function frame(now,simulationOnly=false) {
     if(lanRole==='guest') drawLanFrame(performance.now())
     else draw()
   }
-  mixWarehouse()
+  mixWarehouse(duration/1000)
   scheduleFrame()
 }
 function stepFrame(activeMs,deferUpdate=false) {

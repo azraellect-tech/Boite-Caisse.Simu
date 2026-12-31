@@ -356,6 +356,7 @@ function createOperator(guest=false,preview=null) {
     const pocket=!seat && pocketJack(action)
     const active=job && job!=='idle' && job!=='plug' && !pocket
     const implement=!seat && heldTool(action)
+    showScannerScreen(tool,action,0)
     const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
     const stroke=sin(PI*progress*4),pull=ratchetPull(progress)
     const placing=job==='wrap',binding=job==='strap'
@@ -1044,6 +1045,7 @@ function operatorHands(camera,eyes,guest,action) {
     view=operatorHands.view={root,hands,tool,fits,down:new THREE.Vector3(0,-1,0),aim:new THREE.Vector3(),left:new THREE.Vector3()}
   }
   const {root,hands,tool,fits,down,aim}=view
+  showScannerScreen(tool,action,1)
   root.visible=true
   view.guest=guest
   if(view.plug) view.plug.grip.visible=false
@@ -1097,6 +1099,12 @@ function operatorHands(camera,eyes,guest,action) {
   const name=heldTool(action),job=action.id.split('-')[0],u=action.progress || 0
   const work=pocket?smoothstep(pocket.t,0,.14):job==='idle'?0:smoothstep(u,0,.12)*(1-smoothstep(u,.91,1))
   const spread=Math.min(.325,.206*camera.aspect)
+  // Keep the display clear of the right-hand report and lower tool belt.
+  // The field of view is fixed at 68° in first person.
+  const reader=name==='scan'
+  const margin=reader ? .485-Math.min(.46,350/(innerWidth*.96)) : .485
+  const offset=Math.min(.22,.098*camera.aspect,.575*margin*camera.aspect-.058)
+  const restHeight=reader ? -.196-.049*smoothstep(innerHeight,460,740) : -.229
   const swing=.004*sin(performance.now()*.003)
   const stride=walking.state?.steps || 0
   const sway=.022*sin(2*PI*stride)*Math.min(1,(walking.state?.speed || 0)/1.6)
@@ -1107,7 +1115,7 @@ function operatorHands(camera,eyes,guest,action) {
     hand.visible=i===1 || !name || job==='strap' || job==='wrap'
     if(!hand.visible) continue
     const film=name==='wrap',binding=job==='strap'
-    const reach=film?.566:.481
+    const reach=film ? .566 : reader ? .427 : .481
     let height=-.248,forward=.569,side=.14
     if(pocket) {
       forward=.207
@@ -1121,13 +1129,14 @@ function operatorHands(camera,eyes,guest,action) {
       forward=i?.531:.593
       height=(i?-.299:-.158)+.049*(u-.5)+.01*sin(4*PI*u)
       side=i?.235:.153
-    } else if(job==='scan') {
-      height=-.171
-      side=.135
+    } else if(reader) {
+      forward=.508
+      height=-.207
+      side=.128
     }
     const x=lerp(name?reach:(i?.487:.519)+s*sway,forward,work)
-    const y=lerp(name?(film?-.297:-.229):(i?-.226:-.252)+.5*s*sway,height,work)+swing
-    const z=s*lerp(spread,side,work)
+    const y=lerp(name?(film?-.297:restHeight):(i?-.226:-.252)+.5*s*sway,height,work)+swing
+    const z=s*lerp(reader?offset:spread,side,work)
     aim.set(.85,name?(i?.081:.31):.13,name?-s*.397:-s*.34).normalize()
     hand.quaternion.setFromUnitVectors(down,aim)
     if(!name || !i) hand.rotateY(s*(i?2.36:2.24)*(1-smoothstep(work,0,.36)))
@@ -1138,6 +1147,7 @@ function operatorHands(camera,eyes,guest,action) {
       tool.position.set(x,y,z)
       tool.rotation.set(film?-.09:0,film?u*32*PI:.24,
         film?-.04:binding?-.29+.51*pull:-.215+.086*work,'ZXY')
+      if(reader) tool.rotation.set(0,-Math.atan2(z,x),-.30+.139*work,'YXZ')
       fits[i](name==='scan'?'scan':'grip',null,null,tool)
       if((binding || job==='wrap') && work>.36) {
         view.feed??=controlDesk.ribbon(root,1)

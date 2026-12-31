@@ -1114,10 +1114,12 @@ async function testLan() {
     console.log('Marche simultanée, commandes séparées, regard et retour au volant OK')
     await Promise.all(both.map(page=>page.evaluate(()=>{
       window.cues=[]
+      window.toolSounds=[]
       window.cries=[]
       const play=effects.play
       effects.play=(kind,...args)=>{
         if(kind.startsWith('jack')) cues.push(kind)
+        if(kind==='scanOK' || kind==='filmSnap' || kind.startsWith('ratchet')) toolSounds.push(kind)
         if(kind==='pain') cries.push([args[0],args[1]?.x,args[1]?.z])
         return play(kind,...args)
       }
@@ -1205,6 +1207,9 @@ async function testLan() {
     await use(guest)
     await together(()=>floorWork.training.done.includes('scan'))
     await wait(guest,()=>!document.querySelector('#field-report').hidden)
+    await together(()=>toolSounds.join()==='scanOK')
+    assert.equal(await guest.evaluate(()=>floorWork.pose(true).reader.result.ref),'L001')
+    assert.equal(await host.evaluate(()=>floorWork.pose(true).reader),undefined)
     assert.ok(await host.locator('#field-report').isHidden())
     await use(host)
     await together(()=>floorWork.training.done.includes('inspect'))
@@ -1238,6 +1243,7 @@ async function testLan() {
     await together(()=>Math.abs(floorWork.motion(false)?.progress-.5)<.01 && controlDesk.save()?.[0][2]===1)
     await lap()
     await together(()=>controlDesk.save()?.[0][2]===3)
+    await together(()=>toolSounds.join()==='scanOK,scanOK,ratchet0,ratchet1,ratchet2,ratchet3,filmSnap')
     await host.evaluate(()=>{
       Object.assign(walking.remote,{x:-5,z:6.1,yaw:0,face:0})
       update();sendLanState()

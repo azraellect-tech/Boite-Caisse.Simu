@@ -81,7 +81,15 @@ with sync_playwright() as pw:
     p.locator('#start').click()
     board_vehicle(p)
     wait("contexts.length===2 && contexts[1].state==='running'")
+    # The truck waiting outside at L1 has its own diesel, even with the
+    # east door shut. Check it first, then isolate the indoor measurements.
+    assert ev("""()=>{
+      const outside=[]
+      trafic.sound(cour.state,outside)
+      return outside.some(([key,name,gain])=>key==='cour-l' && name==='dieselIdle' && gain>0)
+    }""")
     ev("""() => {
+      trafic.sound=()=>{}
       window.events=[]
       window.contacts=[]
       window.channels=[]

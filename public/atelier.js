@@ -17,6 +17,7 @@ const floorWork=(()=>{
   const tucking=guest=>motion(guest)?.id==='jack-grab' || motion(guest)?.id==='jack-release'
   let pending=[null,null],training=null,chosen='',receipt=null,serial=0,seen=0
   let timer=0,stamp=0,previous=-1,settling=false
+  let reading=null,readerMode='scan',readerStatus='idle'
   const sessions=[
     ['Parcours complet','Scannez L001. Changez d’outil à la molette et suivez la flèche jusqu’au quai E04. À deux, vous pouvez vous répartir les postes.'],
     ['Scanner et inspecter','Relevez la référence et la destination, puis contrôlez le colis. Les deux fiches donnent des renseignements différents.'],
@@ -182,6 +183,8 @@ const floorWork=(()=>{
     const {msg,report}=result
     clearTimeout(timer)
     record.hidden=true
+    reading=report?.screen || null
+    dirty=true
     if(report) {
       record.replaceChildren()
       const line=(tag,text)=>{
@@ -205,7 +208,7 @@ const floorWork=(()=>{
       }
       line('p',report.hint)
       record.hidden=false
-      timer=setTimeout(()=>{record.hidden=true},9500)
+      timer=setTimeout(()=>{record.hidden=true;dirty=true},9500)
     }
     walking.inform(msg||'')
   }
@@ -286,7 +289,9 @@ const floorWork=(()=>{
       saveCareer()
     }
     if(lanPeer) inputChanged=true
-    if(id!=='jack-grab' && id!=='jack-release') playSharedSound('confirm',.36,p)
+    if(report) playSharedSound('scanOK',.26,p)
+    else if(winding(run)) playSharedSound('filmSnap',.26,p)
+    else if(!id.startsWith('strap-') && id!=='jack-grab' && id!=='jack-release') playSharedSound('confirm',.36,p)
   }
   function step(dt) {
     interventions.step(dt)
@@ -313,6 +318,13 @@ const floorWork=(()=>{
         const before=run.progress
         run.progress=Math.min(1,before+dt/run.seconds)
         // Cross each cue once on the host's simulation clock, even after a pause.
+        if(run.id.startsWith('strap-')) {
+          // Four pulls of the handle (ratchetPull). The second click lands near full tension.
+          for(let i=0;i<4;i++) {
+            const cue=.055+i*.25
+            if(before<cue && run.progress>=cue) playSharedSound('ratchet'+i,.33,p)
+          }
+        }
         if(tucking(guest)) {
           const out=run.id==='jack-grab',effort=out?.23:.52,puff=out?.36:.64
           if(before<effort && run.progress>=effort) playSharedSound('jackEffort',.52,p)
@@ -340,6 +352,7 @@ const floorWork=(()=>{
   }
   function reset() {
     pending=[null,null]
+    reading=null
     lastScroll=scroll=0
     pickups=[null,null]
     training=receipt=null
@@ -425,6 +438,11 @@ const floorWork=(()=>{
           Math.abs(a.startAngle)<=Math.PI && Math.abs(a.direction)===1)))) return false
     if(w.result && (!Number.isSafeInteger(w.result.serial) || typeof w.result.msg!=='string' ||
        w.result.report && (!Array.isArray(w.result.report.rows) || !w.result.report.rows.every(Array.isArray)))) return false
+    const label=w.result?.report?.screen
+    if(label!==undefined && (!label || !['scan','inspect'].includes(label.mode) ||
+       !Number.isSafeInteger(label.slot) || !Number.isSafeInteger(label.number) || !Number.isFinite(label.mass) ||
+       typeof label.ref!=='string' || typeof label.health!=='string' ||
+       label.mode==='scan' && typeof label.destination!=='string')) return false
     if(!validPickups(w)) return false
     return !w.training || Number.isInteger(w.training.n) && !!sessions[w.training.n] && Array.isArray(w.training.done) &&
       w.training.done.length<=tasks.length && w.training.done.every(k=>tasks.some(t=>t[0]===k))
@@ -501,7 +519,7 @@ const floorWork=(()=>{
     if(!['r','e','i',' ','right'].includes(k)) return false
     if(walking.state?.fall) return true
     const guest=lanRole==='guest'
-    if(k==='i') {record.hidden=true;return true}
+    if(k==='i') {record.hidden=true;dirty=true;return true}
     if((k==='e' || k==='right') && fittingRoom.available()) {
       fittingRoom.enter()
       return true
@@ -528,7 +546,10 @@ const floorWork=(()=>{
       walking.inform(alt?'Molette · '+toolNames[toolFor(alt.id)]:'Approchez-vous d’une palette ou d’une commande.')
       return true
     }
-    if(k==='r') chosen=items[(items.indexOf(a)+1)%items.length].id
+    if(k==='r') {
+      chosen=items[(items.indexOf(a)+1)%items.length].id
+      if(equipped(p)==='scanner') {record.hidden=true;dirty=true}
+    }
     else if(a.disabled) walking.inform(a.disabled)
     else if(guest) {
       record.hidden=true
@@ -558,6 +579,13 @@ const floorWork=(()=>{
     const run=motion(guest),held=jack.held(guest),plug=recharge.held(guest),tool=equipped(p)
     const all=run?[]:options(p,guest),items=all.filter(a=>toolFor(a.id)===tool)
     const a=choose(items)
+    if(tool==='scanner') {
+      readerMode=(run || a)?.id.startsWith('inspect-')?'inspect':'scan'
+      readerStatus=!a?'idle':a.disabled?'blocked':'ready'
+      // Never show a green confirmation against a different shipment,
+      // even when a new label was placed on the same reusable pallet.
+      if(reading && a && a.id!==readerMode+'-'+reading.slot+'-'+reading.number) reading=null
+    }
     const id=run?.id || all.find(item=>item.id.startsWith('scan-'))?.id
     if(id && target(id).startsWith('load')) focus=Number(id.split('-')[1])
     belt.hidden=false
@@ -652,7 +680,12 @@ const floorWork=(()=>{
     }
     if(recharge.held(guest)) return {id:'plug-carry',tool:'hands',fuel:recharge.fueling(guest),progress:1}
     if(!run && tool==='hands') return null
-    return run?{...run,tool}:{id:'idle',tool,progress:0}
+    const action=run?{...run,tool}:{id:'idle',tool,progress:0}
+    if(tool==='scanner' && guest===(lanRole==='guest')) {
+      const result=!run && !record.hidden && reading
+      action.reader={mode:result?.mode || readerMode,status:result?'accepted':run?'busy':readerStatus,result}
+    }
+    return action
   }
   return {practice,sessions,course,reset,step,draw,save,valid,restore,wire,sync,acceptable,release,disconnect,validRounds,
     tools,equip,wheel,cancelFilm,motion,tucking,pose,start,input,hud,pay,card,changed,get training(){return training},

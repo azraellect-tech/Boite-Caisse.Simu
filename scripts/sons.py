@@ -37,5 +37,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['extraire', 'importer'])
     parser.add_argument('dossier', type=Path)
+    parser.add_argument('--pieton', action='store_true', help='Bruitages à pied en 48 kHz')
     args = parser.parse_args()
+    if args.pieton:
+        bank = bank.with_name('sons-pieton.js')
+        names = [*(kind + str(i) for kind, count in [('walk', 4), ('run', 6), ('ratchet', 4)]
+                   for i in range(count)), 'stretch', 'filmSnap', 'pant']
+        prefix = '// PCM mono 48 kHz · scripts/sons.py --pieton\nconst pedestrianPCM='
+        rate = 48000
     (unpack if args.action == 'extraire' else pack)(args.dossier)

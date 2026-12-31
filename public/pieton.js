@@ -13,6 +13,49 @@ const walking=(()=>{
   let reply=null,lastReply=0,shoulder=0
   const guestHere=()=>lanRole==='guest'
   const other=guest=>guest===guestHere()?remote:state
+  // Le cycle de marche est déjà interpolé en LAN. Un demi-cycle correspond
+  // à un appui, même en vue subjective, sans envoyer de message par pas.
+  const gait=[null,null]
+  function sound(channels,dt) {
+    for(let i=0;i<2;i++) {
+      const p=i?remote:state
+      if(!p || p.fall || p.board || p.seat) {
+        gait[i]=null
+        continue
+      }
+      const run=floorWork.motion(i===0?guestHere():!guestHere())
+      const film=run?.id.startsWith('wrap-')?run:null
+      if(!gait[i] || p.steps<gait[i].steps || p.steps-gait[i].steps>1)
+        gait[i]={steps:p.steps,seconds:0,breath:0,film:null,tension:0}
+      const g=gait[i],travel=p.steps-g.steps,fast=p.speed>2.2
+      const point=i?p:null,level=i ? .78 : 1
+      const step=Math.floor(2*p.steps)
+      if(p.speed>.1 && step>Math.floor(2*g.steps)) {
+        const take=fast?'run'+(step%6):'walk'+(step%4)
+        effects.play(take,(fast ? .35 : .27)*level*Math.min(1,p.speed/1.35),point)
+      }
+      // Retrouver la durée réellement courue à partir de la foulée physique.
+      // Un paquet répété ou Maj contre un mur ne font pas avancer le compteur.
+      if(fast) g.seconds+=travel*operatorStride(operatorRun(p.speed))/p.speed
+      else g.seconds=0
+      if(g.seconds>10+1e-6) g.breath=Math.min(1,.52+(g.seconds-10)*.24)
+      else g.breath=Math.max(0,g.breath-dt*.42)
+      if(g.breath>0) channels.push(['pant'+i,'pant',.22*level*g.breath,.90+.12*g.breath,point])
+      // Seul le déplacement autour de la charge déroule la bobine. Garder
+      // le frottement entre deux paquets distants, sans l'entretenir à l'arrêt.
+      if(!film || !p.speed) g.tension=0
+      else if(film.id===g.film && Math.abs(film.progress-g.progress)>1e-6)
+        g.tension=guestHere() ? .11 : .036
+      else g.tension=Math.max(0,g.tension-dt)
+      if(g.tension>0) {
+        const rate=Math.min(1,p.speed/2.5)
+        channels.push(['stretch'+i,'stretch',(.12+.13*rate)*level,.77+.38*rate,point])
+      }
+      g.steps=p.steps
+      g.film=film?.id
+      g.progress=film?.progress
+    }
+  }
   const fallDuration=4.2
   // Only the host computes impulses and the landing spot. The other
   // machine animates the joints from the same clock, force and handedness.
@@ -125,11 +168,13 @@ const walking=(()=>{
     for(const patch of figure.shadows) patch.visible=false
   }
   function disconnect() {
+    gait[1]=null
     hide(figures[Number(!guestHere())])
     remote=remoteGaze=reply=null
     lastReply=remoteKeys=0
   }
   function reset() {
+    gait[0]=null
     disconnect()
     figures.forEach(hide)
     if(state) operatorHands(camera,false,guestHere(),null)
@@ -140,6 +185,7 @@ const walking=(()=>{
     inform('')
   }
   function local(next) {
+    gait[0]=null
     shoulder=0
     wide=next?0:state.view
     state=next
@@ -613,5 +659,5 @@ const walking=(()=>{
     get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(remoteKeys || moving(remote))},
     expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
-    camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit}
+    camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit,sound}
 })()

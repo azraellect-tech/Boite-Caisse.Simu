@@ -6,6 +6,12 @@
 
 L’essai `essai-17.7` affiche `019958c` dans le menu. Le commit `b044710` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la grille de vitesses, les leviers et le bouton rouge en cabine. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Écran de la scanette · 17.7.29
+
+- [x] Afficher sur le lecteur 3D le mode Scan ou Inspection, la progression et la référence confirmée. Réutiliser la texture de l’écran tant que le texte reste identique.
+- [x] Vérifier le cadrage en vue subjective et le placement de l’écran en vue de suivi. Tester le dégagement de la fiche et des outils de 800 × 450 à 1 440 × 850.
+- [ ] Confirmer sur le portable Windows la lisibilité en déplacement, en particulier sur les petites résolutions.
+
 ### Leviers de cabine · 17.7.28
 
 - [x] Retirer les poignées fixes du pupitre Blender. Utiliser les mêmes commandes mobiles en rendu classique et avec les modèles GLB.

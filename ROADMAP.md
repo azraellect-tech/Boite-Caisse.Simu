@@ -575,6 +575,14 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `019958c`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, les fichiers extraits, les tests des vitesses et des écrans, puis le parc en LAN.
 - [ ] Valider sous Windows le confort du passage en deuxième sur un trajet du T18 chargé et la lisibilité des leviers sur les sept engins.
 
+#### À pied 17.7.29
+
+- [x] Caler les sons de marche et de course sur les appuis des deux joueurs. Déclencher le souffle après dix secondes de course effective et le laisser retomber en ralentissant.
+- [x] Synchroniser le cliquet avec les quatre tractions et l’étirement du plastique avec les deux tours. Vérifier [les interruptions, le mixage et les 48 kHz](tests/sons_pieton.py).
+- [x] Afficher [le mode, la progression et le colis validé](tests/scanette.py) sur la scanette. Conserver la lecture finale de l’inventaire et éviter une ancienne confirmation lors du remplacement d’un colis.
+- [x] Vérifier dans deux sessions Electron la lecture personnelle de l’invité, les bips, les crans et la fin du filmage sur les deux postes.
+- [ ] Confirmer l’écoute et la lisibilité sous Windows avec les [exercices à pied](README.md#à-pied--essai-17729).
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

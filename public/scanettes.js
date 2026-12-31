@@ -311,8 +311,87 @@ function makeScanner(kit,[id,body,trim]) {
   // Common read-out stays visible at the same angle in first person.
   shell(frame,-72,111,0,45,98,122,11,leather)
   shell(alloy,-94,112,0,13,77,102,4,tape)
-  shell(glass,-102,112,0,6,70,95,3)
-  strip(signal,-106,136,0,3,7,76,tape)
-  for(let i=0;i<14;i++) strip(0xccfff5,-106,109,i*5.5-36,3,26,i%4?2:4,tape)
+  shell(glass,-103,112,0,8,70,95,3)
   for(const z of [-29,0,29]) shell(z?ink:trim,-97,71,z,8,8,19,2)
+}
+
+// One personal display travels between the two camera rigs. Other players
+// and the holster keep the dark glass, never the operator's report.
+function showScannerScreen(tool,action,layer) {
+  const data=action?.reader
+  let mesh=showScannerScreen.panel
+  if(!data) {
+    if(mesh?.parent===tool) mesh.visible=false
+    return
+  }
+  if(!mesh) {
+    const canvas=document.createElement('canvas')
+    canvas.width=384
+    canvas.height=288
+    const map=new THREE.CanvasTexture(canvas)
+    map.colorSpace=THREE.SRGBColorSpace
+    map.anisotropy=4
+    mesh=new THREE.Mesh(new THREE.PlaneGeometry(.092,.068),
+      new THREE.MeshBasicMaterial({map,toneMapped:false,fog:false}))
+    mesh.name='Écran de la scanette'
+    mesh.position.set(-.108,.112,0)
+    mesh.rotation.y=-Math.PI/2
+    showScannerScreen.panel=mesh
+  }
+  if(mesh.parent!==tool) {
+    tool.add(mesh)
+    mesh.layers.set(layer)
+  }
+  mesh.visible=true
+  const {mode,status,result}=data
+  const percent=status==='busy'?Math.min(99,Math.floor(action.progress*100)):0
+  const key=[mode,status,percent,result?.ref,result?.destination,result?.health,result?.mass].join('|')
+  if(mesh.userData.label===key) return
+  mesh.userData.label=key
+  const map=mesh.material.map,ctx=map.image.getContext('2d')
+  const bg='#061826',white='#effaff',green='#62efb7',amber='#ffbd48',blue='#6be4ff'
+  const ready=status==='ready',busy=status==='busy',scan=mode==='scan'
+  const accent=result?green:ready||busy?blue:amber
+  function box(color,x,y,w,h) {
+    ctx.fillStyle=color
+    ctx.fillRect(x,y,w,h)
+  }
+  function caption(color,value,y,size) {
+    ctx.font='800 '+size+'px system-ui'
+    ctx.textAlign='center'
+    ctx.fillStyle=color
+    ctx.fillText(value,192,y,354)
+  }
+  box(bg,0,0,384,288)
+  box(accent,0,0,384,78)
+  caption(bg,result?scan?'SCAN  ✓':'INSPECTION  ✓':scan?'SCAN':'INSPECTION',59,57)
+  if(result) {
+    caption(white,result.ref,186,112)
+    const dest=result.destination
+    const line=scan?(dest.length>6?dest:dest+' · '+result.mass+' kg'):'État '+result.health
+    caption(accent,line,261,59)
+  } else if(busy) {
+    caption(white,percent+' %',198,112)
+    box('#30485c',24,230,336,32)
+    box(accent,24,230,336*percent/100,32)
+  } else {
+    // Viewfinder corners enclose the barcode or the inspection lens.
+    for(const x of [70,314]) for(const y of [100,183]) {
+      box(accent,x,y,x<192?32:-32,y<130?8:-8)
+      box(accent,x,y,x<192?8:-8,y<130?26:-26)
+    }
+    if(scan) {
+      for(let i=0;i<15;i++) box(white,97+i*13,110,i%3?6:11,64)
+    } else {
+      ctx.strokeStyle=white
+      ctx.lineWidth=12
+      ctx.beginPath()
+      ctx.arc(180,134,29,0,Math.PI*2)
+      ctx.moveTo(200,154)
+      ctx.lineTo(225,179)
+      ctx.stroke()
+    }
+    caption(ready?white:accent,ready?'PRÊT':status==='blocked'?'BLOQUÉ':'EN ATTENTE',264,69)
+  }
+  map.needsUpdate=true
 }

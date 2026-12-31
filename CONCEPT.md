@@ -56,6 +56,10 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 
 ### Bruitages
 
+- **Pas et souffle · 17.7.29.** Les appuis suivent les demi-foulées du cariste en vue subjective et en suivi. Quatre prises de marche et six de course alternent sur le béton. Au-delà de dix secondes de course continue, le souffle augmente puis retombe progressivement dès que le cariste ralentit. Tourner sur place ou pousser contre un obstacle sans avancer ne compte pas. Une chute ou une montée en cabine interrompt ces sons. Les deux postes utilisent les foulées déjà transmises en LAN, sans message supplémentaire à chaque pas.
+- **Outils.** Les quatre tractions de la sangle entraînent quatre coups de cliquet distincts. Le frottement du film suit le déplacement autour de la palette et s’arrête quand le rouleau reste immobile. Le bruit de séparation confirme le second tour terminé. Le bip de la scanette est réservé aux relevés acceptés. En duo, l’hôte confirme ces gestes et le jeu place les sons du partenaire dans sa direction.
+- **Banque à pied.** Les 17 échantillons de [`public/sons-pieton.js`](public/sons-pieton.js) sont issus de cinq prises originales générées avec Sound. Les pas, le cliquet et la séparation sont découpés individuellement. Les boucles du souffle et de la bobine utilisent un fondu au raccord. Les données sont embarquées en PCM mono 16 bits à 48 kHz. Utiliser `python3 scripts/sons.py --pieton extraire dossier` et `python3 scripts/sons.py --pieton importer dossier` pour éditer ces WAV. Le bip électronique est synthétisé par Web Audio.
+
 - **Traction.** Le moteur et les roues ont chacun leur boucle. Le ronronnement électrique monte de 110 à 290 Hz selon la vitesse. Il diminue quand le conducteur relâche l’accélérateur. Le roulement suit la vitesse en marche avant, en marche arrière et en pivot. Les deux s’éteignent à l’arrêt. L’avertisseur de recul garde son réglage.
 - **Fourches.** La pompe se fait davantage entendre en levant une charge lourde. Le retour hydraulique est plus grave et plus discret à la descente. En LAN, on entend la traction, le roulement et la pompe du second chariot dans sa direction.
 - **Contacts.** Le point touché détermine le son, même si les particules sont désactivées. Un pied ou une planche donne un coup de bois mat, le colis produit un bruit de carton et le montant un choc d’acier. Les deux lames frappant ensemble produisent un seul son centré entre elles. La stéréo suit le regard en cabine et la caméra en vue extérieure.
@@ -418,6 +422,8 @@ La prise dépend du geste. L’index rejoint la gâchette de la scanette. Le rou
 Avec **R**, choisissez entre les gestes d’un même outil. Un **clic droit** lance le geste indiqué pour les mains libres, la scanette ou le rouleau. Au transpalette, utilisez **E** et **Espace**. Pour les gestes sur place, attendez la fin de la barre avant de repartir. L’hôte vérifie la portée et l’état de la cible. Un seul cariste travaille sur un colis à la fois.
 
 **17.5.4 · Lire une étiquette et inspecter.** Avec la scanette, faites un **clic droit** pour lire l’étiquette. **R** permet de choisir l’inspection. Le scanner identifie le colis, sa commande et sa destination. Une référence accessible au premier étage peut être lue depuis l’allée. La lecture compte aussi pour la mission d’inventaire. Pour l’inspection détaillée, descendez le lot au sol. Le rapport donne l’état de la charge, les protections en place et un conseil pour la prochaine prise. **I** ferme le relevé personnel.
+
+**Écran de la scanette · 17.7.29.** Le dos de l’appareil indique le mode, la disponibilité de la cible et le pourcentage de lecture. La coche verte confirme la lecture de la référence. En mode Scan, elle accompagne la destination et, si le libellé est court, la masse. En mode Inspection, elle accompagne les points d’état. La fiche personnelle reste disponible pendant 9,5 secondes ou jusqu’à sa fermeture avec I. Un scan interrompu ne valide rien. La dernière lecture d’un inventaire reste lisible même si le jeu libère la palette. Un nouveau colis sur le même support ne reprend pas sa validation. En LAN, le retour de l’hôte fait foi.
 
 **17.5.5 · Protéger la marchandise.** Choisissez les mains libres et faites un **clic droit** près d’une palette au sol. Le cariste tend les sangles à deux mains. Le sanglage réduit les contraintes dues à l’inclinaison.
 
@@ -1343,6 +1349,8 @@ Le test `npm run test:desktop` vérifie la fenêtre Electron, le numéro de vers
 ```sh
 python3 tests/menu.py
 python3 tests/bruitages.py
+python3 tests/sons_pieton.py
+python3 tests/scanette.py
 python3 tests/musique.py
 python3 tests/son_hors_ligne.py
 python3 tests/sauvegarde.py
@@ -1967,3 +1975,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `b90211c` · Vitesses 17.7.28** — Les sept engins gagnent une deuxième vitesse sélectionnable à la molette. S conserve la marche arrière directe. Le sélecteur, la commande de hauteur et le bouton rouge s’animent sur le pupitre. Les poignées fixes ont été retirées du modèle Blender. Les deux rapports figurent dans le garage et le protocole LAN 33 transmet les choix des deux pilotes. Le menu Pause regroupe les raccourcis de conduite pour garder la molette et les commandes du mât visibles sur les petits écrans.
 
 **Portable 17.7.28 · `019958c`** — Le commit `b044710` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests des vitesses et des écrans ont réussi sur les fichiers extraits sous Chromium. Deux sessions Electron ont également vérifié le parc en LAN sous Linux. Le protocole LAN passe à 33. Le lancement du portable et le contrôle visuel sous Windows restent à confirmer.
+
+**Après `956bad5` · À pied 17.7.29** — Les pas, le souffle, le cliquet et le plastique suivent les mouvements des deux caristes. La scanette présente la progression et la validation du colis sur son écran 3D. La fiche reste réservée au lecteur. Le test acoustique vérifie séparément le diesel de la cour pour isoler les sons de l’entrepôt. Le format des sauvegardes et le protocole LAN 33 sont conservés.

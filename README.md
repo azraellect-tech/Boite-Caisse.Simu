@@ -8,6 +8,14 @@
 
 **Repère dans le menu** · `v0.2.11 · 019958c` sur les deux postes en LAN (protocole 33). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### À pied · Essai 17.7.29
+
+- **Marche et course.** Avancez avec Z et maintenez Maj pour courir. Au-delà de dix secondes de course continue, le cariste commence à s’essouffler. Sa respiration se calme en ralentissant. Le volume se règle dans **Options → Volume des bruitages**.
+- **F2 → Travail à pied → 01 · Scanner et inspecter.** En vue subjective avec V, choisissez la scanette à la molette. R change de mode. Un clic droit lance la lecture. Attendez la coche verte et le bip pour confirmer le colis. Le dos de la scanette affiche la référence et la destination, ou l’état en mode Inspection. I ferme la fiche détaillée.
+- **F2 → Travail à pied → 02 · Sangler et filmer.** Avec les mains libres, utilisez le clic droit pour sangler. Écoutez les quatre tractions du cliquet. Prenez ensuite le rouleau, fixez le film au clic droit et faites deux tours. Le plastique s’étire au rythme de vos déplacements et se détache à la fin.
+
+En LAN, le partenaire entend les outils à distance. Le relevé du colis reste personnel. Utilisez la même version sur les deux postes.
+
 ### Vitesses · Essai 17.7.28
 
 Chaque engin démarre en **1re**, à la vitesse de la version précédente. Au volant, faites rouler la **molette vers le haut** pour passer en **2e** sur une ligne droite. Tournez-la **vers le bas** pour revenir en **1re** avant de manœuvrer. En vue extérieure, le rapport apparaît à côté de la vitesse. À pied, la molette change toujours d’outil.

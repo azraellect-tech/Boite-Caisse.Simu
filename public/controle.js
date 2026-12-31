@@ -99,9 +99,12 @@ const controlDesk=(()=>{
   function describe(p,scan) {
     const b=p.bill,item=productFor(b),mask=flags(p)
     const rows=[]
+    // Snapshot the label before the last inventory read can recycle its slot.
+    const screen={mode:scan?'scan':'inspect',slot:p.id,number:b.number,ref:b.ref,mass:b.mass}
     const add=(label,value)=>rows.push([label,String(value)])
     let hint=p.special?.handling || 'Centrez les fourches et gardez la charge basse en déplacement.'
-    add('État',parcelHealth.points(p)+' / '+parcelHealth.max(p))
+    screen.health=parcelHealth.points(p)+' / '+parcelHealth.max(p)
+    add('État',screen.health)
     const rate=careerMode && !handling.taskLoad(p)?parcelHealth.discount(p):0
     if(rate) add('Décote','−'+rate+' %')
     if(scan) {
@@ -110,10 +113,12 @@ const controlDesk=(()=>{
       if(handling.taskLoad(p)) {
         const job=handling.current()
         const target=job && handling.plan(job).to[-1-b.number]
-        add('Destination',contratsCour.is(p)?contratsCour.destination():target?.label || 'Inventaire sur place')
+        screen.destination=contratsCour.is(p)?contratsCour.destination():target?.label || 'Inventaire sur place'
+        add('Destination',screen.destination)
         if(b.s01) add('Tournée',(b.semiDock || 'E03')+' · '+b.s01)
       } else {
-        add('Destination',b.dock || 'Stock disponible')
+        screen.destination=b.dock || 'Stock disponible'
+        add('Destination',screen.destination)
         add('Échéance',b.due ? (b.day?'J'+(b.dueDay||b.day)+' · ':'')+b.due:'Aucune')
       }
       add('Valeur',euros.format(b.value))
@@ -138,7 +143,7 @@ const controlDesk=(()=>{
       else if(!p.special && p.damage>.25) hint='Renforcez les sangles avant de repartir. Évitez les virages serrés.'
       else if(!p.special && mask) hint='Les protections limitent les contraintes sans empêcher une chute.'
     }
-    return {title:(scan?'Étiquette':'Inspection')+' · '+b.ref,subtitle:b.goods,rows,hint}
+    return {title:(scan?'Étiquette':'Inspection')+' · '+b.ref,subtitle:b.goods,rows,hint,screen}
   }
   // Keep the original load locked while walking. A nearer label, the
   // tiller or a change of viewing direction must not divert the film.
