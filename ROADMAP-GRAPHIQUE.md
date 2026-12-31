@@ -6,6 +6,14 @@
 
 L’essai `essai-17.7` affiche `d4ea095` dans le menu. Le commit `37a17a9` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le modèle féminin a désormais un visage plus fin et une silhouette plus marquée sous les vêtements de travail. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Plage · 17.7.22
+
+- [x] Affiner la silhouette féminine sur le squelette commun et ajuster les vêtements, les holsters et les prises.
+- [x] Suivre les courbes du buste avec les bretelles et les liserés du bikini. Distinguer les deux pieds dans les tongs. Ajouter les motifs de la casquette, la paille tressée, le ruban et la fleur.
+- [x] Garder la prise et la fenêtre de lecture de la scanette dans le seau. Montrer la pelle, les vagues et l’anse à la main comme à la ceinture.
+- [x] Donner aux mains nues le teint du visage et un relief de peau. Régler la brillance des ongles séparément et cadrer la main ouverte dans le vestiaire.
+- [ ] Vérifier en jeu sous Windows les raccords du poignet, de la taille et des chevilles en mouvement, y compris avec des pièces dépareillées.
+
 ### Silhouette · 17.7.21
 
 - [x] Dessiner un profil féminin pour le front, les pommettes, le nez et le bas du visage. Replacer les paupières, les sourcils, les lèvres et les mèches sur ce relief.

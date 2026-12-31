@@ -209,11 +209,65 @@ const workGloves=(()=>{
     return out
   }
 
+  // Bare skin, finger joints and nails share one material and one draw.
+  // Reserve the top quarter of the UV atlas for the curved nail plates.
+  let skinMaps
+  const skinSize=128
+  function skinMap(data,name) {
+    const tex=new THREE.DataTexture(data,skinSize,skinSize)
+    tex.name='Mains · '+name
+    tex.magFilter=THREE.LinearFilter
+    tex.minFilter=THREE.LinearMipmapLinearFilter
+    tex.generateMipmaps=tex.needsUpdate=true
+    return tex
+  }
+  function skinFinish() {
+    const n=skinSize,normal=new Uint8Array(4*n*n),surface=new Uint8Array(4*n*n)
+    const warmth=new Float32Array(n*n)
+    for(let i=0;i<n*n;i++) {
+      const v=(Math.floor(i/n)+.5)/n
+      const nail=v>=.75,palm=v<.36,t=palm?v/.36:(v/.18)%1
+      const joint=palm?0:Math.exp(-((t-.43)**2)/.002)+Math.exp(-((t-.73)**2)/.001)
+      const grain=nail?0:Math.sin(i*37.64+Math.sin(i*31.7))
+      warmth[i]=palm?.12*max(0,t-.65):.09*joint+.11*t*t
+      normal.set([128+grain*5,128+grain*4+joint*8,254,255],4*i)
+      surface.set([0,nail?74:184+grain*10,0,255],4*i)
+    }
+    return {normalMap:skinMap(normal,'relief'),roughnessMap:skinMap(surface,'rugosité'),warmth}
+  }
+  function bareHands(look,polish,enabled) {
+    skinMaps??=skinFinish()
+    const {normalMap,roughnessMap,warmth}=skinMaps
+    const tone=uniforms.skin[look.face[0]],painted=look.body===1 && enabled===1
+    const n=skinSize,bytes=new Uint8ClampedArray(4*n*n)
+    const skin=[tone>>16,tone>>8&255,tone&255]
+    for(let i=0;i<n*n;i++) {
+      const v=(Math.floor(i/n)+.5)/n,u=(i%n+.5)/n
+      const nail=v>=.75
+      const tip=v>.94-.055*((u-.5)**2)
+      const tint=tip?0xffefe0:0xf9b2ad
+      for(let c=0;c<3;c++) {
+        const channel=16-8*c
+        bytes[i*4+c]=nail?painted?(polish>>channel)&255:
+          skin[c]*.41+((tint>>channel)&255)*.59:
+          skin[c]*(1+warmth[i]*(c===0?.34:-.56))
+      }
+      bytes[4*i+3]=255
+    }
+    const map=skinMap(new Uint8Array(bytes.buffer),painted?'vernis':'ongles naturels')
+    map.colorSpace=THREE.SRGBColorSpace
+    const bare=new THREE.MeshStandardMaterial({name:'Mains nues',map,roughnessMap,normalMap,
+      normalScale:new THREE.Vector2(.45,.45),roughness:1,metalness:0})
+    bare.userData.hand=look.body===1?'fine':'bare'
+    return {material:bare,dispose(){map.dispose();bare.dispose()}}
+  }
+
   // Each edition computes its thread indices at most once. Re-dyeing it
   // only converts those indices via a tiny lookup table, with no shader
   // variant and no further calculation of normals or grain.
   const editions=new Map(),dyes=new Map()
-  function dress([id,main,accent]=[0,0x3d5e77,0xff9916]) {
+  function dress([id,main,accent]=[0,0x3d5e77,0xff9916],look) {
+    if(id===18) return bareHands(look,main,accent)
     material??=knit()
     if(!id && main===0x3d5e77 && accent===0xff9916) return {material,dispose(){}}
     const key=[id,main,accent].join('/')
@@ -259,7 +313,13 @@ const workGloves=(()=>{
 
   // Rings continue under the sleeve and over the pivot, never across the
   // hand itself. Snowsuits and spacesuits have thicker insulated gauntlets.
-  function cuff({shape,ink,cloth,tape,leather,white},[id,main,accent]) {
+  function cuff({shape,skin,ink,cloth,tape,leather,white},[id,main,accent]) {
+    if(id===18) {
+      // The wrist bridges both a short sleeve and the end of a work coat.
+      shape(skin,leather,[[-295,0,0],[-285,23,19],[-276,30,24],
+        [-264,32,26],[-256,32,27],[-245,29,25]],16)
+      return
+    }
     const wide=id===2 || id===5 || id===10
     const under=id===0?ink:main
     shape(under,id===8 || id===12?leather:cloth,[
@@ -289,11 +349,60 @@ const workGloves=(()=>{
   // Local +X follows the metacarpals, +Y points to the index finger
   // and +Z to the back of the right hand. Mirror the whole last, including
   // its winding. The paths in mm describe joints, not separate capsules.
-  function pattern(side,style) {
-    const key=style+side
+  function pattern(side,style,hand='') {
+    const key=hand+style+side
     if(patterns.has(key)) return patterns.get(key)
-    const xyz=[],uv=[],faces=[],joins=[]
+    const xyz=[],uv=[],faces=[],joins=[],roots=[]
+    // Follow the last phalanx rather than placing a fixed disc over the
+    // fingertip. A short free edge and rounded cuticle wrap its curved back.
+    function nail(path,lengths,turn,thumb) {
+      const start=xyz.length/3,cols=6,rows=5
+      const end=lengths.at(-1),size=path[path.length-4][3]
+      for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
+        const u=i/cols,v=j/rows,b=2*u-1
+        const reach=(thumb?15:min(15,1.67*size))*(hand==='fine'?1:.77)
+        const distance=end-(3.4+1.6*b*b+(1-v)*(reach-3.8*b*b))
+        const k=max(1,lengths.findIndex(d=>d>=distance))
+        const a=path[k-1],z=path[k],f=(distance-lengths[k-1])/(lengths[k]-lengths[k-1])
+        const point=n=>a[n]+f*(z[n]-a[n])
+        const tilt=n=>{
+          const p=path[max(0,n-1)],q=path[min(path.length-1,n+1)]
+          return Math.atan2(q[2]-p[2],q[0]-p[0])
+        }
+        // A closed grip can cross the ±π seam between adjacent rings.
+        const first=tilt(k-1),delta=tilt(k)-first
+        const t=first+f*Math.atan2(sin(delta),cos(delta))
+        const radius=point(3),depth=point(4)
+        const angle=PI+turn+b*(thumb?.57:.68)*(1+.23*v)
+        const rise=.43+.31*(1-b*b)
+        const height=-(depth+rise)*cos(angle)
+        xyz.push((point(0)-sin(t)*height)*.001,(point(1)+(radius+rise)*sin(angle))*.001,
+          side*(point(2)+cos(t)*height)*.001)
+        uv.push(.1+.8*u,.79+.17*v)
+        if(!i || !j) continue
+        const q=start+j*(cols+1)+i,p=q-cols-1
+        if(side<0) faces.push(p-1,q-1,p,p,q-1,q)
+        else faces.push(p-1,p,q-1,p,q,q-1)
+      }
+    }
     function loft(path,type,count) {
+      if(hand) {
+        const slim=hand==='fine'
+        const squeeze=slim?.83:.91
+        path=path.map(([x,y,z,w,h=w],i)=>{
+          const thickness=!type?(i<3?.93:squeeze):squeeze
+          // Tuck the finger bases under the palm, relaxing the
+          // fingertips only when no tool needs a precise grip.
+          if(type===1 && !i) y*=.79
+          if(type===1 && open && z<0) z*=.67
+          if(type===1 && pinch && z>25 && i<3) z-=14-i*5
+          // Match the oval of the bare wrist before widening into the palm.
+          if(!type && open && i===2) return [x,0,0,30,24]
+          if(!type && open && i===3) return [x,1,0,34,23]
+          return [x,y*squeeze,z,w*thickness,h*thickness]
+        })
+        count=[20,10,12][type]
+      }
       const start=xyz.length/3,step=count+1
       // The thumb opposes the other fingers. The rubber belongs on
       // its inside face, even when it is folded across the handle.
@@ -312,17 +421,19 @@ const workGloves=(()=>{
         const tilt=type?Math.atan2(b[2]-a[2],b[0]-a[0]):0
         const v=lengths[r]/lengths.at(-1),base=start+r*step
         joins.push([base,base+count])
+        if(hand && (type?r<3:r>=6)) roots.push([base,count,type,r])
         for(let i=0;i<=count;i++) {
           const t=i/count,angle=t*2*PI+turn
           const u=w*shape(sin(angle)),depth=-h*shape(cos(angle))
           xyz.push((x-sin(tilt)*depth)*.001,(y+u)*.001,side*(z+cos(tilt)*depth)*.001)
-          uv.push(.012+.976*t,type?(type===1?.51:.76)+.23*v:.015+.47*v)
+          uv.push(.012+.976*t,(hand?.72:1)*(type?(type===1?.51:.76)+.23*v:.015+.47*v))
           if(!i || !r) continue
           const q=base+i,p=q-step
           if(side<0) faces.push(p-1,q-1,p,p,q-1,q)
           else faces.push(p-1,p,q-1,p,q,q-1)
         }
       }
+      if(type && hand) nail(path,lengths,turn,type===2)
     }
     const open=style==='free',pinch=style==='pinch',bar=style==='bar'
     const lift=open?0:pinch?14:bar?33:style==='plug'?55:39
@@ -366,11 +477,23 @@ const workGloves=(()=>{
     g.setIndex(faces)
     g.computeVertexNormals()
     const normal=g.attributes.normal,v=new THREE.Vector3(),w=new THREE.Vector3()
+    // Give each bare knuckle the palm's broader curvature where the
+    // finger emerges. The thumb rounds over on the inside of the hand.
+    for(const [base,count,type,r] of roots) {
+      const blend=type?(type===2?[.85,.69,.36]:[.86,.75,.22])[r]:.82
+      for(let i=base;i<=base+count;i++) {
+        v.fromBufferAttribute(normal,i)
+        const y=xyz[3*i+1],sign=type===2?-side:Math.sign(v.z)*min(1,max(0,(.042-abs(y))/.011))
+        w.set(type===2?-.12:.31,.76*(y/.038)**3,sign).normalize()
+        v.lerp(w,blend).normalize()
+        normal.setXYZ(i,v.x,v.y,v.z)
+      }
+    }
     for(const [a,b] of joins) {
       v.fromBufferAttribute(normal,a).add(w.fromBufferAttribute(normal,b)).normalize()
       for(const i of [a,b]) normal.setXYZ(i,v.x,v.y,v.z)
     }
-    g.name='Gant '+key
+    g.name=(hand?'Main ':'Gant ')+key
     patterns.set(key,g)
     return g
   }
@@ -387,7 +510,8 @@ const workGloves=(()=>{
     const offset=new THREE.Vector3(),limit=new THREE.Quaternion(),rest=new THREE.Quaternion()
     const x=new THREE.Vector3(),y=new THREE.Vector3(),z=new THREE.Vector3()
     function fit(style,chest,arm,tool) {
-      hand.geometry=pattern(side,style)
+      // The FPS hand is reused across outfit and player changes.
+      hand.geometry=pattern(side,style,hand.material.userData.hand)
       if(style==='free') {
         hand.rotation.set(0,0,-PI/2)
         return

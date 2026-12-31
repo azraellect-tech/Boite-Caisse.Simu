@@ -273,6 +273,39 @@ function makeScanner(kit,[id,body,trim]) {
         bulb(0x38cabe,15,106,s*59,14,19,6,tape)
       }
       break
+    case 18: { // Seau de plage, sable, anse et pelle
+      // The reader is on the wall of the pail. Preserve the screen,
+      // lower grip and trigger of the ordinary scanner in both views.
+      const {PI,cos,sin}=Math
+      const cx=9
+      shape(body,plastic,[[67,0,0,cx],[67,61,55,cx],[70,66,59,cx],[83,67,61,cx],
+        [162,84,76,cx],[174,84,76,cx],[174,77,69,cx],[149,73,65,cx],[149,0,0,cx]],28)
+      shape(trim,plastic,[[157,83,75,cx],[161,89,81,cx],[173,89,81,cx],
+        [178,86,78,cx],[178,76,68,cx],[173,76,68,cx]],28)
+      shape(trim,plastic,[[69,64,58,cx],[70,68,61,cx],[78,69,62,cx],[80,66,59,cx]],28)
+      shell(trim,90,110,0,52,61,85,9)
+      for(const s of sides) {
+        bulb(trim,cx,142,s*74,15,15,9)
+        bulb(alloy,cx,142,s*83,8,8,5,tape)
+      }
+      // Moulded waves on the tapered wall, clear of the pivots.
+      kit.patch(2,56,plastic,(u,v)=>{
+        const a=u*2*PI,y=102+v*12+4.2*cos(a*10)
+        return [cx+cos(a)*(69+(y-83)*.215),y,sin(a)*(63+(y-83)*.19),white]
+      })
+      kit.patch(24,8,plastic,(u,v)=>{
+        const a=v*PI,t=u*2*PI,r=v>.36 && v<.64?9:5
+        const arc=81+r*sin(t)
+        return [cx+20*sin(a)+r*cos(t),142+arc*sin(a),arc*cos(a),r>5?body:trim]
+      })
+      // The shovel leans towards the reader, leaving space for the handle.
+      bulb(0xe4b577,cx,164,0,76,17,68,cloth)
+      bulb(0xffda92,-11,171,13,51,18,42,cloth)
+      shape(red,plastic,[[173,6,6,-13,-23],[210,6,6,-26,-23],[226,6,6,-32,-23]],10)
+      for(const s of sides) shape(red,plastic,[[222,6,6,-31,-23],[243,5,5,-39,-23+s*13]],8)
+      shell(red,-39,244,-23,10,9,35,3)
+      break
+    }
   }
   if(id!==14 && id!==15) lens()
   // Common read-out stays visible at the same angle in first person.

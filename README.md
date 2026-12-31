@@ -8,6 +8,16 @@
 
 **Repère dans le menu** · `v0.2.11 · d4ea095` sur les deux postes en LAN (protocole 30). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Plage · Essai 17.7.22
+
+À l’accueil, appuyez sur **E** devant la penderie. Dans **Tenues**, choisissez **Plage**, la vignette **19** à côté de la tenue de quai.
+
+- **Masculin** propose un slip de bain turquoise, des tongs et une casquette brodée.
+- **Féminin** propose un bikini corail, des tongs et un chapeau de paille à ruban fleuri.
+- Dans **Scanette**, le **Seau de plage** se porte à la ceinture. En jeu, sélectionnez-le à la molette et scannez au clic droit.
+
+Choisissez **Gants → Mains nues** avec n’importe quelle tenue. Sur le modèle féminin, ouvrez **Vernis** pour voir la main ouverte. Choisissez une couleur ou saisissez un code hexadécimal. **Naturels** retire le vernis en gardant la teinte en mémoire. Terminez avec **Porter cette tenue**. En LAN, utilisez l’essai 17.7.22 sur les deux postes.
+
 ### Silhouette · Essai 17.7.21
 
 À l’accueil, appuyez sur **E** devant la penderie. Gardez l’ensemble **Quai 07**, passez de **Masculin** à **Féminin** et faites pivoter l’aperçu avec **←** et **→**. De profil, le gilet suit la poitrine. De dos, la taille et la courbe des hanches se distinguent sous la ceinture. Sélectionnez **Tête** pour voir les pommettes, le menton et le regard de plus près.
@@ -31,9 +41,9 @@ Pour partir travailler, faites demi-tour, suivez le chemin violet jusqu’à la 
 
 Depuis le garage sud, descendez avec **X**, passez la porte **Personnel** à pied et suivez le chemin violet jusqu’au pavillon **Accueil**. Entrez et approchez-vous des vestes sur cintres. Appuyez sur **E** ou faites un **clic droit** pour ouvrir le vestiaire. Rangez le transpalette ou raccrochez la fiche de recharge avant d’y aller.
 
-- **Tenues** propose 18 ensembles. Portez la tenue de pompier ou mélangez, par exemple, une couronne, une marinière, un pantalon disco, des palmes, des maniques et une scanette grille-pain. Les flèches croisées composent une tenue au hasard.
-- Choisissez ensuite une pièce. Chaque catégorie contient 18 modèles. Dans **Tête → Visage**, changez le teint, la couleur des cheveux et des sourcils, la barbe, la moustache ou les lunettes.
-- Dans **Couleurs**, choisissez la teinte principale et les finitions sur le nuancier ou saisissez vos valeurs RVB ou hexadécimales. **Assortir la tenue** reprend les deux teintes de la pièce pour les six catégories.
+- **Tenues** propose 19 ensembles. Portez la tenue de pompier ou mélangez, par exemple, une couronne, une marinière, un pantalon disco, des palmes, des maniques et une scanette grille-pain. Les flèches croisées composent une tenue au hasard.
+- Choisissez ensuite une pièce. Chaque catégorie contient 19 modèles. Dans **Tête → Visage**, changez le teint, la couleur des cheveux et des sourcils, la barbe, la moustache ou les lunettes.
+- Dans **Couleurs**, choisissez la teinte principale et les finitions sur le nuancier ou saisissez vos valeurs RVB ou hexadécimales. **Assortir la tenue** reprend ces teintes pour les autres pièces sans toucher au teint ni au vernis.
 - Faites glisser le personnage pour le tourner et utilisez la **molette** pour zoomer. Le **cœur** mémorise une création dans **Tenues → Favoris**. Un deuxième clic la retire. Vous pouvez conserver jusqu’à 18 créations sur ce PC.
 - **Porter cette tenue** applique le résultat. **Échap** quitte l’essayage sans changer la tenue portée. En LAN, chacun conserve son vestiaire et voit la tenue choisie par son partenaire. Les deux PC doivent utiliser la même version.
 

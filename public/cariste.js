@@ -232,21 +232,24 @@ function createOperator(guest=false,preview=null) {
     parent.add(mesh)
     return mesh
   }
+  // The waistline and the trouser cut can move independently of the
+  // steering, seat and ankle sockets. The same offsets fit the holsters.
+  const profile=operatorBuild(look)
   const chest=joint(pelvis,'veste',0,0,0)
   joint(pelvis,'bassin',0,0,0)
   const head=joint(chest,'casque',0,.586,0)
-  const belt=joint(pelvis,'ceinture',0,0,0)
-  const scanner=joint(belt,'scan',-.173,-.025,.183)
+  const belt=joint(pelvis,'ceinture',0,profile.rise,0)
+  const scanner=joint(belt,'scan',-.173*profile.beltX,-.025,.183*profile.beltZ)
   scanner.rotation.set(-.04,-.26,.105,'YXZ')
-  const reel=joint(belt,'wrap',-.167,-.013,-.179)
-  const shoulderWidth=look.body===1?.181:.211
+  const reel=joint(belt,'wrap',-.167*profile.beltX,-.013,-.179*profile.beltZ)
+  const shoulderWidth=profile.shoulders
   // Leave room for the tool belt when the hands swing past the hips.
-  const armRest=look.body===1?.225:.175
+  const armRest=profile.armRest
   const drapes=[]
   const sides=[-1,1].map(s=>{
-    const thigh=joint(pelvis,'cuisse'+s,0,0,s*.101)
+    const thigh=joint(pelvis,'cuisse'+s,0,0,s*profile.leg)
     const shin=joint(thigh,'pantalon',0,-link,0)
-    const boot=joint(shin,'chaussure',0,-link,0)
+    const boot=joint(shin,look.shoes[0]===18?'chaussure'+s:'chaussure',0,-link,0)
     const arm=joint(chest,'manche',0,.441,s*shoulderWidth)
     const glove=joint(arm,'gant'+s,0,-.282,0)
     drapes.push(drapeJoint(arm,glove,.112,true),drapeJoint(thigh,shin,.152))
@@ -489,7 +492,7 @@ function createOperator(guest=false,preview=null) {
     const roll=coordinate(0,side*(.56+.51*force),1.25)
     for(const limb of sides) {
       const k=limb.s*side
-      limbs.push({limb,leg:true,z:.101*limb.s,y:-centre,l:link,m:link,
+      limbs.push({limb,leg:true,z:profile.leg*limb.s,y:-centre,l:link,m:link,
         a:coordinate(.13,-2.78-.41*force+.88*k,1.34),
         b:coordinate(-.13,-4.29-.82*force-.83*k,.52)})
       limbs.push({limb,leg:false,z:shoulderWidth*limb.s,y:.441-centre,l:.282,m:.331,
@@ -776,15 +779,23 @@ function createOperator(guest=false,preview=null) {
     cut.hips()
     finish('bassin')
     finish('pantalon',cut.shin())
-    cut.boot()
-    finish('chaussure')
+    if(look.shoes[0]===18) {
+      for(const s of [-1,1]) {
+        cut.boot(s)
+        finish('chaussure'+s)
+      }
+    } else {
+      cut.boot()
+      finish('chaussure')
+    }
     cut.sleeve()
     finish('manche')
     for(const s of [-1,1]) {
       cut.thigh(s)
       finish('cuisse'+s)
       const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
-      const edge=shape(lower,cloth,[[-263,31,31],[-217,47,44],[-199,52,47],
+      const edge=look.top[0]===18?shape(skin,leather,[[-263,31,29],[-225,33,30],[-180,38,34],
+        [-136,44,40],[-99,49,44],[-65,51,46],[-32,49,44],[-15,47,43],[0,46,43]],16):shape(lower,cloth,[[-263,31,31],[-217,47,44],[-199,52,47],
         [-189,51,46],[-169,57,51,-1],[-105,65,57,-3],[-76,67,59,-3],[-49,66,59,-2],
         [-33,65,59,-1],[-21,63,57],[-13,64,58],[0,64,58]],16)
       workGloves.cuff(kit,look.gloves)
@@ -813,23 +824,30 @@ function createOperator(guest=false,preview=null) {
     }
     // Load-bearing nylon belt, stitched borders and two small lanyard
     // rings. Both empty sockets stay visible when the tools are in use.
-    shape(ink,cloth,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
-    for(const y of [-32,15]) shape(seam,cloth,[[y,155,204],[y+5,155,204]],32)
-    casing(alloy,tape,156,-8,0,17,51,86,6)
-    casing(sole,plastic,165,-8,0,8,36,65,4)
-    casing(orange,plastic,169,-8,0,6,16,42,3)
+    if(look.top[0]===18 && look.legs[0]===18) {
+      // The swim waistband carries the holsters on a short rear strap.
+      shape(ink,cloth,[[-10,135,182],[-6,153,196],[13,153,196],[17,135,182]],20,.54*PI,1.46*PI)
+    } else {
+      shape(ink,cloth,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
+      for(const y of [-32,15]) shape(seam,cloth,[[y,155,204],[y+5,155,204]],32)
+      casing(alloy,tape,156,-8,0,17,51,86,6)
+      casing(sole,plastic,165,-8,0,8,36,65,4)
+      casing(orange,plastic,169,-8,0,6,16,42,3)
+      for(const s of [-1,1]) {
+        for(const mid of [s*.61,PI+s*.396,PI+s*1.12])
+          shape(navy,leather,[[-46,145,192],[-34,161,211],[23,161,211],[32,148,193]],3,mid-.095,mid+.095)
+        const z=s*62
+        casing(seam,leather,-155,-12,z,19,64,28,5)
+        oval(alloy,tape,-166,3,z,3,5,5,8)
+        const ring=new THREE.TorusGeometry(18,3.8,5,14)
+        const pos=ring.attributes.position,start=vertices.length/3
+        color.setHex(alloy)
+        for(let i=0;i<pos.count;i++) point(-165+pos.getZ(i),-43+pos.getY(i),z-pos.getX(i),tape,.5,.5)
+        for(const i of ring.index.array) faces.push(start+i)
+        ring.dispose()
+      }
+    }
     for(const s of [-1,1]) {
-      for(const mid of [s*.61,PI+s*.396,PI+s*1.12])
-        shape(navy,leather,[[-46,145,192],[-34,161,211],[23,161,211],[32,148,193]],3,mid-.095,mid+.095)
-      const z=s*62
-      casing(seam,leather,-155,-12,z,19,64,28,5)
-      oval(alloy,tape,-166,3,z,3,5,5,8)
-      const ring=new THREE.TorusGeometry(18,3.8,5,14)
-      const pos=ring.attributes.position,start=vertices.length/3
-      color.setHex(alloy)
-      for(let i=0;i<pos.count;i++) point(-165+pos.getZ(i),-43+pos.getY(i),z-pos.getX(i),tape,.5,.5)
-      for(const i of ring.index.array) faces.push(start+i)
-      ring.dispose()
       // Reinforced loops link the two tool carriers to the side webbing.
       casing(ink,leather,-107,-15,s*160,108,66,59,12)
       casing(seam,cloth,-112,7,s*161,96,11,63,5)
@@ -845,6 +863,7 @@ function createOperator(guest=false,preview=null) {
     }
     // The pistol grip slips into a leather cup. The inverted film
     // dispenser hangs from a steel ring and swings freely below it.
+    cut.sockets()
     socket(-172,183,33,[[ink,leather,-127,133,12],[seam,cloth,-100,32,14],
       [alloy,tape,-5,13,16],[orange,cloth,-93,9,15]])
     casing(sole,leather,-170,-133,183,89,21,89,15)
@@ -890,7 +909,7 @@ function createOperator(guest=false,preview=null) {
       }
       finish(key)
     }
-    const mitts=workGloves.dress(look.gloves)
+    const mitts=workGloves.dress(look.gloves,look)
     return {parts,material,mitts,look,dispose() {
       for(const g of Object.values(parts)) g.dispose()
       mitts.dispose()

@@ -4,9 +4,9 @@ const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const vm = require('node:vm')
 const THREE = require('../public/three.min.js')
-const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0,
+const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0, pallets: [],
   walking: { state: { x: 0, z: 0, face: 0 } } })
-for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js']) {
+for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js', 'borne.js', 'controle.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
 const { createOperator, operatorHands, jack, uniforms } = vm.runInContext('({createOperator, operatorHands, jack, uniforms})', world)
@@ -168,31 +168,39 @@ function silhouette(model) {
     assert.ok(extent > 0, name)
     return extent
   }
+  const rise = model.getObjectByName('ceinture').position.y
   return {
     chest: radius('veste', .30, .36, 'x'),
     waist: radius('veste', .14, .185, 'z'),
-    hips: radius('bassin', -.09, -.08, 'z'),
+    hips: radius('bassin', rise - .09, rise - .08, 'z'),
     chin: radius('casque', 0, .019, 'z', .072) // exclude the hair behind the jaw
   }
 }
 const profiles = []
 const encoded = new Set()
-for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 18)
-for (const body of [0, 1]) for (let i = 0; i < 18; i++) {
-  const look = uniforms.outfit(i)
-  look.body = body
+for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 19)
+for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
+  const look = uniforms.outfit(i, false, body)
   look.face = [i % 6, (i + 1) % 6, i % 4]
   const code = uniforms.pack(look)
+  assert.equal(code.length, 88)
   encoded.add(code)
   assert.equal(uniforms.unpack(code).body, body)
   assert.equal(uniforms.unpack(code.slice(0, -1)).body, 0)
   assert.equal(uniforms.unpack(code.slice(0, -1) + '2'), null)
   assert.equal(uniforms.pack(uniforms.unpack(code)), code)
-  assert.equal(uniforms.unpack('18' + code.slice(2)), null)
+  assert.equal(uniforms.unpack('19' + code.slice(2)), null)
   assert.equal(uniforms.unpack(code.slice(0, -1) + '4'), null)
   const preview = createOperator(false, look)
   preview.pose(0, 0, 0)
   if (i === 0) profiles[body] = silhouette(preview.model)
+  if (i === 18) {
+    for (const part of uniforms.parts) assert.equal(look[part][0], 18)
+    assert.equal(look.gloves[2], body)
+    assert.equal(preview.boots[0].name, 'chaussure-1')
+    assert.equal(preview.boots[1].name, 'chaussure1')
+    assert.notEqual(preview.boots[0].geometry, preview.boots[1].geometry)
+  }
   assert.ok(Math.abs(floorGap(preview.model)) < .005, uniforms.names.set[i])
   preview.model.traverseVisible(node => {
     if (!node.isMesh) return
@@ -215,10 +223,10 @@ for (const body of [0, 1]) for (let i = 0; i < 18; i++) {
   assert.equal(uniforms.current(false), live.look)
 }
 const [man, woman] = profiles
-assert.ok(woman.chest > man.chest + .035 && woman.waist < man.waist - .025, 'Coupe du gilet')
-assert.ok(woman.hips > man.hips + .018, 'Contour des hanches')
+assert.ok(woman.chest > .16 && woman.chest < .18 && woman.waist < .14, 'Coupe du gilet')
+assert.ok(woman.hips > woman.waist + .035 && woman.hips < .195, 'Contour des hanches')
 assert.ok(woman.chin < man.chin - .012, 'Profil du menton')
-assert.equal(encoded.size, 36)
+assert.equal(encoded.size, 38)
 assert.equal(uniforms.delta(), '')
 assert.equal(uniforms.delta(), undefined)
 assert.equal(uniforms.receive('invalid'), false)
@@ -229,4 +237,62 @@ assert.equal(uniforms.current(true).head[0], 17)
 assert.equal(uniforms.current(false), live.look)
 uniforms.reset()
 assert.equal(uniforms.current(true).head[0], 0)
-console.log('18 ensembles PBR sur les deux modèles, articulations, apparences locales et distantes, validation des données et isolement du studio vérifiés.')
+console.log('19 ensembles PBR sur les deux modèles, articulations, apparences locales et distantes, validation des données et isolement du studio vérifiés.')
+
+// Bare hands can be worn with the work suit as well. Reuse the live FPS
+// rig for both sexes and the six skin tones, then put the gloves back on.
+for (const flag of [2, 0x100000, 0xffffff]) {
+  const look = uniforms.outfit(18, false, 1)
+  look.gloves[2] = flag
+  const invalid = uniforms.pack(look)
+  assert.equal(uniforms.unpack(invalid), null)
+  assert.equal(uniforms.receive(invalid), false)
+}
+function sample(map, u, v) {
+  const { data, width, height } = map.image
+  const i = 4 * (Math.floor(v * height) * width + Math.floor(u * width))
+  return (data[i] << 16) | (data[i + 1] << 8) | data[i + 2]
+}
+for (const body of [0, 1]) for (let tone = 0; tone < uniforms.skin.length; tone++) {
+  const look = uniforms.outfit(tone % 2 ? 18 : 0, false, body)
+  const colour = tone < 3 ? 0x007ed7 : 0
+  look.gloves = [18, colour, tone % 3 ? 1 : 0]
+  look.face[0] = tone
+  assert.ok(uniforms.receive(uniforms.pack(look)))
+  const actor = createOperator(true)
+  const skin = actor.model.getObjectByName('Main droite').material
+  assert.equal(sample(skin.map, .5, .15), uniforms.skin[tone])
+  assert.equal(sample(skin.map, .5, .87) === colour, !!(body && look.gloves[2]), 'Vernis facultatif, noir compris')
+  const poses = new Set()
+  let relaxed, pinch
+  for (const action of [
+    { id: 'idle', tool: 'hands' }, { id: 'scan-1', progress: .4 },
+    { id: 'strap-1', progress: .45 }, { id: 'wrap-1', progress: .6 },
+    { id: 'jack', hands: { x: .442, y: 1.09, z: .164 } }, { id: 'plug-take', progress: 1 }
+  ]) {
+    actor.pose(.25, 1, .1, 0, -.2, 0, 0, 1, action)
+    operatorHands(camera, true, true, action)
+    for (const side of ['droite', 'gauche']) {
+      const tps = actor.model.getObjectByName('Main ' + side)
+      const fps = operatorHands.view.root.getObjectByName('Main ' + side)
+      if (!fps.parent.visible) continue
+      assert.equal(tps.material, skin)
+      assert.equal(fps.material, skin)
+      assert.equal(fps.geometry, tps.geometry)
+      assert.ok(tps.geometry.index.count / 3 < 2000)
+      for (const attr of Object.values(tps.geometry.attributes)) assert.ok(attr.array.every(Number.isFinite))
+      if (side === 'droite') poses.add(tps.geometry)
+      else if (action.id === 'idle') relaxed = tps.geometry
+      else if (action.id === 'strap-1') pinch = tps.geometry
+      else if (action.id === 'wrap-1') assert.equal(tps.geometry, pinch)
+    }
+  }
+  assert.equal(poses.size, 5)
+  assert.ok(pinch && relaxed && pinch !== relaxed, 'Pincement du film et des sangles')
+  actor.dispose()
+}
+operatorHands(camera, true, false, { id: 'idle', tool: 'hands' })
+assert.equal(operatorHands.view.root.getObjectByName('Main droite').geometry, cache.get('free'))
+assert.equal(operatorHands.view.root.getObjectByName('Main droite').material, textile)
+uniforms.reset()
+console.log('Mains nues, six teints, ongles naturels ou vernis, six prises FPS/TPS et retour aux gants vérifiés.')

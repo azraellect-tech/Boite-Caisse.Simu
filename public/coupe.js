@@ -1,7 +1,14 @@
+// Rest-pose landmarks in metres. Only the body shape changes.
+function operatorBuild(look) {
+  return look.body===1
+    ? {rise:.044, shoulders:.155, armRest:.191, leg:.086, beltX:.866, beltZ:.871}
+    : {rise:0, shoulders:.211, armRest:.175, leg:.101, beltX:1, beltZ:1}
+}
 // Fabric patterns fitted directly to the cariste rig, in millimetres. Each
 // cut goes into its parent joint's indexed mesh, including trims and patches.
 // Items from different sets share the same neckline, belt, knees and ankles.
 function makeOutfitCut(kit,look) {
+  const profile=operatorBuild(look)
   const {shape,oval,pad,casing,badge,cloth,leather,plastic,tape,ink,sole,white,skin,alloy}=kit
   const {sin,cos,PI}=Math,sides=[-1,1]
   const gold=0xffbf39,scarlet=0xe53e39,foam=0xfff4de,glass=0x143348,ice=0x8ddcef
@@ -232,6 +239,74 @@ function makeOutfitCut(kit,look) {
         }
         dot(gold,tape,0,255,0,21)
         break
+      case 18: {
+        if(look.body===1) {
+          // A rolled, rippling brim. Both the underside and the raised
+          // plaits share the same edge, even where it dips behind the bun.
+          const straw=[.64,.85,1.22].map(w=>new THREE.Color(c).multiplyScalar(w).getHex())
+          const rows=[[93,152],[155,146],[194,140],[198,142],[198,146]]
+          for(let j=0;j<=10;j++) rows.push([194-j*7.5,148+j*1.1])
+          rows.push([119,179],[115,197],[113,205],[111,213],[108,221],
+            [103,228],[96,234],[87,238],[76,239],[53,237],[31,234],[0,233])
+          kit.patch(rows.length-1,72,cloth,(u,v,i,j)=>{
+            const [r,h]=rows[j],a=2*PI*u
+            const strand=(i+j)%2
+            const fold=Math.max(0,(r-117)/81)
+            const y=h+(j<16?fold*(11*sin(2*a+.73)-6*cos(3*a-.43)+5*sin(a)):0)
+            const tint=j<4?straw[1]:straw[strand?2:j%2?1:0]
+            return [-5+r*cos(a),y+.86*strand,r*.922*sin(a),tint]
+          })
+          shape(b,cloth,[[158,120,112,-5],[162,123,114,-5],[192,120,111,-5],[195,115,106,-5]],36)
+          for(const y of [165,188]) band(foam,cloth,y,2,y===165?124:122,y===165?115:113,-5,36)
+          // Five overlapping plumeria petals, bent outwards from the ribbon.
+          for(let i=0;i<5;i++) {
+            const a=2*PI*i/5+.28
+            kit.patch(6,10,cloth,(u,v)=>{
+              const t=PI*v,phi=2*PI*u
+              const along=16-16*cos(t),across=12*sin(t)*cos(phi)+5*v
+              const lift=6*sin(t)*sin(phi)+6*v
+              const lateral=along*sin(a)+across*cos(a)
+              return [82+.66*lateral+.75*lift,191+along*cos(a)-across*sin(a),
+                86-.75*lateral+.66*lift,v<.34?gold:foam]
+            })
+          }
+          dot(gold,cloth,90,191,93,9)
+        } else {
+          // Six stitched gores and a visor with a curved edge and underside.
+          const crown=[[141,124,111,-6],[164,125,112,-6],[188,120,109,-6],
+            [211,108,100,-6],[229,88,84,-6],[242,59,57,-6],[250,25,24,-6],[252,0,0,-6]]
+          shape(c,cloth,crown,36)
+          const seam=new THREE.Color(c).multiplyScalar(.56).getHex()
+          for(let j=0;j<6;j++) {
+            const a=(j+.5)*PI/3
+            trim(crown,seam,cloth,146,250,1.8,a,.032,36)
+            const x=101*cos(a)-6,z=94*sin(a)
+            dot(b,leather,x,220,z,6)
+            dot(ink,cloth,x+3*cos(a),223,z+3*sin(a),3.7)
+          }
+          dot(b,cloth,-6,251,0,11)
+          band(b,cloth,140,10,126,113,-6,36)
+          const lip=[[0,-8],[.9,-8],[1,-6],[1,-1],[.96,1],[.84,1],[.81,1],[0,1]]
+          kit.patch(lip.length-1,32,cloth,(u,v,i,j)=>{
+            const [f,h]=lip[j],a=(u-.5)*PI,t=cos(a)
+            return [34+(76+91*f)*t,157-24*(1-t*t)-8*f*t+h,(102+9*f)*sin(a),
+              j<=1?seam:j===5?foam:b]
+          })
+          // Sunrise above a pair of rolling waves, on the front panel.
+          const front=(y,a,lift,tint)=>{
+            const k=crown.findIndex(row=>row[0]>=y)
+            const [low,r,d]=crown[k-1],[high,r2,d2]=crown[k]
+            const f=(y-low)/(high-low)
+            return [-6+(r+(r2-r)*f+lift)*cos(a),y,(d+(d2-d)*f+lift)*sin(a),tint]
+          }
+          kit.patch(8,16,cloth,(u,v)=>front(198-21*cos(PI*v),.208*(2*u-1)*sin(PI*v),2,b))
+          for(const y of [172,182]) kit.patch(1,20,cloth,(u,v)=>{
+            const a=(u-.5)*.82
+            return front(y+3*sin(16*a)+v*5,a,4,foam)
+          })
+        }
+        break
+      }
     }
   }
 
@@ -239,12 +314,14 @@ function makeOutfitCut(kit,look) {
   // Axes, ankle openings and glove cuffs stay at the same grip coordinates.
   // The cut is baked only when the outfit is constructed, never per frame.
   const bell=(y,centre,radius)=>Math.exp(-(((y-centre)/radius)**2))
-  let trouserVertices=0,rigidStart=Infinity
+  let trouserVertices=0,rigidStart=Infinity,socketStart=Infinity
+  const sockets=()=>{socketStart=kit.vertexCount()}
   function fit(part,points) {
     const jacket=part==='veste',arm=part==='manche',sleeve=part.startsWith('gant')
     const thigh=part.startsWith('cuisse'),leg=part==='pantalon'
     const hips=part==='bassin'
-    if(!jacket && !arm && !sleeve && !thigh && !leg && !hips) return
+    const belt=part==='ceinture',shoe=part.startsWith('chaussure')
+    if(!jacket && !arm && !sleeve && !thigh && !leg && !hips && !(look.body && (belt || shoe))) return
     const side=thigh?(part==='cuisse1'?1:-1):0
     const {smoothstep}=THREE.MathUtils
     for(let i=0;i<points.length;i+=3) {
@@ -256,53 +333,135 @@ function makeOutfitCut(kit,look) {
         const j=Math.min(around,16-around)
         const w=smoothstep(y,-.199,-.082)
         const a=Math.max(0,j-2)*Math.PI/12
-        const sideZ=(.196*Math.sin(a)-.101)*side
+        const sideZ=(.196*Math.sin(a)-profile.leg)*side
         const depth=j===0?0:j===1?.101:.135*Math.cos(a)
         points[i]+=(depth*(around>8?-1:1)-.004-points[i])*w
         points[i+2]+=(sideZ-points[i+2])*w
       }
       if(!look.body) continue
       if(jacket) {
-        // Keep the cardboard costume and the spacesuit console rigid.
+        // Raise the waist while leaving the collar and shoulders in place.
+        points[i+1]+=profile.rise*(1-smoothstep(y,.028,.372))
         if(i/3>=rigidStart) {
-          if(look.top[0]===10 && x>0) points[i]+=.058
+          points[i+1]=y+profile.rise*.4
+          if(look.top[0]===10 && x>0) points[i]+=.036
           continue
         }
-        // Fit the whole front panel as a single piece of cloth. The centre
-        // zip bridges the two darts and the reflective tape follows the cut.
-        const neck=smoothstep(y,.452,.557)
-        const waist=bell(y,.154,.102)
-        const upper=smoothstep(y,.2,.365)
-        const shoulder=smoothstep(y,.346,.465)
-        const bust=bell(y,.338,y<.338?.084:.104)
-        const front=smoothstep(x,.005,.116)
-        const dart=bell(Math.abs(points[i+2]),.072,.066)
-        const depth=1-.19*waist-.075*upper-.128*neck
-        const width=1-.221*waist-.068*upper-.108*shoulder-.051*neck
+        // Keep a soft tangent from chest to waist, without a second
+        // bulge above the belt. The back is flatter than the front.
+        const neck=smoothstep(y,.438,.552)
+        const waist=bell(y,.132,.107)
+        const shoulder=smoothstep(y,.32,.475)
+        const bust=bell(y,.325,y<.325?.100:.118)
+        const side=bell(Math.abs(points[i+2]),.064,.065)
+        const depth=.866-.109*waist-.042*shoulder-.034*neck
+        const width=.826-.121*waist-.104*shoulder+.026*neck
         points[i]*=depth
         points[i+2]*=width
-        if(look.top[0]!==16) points[i]+=front*bust*(.051+.018*dart)
-      } else if(hips || (thigh && y>-.32)) {
-        // The two trouser panels and the seat share one contour in
-        // pelvis space, while knees keep their own independent axes.
-        const offset=side*.101
-        const hip=bell(y,-.133,.092)*smoothstep(y,-.32,-.21)
-        const belt=smoothstep(y,-.083,-.021)
-        const scale=1-.081*(1-smoothstep(y,-.32,-.208))
+        if(look.top[0]!==16)
+          points[i]+=smoothstep(x,.001,.109)*bust*(.032+.017*side)
+      } else if(hips || thigh) {
+        // Shift the crotch and the side seams up together. The side
+        // profile rounds out below the belt and tapers into the knee.
+        const offset=side*profile.leg
+        const seat=bell(y,-.105,.096)
+        const full=smoothstep(y,-.334,-.15)
+        const waist=smoothstep(y,-.126,-.007)
         const px=points[i],pz=points[i+2]
-        points[i]=px*(scale-.042*belt)+hip*(.082*px-.013)
-        points[i+2]=pz*scale+(pz+offset)*(.199*hip-.054*belt)
+        points[i+1]+=profile.rise*smoothstep(y,-.37,-.148)
+        points[i]=px*(.737+.190*full+.058*seat-.048*waist)-.016*seat
+        const width=.757+.225*full-.144*waist
+        // Tuck the inner seam inwards continuously rather than folding
+        // the two legs into each other where they meet at the waist.
+        const paired=smoothstep(y,-.185,-.103)
+        points[i+2]=pz*width+(width-1)*offset*paired
+      } else if(belt) {
+        // Preserve the inner radius of each rigid holster.
+        const socket=i/3>=socketStart
+        const z=points[i+2]
+        points[i]+=(profile.beltX-1)*(socket?(z>0?-.172:-.167):x)
+        points[i+2]+=(profile.beltZ-1)*(socket?(z>0?.183:-.179):z)
+      } else if(leg) {
+        const calf=bell(y,-.136,.068)
+        const opening=smoothstep(y,-.29,-.168)
+        points[i]*=.785-.048*opening+.064*calf*(1-smoothstep(y,-.11,-.04))
+        points[i+2]*=.777-.020*opening+.049*calf*(1-smoothstep(y,-.11,-.04))
+      } else if(shoe) {
+        // The soft webbed tips already sit behind the normal toe cap.
+        // Leave their full reach for the toe support when getting up.
+        if(![14,15].includes(look.shoes[0])) points[i]*=.915
+        points[i+2]*=.853
       } else {
-        const scale=arm?.837:sleeve?1-.163*smoothstep(y,-.206,-.116):
-          thigh?.919:1-.081*smoothstep(y,-.198,-.09)
+        const scale=arm?.705+.063*smoothstep(y,-.208,-.02):
+          1-.295*smoothstep(y,-.249,-.134)+.050*bell(y,-.095,.043)*(1-smoothstep(y,-.09,-.02))
         points[i]*=scale
         points[i+2]*=scale
       }
     }
   }
 
+  // A continuous surface from the waistband to the head joint. The
+  // swim top and the shoulder straps follow the same rings as the skin.
+  function swimTop(c,b) {
+    const rows=[[-42,0,0],[-34,96,132],[15,110,147],[44,115,157],[76,114,157],
+      [123,109,153],[161,111,151],[205,116,157],[232,118,161],[251,120,164],
+      [270,121,168],[288,122,172],[307,123,176],[328,124,179],[350,123,182],
+      [376,119,187],[402,114,192],[429,109,199],[448,103,206],[465,96,218],
+      [481,90,204],[493,84,159],[504,77,122],[515,67,89],[527,60,67],
+      [545,57,59],[580,55,57],[622,54,57],[628,0,0]]
+    shape(skin,leather,rows,40)
+    if(!look.body) return
+    function radii(y) {
+      const i=rows.findIndex(r=>r[0]>=y)
+      const [h,x,z]=rows[i-1],[h2,x2,z2]=rows[i]
+      const f=(y-h)/(h2-h)
+      return [x+f*(x2-x),z+f*(z2-z)]
+    }
+    function onBody(a,y,lift,color) {
+      const [x,z]=radii(y)
+      return [(x+lift)*cos(a),y,(z+lift)*sin(a),color]
+    }
+    // Scoop neck at the front, lower straight band at the back.
+    const {smoothstep}=THREE.MathUtils
+    const neck=a=>282+85*smoothstep(cos(a),-.25,.93)+
+      52*Math.exp(-(((Math.abs(a)-.68)/.41)**2))
+    function panel(tint,lift,low,high,n) {
+      kit.patch(n,64,cloth,(u,v)=>{
+        const a=(u-.5)*2*PI,y=neck(a)
+        return onBody(a,(1-v)*low(y)+v*high(y),lift,tint)
+      })
+    }
+    panel(c,5,()=>232,y=>y,16)
+    panel(b,7,()=>232,()=>243,2)
+    panel(b,7,y=>y-8,y=>y,2)
+    for(const s of sides) {
+      // Continue each strap around the shoulder, from front to back.
+      // Winding follows the direction of travel over the shoulder.
+      function strap(tint,center,width,lift) {
+        kit.patch(34,5,cloth,(u,v)=>{
+          const a=v*PI,z=center+(u-.5)*width
+          const tip=z>=122?504-(z-122)*11/37:504+(122-z)*11/33
+          const y=tip-(tip-(a<PI/2?401:274))*cos(a)**2
+          const [rx,rz]=radii(y)
+          const x=(rx+lift)*Math.sign(cos(a))*Math.sqrt(Math.max(0,1-(z/rz)**2))
+          return [x,y+lift*sin(a)**8,s*z,tint]
+        },s<0)
+      }
+      strap(b,110,28,4)
+      strap(c,110,16,6)
+    }
+    // Small contrasting tie, stitched centre and two short tails.
+    for(const s of sides) {
+      shape(b,cloth,[[341,1,1,127,s*23],[352,5,12,128,s*18],
+        [363,6,14,127,s*15],[372,4,8,126,s*22],[374,0,0,125,s*24]],10)
+    }
+    oval(c,cloth,131,358,0,10,12,11,12)
+  }
+
+
   function jacket() {
     const [id,c,b]=look.top
+    if(id===18) return swimTop(c,b)
     const base=[0,6,8,17].includes(id)?b:c
     // More sections at the waist, darts and upper chest keep curved
     // seams smooth. Trims and zipper use exactly these same profiles.
@@ -558,6 +717,12 @@ function makeOutfitCut(kit,look) {
 
   function sleeve() {
     const [id,c,b]=look.top,base=[0,6,8,17].includes(id)?b:c
+    if(id===18) {
+      shape(skin,leather,[[-282,46,43],[-262,46,43],[-230,48,44],[-177,56,50,2],
+        [-129,59,54,3],[-84,57,51,1],[-45,65,58,-1],[-16,72,65,-2],[6,70,62,-2],
+        [19,62,54,-2],[31,51,43,-2],[40,32,28,-2],[45,0,0]],16)
+      return
+    }
     const rows=[[-282,64,58],[-266,64,58],[-252,65,59],[-242,63,57],
       [-229,68,62],[-203,70,63],[-160,73,65],[-112,76,69],[-68,75,70,-1],
       [-32,80,74,-2],[-4,81,72,-2],[18,78,67,-1],[32,65,57],[43,51,43],
@@ -589,11 +754,52 @@ function makeOutfitCut(kit,look) {
   }
 
   function hips() {
-    const [,c]=look.legs
+    const [id,c,b]=look.legs
+    if(id===18) {
+      // The centre bridge stays on the pelvis, even when the legs part on
+      // the way into the cab. The outer panels move with the thighs.
+      shape(c,cloth,[[-148,0,0,-6],[-137,72,37,-9],[-118,106,58,-11],
+        [-86,117,78,-9],[-38,117,108,-6],[-8,89,85,-4],[2,0,0,-4]],24)
+      const waist=[[-9,123,176,-4],[-4,131,185,-4],[4,131,186,-4],
+        [25,128,180,-3],[42,126,177,-3],[45,119,163,-3],[45,0,0,-3]]
+      shape(c,cloth,waist,32)
+      trim(waist,b,cloth,28,40,2,0,PI*2,32)
+      trim(waist,foam,cloth,21,24,2,0,PI*2,32)
+      return
+    }
     shape(c,cloth,[[-101,90,66,-4],[-87,129,184,-4],[-53,131,189,-4],
       [-29,135,192,-4],[9,138,186,-3],[20,110,159],[22,0,0]],28)
     const thread=new THREE.Color(c).multiplyScalar(.69).getHex()
     shape(thread,cloth,[[-129,1,1,88],[-89,3,3,131],[-34,3,3,132]],8)
+  }
+  function swimLeg(s,c,b) {
+    // At the knee, keep the same 16-point ring as the animated calf.
+    shape(skin,leather,[[-415,64,58],[-393,63,59],[-370,67,61,-1],
+      [-338,71,65,-2],[-301,76,71,-2],[-262,83,77,-2],[-236,87,80,-3],[-222,88,81,-3]],16)
+    // An angled opening is part of the continuous body surface. No
+    // overlapping skin beneath the fabric, even when the hips flex.
+    const {smoothstep,lerp}=THREE.MathUtils
+    function panel(levels,tint,material) {
+      kit.patch(levels.length-1,16,material,(u,v,i,j)=>{
+        const a=2*PI*u-s*PI/2,front=cos(a),outside=s*sin(a)
+        const edge=(look.body?-104:-123)+(look.body?48:32)*outside+7*front
+        const [y,lift=0]=levels[j](edge)
+        const t=smoothstep(y,-222,-115),blend=smoothstep(y,-198,look.body?-135:-147)
+        // Each leg becomes half an ellipse at the waistband. The inner
+        // third of each ring is the hidden seam on the centre plane.
+        const arc=Math.max(0,Math.acos(-outside)-PI*.25)*2/3
+        const half=profile.leg*1000
+        const x=lerp(-3-5*t+front*(88+14*t),-4+Math.sign(front)*(128+lift)*
+          Math.min(cos(arc),Math.abs(front)*1.8),blend)
+        const z=lerp(outside*(81+9*t),(186+lift)*sin(arc)-half-3,blend)
+        return [x,y,z*s,tint]
+      })
+    }
+    panel([()=>[-222],e=>[lerp(-222,e,.22)],e=>[lerp(-222,e,.45)],
+      e=>[lerp(-222,e,.68)],e=>[lerp(-222,e,.88)],e=>[e]],skin,leather)
+    panel([e=>[e],e=>[e+2,2],e=>[e+8,2]],b,cloth)
+    panel([e=>[e+8,2],e=>[e+10,1],e=>[lerp(e+10,1,.24),1],
+      e=>[lerp(e+10,1,.52),1],e=>[lerp(e+10,1,.76),1],()=>[1,1]],c,cloth)
   }
   // Patterns terminate at the common loop on each knee.
   function weave(id,rows,color,low,high) {
@@ -616,10 +822,11 @@ function makeOutfitCut(kit,look) {
   }
   function thigh(s) {
     const [id,c,b]=look.legs
+    if(id===18) return swimLeg(s,c,b)
     const rows=[[-415,83,76],[-399,83,76],[-382,84,76,-1],[-363,82,75,-2],
       [-350,87,79,-3],[-337,87,79,-3],[-313,88,79,-4],[-281,93,82,-4],
       [-205,101,88,-7],[-176,109,91,-8],[-144,111,93,-8],[-116,114,96,-10],
-      [-96,118,97,-10],[-53,122,100,-10],[-24,117,96,-10],[4,98,83,-8]]
+      [-96,118,97,-10],...(look.body?[[-81,119,98,-10],[-69,120,99,-10]]:[]),[-53,122,100,-10],[-24,117,96,-10],[4,98,83,-8]]
     trouserVertices=shape(c,cloth,rows,16)+16
     const panel=(color,y,end,w,k=cloth,lift=5)=>trim(rows,color,k,y,end,lift,s*PI/2,w,16)
     function pocket(color,flap) {
@@ -721,7 +928,19 @@ function makeOutfitCut(kit,look) {
       [-316,flare?114:80,flare?92:76,3],[-273,flare?103:74,flare?87:71,0],
       [-239,flare?94:76,flare?84:72,-2],[-166,83,77,-5],[-118,86,79,-5],
       [-94,83,77,-4],[-71,82,76,-2],[-59,84,77,-1],[-47,81,74],[-29,83,76],[-15,83,76],[0,83,76]]
-    const edge=shape(id===17?foam:c,cloth,rows,16)
+    const bare=id===18
+    const calf=(bare || look.shoes[0]===18) && [[-455,0,0,-6],[-442,35,32,-6],[-423,41,37,-5],
+      [-409,42,37,-4],[-389,40,33,-5],[-366,40,33,-6],
+      [-327,43,37,-7],[-274,49,42,-8],[-214,59,49,-11],[-168,68,56,-12],
+      [-132,71,60,-11],[-105,68,58,-8],[-71,61,54,-3],[-45,59,54,-1],
+      [-26,62,57],[0,64,58]]
+    if(!bare && look.shoes[0]===18) {
+      // End regular trousers above the ankle, with a folded-under hem.
+      rows[0]=[-378,38,32,-5]
+      rows[1][0]=-376
+      shape(skin,leather,calf.slice(0,6),16)
+    }
+    const edge=bare?shape(skin,leather,calf,16):shape(id===17?foam:c,cloth,rows,16)
     // Keep the high boot shaft on the shin instead of rotating a rigid
     // pipe into the leg when the heel lifts. Wide cuffs cover its top.
     const [shoe,upper,piping]=look.shoes
@@ -729,6 +948,8 @@ function makeOutfitCut(kit,look) {
       const high=[6,8,12].includes(shoe),y=high?-221:-279
       shape(upper,leather,[[-409,98,83,19],[-375,101,87,6],[y-36,92,87],[y,97,91],
         [y+6,95,90],[y+6,73,68]],18)
+      // The usual trouser cuff no longer fills the boot opening.
+      if(bare) shape(sole,leather,[[y+6,73,68],[y-16,56,52],[y-19,32,28,-7]],18)
       band(piping,leather,y-23,24,99,92,0,18)
       if(!high) {
         for(const h of [-370,-330]) {
@@ -740,6 +961,7 @@ function makeOutfitCut(kit,look) {
       if(shoe===8) star(piping,tape,100,-301,0,29)
       if(shoe===12) band(sole,leather,-299,42,99,92,0,18)
     }
+    if(bare) return edge
     const ring=(color,y,h,k=cloth,lift=4)=>trim(rows,color,k,y,y+h,lift,0,2*PI,16)
     switch(id) {
       case 0:
@@ -812,8 +1034,61 @@ function makeOutfitCut(kit,look) {
     return edge
   }
 
-  function boot() {
+  function flipFlop(s,c,b) {
+    // Mirrored sole. Sections run from heel to toes, with a pinched
+    // instep, a wider forefoot and a rolled tread against the floor.
+    const soleRows=[[-75,0,0],[-71,22,0],[-60,37,0],[-42,45,0],
+      [-21,48,1],[9,46,3],[40,43,7],[71,46,6],[103,53,4],[131,60,1],
+      [156,63,0],[176,60,-3],[195,50,-10],[209,35,-19],[216,21,-24],[218,0,-24]]
+    function layer(color,low,high,inset) {
+      const corners=[[0,high],[.88,high],[1,high-1],[1,low+1],[.88,low],[0,low],
+        [-.88,low],[-1,low+1],[-1,high-1],[-.88,high],[0,high]]
+      kit.patch(soleRows.length-1,corners.length-1,leather,(u,v,i,j)=>{
+        const [x,width,z]=soleRows[j],[w,y]=corners[i]
+        return [x-inset*(2*v-1),y,(z+w*Math.max(0,width-inset))*s,color]
+      },s>0)
+    }
+    layer(sole,-84,-79,1)
+    layer(c,-79,-71,0)
+    layer(b,-71,-67,0)
+    layer(c,-67,-62,1)
+    // Rounded heel, arch and individual toes. The strap peg sits in
+    // the space after the hallux; left and right are separate meshes.
+    const foot=[[-60,-39,0,0,0],[-54,-34,22,20,0],[-40,-24,38,32,0],
+      [-22,-19,44,37,0],[2,-19,43,39,0],[28,-22,38,37,2],[57,-30,29,33,5],
+      [88,-36,24,38,5],[120,-40,21,48,2],[144,-43,18,53,0],
+      [158,-44,16,48,-2],[166,-45,10,37,-6],[169,-45,0,0,-9]]
+    kit.patch(foot.length-1,16,leather,(u,v,i,j)=>{
+      const [x,y,h,r,z]=foot[j],a=2*PI*u
+      return [x,y+h*cos(a),(z+r*sin(a))*s,skin]
+    },s>0)
+    const nail=new THREE.Color(skin).lerp(new THREE.Color(0xffdbc9),.29).getHex()
+    for(const [x,z,len,r] of [[177,-35,26,15],[177,-6,25,11],[173,15,22,10],
+      [166,33,18,9],[157,48,14,8]]) {
+      oval(skin,leather,x,-46,z*s,len,r,r,12)
+      oval(nail,plastic,x+len*.34,-46+r*.94,z*s,len*.28,1.3,r*.56,8)
+    }
+    // A soft Y-shaped strap runs over the instep and into the sole.
+    const pin=-19*s
+    shape(b,plastic,[[-62,5,4,162,pin],[-19,6,5,161,pin]],10)
+    for(const dir of sides) {
+      const curve=new THREE.CatmullRomCurve3([[161,-20,-19],[136,-13,-13+dir*13],
+        [112,-11,-6+dir*29],[96,-20,dir*43],[77,-40,dir*45],[67,-64,dir*41]]
+        .map(([x,y,z])=>new THREE.Vector3(x,y,z*s)))
+      const frames=curve.computeFrenetFrames(14,false),path=curve.getSpacedPoints(14)
+      kit.patch(14,8,plastic,(u,v,i,j)=>{
+        const a=2*PI*u
+        const p=path[j].clone().addScaledVector(frames.normals[j],8*cos(a))
+          .addScaledVector(frames.binormals[j],8*sin(a))
+        return [p.x,p.y,p.z,b]
+      },true)
+    }
+    dot(c,plastic,160,-19,pin,10)
+    dot(foam,plastic,160,-10,pin,5)
+  }
+  function boot(s=1) {
     const [id,c,b]=look.shoes
+    if(id===18) return flipFlop(s,c,b)
     // Keep the sole at -84 mm for every style, including the platforms.
     // The ankle rotates around the same point during a step and a fall.
     const soleTop=id===11?-29:-54
@@ -915,5 +1190,5 @@ function makeOutfitCut(kit,look) {
         break
     }
   }
-  return {hat,jacket,sleeve,thigh,shin,boot,hips,fit}
+  return {sockets,hat,jacket,sleeve,thigh,shin,boot,hips,fit}
 }

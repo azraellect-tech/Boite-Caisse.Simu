@@ -497,14 +497,14 @@ async function testLan() {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
       if(!career) {
-        // A pre-garage client would render row D on the wrong side of the
-        // warehouse. It must not be admitted to the current session.
+        // A v30 client cannot decode the new beach outfit. Refuse it
+        // during the handshake, before either player sends a look.
         const response=await new Promise((resolve,reject)=>{
           const socket=createConnection({host:'127.0.0.1',port:47007})
           socket.setTimeout(3000,()=>socket.destroy(Error('Ancien protocole sans réponse')))
           socket.on('error',reject)
           socket.on('connect',()=>socket.write(JSON.stringify({
-            kind:'hello',revision:23,playerId:'a356ab90-be23-4321-8000-772d951a0111'
+            kind:'hello',revision:30,playerId:'a356ab90-be23-4321-8000-772d951a0111'
           })+'\n'))
           let line=''
           socket.on('data',data=>{line+=data})
@@ -1010,13 +1010,13 @@ async function testLan() {
     await wait(guest,code=>uniforms.pack(uniforms.current(false))===code,hostLook)
     assert.ok(await guest.evaluate(()=>uniforms.pack(uniforms.current(true))===uniforms.pack(uniforms.outfit(0,true))))
     const guestLook=await guest.evaluate(()=>{
-      const look=uniforms.outfit(14)
-      look.scanner=[7,0x020304,0xfea117]
+      const look=uniforms.outfit(18,false,1)
+      look.gloves=[18,0x704be5,1]
+      look.scanner=[18,0x020304,0xfea117]
       look.face=[4,5,3]
-      look.body=1
       return uniforms.apply(look) && uniforms.pack(look)
     })
-    assert.ok(guestLook)
+    assert.equal(guestLook.length,88)
     const checkOutfits=()=>Promise.all(both.map(page=>wait(page,([a,b])=>
       uniforms.current(false).body===0 && uniforms.current(true).body===1 &&
       uniforms.pack(uniforms.current(false))===a && uniforms.pack(uniforms.current(true))===b &&
@@ -1027,9 +1027,11 @@ async function testLan() {
       const own=lanRole==='guest'?createOperator.visitor:createOperator.uniform
       return createOperator.uniform.look===uniforms.current(false) &&
         createOperator.visitor.look===uniforms.current(true) &&
+        createOperator.visitor.mitts.material.userData.hand==='fine' &&
+        !createOperator.uniform.mitts.material.userData.hand &&
         operatorHands.view.root.getObjectByName('Main droite').material===own.mitts.material
     }))
-    console.log('Vestiaire LAN, deux modèles, tenues indépendantes, couleurs, visage et gants des deux vues OK')
+    console.log('Vestiaire LAN, deux modèles, tenues indépendantes, seau, gants et mains nues vernies dans les deux vues OK')
     const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
     const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])
     // Release locally, so the distance to the step does not depend on

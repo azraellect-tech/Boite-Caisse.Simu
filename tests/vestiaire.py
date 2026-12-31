@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     assert body() == 'Masculin' and ev("document.querySelector('#wd-reset').disabled")
     for slot in ['head', 'top', 'legs', 'shoes', 'gloves', 'scanner']:
         click(f'[data-slot="{slot}"]')
-        assert p.locator('#wd-list [data-id]').count() == 18
+        assert p.locator('#wd-list [data-id]').count() == 19
     click('[data-slot="head"]')
     click('[data-mode="face"]')
     assert 'Moustache' in p.locator('[data-trait]').all_inner_texts()
@@ -158,10 +158,70 @@ with sync_playwright() as pw:
     assert p.locator('#wd-list [data-look]').count() == 1
     assert p.locator('#wd-heart').get_attribute('aria-pressed') == 'true'
     assert body() == 'Masculin'
-    click('#wd-cancel')
+    # Each piece is independent. Check the two cuts and nail state, then
+    # save a custom colour on bare hands with an ordinary work jacket.
+    click('[data-mode="grid"]')
+    click('[data-id="18"]')
+    assert p.locator('#wd-status strong').inner_text() == 'Plage'
+    def item(name, expected):
+        click(f'[data-slot="{name}"]')
+        assert p.locator('#wd-list [data-id="18"]').get_attribute('title') == expected
+        assert p.locator('#wd-list [data-id="18"]').get_attribute('aria-pressed') == 'true'
+    item('head','Casquette de plage')
+    item('top','Torse nu')
+    assert p.locator('[data-mode="color"]').is_hidden()
+    item('legs','Slip de bain')
+    item('shoes','Tongs')
+    item('scanner','Seau de plage')
+    item('gloves','Mains nues')
+    assert p.locator('[data-mode="color"]').is_hidden()
+    click('[data-body="1"]')
+    item('head','Chapeau de paille')
+    item('top','Haut de bikini')
+    item('legs','Bas de bikini')
+    click('[data-slot="set"]')
+    click('[data-id="18"]')
+    item('gloves','Mains nues')
+    assert p.locator('[data-mode="color"]').get_attribute('aria-label') == 'Vernis'
+    click('[data-mode="color"]')
+    assert p.locator('#wd-match').is_hidden()
+    click('[data-channel="2"]')
+    assert p.locator('[data-channel="2"]').get_attribute('aria-pressed') == 'true'
+    p.locator('#wd-hex').fill('#000000')
+    assert p.locator('[data-channel="1"]').get_attribute('aria-pressed') == 'true'
+    click('[data-channel="2"]')
+    click('[data-channel="1"]')
+    assert p.locator('#wd-hex').input_value() == '#000000'
+    click('[data-body="0"]')
+    assert p.locator('#wd-list').is_visible() and p.locator('[data-mode="color"]').is_hidden()
+    click('[data-body="1"]')
+    click('[data-slot="top"]')
+    click('[data-id="0"]')
+    click('[data-mode="color"]')
+    click('#wd-match')
+    click('[data-slot="set"]')
+    click('[data-mode="color"]')
+    click('[data-dye="1761c3"]')
+    click('[data-channel="2"]')
+    click('[data-dye="ff9e18"]')
+    click('#wd-heart')
+    click('#wd-save')
+    beach = code()
+    assert ev("""()=>{
+      walking.prepare(16/9)
+      const suit=uniforms.current(false)
+      return suit.body===1 && suit.gloves.join(',')==='18,0,1' && suit.face.join('')==='253' &&
+        uniforms.parts.every(k=>k==='gloves' || (suit[k][0]===(k==='top'?0:18) &&
+          suit[k][1]===0x1761c3 && suit[k][2]===0xff9e18)) &&
+        createOperator.uniform.look===suit &&
+        operatorHands.view.root.getObjectByName('Main droite').material.userData.hand==='fine'
+    }""")
+    p.reload()
+    assert code()==beach and ev("JSON.parse(localStorage.getItem('quai07.favoris.v1'))[0]")==beach
+
     ev("localStorage.setItem('quai07.vestiaire.v1','garbled')")
     p.reload()
     assert code() == original
     assert not errors, errors
     browser.close()
-    print('Hall, casier, modèles masculin et féminin, vignettes, anciens favoris, couleurs, visage, gants en FPS, annulation et persistance OK')
+    print('Hall, casier, modèles masculin et féminin, plage, ongles, vignettes, anciens favoris, couleurs, visage, gants en FPS, annulation et persistance OK')

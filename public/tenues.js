@@ -5,15 +5,19 @@ const uniforms=(()=>{
   const hair=[0x302529,0x65402d,0xbc6c39,0xf6ce88,0xdee5e9,0x1b819b]
   const parts=['head','top','legs','shoes','gloves','scanner']
   const names={
-    set:'Quai 07|Mécano|Pompier|Pilote de rallye|Marin|Montagnard|Jardinier|Chef de cuisine|Cow-boy|Détective|Astronaute|Disco|Pirate|Ninja|Grenouille|Canard|Carton express|Roi du quai',
-    head:'Casque 07|Casquette atelier|Casque incendie|Intégral rallye|Bachi à pompon|Bonnet des cimes|Chapeau de paille|Toque du chef|Stetson|Feutre privé|Casque orbital|Afro étoilée|Tricorne|Cagoule furtive|Capuche grenouille|Bec de canard|Colis sur tête|Couronne',
-    top:'Gilet de quai|Veste atelier|Veste feu|Blouson rallye|Marinière|Doudoune|Salopette|Veste du chef|Gilet western|Trench|Scaphandre|Veste à paillettes|Capitaine|Kimono|Ventre de grenouille|Plumage|Emballage|Manteau royal',
-    legs:'Cargo 07|Bleu de travail|Surpantalon feu|Pantalon de piste|Pont rayé|Fuseau de ski|Toile de jardin|Pied-de-poule|Chaps|Prince de Galles|Jambes orbitales|Patte d’éléphant|Corsaire|Hakama|Pattes amphibies|Pattes de canard|Cartonnage|Culotte de cour',
-    shoes:'Rangers 07|Baskets d’atelier|Bottes feu|Bottines rallye|Chaussures de pont|Après-ski|Bottes de jardin|Sabots|Santiags|Richelieus|Bottes orbitales|Plateformes|Bottes de pirate|Tabi|Palmes grenouille|Pieds palmés|Boîtes à pieds|Souliers royaux',
-    gloves:'Atelier 07|Clé plate|Pare-feu|Drapeau à damier|Matelot|Flocon|Main verte|Manique Vichy|Étoile du shérif|Pied-de-poule|Orbite|Boule à facettes|Tête de mort|Shuriken|Nénuphar|Pattes palmées|Fragile|Couronne',
-    scanner:'Optique 07|Turbo V8|Lance à eau|Pole position|Sous-marin|Téléphérique|Pousse minute|Grille-pain|Saloon|Inspecteur|Fusée|Boîte de nuit|Coffre au trésor|Lame furtive|Croâ-code|Coin-coin|Colis surprise|Sceptre'
+    set:'Quai 07|Mécano|Pompier|Pilote de rallye|Marin|Montagnard|Jardinier|Chef de cuisine|Cow-boy|Détective|Astronaute|Disco|Pirate|Ninja|Grenouille|Canard|Carton express|Roi du quai|Plage',
+    head:'Casque 07|Casquette atelier|Casque incendie|Intégral rallye|Bachi à pompon|Bonnet des cimes|Chapeau de paille|Toque du chef|Stetson|Feutre privé|Casque orbital|Afro étoilée|Tricorne|Cagoule furtive|Capuche grenouille|Bec de canard|Colis sur tête|Couronne|Casquette de plage',
+    top:'Gilet de quai|Veste atelier|Veste feu|Blouson rallye|Marinière|Doudoune|Salopette|Veste du chef|Gilet western|Trench|Scaphandre|Veste à paillettes|Capitaine|Kimono|Ventre de grenouille|Plumage|Emballage|Manteau royal|Torse nu',
+    legs:'Cargo 07|Bleu de travail|Surpantalon feu|Pantalon de piste|Pont rayé|Fuseau de ski|Toile de jardin|Pied-de-poule|Chaps|Prince de Galles|Jambes orbitales|Patte d’éléphant|Corsaire|Hakama|Pattes amphibies|Pattes de canard|Cartonnage|Culotte de cour|Slip de bain',
+    shoes:'Rangers 07|Baskets d’atelier|Bottes feu|Bottines rallye|Chaussures de pont|Après-ski|Bottes de jardin|Sabots|Santiags|Richelieus|Bottes orbitales|Plateformes|Bottes de pirate|Tabi|Palmes grenouille|Pieds palmés|Boîtes à pieds|Souliers royaux|Tongs',
+    gloves:'Atelier 07|Clé plate|Pare-feu|Drapeau à damier|Matelot|Flocon|Main verte|Manique Vichy|Étoile du shérif|Pied-de-poule|Orbite|Boule à facettes|Tête de mort|Shuriken|Nénuphar|Pattes palmées|Fragile|Couronne|Mains nues',
+    scanner:'Optique 07|Turbo V8|Lance à eau|Pole position|Sous-marin|Téléphérique|Pousse minute|Grille-pain|Saloon|Inspecteur|Fusée|Boîte de nuit|Coffre au trésor|Lame furtive|Croâ-code|Coin-coin|Colis surprise|Sceptre|Seau de plage'
   }
   for(const name in names) names[name]=names[name].split('|')
+  const beach={head:'Chapeau de paille',top:'Haut de bikini',legs:'Bas de bikini'}
+  function label(key,id,body) {
+    return (id===18 && body && beach[key]) || names[key][id]
+  }
   // Fabric / trim. The six pairs are coordinated, but deliberately
   // different across the hat, coat, trousers, footwear, gloves and reader.
   const palettes=[
@@ -34,17 +38,22 @@ const uniforms=(()=>{
     '73c84a ecf38d 5abe58 dcf082 53a353 b4e566 49a538 edf56b 68ae3b d4ee58 6dc545 ffcc3c',
     'ffdf33 ff8521 ffd83e fff4c3 ff9e1d ffce3b fb831c ffd337 f5c433 fd721b ffde28 ff831c',
     'c68b4c f7d881 d39c58 f0c78a b97a3c fce092 ca864a f9d893 aa723f fbedbd b87836 fecc67',
-    'ffd246 ac1a47 891f61 f7be35 592150 edba42 712345 f7bd38 911848 f4c53d eaa32b b71c53'
+    'ffd246 ac1a47 891f61 f7be35 592150 edba42 712345 f7bd38 911848 f4c53d eaa32b b71c53',
+    '028b9a ffcf55 028b9a ffcf55 028b9a ffcf55 028b9a ffcf55 e74056 000000 ffbc2b 098897'
   ].map(row=>row.split(' ').map(value=>parseInt(value,16)))
-  function outfit(id,guest=false) {
-    const colors=palettes[id]
+  // Bare hands take their skin from the face. The two glove fields
+  // store polish colour and a separate on/off flag (black is valid).
+  const coral='edbe69 e74056 e74056 fff1cf e74056 fff1cf e74056 fff1cf e74056 000001 ffbc2b 098897'
+    .split(' ').map(value=>parseInt(value,16))
+  function outfit(id,guest=false,body=0) {
+    const colors=id===18 && body?coral:palettes[id]
     const look=Object.fromEntries(parts.map((key,i)=>[key,[id,colors[2*i],colors[2*i+1]]]))
     if(!id && guest) {
       look.head[1]=0x188cef
       look.top[1]=0x19d6f1
     }
     look.face=[2,0,0]
-    look.body=0
+    look.body=body
     return look
   }
   const hex=n=>n.toString(16).padStart(6,'0')
@@ -54,7 +63,8 @@ const uniforms=(()=>{
   }).join('')+look.face.join('')+(look.body??0)
   // 17.7.19 used the same six garments and face but no body selector.
   const valid=s=>typeof s==='string' && (s.length===87 || s.length===88) &&
-    /^(?:(?:0[0-9]|1[0-7])[a-f0-9]{12}){6}[0-5][0-5][0-3][01]?$/.test(s)
+    (s.slice(56,58)!=='18' || /^00000[01]$/.test(s.slice(64,70))) &&
+    /^(?:(?:0[0-9]|1[0-8])[a-f0-9]{12}){6}[0-5][0-5][0-3][01]?$/.test(s)
   function unpack(s) {
     if(!valid(s)) return null
     const look=Object.fromEntries(parts.map((key,index)=>{
@@ -93,5 +103,5 @@ const uniforms=(()=>{
     return true
   }
   function reset() { visitor=null;received=previous=undefined }
-  return {skin,hair,parts,names,outfit,hex,valid,pack,unpack,current,apply,delta,receive,reset}
+  return {skin,hair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,delta,receive,reset}
 })()
