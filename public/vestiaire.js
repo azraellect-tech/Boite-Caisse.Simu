@@ -10,11 +10,13 @@ function makeStudio(stage) {
     const light=new THREE.DirectionalLight(color,power)
     light.position.set(x,y,z)
     scene.add(light)
+    return light
   }
-  scene.add(new THREE.HemisphereLight(0xfffaf3,0xd4e8ff,1.42))
-  soft(0xfff0d7,2.1,4,6,-3)
-  soft(0xbde5ff,1.2,-4,4,2)
-  soft(0xfff5e1,1.1,2,2,4)
+  const sky=new THREE.HemisphereLight(0xfffaf3,0xd4e8ff,1.42)
+  scene.add(sky)
+  const key=soft(0xfff0d7,2.1,4,6,-3)
+  const rim=soft(0xbde5ff,1.2,-4,4,2)
+  const fillLight=soft(0xfff5e1,1.1,2,2,4)
   const deck=new THREE.Group()
   const disk=(r,h,y,color)=>{
     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,96),new THREE.MeshStandardMaterial({color,roughness:.7}))
@@ -59,6 +61,14 @@ function makeStudio(stage) {
     camera.position.set(6*Math.cos(yaw),6*Math.tan(pitch),6*Math.sin(yaw)).add(centre)
     camera.lookAt(centre)
     camera.updateProjectionMatrix()
+    // Give the male portrait more side light without adding another
+    // pass or changing the lighting of the cards and hand close-ups.
+    const portrait=display && !actor.look.body && focus!=='gloves'
+    sky.intensity=portrait?.94:1.42
+    key.intensity=portrait?3.05:2.1
+    key.color.setHex(portrait?0xfff4ea:0xfff0d7)
+    rim.intensity=portrait?1.82:1.2
+    fillLight.intensity=portrait?.61:1.1
     deck.visible=display
     scene.add(model)
     if(renderer.domElement.width<w || renderer.domElement.height<h)

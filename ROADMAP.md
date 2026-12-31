@@ -2,7 +2,7 @@
 
 **[Télécharger le portable Windows x64 · Maillot masculin 17.7.38 · c9acbc5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Maillot masculin 17.7.38](#maillot-masculin-17738)** · `correction-visuelle-personnage` · LAN 33
+**Essai en cours · [Cariste masculin 17.7.39](#cariste-masculin-17739)** · `correction-visuelle-personnage` · LAN 33
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -677,6 +677,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Comparer les trois angles à échelle égale et contrôler les coutures sur 202 poses, y compris en course et en cabine.
 - [x] Compiler et contrôler le [portable `c9acbc5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [le maillot sous Windows](README.md#maillot-masculin--essai-17738) dans le vestiaire et en mouvement.
+
+#### Cariste masculin 17.7.39
+
+- [x] Reprendre le visage, les épaules, les bras, le torse, le dos et les cuisses à partir des trois vues de référence.
+- [x] Texturer la peau, la barbe et la pilosité et ajuster la lumière de l’aperçu masculin au vestiaire.
+- [x] Garder le maillot Plage personnalisable et ses coutures. Comparer les 38 tenues et les 918 poses à la 17.7.38.
+- [ ] Valider [le cariste sous Windows](README.md#cariste-masculin--essai-17739) au vestiaire, à pied et en cabine.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

@@ -304,7 +304,43 @@ function silhouette(model) {
     chin: radius('casque', 0, .019, 'z', .072) // exclude the hair behind the jaw
   }
 }
+function verifySkin(model) {
+  const torso = model.getObjectByName('veste')
+  const head = model.getObjectByName('casque')
+  const skin = torso.material
+  assert.equal(head.material, skin)
+  assert.ok(skin.map.isDataTexture && skin.map.generateMipmaps)
+  assert.equal(skin.bumpMap, skin.roughnessMap)
+  assert.equal(skin.metalnessMap, skin.roughnessMap)
+  const { data: tint, width, height } = skin.map.image
+  const packed = skin.roughnessMap.image.data
+  assert.equal(tint.length, packed.length)
+  // Sample the actual skin UVs, not just unused areas of the atlas.
+  for (const [part, label] of [[torso, 'Torse'], [head, 'Visage'],
+    [model.getObjectByName('cuisse1'), 'Cuisse']]) {
+    const uv = part.geometry.attributes.uv
+    const pigment = new Set(), roughness = new Set(), bump = new Set()
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i)
+      if (u <= .25 && v <= .5) continue // clothing, eyes and accessories
+      assert.ok(u >= 0 && u < 1 && v >= 0 && v < 1, label)
+      const k = 4 * (Math.floor(v * height) * width + Math.floor(u * width))
+      pigment.add(tint[k + 1])
+      bump.add(packed[k])
+      roughness.add(packed[k + 1])
+      assert.equal(packed[k + 2], 0, label + ' sans reflet métallique')
+    }
+    assert.ok(pigment.size > 12 && roughness.size > 15 && bump.size > 12, label)
+  }
+  // The recolourable waistband must not pick up a second skin tint.
+  const belt = model.getObjectByName('bassin').geometry.attributes.uv
+  for (let i = 0; i < belt.count; i++) {
+    const k = 4 * (Math.floor(belt.getY(i) * height) * width + Math.floor(belt.getX(i) * width))
+    assert.equal(tint[k] + tint[k + 1] + tint[k + 2], 765)
+  }
+}
 const profiles = []
+let sharedSkin
 const encoded = new Set()
 for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 19)
 for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
@@ -321,9 +357,15 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   assert.equal(uniforms.unpack(code.slice(0, -1) + '4'), null)
   const preview = createOperator(false, look)
   preview.pose(0, 0, 0)
+  if (!body) {
+    const material = preview.model.getObjectByName('veste').material
+    sharedSkin ??= material
+    assert.equal(material, sharedSkin)
+  }
   if (i === 0) profiles[body] = silhouette(preview.model)
   if (i === 18) {
     verifyPelvis(preview.model, body)
+    if (!body) verifySkin(preview.model)
     for (const part of uniforms.parts) assert.equal(look[part][0], 18)
     assert.equal(look.gloves[2], body)
     assert.equal(preview.boots[0].name, 'chaussure-1')

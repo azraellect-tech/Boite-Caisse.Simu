@@ -408,12 +408,20 @@ function makeOutfitCut(kit,look) {
 
   // At the shoulder the chest and arm overlap. Blend the two sets of
   // normals towards one shared tangent at rest, before rig deformation.
+  const torsoSegments=look.body?48:72
   let torsoCount=0
   function smoothShoulders(part,g) {
     if(!torsoCount || (part!=='veste' && part!=='manche')) return
     const {position,normal}=g.attributes,arm=part==='manche'
     const {smoothstep}=THREE.MathUtils
     const n=new THREE.Vector3(),guide=new THREE.Vector3()
+    // Both sides of the back seam have separate texture coordinates,
+    // but their normals must agree when a light passes over the spine.
+    if(!arm && !look.body) for(let i=0;i<torsoCount;i+=torsoSegments+1) {
+      n.fromBufferAttribute(normal,i).add(guide.fromBufferAttribute(normal,i+torsoSegments)).normalize()
+      normal.setXYZ(i,n.x,n.y,n.z)
+      normal.setXYZ(i+torsoSegments,n.x,n.y,n.z)
+    }
     for(let i=0;i<(arm?position.count:torsoCount);i++) {
       const x=position.getX(i),y=position.getY(i)+(arm?.441:0)
       const z=Math.abs(position.getZ(i)),span=look.body?.78:1
@@ -445,15 +453,15 @@ function makeOutfitCut(kit,look) {
       [539,-56,49,47],[559,-53,47,44],[582,-49,48,44],[604,-47,53,47],[628,-46,58,50]
     ]:[
       [-15,-81,85,113],[5,-98,99,137],[36,-104,107,142],[68,-102,107,141],
-      [83,-100,107,139],[98,-98,108,137],[114,-97,108,135],[129,-97,107,134],
-      [144,-98,106,135],[158,-99,105,137],[174,-102,105,140],[187,-105,105,142],
-      [201,-108,106,145],[216,-111,107,148],[230,-114,109,153],[246,-117,110,159],
-      [260,-120,112,165],[276,-123,114,171],[292,-125,115,177],[305,-126,116,181],
-      [317,-127,116,184],[328,-128,115,186],[343,-128,114,188],[361,-127,113,190],
-      [380,-126,112,191],[398,-124,111,193],[415,-121,109,197],[431,-118,107,204],
-      [447,-114,105,215],[462,-109,102,221],[476,-104,98,221],[488,-99,93,210],
-      [498,-94,88,173],[512,-87,81,121],[529,-79,74,89],[545,-72,67,72],
-      [563,-65,63,65],[585,-61,64,63],[606,-58,66,63],[633,-58,67,63]
+      [83,-100,106,139],[98,-98,105,136],[114,-97,104,134],[129,-97,103,133],
+      [144,-98,102,133],[158,-99,102,135],[174,-102,103,138],[187,-105,104,141],
+      [201,-108,105,144],[216,-111,106,148],[230,-114,108,153],[246,-117,110,159],
+      [260,-120,112,166],[276,-123,114,173],[292,-125,115,180],[305,-126,116,184],
+      [317,-127,116,187],[328,-128,115,189],[343,-128,114,191],[361,-127,113,193],
+      [380,-126,112,195],[398,-124,111,197],[415,-121,109,200],[431,-118,107,204],
+      [447,-114,105,214],[462,-109,102,220],[476,-104,98,216],[488,-99,93,203],
+      [498,-94,88,170],[512,-87,81,126],[529,-79,74,89],[545,-72,65,72],
+      [563,-65,60,62],[585,-61,58,59],[606,-58,60,59],[633,-58,63,59]
     ]
     const {smoothstep,lerp}=THREE.MathUtils
     function section(y) {
@@ -480,20 +488,29 @@ function makeOutfitCut(kit,look) {
             2.8*bell(y,169,66)*bell(d,35,27))
           shade-=.017*f*bell(y,170,57)*bell(d,0,17)
         } else {
-          const ribs=bell(y,367,110)
-          const pec=bell(y,349+d*.05,y<349?41:73)*bell(d,87,72)
-          const line=bell(d,0,17)*bell(y,254,157)
-          const abs=bell(d,42,37)*(6*bell(y,112,29)+8*bell(y,174,25)+
-            9*bell(y,230,25)+10*bell(y,282,25))
-          const flank=bell(d,98,23)*bell(y,199,109)
-          x+=f*(18*(1-f*f)*ribs+32*pec-5*line+abs+6*flank)
-          shade-=f*(.047*line+.038*bell(y,308+d*.04,18)*bell(d,83,74)+
-            .026*bell(d,77,13)*bell(y,210,90))
+          // Pectorals fan out from the sternum to the deltoid. The
+          // underfold rises towards the armpit, across the obliques.
+          const fold=308+13*((d-89)/81)**2+20*smoothstep(d,112,165)
+          const line=bell(d,0,12)*bell(y,256,162)
+          const pec=bell(y,353+9*bell(d,140,43),y<350?44:75)*bell(d,85,79)
+          const shelf=bell(y,fold,9)*bell(d,83,83)
+          const ribs=bell(y,365,108)
+          const abs=bell(d,40,37)*(6*bell(y,107,34)+10*bell(y,174,24)+
+            12*bell(y,229,24)+13*bell(y,279,24))
+          const flank=bell(d,96+(y-210)*.19,24)*bell(y,204,101)
+          const hip=bell(y,62+.41*d,11)*bell(d,103,38)
+          const neck=bell(y,460+1.52*d,19)*bell(y,528,55)
+          const nipple=bell(y,337,9)*bell(d,107,9)
+          x+=f*(23*(1-f*f)*ribs+37*pec-4*shelf-4*line+abs+8*flank-3*hip+4*neck+2*nipple)
+          shade-=f*(.078*line+.092*shelf+.043*bell(d,79,11)*bell(y,211,97)+
+            .046*hip+.028*bell(y,335,15)*bell(d,105,14))
         }
       } else {
         const shoulder=bell(y,395,93)*bell(d,woman?66:92,59)
         const spine=bell(d,0,24)*bell(y,307,166)
-        x+=f*((woman?7:13)*shoulder-7*spine)
+        x+=f*((woman?7:16)*shoulder-7*spine)
+        if(!woman) x+=f*(9*bell(d,85+.45*(y-218),40)*bell(y,271,122)+
+          6*bell(d,33,23)*bell(y,186,87))
         shade-=.03*spine
       }
       // Soft occlusion in the folds, without a separate decal or mesh.
@@ -501,12 +518,18 @@ function makeOutfitCut(kit,look) {
         shade-=.055*bell(y,580,59)
         color=(skin>>16)*shade<<16 | (skin>>8&255)*shade<<8 | (skin&255)*shade|0
       }
-      return [x+f*lift,y,z+sin(a)*lift,color]
+      const projection=woman?undefined:f>=0?z:Math.sign(a)*lerp(width,234,Math.abs(a)*2/PI-1)
+      return [x+f*lift,y,z+sin(a)*lift,color,projection]
     }
     // More angular samples on the front, notably around the abdomen.
-    kit.patch(rows.length-1,48,kit.dermis,(u,v,i,j)=>{
+    const levels=rows.map(row=>row[0])
+    if(!woman) {
+      levels.push(137,151,195,209,221,238,254,268,285,298,311,322,333,338,349,354,371,388,423,454,469)
+      levels.sort((a,b)=>a-b)
+    }
+    kit.patch(levels.length-1,torsoSegments,woman?kit.dermis:kit.trunk,(u,v,i,j)=>{
       const a=(u-.5)*2*PI
-      return surface(a-.39*sin(a),rows[j][0])
+      return surface(a-.39*sin(a),levels[j])
     })
     torsoCount=kit.vertexCount()
     if(!woman) return
@@ -821,12 +844,13 @@ function makeOutfitCut(kit,look) {
         [-43,62,54,-2],[-20,65,56,-2],[2,62,54,-1],[17,56,48,-1],
         [28,46,39],[37,32,27],[41,19,15],[43,0,0]
       ]:[
-        [-282,46,43],[-266,46,43],[-235,50,46],[-209,57,49,1],
-        [-178,65,54,3],[-147,69,57,4],[-117,69,58,3],[-92,65,55],
-        [-73,64,54,-3],[-55,69,57,-4],[-31,76,60,-4],[-8,76,62,-4],
-        [11,72,60,-4],[26,63,53,-3],[38,50,42,-2],[46,30,27,-2],[49,0,0]
+        [-282,46,43],[-266,46,43],[-242,50,46],[-224,56,49,1],
+        [-203,65,53,2],[-177,73,58,5],[-148,76,60,7],[-119,74,59,5],
+        [-95,69,56,1],[-78,68,55,-2],[-57,75,60,-3],[-33,81,65,-3],
+        [-10,82,66,-2],[11,77,64,-2],[27,67,55,-2],[40,51,43,-1],
+        [49,34,29,-1],[53,20,16],[55,0,0]
       ]
-      shape(skin,kit.dermis,rows,16)
+      shape(skin,look.body?kit.dermis:kit.limb,rows,16)
       return
     }
     const rows=[[-282,64,58],[-266,64,58],[-252,65,59],[-242,63,57],
@@ -923,7 +947,7 @@ function makeOutfitCut(kit,look) {
       [-415,...kneeRing()],[-392,66,61,1],[-366,71,65,2],[-333,78,71,4],
       [-299,87,79,5],[-263,94,85,5]
     ]
-    const last=shape(skin,kit.dermis,knee.slice(0,-1),16)
+    const last=shape(skin,woman?kit.dermis:kit.thigh,knee.slice(0,-1),16)
     // The upper leg has twice as many samples as the knee.
     const [,radius,width,dx]=knee.at(-1)
     function sample(row,i) {
@@ -935,15 +959,20 @@ function makeOutfitCut(kit,look) {
     function surface(levels,tint,material,section) {
       kit.patch(levels.length-1,32,material,(u,v,i,j)=>{
         const [x,y,z]=section(i,levels[j])
-        return [x,y,s*(z-axis),tint]
+        // The leg panel starts at the inner seam. Match the projection
+        // to the ring below it even when the seam is mirrored.
+        const projection=material===kit.thigh?.5-.5*s*cos(i*PI/16):u
+        return [x,y,s*(z-axis),tint,projection]
       },s<0)
     }
-    surface([0,.12,.25,.4,.55,.69,.8,.90,.96,1],skin,kit.dermis,(i,t)=>{
+    surface([0,.12,.25,.4,.55,.69,.8,.90,.96,1],skin,woman?kit.dermis:kit.thigh,(i,t)=>{
       const a=i*PI/16,front=sin(a),outside=-cos(a)
       const [x,y,z]=sample(hem,i)
       const bow=4*t*(1-t)
-      return [lerp(dx+radius*front,x,t)+bow*(front*(woman?11:15)-3),
-        lerp(-263,y,t),lerp(axis+width*outside,z,t)+bow*(outside>0?11*outside:2*outside)]
+      const quad=woman?0:bell(front,.96,.46)*bell(outside,-.23,.47)*8
+      const outer=woman?11:15
+      return [lerp(dx+radius*front,x,t)+bow*(front*(woman?11:15)-3+quad),
+        lerp(-263,y,t),lerp(axis+width*outside,z,t)+bow*(outside>0?outer*outside:2*outside)]
     })
     kit.expandRing(last,s)
     const binding=.075
@@ -1104,7 +1133,7 @@ function makeOutfitCut(kit,look) {
       rows[1][0]=-376
       shape(skin,kit.dermis,calf.slice(0,6),16)
     }
-    const edge=bare?shape(skin,kit.dermis,calf,16):shape(id===17?foam:c,cloth,rows,16)
+    const edge=bare?shape(skin,look.body?kit.dermis:kit.calf,calf,16):shape(id===17?foam:c,cloth,rows,16)
     // Keep the high boot shaft on the shin instead of rotating a rigid
     // pipe into the leg when the heel lifts. Wide cuffs cover its top.
     const [shoe,upper,piping]=look.shoes

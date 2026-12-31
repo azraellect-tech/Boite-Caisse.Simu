@@ -20,6 +20,12 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Cariste masculin · Essai 17.7.39
+
+À l’accueil, ouvrez le vestiaire, choisissez **Masculin** puis l’ensemble **Plage**. Faites tourner le personnage de face, de trois quarts et de profil. Zoomez sur **Tête** pour voir la barbe naissante et le relief du visage. Passez au buste pour comparer la peau, la pilosité et les épaules sous la lumière du vestiaire.
+
+Gardez vos couleurs ou essayez un autre coloris du maillot. Vérifiez le raccord à la taille et aux cuisses en marchant, en courant puis en montant dans un véhicule. Le nouveau visage accompagne aussi les tenues de travail.
+
 ### Maillot masculin · Essai 17.7.38
 
 Au vestiaire, choisissez le modèle masculin et l’ensemble **Plage**. Faites pivoter le personnage de face, de trois quarts puis de profil pour observer le léger arrondi à l’avant du slip de bain. Vérifiez aussi le bord des cuisses en marchant et en montant en cabine.

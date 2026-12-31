@@ -10,6 +10,12 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Cariste masculin · 17.7.39
+
+Le visage, le buste et les membres ont un relief plus marqué. Deux textures partagées modulent le teint, le grain, la barbe, la pilosité et la réponse à la lumière. Une lumière latérale souligne ces volumes dans le grand aperçu du vestiaire. Le maillot conserve sa coupe et ses couleurs.
+
+Au repos, l’ensemble Plage masculin passe de 44 144 à 59 404 triangles visibles pour 18 maillages visibles dans les deux cas. Les textures occupent 8 Mio avant les niveaux de détail. Les tests de géométrie et de partage des textures ne mesurent pas les performances sur carte graphique Windows. [Essayer le cariste](README.md#cariste-masculin--essai-17739).
+
 ### Maillot masculin · 17.7.38
 
 Le panneau avant du slip de bain gagne jusqu’à 17 mm de relief. La coupe utilise les sommets existants, sans modifier les textures PBR ni ajouter de triangles. [Vérifier la silhouette](README.md#maillot-masculin--essai-17738).
