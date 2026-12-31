@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.25 · v0.2.11** · [Icône du chariot électrique](ROADMAP.md#icône-17725)
+**Suivi de l’essai 17.7.26 · v0.2.11** · [Boîtier de pompe](ROADMAP.md#pompe-17726)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe) · [Contrôles de l’icône](ROADMAP.md#icône-17725)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · [Contrôles du boîtier](ROADMAP.md#pompe-17726)
 
-L’essai `essai-17.7` affiche `21c4df8` dans le menu. Le commit `e98fa7b` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur l’icône du chariot électrique dans l’Explorateur et la barre des tâches de Windows. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `014f38b` dans le menu. Le commit `0b6b088` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la fixation du boîtier de pompe à l’arrière des engins. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Pompe et ombres des véhicules · 17.7.26
 
