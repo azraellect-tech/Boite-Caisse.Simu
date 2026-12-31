@@ -17,6 +17,9 @@ protocol.registerSchemesAsPrivileged([{
 }])
 
 app.setName('Quai 07')
+const windows = process.platform === 'win32'
+const appId = 'tech.azraellect.quai07'
+if (windows) app.setAppUserModelId(appId)
 const profile = app.commandLine.getSwitchValue('user-data-dir')
 app.setPath('userData', resolve(profile || resolve(app.getPath('appData'), 'Quai 07')))
 
@@ -120,6 +123,8 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 640,
       minHeight: 420,
       title: 'Quai 07',
+      // Windows charge lui-même les différentes tailles du fichier ICO hors de l'ASAR.
+      icon: windows ? resolve(app.isPackaged ? process.resourcesPath : __dirname, 'quai-07.ico') : undefined,
       backgroundColor: '#14232e',
       webPreferences: {
         sandbox: true, contextIsolation: true, nodeIntegration: false,
@@ -127,6 +132,14 @@ if (!app.requestSingleInstanceLock()) {
         preload: resolve(__dirname, 'preload.cjs')
       }
     })
+    if (windows && app.isPackaged) {
+      // Une épingle doit retrouver le portable, même après suppression du dossier temporaire NSIS.
+      const launcher = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
+      game.setAppDetails({
+        appId, appIconPath: launcher, appIconIndex: 0,
+        relaunchCommand: '"' + launcher + '"', relaunchDisplayName: app.getName()
+      })
+    }
     game.on('closed', () => { lan.leave(); game = null })
     game.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     game.webContents.on('will-navigate', event => event.preventDefault())

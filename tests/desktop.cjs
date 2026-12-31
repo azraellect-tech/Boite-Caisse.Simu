@@ -18,6 +18,13 @@ async function testDesktop() {
   try {
     desktop = await _electron.launch(options)
     let page = await desktop.firstWindow()
+    if (process.platform === 'win32') {
+      const loaded = await desktop.evaluate(({ app, nativeImage }) => {
+        const folder = app.isPackaged ? process.resourcesPath : app.getAppPath() + '/desktop'
+        return !nativeImage.createFromPath(folder + '/quai-07.ico').isEmpty()
+      })
+      assert.ok(loaded, 'Icône de la fenêtre introuvable ou illisible')
+    }
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     // The menu markup can be visible while Electron is still loading the

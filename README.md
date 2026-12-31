@@ -8,6 +8,14 @@
 
 **Repère dans le menu** · `v0.2.11 · 9d35874` sur les deux postes en LAN (protocole 31). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Icône · Essai 17.7.25
+
+<img src="docs/Quai-07-E25.png" width="112" height="112" alt="Chariot électrique E25 jaune avec gyrophare orange et numéro 07">
+
+Le chariot électrique E25 identifie le jeu dans l’Explorateur et la barre des tâches de Windows. L’icône est intégrée au portable. Pour vérifier le résultat, lancez le fichier téléchargé et réduisez la fenêtre. Si un ancien raccourci conserve l’ancien dessin, détachez-le et épinglez la nouvelle version une fois ouverte.
+
+[Illustration sur fond transparent](docs/Quai-07-E25.png) · [Icône Windows](desktop/quai-07.ico) · [Contrôles](ROADMAP.md#icône-17725)
+
 ### Portes · Essai 17.7.24
 
 En **service libre**, suivez le chemin violet jusqu’au garage. Laissez la porte coulisser, puis faites un pas de côté en regardant le montant bleu. Le garde-corps rejoint la protection jaune et la poignée disparaît entièrement dans la cloison.

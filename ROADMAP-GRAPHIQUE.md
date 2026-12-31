@@ -6,6 +6,12 @@
 
 L’essai `essai-17.7` affiche `9d35874` dans le menu. Le commit `60e79a7` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur les encadrements des passages du garage et du personnel, dans chaque sens de circulation. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### E25 · Icône Windows 17.7.25
+
+- [x] Créer une [illustration originale](docs/Quai-07-E25.png) du chariot électrique sur fond transparent avec un contour clair et une silhouette contrastée.
+- [x] Vérifier les tailles 16, 20, 24, 32, 40, 48, 64, 96, 128 et 256 pixels du [fichier ICO](desktop/quai-07.ico) sur deux fonds.
+- [ ] [Contrôler l’affichage sous Windows](README.md#icône--essai-17725) à 100 % et à 150 %.
+
 ### Encadrements du garage et du passage du personnel · 17.7.24
 
 - [x] Faire terminer le bardage et les bandeaux à l’axe des montants. Remplacer les faces superposées des protections par des bandes jointives.

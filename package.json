@@ -19,7 +19,8 @@
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
-    "playwright": "1.66.1"
+    "playwright": "1.66.1",
+    "resedit": "1.7.2"
   },
   "build": {
     "appId": "tech.azraellect.quai07",
@@ -29,6 +30,10 @@
       "public/**/*"
     ],
     "win": {
+      "icon": "desktop/quai-07.ico",
+      "extraResources": [
+        { "from": "desktop/quai-07.ico", "to": "quai-07.ico" }
+      ],
       "artifactName": "Quai-07-v${version}-Windows-x64.exe",
       "signExecutable": false
     }

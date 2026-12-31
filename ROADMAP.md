@@ -531,6 +531,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `9d35874`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et le passage de l’accueil au garage.
 - [ ] Sur Windows, [refaire le trajet à pied](README.md#portes--essai-17724) en regardant chaque montant de biais, depuis le garage puis dans l’autre sens.
 
+#### Icône 17.7.25
+
+- [x] Dessiner l’E25 électrique jaune de trois quarts, avec ses deux fourches, son gyrophare et son numéro 07.
+- [x] Décliner l’icône en dix tailles et vérifier sa lisibilité sur fonds clair et sombre.
+- [x] Utiliser [la même icône](CONCEPT.md#icône-windows-du-chariot-électrique) pour le lanceur, le jeu et la fenêtre Windows. Rattacher l’épingle au fichier portable.
+- [ ] Sur Windows, comparer le fichier et la barre des tâches, réduire la fenêtre et relancer le jeu depuis une nouvelle épingle.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

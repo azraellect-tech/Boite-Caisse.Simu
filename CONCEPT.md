@@ -1395,6 +1395,12 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 
 Après une modification visuelle, contrôler aussi une capture en approche, en hauteur et derrière une rangée. Après une modification physique, tester une bonne prise et une mauvaise prise avec les mêmes commandes.
 
+### Icône Windows du chariot électrique
+
+Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
+
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.2.11-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+
 ### Télécharger l’exécutable
 
 **[Télécharger le portable Windows x64 · Portes 17.7.24 · 9d35874](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe) · 158 397 676 octets. SHA-256 `07e04b529ffe0a3cc42ea2c86f03dce92e4b295cdb40bb72c3cb593a616f7618`. Dans le menu, vérifiez `v0.2.11 · 9d35874`. Vérifiez [les passages du garage et du personnel](README.md#portes--essai-17724).
@@ -1909,3 +1915,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `30afe31` · Portes 17.7.24** — En vue rasante, les chants des murs apparaissaient sur les montants du garage et du passage du personnel. Le bardage et les plinthes se terminent maintenant à l’intérieur des profilés. Les bandes jaunes et noires se succèdent sur une même face. Le garde-corps rejoint les protections et les poignées du vantail rentrent dans la cloison. La commande des portes, les collisions et le protocole LAN restent inchangés.
 
 **Portable 17.7.24 · `9d35874`** — Le commit `60e79a7` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les fichiers extraits de `desktop` et `public` correspondent aux sources. Les tests de l’accueil et du garage ont été rejoués avec Chromium sur les fichiers extraits. Deux sessions Electron sous Linux ont vérifié le jeu à pied en LAN. Le multijoueur utilise le protocole LAN 31. Le lancement sur Windows et le contrôle sur deux PC restent à faire.
+
+**Après `06af61c` · Icône 17.7.25** — Le [chariot électrique E25](#icône-windows-du-chariot-électrique) dessiné en style cartoon représente le jeu dans l’Explorateur et la barre des tâches. Le lanceur et le jeu partagent les mêmes images transparentes. Le raccourci épinglé vise le portable pour rester utilisable après la fermeture du dossier temporaire. Aucun changement de partie, de sauvegarde ou de protocole réseau.
