@@ -1,5 +1,7 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
+**[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e)
+
 **Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
 
 Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
@@ -1554,6 +1556,21 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)**
+
+v0.2.11 · non signé · 153 332 408 octets · [Fichier sur `multi-3-4-joueurs`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [Sources `f02bf28`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e)
+
+SHA-256 `ceab89d31bbe08cdc8c1c5c25809b939c684f4e4cc9b396282c3e5a9c8eae075`
+
+L’essai **Salon LAN** affiche **v0.2.11 · f02bf28**. Les deux à quatre postes doivent afficher cette même révision. Si le lien demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) avec votre compte GitHub et choisissez **Download raw file**. Dans un clone de `multi-3-4-joueurs` avec Git LFS, utilisez ces commandes.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe"
+```
+
+**Archives précédentes**
+
 **[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)**
 
 v0.2.11 · non signé · 153 323 873 octets · [Fichier sur `multi-3-4-joueurs`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [Sources `a294639`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834)
@@ -2311,3 +2328,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Portable LAN 35 · `a294639`** — [Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834) · 153 323 873 octets · SHA-256 `d674ee9435cbedc26893f72c176c0ab0698e9742a4f5cab12e007bfbc48c7758`. Révision, sources et icônes vérifiées. Neuf tests réussis après extraction, dont le transport, les quatre profils, le parc et les piétons. Essai sur quatre PC Windows à confirmer.
 
 **Après `8847242` · Salon multijoueur** — Protocole 36. Pseudos uniques, vestiaire et portraits, préparation commune et départ par l’hôte en libre et en carrière. Reconnexion des invités, arrivée tardive et noms au-dessus des caristes à pied et en cabine. [Essais du salon](docs/MULTI-4.md).
+
+**Portable LAN 36 · `f02bf28`** — [Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e) · 153 332 408 octets · SHA-256 `ceab89d31bbe08cdc8c1c5c25809b939c684f4e4cc9b396282c3e5a9c8eae075`. Révision, sources et icônes vérifiées. Huit tests réussis après extraction, dont le transport, les portraits, le vestiaire et les pseudos en jeu. Essai sur quatre PC Windows à confirmer.

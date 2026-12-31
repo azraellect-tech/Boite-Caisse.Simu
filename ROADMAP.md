@@ -1,5 +1,7 @@
 # Quai 07 — De cariste à patron
 
+**[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e)
+
 **Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
 
 Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
@@ -46,6 +48,7 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 - [x] Accepter une arrivée en cours de service après validation individuelle. Refuser un cinquième poste.
 - [x] Suivre chaque tête en vue subjective et en cabine, avec atténuation selon la distance et prise en compte des obstacles.
 - [x] Vérifier la coupure TCP d’un invité et son retour dans un groupe de quatre instances Electron. [Mode d’emploi et contrôles](docs/MULTI-4.md).
+- [x] Compiler le portable Windows `f02bf28`, contrôler son contenu et son icône puis exécuter les huit contrôles sur les fichiers extraits.
 - [ ] Essayer le salon sur quatre PC Windows, couper le Wi-Fi d’un invité puis contrôler sa tenue, son pseudo et la continuité du service.
 
 ## LAN à quatre · protocole 35
