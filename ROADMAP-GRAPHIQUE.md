@@ -1,5 +1,7 @@
 # QUAI 07 — Roadmap graphique
 
+**[Télécharger le portable Windows x64 · Corps en vue subjective 17.7.32 · 0a175d4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe)** · [Code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0a175d442ba8d9eff8b37cb506e94090268fdae7) · [Contrôles du portable](CONCEPT.md#télécharger-lexécutable)
+
 **17.7 sur `main` · v0.2.11** · Intégration du 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)) · [Voix du cariste](ROADMAP.md#voix-du-cariste-17731)
 
 [Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · Avant de comparer les rendus, [vérifier le tag et la révision du menu](CONCEPT.md#télécharger-lexécutable). Si le tag ne correspond pas au dernier commit de `main`, relever la révision réellement testée.

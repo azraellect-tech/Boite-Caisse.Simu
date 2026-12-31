@@ -1,5 +1,13 @@
 # Quai 07
 
+**[Télécharger le portable Windows x64 · Corps en vue subjective 17.7.32 · 0a175d4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe)**
+
+v0.2.11 · non signé · 153 292 986 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) · [Sources `0a175d4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0a175d442ba8d9eff8b37cb506e94090268fdae7)
+
+SHA-256 `1e51305e8149dc11122e1a174986ea2db2584affaa956d4c82657f2702844ea1`
+
+Au menu, vérifiez **v0.2.11 · 0a175d4**. Installez cette même révision sur les deux postes en LAN. [Essayer les nouvelles vues](#corps-en-vue-subjective--essai-17732).
+
 ## Quai 07 pour Windows · v0.2.11
 
 La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)). Elle comprend la cour, les sept paliers de carrière et les voix du cariste.
@@ -10,7 +18,7 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 [Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Code du jeu `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [Archivage `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) · [Suivi des essais](ROADMAP.md#voix-du-cariste-17731)
 
-**Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive d’essai affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
 ### Corps en vue subjective · Essai 17.7.32
 

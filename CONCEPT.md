@@ -1,5 +1,7 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
+**[Télécharger le portable Windows x64 · Corps en vue subjective 17.7.32 · 0a175d4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
+
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
 **Essai 17.7.32 · Corps en vue subjective** — Branche `correction-visuelle-personnage` issue de `main` à `29b8005`. [Protocole de vérification](README.md#corps-en-vue-subjective--essai-17732) · [Avancement](ROADMAP.md#corps-en-vue-subjective-17732).
@@ -8,7 +10,7 @@
 
 **[Archive d’essai 17.7.31 · Voix du cariste · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
 
-Le menu de l’essai affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
+Le menu de l’essai 17.7.31 affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -1459,6 +1461,19 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**[Télécharger le portable Windows x64 · Corps en vue subjective 17.7.32 · 0a175d4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe)**
+
+v0.2.11 · non signé · 153 292 986 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) · [Sources `0a175d4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0a175d442ba8d9eff8b37cb506e94090268fdae7)
+
+SHA-256 `1e51305e8149dc11122e1a174986ea2db2584affaa956d4c82657f2702844ea1`
+
+Le menu de cet essai doit afficher **v0.2.11 · 0a175d4**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe"
+```
+
 **Version courante de `main`.** La version `v0.2.11` est commune à plusieurs révisions. Pour identifier celle du jeu publié, vérifiez ces trois points.
 
 1. Relevez le SHA du [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/). Dans [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain), attendez le succès de `gameplay`, `build` et `release` pour ce SHA.
@@ -2027,3 +2042,5 @@ Le [test de synchronisation](tests/synchro.py) suit deux conducteurs dans le hal
 Les contrôles de carrière couvrent les 16 références de la boutique, les retards du calendrier classique et la migration d’une ancienne annexe avec son piéton, son véhicule et son stock. Les essais de levage en hauteur utilisent l’E25. Le départ d’une nouvelle carrière reste à l’accueil avec le T18 au garage.
 
 **Après `29b8005` · Corps en vue subjective 17.7.32** — Réutilisation du personnage du vestiaire à pied et en cabine. Adaptation de l’assise, des puits de jambes, de la colonne, des timons et du support d’écran sur sept véhicules. Ajout des [tests de visibilité](tests/corps.py) et des contrôles de tenue en LAN. Essai isolé sur `correction-visuelle-personnage`.
+
+**Portable 17.7.32 · `0a175d4`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les contrôles du personnage, des corps visibles, de la marche, du vestiaire et du départ à l’accueil passent sur les fichiers extraits.
