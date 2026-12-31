@@ -4,6 +4,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai 17.7.41 · Tenues PBR** — Les 19 ensembles des deux morphologies reçoivent des tissus, des coutures et des accessoires différenciés. [Essayer les tenues](README.md#tenues-pbr--essai-17741) · [Suivi](ROADMAP.md#tenues-pbr-17741).
+
 **Essai 17.7.40 · Cariste féminine** — Visage, silhouette, bikini et textures PBR revus. Cheveux longs ondulés en option et teinte libre. [Essayer au vestiaire](README.md#cariste-féminine--essai-17740) · [Suivi](ROADMAP.md#cariste-féminine-17740) · LAN 34.
 
 **Essai 17.7.39 · Cariste masculin** — Le visage, la peau et la silhouette masculine évoluent. Le maillot Plage garde ses couleurs et sa coupe. [Voir au vestiaire](README.md#cariste-masculin--essai-17739) · [Suivi](ROADMAP.md#cariste-masculin-17739).
@@ -40,7 +42,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Pour poursuivre la 17.7.40, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Pour poursuivre la 17.7.41, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -421,6 +423,8 @@ Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les d
 
 **Prise de service · 17.7.20.** Le briefing rappelle les touches du vestiaire, de la cabine et des premières commandes. Le joueur arrive à pied en vue subjective devant la penderie. **E** ou un **clic droit** ouvre le vestiaire. Pour rejoindre le garage sud, faites demi-tour et suivez le chemin violet. La flèche indique d’abord la sortie puis le passage **Personnel**. Dans le garage elle pointe vers l’engin. Appuyez sur **X** à son côté. En carrière, le T18 de l’hôte attend en **03**, celui de l’invité en **03B**. En libre, les E25 occupent **01** et **02** et le T18 commun reste en **03**. Une arrivée tardive en LAN utilise un emplacement dégagé si la place est occupée. **Continuer** préserve les positions sauvegardées. Les exercices et les mesures F10 conservent leur mise en scène.
 
+**Tenues et accessoires · 17.7.41.** Dans le vestiaire, le tissu dépend de la pièce choisie. Le gilet de quai superpose maille perforée, bandes et bordures à la chemise. Les vestes fermées ont une glissière qui suit le buste. Les poches cargo portent des pressions et les genoux renforcés ont des nervures en caoutchouc. Cuir, paille, textile, caoutchouc et métal réagissent à l’éclairage du jeu. Les accessoires restent solidaires de leur articulation. La ceinture et les prises de main conservent leurs points de fixation. Aucun nouveau champ dans les favoris, la carrière ou les messages LAN.
+
 **Cariste féminine · 17.7.40.** Les trois vues de référence guident le profil du visage, les épaules, le buste, la taille et la transition entre les hanches et les jambes. Le bikini Plage reprend les courbes du corps pour la coupe, les bretelles et les liserés. Le nœud est conservé et les deux couleurs restent personnalisables. La cariste utilise une paire de textures de 1 024 × 1 024 partagée entre les tenues. La couleur, le relief et la rugosité distinguent le grain de peau, le tissu du maillot et les fibres capillaires. Le studio module la lumière du portrait sans toucher à l’éclairage du site.
 
 Dans **Tête → Visage et cheveux**, le modèle féminin propose la coiffure classique ou les cheveux longs ondulés. Les racines suivent la tête et les longueurs restent dans le dos. Onze couvre-chefs permettent de les afficher. Les huit autres masquent les longueurs et conservent le choix. Le blond `#F6CE88` est la teinte initiale du modèle féminin. Les deux modèles proposent aussi une couleur libre, en plus des six nuances existantes. Les anciens favoris conservent leur teinte.
@@ -760,7 +764,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**La 17.7.40 utilise le protocole LAN 34.** Les deux PC doivent utiliser la même version. Les codes locaux de 87 ou 88 caractères restent lisibles. Un code transmis comprend le modèle, puis éventuellement `w` pour les cheveux longs féminins et `#rrggbb` pour la teinte libre, soit 88 à 96 caractères. Le choix reste propre à chaque joueur, même après reconnexion.
+**Les versions 17.7.40 et 17.7.41 utilisent le protocole LAN 34.** Les deux PC doivent utiliser la même version. Les codes locaux de 87 ou 88 caractères restent lisibles. Un code transmis comprend le modèle, puis éventuellement `w` pour les cheveux longs féminins et `#rrggbb` pour la teinte libre, soit 88 à 96 caractères. Le choix reste propre à chaque joueur, même après reconnexion.
 
 **L’essai 17.7.31 conserve le protocole LAN 33.** Installez cette version sur les deux postes. L’hôte traite les changements de rapport de l’invité indépendamment de ses propres commandes. Les sauvegardes antérieures restent lisibles.
 
@@ -1353,6 +1357,8 @@ Pour l’énergie 17.7.27, lancer `python3 scripts/test_game.py energie gazole r
 Pour la pompe 17.7.26, lancer `python3 scripts/test_game.py pompe atelier interventions chariots exercices_vehicules gabarits garage parc pieton recharge roues reflets`. Le test [pompe.py](tests/pompe.py) mesure le contact avec les triangles des pare-chocs et compare les empreintes des roues à leurs centres. Il simule également les deux rôles LAN. Pour contrôler le parc sur deux instances, lancer `node tests/lan.cjs . --parc`.
 
 Pour les encadrements 17.7.24, lancer `python3 scripts/test_game.py garage accueil cour hitbox_cour parc pieton porte_mobile ressources_cour`. Dans [garage.py](tests/garage.py), chaque rayon lancé depuis le passage doit toucher une seule face à la largeur attendue. Le test vise 98 points du garage, 84 de la porte du personnel et 40 de la porte est. Il vérifie aussi le linteau, le garde-corps et les deux faces de la cloison à l’ouverture et à la fermeture.
+
+Pour la 17.7.41, lancer `node tests/cariste.cjs` puis `python3 scripts/test_game.py vestiaire descente corps vitesses gabarits`. Le contrôle des tenues lit les coordonnées de texture et les canaux de relief, de rugosité et de métal. Compléter par les [essais sous Windows](README.md#tenues-pbr--essai-17741).
 
 Pour la 17.7.40, lancer `node tests/cariste.cjs` et `python3 scripts/test_game.py vestiaire descente corps vitesses gabarits`. Comparer les deux coiffures avec le chapeau de paille, puis passer à un casque couvrant et revenir. Vérifier la teinte en favori et sur le second poste avec les scénarios LAN `--walk` et `--parc`. En vue subjective, vérifier que les cheveux ne recouvrent jamais la caméra.
 
@@ -2234,3 +2240,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `7694920` · Cariste féminine 17.7.40** — Nouvelle silhouette, visage et matières PBR. Le bikini Plage garde sa coupe et ses couleurs ajustables. Ajout des cheveux longs ondulés, du blond initial et du sélecteur de teinte libre, avec conservation des tenues enregistrées et partage en LAN 34.
 
 **Portable 17.7.40 · `c466f33`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais du rendu PBR des caristes, du maillot, des déplacements à pied, de la descente des véhicules et du vestiaire passent sur les fichiers extraits.
+
+**Après `434273d` · Tenues PBR 17.7.41** — Tissages et finitions du vestiaire, gants enduits, coiffes, chaussures, quincaillerie et 19 scanettes revus. Mutualisation des cartes existantes et suppression des faces cachées entre les spires de film. Contrôles sur les deux morphologies et les pièces teintées.

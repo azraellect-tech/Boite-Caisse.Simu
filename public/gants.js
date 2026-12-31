@@ -23,16 +23,16 @@ const workGloves=(()=>{
       const grain=(seed/4294967296-.5)
       const rib=sin(PI*(x*.5+abs((y%8)-4)*.26))
       const jacquard=sin(PI*y*.5+2*cos(x*PI*.5))
-      let color=navy,light=1+.095*rib+.062*jacquard+.09*grain
-      let h=.24*rib+.13*jacquard+.13*grain,rough=209
+      let color=navy,light=1+.128*rib+.086*jacquard+.12*grain
+      let h=.24*rib+.13*jacquard+.13*grain,rough=211+14*jacquard-10*rib
       // Curved latex dip around the palm, thumb web and fingertip pads.
       const dip=hand?100+15*cos(y*.027):min(thumb?87:56, (216-y)*.74+9)
       if(d>dip || !hand && y>218) {
         color=rubber
         const tread=(sin(.79*(x+y))+cos(.79*(x-y))>1.21)
-        light=1+.22*grain-(tread?.19:0)
+        light=1+.25*grain-(tread?.23:0)
         h=.6+.42*grain-(tread?.37:0)
-        rough=152+grain*35
+        rough=143+grain*39+(tread?33:0)
       } else if(hand) {
         const panel=d-(60+17*sin((y-86)*.025))
         if(panel<0) color=blue
@@ -92,7 +92,7 @@ const workGloves=(()=>{
     const dye=map(albedo,'maille et renforts')
     dye.colorSpace=THREE.SRGBColorSpace
     return new THREE.MeshStandardMaterial({name:'Gants de manutention 07',map:dye,
-      normalMap:map(normals,'relief'),normalScale:new THREE.Vector2(.65,.65),
+      normalMap:map(normals,'relief'),normalScale:new THREE.Vector2(.79,.79),
       roughness:1,roughnessMap:map(surface,'rugosité'),metalness:0})
   }
 

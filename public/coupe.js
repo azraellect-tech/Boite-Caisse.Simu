@@ -11,6 +11,13 @@ function makeOutfitCut(kit,look) {
   const profile=operatorBuild(look)
   const {shape,oval,pad,casing,badge,cloth,leather,plastic,tape,ink,sole,white,skin,alloy}=kit
   const {sin,cos,PI}=Math,sides=[-1,1]
+  // Choose the fabric per piece, even on a mixed outfit. The shell
+  // and the undershirt have different weaves on the safety vest.
+  const {canvas,knit,mesh,satin,metal,stitch}=kit
+  const fabrics=[canvas,cloth,canvas,satin,knit,satin,canvas,cloth,leather,cloth,
+    canvas,satin,cloth,canvas,knit,knit,cloth,satin,kit.elastic]
+  const coat=fabrics[look.top[0]],trousers=fabrics[look.legs[0]]
+  const sleeveFabric=[0,6,8,17].includes(look.top[0])?cloth:coat
   const gold=0xffbf39,scarlet=0xe53e39,foam=0xfff4de,glass=0x143348,ice=0x8ddcef
   const dot=(c,k,x,y,z,r)=>oval(c,k,x,y,z,r,r,r,8)
   const band=(c,k,y,h,w,d,x=0,n=16)=>shape(c,k,[[y,w,d,x],[y+h,w,d,x]],n)
@@ -45,12 +52,39 @@ function makeOutfitCut(kit,look) {
 
   function hat() {
     const [id,c,b]=look.head
+    const {metal,rubber,canvas,knit,stitch}=kit
+    // Follow the actual circumference with U so the lockstitch keeps
+    // a uniform pitch even on the back of a curved band.
+    function seam(color,y,rx,rz,x=0,height=4,start=-PI,end=PI,n=32) {
+      kit.patch(1,n,stitch,(u,v)=>{
+        const a=start+u*(end-start)
+        return [x+rx*cos(a),y+height*v,rz*sin(a),color]
+      })
+    }
+    // A flush annular flange around a dark recess or a rivet head.
+    // The local normal points out of the side of the crown.
+    function stud(x,y,z,a,r,rim=alloy,core=ink) {
+      kit.patch(3,8,metal,(u,v,i,j)=>{
+        const t=u*2*PI,w=r*[1,.84,.61,0][j]
+        const along=cos(t)*w,out=[-.8,1.9,1.4,.52][j]
+        return [x+out*cos(a)-along*sin(a),y+w*sin(t),z+out*sin(a)+along*cos(a),j<2?rim:core]
+      })
+    }
     function cap(top,w=127,d=118) {
-      shape(c,cloth,[[143,w,d,-5],[181,w,d,-5],[top-38,w*.85,d*.86,-7],
-        [top-11,w*.5,d*.52,-7],[top,0,0,-7]],24)
+      const panels=[[143,w,d,-5],[181,w,d,-5],[top-38,w*.85,d*.86,-7],
+        [top-11,w*.5,d*.52,-7],[top,0,0,-7]]
+      shape(c,id===5?knit:canvas,panels,24)
+      if(id===1 || id===5 || id===17) for(let j=0;j<6;j++) {
+        const a=(j+.5)*PI/3
+        kit.patch(1,4,stitch,(u,v,i)=>{
+          const [y,rx,rz,x]=panels[i],t=a+.045*(.5-v)
+          return [x+(rx+1.6)*cos(t),y,(rz+1.6)*sin(t),id===1?b:c]
+        })
+      }
     }
     function brim(color,w,d,x=0,base=149) {
-      shape(color,leather,[[base,0,0,x],[base,w-5,d-4,x],[base+4,w,d,x],[base+10,w,d,x],
+      const material=id===0 || id===2?plastic:id===1?canvas:leather
+      shape(color,material,[[base,0,0,x],[base,w-5,d-4,x],[base+4,w,d,x],[base+10,w,d,x],
         [base+14,w-4,d-4,x],[base+15,0,0,x]],32)
     }
     function lens(x,y,z,w,h) {
@@ -59,8 +93,8 @@ function makeOutfitCut(kit,look) {
       oval(ice,tape,x+27,y+h*.34,z-w*.18,2,h*.105,w*.44,8)
     }
     function pompom(x,y,z,r,color) {
-      dot(color,cloth,x,y,z,r)
-      for(let j=0;j<7;j++) dot(color,cloth,x+.78*r*cos(j*.898),y+3*cos(j*2.7),z+.78*r*sin(j*.898),.39*r)
+      dot(color,knit,x,y,z,r)
+      for(let j=0;j<7;j++) dot(color,knit,x+.78*r*cos(j*.898),y+3*cos(j*2.7),z+.78*r*sin(j*.898),.39*r)
     }
     switch(id) {
       case 0:
@@ -70,18 +104,36 @@ function makeOutfitCut(kit,look) {
         brim(b,164,130,26,151)
         oval(c,plastic,0,235,0,114,44,22,18)
         for(const s of sides) oval(c,plastic,0,216,57*s,108,49,14,14)
-        badge(129,202,72,1,.265)
+        shape(c,plastic,[[175,6,36,128],[202,9,38,120],[229,9,36,111]],8)
+        badge(131,202,72,1,.32)
+        // Vent slots follow the changing radius of the shell. A
+        // reflective tab marks the side attachment for ear protection.
+        for(const s of sides) {
+          for(let j=-1;j<=1;j++) kit.patch(2,5,rubber,(u,v)=>{
+            const a=s*(PI/2+.24*j+.082*(2*u-1)),rise=v*(.5+.5*sin(PI*u))
+            return [(128-2*rise)*cos(a),200+7*rise,(120-1.6*rise)*sin(a),ink]
+          },s<0)
+          shape(white,tape,[[172,134,123],[181,132,122]],4,s*1.14-.14,s*1.14+.14)
+          stud(-23,179,120*s,1.78*s,8,ink,alloy)
+        }
+        band(b,plastic,169,4,134,123,0,24)
         break
       case 1:
         cap(247)
         brim(b,104,121,89,145)
         band(b,cloth,148,19,129,120,-5,24)
         dot(b,cloth,-6,245,0,14)
-        badge(128,192,78,1,.36)
+        shape(c,canvas,[[162,6,36,124],[195,9,38,110],[222,11,36,96]],8)
+        badge(121,192,78,1,.39)
+        seam(foam,151,131,122,-5)
+        seam(foam,149,105,122,89,4,-1.24,1.24,16)
         for(const s of sides) {
           pad(ink,plastic,-16,137,123*s,18,61,9)
+          oval(ink,rubber,-10,87,108*s,39,48,18,8)
           oval(b,leather,-10,87,129*s,43,54,22)
           oval(ink,plastic,-10,87,143*s,34,41,12)
+          stud(-10,87,154*s,s*PI/2,13,alloy,b)
+          stud(-7+109*cos(1.05),209,103*sin(1.05)*s,s*1.05,6,b)
         }
         break
       case 2:
@@ -90,8 +142,14 @@ function makeOutfitCut(kit,look) {
         brim(c,182,156,-18,143)
         oval(b,plastic,-18,227,0,135,68,31,16)
         band(b,tape,161,13,144,135,0,24)
-        shape(b,tape,[[150,9,0,153],[178,13,42,148],[230,10,42,139],[241,6,0,135]],10)
-        badge(161,202,57,1,.195)
+        shape(b,tape,[[164,8,0,153],[178,12,42,153],[230,12,42,139],[241,6,0,135]],10)
+        badge(161.5,202,57,1,.27)
+        for(const s of sides) {
+          stud(0,187,133*s,s*PI/2,12,alloy,sole)
+          stud(-21,187,131*s,1.71*s,5)
+          shape(white,tape,[[190,141,133],[202,138,130]],6,1.89*s-.23,1.89*s+.23)
+          seam(b,51,139,134,-13,6,2.28*s-.85,2.28*s+.85,10)
+        }
         break
       case 3:
         shape(c,plastic,[[-1,92,99,4],[12,137,128,4],[95,151,134],[168,146,139],[236,113,109],[264,70,72],[272,0,0]],24)
@@ -103,34 +161,56 @@ function makeOutfitCut(kit,look) {
           shape(b,plastic,[[173,153,146],[237,117,112],[268,73,75],[275,0,0]],5,2.77*s-.092,2.77*s+.092)
         }
         band(b,leather,8,13,144,130,5,24)
+        shape(ink,rubber,[[65,159,143],[70,163,146]],14,-1.34,1.34)
+        shape(ink,rubber,[[170,153,148],[176,150,146]],14,-1.34,1.34)
+        for(const s of sides) {
+          stud(25,114,145*s,1.34*s,11,alloy,ink)
+          stud(-27,66,133*s,1.77*s,8,ink,alloy)
+          for(let i=0;i<3;i++) shape(alloy,metal,[[30+i*6,7,18,153,s*39],[32+i*6,7,18,153,s*39]],4,-1.3,1.3)
+        }
         break
       case 4:
-        shape(c,cloth,[[144,122,118],[182,132,128],[205,150,136],[221,143,131],[236,80,74],[241,0,0]],24)
+        shape(c,canvas,[[144,122,118],[182,132,128],[205,150,136],[221,143,131],[236,80,74],[241,0,0]],24)
         band(b,cloth,145,40,136,127,0,24)
         band(foam,cloth,150,5,137,128,0,24)
         badge(139,167,42,1)
         pompom(0,249,0,32,scarlet)
+        seam(foam,177,137,128)
+        seam(b,205,151,137)
+        for(const s of sides) stud(-1,165,127*s,s*PI/2,9,gold,b)
         break
       case 5:
         cap(279,134,127)
-        shape(b,cloth,[[135,126,118,-4],[142,141,131,-4],[184,142,132,-4],[193,130,124,-4]],24)
-        for(const y of [195,211]) band(b,cloth,y,8,y===195?134:128,y===195?126:121,-6,24)
-        for(let j=0;j<26;j++) oval(b,cloth,139*cos(j*PI/13)-4,163,130*sin(j*PI/13),6,23,6,6)
+        shape(b,knit,[[135,126,118,-4],[142,141,131,-4],[184,142,132,-4],[193,130,124,-4]],24)
+        for(const y of [195,211]) band(b,knit,y,8,y===195?134:128,y===195?126:121,-6,24)
+        for(let j=0;j<26;j++) oval(b,knit,139*cos(j*PI/13)-4,163,130*sin(j*PI/13),6,23,6,6)
         badge(146,165,55,1)
         pompom(-12,293,0,36,b)
+        seam(c,143,143,134,-4)
+        seam(c,181,144,135,-4)
+        for(const s of sides) stud(142,164,s*35,s*.25,4.2,ink,alloy)
         break
       case 6:
-        shape(c,cloth,[[150,134,118],[202,123,110],[242,102,100],[251,83,79],[253,0,0]],24)
-        shape(c,cloth,[[126,181,173],[133,182,174],[153,151,134],[163,125,111]],32)
-        shape(c,cloth,[[126,181,173],[126,0,0]],32)
+        shape(c,kit.straw,[[150,134,118],[202,123,110],[242,102,100],[251,83,79],[253,0,0]],24)
+        shape(c,kit.straw,[[126,181,173],[133,182,174],[153,151,134],[163,125,111]],32)
+        shape(c,kit.straw,[[126,181,173],[126,0,0]],32)
         band(b,cloth,159,34,134,120,0,24)
         for(let j=0;j<7;j++) dot(foam,cloth,110,185+19*cos(j*.898),75+19*sin(j*.898),12)
         dot(gold,plastic,122,185,75,14)
+        seam(foam,162,136,122)
+        seam(foam,186,136,122)
+        seam(b,127,183,175,0,5)
         break
       case 7:
-        shape(c,cloth,[[141,119,114],[153,129,120],[232,123,119],[267,144,130],[308,139,125],
+        shape(c,canvas,[[141,119,114],[153,129,120],[232,123,119],[267,144,130],[308,139,125],
           [331,105,98],[339,0,0]],24)
         band(b,cloth,145,19,131,122,0,24)
+        seam(c,149,132,123)
+        for(let i=0;i<18;i++) {
+          const a=i*PI/9
+          shape(foam,canvas,[[165,130,121],[232,125,120],[252,136,126]],2,a-.023,a+.023)
+        }
+        for(const s of sides) stud(19,195,s*119,1.42*s,6,alloy)
         for(let j=0;j<9;j++) oval(c,cloth,102*cos(j*2*PI/9),283,95*sin(j*2*PI/9),68,66,59,12)
         if(look.body!==1) for(const s of sides) oval(0x513629,cloth,112,59,s*22,12,10,28)
         break
@@ -141,11 +221,21 @@ function makeOutfitCut(kit,look) {
           [western?255:224,0,0,-8]],24)
         brim(c,western?179:171,western?158:148,4)
         band(b,leather,164,33,133,123,0,24)
+        seam(c,167,134,124)
+        seam(c,190,134,124)
+        seam(b,154,western?180:172,western?159:149,4)
+        for(const s of sides) {
+          stud(0,181,123*s,s*PI/2,8,western?gold:alloy,b)
+          stud(-54,181,112*s,s*1.99,7,western?gold:alloy,b)
+        }
         if(western) {
           for(const s of sides) oval(c,leather,0,171,s*139,92,32,28,14)
-          star(gold,tape,136,181,0,24)
+          star(gold,metal,136,181,0,24)
         } else {
-          for(const s of sides) lens(97,106,46*s,39,26)
+          for(const s of sides) {
+            lens(97,106,46*s,39,26)
+            shape(ink,plastic,[[105,54,8,49,89*s],[111,54,8,49,89*s]],8)
+          }
           pad(ink,plastic,117,112,0,5,4,20)
         }
         break
@@ -156,9 +246,13 @@ function makeOutfitCut(kit,look) {
         shape(glass,plastic,[[43,180,165],[110,187,172],[206,156,151]],18,-1.30,1.30)
         shape(ice,tape,[[153,179,167],[173,172,164]],7,-1.05,-.27)
         oval(white,tape,176,139,-65,5,7,9)
+        band(alloy,metal,10,8,145,136,0,28)
+        band(ink,rubber,19,7,146,138,0,28)
         for(const s of sides) {
           oval(b,plastic,-12,104,151*s,53,60,21)
           oval(white,tape,-12,104,165*s,36,39,12)
+          stud(-12,104,177*s,s*PI/2,22,ink,alloy)
+          for(let j=-1;j<=1;j++) stud(-12+j*23,62,162*s,s*PI/2,5,alloy,b)
         }
         break
       case 11:
@@ -167,8 +261,13 @@ function makeOutfitCut(kit,look) {
         for(let j=0;j<7;j++) dot(c,cloth,87*cos(j*.898)-21,261,94*sin(j*.898),60)
         for(const s of sides) {
           star(b,tape,119,103,s*46,48)
+          shape(b,plastic,[[102,66,7,54,91*s],[108,66,7,54,91*s]],8)
           oval(glass,plastic,124,104,s*46,9,20,20)
           dot(ice,tape,132,110,s*46-6,5)
+          for(let j=0;j<5;j++) {
+            const a=2*PI*j/5
+            stud(122,103+32*cos(a),s*46+32*sin(a),0,4,white,b)
+          }
         }
         pad(b,tape,118,108,0,4,4,15)
         break
@@ -179,11 +278,20 @@ function makeOutfitCut(kit,look) {
           const a=j*2*PI/3
           shape(c,leather,[[147,179,179],[213,151,151],[234,143,143]],12,a-1.03,a+1.03)
           shape(b,tape,[[225,151,151],[236,145,145]],12,a-1.03,a+1.03)
+          seam(foam,219,152,152,0,4,a-1.03,a+1.03,12)
+          for(const s of sides) {
+            const t=a+.86*s
+            stud(159*cos(t),196,159*sin(t),t,8,gold,ink)
+          }
         }
         pad(foam,cloth,164,184,0,6,11,14)
         oval(foam,cloth,164,200,0,8,19,24)
         for(const s of sides) oval(ink,leather,172,202,9*s,3,6,5)
         oval(sole,leather,104,104,37,18,28,30)
+        kit.patch(1,12,rubber,(u,v)=>{
+          const a=.43+1.18*u
+          return [111*cos(a),109+22*u+7*v,94*sin(a),ink]
+        })
         break
       case 13:
         shape(c,cloth,[[1,101,97],[21,124,121],[66,133,126],[84,129,121]],24)
@@ -191,6 +299,10 @@ function makeOutfitCut(kit,look) {
         cap(238,132,125)
         band(b,cloth,134,33,135,128,-3,24)
         dot(b,cloth,-131,147,0,24)
+        seam(ink,137,136,129,-3)
+        seam(ink,160,136,129,-3)
+        for(const s of sides) stud(124,150,s*54,s*.44,6,alloy,ink)
+        badge(134,151,40,1)
         for(const s of sides) shape(b,cloth,[[49,8,17,-156,44*s],[67,10,19,-166,32*s],[145,14,16,-134,0]],8)
         break
       case 14:
@@ -210,6 +322,12 @@ function makeOutfitCut(kit,look) {
           dot(ink,plastic,130,y,z,frog?22:17)
           dot(white,tape,146,y+7,z-5,6)
           oval(frog?0xf9a39a:c,cloth,47,63,117*s,43,33,24)
+          if(frog) stud(155,164,s*40,0,4.6,ink)
+          else stud(170,160,s*19,0,5,b,ink)
+          kit.patch(1,18,stitch,(u,v)=>{
+            const a=2*PI*u,r=1.5+3*v
+            return [47+(36+r)*cos(a),63+(25+r)*sin(a),(133-1.6*v)*s,foam]
+          },s<0)
         }
         break
       }
@@ -224,6 +342,10 @@ function makeOutfitCut(kit,look) {
         for(const s of sides) {
           casing(c,cloth,103,81,101*s,16,149,43,5)
           pad(ink,cloth,114,197,65*s,3,16,6)
+          // Printed shipping label with alternating bar weights.
+          kit.patch(1,1,canvas,(u,v)=>[-68+96*u,81+53*v,s*132.4,foam],s>0)
+          for(let j=0;j<17;j++) kit.patch(1,1,cloth,(u,v)=>[
+            -61+j*4.85+(j%3===0?3.7:1.75)*u,91+33*v,133.2*s,ink],s>0)
           shape(ink,cloth,[[209,4,16,114,s*65],[226,4,0,114,s*65]],8)
         }
         badge(-134,140,111,-1)
@@ -238,6 +360,11 @@ function makeOutfitCut(kit,look) {
           dot(j%2?ice:scarlet,plastic,x*1.13,177,z*1.13,13)
         }
         dot(gold,tape,0,255,0,21)
+        for(const y of [148,187]) band(gold,metal,y,7,136,130,0,28)
+        for(let j=0;j<10;j++) {
+          const a=j*PI/5
+          stud(133*cos(a+.31),169,128*sin(a+.31),a+.31,7,gold,alloy)
+        }
         break
       case 18: {
         if(look.body===1) {
@@ -248,7 +375,7 @@ function makeOutfitCut(kit,look) {
           for(let j=0;j<=10;j++) rows.push([194-j*7.5,148+j*1.1])
           rows.push([119,179],[115,197],[113,205],[111,213],[108,221],
             [103,228],[96,234],[87,238],[76,239],[53,237],[31,234],[0,233])
-          kit.patch(rows.length-1,72,cloth,(u,v,i,j)=>{
+          kit.patch(rows.length-1,72,kit.straw,(u,v,i,j)=>{
             const [r,h]=rows[j],a=2*PI*u
             const strand=(i+j)%2
             const fold=Math.max(0,(r-117)/81)
@@ -256,7 +383,7 @@ function makeOutfitCut(kit,look) {
             const tint=j<4?straw[1]:straw[strand?2:j%2?1:0]
             return [-5+r*cos(a),y+.86*strand,r*.922*sin(a),tint]
           })
-          shape(b,cloth,[[158,120,112,-5],[162,123,114,-5],[192,120,111,-5],[195,115,106,-5]],36)
+          shape(b,kit.satin,[[158,120,112,-5],[162,123,114,-5],[192,120,111,-5],[195,115,106,-5]],36)
           for(const y of [165,188]) band(foam,cloth,y,2,y===165?124:122,y===165?115:113,-5,36)
           // Five overlapping plumeria petals, bent outwards from the ribbon.
           for(let i=0;i<5;i++) {
@@ -271,27 +398,36 @@ function makeOutfitCut(kit,look) {
             })
           }
           dot(gold,cloth,90,191,93,9)
+          seam(foam,173,123,114,-5,4)
+          kit.patch(1,72,stitch,(u,v)=>{
+            const a=2*PI*u,r=188+4*v,f=(r-117)/81
+            return [-5+r*cos(a),151.8-1.1*v+f*(11*sin(2*a+.73)-6*cos(3*a-.43)+5*sin(a)),r*.922*sin(a),b]
+          },true)
         } else {
           // Six stitched gores and a visor with a curved edge and underside.
           const crown=[[141,124,111,-6],[164,125,112,-6],[188,120,109,-6],
             [211,108,100,-6],[229,88,84,-6],[242,59,57,-6],[250,25,24,-6],[252,0,0,-6]]
-          shape(c,cloth,crown,36)
-          const seam=new THREE.Color(c).multiplyScalar(.56).getHex()
+          shape(c,canvas,crown,36)
+          const shade=new THREE.Color(c).multiplyScalar(.56).getHex()
           for(let j=0;j<6;j++) {
             const a=(j+.5)*PI/3
-            trim(crown,seam,cloth,146,250,1.8,a,.032,36)
+            trim(crown,shade,cloth,146,250,1.8,a,.032,36)
             const x=101*cos(a)-6,z=94*sin(a)
-            dot(b,leather,x,220,z,6)
-            dot(ink,cloth,x+3*cos(a),223,z+3*sin(a),3.7)
+            stud(x,219,z,a,6,b,ink)
           }
           dot(b,cloth,-6,251,0,11)
           band(b,cloth,140,10,126,113,-6,36)
+          seam(foam,143,127,114,-6,4)
           const lip=[[0,-8],[.9,-8],[1,-6],[1,-1],[.96,1],[.84,1],[.81,1],[0,1]]
-          kit.patch(lip.length-1,32,cloth,(u,v,i,j)=>{
+          kit.patch(lip.length-1,32,canvas,(u,v,i,j)=>{
             const [f,h]=lip[j],a=(u-.5)*PI,t=cos(a)
             return [34+(76+91*f)*t,157-24*(1-t*t)-8*f*t+h,(102+9*f)*sin(a),
-              j<=1?seam:j===5?foam:b]
+              j<=1?shade:j===5?foam:b]
           })
+          kit.patch(1,32,stitch,(u,v)=>{
+            const f=.66+.068*v,a=(u-.5)*PI,t=cos(a)
+            return [34+(76+91*f)*t,159.1-24*(1-t*t)-8*f*t,(102+9*f)*sin(a),foam]
+          },true)
           // Sunrise above a pair of rolling waves, on the front panel.
           const front=(y,a,lift,tint)=>{
             const k=crown.findIndex(row=>row[0]>=y)
@@ -608,31 +744,63 @@ function makeOutfitCut(kit,look) {
         [398,149,208],[415,149,209],[432,147,210],[452,140,208]]
         :[[237,135,182],[316,145,199],[364,149,205],[432,147,210]]),
       [472,129,201],[496,113,179],[513,94,142],[522,74,111],[524,56,64]]
-    shape(base,cloth,body,24)
+    shape(base,sleeveFabric,body,24)
     const vestCut=[0,1,2,3,6,7,8,9,10,11,12,13,17].includes(id)
     const outer=vestCut?vest:body
     const strip=(...args)=>trim(outer,...args)
     if(vestCut) {
-      shape(c,id===8?leather:cloth,vest,24)
+      shape(c,id===0?mesh:coat,vest,24)
       strip(ink,leather,25,39)
     }
     // A continuous sloped yoke lies under the sleeve heads.
-    shape(base,cloth,[[377,76,176],[435,95,243],[464,91,236],[486,88,219],
+    shape(base,sleeveFabric,[[377,76,176],[435,95,243],[464,91,236],[486,88,219],
       [504,82,179],[523,73,125],[538,64,74]],28)
     // The top seam sits inside the head pivot so no skin hole appears
     // when the cariste looks over a shoulder or bends down for the plug.
-    shape(base,cloth,[[483,76,101],[531,91,103],[551,76,85],[552,53,64]],16)
+    shape(base,sleeveFabric,[[483,76,101],[531,91,103],[551,76,85],[552,53,64]],16)
     shape(skin,kit.dermis,[[538,76,70,-3],[555,64,63,-7],[579,57,58,-10],
       [605,62,63,-12],[639,61,57,-12],[660,42,45,-11]],20)
+    // Reinforced side seams on the outside of both layers. Run the
+    // stitch UV along the seam, not across the whole torso.
+    const thread=new THREE.Color(c).lerp(new THREE.Color(white),.31).getHex()
+    if(id!==5 && id!==16) {
+      for(const s of sides) kit.patch(1,outer.length-1,stitch,(u,v,i)=>{
+        const [y,x,z]=outer[outer.length-1-i],a=s*1.83+(v-.5)*.032
+        return [(x+4)*cos(a),y,(z+4)*sin(a),thread]
+      })
+      strip(thread,stitch,42,46,4)
+    }
     function zipper(color=ink) {
-      strip(color,leather,35,521,8,0,.088)
-      pad(alloy,tape,151,453,0,7,15,7)
+      // The teeth, slider and hinged tab follow the same fitted profile
+      // as the fly. A flat badge at a fixed depth would float on a bend.
+      const rail=y=>{
+        const i=outer.findIndex(r=>r[0]>=y)
+        const [h,x]=outer[i-1],[t,w]=outer[i]
+        return x+(w-x)*(y-h)/(t-h)+10
+      }
+      strip(color,leather,35,521,8,0,.145)
+      for(let y=50;y<443;y+=7) {
+        const shift=y%2?2:-2
+        kit.patch(1,2,metal,(u,v)=>{
+          const h=y+4.5*v
+          return [rail(h)+1.4*sin(u*PI),h,(u-.5)*10+shift,alloy]
+        })
+      }
+      casing(alloy,metal,rail(453)+3,453,0,10,19,17,3)
+      // Tapered open pull with a finger grip at the bottom.
+      for(const s of sides) kit.patch(1,2,metal,(u,v)=>{
+        const y=415+36*u
+        return [rail(y)+13-5*u,y,6*(1-u)+s*(7-3*u)+(v-.5)*4,white]
+      },true)
+      casing(alloy,metal,rail(415)+13,415,6,6,9,18,2)
     }
     function pocket(s,color,flap) {
       const lift=look.body?12:0
-      casing(color,cloth,144+lift,363,s*79,22,93,97,10)
-      casing(flap,cloth,154+lift,395,s*79,17,28,101,7)
-      dot(alloy,tape,163+lift,391,s*79,6)
+      casing(color,coat,144+lift,363,s*79,22,93,97,10)
+      casing(flap,coat,154+lift,395,s*79,17,28,101,7)
+      for(const [x,y] of [[156,325],[164,385]])
+        kit.patch(1,1,stitch,(u,v)=>[x+lift,y+4*v,s*79+(u-.5)*73,thread])
+      dot(alloy,metal,163+lift,393,s*79,6)
     }
     function piping(color,offset,lift) {
       for(const s of sides) for(const centre of [s*offset,PI+s*offset])
@@ -640,7 +808,7 @@ function makeOutfitCut(kit,look) {
     }
     function buttons(color,columns=1) {
       for(const y of [146,223,300,377]) for(const s of columns===2?sides:[0])
-        oval(color,tape,y===223?135:143,y,46*s,10,12,12,8)
+        oval(color,metal,y===223?135:143,y,46*s,10,12,12,8)
     }
     // Keep diagonal sashes just outside the fitted chest profile. Use
     // the inboard edge of the ribbon to clear the rounded chest.
@@ -673,11 +841,17 @@ function makeOutfitCut(kit,look) {
           strip(0xff7617,cloth,y-6,y+43)
           strip(white,tape,y,y+37,5)
         }
-        for(const s of sides) for(const mid of [s*.62,PI+s*.62]) strip(white,tape,236,516,5,mid,.242)
+        for(const s of sides) for(const mid of [s*.62,PI+s*.62]) {
+          strip(0xff9916,canvas,233,517,4,mid,.306)
+          strip(white,tape,236,516,6,mid,.242)
+        }
         zipper()
         pad(ink,plastic,145,398,62,13,35,41)
         pad(white,tape,155,398,62,6,24,31)
         pad(0xff7617,plastic,160,397,62,3,7,25)
+        // Brushed retaining clip on the removable ID holder.
+        casing(alloy,metal,157,431,62,10,16,24,3)
+        casing(ink,kit.rubber,163,430,62,3,5,14,1)
         badge(-155,366,142,-1)
         break
       case 1:
@@ -711,7 +885,7 @@ function makeOutfitCut(kit,look) {
         badge(-161,369,141,-1)
         break
       case 4:
-        for(let j=0;j<8;j++) strip(b,cloth,61+j*47,80+j*47)
+        for(let j=0;j<8;j++) strip(b,knit,61+j*47,80+j*47)
         strip(b,cloth,427,501)
         if(look.body) {
           for(const s of sides) sash(b,[[314,0,9],[355,21*s,16],[403,46*s,24],
@@ -723,18 +897,18 @@ function makeOutfitCut(kit,look) {
       case 5:
         for(let j=0;j<6;j++) {
           const y=30+j*76,w=150-14*sin(j*.8),d=194-17*sin(j*.8)
-          shape(j===5?b:c,cloth,[[y,w-14,d-14],[y+13,w,d],[y+38,w+6,d+6],
+          shape(j===5?b:c,satin,[[y,w-14,d-14],[y+13,w,d],[y+38,w+6,d+6],
             [y+65,w,d],[y+76,w-14,d-14]],24)
         }
-        shape(b,cloth,[[458,119,176],[482,142,184],[515,130,162],[542,101,137],[555,76,99]],24)
+        shape(b,satin,[[458,119,176],[482,142,184],[515,130,162],[542,101,137],[555,76,99]],24)
         for(let j=0;j<6;j++) pad(ink,leather,155-14*sin(j*.8),68+j*76,0,7,40,9)
         badge(158,397,58,1)
         break
       case 6:
         strip(b,cloth,376,515,5)
         piping(c,.68,10)
-        for(const s of sides) dot(gold,tape,123,378,124*s,13)
-        casing(c,cloth,142,286,0,28,126,175,16)
+        for(const s of sides) dot(gold,metal,123,378,124*s,13)
+        casing(c,canvas,142,286,0,28,126,175,16)
         casing(b,cloth,155,329,0,8,14,174,3)
         oval(0x82be47,cloth,160,291,-10,5,29,17)
         oval(0x53883c,cloth,160,281,15,5,19,15)
@@ -755,11 +929,11 @@ function makeOutfitCut(kit,look) {
           for(let i=0;i<5;i++) pad(c,leather,143-i*8,236,s*(51+19*i),7,36-i*4,7)
         }
         shape(scarlet,cloth,[[375,12,0,163],[465,17,81,133],[499,14,75,101]],10)
-        star(gold,tape,163,393,-89,38)
+        star(gold,metal,163,393,-89,38)
         break
       case 9:
         strip(b,leather,102,152)
-        casing(gold,tape,145,126,0,12,43,69,4)
+        casing(gold,metal,145,126,0,12,43,69,4)
         casing(ink,leather,152,126,0,6,29,55,3)
         lapels(b)
         for(const y of [211,285,359]) for(const s of sides) dot(ink,plastic,y===211?135:142,y,49*s,10)
@@ -767,7 +941,7 @@ function makeOutfitCut(kit,look) {
         break
       case 10:
         shape(b,plastic,[[462,128,166],[482,169,184],[511,168,181],[524,141,163]],24)
-        band(alloy,tape,492,11,170,186,0,24)
+        band(alloy,metal,492,11,170,186,0,24)
         strip(b,leather,73,137)
         rigidStart=kit.vertexCount()
         casing(b,plastic,136,333,0,45,163,189,13)
@@ -838,9 +1012,9 @@ function makeOutfitCut(kit,look) {
         strip(b,cloth,66,489,6,0,.52)
         strip(b,tape,70,100)
         buttons(gold)
-        shape(foam,cloth,[[423,149,213],[444,158,236],[478,140,214],[510,112,175],[528,73,96]],24)
+        shape(foam,knit,[[423,149,213],[444,158,236],[478,140,214],[510,112,175],[528,73,96]],24)
         for(let j=-4;j<=4;j++) oval(ink,cloth,153*cos(j*.31),455,229*sin(j*.31),7,13,7,6)
-        oval(gold,tape,150,413,0,16,51,43)
+        oval(gold,metal,150,413,0,16,51,43)
         oval(0x2580b5,plastic,158,413,0,13,39,33)
         break
     }
@@ -870,15 +1044,17 @@ function makeOutfitCut(kit,look) {
       [-229,68,62],[-203,70,63],[-160,73,65],[-112,76,69],[-68,75,70,-1],
       [-32,80,74,-2],[-4,81,72,-2],[18,78,67,-1],[32,65,57],[43,51,43],
       [50,34,32],[56,0,0]]
-    shape(base,cloth,rows,16)
-    const cuff=(color,y,h,k=cloth,lift=3)=>trim(rows,color,k,y,y+h,lift,0,2*PI,16)
-    cuff(base,-237,10,cloth,2)
+    shape(base,sleeveFabric,rows,16)
+    const cuff=(color,y,h,k=sleeveFabric,lift=3)=>trim(rows,color,k,y,y+h,lift,0,2*PI,16)
+    cuff(base,-237,10,sleeveFabric,2)
+    cuff(foam,-235,3,stitch,3)
+    if(id!==5 && id!==10) cuff(base,-32,7,stitch,3)
     if(id===4) {
       for(let j=0;j<5;j++) cuff(b,-214+j*46,20)
     } else if(id===5 || id===10) {
       for(let j=0;j<3;j++) {
         const y=-266+85*j
-        shape(j===2?b:c,cloth,[[y,67,63],[y+19,82,74],[y+67,85,78],[y+85,75,70]],16)
+        shape(j===2?b:c,coat,[[y,67,63],[y+19,82,74],[y+67,85,78],[y+85,75,70]],16)
       }
       band(b,leather,-269,23,80,74)
     } else if(id===2) {
@@ -891,7 +1067,6 @@ function makeOutfitCut(kit,look) {
       for(let j=0;j<3;j++) cuff(b,-208+j*46,14)
     } else {
       cuff(id===0?white:b,-176,30,id===0?tape:cloth)
-      cuff(base,-236,4,cloth,2)
       if(id===3 || id===11) cuff(white,-138,7,tape)
     }
   }
@@ -911,15 +1086,15 @@ function makeOutfitCut(kit,look) {
       // The top turns in under the shirt. The legs share the entire
       // lower edge, with no solid filler between the thighs.
       for(const [low,high,tint] of [[0,.5,c],[.5,.83,b],[.83,1,c]]) {
-        kit.patch(1,64,look.body?kit.swimwear:cloth,(u,v)=>[...waist(u*2*PI,v?high:low),tint])
+        kit.patch(1,64,look.body?kit.swimwear:kit.elastic,(u,v)=>[...waist(u*2*PI,v?high:low),tint])
       }
-      kit.patch(1,64,look.body?kit.swimwear:cloth,(u,v)=>{
+      kit.patch(1,64,look.body?kit.swimwear:kit.elastic,(u,v)=>{
         const [x,y,z]=waist(2*PI*u,1)
         return [x*(1-.35*v),y-6*v,z*(1-.35*v),c]
       })
       return
     }
-    shape(c,cloth,[[-104,63,45,-8],[-87,98,180,-14],[-53,114,188,-13],
+    shape(c,trousers,[[-104,63,45,-8],[-87,98,180,-14],[-53,114,188,-13],
       [-29,123,189,-10],[9,131,186,-7],[20,110,159],[22,0,0]],28)
   }
   function kneeRing() { return look.body?[56,50]:[65,60] }
@@ -1002,7 +1177,7 @@ function makeOutfitCut(kit,look) {
       }
       return point
     }
-    const knit=woman?kit.swimwear:cloth
+    const knit=woman?kit.swimwear:kit.elastic
     surface([0,.04,binding],b,knit,fabric)
     surface([binding,.15,.23,.31,.4,.5,.61,.72,.84,.93,1],c,knit,fabric)
   }
@@ -1034,12 +1209,15 @@ function makeOutfitCut(kit,look) {
       [-350,87,79,-3],[-337,87,79,-3],[-313,88,79,-4],[-281,93,82,-4],
       [-205,101,88,-7],[-176,109,91,-8],[-144,111,93,-8],[-116,114,96,-10],
       [-96,118,97,-10],...(look.body?[[-81,119,98,-10],[-69,120,99,-10]]:[]),[-53,122,100,-10],[-24,117,96,-10],[4,98,83,-8]]
-    trouserVertices=shape(c,cloth,rows,16)+16
+    trouserVertices=shape(c,trousers,rows,16)+16
     const panel=(color,y,end,w,k=cloth,lift=5)=>trim(rows,color,k,y,end,lift,s*PI/2,w,16)
     function pocket(color,flap) {
-      casing(color,cloth,-2,-212,s*88,131,144,36,10)
-      casing(flap,cloth,-2,-161,s*103,138,46,22,6)
-      oval(ink,plastic,-3,-160,s*115,9,9,5,8)
+      casing(color,canvas,-2,-212,s*88,131,144,36,10)
+      casing(flap,trousers,-2,-161,s*103,138,46,22,6)
+      for(const [y,z] of [[-273,107],[-178,115]])
+        kit.patch(1,1,stitch,(u,v)=>[110*u-57,y+4*v,s*z,foam],s>0)
+      oval(ink,kit.rubber,-3,-160,s*115,10,10,4,8)
+      oval(alloy,metal,-3,-160,s*119,6,6,2,6)
     }
     switch(id) {
       case 0:
@@ -1147,7 +1325,7 @@ function makeOutfitCut(kit,look) {
       rows[1][0]=-376
       shape(skin,kit.dermis,calf.slice(0,6),16)
     }
-    const edge=bare?shape(skin,kit.calf,calf,16):shape(id===17?foam:c,cloth,rows,16)
+    const edge=bare?shape(skin,kit.calf,calf,16):shape(id===17?foam:c,trousers,rows,16)
     // Keep the high boot shaft on the shin instead of rotating a rigid
     // pipe into the leg when the heel lifts. Wide cuffs cover its top.
     const [shoe,upper,piping]=look.shoes
@@ -1183,6 +1361,10 @@ function makeOutfitCut(kit,look) {
             [0,83+lift,76+lift],[22,84+lift,76+lift],[49,84+lift,76+lift,-2],[72-cut,87+lift,79+lift,-3]],
             8,-.81+cut*.01,.81-cut*.01)
         }
+        // Curved ridges, recessed between the two bound edges.
+        for(const y of [-37,-10,17])
+          shape(ink,kit.rubber,[[y,90,83],[y+5,94,87],[y+11,90,83]],6,-.57,.57)
+        shape(foam,stitch,[[-66,90,83],[-62,90,83]],8,-.64,.64)
         if(id===0) ring(white,-298,32,tape)
         if(id===1) for(const y of [-277,-260]) ring(b,y,10)
         if(id===2) {
@@ -1250,7 +1432,7 @@ function makeOutfitCut(kit,look) {
     function layer(color,low,high,inset) {
       const corners=[[0,high],[.88,high],[1,high-1],[1,low+1],[.88,low],[0,low],
         [-.88,low],[-1,low+1],[-1,high-1],[-.88,high],[0,high]]
-      kit.patch(soleRows.length-1,corners.length-1,leather,(u,v,i,j)=>{
+      kit.patch(soleRows.length-1,corners.length-1,kit.rubber,(u,v,i,j)=>{
         const [x,width,z]=soleRows[j],[w,y]=corners[i]
         return [x-inset*(2*v-1),y,(z+w*Math.max(0,width-inset))*s,color]
       },s>0)
@@ -1259,6 +1441,13 @@ function makeOutfitCut(kit,look) {
     layer(c,-79,-71,0)
     layer(b,-71,-67,0)
     layer(c,-67,-62,1)
+    for(const dir of sides) {
+      // The contrasting stitch follows the pinched waist of the footbed.
+      kit.patch(1,soleRows.length-3,kit.stitch,(u,v,i)=>{
+        const [x,width,z]=soleRows[i+1]
+        return [x,-76.5+3.5*v,(z+dir*(width+.65))*s,foam]
+      },s*dir>0)
+    }
     // Rounded heel, arch and individual toes. The strap peg sits in
     // the space after the hallux; left and right are separate meshes.
     const foot=[[-60,-39,0,0,0],[-54,-34,22,20,0],[-40,-24,38,32,0],
@@ -1283,15 +1472,15 @@ function makeOutfitCut(kit,look) {
         [112,-11,-6+dir*29],[96,-20,dir*43],[77,-40,dir*45],[67,-64,dir*41]]
         .map(([x,y,z])=>new THREE.Vector3(x,y,z*s)))
       const frames=curve.computeFrenetFrames(14,false),path=curve.getSpacedPoints(14)
-      kit.patch(14,8,plastic,(u,v,i,j)=>{
+      kit.patch(14,8,kit.rubber,(u,v,i,j)=>{
         const a=2*PI*u
         const p=path[j].clone().addScaledVector(frames.normals[j],8*cos(a))
           .addScaledVector(frames.binormals[j],8*sin(a))
-        return [p.x,p.y,p.z,b]
+        return [p.x,p.y,p.z,i===3 || i===7?c:b]
       },true)
     }
-    dot(c,plastic,160,-19,pin,10)
-    dot(foam,plastic,160,-10,pin,5)
+    dot(c,kit.rubber,160,-19,pin,10)
+    dot(foam,kit.metal,160,-10,pin,5)
   }
   function boot(s=1) {
     const [id,c,b]=look.shoes
@@ -1302,24 +1491,64 @@ function makeOutfitCut(kit,look) {
     const tread=id===4 || id===1?b:sole
     const webbed=id===14 || id===15
     const front=webbed?29:52,radius=webbed?126:149
-    shape(tread,leather,[[-84,0,0,front],[-84,radius-11,74,front],[-78,radius,79,front],
-      [soleTop,radius,79,front],[soleTop+6,radius-8,76,front],[soleTop+6,0,0,front]],18)
+    const {rubber,metal,canvas,stitch}=kit
+    // Keep the original sole envelope. The lower bevel is cut into
+    // staggered lugs, leaving the contact ring level on the floor.
+    const dress=[8,9,12,17].includes(id)
+    const welt=dress?b:id===0?alloy:c
+    const bottom=[[-84,radius-11,74],[-78,radius,79],[-72,radius,79],[soleTop,radius,79]]
+    kit.patch(3,36,rubber,(u,v,i,j)=>{
+      const [y,rx,rz]=bottom[j],a=2*PI*u
+      const inset=i%2 || j!==1?0:dress?1.7:4.2
+      return [front+(rx-inset)*cos(a),y,(rz-inset)*sin(a),inset?ink:tread]
+    })
+    shape(tread,rubber,[[-84,0,0,front],[-84,radius-11,74,front]],36)
+    shape(tread,rubber,[[soleTop,radius,79,front],[soleTop+6,radius-8,76,front],[soleTop+6,0,0,front]],36)
+    if(!webbed && ![3,6,7,10,16,17].includes(id)) kit.patch(1,36,stitch,(u,v)=>{
+      const a=2*PI*u
+      return [front+(radius+.88*sin(a)**2)*cos(a),soleTop-5+4*v,79.8*sin(a),welt]
+    })
     const high=[2,5,6,8,10,12].includes(id)
     const vamp=[[soleTop-2,143,75,53],[-15,142,72,52],[1,137,70,49],[11,115,69,34],
       [46,95,70,7],[79,85,72,-4],[86,0,0]]
-    if(webbed) shape(c,leather,[[-56,126,74,29],[-23,126,77,29],[12,103,69,14],[57,84,78],[72,0,0]],18)
-    else if(id!==16) shape(c,[10,6,7].includes(id)?plastic:leather,vamp,18)
+    if(webbed) shape(c,rubber,[[-56,126,74,29],[-23,126,77,29],[12,103,69,14],[57,84,78],[72,0,0]],18)
+    else if(id!==16) {
+      const material=[10,7].includes(id)?plastic:id===6?rubber:[1,3].includes(id)?kit.mesh:
+        id===4?canvas:id===13?kit.knit:id===11?kit.satin:leather
+      shape(c,material,vamp,18)
+    }
     if(high) shape(c,leather,[[4,115,79,26],[28,106,82,17],[47,93,81],[52,77,70]],18)
     function laces(color) {
-      for(let j=0;j<4;j++) oval(color,cloth,144-j*15,14+j*11,0,9,5,45,8)
+      // Project each eyelet and every crossover onto the sloping vamp,
+      // including its curvature around the instep. Alternate over / under.
+      function onVamp(y,z) {
+        const f=(y-11)/35,rz=69+f
+        return 34-27*f+(115-20*f)*Math.sqrt(1-(z/rz)**2)
+      }
+      const span=y=>32-.15*(y-14)
+      for(let j=0;j<4;j++) for(const side of sides) {
+        const h=14+10*j
+        kit.patch(2,7,metal,(u,v,i,k)=>{
+          const a=2*PI*u,r=5.1*(1-v)
+          const y=h+2.9*(1-v)*sin(a),z=side*span(h)+r*cos(a)
+          return [onVamp(y,z)+[.8,3.8,1.8][k],y,z,k===2?ink:alloy]
+        })
+        if(j===3) continue
+        kit.patch(4,5,canvas,(u,v)=>{
+          const a=u*2*PI,t=h+10*v,y=t+1.85*cos(a)
+          const z=side*(1-2*v)*span(t)
+          const layer=(j%2?side:-side)>0?6.7:1.75
+          return [onVamp(y,z)+3+layer*sin(PI*v)+3.6*sin(a),y,z,color]
+        },side>0)
+      }
     }
     function buckle(x,y,z) {
-      casing(b,tape,x,y,z,17,45,72,5)
+      casing(b,metal,x,y,z,17,45,72,5)
       casing(sole,leather,x+10,y,z,9,28,55,4)
-      pad(b,tape,x+17,y,z+17,5,4,19)
+      pad(b,metal,x+17,y,z+17,5,4,19)
     }
     function toe(color) {
-      shape(color,leather,[[-55,64,66,134],[-9,62,64,134],[4,56,60,134],[10,36,41,138],[10,0,0,134]],14)
+      shape(color,rubber,[[-55,64,66,134],[-9,62,64,134],[4,56,60,134],[10,36,41,138],[10,0,0,134]],14)
     }
     switch(id) {
       case 0:
@@ -1338,7 +1567,7 @@ function makeOutfitCut(kit,look) {
             shape(b,leather,[[-52,12,7,x+27,s*70],[id===4?-4:7,11,8,x,s*68]],8)
           }
         }
-        if(id===3) band(b,leather,-71,9,151,81,52,18)
+        if(id===3) band(b,rubber,-71,9,151,81,52,36)
         if(id===4) {
           for(const s of sides) oval(b,cloth,126,37,31*s,16,9,31,8)
           dot(b,cloth,127,36,0,13)
@@ -1348,18 +1577,25 @@ function makeOutfitCut(kit,look) {
       case 5:
       case 10:
         toe(id===10?b:sole)
-        if(id===10) band(b,plastic,-75,18,152,82,52,18)
+        // Moulded ridges flex with the instep below the tall cuff.
+        for(const y of [10,20,30]) {
+          const t=(y-4)/24,material=id===10?metal:rubber
+          const color=id===10?alloy:id===5?b:ink
+          shape(color,material,[[y,126-13*t,83,31-13*t],[y+5,123-13*t,83,28-13*t]],10,-.95,.95)
+        }
+        if(id===10) band(b,metal,-75,18,152,82,52,36)
         break
       case 6:
         toe(c)
-        band(b,leather,-82,20,150,81,52,18)
+        band(b,rubber,-82,20,150,81,52,36)
         break
       case 7:
         for(let j=0;j<3;j++) for(const s of sides) oval(ink,leather,146-16*j,10+j*11,23*s,7,6,5,6)
-        band(b,plastic,-65,11,151,81,52,18)
+        band(b,rubber,-65,11,151,81,52,36)
         break
       case 8:
-        band(b,leather,2,19,116,82,16,18)
+        shape(b,leather,[[3,137,79,49],[11,118,81,35],[21,113,83,26]],18)
+        for(const s of sides) oval(gold,metal,35,12,81*s,12,10,2,6)
         break
       case 9:
         trim(vamp,b,leather,-49,-7,4,0,1.51,18)
@@ -1367,35 +1603,49 @@ function makeOutfitCut(kit,look) {
         for(let i=-3;i<=3;i++) oval(b,leather,141-i*i*3,11,16*i,5,4,4,6)
         break
       case 11:
-        band(b,tape,-71,27,151,82,52,18)
-        star(foam,tape,136,18,0,31)
+        band(b,tape,-71,27,151,82,52,36)
+        // The embroidered star sits flush against the curved side panels.
+        for(const side of sides) kit.patch(1,10,kit.satin,(u,v,i)=>{
+          const a=2*PI*u,r=(i%2?9:19)*v
+          const x=40+r*sin(a),y=4+r*cos(a)
+          return [x,y,side*(73-.08*y-.002*(x-40)**2),foam]
+        },side>0)
         break
       case 12:
         buckle(132,29,0)
         break
       case 13:
-        for(const y of [14,44]) band(b,cloth,y,11,y===14?118:99,76,y===14?32:10,18)
-        pad(sole,leather,175,-26,19,27,29,5)
+        for(const y of [14,44]) trim(vamp,b,kit.canvas,y,y+11,4,0,2*PI,18)
+        pad(sole,rubber,175,-26,19,27,29,5)
         break
       case 14:
       case 15:
         for(let j=-1;j<=1;j++) {
           const x=j?131:148,z=j*55
-          oval(c,leather,x,-42,z,50,37,41)
-          if(id===14) oval(b,leather,x+26,-42,z,25,30,31)
+          oval(c,rubber,x,-42,z,50,37,41)
+          if(id===14) oval(b,rubber,x+26,-42,z,24,32,34)
         }
-        if(id===15) band(b,leather,28,24,102,81,13,16)
+        for(const side of sides) kit.patch(1,9,stitch,(u,v)=>{
+          const a=u*1.35+.19,t=(13+5*v)/35
+          return [29-15*t+(128-23*t)*cos(a),-10+5*v,side*(79-8*t)*sin(a),b]
+        },side<0)
+        if(id===15) shape(b,rubber,[[28,100,77,9],[52,90,81,2]],18)
         break
       case 16:
         casing(c,cloth,51,-6,0,306,145,167,12)
         casing(b,leather,52,-6,0,309,149,42,6)
         casing(b,cloth,51,46,0,310,18,171,5)
+        for(const s of sides) {
+          kit.patch(1,1,canvas,(u,v)=>[-38+83*u,-36+48*v,s*84.2,foam],s>0)
+          for(let j=0;j<14;j++) kit.patch(1,1,cloth,(u,v)=>[
+            -32+j*5.2+(j%3===0?3.7:1.75)*u,-29+33*v,85*s,ink],s>0)
+        }
         break
       case 17:
         buckle(127,26,0)
-        band(b,tape,-74,15,151,81,52,18)
+        band(b,metal,-74,15,151,81,52,36)
         break
     }
   }
-  return {smoothShoulders,sockets,hat,jacket,sleeve,thigh,shin,boot,hips,fit}
+  return {smoothShoulders,sockets,sleeveFabric,hat,jacket,sleeve,thigh,shin,boot,hips,fit}
 }

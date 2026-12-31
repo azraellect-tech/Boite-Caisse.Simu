@@ -113,32 +113,96 @@ function plugRig(parent,eyes=false) {
   }
   return {grip,pose}
 }
-// Keep the four 256 × 64 garment strips intact. The second half of the
-// shared texture is matte skin, with finer grain on the torso and neck.
-// Green encodes roughness, blue the metal fraction, red the bump height.
-function operatorFabric() {
-  const size=256,height=2*size,data=new Uint8Array(size*height*4)
-  const roughness=[203,164,92,76,191]
-  for(let i=0;i<size*height;i++) {
-    const x=i%size,y=Math.floor(i/size),m=Math.min(4,Math.floor(y/64))
-    const thread=m===0?36*Math.sin((x+y)*Math.PI/2)+16*Math.cos((x-y)*Math.PI/3):0
-    const grain=(m===1?38:m===4?6:14)*Math.sin(i*31.7+Math.sin(i*2.35)*37)
-    data[4*i]=128+thread+grain
-    data[4*i+1]=roughness[m]+grain+thread*.25
-    data[4*i+2]=m===3?55:0
-    data[4*i+3]=255
-  }
-  const atlas=new THREE.DataTexture(data,size,height)
-  atlas.magFilter=THREE.LinearFilter
-  atlas.minFilter=THREE.LinearMipmapLinearFilter
-  atlas.generateMipmaps=atlas.needsUpdate=true
-  return new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:atlas,bumpScale:.00075,
-    roughness:1,roughnessMap:atlas,metalness:1,metalnessMap:atlas})
+// The upper left 256 × 512 texels of each body atlas contain all the
+// fabrics and fittings. Inset UVs leave a gutter for filtered mip levels.
+// The indices 5–11 belong to skin, hair and the women's swim panels.
+const uniformTiles={
+  cloth:0,leather:1,plastic:2,tape:3,dermis:4,metal:12,rubber:13,straw:14,
+  knit:15,canvas:16,stitch:17,mesh:18,satin:19,elastic:20
 }
-// One albedo and one packed PBR texture per body, shared by every outfit. The
-// original atlas sits at the origin, at its original texel density. The
-// other islands are laid out in rest space so pores and hairs bend with
-// the skin. No per-frame painting or extra mesh pass.
+const uniformRects=[]
+function operatorFabric() {
+  const size=256,height=512,albedo=new Uint8ClampedArray(size*height*4).fill(255)
+  const surface=new Uint8ClampedArray(albedo.length)
+  const {sin,cos,abs,min,max,PI}=Math
+  let seed=7141
+  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5
+  // Red is height, green roughness, blue metallic. Keep highlights out of
+  // the pigment. Even polished steel retains a little diffuse response in
+  // the fitting room, which has lights but no environment map.
+  function tile(id,x0,y0,w,h,paint) {
+    uniformRects[id]=[x0+6,y0+6,w-12,h-12]
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+      const i=4*((y+y0)*size+x+x0)
+      const [dye,bump,rough,metal=0]=paint(x,y,noise())
+      albedo[i]=albedo[i+1]=albedo[i+2]=dye
+      surface[i]=bump
+      surface[i+1]=rough
+      surface[i+2]=metal
+      surface[i+3]=255
+    }
+  }
+  const m=uniformTiles
+  // Diagonal twill, double-thread basket weave, vertical ribs and an
+  // open, staggered safety mesh. Patterns are derived in rest space.
+  tile(m.cloth,0,0,128,128,(x,y,n)=>{
+    const twill=cos((x-2*y)*PI/3),slub=sin(.63*x+.11*sin(y*.41))+sin(.35*y)
+    return [224+23*twill+6*slub+29*n,128+49*twill+28*n,207-18*twill+18*n]
+  })
+  tile(m.canvas,128,0,128,128,(x,y,n)=>{
+    const warp=cos(x*PI*.5),weft=cos(y*PI*.5)
+    const thread=warp*weft+.4*cos((x+y)*PI*.25)
+    const check=x%20<2 || y%20<2
+    return [222+28*thread+32*n-(check?20:0),124+44*thread+27*n+(check?37:0),202+17*thread+24*n]
+  })
+  tile(m.knit,0,128,128,128,(x,y,n)=>{
+    const rib=cos(x*PI/4),stitch=cos(y*1.52-2.2*abs(sin(x*PI/8)))
+    return [217+22*rib+16*stitch+24*n,126+42*rib+31*stitch+18*n,224-16*rib+21*n]
+  })
+  tile(m.mesh,128,128,128,128,(x,y,n)=>{
+    // Narrow staggered apertures in a fine yellow safety mesh.
+    const dx=(x+2*(y>>2))%4-2,dy=y%4-2
+    const hole=max(0,1-(dx*dx+.59*dy*dy)/1.14)
+    return [239-84*hole+26*n,155-93*hole+41*n,187+45*hole+29*n]
+  })
+  tile(m.leather,0,256,128,64,(x,y,n)=>{
+    const crease=abs(sin(.44*x+.92*sin(y*.43))+cos(.65*y+.21*x))
+    const grain=min(1,crease*2.7)+n*.45
+    return [190+53*grain,81+65*grain,181-46*grain+24*n]
+  })
+  tile(m.straw,128,256,128,64,(x,y,n)=>{
+    const band=(y>>2)%2,twist=cos((x+(band?y:-y))*PI*.32)
+    const braid=twist-(y%4===0?.95:0)
+    return [225+28*braid+32*n,139+51*braid+21*n,193-15*braid+12*n]
+  })
+  tile(m.tape,0,320,128,64,(x,y,n)=>{
+    const facets=cos((x+y)*PI/3)*cos((x-y)*PI/3)
+    return [243+13*facets,127+16*facets+10*n,92+26*facets+17*n,55]
+  })
+  tile(m.satin,128,320,128,64,(x,y,n)=>{
+    const yarn=sin(x*PI*.67+.5*cos(.3*y))
+    return [235+14*yarn+17*n,126+26*yarn+16*n,127+24*yarn+17*n]
+  })
+  tile(m.stitch,0,384,128,64,(x,y,n)=>{
+    const dy=(y-32)/16,dx=((x+1)%10-5)/4
+    const thread=max(0,1-dy*dy-dx**4)
+    return [123+131*min(1,thread*3)+n*16,85+130*thread+9*n,205-48*thread+10*n]
+  })
+  // Elastic on the men's swimsuit keeps a neutral white dye multiplier.
+  tile(m.elastic,128,384,128,64,(x,y,n)=>[255,128+38*sin((x+y)*PI*.5)+n*24,146+n*36])
+  tile(m.metal,0,448,64,64,(x,y,n)=>{
+    const brush=cos(y*8.6+.1*sin(.16*x))
+    return [239+9*brush+9*n,128+8*brush+9*n,80+16*brush+17*n,196]
+  })
+  tile(m.rubber,64,448,64,64,(x,y,n)=>{
+    const tread=cos((x+y)*.79)+cos((x-y)*.79)>1
+    return [224+n*29-(tread?41:0),129+n*53-(tread?63:0),186+36*n+(tread?27:0)]
+  })
+  tile(m.dermis,128,448,64,64,(x,y,n)=>[255,128+11*n,186+15*n])
+  tile(m.plastic,192,448,64,64,(x,y,n)=>[250+n*10,128+24*n,105+29*n])
+  return {albedo,surface}
+}
+
 function operatorSkin(base,woman=false) {
   const size=1024,albedo=new Uint8ClampedArray(size*size*4).fill(255)
   const surface=new Uint8ClampedArray(albedo.length)
@@ -166,13 +230,10 @@ function operatorSkin(base,woman=false) {
     surface[k+1]=159+clouds*19+grain*29+19*pore
     surface[k+3]=255
   }
-  const old=base.bumpMap.image.data
   for(let y=0;y<512;y++) {
     const offset=y*size*4
-    surface.set(old.subarray(y*1024,y*1024+1024),offset)
-    albedo.fill(255,offset,offset+1024)
-    for(let i=256;i<264;i++) surface.copyWithin(offset+4*i,offset+1020,offset+1024)
-    albedo.fill(255,offset+1024,offset+1056)
+    surface.set(base.surface.subarray(y*1024,y*1024+1024),offset)
+    albedo.set(base.albedo.subarray(y*1024,y*1024+1024),offset)
   }
   function mark(x,y,alpha) {
     const k=4*(y*size+x)
@@ -245,8 +306,8 @@ function operatorSkin(base,woman=false) {
     for(let y=0;y<512;y++) for(let x=780;x<1024;x++) {
       const k=4*(y*size+x),stitch=sin((x+y)*1.57)+.46*sin((x-y)*2.09)
       albedo[k]=albedo[k+1]=albedo[k+2]=255
-      surface[k]=128+21*stitch
-      surface[k+1]=143+10*stitch+random()*11
+      surface[k]=128+31*stitch
+      surface[k+1]=146+16*stitch+random()*11
     }
   }
   function maleSkin() {
@@ -309,6 +370,7 @@ function operatorSkin(base,woman=false) {
   function texture(bytes,name) {
     const map=new THREE.DataTexture(new Uint8Array(bytes.buffer),size,size)
     map.name=name
+    map.anisotropy=4
     map.magFilter=THREE.LinearFilter
     map.minFilter=THREE.LinearMipmapLinearFilter
     map.generateMipmaps=map.needsUpdate=true
@@ -1084,7 +1146,7 @@ function createOperator(guest=false,preview=null) {
   // indexed mesh with vertex colours. Units here are millimetres.
   function tailor() {
     const parts={}
-    const cloth=0,leather=1,plastic=2,tape=3,dermis=4
+    const {cloth,leather,plastic,tape,dermis,metal,rubber,canvas,stitch}=uniformTiles
     const navy=0x20384f,seam=0x345570,ink=0x102030,sole=0x141820
     const orange=0xff7617,white=0xe6f5f1,alloy=0xb6c8cf
     const skin=uniforms.skin[look.face[0]]
@@ -1094,7 +1156,7 @@ function createOperator(guest=false,preview=null) {
       (createOperator.femaleSkin??=operatorSkin(fabric,true))
     const complexion=5,trunk=6,limb=7,thigh=8,calf=9,hair=10,swimwear=11
     let locks
-    const kit={patch,expandRing,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,dermis,ink,sole,white,skin,alloy,
+    const kit={...uniformTiles,patch,expandRing,shape,oval,pad,badge,casing,ink,sole,white,skin,alloy,
       complexion,trunk,limb,thigh,calf,hair,swimwear,
       longLocks(draw) {
         const start=vertices.length/3
@@ -1124,8 +1186,8 @@ function createOperator(guest=false,preview=null) {
         const cx=male && k===thigh?128:896
         uv.push((cx+204*(u-.5))/1024,(996+1.01*y)/1024)
       } else {
-        const row=k===dermis?.52+.46*v:(k+.08+.84*v)/8
-        uv.push(u*.25,row*.5)
+        const tile=uniformRects[k]
+        uv.push((tile[0]+u*tile[2])/1024,(tile[1]+v*tile[3])/1024)
       }
     }
     function finish(key,edge) {
@@ -1186,16 +1248,25 @@ function createOperator(guest=false,preview=null) {
     // A cross section is [height, fore-aft radius, lateral radius, x, z].
     // Partial arcs let shoulder strips follow the actual cut of the vest.
     function shape(c,k,rows,n=12,start=0,end=2*PI) {
+      if(!rows.length) return vertices.length/3
       const ring=end-start===2*PI,step=ring?n:n+1
       color.setHex(c)
+      const textile=uniformRects[k] && k!==dermis
+      const bottom=rows[0][0],height=rows[rows.length-1][0]-bottom
       for(let j=0;j<rows.length;j++) {
         const [y,rx,rz,x=0,z=0]=rows[j],base=vertices.length/3
         for(let i=0;i<step;i++) {
           const a=start+(end-start)*i/n
           const skinPanel=k===limb || k===thigh || k===calf
           // Both halves of a limb fold at the margins of the map.
-          const u=skinPanel?.5+.5*sin(a):.5+.49*sin(a+.5)
-          const v=k===limb?THREE.MathUtils.clamp((y+282)/337,0,1):j/(rows.length-1)
+          const u=skinPanel?.5+.5*sin(a):textile?
+            (ring?.5+Math.asin(sin(a))/PI:i/n):.5+.49*sin(a+.5)
+          // Short bands use a slice of the fabric. Compressing a whole
+          // map to a few mm would bleed adjacent tiles through the mips.
+          const v=k===limb?THREE.MathUtils.clamp((y+282)/337,0,1):
+            textile && height>0 && k!==stitch?
+              .5+THREE.MathUtils.clamp((y-bottom-height/2)/Math.max(height,160),-.5,.5):
+              j/Math.max(1,rows.length-1)
           point(x+rx*cos(a),y,z+rz*sin(a),k,u,v)
           if(j && i<n) {
             const b=base+i,d=base+(i+1)%step
@@ -1273,7 +1344,7 @@ function createOperator(guest=false,preview=null) {
       // Only the camera rig can reach a world socket without an upper
       // arm. Continue the fabric out of frame even at full extension.
       if(extended) rows.push(...(bare?[[102,55,49],[1400,62,55]]:[[36,67,61],[100,72,65],[1400,83,76]]))
-      const edge=shape(bare?skin:lower,bare?limb:cloth,rows,16)
+      const edge=shape(bare?skin:lower,bare?limb:cut.sleeveFabric,rows,16)
       workGloves.cuff(kit,look.gloves)
       finish(name,edge)
       parts[name].userData.slim=look.body===1
@@ -1296,7 +1367,7 @@ function createOperator(guest=false,preview=null) {
           const q=i>>2,a=(q+i%4/3)*PI/2
           const u=(q===0 || q===3?1:-1)*(width-l)+l*cos(a)
           const v=(q<2?1:-1)*(depth-l)+l*sin(a)
-          point(x+u,y+dy,z+v,k,.5+u/w,ring/5)
+          point(x+u,y+dy,z+v,k,.5+(w>d?u/w:v/d),.5+dy/h)
           if(ring) {
             const j=start+i,m=start+(i+1)%n
             faces.push(j-n,j,m-n,m-n,j,m)
@@ -1309,23 +1380,24 @@ function createOperator(guest=false,preview=null) {
     // rings. Both empty sockets stay visible when the tools are in use.
     if(look.top[0]===18 && look.legs[0]===18) {
       // The swim waistband carries the holsters on a short rear strap.
-      shape(ink,cloth,[[-10,153,190],[-6,166,205],[13,166,205],[17,153,190]],20,.64*PI,1.36*PI)
+      shape(ink,canvas,[[-10,153,190],[-6,166,205],[13,166,205],[17,153,190]],20,.64*PI,1.36*PI)
     } else {
-      shape(ink,cloth,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
-      for(const y of [-32,15]) shape(seam,cloth,[[y,155,204],[y+5,155,204]],32)
-      casing(alloy,tape,156,-8,0,17,51,86,6)
+      shape(ink,canvas,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
+      for(const y of [-32,15]) shape(alloy,stitch,[[y,155,204],[y+5,155,204]],32)
+      casing(alloy,metal,156,-8,0,17,51,86,6)
       casing(sole,plastic,165,-8,0,8,36,65,4)
       casing(orange,plastic,169,-8,0,6,16,42,3)
+      for(const z of [-10,0,10]) patch(1,1,rubber,(u,v)=>[173,-13+10*v,z+3*u-4*v,ink])
       for(const s of [-1,1]) {
         for(const mid of [s*.61,PI+s*.396,PI+s*1.12])
           shape(navy,leather,[[-46,145,192],[-34,161,211],[23,161,211],[32,148,193]],3,mid-.095,mid+.095)
         const z=s*62
         casing(seam,leather,-155,-12,z,19,64,28,5)
-        oval(alloy,tape,-166,3,z,3,5,5,8)
+        oval(alloy,metal,-166,3,z,3,5,5,8)
         const ring=new THREE.TorusGeometry(18,3.8,5,14)
         const pos=ring.attributes.position,start=vertices.length/3
         color.setHex(alloy)
-        for(let i=0;i<pos.count;i++) point(-165+pos.getZ(i),-43+pos.getY(i),z-pos.getX(i),tape,.5,.5)
+        for(let i=0;i<pos.count;i++) point(-165+pos.getZ(i),-43+pos.getY(i),z-pos.getX(i),metal,ring.attributes.uv.getX(i),ring.attributes.uv.getY(i))
         for(const i of ring.index.array) faces.push(start+i)
         ring.dispose()
       }
@@ -1333,9 +1405,9 @@ function createOperator(guest=false,preview=null) {
     for(const s of [-1,1]) {
       // Reinforced loops link the two tool carriers to the side webbing.
       casing(ink,leather,-107,-15,s*160,108,66,59,12)
-      casing(seam,cloth,-112,7,s*161,96,11,63,5)
+      casing(seam,canvas,-112,7,s*161,96,11,63,5)
       casing(look.top[1],tape,-122,-1,s*192,39,9,4,1)
-      oval(alloy,tape,-96,-24,s*190,6,6,4,8)
+      oval(alloy,metal,-96,-24,s*190,6,6,4,8)
     }
     function socket(x,z,r,rows) {
       for(const [color,k,y,h,extra] of rows) {
@@ -1347,40 +1419,45 @@ function createOperator(guest=false,preview=null) {
     // The pistol grip slips into a leather cup. The inverted film
     // dispenser hangs from a steel ring and swings freely below it.
     cut.sockets()
-    socket(-172,183,33,[[ink,leather,-127,133,12],[seam,cloth,-100,32,14],
-      [alloy,tape,-5,13,16],[orange,cloth,-93,9,15]])
+    socket(-172,183,33,[[ink,leather,-127,133,12],[seam,canvas,-100,32,14],
+      [alloy,metal,-5,13,16],[orange,cloth,-93,9,15]])
     casing(sole,leather,-170,-133,183,89,21,89,15)
-    socket(-167,-179,34,[[alloy,tape,-38,27,10],[ink,leather,-31,13,12],
-      [alloy,tape,8,17,10]])
+    socket(-167,-179,34,[[alloy,metal,-38,27,10],[ink,leather,-31,13,12],
+      [alloy,metal,8,17,10]])
     casing(navy,leather,-129,-7,-179,34,79,56,8)
     casing(orange,plastic,-209,-25,-179,16,17,23,4)
     finish('ceinture')
     // Each handheld tool is a single coloured mesh. Millimetre zero
     // coincides with the grip, so switching hands never changes its pivot.
     for(const key of ['scan','inspect','strap','wrap','service']) {
-      pad(ink,leather,0,0,0,24,93,24)
+      pad(ink,rubber,0,0,0,24,93,24)
       if(key==='wrap') {
         const disc=(y,r,h,c,k=plastic)=>shape(c,k,[[y,0,0],[y,r,r],[y+h,r,r],[y+h,0,0]],32)
         disc(-98,29,10,orange)
         disc(78,57,14,orange)
-        disc(92,43,9,0x9ea9b7,tape)
+        disc(92,43,9,0x9ea9b7,metal)
         disc(101,65,278,0x141923)
-        for(let i=0;i<16;i++) disc(105+i*17,65.6,i%4?2:4,i%4?0x1b2029:0x282f38,tape)
+        // The narrow film edges share the solid core. Only the curved
+        // strips need faces, not 32 full overlapping discs.
+        for(let i=0;i<16;i++) {
+          const y=105+i*17
+          shape(i%4?0x1b2029:0x282f38,tape,[[y,65.6,65.6],[y+(i%4?2:4),65.6,65.6]],32)
+        }
         disc(379,63,3,0x282e36)
         disc(382,34,6,0xc79962,cloth)
         disc(388,26,2,ink)
-        disc(390,20,17,0x455b67,tape)
+        disc(390,20,17,0x455b67,metal)
         disc(407,23,8,orange)
       } else if(key==='scan') {
         makeScanner(kit,look.scanner)
       } else if(key==='service') {
-        pad(white,tape,0,114,0,15,53,11)
-        for(const s of [-1,1]) oval(white,tape,s*22,163,0,14,35,12)
+        pad(white,metal,0,114,0,15,53,11)
+        for(const s of [-1,1]) oval(white,metal,s*22,163,0,14,35,12)
       } else if(key==='strap') {
         casing(orange,plastic,49,71,0,158,36,55,7)
         for(const s of [-1,1]) {
-          casing(0x94a2af,tape,115,31,s*26,53,110,11,4)
-          oval(0x354858,tape,115,51,s*34,14,14,7)
+          casing(0x94a2af,metal,115,31,s*26,53,110,11,4)
+          oval(0x354858,metal,115,51,s*34,14,14,7)
         }
         casing(ink,leather,121,-13,0,53,49,64,5)
         casing(0xff671d,cloth,152,-18,0,14,27,58,5)

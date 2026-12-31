@@ -18,7 +18,13 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 [Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Code du jeu `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [Archivage `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) · [Suivi des essais](ROADMAP.md#voix-du-cariste-17731)
 
-**Pour jouer en LAN**, installez le même portable sur les deux PC. Utilisez le protocole 34 pour la 17.7.40 et le protocole 33 pour les versions 17.7.31 à 17.7.39. L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Pour jouer en LAN**, installez le même portable sur les deux PC. Utilisez le protocole 34 pour les versions 17.7.40 et 17.7.41 et le protocole 33 pour les versions 17.7.31 à 17.7.39. L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+
+### Tenues PBR · Essai 17.7.41
+
+1. Dans le vestiaire de l’accueil, faites tourner le modèle en tenue **Quai 07**, puis **Mécano** et **Pompier**. Comparez la maille du gilet, le sergé bleu et la toile renforcée. Approchez la caméra des dents du zip, des rabats et des bandes réfléchissantes.
+2. Combinez une veste Disco, un pantalon Cargo et des bottes de travail. Changez les deux couleurs, passez d’une morphologie à l’autre puis rechargez le favori. Chaque pièce conserve sa propre matière.
+3. En vue à pied, passez de la lumière du hall au soleil avec une scanette puis le film en main. Vérifiez la lisibilité de l’écran, les reflets des vis, les gants et les outils à la ceinture. En vue extérieure, contrôlez les semelles et les genoux pendant la marche, puis entrez dans un chariot.
 
 ### Cariste féminine · Essai 17.7.40
 

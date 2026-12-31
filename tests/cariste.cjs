@@ -339,6 +339,39 @@ function verifySkin(model) {
     assert.equal(tint[k] + tint[k + 1] + tint[k + 2], 765)
   }
 }
+// Check the maps on real garment vertices. A packed texture can exist
+// even if a mesh is accidentally mapped to the original flat strip.
+const { uniformTiles, uniformRects } = vm.runInContext('({uniformTiles, uniformRects})', world)
+function verifyWorkwear(model) {
+  const { width, data } = model.getObjectByName('veste').material.roughnessMap.image
+  for (const [part, finishes] of [
+    ['veste', ['mesh', 'tape', 'stitch', 'metal']],
+    ['cuisse1', ['canvas', 'metal']], ['ceinture', ['canvas', 'leather', 'metal']],
+    ['scan', ['plastic', 'rubber', 'metal']]
+  ]) {
+    const uv = model.getObjectByName(part).geometry.attributes.uv
+    for (const finish of finishes) {
+      const [x, y, w, h] = uniformRects[uniformTiles[finish]]
+      let found = false
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i) * width, v = uv.getY(i) * width
+        if (u < x || u > x + w || v < y || v > y + h) continue
+        found = true
+        break
+      }
+      assert.ok(found, part + ' · ' + finish)
+      const bumps = new Set(), roughness = new Set()
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+        const offset = (j * width + i) * 4
+        bumps.add(data[offset])
+        roughness.add(data[offset + 1])
+        const metal = data[offset + 2]
+        assert.ok(finish === 'metal' ? metal > 128 : finish === 'tape' ? metal < 128 : metal === 0)
+      }
+      assert.ok(bumps.size > 6 && roughness.size > 6, finish)
+    }
+  }
+}
 const profiles = []
 const sharedSkin = []
 const encoded = new Set()
@@ -361,7 +394,10 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   sharedSkin[body] ??= material
   assert.equal(material, sharedSkin[body])
   if (body) assert.notEqual(material, sharedSkin[0])
-  if (i === 0) profiles[body] = silhouette(preview.model)
+  if (i === 0) {
+    profiles[body] = silhouette(preview.model)
+    verifyWorkwear(preview.model)
+  }
   if (i === 18) {
     verifyPelvis(preview.model, body)
     verifySkin(preview.model)
@@ -376,6 +412,11 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
     if (!node.isMesh) return
     assert.ok(node.material.isMeshStandardMaterial && node.material.roughnessMap)
     assert.ok(node.material.bumpMap || node.material.normalMap)
+    if (node.material === material) {
+      const { uv, position } = node.geometry.attributes
+      assert.equal(uv.count, position.count)
+      assert.ok(uv.array.every(v => v >= 0 && v <= 1), node.name)
+    }
     for (const attr of Object.values(node.geometry.attributes)) assert.ok(attr.array.every(Number.isFinite))
   })
   verifySeams(preview.model)

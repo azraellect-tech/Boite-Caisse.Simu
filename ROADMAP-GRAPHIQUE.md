@@ -10,6 +10,12 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Tenues PBR · 17.7.41
+
+Le quart gauche de la moitié basse de chaque atlas 1 024 × 1 024 contient les échantillons de matières. Une carte module les teintures, l’autre regroupe hauteur, rugosité et fraction métallique dans les canaux rouge, vert et bleu. Le tissage suit les coordonnées du vêtement au repos, y compris pendant les animations. Les nouveaux détails rejoignent directement les maillages articulés. Les couches de film autour du rouleau partagent un noyau plein.
+
+Les références visuelles viennent des exemples glTF de Khronos. [Sheen Cloth](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SheenCloth) et [Sheen Wood Leather Sofa](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SheenWoodLeatherSofa) illustrent les écarts entre trame et cuir en lumière rasante. [Materials Variants Shoe](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe) sert de repère pour les œillets et les semelles, [Flight Helmet](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/FlightHelmet) pour les finitions du plastique, du caoutchouc et de la quincaillerie. Les motifs et les géométries sont générés dans le jeu, sans ressource externe à charger.
+
 ### Cariste féminine · 17.7.40
 
 Comparer les vues de face, de trois quarts et de profil avec la 17.7.39 en tenue Plage. Contrôler le relief de la peau, la trame du bikini et les reflets des mèches sous des éclairages différents. Les longueurs sont incluses dans le maillage de tête. Les deux textures PBR féminines sont partagées entre les tenues. [Essai au vestiaire](README.md#cariste-féminine--essai-17740).
