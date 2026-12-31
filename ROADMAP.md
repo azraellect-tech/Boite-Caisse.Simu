@@ -1,5 +1,7 @@
 # Quai 07 — De cariste à patron
 
+**[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834)
+
 **Essai en cours · LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
 
 L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
@@ -37,6 +39,7 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 - [x] Synchroniser six paires de véhicules, les piétons, les outils, les tenues, les commandes et les déconnexions.
 - [x] Vérifier les accès concurrents, les profils reconnectés en ordre inverse et la reprise d’un poste ralenti.
 - [x] Mesurer le transport avec un à trois invités, la simulation de l’hôte et quatre processus de jeu. [Résultats et protocole](docs/MULTI-4.md).
+- [x] Compiler le portable Windows `a294639`, contrôler son contenu et son icône puis exécuter les neuf contrôles sur les fichiers extraits.
 - [ ] Valider le confort de conduite et le rendu sur quatre PC Windows physiques en réseau local.
 
 ## Étape 17 · Diversifier la carrière
