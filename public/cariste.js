@@ -351,7 +351,7 @@ function createOperator(guest=false,preview=null) {
     if(plug) plug.grip.traverse(set)
   }
   let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag,plug
-  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null,tiller=null) {
+  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null,tiller=null,descent=null) {
     time+=dt
     if(plug) plug.grip.visible=false
     if(fall && fall.t<4.2) {
@@ -391,6 +391,11 @@ function createOperator(guest=false,preview=null) {
     const response=1-Math.exp(-dt*16)
     const seated=smoothstep(seat,.62,1)
     const climb=smoothstep(seat,.03,.38)*(1-smoothstep(seat,.64,1))
+    // Le premier appui amortit la descente. Le second pied arrive
+    // ensuite, pendant que le cariste se redresse.
+    const elapsed=1-seat
+    const landing=descent?smoothstep(elapsed,.625,.74)*(1-smoothstep(elapsed,.74,.96)):0
+    const checkStep=descent?smoothstep(elapsed,0,.24)*(1-smoothstep(elapsed,.46,.91)):0
     const free=1-smoothstep(seat,0,.24)
     walk+=response*(Math.min(1,speed/1.16)-walk)
     fast+=response*(operatorRun(speed)-fast)
@@ -412,17 +417,25 @@ function createOperator(guest=false,preview=null) {
     const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb+(pocket?.roll || 0)+
       (cable?clamp(.19*(cable.right.z+cable.left.z),-.085,.085)*bendToSocket:0)
     const rise=smoothstep(seat,.35,.64)
-    const crouch=.064*climb*(1-rise)+.14*bendToSocket+.065*lean+
+    const crouch=.064*climb*(1-rise)+.061*landing+.14*bendToSocket+.065*lean+
       (pocket?pocket.crouch:(placing?.238*(1-progress):low?.154+.038*stroke:.015)*use)
-    const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise-crouch
+    // Au passage de la hanche, se soulever au-dessus de l'accoudoir.
+    // Sur les deux engins découverts, le garde-corps est plus haut.
+    const stand=descent?(descent.gear.compact?.206:.069)*smoothstep(elapsed,.09,.32)*
+      (1-smoothstep(elapsed,.46,.68)):0
+    const hipHeight=hip-(.070+.022*fast)*swing*swing+.113*rise+stand-crouch
     pelvis.position.set(.325*lean+.119*lean*lean,hipHeight,shift)
     // Both holsters belong to the hips, independent of the jacket twist.
     // A held tool always leaves an empty loop on the belt.
-    belt.visible=seat<.5
+    // Au sortir du siège, dégager progressivement les étuis au lieu
+    // de faire apparaître la ceinture entière en pleine descente.
+    const beltOut=descent?smoothstep(elapsed,.32,.56):1
+    belt.visible=descent?beltOut>0:seat<.5
+    belt.scale.setScalar(beltOut)
     scanner.visible=implement!=='scan'
     reel.visible=implement!=='wrap'
     reel.rotation.set(PI+.129+.034*swing,0,-.077+.095*swing-.16*(pocket?.pop || 0),'ZXY')
-    const tilt=(.05+.14*fast)*moving+.29*seated+.184*climb+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
+    const tilt=(.05+.14*fast)*moving+.29*seated+.184*climb+.09*landing+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
       (pocket?pocket.tilt:hands?.12:0)
     const glance=pocket?pocket.rear:0,jerk=pocket?pocket.pop:0
     const twistBody=.273*gaze*(1-.83*seated)*(1-glance)*(1-bendToSocket)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
@@ -430,7 +443,7 @@ function createOperator(guest=false,preview=null) {
     chest.rotation.set(-.6*shift+.107*bank*moving-.23*side*climb,
       -.112*swing-twistBody+.46*side*climb,-tilt+.157*nod*free,'YXZ')
     head.rotation.set(.013*sin(time*1.6)+.07*side*climb+.23*glance-.347*jerk,
-      .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)*(1-glance)-1.12*glance+.32*side*climb,
+      .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)*(1-glance)-1.12*glance+.32*side*climb-1.08*side*checkStep,
       .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk-.36*bendToSocket,'YXZ')
     inverse.copy(chest.quaternion).invert()
     for(const {s,thigh,shin,boot,arm,glove,fit} of sides) {
@@ -446,10 +459,25 @@ function createOperator(guest=false,preview=null) {
       const inside=s===-side
       const phase=inside?smoothstep(seat,.14,.475):smoothstep(seat,.39,.66)
       const over=sin(PI*phase)
-      const raise=phase*cabFit.floor+.122*over
-      const reach=moving*step+phase*(.128+.237*smoothstep(seat,.4,.95))-pelvis.position.x+(s<0?.29*lean*lean:0)
+      let raise=phase*cabFit.floor+.122*over
+      let reach=moving*step+phase*(.128+.237*smoothstep(seat,.4,.95))-pelvis.position.x+(s<0?.29*lean*lean:0)
+      let across=shift+side*(inside?.24:-.088)*over
+      let toe=side*.52*over
+      if(descent) {
+        // Dans le repère du véhicule, franchir le seuil avant de
+        // descendre. Une semelle posée ne glisse plus avec le bassin.
+        const {gear,root,x,z}=descent
+        const t=elapsed-(inside?.11:0)
+        const up=smoothstep(t,.055,.253),out=smoothstep(t,.13,.674)
+        const down=inside?smoothstep(elapsed,.644,.866):smoothstep(elapsed,.49,.695)
+        const sill=gear.compact?.607:.636
+        raise=lerp(lerp(cabFit.floor,sill,up),ground,down)-root.y
+        const through=gear.compact?.154:x
+        reach=lerp(lerp(cabFit.seat+.365,through,up),x,down)-root.x
+        across=shift+root.z-z*out
+        toe=-side*(gear.compact?1.5:1.04)*up*(1-down)
+      }
       const vertical=hipHeight-ankle-raise-(.086+.088*fast)*lift+Math.min(0,.15*sole)
-      const across=shift+side*(inside?.24:-.088)*sin(PI*phase)
       const height=Math.hypot(vertical,across)
       const bend=Math.acos(Math.min(1,Math.hypot(reach,height)/(2*link)))
       const angle=Math.atan2(reach,height)+bend
@@ -457,13 +485,14 @@ function createOperator(guest=false,preview=null) {
       if(seat>0 || pocket) {
         // Turn the knee out around the hip-ankle axis without moving the boot.
         axis.set(reach,-vertical,-across).normalize()
-        twist.setFromAxisAngle(axis,s*(.25*phase+.16*over+2.72*(pocket?.crouch || 0)))
+        const knee=s*(.25*phase+.16*over+2.72*(pocket?.crouch || 0))
+        twist.setFromAxisAngle(axis,descent?lerp(knee,side*.94,checkStep):knee)
         thigh.quaternion.premultiply(twist)
       }
       shin.rotation.z=-2*bend
       boot.quaternion.multiplyQuaternions(thigh.quaternion,shin.quaternion).invert()
       boot.rotateZ(sole)
-      boot.rotateY(-s*.065+side*.52*over)
+      boot.rotateY(-s*.065+toe)
 
       arm.rotation.set(-s*(armRest+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast,'XYZ')
       glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
@@ -471,10 +500,12 @@ function createOperator(guest=false,preview=null) {
       if(seat>0) {
         // Reach for the two door posts, then the steering rim. Solve in
         // chest space so breathing or looking aside never drags the hands.
-        grasp=smoothstep(seat,.02,.4)
+        // La main côté sortie lâche la première. L'autre reste
+        // en appui devant jusqu'à ce que le premier pied soit posé.
+        grasp=descent?(inside?smoothstep(seat,.12,.362):smoothstep(seat,.39,.66)):smoothstep(seat,.02,.4)
         const wheel=smoothstep(seat,inside?.423:.51,.91)
-        const doorX=-.055-.27*smoothstep(seat,.38,.95)
-        const doorZ=1.202*side*(1-smoothstep(seat,.22,.9))
+        const doorX=descent?descent.root.x:-.055-.27*smoothstep(seat,.38,.95)
+        const doorZ=descent?descent.root.z:1.202*side*(1-smoothstep(seat,.22,.9))
         const rim=cabFit.wheel,bar=cabFit.tiller
         if(tiller!==null) {
           target.set(bar.x+s*bar.grip*sin(tiller),bar.y+bar.height,bar.z+s*bar.grip*cos(tiller))
@@ -483,9 +514,14 @@ function createOperator(guest=false,preview=null) {
           const v=-.036
           target.set(rim.x-v*sin(rim.angle),rim.y+v*cos(rim.angle),rim.z+s*Math.sqrt(rim.radius**2-v*v))
         }
-        target.set(lerp((inside?-.643:.525)-doorX,target.x-cabFit.seat,wheel),
-          lerp(inside?1.179:1.381,target.y,wheel)-hipHeight,
-          lerp(.51*side-doorZ,target.z,wheel))
+        const rail=descent?.gear.compact
+        const rear=descent?!inside:inside
+        const handleX=rail?(rear?-.10:.35):(rear?-.643:.525)
+        const handleY=rail?(rear?1.115:.966):(rear?1.179:1.381)
+        const handleZ=rail?descent.gear.half-.047:.51
+        target.set(lerp(handleX-doorX,target.x-cabFit.seat,wheel),
+          lerp(handleY,target.y,wheel)-hipHeight-(descent?.root.y || 0),
+          lerp(handleZ*side-doorZ,target.z,wheel))
       } else if(pocket) {
         const palm=s<0?pocket.left:pocket.right
         grasp=pocket.take

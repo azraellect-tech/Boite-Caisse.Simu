@@ -20,6 +20,12 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Descente des véhicules · Essai 17.7.33
+
+1. Immobilisez le véhicule à vide, fourches au sol. En vue cabine, appuyez sur **X**. La caméra montre le cariste de côté pendant 1,05 seconde. Il quitte les commandes, prend appui et pose un pied puis l’autre. Vous retrouvez ensuite la vue subjective à pied.
+2. Remontez avec **X**, passez en vue extérieure puis redescendez. Vous devez retrouver la vue de suivi à pied. Essayez aussi à proximité d’une palette sur la gauche pour voir la sortie à droite.
+3. Dans **Y**, comparez le transpalette électrique, le gerbeur et les postes à volant. En LAN, demandez à votre partenaire de descendre à son tour. Sa tenue et ses appuis doivent rester visibles pendant le geste.
+
 ### Corps en vue subjective · Essai 17.7.32
 
 1. À l’accueil, choisissez une tenue au vestiaire. Baissez les yeux, marchez puis courez. Vérifiez le haut, la ceinture, le pantalon et les chaussures.

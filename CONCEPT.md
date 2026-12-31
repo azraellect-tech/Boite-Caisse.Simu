@@ -4,6 +4,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai 17.7.33 · Descente des véhicules** — Sur `correction-visuelle-personnage`, les sept véhicules disposent d’une animation de sortie visible en solo et en LAN. [Essayer la descente](README.md#descente-des-véhicules--essai-17733) · [Avancement](ROADMAP.md#descente-des-véhicules-17733).
+
 **Essai 17.7.32 · Corps en vue subjective** — Branche `correction-visuelle-personnage` issue de `main` à `29b8005`. [Protocole de vérification](README.md#corps-en-vue-subjective--essai-17732) · [Avancement](ROADMAP.md#corps-en-vue-subjective-17732).
 
 **[Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)** · Comparez le tag `windows-<révision>` au [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/). GitHub peut afficher une publication antérieure pendant les [contrôles](#télécharger-lexécutable).
@@ -365,6 +367,8 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 **Descendre.** Garez le chariot hors de la semi, à proximité de l’endroit à examiner. Déposez la charge, dégagez les lames, puis sélectionnez **Déposer** au niveau **Sol**. Attendez l’arrêt du chariot et la fin de la descente des fourches. Appuyez sur **X** depuis la cabine, la vue de suivi ou la vue générale. Le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, déplacez le chariot avant de réessayer.
 
+**Sortir de la cabine.** Pendant 1,05 seconde, la caméra se place du côté libre et cherche un autre angle si un obstacle limite son recul. Le cariste se lève, prend appui sur le véhicule, pose un pied au sol, fléchit les genoux puis ramène le second pied. La tenue reste celle du vestiaire. La vue à pied prend le relais à la fin du geste. Une partie sauvegardée pendant la descente reprend directement au sol.
+
 **Regarder sa tenue.** En première personne, baisser les yeux pour voir le haut, la ceinture, le pantalon et les chaussures choisis au vestiaire. Les jambes suivent la foulée, y compris en course. Le regard avance légèrement quand on baisse la tête. Près d’un obstacle, cette avancée se réduit pour rester du bon côté de la paroi. Les mains et les outils de proximité remplacent les bras du modèle complet pour cette seule vue.
 
 **Faire le tour d’une palette.** En quittant la cabine avec **X**, vous passez en première personne (FPS). Depuis les deux vues extérieures du chariot, vous passez en vue de suivi (TPS). Marchez avec **ZQSD** ou **WASD** et maintenez **Maj** pour presser le pas. La souris oriente le regard. Les flèches **← / →** permettent aussi de tourner. Depuis la vue de suivi, approchez de la travée par le côté puis appuyez sur **V** pour observer les appuis à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra. Une seconde pression sur **V** retrouve la vue de suivi.
@@ -379,7 +383,7 @@ Le créateur a validé la marche en solo, première des [huit étapes du travail
 
 **Se retrouver dans l’allée.** Si vous portez une palette à deux ou si un chariot soulève l’autre, terminez la manœuvre avant de descendre. Garez les chariots en laissant de la place entre les cabines. Chacun appuie sur **X** quand il est prêt et attend que son personnage pose les pieds au sol. Vous pouvez marcher ensemble ou laisser le partenaire faire une manœuvre pendant que vous observez la palette depuis le côté. L’hôte porte un casque jaune et un gilet jaune fluo. L’invité porte un casque bleu et un gilet turquoise.
 
-**Observer le partenaire.** Quand il accélère le pas, ses foulées s’allongent et ses bras accompagnent le mouvement. Quand il remonte, vous le voyez prendre appui sur la cabine, s’asseoir et poser les mains sur le volant.
+**Observer le partenaire.** Quand il descend, vous le voyez sortir du côté choisi par l’hôte en fonction du passage libre. Votre caméra reste sous votre contrôle. Quand il accélère le pas, ses foulées s’allongent et ses bras accompagnent le mouvement. Quand il remonte, vous le voyez prendre appui sur la cabine, s’asseoir et poser les mains sur le volant.
 
 **Se croiser.** Laissez le passage libre devant le chariot et ses fourches. Les deux caristes doivent se contourner. Le jeu tient compte du châssis, de la position des fourches et de la hauteur de la charge. Si un accès est encombré, passez de l’autre côté de votre cabine. **X** permet uniquement de remonter dans votre chariot.
 
@@ -1318,6 +1322,8 @@ Pour les encadrements 17.7.24, lancer `python3 scripts/test_game.py garage accue
 
 Pour les silhouettes 17.7.23, lancer `node tests/cariste.cjs`. Le test vérifie les articulations des 38 combinaisons de base. Avec l’ensemble Plage, il mesure aussi le profil du bassin, la jonction des deux jambes, le raccord de l’élastique et la position du bas du buste au repos, en course, à la montée en cabine, assis, avec la scanette et pendant une chute. Un second passage contrôle la continuité du bassin, des genoux et des coudes sur 25 positions par mouvement et par modèle. Comparer les [trois angles au vestiaire](README.md#silhouettes--essai-17723) et observer les transitions en vue extérieure. Contrôler les gestes en solo avec `python3 scripts/test_game.py vestiaire accueil chutes atelier controle pieton` et l’apparence du partenaire avec `node tests/lan.cjs --walk`.
 
+Pour la 17.7.33, lancer `python3 scripts/test_game.py descente corps pieton` et `node tests/lan.cjs . --walk`. [Le contrôle de descente](tests/descente.py) parcourt les sept engins, les deux côtés et les trois vues de conduite. Il vérifie le cadrage, l’ordre des appuis, le pied au sol, le repli de la caméra en allée et la reprise de sauvegarde. Le test LAN vérifie la descente de chaque cariste depuis les deux postes.
+
 Pour la 17.7.32, lancer `node tests/cariste.cjs` pour contrôler les semelles des 38 combinaisons au sol et en cabine. Lancer `python3 scripts/test_game.py corps pieton cabine gabarits retros_cour` pour contrôler les lignes de vue, les instruments, les transitions et les rétroviseurs. Avec `node tests/lan.cjs . --walk`, vérifier les deux tenues et le modèle complet du partenaire.
 
 Pour la plage 17.7.22, lancer `node tests/cariste.cjs`, `python3 scripts/test_game.py vestiaire accueil` et `node tests/lan.cjs --walk`. Vérifier les 38 combinaisons de base, les six teints, le passage des gants aux mains nues, les prises en vue subjective, le vernis noir et la restauration des anciens favoris. Sur deux postes, équiper un joueur de gants et l’autre du seau avec des mains nues vernies. Contrôler le retour à la ceinture, la conduite, la marche et la reconnexion.
@@ -2044,3 +2050,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `29b8005` · Corps en vue subjective 17.7.32** — Réutilisation du personnage du vestiaire à pied et en cabine. Adaptation de l’assise, des puits de jambes, de la colonne, des timons et du support d’écran sur sept véhicules. Ajout des [tests de visibilité](tests/corps.py) et des contrôles de tenue en LAN. Essai isolé sur `correction-visuelle-personnage`.
 
 **Portable 17.7.32 · `0a175d4`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les contrôles du personnage, des corps visibles, de la marche, du vestiaire et du départ à l’accueil passent sur les fichiers extraits.
+
+**Après `24ca2d1` · Descente des véhicules 17.7.33** — Ajout du plan latéral et du geste de sortie sur les sept véhicules. Dégagement des marchepieds et des ouvertures des deux engins à timon. Le contrôle de sortie d’une semi utilise le gabarit du véhicule du joueur concerné en LAN. Les positions physiques, les sauvegardes et le protocole 33 sont conservés.

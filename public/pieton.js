@@ -240,7 +240,7 @@ const walking=(()=>{
       if(yard.current(guest)==='tracteur' && yard.coupled) return 'Dételez avec Espace avant de descendre.'
       if(t.cargo) return 'Déposez la charge avant de descendre.'
       if(t.carry || t.base || t.lift || t.liftSpeed) return 'Posez les fourches au sol en mode Déposer.'
-      if(shapes(rect(t.x,t.z,t.heading),null,t.sideShift,t.mastTilt,t.lift).all.some(semi.enters))
+      if(shapes(rect(t.x,t.z,t.heading),null,t.sideShift,t.mastTilt,t.lift,yard.current(guest)).all.some(semi.enters))
         return 'Sortez complètement le chariot de la semi.'
       const point=passages.exit(guest)
       if(!point) return 'Les deux côtés de la cabine sont bloqués. Garez-vous un peu plus loin.'
@@ -544,7 +544,8 @@ const walking=(()=>{
     const actor=figure(guest),{model,boots,shadows}=actor,now=performance.now()
     const dt=clamp((now-(actor.time??now-16))/1000,0,.1)
     actor.time=now
-    const seat=p?.seat??1,side=p?.side??1
+    const seat=p?.seat??1,side=p?.side??1,id=yard.current(guest)
+    let descent=null
     model.visible=true
     // At rest the driver's frame follows the real chassis, including pitch,
     // a carried truck or an overturned truck. The bones stay in local space.
@@ -555,18 +556,27 @@ const walking=(()=>{
       const rel=new THREE.Vector3(p.x-vehicle.position.x,ground,p.z-vehicle.position.z)
       const yaw=-vehicle.rotation.y
       rel.applyAxisAngle(THREE.Object3D.DEFAULT_UP,yaw)
-      rel.x+=(cabFit.seat-rel.x)*s(seat,.38,.95)
-      rel.z*=1-s(seat,.22,.9)
-      rel.y*=1-s(seat,0,1)
-      model.position.copy(rel.applyQuaternion(vehicle.quaternion)).add(vehicle.position)
+      if(seat>0 && !p.board) {
+        // Avancer sur le siège pour dégager le flanc.
+        // Les deux pieds visent le même point de sortie validé en simulation.
+        const t=1-seat
+        descent={gear:yard.runningGear(id),x:rel.x,z:rel.z,root:rel}
+        rel.x=THREE.MathUtils.lerp(cabFit.seat,rel.x,s(t,.11,descent.gear.compact?.58:.68))
+        rel.z*=s(t,.155,.78)
+        rel.y*=s(t,.45,.69)
+      } else {
+        rel.x+=(cabFit.seat-rel.x)*s(seat,.38,.95)
+        rel.z*=1-s(seat,.22,.9)
+        rel.y*=1-s(seat,0,1)
+      }
+      model.position.copy(rel).applyQuaternion(vehicle.quaternion).add(vehicle.position)
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
     actor.viewpoint(eyes,eyes && !!p)
-    const id=yard.current(guest)
     const tiller=seat && (id==='elec'||id==='gerbeur')?
       (guest===guestHere()?tyres:lanModel.wheels)[0].knuckle.rotation.y:null
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
-      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller)
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller,descent)
     for(const [i,patch] of shadows.entries()) {
       patch.visible=seat<.5
       if(!patch.visible) continue
@@ -577,6 +587,28 @@ const walking=(()=>{
     }
   }
   const emptyHands={id:'idle',tool:'hands',progress:0}
+  // Cadrer depuis le côté libre. Si un rayonnage limite le recul,
+  // chercher une diagonale puis un axe parallèle au chariot.
+  function exitView(p,aspect,guest) {
+    const c=Math.cos(p.face),s=Math.sin(p.face)
+    let dx=0,dz=0,d=-1
+    const compact=yard.runningGear(yard.current(guest)).compact
+    for(const forward of [compact?-.12:.36,0,-.62,.8,-1,1]) {
+      const out=p.side*Math.sqrt(1-forward*forward)
+      const u=c*forward-s*out,v=s*forward+c*out
+      const available=passages.cameraDistance(p.x,p.z,u,v,2.38,guest)
+      if(available>d) { dx=u; dz=v; d=available }
+      if(d>=2.36) break
+    }
+    const seated=THREE.MathUtils.smoothstep(p.seat,.13,.86)
+    const inward=p.side*(.18+.46*seated)
+    const high=Math.max(0,1.9-d)
+    camera.position.set(p.x+d*dx,ground+1.53+.66*high,p.z+d*dz)
+    camera.lookAt(p.x+s*inward,ground+.98+.16*seated,p.z-c*inward)
+    camera.aspect=aspect
+    camera.fov=Math.min(88,56+15*high+28*Math.max(0,1-aspect))
+    camera.updateProjectionMatrix()
+  }
   function prepare(aspect,body=state) {
     if(!state || benchmarkScene) operatorHands(camera,false,guestHere(),null)
     if(benchmarkScene) return
@@ -603,6 +635,12 @@ const walking=(()=>{
       camera.updateProjectionMatrix()
       operatorHands(camera,false,guest,null)
       show(guest,p,truck,null,true)
+      return
+    }
+    if(p.seat>0 && !p.board) {
+      operatorHands(camera,false,guest,null)
+      show(guest,p,truck,null,true)
+      exitView(p,aspect,guest)
       return
     }
     if(!state.first) back=Math.min(back,passages.cameraDistance(p.x,p.z,-c,-s,reach,guest))
@@ -671,6 +709,7 @@ const walking=(()=>{
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',close)
     const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
+      state.board?'Montée en cabine…':state.seat?'Descente du chariot…':
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       recharge.fueling(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Flexible tendu · Revenez vers la pompe.':
         'ZQSD marcher · Clic droit sur la trappe arrière gauche ou sur le support du pistolet'):
@@ -679,7 +718,7 @@ const walking=(()=>{
       fittingRoom.available()?'E · Vestiaire   /   '+location+' · Suivez la flèche':
       guide?'ZQSD · Suivez le passage violet vers le garage'+(parked?' · Place '+yard.place(yard.current()):''):
       parked && state.z>south && !state.board && !state.seat && !close?location+' · Approchez du côté de votre engin puis appuyez sur X':
-      cour.hint(state) || (state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
+      cour.hint(state) || (close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint
   }

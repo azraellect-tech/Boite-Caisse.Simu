@@ -2,7 +2,7 @@
 
 **[Télécharger le portable Windows x64 · Corps en vue subjective 17.7.32 · 0a175d4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Corps en vue subjective 17.7.32](#corps-en-vue-subjective-17732)** · `correction-visuelle-personnage` · LAN 33
+**Essai en cours · [Descente des véhicules 17.7.33](#descente-des-véhicules-17733)** · `correction-visuelle-personnage` · LAN 33
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -630,6 +630,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Contrôler les [38 combinaisons](tests/cariste.cjs), les [lignes de vue des deux modèles](tests/corps.py), les [changements de caméra](tests/pieton.py) et les [tenues des deux joueurs](tests/lan.cjs).
 - [x] Compiler et contrôler le [portable `0a175d4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Personnages-17.7.32-0a175d4-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [le cadrage en jeu sous Windows](README.md#corps-en-vue-subjective--essai-17732) avec une tenue personnalisée.
+
+#### Descente des véhicules 17.7.33
+
+- [x] Montrer le geste pendant 1,05 seconde dès la sortie avec **X**, puis passer en vue subjective ou en suivi selon la vue de conduite.
+- [x] Adapter les appuis au côté libre, aux marchepieds et aux deux types de poste. Conserver la montée et la tenue du vestiaire.
+- [x] Vérifier les [42 configurations et le recul en allée](tests/descente.py) ainsi que la [descente de chaque joueur sur les deux postes LAN](tests/lan.cjs).
+- [ ] Valider [la descente en jeu sous Windows](README.md#descente-des-véhicules--essai-17733), en cabine puis en vue extérieure.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

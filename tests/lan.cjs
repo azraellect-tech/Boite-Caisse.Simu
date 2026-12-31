@@ -1055,6 +1055,31 @@ async function testLan() {
     await guest.keyboard.up('z')
     await wait(guest,()=>!walking.active && document.querySelector('#walk-notice').textContent.includes('Immobilisez'))
     await wait(host,()=>!lanPeer.velocity)
+    // Sample actual display poses on both clients. Polling for a particular
+    // value of seat can miss the whole gesture on a slow software renderer.
+    await Promise.all(both.map(page=>page.evaluate(()=>{
+      const prepare=walking.prepare,guest=lanRole==='guest',samples=[[],[]]
+      walking.prepare=(aspect,body=walking.state)=>{
+        prepare(aspect,body)
+        const remote=guest?lanOther?.pedestrian:walking.remote
+        const eye=walking.active?walking.camera:driver
+        for(const [role,p] of [[guest,body],[!guest,remote]]) {
+          if(!p || p.board || !(p.seat>0 && p.seat<1)) continue
+          const actor=scene.children.find(m=>m.name==='Cariste 07' && m.userData.guest===role)
+          const visible=new Set()
+          actor?.traverseVisible(m=>{
+            if(m.isMesh && eye.layers.test(m.layers) && m.material.visible) visible.add(m.name)
+          })
+          const whole=['casque','veste','bassin','cuisse-1','cuisse1','Main gauche','Main droite']
+            .every(name=>visible.has(name))
+          const local=role===guest
+          samples[+role].push({seat:p.seat,side:p.side,whole,first:p.first && p.view===driverView,
+            tools:local && !!operatorHands.view?.root.visible,
+            distance:local?Math.hypot(eye.position.x-p.x,eye.position.z-p.z):null})
+        }
+      }
+      window.endExitProbe=()=>{walking.prepare=prepare;return samples}
+    })))
     await host.keyboard.press('x')
     await wait(guest,()=>walking.remote && !walking.active && !walking.remote.seat)
     await guest.keyboard.press('ArrowUp')
@@ -1064,6 +1089,22 @@ async function testLan() {
     await guest.keyboard.press('x')
     await together(arriving)
     await together(()=>walking.state.first && walking.remote.first)
+    const exits=await Promise.all(both.map(page=>page.evaluate(()=>{
+      const samples=window.endExitProbe()
+      delete window.endExitProbe
+      walking.prepare(1.7)
+      return {samples,fps:walking.camera.fov===68 && operatorHands.view.root.visible}
+    })))
+    for(const [i,{samples,fps}] of exits.entries()) {
+      assert.ok(fps,'Retour en vue subjective au sol')
+      for(const [role,poses] of samples.entries()) {
+        const label='Descente du cariste '+role+' sur le poste '+i
+        assert.ok(poses.length,label+' · aucune pose intermédiaire')
+        assert.ok(poses.every(p=>p.whole && p.first && !p.tools && p.side===exits[0].samples[role][0].side),label)
+        if(role===i) assert.ok(poses.some(p=>p.distance>.5),label+' · caméra de suivi')
+      }
+    }
+    console.log('Descente des deux caristes en suivi, corps entiers et retour en vue subjective sur chaque poste OK')
     // Only the owning player confirms a local look. Let the usual LAN
     // heartbeat carry each change, including custom colours and the face.
     const hostLook=await host.evaluate(()=>{

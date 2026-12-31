@@ -245,8 +245,11 @@ function createFleetVisuals() {
       bar(steel,-.504,.835,s*.314,-.485,1.017,s*.314,.025,metal)
       box(steel,step,.311,s*(half-.142),compact?.281:.46,.075,.284,.024,metal)
       box(black,step,.355,s*(half-.105),compact?.259:.432,.019,.157,0,grate)
-      box(edge,step,.52,s*(half-.145),compact?.281:.455,.259,.234,.032)
-      decal(vent,step,.52,s*(half-.026),compact?.209:.356,.155,s<0?pi:0)
+      // Laisser le passage des chaussures entre le bloc batterie et
+      // le capot. Le dessus de la grille sert d'appui intermédiaire.
+      box(edge,step,.473,s*(half-.145),compact?.281:.455,.165,.234,.024)
+      decal(vent,step,.473,s*(half-.026),compact?.209:.356,.106,s<0?pi:0)
+      box(black,step,.564,s*(half-.145),compact?.246:.408,.018,.213,.007,grate)
     }
     const slab=half-(compact?.049:.072)
     const top=compact?.617:big?.781:.72
@@ -299,11 +302,11 @@ function createFleetVisuals() {
       round(amber,.493,.932,-.396,.05,.024,'y')
       for(const s of S) {
         const rail=s*(half-.047)
-        box(color,.475,.752,rail,.729,.281,.079,.031)
-        decal(vent,.534,.754,rail+s*.042,.392,.162,s<0?pi:0)
-        box(black,.09,.786,rail,.1,.181,.091,.022,tire)
-        bar(color,.104,.796,rail,.034,1.12,rail,.031)
-        bar(color,.034,1.12,rail,face+.14,1.12,rail,.031)
+        box(color,.569,.752,rail,.541,.281,.079,.031)
+        decal(vent,.568,.754,rail+s*.042,.392,.162,s<0?pi:0)
+        box(black,.31,.786,rail,.062,.181,.091,.022,tire)
+        bar(color,.009,.796,rail,.013,1.12,rail,.031)
+        bar(color,.013,1.12,rail,face+.14,1.12,rail,.031)
         bar(color,face+.14,1.12,rail,face+.057,1.038,rail,.031)
         bar(dark,.014,1.12,rail,face+.172,1.12,rail,.035,tire)
       }

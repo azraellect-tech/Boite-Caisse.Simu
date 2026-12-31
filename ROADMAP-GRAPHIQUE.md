@@ -10,6 +10,10 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Descente des véhicules · 17.7.33
+
+Le cadrage latéral temporaire montre le personnage entier avec sa tenue. Le mouvement des mains, des jambes et du bassin suit le temps de descente transmis en LAN. La caméra utilise le dégagement disponible du côté choisi et les mains de la vue subjective reviennent une fois au sol. [Comparer les sorties](README.md#descente-des-véhicules--essai-17733) à gauche et à droite, près d’un obstacle puis dans une allée libre.
+
 ### Corps en vue subjective · 17.7.32
 
 Sur `correction-visuelle-personnage`, les deux modèles utilisent les vêtements et les couleurs du vestiaire dans les vues à pied et en cabine. Les [tests de visibilité](tests/corps.py) contrôlent le cadrage du buste et des chaussures à pied, les jambes assises, les caméras auxiliaires et la lecture du combiné sur les sept engins. Le volant et les deux timons partagent leurs cotes avec les prises du personnage. [Contrôle en jeu](README.md#corps-en-vue-subjective--essai-17732).
