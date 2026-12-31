@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**[Télécharger le portable Windows x64 · Cariste masculin 17.7.39 · 5d23a6e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Cariste féminine 17.7.40 · c466f33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
 **Essai en cours · [Cariste féminine 17.7.40](#cariste-féminine-17740)** · `correction-visuelle-personnage` · LAN 34
 
@@ -691,6 +691,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Reprendre le visage et les volumes féminins dans les trois vues, ajuster le bikini du jeu et distinguer peau, cheveux et tissu en PBR.
 - [x] Ajouter les cheveux longs ondulés sous onze coiffes et garder le choix sous les autres. Proposer le blond initial et une couleur libre.
 - [x] Tester les raccords du corps, les mouvements des mèches, la lecture des anciens favoris et le partage des tenues en LAN 34.
+- [x] Compiler et contrôler le [portable `c466f33`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [la cariste sous Windows](README.md#cariste-féminine--essai-17740) en tenue Plage, en tenue de travail et en cabine.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

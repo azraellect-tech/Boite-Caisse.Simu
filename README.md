@@ -1,12 +1,12 @@
 # Quai 07
 
-**[Télécharger le portable Windows x64 · Cariste masculin 17.7.39 · 5d23a6e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe)**
+**[Télécharger le portable Windows x64 · Cariste féminine 17.7.40 · c466f33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe)**
 
-v0.2.11 · non signé · 153 304 948 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) · [Sources `5d23a6e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/5d23a6e6f3453278bce4d59b4317141ceefec67d)
+v0.2.11 · non signé · 153 308 168 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) · [Sources `c466f33`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/c466f330a68dcb9894976fbe9f159a49b112e989)
 
-SHA-256 `7662d63ce9629ec817aea7be066ae88fd0a3dbbd8aa5d06a525b8e048fd2f4eb`
+SHA-256 `e834796d9b7cfb685768f93c75921eda71bcf4be7b3b2e172cd59ab6d17b6858`
 
-Au menu, vérifiez **v0.2.11 · 5d23a6e**. Installez cette même révision sur les deux postes en LAN. [Essayer le cariste](#cariste-masculin--essai-17739).
+Au menu, vérifiez **v0.2.11 · c466f33**. Installez cette même révision sur les deux postes en LAN. [Essayer la cariste](#cariste-féminine--essai-17740).
 
 ## Quai 07 pour Windows · v0.2.11
 

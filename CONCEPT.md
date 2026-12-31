@@ -1,6 +1,6 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**[Télécharger le portable Windows x64 · Cariste masculin 17.7.39 · 5d23a6e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Cariste féminine 17.7.40 · c466f33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
@@ -1515,13 +1515,26 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**[Télécharger le portable Windows x64 · Cariste féminine 17.7.40 · c466f33](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe)**
+
+v0.2.11 · non signé · 153 308 168 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) · [Sources `c466f33`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/c466f330a68dcb9894976fbe9f159a49b112e989)
+
+SHA-256 `e834796d9b7cfb685768f93c75921eda71bcf4be7b3b2e172cd59ab6d17b6858`
+
+Le menu de cet essai doit afficher **v0.2.11 · c466f33**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe"
+```
+
 **[Télécharger le portable Windows x64 · Cariste masculin 17.7.39 · 5d23a6e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe)**
 
 v0.2.11 · non signé · 153 304 948 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) · [Sources `5d23a6e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/5d23a6e6f3453278bce4d59b4317141ceefec67d)
 
 SHA-256 `7662d63ce9629ec817aea7be066ae88fd0a3dbbd8aa5d06a525b8e048fd2f4eb`
 
-Le menu de cet essai doit afficher **v0.2.11 · 5d23a6e**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+Le menu de l’essai 17.7.39 affiche **v0.2.11 · 5d23a6e**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
 
 ```powershell
 git lfs pull --include="windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe"
@@ -2219,3 +2232,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Portable 17.7.39 · `5d23a6e`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais du rendu PBR des caristes, du maillot, des déplacements à pied, de la descente des véhicules et du vestiaire passent sur les fichiers extraits.
 
 **Après `7694920` · Cariste féminine 17.7.40** — Nouvelle silhouette, visage et matières PBR. Le bikini Plage garde sa coupe et ses couleurs ajustables. Ajout des cheveux longs ondulés, du blond initial et du sélecteur de teinte libre, avec conservation des tenues enregistrées et partage en LAN 34.
+
+**Portable 17.7.40 · `c466f33`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.40-c466f33-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais du rendu PBR des caristes, du maillot, des déplacements à pied, de la descente des véhicules et du vestiaire passent sur les fichiers extraits.
