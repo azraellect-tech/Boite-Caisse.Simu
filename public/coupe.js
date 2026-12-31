@@ -946,13 +946,22 @@ function makeOutfitCut(kit,look) {
         lerp(-263,y,t),lerp(axis+width*outside,z,t)+bow*(outside>0?11*outside:2*outside)]
     })
     kit.expandRing(last,s)
+    const binding=.075
     function fabric(i,t) {
       const a=sample(hem,i),mid=sample(middle,i),end=waist(i*PI/32,0)
       // Interpolating quadratic through the three fitted sections.
-      return mid.map((m,k)=>lerp(a[k],end[k],t)+4*t*(1-t)*(m-(a[k]+end[k])/2))
+      const point=mid.map((m,k)=>lerp(a[k],end[k],t)+4*t*(1-t)*(m-(a[k]+end[k])/2))
+      if(!woman && i<16 && t>binding) {
+        // Ease the front of the briefs across both panels. Peak two
+        // thirds up, with zero displacement and slope at both bindings.
+        const u=(t-binding)/(1-binding)
+        const ease=6.75*u*u*(1-u)
+        point[0]+=17*ease*ease*(1-THREE.MathUtils.smoothstep(point[2],0,85))
+      }
+      return point
     }
-    surface([0,.04,.075],b,cloth,fabric)
-    surface([.075,.15,.23,.31,.4,.5,.61,.72,.84,.93,1],c,cloth,fabric)
+    surface([0,.04,binding],b,cloth,fabric)
+    surface([binding,.15,.23,.31,.4,.5,.61,.72,.84,.93,1],c,cloth,fabric)
   }
 
 

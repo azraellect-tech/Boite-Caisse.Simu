@@ -20,6 +20,10 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Maillot masculin · Essai 17.7.38
+
+Au vestiaire, choisissez le modèle masculin et l’ensemble **Plage**. Faites pivoter le personnage de face, de trois quarts puis de profil pour observer le léger arrondi à l’avant du slip de bain. Vérifiez aussi le bord des cuisses en marchant et en montant en cabine.
+
 ### Gants de travail · Essai 17.7.37
 
 Au vestiaire de l’accueil, ouvrez **Gants**. Les 18 paires reprennent la forme des mains nues, avec une coupe adaptée à chaque cariste. Les couleurs choisies et les motifs restent en place.

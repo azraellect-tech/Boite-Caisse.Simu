@@ -10,6 +10,10 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Maillot masculin · 17.7.38
+
+Le panneau avant du slip de bain gagne jusqu’à 17 mm de relief. La coupe utilise les sommets existants, sans modifier les textures PBR ni ajouter de triangles. [Vérifier la silhouette](README.md#maillot-masculin--essai-17738).
+
 ### Gants de travail · 17.7.37
 
 Le pouce et la paume partagent leur contour et leur éclairage. Une bande distincte de la texture suit le pouce pour garder les motifs sur le dos et le revêtement antidérapant du côté de la prise. Les 18 paires partagent une géométrie par morphologie, côté et geste. De 1 506 à 1 666 triangles par gant, avec un seul matériau PBR. [Contrôle visuel en jeu](README.md#gants-de-travail--essai-17737).

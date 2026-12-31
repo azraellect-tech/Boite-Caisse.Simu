@@ -273,6 +273,12 @@ function verifyPelvis(model, body) {
   assert.ok(body ? low > -.06 && low < -.04 : low > -.09 && low < -.07, 'Profondeur du bassin')
   assert.ok(seam.every(p => p.x < (body ? .10 : .12)), 'Profil du bas-ventre')
   assert.ok(seam.filter(p => p.y < low + .01).every(p => p.x < .06), 'Couture sous le bassin')
+  if (!body) {
+    // The added ease belongs below the elastic, clear of the leg binding.
+    const front = Math.max(...seam.filter(p => p.y > -.04 && p.y < -.025).map(p => p.x))
+    assert.ok(front > .113 && front < .12, 'Galbe du slip de bain masculin')
+    assert.ok(seam.filter(p => p.y > .01).every(p => p.x < .116), 'Taille du slip de bain')
+  }
   const edge = sample('bassin').slice(0, 65)
   assert.ok(edge.every(p => touches(left, p) || touches(right, p)), 'Bord inférieur de l’élastique')
   const base = Math.min(...sample('veste').map(p => p.y))

@@ -4,6 +4,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai 17.7.38 · Maillot masculin** — Le slip de bain prend un peu de volume à l’avant. [Voir au vestiaire](README.md#maillot-masculin--essai-17738) · [Suivi](ROADMAP.md#maillot-masculin-17738).
+
 **Essai 17.7.37 · Gants de travail** — Les 18 paires reprennent le dessin des mains nues, avec une coupe ajustée à chaque cariste. [Essayer les gants](README.md#gants-de-travail--essai-17737) · [Suivi](ROADMAP.md#gants-de-travail-17737).
 
 **Essai 17.7.36 · Mains nues** — Le pouce se prolonge dans la paume et les ongles suivent la courbure des doigts. [Essayer les prises](README.md#mains-nues--essai-17736) · [Suivi](ROADMAP.md#mains-nues-17736).
@@ -34,7 +36,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Pour poursuivre la 17.7.37, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Pour poursuivre la 17.7.38, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -414,6 +416,8 @@ Ouvrir **F2 → Travail à pied** à l’accueil ou en mode libre. En LAN, les d
 **08 · Recharger le chariot.** Vous démarrez à pied devant une borne avec le chariot garé à 32 %. Les quatre gestes sont la prise de la fiche, le branchement, le débranchement et le rangement. Pour essayer l’arrachement, remontez avec **X** après le branchement puis avancez. **F2** permet de relancer l’exercice. En duo, le partenaire peut observer la scène ou garer ensuite son propre chariot sur la zone verte.
 
 **Prise de service · 17.7.20.** Le briefing rappelle les touches du vestiaire, de la cabine et des premières commandes. Le joueur arrive à pied en vue subjective devant la penderie. **E** ou un **clic droit** ouvre le vestiaire. Pour rejoindre le garage sud, faites demi-tour et suivez le chemin violet. La flèche indique d’abord la sortie puis le passage **Personnel**. Dans le garage elle pointe vers l’engin. Appuyez sur **X** à son côté. En carrière, le T18 de l’hôte attend en **03**, celui de l’invité en **03B**. En libre, les E25 occupent **01** et **02** et le T18 commun reste en **03**. Une arrivée tardive en LAN utilise un emplacement dégagé si la place est occupée. **Continuer** préserve les positions sauvegardées. Les exercices et les mesures F10 conservent leur mise en scène.
+
+**Maillot masculin · 17.7.38.** La coupe du slip de bain s’arrondit au centre du devant. Le volume diminue progressivement jusqu’aux côtés, à la taille et au liseré des cuisses. Les deux pans conservent leur couture commune. La retouche suit le bas choisi, quel que soit le haut porté. Le bikini et les pantalons conservent leur coupe.
 
 **Silhouettes · 17.7.23.** Les deux modèles conservent leurs vêtements et leurs accessoires. Le bas du maillot épouse chaque cuisse et les deux pans se rejoignent sous le bassin. La taille reste en place quand le personnage se penche. La coupe du pantalon de travail suit aussi le bas du ventre. Le buste, les épaules, les hanches et les jambes ont des proportions propres à chaque modèle. Le vestiaire, le jeu et le partenaire en LAN utilisent la même géométrie. Les favoris et le protocole LAN 31 restent compatibles.
 
@@ -1336,6 +1340,8 @@ Pour la pompe 17.7.26, lancer `python3 scripts/test_game.py pompe atelier interv
 
 Pour les encadrements 17.7.24, lancer `python3 scripts/test_game.py garage accueil cour hitbox_cour parc pieton porte_mobile ressources_cour`. Dans [garage.py](tests/garage.py), chaque rayon lancé depuis le passage doit toucher une seule face à la largeur attendue. Le test vise 98 points du garage, 84 de la porte du personnel et 40 de la porte est. Il vérifie aussi le linteau, le garde-corps et les deux faces de la cloison à l’ouverture et à la fermeture.
 
+Pour la 17.7.38, lancer `node tests/cariste.cjs` pour contrôler le profil du slip de bain, le raccord des deux pans et la taille dans six poses. Compléter par les essais du vestiaire et du passage en cabine. [Contrôle visuel](README.md#maillot-masculin--essai-17738).
+
 Pour les silhouettes 17.7.23, lancer `node tests/cariste.cjs`. Le test vérifie les articulations des 38 combinaisons de base. Avec l’ensemble Plage, il mesure aussi le profil du bassin, la jonction des deux jambes, le raccord de l’élastique et la position du bas du buste au repos, en course, à la montée en cabine, assis, avec la scanette et pendant une chute. Un second passage contrôle la continuité du bassin, des genoux et des coudes sur 25 positions par mouvement et par modèle. Comparer les [trois angles au vestiaire](README.md#silhouettes--essai-17723) et observer les transitions en vue extérieure. Contrôler les gestes en solo avec `python3 scripts/test_game.py vestiaire accueil chutes atelier controle pieton` et l’apparence du partenaire avec `node tests/lan.cjs --walk`.
 
 Pour la 17.7.37, lancer `node tests/cariste.cjs`. Vérifier les 18 tissus, les deux coupes, la continuité de la base du pouce et de son éclairage, la symétrie des neuf prises et le retour aux mains nues. Compléter avec `python3 scripts/test_game.py vestiaire descente vitesses corps gabarits` et les [contrôles en jeu](README.md#gants-de-travail--essai-17737).
@@ -2159,3 +2165,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `1f14126` · Gants de travail 17.7.37** — Les gants utilisent la même construction que les mains nues. Le pouce rejoint la paume sur seize points. Le tissu suit sa courbure et les renforts restent orientés vers la prise. Les 18 versions partagent les formes en mémoire. Aucun changement de sauvegarde ou de protocole LAN.
 
 **Portable 17.7.37 · `947caa2`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais des deux caristes, des mains nues et gantées, des véhicules et des déplacements à pied passent sur les fichiers extraits.
+
+**Après `c2ef2ba` · Maillot masculin 17.7.38** — Ajustement local du devant du slip de bain. Au repos, le tissu avance de 16,8 mm au maximum. Les bords de jambe, la ceinture et les 37 autres combinaisons de base restent identiques. Les coutures ont été contrôlées dans 202 poses sur les deux modèles.
