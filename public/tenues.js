@@ -96,7 +96,7 @@ const uniforms=(()=>{
   try { local=unpack(localStorage.getItem(store)) } catch {}
   function current(guest) {
     const i=slot(guest)
-    return (i===self()?local:visitors[i]) || defaults[i]
+    return (i===self() && !window.quaiLan?.server?local:visitors[i]) || defaults[i]
   }
   function apply(look) {
     const s=pack(look)
@@ -106,7 +106,7 @@ const uniforms=(()=>{
   }
   // Dans le salon, le numéro du poste est déjà connu mais le rôle
   // réseau de la simulation n’est pas encore actif.
-  const localCode=()=>local?pack(local):''
+  const localCode=()=>window.quaiLan?.server?received[0]||'':local?pack(local):''
   const defaultCode=i=>pack(defaults[i] || defaults[0])
   // Reliable LAN stream: resend on connection, a full refresh or an edit.
   function delta(full=false) {

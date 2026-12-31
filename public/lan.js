@@ -48,7 +48,7 @@ function changeTruckPaint(paint) {
   } catch {}
   paintLocalTruck(currentTruckPaint())
   if(lanRole==='host') sendLanState()
-  else if(lanOther) sendLanInput()
+  else if(receivedWorld()) sendLanInput()
 }
 for(const input of paintInputs) input.oninput=()=>changeTruckPaint(paintInputs.map(field=>field.value))
 document.querySelector('#truck-paint-reset').onclick=()=>{
@@ -67,7 +67,7 @@ const sharedSounds=new Set(['confirm','order','late','floor','rack','carton','st
   'jackEffortF','jackPuffF','jackLand','jackPump0','jackPump1','jackPump2','jackValve',
   'scanOK','filmSnap','ratchet0','ratchet1','ratchet2','ratchet3'])
 function queueLanSound(kind,level,point) {
-  if(!lanPeer || !sharedSounds.has(kind)) return
+  if(!lanPeer && !serverOnly || !sharedSounds.has(kind)) return
   soundEvents.push({id:++soundSerial,kind,level,x:point?.x,z:point?.z})
 }
 function playLanSounds(events) {
@@ -367,7 +367,7 @@ function requestLanOrder(data) {
   lanMarketNote.textContent='Envoi à l’hôte…'
   lanBridge.sendCommand({id,...data,day:shift.day})
 }
-function doLanCommand(message) {
+function doLanCommand(message,pilot=false) {
   if((!careerMode && !['jobStep','vehicle','cour','import'].includes(message.action)) || !lanConnected) return
   // One pending order per guest, ordered delivery. A replay must not debit twice.
   if(lastReceipt && message.id<=lastReceipt.id) {
@@ -378,21 +378,21 @@ function doLanCommand(message) {
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
   else switch(message.action) {
     case 'import':
-      ({ok,text}=importsYard.control(cour.state,message,true))
+      ({ok,text}=importsYard.control(cour.state,message,!pilot))
       if(ok && message.type==='door' && careerMode) autoSaveCareer()
       break
     case 'cour':
-      ({ok,text}=cour.control(message.item,true))
+      ({ok,text}=cour.control(message.item,!pilot))
       break
     case 'vehicle':
-      ({ok,text}=yard.action(message.item,message.type,true))
+      ({ok,text}=yard.action(message.item,message.type,!pilot))
       break
     case 'job':
       ok=handling.begin(message.date,message.task,message.dock)
       text=ok?'Mission lancée. Les charges sont en place.':'Offre indisponible ou zone occupée.'
       break
     case 'jobStep':
-      ok=message.task===handling.current()?.id && handling.act(message.date,lanPeer)
+      ok=message.task===handling.current()?.id && handling.act(message.date,pilot?readLanTruck():lanPeer)
       text=ok?'Étape validée.':'Arrêtez le chariot et vérifiez les consignes.'
       break
     case 'special':
@@ -420,7 +420,7 @@ function doLanCommand(message) {
       break
     case 'upgrade': {
       const item=equipment.find(candidate=>candidate.id===message.item)
-      ok=!!item && installEquipment(item,true)
+      ok=!!item && installEquipment(item,!pilot)
       if(ok) writeCareer(captureCareer())
       text=ok?'Installation terminée · '+item.name:
         'Achat refusé. Vérifiez le solde, le matériel installé et le bilan de 18 h.'
@@ -468,7 +468,7 @@ function renderLanEquipment(panel) {
   const {cash}=statement(shift.day)
   const guest=lanRole==='guest'
   const html=`<div class="shop-head"><span>Trésorerie de l’entreprise <b>${euros.format(cash)}</b></span>
-    <span>Chariot ${guest?'2':'1'}</span></div>
+    <span>Chariot ${lanSelf()+1}</span></div>
     ${shift.elapsed!==closing?'<p>Achats ouverts au bilan de 18 h.</p>':''}
     ${availableEquipment().map(item=>{
       const inventory=partInventory(item.id,guest)
@@ -688,6 +688,7 @@ function drawLanTag(camera) {
 }
 function drawLanLabel(camera,entry,helmet,width,height) {
   const {slot,tag}=entry
+  if(lanDedicated && !lanLobby.name(slot)) return false
   const point=lanPoint.set(0,.14,0).applyMatrix4(helmet.matrixWorld)
   const distance=point.distanceTo(lanEye)
   if(camera.isPerspectiveCamera) {
@@ -852,6 +853,24 @@ function spawnLanPeer() {
   if(careerMode) writeCareer(captureCareer())
   sendLanState()
 }
+function parkDisconnected(guest) {
+  velocity=omega=liftSpeed=steeringInput=0
+  if(cargo) {
+    // Secure the load vertically where the driver left it. Use the same
+    // supports as a manual descent, including overhangs and stacked pallets.
+    const b=footprint(cargo)
+    const level=Math.max(0,tiers.findLastIndex((h,i)=>h<=lift+.001 && onShelf(b,i)))
+    const stacked=!level && lift>=palletHeight &&
+      resting().some(p=>!p.tier && overlaps(footprint(p),b))
+    lift=fork.base=stacked?palletHeight:tiers[level]
+    fork.carry=false
+    mastTilt=bend=0
+    for(const axis of axes) axis.q=axis.v=0
+    // Parking a disconnected truck is never an instruction to call a trailer.
+    lower(stacked?1:level,lift,{requestShipment:false})
+  }
+  yard.disconnect(guest)
+}
 function dropDisconnectedLoad() {
   // Stow a sound plug before hiding the truck. A torn lead remains out
   // of service and stays associated with the same profile until tomorrow.
@@ -865,24 +884,7 @@ function dropDisconnectedLoad() {
   lanPhysics.disconnect()
   lanHeld=[]
   lanActions.length=0
-  withLanPeer(()=>{
-    velocity=omega=liftSpeed=steeringInput=0
-    if(cargo) {
-      // Secure the load vertically where the driver left it. Use the same
-      // supports as a manual descent, including overhangs and stacked pallets.
-      const b=footprint(cargo)
-      const level=Math.max(0,tiers.findLastIndex((h,i)=>h<=lift+.001 && onShelf(b,i)))
-      const stacked=!level && lift>=palletHeight &&
-        resting().some(p=>!p.tier && overlaps(footprint(p),b))
-      lift=fork.base=stacked?palletHeight:tiers[level]
-      fork.carry=false
-      mastTilt=bend=0
-      for(const axis of axes) axis.q=axis.v=0
-      // Parking a disconnected truck is never an instruction to call a trailer.
-      lower(stacked?1:level,lift,{requestShipment:false})
-    }
-    yard.disconnect(true)
-  })
+  withLanPeer(()=>parkDisconnected(true))
   // Never leave a missing driver in a trailer that may depart.
   // spawnLanPeer rechecks this parking space against the current stock.
   if(semi.active() && shapes(rect(lanPeer.x,lanPeer.z,lanPeer.heading),
@@ -962,7 +964,7 @@ function stationaryTruck(a,b) {
     a.spins.every((spin,i)=>spin===b.spins[i]) && a.axes.every(([q],i)=>q===b.axes[i][0])
 }
 function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
-  if(!lanPeer || lanLobby.starting) return
+  if(lanLobby.starting || (serverOnly?!dedicatedServer.active:!lanPeer)) return
   // An immediate send (join, transaction) can precede the next pose pass.
   if(!periodic && cargo) {
     alignForks()
@@ -985,6 +987,9 @@ function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
     (careerMode && (!sentMarket || sentMarket.day!==shift.day || sentMarket.north!==north))
   const sendMarket=careerMode && (marketDirty || full)
   const host=networkTruck({...readLanTruck(),paint:currentTruckPaint(),...walking.snapshot(false)})
+  if(serverOnly && lanLobby.players[0]?.ready)
+    drivers.push({slot:0,truck:host,outfit:uniforms.code(0),reply:walking.pilotReply})
+  if(!drivers.length) return
   const guest=drivers[0].truck
   const station=recharge.wire()
   const yardVersion=yard.version,sendYard=full || lastWorld.yardVersion!==yardVersion
@@ -1039,6 +1044,8 @@ function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
       path:d.load?[d.path.x,d.path.z,d.path.a,d.path.w,d.path.d]:null}))}
   // Un seul calcul des différences du monde et des sons pour toute l'équipe.
   // Une fenêtre d'envoi indépendante évite qu'un invité ralenti bloque le dépôt.
+  if(serverOnly) lastWorld.sim=dedicatedServer.sample()
+  else if(typeof benchLan!=='undefined') benchLan.sample({states:1})
   const previousDrivers=lastDrivers
   lastDrivers=drivers
   for(const entry of drivers) lanWithPeer(entry.slot,slot=>{
@@ -1073,9 +1080,9 @@ function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
     stream.sent=sentFrame
     if(stream.queue.length===3) stream.queue.shift()
     stream.queue.push(sentFrame)
-    const others=drivers.filter(d=>d!==entry).map(d=>({slot:d.slot,truck:d.truck,
+    const others=drivers.filter(d=>d!==entry && d.slot!==0).map(d=>({slot:d.slot,truck:d.truck,
       outfit:!packet.base || previousDrivers.find(p=>p.slot===d.slot)?.outfit!==d.outfit?d.outfit:undefined}))
-    lanBridge.sendState({...packet,to:slot,toPlayerId:lanConnectionId,slot,guest:entry.truck,others,
+    lanBridge.sendState({...packet,to:slot,toPlayerId:serverOnly?lanLobby.ids[slot]:lanConnectionId,slot,guest:entry.truck,others,
       tandem:tandem.slot===slot,walkReply:entry.reply||undefined,field:floorWork.forSlot(packet.field,slot)})
   })
 }
@@ -1159,7 +1166,7 @@ function validLanWorld(state) {
   } else if(!state.base || previous?.yardVersion!==state.yardVersion ||
       state.yardMotion!==undefined && !yard.validMotion(state.yardMotion)) return false
   const active=(state.yard || previous.yard).active
-  if(state.host?.vehicle!==active[0] || state.guest?.vehicle!==active[lanSelf() || state.slot || 1]) return false
+  if(state.host?.vehicle!==active[0] || state.guest?.vehicle!==active[state.slot??(lanSelf()||1)]) return false
   const m=state.yardMotion
   if(m && (!Array.isArray(m.damage) || !!m.trailer!==!!previous.yard.trailer ||
     (m.trailer?.attached && !active.includes('tracteur')) || (m.reach && !active.includes('retract')) ||
@@ -1189,10 +1196,10 @@ function validLanWorld(state) {
   if(known!==count) return false
   const docks=(list,min,max)=>Array.isArray(list) && list.length>=min && list.length<=max &&
     list.every(d=>d && Number.isFinite(d.time) && d.time>=0 && lanId(d.load,count))
-  if(state.slot!==undefined && (!Number.isInteger(state.slot) || state.slot<1 || state.slot>3 ||
-      lanSelf() && state.slot!==lanSelf())) return false
+  if(state.slot!==undefined && (!Number.isInteger(state.slot) || state.slot<(localPilot()?0:1) || state.slot>3 ||
+      lanRole==='guest' && state.slot!==lanSelf())) return false
   const others=state.others??[]
-  if(!Array.isArray(others) || others.length>2) return false
+  if(!Array.isArray(others) || others.length>(localPilot()?3:2)) return false
   const seats=new Set([0,state.slot??1])
   for(const d of others) {
     if(!Number.isInteger(d?.slot) || d.slot<1 || d.slot>3 || seats.has(d.slot) ||
@@ -1200,7 +1207,7 @@ function validLanWorld(state) {
        (d.outfit && !uniforms.valid(d.outfit))) return false
     seats.add(d.slot)
   }
-  const drivers=[state.host,state.guest,...others.map(d=>d.truck)]
+  const drivers=[...(localPilot()?[]:[state.host]),state.guest,...others.map(d=>d.truck)]
   const freightIds=drivers.filter(d=>d?.load).map(d=>d.load.id)
   if(new Set(freightIds).size!==freightIds.length ||
      drivers.filter(d=>d?.carryingTruck).length!==drivers.filter(d=>d?.truckPose?.phase==='carried').length ||
@@ -1320,9 +1327,11 @@ function applyLanWorld(state) {
   if(state.yard) yard.sync(state.yard)
   else if(state.yardMotion) yard.syncMotion(state.yardMotion)
   setLanTruck(guest)
-  lanOther=decodeLanTruck(state.host)
-  paintLanTruck(lanOther)
-  uniforms.receive(state.outfit)
+  if(!localPilot()) {
+    lanOther=decodeLanTruck(state.host)
+    paintLanTruck(lanOther)
+    uniforms.receive(state.outfit)
+  }
   walking.sync(guest,lanOther,state.walkReply)
   for(let i=1;i<=3;i++) if(i!==lanSelf()) lanWithPeer(i,slot=>{
     const incoming=state.others?.find(d=>d.slot===slot)
@@ -1346,7 +1355,11 @@ function applyLanWorld(state) {
   floorWork.sync(state.field,!state.base)
   seenFrame=state.sequence
   repairFrame=0
-  rememberLanFrame(state,guest,lanOther)
+  rememberLanFrame(state,guest,localPilot()?guest:lanOther)
+  if(typeof benchLan!=='undefined') {
+    benchLan.sample({states:1})
+    if(lanDedicated && state.sim) dedicatedServer.accept(state.sim)
+  }
   if(!state.base) sendLanInput()
   playLanSounds(state.sounds)
   playLanImpacts(state.impacts)
@@ -1428,8 +1441,10 @@ function displayLanTrucks(guest,host,others=[],next,t) {
   }))
   setLanTruck(guest)
   alignForks()
-  lanOther=host
-  paintLanTruck(host)
+  if(!localPilot()) {
+    lanOther=host
+    paintLanTruck(host)
+  }
 }
 function drawLanFrame(now) {
   const latest=lanFrames.at(-1)
@@ -1485,7 +1500,7 @@ function resumeLanPlay() {
 }
 function queueLanFork(action) {
   if(lanActions.length<6) lanActions.push(action)
-  if(lanOther) sendLanInput()
+  if(receivedWorld()) sendLanInput()
 }
 function sendLanInput(request,task) {
   const held=lanMoves.filter(key=>keys.has(key))
@@ -1495,7 +1510,7 @@ function sendLanInput(request,task) {
     operator:walking.input(request),task,paint:currentTruckPaint(),outfit:uniforms.delta()})
 }
 function flushLanKeys() {
-  if(lanRole==='guest' && lanOther && lanMoves.filter(key=>keys.has(key)).join()+'|'+walking.mask()!==lastKeys) sendLanInput()
+  if(lanRole==='guest' && receivedWorld() && lanMoves.filter(key=>keys.has(key)).join()+'|'+walking.mask()!==lastKeys) sendLanInput()
 }
 // Registered after the game's listeners so releases, focus loss and opening
 // a menu clear the remote throttle immediately, even between two frames.
@@ -1514,18 +1529,18 @@ function pumpLan(now) {
     else flushLanKeys()
     return
   }
-  if(!lanPeer) return
+  if(!lanPeer && !serverOnly || serverOnly && !dedicatedServer.active) return
   expireLanKeys(now)
   // Back pressure applies before computing deltas or consuming one-shot sounds.
   // Once acknowledged, send the newest simulation, never a queue of old poses.
-  if((!inputChanged && now+1<nextLanTick) || !anyLanPeer(()=>canSend())) return
+  if((!inputChanged && now+1<nextLanTick) || !(serverOnly && lanLobby.players[0]?.ready && canSend(0)) && !anyLanPeer(()=>canSend())) return
   nextLanTick=inputChanged || now-nextLanTick>=lanPeriod?now+lanPeriod:nextLanTick+lanPeriod
   sendLanState(!inputChanged,now,true)
   inputChanged=false
 }
 function updateLanStatus() {
-  const count=1+lanTrucks().length
-  const label=lanRole==='guest'?'LAN · Invité J'+(lanSelf()+1)+' · '+count+'/4':
+  const count=lanDedicated?lanLobby.players.filter(p=>p?.ready).length:1+lanTrucks().length
+  const label=lanDedicated?'Dédié · J'+(lanSelf()+1)+' · '+count+'/4'+(lanLobby.leader()?' · Chef':''):lanRole==='guest'?'LAN · Invité J'+(lanSelf()+1)+' · '+count+'/4':
     count>1?'LAN · Hôte · '+count+'/4'+(count<4?' · '+lanAddress:''):'LAN · En attente · 1/4 · '+lanAddress
   if(label!==lanStatus.textContent) lanStatus.textContent=label
 }
@@ -1567,7 +1582,7 @@ function admitLanGuest(slot,id,outfit) {
 function choosePrimaryPeer() {
   if(lanRole!=='host') return
   const first=[1,2,3].find(i=>i===selectedLanSlot?lanPeer:lanRoster[i].lanPeer)
-  lanConnected=!!first
+  lanConnected=!!first || serverOnly && !!lanLobby.players[0]?.ready
   switchLanSlot(tandem.slot || first || 1)
   updateLanStatus()
 }
@@ -1630,6 +1645,7 @@ function resetLanControls() {
   lastDrivers=[]
   switchLanSlot(1)
   localLanSlot=1
+  lanDedicated=serverOnly
   guestPurchases=lanRoster[1].inventory
   uniforms.reset()
   walking.reset()
@@ -1699,7 +1715,7 @@ async function startLan(role,career=false,retry=0) {
   lanFeedback.textContent=role==='host'?'Ouverture du dépôt…':'Connexion au dépôt…'
   let result
   try {
-    result=role==='host'?await lanBridge.host():await lanBridge.join(address)
+    result=role==='host'?await lanBridge.host():await lanBridge.join(address,document.querySelector('#lan-password').value)
   } catch {
     result={error:'Connexion LAN indisponible.'}
   }
@@ -1713,7 +1729,9 @@ async function startLan(role,career=false,retry=0) {
     return
   }
   lanHostId=role==='host'?result.playerId:null
-  localLanSlot=role==='guest'?result.slot||1:1
+  lanDedicated=serverOnly || !!result.dedicated
+  localLanSlot=role==='guest'?result.slot??1:1
+  if(lanDedicated) dedicatedServer.resetSamples()
   if(role==='guest') rememberLanAddress(address)
   lanFeedback.textContent=''
   lanLobby.begin(role,role==='host'?(result.addresses.join(' / ') || '127.0.0.1'):address,career)
@@ -1721,6 +1739,12 @@ async function startLan(role,career=false,retry=0) {
 }
 if(lanBridge) {
   if(lastAddress) rememberLanAddress(lastAddress)
+  document.querySelector('#lan-local').onclick=()=>{
+    if(!lanPending) {
+      lanIp.value='127.0.0.1'
+      startLan('guest')
+    }
+  }
   lanIp.oninput=()=>clearTimeout(retryTimer)
   rejoin.onclick=()=>{
     lanIp.value=lastAddress
@@ -1753,6 +1777,7 @@ function dispatchLanMessage(message) {
   }
   if(lanLobby.message(message)) return
   if(lanRole==='host') {
+    if(serverOnly && message.slot===0) return dedicatedServer.message(message)
     const slot=message.slot??1
     if(!Number.isInteger(slot) || slot<1 || slot>3) return
     lanWithPeer(slot,()=>{
@@ -1761,7 +1786,7 @@ function dispatchLanMessage(message) {
     })
     if(message.kind==='connected' || message.kind==='peer-left') {
       choosePrimaryPeer()
-      if(message.kind==='peer-left' && lanPeer) {fullFrame=0;sendLanState()}
+      if(message.kind==='peer-left' && (lanPeer || serverOnly)) {fullFrame=0;sendLanState()}
     }
   } else receiveLanMessage(message)
 }

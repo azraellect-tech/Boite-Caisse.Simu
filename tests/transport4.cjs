@@ -87,7 +87,9 @@ async function tests(port) {
     p.lan.sendLobby({ ...profile(p), ready: 'no' })
     p.lan.sendLobby({ ...profile(p), outfit: 'x'.repeat(97) })
     p.lan.sendLobby({ ...profile(p), name: 'X'.repeat(129) })
-    p.lan.sendLobby({ ...profile(p), kind: 'connected', room: {}, slot: 0, playerId: hostId })
+    // Dedicated-only controls cannot start or alter a classic session.
+    p.lan.sendLobby({ start: true })
+    p.lan.sendLobby({ ...profile(p), kind: 'connected', room: {}, slot: 0, playerId: hostId, next: true })
   }
   await until(() => queue.length >= 3, 'profils du salon')
   assert.equal(queue.length, 3)

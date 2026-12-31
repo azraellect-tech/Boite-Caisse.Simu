@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('quaiLan', {
   benchmarkInfo: () => ipcRenderer.invoke('benchmark:info'),
   ownsCareer: id => ipcRenderer.invoke('lan:owns-career', id),
   host: () => ipcRenderer.invoke('lan:host'),
-  join: address => ipcRenderer.invoke('lan:join', address),
+  join: (address, password) => ipcRenderer.invoke('lan:join', address, password),
   leave: () => ipcRenderer.invoke('lan:leave'),
   sendLobby: data => ipcRenderer.send('lan:lobby', data),
   sendInput: data => ipcRenderer.send('lan:input', data),

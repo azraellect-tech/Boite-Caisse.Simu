@@ -52,7 +52,10 @@ const lanLobby=(()=>{
     preview=null
     previews.clear()
   }
+  const leadSlot=()=>players.findIndex(p=>p && (!running || p.ready))
+  const leader=()=>lanDedicated && !serverOnly && me===leadSlot()
   function draw() {
+    if(serverOnly) return
     if(!role || lanRole) return
     const self=players[me],group=players.filter(Boolean)
     const count=group.length,total=group.filter(p=>p.ready).length
@@ -62,7 +65,7 @@ const lanLobby=(()=>{
       seat.row.classList.toggle('empty',!p)
       seat.row.classList.toggle('mine',i===me)
       seat.row.classList.toggle('ready',!!p?.ready)
-      seat.role.textContent='J'+(i+1)+(i===0?'  ·  HÔTE':'')+(me===i?'  ·  VOUS':'')
+      seat.role.textContent='J'+(i+1)+(lanDedicated?(i===leadSlot()?'  ·  CHEF':''):i===0?'  ·  HÔTE':'')+(me===i?'  ·  VOUS':'')
       seat.name.textContent=p?.name || 'Place libre'
       seat.state.textContent=!p?'':p.ready?running?'En jeu':'Prêt':'En préparation'
       if(!p) {
@@ -76,7 +79,7 @@ const lanLobby=(()=>{
       }
     }
     nextPreview()
-    el('mode').textContent=!self?'Connexion…':(career?'Carrière':'Service libre')+(running?' en cours':'')
+    el('mode').textContent=!self?'Connexion…':(lanDedicated?'Dédié · ':'')+(career?'Carrière':'Service libre')+(running?' en cours':'')
     el('count').textContent=count+' / 4'
     el('total').textContent=running?total+' en jeu':!total?'Aucun joueur prêt':total+' sur '+count+(total>1?' prêts':' prêt')
     field.disabled=skin.disabled=!self || self.ready
@@ -84,15 +87,15 @@ const lanLobby=(()=>{
     ready.setAttribute('aria-pressed',String(!!self?.ready))
     ready.textContent=self?.ready?'Annuler « Prêt »':running?'Prêt · Rejoindre':'Prêt'
     ready.disabled=!self || !!error && !self.ready
-    start.hidden=role!=='host'
-    start.disabled=role!=='host' || count<2 || total!==count || starting
+    start.hidden=running || role!=='host' && !leader()
+    start.disabled=start.hidden || count<(lanDedicated?1:2) || total!==count || starting
     const note=el('note')
     note.classList.toggle('invalid',!!error)
     note.textContent=!self?'Connexion au salon…':error || (running?'Le service a déjà commencé. Rejoignez vos collègues dès que vous êtes prêt.':
-      count<2?'Communiquez votre adresse à un collègue pour jouer à deux, trois ou quatre.':
+      !lanDedicated && count<2?'Communiquez votre adresse à un collègue pour jouer à deux, trois ou quatre.':
       !self.ready?'Choisissez votre tenue puis cliquez sur « Prêt ».':
       !start.disabled?'Toute l’équipe est prête. Vous pouvez lancer la partie.':
-      total===count?'Toute l’équipe est prête. L’hôte peut lancer la partie.':'En attente des autres joueurs…')
+      total===count?'Toute l’équipe est prête. Le chef peut lancer la partie.':'En attente des autres joueurs…')
   }
   // Les fiches ne transitent que lors des changements du salon ou du groupe.
   function publish() {
@@ -100,7 +103,8 @@ const lanLobby=(()=>{
       if(p?.ready && (!i || lanTruckAt(i))) p.outfit=uniforms.code(i)
     }
     const room={career,running,players}
-    for(let to=1;to<4;to++) if(ids[to]) lanBridge.sendLobby({to,toPlayerId:ids[to],room})
+    for(let to=serverOnly?0:1;to<4;to++) if(ids[to]) lanBridge.sendLobby({to,toPlayerId:ids[to],room})
+    if(serverOnly) dedicatedServer.report()
     draw()
   }
   function setProfile(i,data) {
@@ -114,11 +118,18 @@ const lanLobby=(()=>{
     p.outfit=data.outfit
     p.ready=!!resume || ok && data.ready
     if(p.ready) {
-      if(i===0) saveName(p.name)
+      if(i===0 && !serverOnly) saveName(p.name)
       if(running) returning.set(ids[i],p.name)
     }
+    if(serverOnly && p.ready) {
+      uniforms.receive(p.outfit,i)
+      dedicatedServer.claim(i,ids[i])
+    }
     publish()
-    if(running && p.ready) admitLanGuest(i,ids[i],p.outfit)
+    if(running && p.ready) {
+      if(i===0) dedicatedServer.admit()
+      else admitLanGuest(i,ids[i],p.outfit)
+    }
   }
   function submit(wantReady) {
     clearTimeout(debounce)
@@ -132,7 +143,7 @@ const lanLobby=(()=>{
     else lanBridge.sendLobby(data)
   }
   function receive(room) {
-    if(!room || !Array.isArray(room.players) || room.players.length!==4 || !room.players[0] || !room.players[me] ||
+    if(!room || !Array.isArray(room.players) || room.players.length!==4 || !lanDedicated && !room.players[0] || !room.players[me] ||
       typeof room.running!=='boolean' || typeof room.career!=='boolean' || running && !room.running ||
       room.players.some(p=>p!==null && (!p || typeof p.name!=='string' || !valid(p.name) || !suit(p.outfit) || typeof p.ready!=='boolean'))) return
     const first=!players[me]
@@ -140,7 +151,23 @@ const lanLobby=(()=>{
     career=room.career
     running=room.running
     const self=players[me]
-    if(lanRole) {dirty=true;return}
+    if(lanRole) {
+      if(lanDedicated) {
+        for(const id of ['next-day','skip','skip-hint']) document.getElementById(id).hidden=!career || !leader()
+        if(career && leader()) refreshSkipLabel()
+        if(room.warning && leader()) {
+          const warning=document.getElementById('skip-warning')
+          warning.textContent=room.warning
+          warning.hidden=false
+          clearTimeout(skipWarning?.timer)
+          skipWarning={timer:setTimeout(cancelSkipWarning,4500)}
+        }
+        if(career && screenId==='complete') renderReport()
+        updateLanStatus()
+      }
+      dirty=true
+      return
+    }
     if(self.ready) {
       field.value=self.name
       saveName(self.name)
@@ -165,13 +192,14 @@ const lanLobby=(()=>{
     me=role==='host'?0:localLanSlot
     career=mode
     players=Array(4).fill(null)
+    if(serverOnly) return
     field.value=savedName() || defaultName(me)
     if(role==='host') {
       if(!valid(field.value)) field.value=defaultName(0)
       players[0]={name:field.value,outfit:uniforms.localCode(),ready:false}
     }
     el('address').textContent=ip
-    el('invite').textContent='Adresse de l’hôte'
+    el('invite').textContent=lanDedicated?'Adresse du serveur':'Adresse de l’hôte'
     draw()
     showScreen('salon',me?'salon-back':'salon-name')
   }
@@ -195,7 +223,7 @@ const lanLobby=(()=>{
       return true
     }
     const i=m.slot
-    if(!Number.isInteger(i) || i<1 || i>3 || !validPlayerId(m.playerId)) return true
+    if(!Number.isInteger(i) || i<(serverOnly?0:1) || i>3 || !validPlayerId(m.playerId)) return true
     if(m.kind==='connected') {
       if(ids[i]) return true
       ids[i]=m.playerId
@@ -205,7 +233,9 @@ const lanLobby=(()=>{
     }
     if(!ids[i] || ids[i]!==m.playerId) return true
     if(m.kind==='lobby') {
-      setProfile(i,m)
+      if(serverOnly && (m.start || m.next || m.skip || m.rescue || m.deposit || m.purchase)) {
+        if(i===leadSlot()) dedicatedServer.action(m)
+      } else setProfile(i,m)
       return true
     }
     const playing=running && players[i].ready
@@ -217,17 +247,21 @@ const lanLobby=(()=>{
   }
   function launchGroup() {
     const group=players.filter(Boolean)
-    if(role!=='host' || starting || running || group.length<2 || !group.every(p=>p.ready)) return
+    if(role!=='host' || starting || running || group.length<(serverOnly?1:2) || !group.every(p=>p.ready)) return
     starting=true
     stopPreviews()
     start.disabled=true
     forGuestSlots(slot=>{lanConnectionId=ids[slot] || null})
     lanConnected=true
     startLanGame('host',address,career)
-    if(lanRole!=='host') return
+    if(lanRole!=='host') {
+      if(serverOnly) dedicatedServer.fail(lanFeedback.textContent)
+      return
+    }
     starting=false
     running=true
-    for(let i=1;i<4;i++) if(ids[i]) returning.set(ids[i],players[i].name)
+    if(serverOnly) dedicatedServer.launched()
+    for(let i=serverOnly?0:1;i<4;i++) if(ids[i]) returning.set(ids[i],players[i].name)
     publish()
     fullFrame=0
     sendLanState()
@@ -245,7 +279,7 @@ const lanLobby=(()=>{
     if(e.key==='Enter' && !e.isComposing && !e.repeat) {e.preventDefault();ready.click()}
   }
   ready.onclick=()=>submit(!players[me]?.ready)
-  start.onclick=launchGroup
+  start.onclick=()=>leader()?lanBridge.sendLobby({start:true}):launchGroup()
   skin.onclick=()=>{
     clearTimeout(debounce)
     fittingRoom.openLobby(applied=>{
@@ -263,10 +297,11 @@ const lanLobby=(()=>{
       el('invite').textContent='Sélectionnez l’adresse'
     }
     clearTimeout(copyTimer)
-    copyTimer=setTimeout(()=>{el('invite').textContent='Adresse de l’hôte'},2000)
+    copyTimer=setTimeout(()=>{el('invite').textContent=lanDedicated?'Adresse du serveur':'Adresse de l’hôte'},2000)
   }
-  return {begin,reset,message,back,name:i=>players[i]?.name || '',get starting(){return starting},
+  return {begin,reset,message,back,leader,leadSlot,launchGroup,publish,get running(){return running},
+    get players(){return players},get ids(){return ids},name:i=>players[i]?.name || '',get starting(){return starting},
     get guest(){return role==='guest'},install(){
-      players.forEach((p,i)=>{if(p && i!==me) uniforms.receive(p.outfit,i)})
+      players.forEach((p,i)=>{if(p && (serverOnly || i!==me)) uniforms.receive(p.outfit,i)})
     }}
 })()

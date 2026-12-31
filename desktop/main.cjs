@@ -95,8 +95,8 @@ if (!app.requestSingleInstanceLock()) {
   })
   ipcMain.handle('lan:owns-career', (event, id) => fromGame(event) && isPlayerId(id) && id === lanPlayerId())
   ipcMain.handle('lan:host', event => beginLan(event, lan.host))
-  ipcMain.handle('lan:join', (event, address) => {
-    if (typeof address === 'string') return beginLan(event, playerId => lan.join(address, playerId))
+  ipcMain.handle('lan:join', (event, address, password) => {
+    if (typeof address === 'string') return beginLan(event, playerId => lan.join(address, playerId, password))
   })
   ipcMain.handle('lan:leave', event => {
     if (!fromGame(event)) return

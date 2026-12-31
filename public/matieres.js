@@ -589,7 +589,7 @@ function createGraphics(renderer,classic,cube) {
   let library=null,lighting=null,detailed=false,enhanced=false,advanced
   const photos={concrete:{},pine:{}}
   let loaded=0
-  if(location.protocol!=='about:') for(const [kind,id] of [['concrete','concrete_floor_02'],['pine','coated_pine']]) {
+  if(!window.quaiLan?.server && location.protocol!=='about:') for(const [kind,id] of [['concrete','concrete_floor_02'],['pine','coated_pine']]) {
     for(const [key,file] of [['diff',kind==='pine'?'diff_1k':'diff_2k'],['arm','arm_1k'],['nor','nor_gl_1k']]) {
       const img=photos[kind][key]=new Image()
       img.onload=()=>{if(++loaded===6) dirty=true}

@@ -1,8 +1,14 @@
 # Quai 07 — De cariste à patron
 
+**Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
+
+Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
+
+**Archive précédente · Salon LAN**
+
 **[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e)
 
-**Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
+**Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
 
 Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
 
@@ -29,7 +35,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Même révision sur les deux à quatre PC · protocole 36 |
+| Menu en LAN | Même révision du client et du serveur · LAN 36 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
 | Archive précédente | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
@@ -39,6 +45,18 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
 **Publication historique** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
+
+## Serveur dédié LAN · sept étapes
+
+1. [x] Séparer l’horloge du jeu de l’affichage. Conserver les règles de conduite, les collisions et les commandes du mode classique.
+2. [x] Exécuter le dépôt dans un processus sans rendu WebGL ni sortie audio. Garder les matrices nécessaires aux contacts et limiter les tests aux colis proches.
+3. [x] Ouvrir les quatre places réseau, dont J1. Reprendre le salon, le vestiaire, les pseudos et le contrôle de préparation. Transférer le rôle de chef si nécessaire.
+4. [x] Isoler trois carrières et leurs copies de secours. Conserver le service après une coupure, arrêter l’horloge à vide et retrouver le profil au retour.
+5. [x] Administrer les sessions depuis la console Windows. Afficher l’adresse, la latence, les joueurs, la charge processeur, la mémoire et le journal. Prévoir mot de passe, exclusion, réduction et arrêt avec sauvegarde.
+6. [x] Intégrer le [comparatif F10 et le scénario automatisé](docs/BENCH-SERVEUR.md) avec quatre conducteurs et 144 palettes. Mesurer séparément la simulation, les états reçus et le rendu sur le PC de jeu.
+7. [x] Préparer deux cibles Windows x64 autonomes, une icône commune et des profils de données distincts.
+
+**Validation matérielle à faire** — Reprendre le même parcours sur quatre PC Windows, d’abord en hébergement classique puis en dédié. Vérifier la réduction de la console, le pare-feu privé, une coupure Wi-Fi et le passage au jour suivant.
 
 ## Salon LAN · protocole 36
 

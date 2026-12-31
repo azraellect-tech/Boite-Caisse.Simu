@@ -162,6 +162,7 @@ const courPreparation=(()=>{
     return running
   }
   function schedule() {
+    if(window.quaiLan?.server) return
     // Laisser la première vraie image initialiser le profil et les ombres.
     if(scheduled) return
     scheduled=true

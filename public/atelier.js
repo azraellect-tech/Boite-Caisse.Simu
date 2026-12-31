@@ -214,7 +214,7 @@ const floorWork=(()=>{
     walking.inform(msg||'')
   }
   function notify(guest,msg,report) {
-    if(guest) receipts[lanSlot(guest)]={serial:++serial,msg,report}
+    if(guest || serverOnly) receipts[lanSlot(guest)]={serial:++serial,msg,report}
     else feedback({msg,report})
   }
   function start(guest,id) {
@@ -286,7 +286,7 @@ const floorWork=(()=>{
     changed()
     if(careerMode) {
       tabletDirty=true
-      if(lanPeer) notifyLanBusiness()
+      if(lanPeer || serverOnly) notifyLanBusiness()
       saveCareer()
     }
     if(lanPeer) inputChanged=true
@@ -421,7 +421,7 @@ const floorWork=(()=>{
     // handle, shutters and active poses can change between transactions.
     const final=settling
     settling=active || interventions.busy
-    if(!update && !active && !tools && !equipment && !final) return
+    if(!update && !active && !tools && !equipment && !final && !receipts.some(Boolean)) return
     const data={tools,equipment}
     if(active) data.active=pending.map(r=>r && {id:r.id,label:r.label,progress:r.progress,face:r.face,
       ...(winding(r)?{startAngle:r.startAngle,direction:r.direction}:{})})

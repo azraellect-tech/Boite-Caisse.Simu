@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quai 07 Serveur</title>
+  <link rel="stylesheet" href="admin.css">
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h2m4 0h12"/><circle cx="11" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m1-8a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><path d="M8 2h8v6H8zM2 16h8v6H2zm12 0h8v6h-8zM6 16v-4h12v4M12 8v4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
+    <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.5 5a9 9 0 1 0 11 0"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M3 3h13l5 5v13H3zM7 3v6h9V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5v14l11-7zM20 5v14"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M4 5h16M4 12h11M4 19h8"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 13h5l4-9 4 16 3-7h4"/></symbol>
+    <symbol id="i-kick" viewBox="0 0 24 24"><path d="M11 4H4v16h7m-1-8h11m-4-4 4 4-4 4"/></symbol>
+  </svg>
+
+  <header>
+    <div class="top">
+      <strong class="brand"><i></i>QUAI <b>07</b></strong>
+      <span class="app-name">Serveur dédié</span>
+      <span id="status" role="status" data-status="closed">Hors ligne</span>
+      <span class="uptime" title="Temps écoulé depuis le démarrage du serveur"><svg><use href="#i-clock"/></svg><time id="uptime">00:00:00</time></span>
+      <button id="minimize" title="Réduire dans la zone de notification"><svg><use href="#i-tray"/></svg>Réduire</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="banner">
+      <div>
+        <div class="eyebrow">Réseau local <span> / </span> TCP 47007</div>
+        <h1 id="title">Entrepôt 01</h1>
+        <div class="address">
+          <svg><use href="#i-network"/></svg><span id="address">Adresse disponible au démarrage</span>
+          <button id="copy" hidden aria-label="Copier l’adresse IP" title="Copier l’adresse IP"><svg><use href="#i-copy"/></svg></button>
+        </div>
+      </div>
+      <svg class="site" viewBox="0 0 510 140" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="44" height="22" patternUnits="userSpaceOnUse"><path d="M0 11 22 0l22 11-22 11z" fill="none" stroke="#48728b" opacity=".27"/></pattern>
+          <pattern id="lines" width="7" height="9" patternUnits="userSpaceOnUse"><path d="M0 0V9" stroke="#819bad" opacity=".27"/></pattern>
+          <g id="bay">
+            <path d="M-3 0v-44h39V0" fill="#132836" stroke="#6591a6" stroke-width="2"/>
+            <path d="M0-2v-39h33v39" fill="#416278"/>
+            <path d="M0-36h33M0-31h33M0-26h33M0-21h33M0-16h33M0-11h33M0-6h33" stroke="#162b38"/>
+            <path d="M-1-2h35" stroke="#ffb632" stroke-width="3"/>
+            <path d="M-4-40h40" stroke="#ceeef8"/>
+          </g>
+          <g id="crate">
+            <path d="M-10-12 0-17l10 5L0-7z" fill="#ffd37c"/><path d="M0-7v12l-10-5v-12z" fill="#d28836"/>
+            <path d="M0-7v12l10-5v-12z" fill="#a45827"/><path d="M-6-14 4-9v5" fill="none" stroke="#fff0bc" stroke-width="2"/>
+          </g>
+        </defs>
+        <path fill="url(#grid)" d="M0 0h510v140H0z"/>
+        <path d="m51 73 123-61 164 82-120 60z" fill="#0b1b2a" opacity=".75"/>
+        <path d="m215 100 132-66 77 38-131 66zm-52 36 23-11 38 19" fill="none" stroke="#6b93a4" stroke-dasharray="9 6"/>
+        <g transform="translate(221 137) skewY(-26.565)">
+          <path fill="#284659" stroke="#6e96a9" d="M0 0h187v-75H0z"/>
+          <path fill="url(#lines)" d="M0 0h187v-75H0z"/>
+          <path fill="#153246" d="M0-67h187v9H0z"/>
+          <path d="M0-68h187" stroke="#ffb638" stroke-width="3"/>
+          <use href="#bay" x="21"/><use href="#bay" x="81"/><use href="#bay" x="141"/>
+          <path d="M15-50h45m15 0h45m15 0h45" stroke="#ffcf71" stroke-width="3"/>
+          <path d="M15 9h45m15 0h45m15 0h45" stroke="#6898a9" stroke-dasharray="8 4" stroke-width="2"/>
+        </g>
+        <path d="M221 137 93 73V-2l128 64z" fill="#193445" stroke="#7197aa"/>
+        <path d="M221 137 93 73V-2l128 64z" fill="url(#lines)"/>
+        <path d="M93 6 221 70" stroke="#e19a37" stroke-width="3"/>
+        <path d="M93-2 209-60 408-30 221 63Z" fill="#41647b" stroke="#7ea2b6" stroke-width="2"/>
+        <path d="M112 6 245-60M129 15 262-51M146 24 279-42M163 33 296-33M180 42 313-24M197 51 330-15M214 60 347-6" stroke="#5c7e93" stroke-width="2"/>
+        <g transform="translate(115 47) skewY(26.565)">
+          <path d="M-2-29h87V6H-2z" fill="#122a39" stroke="#42627b"/>
+          <text y="-4" x="9" fill="#e1eff4" font-size="21" font-weight="900">QUAI <tspan fill="#ffb632">07</tspan></text>
+        </g>
+        <path d="m341 128 23-12m-2 24 23-12m-2 24 23-12M430 80l80 40M442 74l68 34" stroke="#fbb534" stroke-width="2"/>
+        <use href="#crate" x="141" y="115"/><use href="#crate" x="161" y="125"/><use href="#crate" x="141" y="102"/>
+        <use href="#crate" x="407" y="72"/><use href="#crate" x="427" y="82"/><use href="#crate" x="407" y="59"/>
+        <use href="#crate" x="387" y="82"/>
+      </svg>
+    </section>
+    <div class="workspace">
+      <section class="panel setup">
+        <h2><svg><use href="#i-gear"/></svg>Configuration</h2>
+        <form id="settings">
+          <fieldset id="options">
+            <legend>Mode de jeu</legend>
+            <div class="modes">
+              <label><input id="career" type="radio" name="mode" checked><span>Carrière</span></label>
+              <label><input id="free" type="radio" name="mode"><span>Libre</span></label>
+            </div>
+            <div id="career-options">
+              <label>Emplacement<select id="slot"><option value="1">01</option><option value="2">02</option><option value="3">03</option></select></label>
+              <label>Nom de la carrière<input id="name" maxlength="40" required autocomplete="off"></label>
+            </div>
+            <p id="free-info" hidden>En mode libre, tous les véhicules sont disponibles. La session se termine à l’arrêt du serveur.</p>
+            <label id="access"><span>Mot de passe <small>Facultatif</small></span>
+              <input id="password" type="password" maxlength="128" autocomplete="new-password" placeholder="Sans mot de passe">
+              <button type="button" id="reveal" title="Afficher le mot de passe" aria-label="Afficher le mot de passe"><svg><use href="#i-eye"/></svg></button>
+            </label>
+          </fieldset>
+          <button id="start" class="primary"><svg><use href="#i-power"/></svg>Démarrer le serveur</button>
+          <button type="button" id="stop" class="danger" hidden><svg><use href="#i-stop"/></svg>Arrêter le serveur</button>
+        </form>
+      </section>
+
+      <section class="panel roster">
+        <h2><svg><use href="#i-team"/></svg>Joueurs <span id="count">0 / 4</span><small id="ready">Aucun joueur connecté</small></h2>
+        <ol id="players"></ol>
+        <template id="seat">
+          <li>
+            <span class="seat"></span>
+            <strong></strong><span class="state"></span><span class="ping"></span>
+            <button type="button" class="kick" title="Exclure de la session"><svg><use href="#i-kick"/></svg></button>
+          </li>
+        </template>
+        <div class="details"><span id="details">En attente du démarrage</span><span id="saved"></span></div>
+        <div class="buttons">
+          <button id="save" disabled><svg><use href="#i-save"/></svg>Sauvegarder</button>
+          <button id="launch" class="primary" disabled><svg><use href="#i-play"/></svg>Lancer la partie</button>
+          <button id="next" class="primary" hidden><svg><use href="#i-next"/></svg>Jour suivant</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="workspace performance">
+      <section class="panel">
+        <h2><svg><use href="#i-pulse"/></svg>Performances</h2>
+        <div class="stats">
+          <div><span>CPU</span><strong id="cpu">—</strong><canvas id="cpu-line" width="184" height="44"></canvas></div>
+          <div><span>RAM</span><strong id="ram">—</strong><canvas id="ram-line" width="184" height="44"></canvas></div>
+          <div><span>Simulation</span><strong id="hz">—</strong><small id="step">—</small></div>
+          <div><span>Réseau</span><strong id="net">—</strong><small>États / s</small></div>
+        </div>
+      </section>
+      <section class="panel events">
+        <h2><svg><use href="#i-log"/></svg>Journal du serveur</h2>
+        <ol id="history" aria-live="polite"></ol>
+      </section>
+    </div>
+    <footer><span id="footnote">La simulation se met en pause quand le dernier joueur quitte la partie.</span><span id="version"></span></footer>
+  </main>
+  <dialog id="question" aria-labelledby="prompt">
+    <h2 id="prompt"></h2><p id="explain"></p>
+    <div class="buttons"><button id="cancel" autofocus>Annuler</button><button id="confirm" class="danger">Confirmer</button></div>
+  </dialog>
+</body>
+</html>

@@ -876,8 +876,10 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
 #choices:has(#lan-menu:not([hidden])){--row:clamp(34px,6.6dvh,68px)}
 #lan-form{display:grid;grid-template-columns:1fr auto;gap:.45em;min-width:0}
 #lan-form label{grid-column:1/-1}
-#lan-ip{min-width:0;width:100%;padding:.55em .65em;border:1px solid #526775;border-radius:4px;
+#lan-ip,#lan-password{min-width:0;width:100%;padding:.55em .65em;border:1px solid #526775;border-radius:4px;
  background:#152633;color:#eef3ed;font:inherit}
+#lan-local,#lan-password{grid-column:1/-1}
+#lan #lan-local{border-color:#52c7ad;background:#143d3d;color:#a6f1db}
 #lan-feedback{color:#ffc775;min-height:1.4em}
 #lan-feedback:empty{display:none}
 #lan-status,.lan-tag{position:absolute;background:#132c3be8;border:1px solid #538696;border-radius:5px;
@@ -1193,6 +1195,35 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #bench table{width:100%;border-collapse:collapse;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
 #bench :is(td,th){padding:6px;text-align:right;border-bottom:1px solid #385366}
 #bench tr:nth-child(even){background:#1a3744}
+#bench:has(#bench-config[hidden]) #bench-lan-report{display:none}
+#bench-lan{width:min(760px,96vw);padding:clamp(12px,2.4vh,24px);background:#102330;color:#e5f1f5;font:15px/1.4 system-ui}
+#bench-lan strong{font-size:13px;letter-spacing:.08em;color:#ffbf43}
+#bench-lan h2{margin:8px 0;font-size:clamp(21px,3vh,30px)}
+#bench-lan p{margin:9px 0;color:#c6d8e0}
+#bench-lan-run{padding:10px 12px;border-radius:8px;background:#1a3744}
+#bench-lan-run b{flex:1 1 155px;color:#a6ecd9}
+#bench-lan-run select{background:#102330;border:1px solid #718a97;color:white;font:inherit;border-radius:6px;padding:6px}
+#bench-lan-scores{margin-top:14px}
+#bench-lan table{width:100%;border-collapse:collapse;font:14px/1.4 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+#bench-lan :is(td,th){padding:4px 8px;text-align:right;border-bottom:1px solid #2e4857}
+#bench-lan th:first-child{text-align:left}
+#bench-lan tbody th{font-weight:500;color:#c6d8e0}
+#bench-lan thead{background:#1a3744}
+#bench-lan thead small{display:block;color:#a7c4d2;font-weight:400}
+#bench-lan td:last-child{color:#b4d2e1}
+#bench-lan td.gain{color:#95f0d4}
+#bench-lan td.loss{color:#ffb798}
+#bench-lan #bench-lan-match{font-size:14px;color:#ffce77}
+#bench-lan small{color:#b0c9d5}
+@media(max-height:825px){
+ #bench-lan{font-size:14px;padding-block:12px}
+ #bench-lan h2,#bench-lan p{margin:5px 0}
+ #bench-lan :is(td,th){padding-block:3px}
+ #bench-lan-scores{margin-top:8px}
+}
+#bench-lan-hud{position:fixed;bottom:10%;left:50%;transform:translateX(-50%);z-index:40;pointer-events:none;
+ max-width:90vw;padding:6px 12px;border:1px solid #418583;border-radius:7px;text-align:center;
+ font:600 13px/1.4 system-ui;font-variant-numeric:tabular-nums;background:#0b222fea;color:#b8f5e5}
 .bench-scene body>*:not(canvas){display:none!important}
 .bench-scene canvas{width:100vw;height:100vh}
 #settings-controls .profile-row{display:flex;align-items:center;gap:8px;min-width:0}
@@ -2132,14 +2163,16 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     </nav>
     <section id="lan" class="sheet" hidden aria-labelledby="lan-title">
       <h2 id="lan-title">Multijoueur LAN <small class="version"></small></h2>
-      <p>De 2 à 4 joueurs. Créez un salon ou saisissez l’adresse de l’hôte. Choisissez votre pseudo et votre tenue avant le départ.</p>
+      <p>Créez un salon classique ou rejoignez un serveur dédié. Jusqu’à quatre joueurs avec la même version du jeu.</p>
       <button class="primary" id="lan-host-career">Héberger une carrière</button>
       <button id="lan-saves">Sauvegardes et nouvelle carrière LAN</button>
       <button id="lan-host">Héberger un service libre</button>
       <form id="lan-form">
-        <label for="lan-ip">Adresse IPv4 de l’hôte</label>
+        <label for="lan-ip">Adresse IPv4 de l’hôte ou du serveur</label>
         <input id="lan-ip" type="text" inputmode="decimal" maxlength="15" autocomplete="off" placeholder="192.168.1.42" required>
         <button id="lan-join" type="submit">Rejoindre</button>
+        <input id="lan-password" aria-label="Mot de passe du serveur dédié" type="password" maxlength="128" autocomplete="off" placeholder="Mot de passe du serveur dédié · facultatif">
+        <button id="lan-local" type="button">Rejoindre le serveur de ce PC</button>
       </form>
       <button id="lan-rejoin" hidden>Se reconnecter</button>
       <p id="lan-feedback" role="status"></p>
@@ -2375,7 +2408,9 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <p class="pair-note"><b>Palette double</b> · Seul, visez le centre. En LAN, placez les chariots côte à côte, un par repère jaune, puis appuyez chacun sur Espace. L’hôte conduit. Chaque pilote peut déposer.</p>
 </dialog>
 <dialog id="bench" aria-labelledby="bench-title">
-  <div class="bench-row"><strong>QUAI 07　/　ESSAI 17.7</strong><button id="bench-close">Fermer · Échap</button></div>
+  <div class="bench-row"><strong>QUAI 07　/　ESSAI 17.7</strong>
+    <div class="bench-row"><button id="bench-lan-report">Comparatif LAN</button><button id="bench-close">Fermer · Échap</button></div>
+  </div>
   <h2 id="bench-title">Comparateur graphique</h2>
   <div id="bench-config">
     <label>Test à lancer
@@ -2473,6 +2508,29 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     <button id="bench-back" hidden>Retour aux réglages</button>
   </div>
 </dialog>
+<dialog id="bench-lan" aria-labelledby="bench-lan-title">
+  <div class="bench-row"><strong>QUAI 07　/　F10</strong><button id="bench-lan-close">Fermer · Échap</button></div>
+  <h2 id="bench-lan-title">Comparatif LAN</h2>
+  <p id="bench-lan-help"></p>
+  <div id="bench-lan-run" class="bench-row" hidden>
+    <b id="bench-lan-kind"></b>
+    <label>Mesure <select id="bench-lan-duration"><option value="15">15 s</option><option value="60">60 s</option></select></label>
+    <button id="bench-lan-start" class="primary">Lancer la mesure</button>
+  </div>
+  <section id="bench-lan-scores" aria-label="Derniers passages sur ce PC" hidden>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>Sur ce PC</th><th>Hôte classique<small id="bench-lan-host"></small></th>
+        <th>Client sur serveur dédié<small id="bench-lan-client"></small></th><th>Écart</th></tr></thead>
+      <tbody id="bench-lan-data"></tbody>
+    </table></div>
+    <p id="bench-lan-match"></p>
+    <small>Les P95 et P99 indiquent les ralentissements. Les états sont comptés à l’envoi sur l’hôte et à la réception sur le client. Un pas correspond à une tranche de simulation du serveur.</small>
+    <div class="bench-row" style="margin-top:10px">
+      <small id="bench-lan-storage"></small><button id="bench-lan-export">Exporter en CSV</button>
+    </div>
+  </section>
+</dialog>
+<output id="bench-lan-hud" hidden></output>
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>
 <script src="modeles/GLTFLoader.js"></script>
@@ -2484,6 +2542,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="validation.js"></script>
 <script src="transitions.js"></script>
 <script src="mesures.js"></script>
+<script src="bench-lan.js"></script>
 <script src="sons.js"></script>
 <script src="sons-pieton.js"></script>
 <script src="marchandises.js"></script>
@@ -2536,6 +2595,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="chariots.js"></script>
 <script src="salon.js"></script>
 <script src="lan.js"></script>
+<script src="dedie.js"></script>
 <script src="essais-charges.js"></script>
 <script src="missions.js"></script>
 </html>

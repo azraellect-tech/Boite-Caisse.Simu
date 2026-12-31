@@ -4,10 +4,14 @@ const lanRoster=Array.from({length:4},()=>({
   lanPeer:null,lanOther:null,lanModel:null,peerControls:null,lastReceipt:null,lanActions:[],lanHeld:[],
   lastInput:0,lanGuestId:null,lanConnectionId:null,lanParked:null,ackFrame:0,stream:null,inventory:new Map()
 }))
+const serverOnly=window.quaiLan?.server===true
+let lanDedicated=serverOnly
 let localLanSlot=1,selectedLanSlot=1
+const localPilot=()=>lanRole==='guest' && lanDedicated && localLanSlot===0
+const receivedWorld=()=>!!lanOther || (localPilot() && seenFrame>0)
 const lanSelf=()=>lanRole==='guest'?localLanSlot:0
 const lanRemoteSlot=()=>lanRole==='guest' && selectedLanSlot===localLanSlot?0:selectedLanSlot
-const lanSlot=g=>Number.isInteger(g)?g:g?(lanSelf() || selectedLanSlot || 1):0
+const lanSlot=g=>Number.isInteger(g)?g:g?(lanRole==='guest'?localLanSlot:selectedLanSlot || 1):0
 const lanGuestKey=g=>lanSlot(g)>1?lanSlot(g):!!lanSlot(g)
 function lanWithPeer(slot,fn) {
   const prior=selectedLanSlot
@@ -43,6 +47,8 @@ function lanCarrying(p) {
   return false
 }
 function lanInventory(slot) {
+  if(slot===0) return purchases
+  if(localPilot()) return lanRoster[slot].inventory
   return slot===(lanSelf() || selectedLanSlot)?guestPurchases:lanRoster[slot].inventory
 }
 function lanProfile(slot) {
@@ -55,7 +61,12 @@ if(window.quaiLan?.revision) {
 }
 document.title='Quai 07 · v'+gameVersion
 const canvas = document.querySelector('canvas')
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true})
+// Les collisions et les poses utilisent les matrices de Three, indépendantes du GPU.
+const renderer = serverOnly ? {
+  domElement:canvas,capabilities:{isWebGL2:false,getMaxAnisotropy:()=>1},
+  shadowMap:{render(){}},getContext:()=>null,setSize(){},
+  info:{render:{calls:0,triangles:0},memory:{}}
+} : new THREE.WebGLRenderer({canvas, antialias:true})
 
 canvas.addEventListener('webglcontextrestored',()=>{
   dirty=true
@@ -344,7 +355,9 @@ function buildFinishes() {
   return {slab,steelGrain,timber,paper,carton,rearCarton,lid,upright,siding,shutter,tread,contact,footShade,hazard,badge,reflector,bloom}
 }
 
-const finish=buildFinishes()
+const finish=serverOnly?Object.fromEntries(
+  'slab steelGrain timber paper carton rearCarton lid upright siding shutter tread contact footShade hazard badge reflector bloom'
+    .split(' ').map(key=>[key,new THREE.Texture()])):buildFinishes()
 const cube = new THREE.BoxGeometry()
 const graphics=createGraphics(renderer,finish,cube)
 const materials = new Map()
@@ -1992,7 +2005,6 @@ function slideAlongPost(load,dx,dz,previous,canHit) {
 }
 function move(dx,dz,da,dt,deferHit=false) {
   if(dx||dz||da) instruction=''
-  const others=resting()
   const previous=shapes(rect(x,z,heading))
   let t=rect(x+dx,z+dz,heading+da)
   let parts=shapes(t)
@@ -2037,7 +2049,18 @@ function move(dx,dz,da,dt,deferHit=false) {
   const tow=yard.current()==='tracteur' && yard.coupled
   const trailer=tow?yard.follow(t):null
   if(trailer===false) {instruction='Remorque bloquée · Redressez le tracteur.';return false}
-  const contacts=others.filter(p=>hits(parts,footprint(p),p.tier,previous))
+  // Rejeter les colis éloignés avant les tests orientés. L'enveloppe
+  // inclut les fourches, les rallonges, le tablier et les charges longues.
+  let reach=0
+  for(const b of parts.all) reach=Math.max(reach,Math.abs(b.x-t.x)+b.w+b.d,Math.abs(b.z-t.z)+b.w+b.d)
+  if(parts.backplate) reach=Math.max(reach,Math.abs(parts.backplate.x-t.x)+1,Math.abs(parts.backplate.z-t.z)+1)
+  const contacts=[]
+  for(const p of pallets) {
+    if(!p.active || p.loose || p===cargo) continue
+    const limit=reach+(palletWidth+freight.span(p))*.5
+    if(Math.abs(p.x-t.x)>limit || Math.abs(p.z-t.z)>limit || lanCarrying(p) || jack.carries(p)) continue
+    if(hits(parts,footprint(p),p.tier,previous)) contacts.push(p)
+  }
   if(tow && contacts.length || contacts.some(contratsCour.onDeck)) return false
   if(contacts.length) {
     const mass=contacts.reduce((sum,p)=>sum+p.mass,0)
@@ -2072,7 +2095,7 @@ function move(dx,dz,da,dt,deferHit=false) {
     t=rect(x+dx,z+dz,heading+da)
     parts=shapes(t)
     if(rackBlocks(parts,previous,canHit)) return false
-    const pushed=[]
+    const pushed=[],others=resting()
     for(const p of contacts) {
       const px=p.x+dx+(Math.cos(da)-1)*(p.x-x)-Math.sin(da)*(p.z-z)
       const pz=p.z+dz+(Math.cos(da)-1)*(p.z-z)+Math.sin(da)*(p.x-x)
@@ -2108,6 +2131,7 @@ function reassessSupport(p,base=tiers[p.tier]) {
   if(p.tier>0 && !contratsCour.onDeck(p) && (!p.bay || !fullyInside(b,p.bay,p.tier))) freePallet(p,base)
 }
 function slide(dt) {
+  if(!pallets.some(p=>p.active && (p.pushed || p.vx || p.vz))) return
   const others=resting()
   const other=opposingTruck()
   const parts=shapes(rect(x,z,heading))
@@ -3165,6 +3189,7 @@ function update() {
   }
   const count=stockCount()
   recordOccupancy(count)
+  if(serverOnly) return
   const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
@@ -3732,7 +3757,7 @@ forkCamera.position.set(.16,.235,0)
 forkCamera.rotation.set(-.19,-Math.PI/2,0,'YXZ')
 forks.add(forkCamera)
 // Standalone builds of the original game can run without the GLB catalogue.
-const workshop=typeof createModelKit==='function' && typeof GLTFLoader==='function' &&
+const workshop=!serverOnly && typeof createModelKit==='function' && typeof GLTFLoader==='function' &&
   location.protocol!=='about:' && location.search!=='?sondes' ? createModelKit():null
 // This foot belongs to both display shells and follows the tiller offset.
 panelBox(cluster,0,-.076,-.084,.13,.184,.070,.013,rubber).rotation.x=-cluster.rotation.x
@@ -4705,6 +4730,7 @@ if(!benchmarkScene) new ResizeObserver(([entry])=>{
   dirty=true
 }).observe(document.querySelector('#view'))
 function draw(pedestrian=walking.state) {
+  if(serverOnly) return
   if(renderProbe.active) renderProbe.reset()
   const immersive=detailOption.checked && lightingOption.checked && lighting.supported
   if(!immersive) lighting.disable()
@@ -5404,7 +5430,7 @@ function setupMusic() {
   }
   return select
 }
-const playMusic=setupMusic()
+const playMusic=serverOnly?()=>{}:setupMusic()
 
 // One game minute lasts 1.2 real seconds. Only the active career owns a clock.
 // A change of timetable starts at a day boundary. Orders already issued
@@ -5789,7 +5815,7 @@ function updateClock() {
     document.querySelector('#day').textContent=day
     clockTime.textContent=label
     clockPanel.style.setProperty('--progress',shift.elapsed/closing*100+'%')
-    if(lanRole!=='guest') refreshSkipLabel()
+    if(lanRole!=='guest' || lanDedicated && lanLobby.leader()) refreshSkipLabel()
     renderDeliveryHud()
   }
   const disabled=!canSkip()
@@ -5919,12 +5945,16 @@ function showBankruptcy(cash) {
   report.insertAdjacentHTML('afterbegin',`
     <div class="campaign-summary crisis"><div><b>Entreprise à l’arrêt · ${euros.format(cash)}</b>
     <p>Aucun colis disponible ni attendu. ${help}</p></div>
-    ${!campaign.rescue && lanRole!=='guest'?'<button id="rescue">Redresser l’entreprise</button>':''}</div>`)
+    ${!campaign.rescue && (lanRole!=='guest' || lanLobby.leader())?'<button id="rescue">Redresser l’entreprise</button>':''}</div>`)
   const button=report.querySelector('#rescue')
   if(button) button.onclick=()=>{
+    if(lanRole==='guest' && lanLobby.leader()) {
+      if(confirm('Utiliser l’aide unique pour repartir avec 200 € ?')) lanBridge.sendLobby({rescue:true})
+      return
+    }
     if(lanRole==='guest' || campaign.rescue || screenId!=='complete' || shift.elapsed!==closing) return
     const balance=statement(shift.day).cash
-    if(!bankrupt(balance) || !confirm('Utiliser l’aide unique de '+euros.format(200-balance)+' pour repartir avec 200 € ?')) return
+    if(!bankrupt(balance) || !serverOnly && !confirm('Utiliser l’aide unique de '+euros.format(200-balance)+' pour repartir avec 200 € ?')) return
     campaign.rescue={day:shift.day,amount:200-balance}
     writeCareer(captureCareer())
     if(lanRole==='host') notifyLanBusiness()
@@ -6020,7 +6050,7 @@ function renderReport() {
   document.querySelector('#overnight').textContent=storageIssue?
     'Reprise dans cet onglet seulement. Gardez-le ouvert.':
     'Partie sauvegardée · Le stock et les chargements reprendront demain à 8 h.'
-  document.querySelector('#open-campaign').hidden=lanRole==='guest'
+  document.querySelector('#open-campaign').hidden=lanRole==='guest' && !lanLobby.leader()
   showCatalog(false)
 }
 const shopButton=document.querySelector('#shop')
@@ -6152,7 +6182,10 @@ function closeDay() {
   document.querySelector('#next-day').textContent='Jour '+(shift.day+1)+' à 8 h'
   renderReport()
   showScreen('complete',lanRole==='guest'?'review-day':'next-day')
-  if(lanRole==='host') finishLanShift()
+  if(lanRole==='host') {
+    finishLanShift()
+    if(serverOnly) dedicatedServer.endDay()
+  }
 }
 let skipWarning=null
 function cancelSkipWarning() {
@@ -6182,6 +6215,7 @@ function refreshSkipLabel() {
     atRisk.length?'Échéances menacées · '+atRisk.length+' · Confirmation nécessaire':'Prochain événement'
 }
 function advanceToNextEvent() {
+  if(lanDedicated && lanRole==='guest' && lanLobby.leader() && front.hidden && !menu.open && !tablet.open && !skip.disabled) return lanBridge.sendLobby({skip:true})
   if(!careerMode || lanRole==='guest' || !front.hidden || menu.open || tablet.open || !canSkip()) return
   skip.blur()
   const {target,atRisk}=skipPlan()
@@ -6205,6 +6239,7 @@ function advanceToNextEvent() {
 }
 skip.onclick=advanceToNextEvent
 document.querySelector('#next-day').onclick=()=>{
+  if(lanDedicated && lanRole==='guest' && lanLobby.leader()) return lanBridge.sendLobby({next:true})
   if(screenId!=='complete' || !suspended || lanRole==='guest') return
   // Resume the frozen scene. A departing truck keeps its shipped flag so it
   // cannot count again when the next shift begins.
@@ -6869,7 +6904,7 @@ function renderCampaign(panel) {
 const campaignPurchase=document.querySelector('#campaign-purchase')
 let reviewingAcquisition=null
 function mayPurchase() {
-  return careerMode && lanRole!=='guest' && shift.elapsed===closing &&
+  return careerMode && (lanRole!=='guest' || lanLobby.leader()) && shift.elapsed===closing &&
     campaign.chapter===chapters.length && !campaign.acquiredDay
 }
 function showCampaignPage() {
@@ -6903,24 +6938,31 @@ function renderAcquisition() {
     ${cash>=balance?`<button class="primary" data-acquire="review">Racheter le dépôt · ${euros.format(balance)}</button>`:
       `<p>Il manque ${euros.format(balance-cash)} pour devenir propriétaire.</p>`}</div>`
 }
+function purchaseDepot(partial) {
+  if(!mayPurchase() || statement(shift.day).cash<(partial?instalment:purchaseBalance())) return false
+  if(partial) {
+    if(payments().length>=2) return false
+    campaign.deposits=[...payments(),shift.day]
+  } else {
+    campaign.acquiredDay=shift.day
+    campaign.paidBalance=purchaseBalance()
+    careerPace.mark('depot')
+  }
+  writeCareer(captureCareer())
+  if(lanRole==='host') notifyLanBusiness()
+  return true
+}
 campaignPurchase.onclick=e=>{
   const action=e.target.closest('button')?.dataset.acquire
   if(!action || screenId!=='campaign-page' || !mayPurchase()) return
   if(action==='confirm' && reviewingAcquisition) {
     const partial=reviewingAcquisition==='deposit'
     reviewingAcquisition=null
-    // Recheck the shared account after a possible purchase by the other driver.
-    if(statement(shift.day).cash<(partial?instalment:purchaseBalance())) return renderAcquisition()
-    if(partial) {
-      if(payments().length>=2) return
-      campaign.deposits=[...payments(),shift.day]
-    } else {
-      campaign.acquiredDay=shift.day
-      campaign.paidBalance=purchaseBalance()
-      careerPace.mark('depot')
+    if(lanRole==='guest') {
+      lanBridge.sendLobby(partial?{deposit:true}:{purchase:true})
+      return closeDay()
     }
-    writeCareer(captureCareer())
-    if(lanRole==='host') notifyLanBusiness()
+    if(!purchaseDepot(partial)) return renderAcquisition()
     if(!partial) return showCareerEnding()
     renderCampaign(document.querySelector('#campaign-content'))
   } else reviewingAcquisition=action==='cancel'?null:action
@@ -7968,7 +8010,7 @@ function verifiedSlot(key,text) {
 }
 function readCareer() {
   try {
-    savedText=localStorage.getItem(currentSaveKey())
+    savedText=serverOnly?dedicatedServer.read():localStorage.getItem(currentSaveKey())
   } catch {
     storageIssue='Stockage bloqué'
     return
@@ -8122,6 +8164,7 @@ function writeCareer(data) {
     return false
   }
   suspended=data
+  if(serverOnly) return dedicatedServer.persist(data)
   try {
     // Don't overwrite progress made since opening this tab.
     if(localStorage.getItem(key)!==savedText) {
@@ -8603,8 +8646,10 @@ function setupEffects() {
   }
   return {play,contact,mix}
 }
-tunnelGags.registerSounds()
-const effects=setupEffects()
+if(!serverOnly) tunnelGags.registerSounds()
+const effects=serverOnly?{mix(){},play(){},contact(key,name,speed,mass,point,locate){
+  if(lanConnected && speed>=.23) queueLanImpact(key,name,speed,mass,point,locate?.() ?? [])
+}}:setupEffects()
 
 function addTraction(channels,id,speed,point=null,powered=false) {
   const v=yard.spec(point?point.vehicle:yard.current())
@@ -8758,7 +8803,10 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
     restoreCareer(restore,view)
     if(career && lanRole!=='guest') reserveStock()
   }
-  if(lanRole==='host') resumeLanPeer()
+  if(lanRole==='host') {
+    resumeLanPeer()
+    if(serverOnly) dedicatedServer.bind()
+  }
   if(career) {
     const account=statement(shift.day)
     advanceCampaign(account)
@@ -8766,10 +8814,10 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   }
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
-  document.querySelector('#skip-hint').hidden=!career || lanRole==='guest'
-  document.querySelector('#next-day').hidden=lanRole==='guest'
+  document.querySelector('#skip-hint').hidden=!career || lanRole==='guest' && !lanLobby.leader()
+  document.querySelector('#next-day').hidden=lanRole==='guest' && !lanLobby.leader()
   document.querySelector('#show-equipment').hidden=!career || !lanRole
-  document.querySelector('#skip').hidden=lanRole==='guest'
+  document.querySelector('#skip').hidden=lanRole==='guest' && !lanLobby.leader()
   document.querySelector('#delivery-hint').hidden=!career
   document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
@@ -9221,7 +9269,7 @@ canvas.addEventListener('click',event=>{
 const viewport=document.querySelector('#view')
 const fleetVisuals=createFleetVisuals()
 const fleetUI=createFleetUI()
-const driving=()=>!fittingRoom.open && !fleetUI.open && !contratsCour.opened && front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
+const driving=()=>!(typeof benchLan!=='undefined' && benchLan.open) && !fittingRoom.open && !fleetUI.open && !contratsCour.opened && front.hidden && (wide===driverView || walking.active) && !menu.open && !tablet.open &&
   !document.querySelector('#freight-dialog').open && !document.querySelector('#job-dialog').open
 let pointerState='free'
 async function lockDriverPointer() {
@@ -9480,6 +9528,7 @@ function showLanFrame() {
   frame(performance.now())
 }
 function scheduleFrame() {
+  if(serverOnly) return
   if(!lanRole) animationFrame=requestAnimationFrame(frame)
   else if(document.hidden) lanFrameTimer=setTimeout(showLanFrame,16)
   else {
@@ -9501,8 +9550,11 @@ function frame(now,simulationOnly=false) {
   const elapsed=!lanRole && (menu.open || fittingRoom.open || fleetUI.open || contratsCour.opened || freightUi.open || handlingView.open || document.hidden)?0:clamp(now-last,0,250)
   last=now
   const duration=careerMode?Math.min(elapsed,closing-shift.elapsed):elapsed
-  particles.advance(duration/1000)
-  if(chargeVisual.step(duration/1000)) dirty=true
+  if(!serverOnly) {
+    particles.advance(duration/1000)
+    if(chargeVisual.step(duration/1000)) dirty=true
+  }
+  const simStart=lanRole==='host'?performance.now():0
   const slices=Math.max(1,Math.ceil(duration/(1000/60)))
   const until=shift.elapsed+duration
   let refresh=false
@@ -9512,12 +9564,19 @@ function frame(now,simulationOnly=false) {
     if(!front.hidden) return
   }
   if(refresh) update()
+  if(lanRole==='host') {
+    const ms=performance.now()-simStart
+    if(serverOnly) dedicatedServer.measured(ms,1)
+    else if(typeof benchLan!=='undefined') benchLan.sample({simMs:ms,steps:1})
+  }
   if(lanRole) pumpLan(now)
   if(careerMode && lanRole!=='guest' && (lanRole==='host' || !menu.open) && now>=nextSave) autoSaveCareer()
+  if(serverOnly) return
   if(simulationOnly) return scheduleHostStep()
-  if(!fittingRoom.open && !essaiReflets.measure(now) && dirty && !(lanRole && document.hidden) && (lanRole!=='guest' || lanOther)) {
+  if(!fittingRoom.open && !essaiReflets.measure(now) && dirty && !(lanRole && document.hidden) && (lanRole!=='guest' || receivedWorld())) {
     if(lanRole==='guest') drawLanFrame(performance.now())
     else draw()
+    if(lanRole && typeof benchLan!=='undefined') benchLan.frame()
   }
   mixWarehouse(duration/1000)
   scheduleFrame()
@@ -9560,5 +9619,5 @@ function stepFrame(activeMs,deferUpdate=false) {
   }
   return refresh
 }
-if(!benchmarkScene) readCareer()
-if(!benchmarkScene) showScreen('choices',suspended?'continue':'career')
+if(!benchmarkScene && !serverOnly) readCareer()
+if(!benchmarkScene && !serverOnly) showScreen('choices',suspended?'continue':'career')

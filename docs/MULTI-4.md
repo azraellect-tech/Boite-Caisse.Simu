@@ -1,4 +1,22 @@
-# Quai 07 · Jouer à deux, trois ou quatre
+# Quai 07 · Jouer en réseau local
+
+## Avec un serveur dédié
+
+Utilisez les deux portables de la même révision. Le serveur peut tourner sur un PC de jeu ou sur une autre machine du réseau. Une seule console par dépôt suffit. Le serveur utilise **TCP 47007**. Autorisez-le sur le réseau privé Windows. Gardez cette session sur un réseau de confiance, sans redirection de port sur Internet. Le mot de passe facultatif contrôle l’accès et reste en mémoire pendant la session. Le trafic de jeu n’est pas chiffré.
+
+1. Lancez **Quai 07 Serveur**. Choisissez **Carrière** et un des trois emplacements, ou **Libre** pour un essai sans sauvegarde. Le nom est un libellé. Renommer un emplacement conserve sa progression.
+2. Cliquez sur **Démarrer le serveur**. Si plusieurs adresses apparaissent, communiquez celle du réseau partagé avec les joueurs. Le bouton de copie prend la première.
+3. Chaque joueur ouvre le **Client → Multijoueur LAN**. Sur la même machine, choisissez **Rejoindre le serveur de ce PC**. Ailleurs, renseignez l’IPv4 et choisissez **Rejoindre**. Saisissez le mot de passe avant de rejoindre si le serveur est protégé.
+4. Renseignez un pseudo unique, ouvrez **Mon personnage**, puis cliquez sur **Prêt**. Le chef ou la console peut lancer quand tous les joueurs connectés sont prêts. Un joueur seul peut démarrer et accueillir trois collègues ensuite.
+5. Le chef contrôle le saut de temps et le jour suivant. Le plus petit numéro actif prend ce rôle. La console permet de voir le ping, de retirer un joueur, de sauvegarder et de passer au jour suivant depuis le bilan.
+6. **Réduire** garde le dépôt en service. Les autres continuent si un joueur part. Un joueur déconnecté peut revenir avec le même profil. Si la place a été reprise, le serveur choisit une place libre. Quand tout le monde est parti, le temps du jeu se fige jusqu’au retour d’un joueur prêt.
+7. **Arrêter le serveur** enregistre la carrière et déconnecte le groupe. Le serveur doit rester ouvert pour conserver un service libre.
+
+Les fichiers `carriere-1.json` à `carriere-3.json` se trouvent dans `%APPDATA%\Quai 07 Serveur\carrieres` sur la machine du serveur. Chaque emplacement dispose d’une copie `.json.bak` après rotation. Les préférences sont dans `serveur.json` sans mot de passe. Les sauvegardes du client restent séparées.
+
+Le [comparatif F10](BENCH-SERVEUR.md) fonctionne en partie. Pour développer, lancez `npm start -- --server` et `npm start` dans deux terminaux. Les commandes `npm run build:windows` et `npm run build:server` produisent les deux portables. Exécutez `npm run test:server` et `npm run test:lan4` successivement, port 47007 libre.
+
+## Avec un joueur hôte
 
 Installez le portable de la branche `multi-3-4-joueurs` sur chaque PC. Comparez les sept caractères de révision au menu. Le protocole 36 est incompatible avec les anciennes versions.
 

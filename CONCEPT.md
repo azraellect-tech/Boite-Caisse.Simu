@@ -1,8 +1,14 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
+**Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
+
+Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
+
+**Archive précédente · Salon LAN**
+
 **[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e)
 
-**Essai en cours · Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
+**Salon LAN** · `multi-3-4-joueurs` · protocole 36 · [Mode d’emploi et essais](docs/MULTI-4.md)
 
 Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
 
@@ -800,7 +806,15 @@ L’essai à quatre `a294639` utilise le protocole 35, incompatible avec le salo
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
-#### Jouer ensemble
+#### Hébergement dédié · extension 1 du protocole 36
+
+Le serveur occupe un processus séparé. Il conserve l’autorité sur les quatre chariots, les collisions, le stock, le calendrier, les transactions et la sauvegarde. Il réutilise le moteur du dépôt sans contexte WebGL, musique ni rendu de scène. Les clients gardent leur caméra, leurs sons et leurs réglages. L’horloge vise 60 mises à jour par seconde avec des pas physiques de 1/120 s en mouvement. Le réseau vise 30 états par seconde en mouvement avec des envois supplémentaires lors des actions. Chaque connexion a sa propre file d’accusés de réception.
+
+Le chef est le joueur présent au numéro le plus bas, parmi les joueurs en jeu une fois le service lancé. Le serveur ne prend aucune place. Le groupe peut commencer avec un seul joueur prêt. Les collègues peuvent arriver ensuite. Si le chef quitte, le suivant récupère les décisions de calendrier et de fin de journée. L’horloge s’arrête quand plus personne ne joue. En service libre, l’arrêt du serveur termine la partie.
+
+**Carrières dédiées.** Trois emplacements indépendants résident dans `%APPDATA%\Quai 07 Serveur\carrieres`. Le serveur valide une carrière avant de l’enregistrer et peut relire sa copie de secours. Les sauvegardes solo et LAN classiques restent sur le PC de leur hôte. Voir le [guide LAN](docs/MULTI-4.md) et la [méthode de mesure](docs/BENCH-SERVEUR.md).
+
+#### Jouer ensemble en hébergement classique
 
 Tous les postes reçoivent les positions des caristes, des chariots et des charges ainsi que les états des quais E03 et E04. Les pilotes partagent le même calendrier et chacun peut répondre à une offre. L’hôte contrôle la date, l’heure et la disponibilité de l’offre puis enregistre le premier choix valide.
 
@@ -1252,6 +1266,9 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 | `public/cariste.js` | Modèles des caristes, animation corporelle et position des poignets |
 | `public/gants.js` | Forme des mains, prises et textures PBR partagées entre les deux joueurs et les deux vues |
 | `public/pieton.js` et `public/passages.js` | Descente et remontée, marche, caméras à pied et dégagement autour des obstacles |
+| `desktop/server.cjs` et `desktop/admin.*` | Console, profils, fichiers, sécurité des fenêtres, zone de notification et pilotage du service |
+| `public/dedie.js` | Horloge autonome, commandes du premier poste réseau, chef, reprise et pause |
+| `public/bench-lan.js` | Mesure locale des deux modes, comparaison et export F10 |
 | `public/salon.js` | Pseudos, portraits, état de préparation et admission par l’hôte |
 | `public/lan.js` | Déplacements à deux, trois ou quatre, états partagés, étiquettes et gestion des reconnexions |
 | `package.json` et `package-lock.json` | Version des outils et recette de compilation de l’exécutable |
@@ -1555,6 +1572,8 @@ Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte l
 Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.2.11-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
+
+**Archive précédente du salon**
 
 **[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)**
 
@@ -2330,3 +2349,6 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `8847242` · Salon multijoueur** — Protocole 36. Pseudos uniques, vestiaire et portraits, préparation commune et départ par l’hôte en libre et en carrière. Reconnexion des invités, arrivée tardive et noms au-dessus des caristes à pied et en cabine. [Essais du salon](docs/MULTI-4.md).
 
 **Portable LAN 36 · `f02bf28`** — [Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e) · 153 332 408 octets · SHA-256 `ceab89d31bbe08cdc8c1c5c25809b939c684f4e4cc9b396282c3e5a9c8eae075`. Révision, sources et icônes vérifiées. Huit tests réussis après extraction, dont le transport, les portraits, le vestiaire et les pseudos en jeu. Essai sur quatre PC Windows à confirmer.
+
+
+**Après `6998c62` · Serveur dédié LAN** — Deux portables, quatre clients simultanés, chef transférable, sauvegardes séparées et pause sans joueurs. Contrôles de reconnexion, de concurrence, de capacité et de charge. [Mesures et protocole de comparaison](docs/BENCH-SERVEUR.md).

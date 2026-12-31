@@ -270,7 +270,7 @@ const walking=(()=>{
   function toggle() {
     if(benchmarkScene || state?.seat || state?.board || state?.fall) return
     if(guestHere()) {
-      if(lanOther) sendLanInput(state?'board':'exit')
+      if(receivedWorld()) sendLanInput(state?'board':'exit')
       return
     }
     const reason=change(false,wide)
@@ -451,6 +451,25 @@ const walking=(()=>{
       tool:state?state.tool || 'hands':undefined,
       yaw:state?.yaw??head.yaw,pitch:state?.pitch??head.pitch}
   }
+  // Sur serveur dédié la place 0 applique les mêmes intentions, sans
+  // souris ni coordonnées fournies par le client dans la simulation.
+  function pilot(data) {
+    if(data?.request && (data.request==='board')===!!state) {
+      const reason=change(false,data.view)
+      replies[0]={id:(replies[0]?.id||0)+1,reason}
+      if(!reason) saveCareer()
+    } else if(state && !state.board && !state.fall && data?.foot) {
+      if(!floorWork.tucking(false)) state.yaw=data.yaw
+      state.pitch=data.pitch
+      state.first=data.first
+      if(!state.seat && data.tool!==state.tool) floorWork.equip(false,data.tool)
+      for(let j=0;j<5;j++) if(data.mask&(1<<j)) keys.add('walk:'+motion[j])
+    } else if(!state && data && !data.foot) {
+      wide=data.view
+      head.yaw=data.yaw
+      head.pitch=data.pitch
+    }
+  }
   function receive(data) {
     const i=lanRemoteSlot(),before=masks[i],previousGaze=gazes[i],beforeTool=bodies[i]?.tool
     masks[i]=0
@@ -505,7 +524,7 @@ const walking=(()=>{
       p.speed>=0 && p.speed<=4 && p.steps>=0 && p.pace>=0 && p.pace<=3.16 && Math.abs(p.turn)<10
   }
   function sync(guest,host,result) {
-    syncRemote(0,host)
+    if(!localPilot()) syncRemote(0,host)
     const next=guest.pedestrian
     if(next && !state) local({...next})
     else if(!next && state) local(null)
@@ -624,7 +643,7 @@ const walking=(()=>{
     if(benchmarkScene) return
     const guest=guestHere()
     if(lanRole) lanEachPeer(i=>show(i,guest?lanOther?.pedestrian:bodies[i],lanModel?.truck,
-      guest?lanOther?.gaze:gazes[i],!!(lanOther && lanModel)))
+      guest?lanOther?.gaze:gazes[i],!!(lanOther && lanModel && (!lanDedicated || lanLobby.name(i)))))
     if(!state) {
       const cab=wide===driverView
       return show(guest,null,truck,cab?[head.turn,head.pitch]:null,cab || !placement.progress,cab)
@@ -734,7 +753,7 @@ const walking=(()=>{
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint
   }
-  return {helmet:i=>figures[i]?.model.visible?figures[i].helmet:null,
+  return {pilot,vacate(){if(state) local(null)},get pilotReply(){return replies[0]},helmet:i=>figures[i]?.model.visible?figures[i].helmet:null,
     get active(){return !!state},get remote(){return bodies[lanRemoteSlot()]},get reply(){return replies[lanRemoteSlot()]},
     get busy(){return !!(settle>0 || masks.some(Boolean) || moving(state) || bodies.some(moving))},
     get parked(){return !!(drivingGuestTruck?bodies[lanRemoteSlot()]:state)},get state(){return state},get speed(){return state?.speed||0},

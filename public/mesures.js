@@ -390,6 +390,7 @@ if(!benchmarkScene) {
   }
   ui.onclose=cleanup
   window.addEventListener('keydown',e=>{
+    if(benchLan.open) return
     if(ui.open) {
       e.stopImmediatePropagation()
       if(e.key==='Escape') { e.preventDefault();ui.close() }
