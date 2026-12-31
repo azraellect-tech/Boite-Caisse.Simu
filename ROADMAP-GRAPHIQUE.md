@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.24 · v0.2.11** · [Passages du garage et du personnel](ROADMAP.md#portes-17724)
+**Suivi de l’essai 17.7.25 · v0.2.11** · [Icône du chariot électrique](ROADMAP.md#icône-17725)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe) · [Contrôles des encadrements](ROADMAP.md#portes-17724)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe) · [Contrôles de l’icône](ROADMAP.md#icône-17725)
 
-L’essai `essai-17.7` affiche `9d35874` dans le menu. Le commit `60e79a7` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur les encadrements des passages du garage et du personnel, dans chaque sens de circulation. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `21c4df8` dans le menu. Le commit `e98fa7b` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur l’icône du chariot électrique dans l’Explorateur et la barre des tâches de Windows. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### E25 · Icône Windows 17.7.25
 

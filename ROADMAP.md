@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Portes 17.7.24 · v0.2.11** · [Portes et contrôles](#portes-17724) · LAN 31
+**Essai en cours · Icône 17.7.25 · v0.2.11** · [Icône et contrôles](#icône-17725) · LAN 31
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe)** · 158,9 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `9d35874`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9d358748d7e07880711894411f21c8761d79a87f) · [exécutable archivé par `60e79a7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/60e79a7ab5c7b1e8df09c5f20ec5121cd87f8558) |
-| À vérifier dans le menu | `v0.2.11 · 9d35874` sur les deux postes · LAN 31 |
-| Prochaine validation | [Passages du garage et du personnel](#portes-17724) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `21c4df8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/21c4df84681994fcd79ffc4d189dbd28a908ef72) · [exécutable archivé par `e98fa7b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e98fa7b838000f8476eae84799e70868e568e8db) |
+| À vérifier dans le menu | `v0.2.11 · 21c4df8` sur les deux postes · LAN 31 |
+| Prochaine validation | [Icône du chariot électrique](#icône-17725) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et portes 17.7.24 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et icône 17.7.25 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Portes 17.7.24 · 9d35874](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `9d35874`.
+**[Télécharger le portable Windows x64 · Icône 17.7.25 · 21c4df8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · Dans le menu, vérifier la révision `21c4df8`.
+
+**[Portable précédent · Portes 17.7.24 · 9d35874](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `9d35874`.
 
 **[Portable précédent · Silhouettes 17.7.23 · 457b168](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `457b168`.
 
@@ -536,6 +538,8 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Dessiner l’E25 électrique jaune de trois quarts, avec ses deux fourches, son gyrophare et son numéro 07.
 - [x] Décliner l’icône en dix tailles et vérifier sa lisibilité sur fonds clair et sombre.
 - [x] Utiliser [la même icône](CONCEPT.md#icône-windows-du-chariot-électrique) pour le lanceur, le jeu et la fenêtre Windows. Rattacher l’épingle au fichier portable.
+- [x] Vérifier le [portable `21c4df8`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et le lancement de l’application extraite.
+- [x] Comparer les dix tailles dans les ressources des deux exécutables. Vérifier le retour à pied devant le casier et la position de l’E25 après redémarrage en service libre.
 - [ ] Sur Windows, comparer le fichier et la barre des tâches, réduire la fenêtre et relancer le jeu depuis une nouvelle épingle.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

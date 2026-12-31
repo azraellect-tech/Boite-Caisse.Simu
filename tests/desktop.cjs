@@ -183,7 +183,10 @@ async function testDesktop() {
     await page.locator('#resume').click()
     await page.keyboard.press('v')
     await page.locator('#restart').click()
-    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
+    // Depuis la 17.7.20, recommencer le service libre remet le cariste
+    // à l'accueil et son E25 sur la place 01, même après un changement de vue.
+    assert.ok(await page.evaluate(()=>driving() && walking.state?.first && staffHall.near(walking.state) &&
+      yard.current()==='base' && x===yard.home().x && z===yard.home().z && heading===yard.home().heading))
     assert.ok(await page.evaluate(()=>purchases.has('sideshift') && !sideShift && trialBattery && !trialRecovered))
     await page.keyboard.press('Escape')
     await page.locator('#quit').click()
