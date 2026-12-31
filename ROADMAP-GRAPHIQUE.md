@@ -1,6 +1,6 @@
 # QUAI 07 — Roadmap graphique
 
-**[Télécharger le portable Windows x64 · Gants de travail 17.7.37 · 947caa2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe)** · [Code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/947caa2022158757302215a120b0310d31764180) · [Contrôles du portable](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Maillot masculin 17.7.38 · c9acbc5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe)** · [Code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/c9acbc581765c0b75252cb9daa7762b2815f4be5) · [Contrôles du portable](CONCEPT.md#télécharger-lexécutable)
 
 **17.7 sur `main` · v0.2.11** · Intégration du 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)) · [Voix du cariste](ROADMAP.md#voix-du-cariste-17731)
 

@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**[Télécharger le portable Windows x64 · Gants de travail 17.7.37 · 947caa2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Maillot masculin 17.7.38 · c9acbc5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
 **Essai en cours · [Maillot masculin 17.7.38](#maillot-masculin-17738)** · `correction-visuelle-personnage` · LAN 33
 
@@ -675,6 +675,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 
 - [x] Arrondir légèrement le devant du slip de bain masculin. Garder la ceinture, les liserés, les cuisses et le reste du vestiaire inchangés.
 - [x] Comparer les trois angles à échelle égale et contrôler les coutures sur 202 poses, y compris en course et en cabine.
+- [x] Compiler et contrôler le [portable `c9acbc5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [le maillot sous Windows](README.md#maillot-masculin--essai-17738) dans le vestiaire et en mouvement.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
