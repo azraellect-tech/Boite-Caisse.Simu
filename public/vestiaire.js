@@ -61,14 +61,15 @@ function makeStudio(stage) {
     camera.position.set(6*Math.cos(yaw),6*Math.tan(pitch),6*Math.sin(yaw)).add(centre)
     camera.lookAt(centre)
     camera.updateProjectionMatrix()
-    // Give the male portrait more side light without adding another
+    // Give portraits more side light without adding another
     // pass or changing the lighting of the cards and hand close-ups.
-    const portrait=display && !actor.look.body && focus!=='gloves'
-    sky.intensity=portrait?.94:1.42
-    key.intensity=portrait?3.05:2.1
+    const portrait=display && focus!=='gloves'
+    const softFill=portrait && actor.look.body===1
+    sky.intensity=softFill?1.06:portrait?.94:1.42
+    key.intensity=softFill?2.82:portrait?3.05:2.1
     key.color.setHex(portrait?0xfff4ea:0xfff0d7)
     rim.intensity=portrait?1.82:1.2
-    fillLight.intensity=portrait?.61:1.1
+    fillLight.intensity=softFill?.78:portrait?.61:1.1
     deck.visible=display
     scene.add(model)
     if(renderer.domElement.width<w || renderer.domElement.height<h)
@@ -104,7 +105,7 @@ function makeStudio(stage) {
     const w=Math.round(stage.clientWidth*ratio),h=Math.round(stage.clientHeight*ratio)
     if(stage.width!==w || stage.height!==h) {stage.width=w;stage.height=h}
     const [x,y,z,span]={
-      set:[0,.95,0,2.47],head:[.012,1.62,0,.78],top:[0,1.16,0,1.31],
+      set:[0,.95,0,2.47],head:[.012,1.62,0,.78],hair:[0,1.43,0,1.16],top:[0,1.16,0,1.31],
       legs:[0,.65,0,1.08],shoes:[.05,.21,0,.82],gloves:[.008,0,0,.32],
       scanner:[.28,1.28,.39,.69]
     }[focus]
@@ -117,7 +118,7 @@ function makeStudio(stage) {
   }
   function aim(part) {
     focus=part
-    angle=part==='gloves'?1.32:part==='scanner'?2.22:.46
+    angle=part==='gloves'?1.32:part==='scanner'||part==='hair'?2.22:.46
     tilt=part==='shoes'?.24:.105
     zoom=1
     schedule()
@@ -231,6 +232,8 @@ const fittingRoom=(()=>{
     gloves:'M7 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 1 1 3 0v7-4a1.5 1.5 0 0 1 3 0v6c0 3-1 4-2 6H9l-6-7a1.6 1.6 0 0 1 2-2zM9 22h8',
     scanner:'M4 5l12-2v9H5L3 9zM8 12l-2 9h5l2-9m6-7 3-1m-3 4h3m-3 3 3 1M7 8v1',
     face:'M5 10v3c0 4 4 8 7 8s7-4 7-8v-3a7 7 0 1 0-14 0ZM9 11v1m6-1v1m-5 4q2 2 4 0M5 9q6 0 8-5 1 5 6 5',
+    classic:'M17 7c7-2 7 8 1 7M7 21l2-4H6q-2 0-2-2v-2H2l2-4a7 7 0 0 1 14 2q0 3-3 6l1 4M4 8q6 0 8-4 0 6 6 6',
+    waves:'M7 21l2-4H6q-2 0-2-2v-2H2l2-4a7 7 0 0 1 14 0c0 4 5 5 2 11M4 8q5 0 7-4c0 7 9 10 5 17M10 10c0 4 5 6 2 11',
     color:'M21 10c0-5-5-8-10-8a10 10 0 0 0 0 20c4 0 1-4 2-6 2-3 8 0 8-6ZM7 9h.1m3-3h.1m5 1h.1M6 14h.1',
     grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     random:'M3 5h3c6 0 6 14 12 14h3m-3-3 3 3-3 3M3 19h3c2 0 3-2 4-4m4-6c1-2 2-4 4-4h3m-3-3 3 3-3 3',
@@ -243,10 +246,11 @@ const fittingRoom=(()=>{
   const icon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[id]}"/></svg>`
   const tool=(id,title)=>`<button type="button" id="wd-${id}" aria-label="${title}" title="${title}">${icon(id)}</button>`
   const bodies=['Masculin','Féminin']
+  const hairNames=['Brun foncé','Châtain','Cuivré','Blond','Argent','Bleu pétrole']
   const traits=[['Rasé','Moustache','Barbe','Lunettes'],['Naturel','Taches de rousseur','Maquillage','Lunettes']]
   const bodyIcon=id=>icon(id?'female':'male')
   const labels={set:'Tenues',head:'Tête',top:'Buste',legs:'Bas',shoes:'Pieds',gloves:'Gants',scanner:'Scanette'}
-  const titles={set:'Ensembles',head:'Coiffures',top:'Hauts',legs:'Bas',shoes:'Chaussures',gloves:'Gants',scanner:'Scanettes'}
+  const titles={set:'Ensembles',head:'Couvre-chefs',top:'Hauts',legs:'Bas',shoes:'Chaussures',gloves:'Gants',scanner:'Scanettes'}
   const swatches='fff9ed d1dcde 9cabb7 6c8495 475b6d 233848 121923 392822 8f5332 bf8760 eab478 ffdaa9 ffd02d ff9e18 f66028 d83035 962136 f9779a ea369c 9c39ce 6835ba 4845df 1761c3 43a6ed fcf793 fbc78a f39776 ff8674 b5474b fcc7e3 d4a2ff a6baff 98eaff 21d1e5 1197a5 125d70 c3ea36 83c74c 39b565 1d793f 194234 019576 39d3a6 a3fcd0 eee7bd c3c593 768543 444b2a'.split(' ')
   const {parts,names,outfit,hex,pack,unpack}=uniforms
   const room=document.createElement('dialog')
@@ -263,7 +267,7 @@ const fittingRoom=(()=>{
     <nav id="wd-tabs" aria-label="Catégories">${Object.entries(labels).map(([k,v])=>`<button data-slot="${k}">${icon(k)}${v}</button>`).join('')}</nav>
     <div id="wd-head" class="wd-split">
       <div class="wd-row"><strong id="wd-name"></strong><span id="wd-count"></span></div>
-      <div class="wd-row" id="wd-modes">${[['grid','Modèles'],['heart','Favoris'],['face','Visage'],['color','Couleurs']].map(([k,v])=>`<button data-mode="${k}" aria-label="${v}" title="${v}">${icon(k)}<span>${v}</span></button>`).join('')}</div>
+      <div class="wd-row" id="wd-modes">${[['grid','Modèles'],['heart','Favoris'],['face','Visage et cheveux'],['color','Couleurs']].map(([k,v])=>`<button data-mode="${k}" aria-label="${v}" title="${v}">${icon(k)}<span>${v}</span></button>`).join('')}</div>
     </div>
     <div id="wd-list" aria-label="Catalogue" tabindex="0"></div>
     <div id="wd-colors" hidden>
@@ -279,8 +283,25 @@ const fittingRoom=(()=>{
       <div class="wd-sub" id="wd-tip"></div>
     </div>
     <div id="wd-face" hidden>
-      ${[['skin','Teint'],['hair','Cheveux et sourcils']].map(([k,label],n)=>`<div><span class="wd-label">${label}</span><div class="wd-row">
-        ${uniforms[k].map((v,i)=>`<button class="wd-color" data-face="${n}" data-value="${i}" style="--dye:#${hex(v)}" aria-label="${label} ${i+1}"></button>`).join('')}</div></div>`).join('')}
+      <div id="wd-cut" hidden>
+        <span class="wd-label">Coiffure</span>
+        <div class="wd-row">
+          <button class="wd-outline" data-cut="0">${icon('classic')}Classique</button>
+          <button class="wd-outline" data-cut="1">${icon('waves')}Longs ondulés</button>
+        </div>
+        <div id="wd-covered" class="wd-sub" role="status" hidden>Ce couvre-chef masque les cheveux longs. La coiffure reste enregistrée.
+          <button id="wd-cap">Essayer avec la casquette</button>
+        </div>
+      </div>
+      ${[['hair','Cheveux et sourcils'],['skin','Teint']].map(([k,label])=>`<div><span class="wd-label">${label}</span><div class="wd-row">
+        ${uniforms[k].map((v,i)=>{
+          const title=k==='hair'?hairNames[i]:label+' '+(i+1)
+          return `<button class="wd-color" data-face="${k==='hair'?1:0}" data-value="${i}" style="--dye:#${hex(v)}" title="${title}" aria-label="${title}"></button>`
+        }).join('')}
+        ${k==='hair'?`<div id="wd-hair">
+          <input id="wd-hair-custom" type="color" aria-label="Couleur des cheveux sur mesure" title="Couleur sur mesure">
+          <input id="wd-hair-hex" maxlength="7" pattern="#?[a-fA-F0-9]{6}" aria-label="Code hexadécimal des cheveux" spellcheck="false">
+        </div>`:''}</div></div>`).join('')}
       <div><span class="wd-label">Style du visage</span><div class="wd-row">
       ${traits[0].map((v,i)=>`<button class="wd-outline" data-trait data-face="2" data-value="${i}">${v}</button>`).join('')}</div></div>
       <div class="wd-sub">Votre visage reste le même quand vous changez de tenue.</div>
@@ -362,11 +383,24 @@ const fittingRoom=(()=>{
     $('status').querySelector('strong').textContent=selected<0?'Tenue sur mesure':uniforms.label(slot,selected,draft.body)
     $('reset').disabled=pack(draft)===initial
     if(mode==='color') refreshDye()
-    if(mode==='face') for(const item of room.querySelectorAll('[data-face]')) {
-      item.setAttribute('aria-pressed',String(draft.face[item.dataset.face]===+item.dataset.value))
-      if(item.hasAttribute('data-trait')) item.textContent=traits[draft.body][item.dataset.value]
-    }
+    if(mode==='face') refreshFace()
     studio.update(draft)
+  }
+  function refreshFace() {
+    $('cut').hidden=!draft.body
+    $('covered').hidden=!draft.longHair || uniforms.canWearLongHair(draft)
+    for(const button of $('cut').querySelectorAll('[data-cut]'))
+      button.setAttribute('aria-pressed',String(+button.dataset.cut===+draft.longHair))
+    const custom=draft.hairColor!==null
+    const code='#'+hex(draft.hairColor??uniforms.hair[draft.face[1]])
+    $('hair').classList.toggle('chosen',custom)
+    $('hair-custom').value=code
+    if(document.activeElement!==$('hair-hex')) $('hair-hex').value=code.toUpperCase()
+    for(const item of $('face').querySelectorAll('[data-face]')) {
+      const {face,value}=item.dataset
+      item.setAttribute('aria-pressed',String(!(face==='1' && custom) && draft.face[face]===+value))
+      if(item.hasAttribute('data-trait')) item.textContent=traits[draft.body][value]
+    }
   }
   function refreshDye() {
     const nails=bare(slot)
@@ -403,6 +437,7 @@ const fittingRoom=(()=>{
     refresh()
   }
   function switchMode(next) {
+    if(studio.focus==='hair' && next!=='face') studio.aim('head')
     const book=next==='heart'
     if(book || (mode==='heart' && next!=='heart') || next==='grid') {
       const entries=book?favorites:names[slot]
@@ -508,7 +543,7 @@ const fittingRoom=(()=>{
     if(!button || draft.body===+button.dataset.body) return
     // Keep each model's facial styling during an A/B comparison.
     // Only glasses are common to both sets of optional details.
-    styles[draft.body]=draft.face[2]
+    styles[draft.body]={trait:draft.face[2],hair:draft.face[1],hairColor:draft.hairColor,longHair:draft.longHair}
     const old=outfit(18,false,draft.body),next=outfit(18,false,+button.dataset.body)
     // Only switch untouched beach dyes. Preserve the nail preference
     // when trying the other body, including a deliberately natural finish.
@@ -517,8 +552,13 @@ const fittingRoom=(()=>{
       for(const i of [1,2]) if(draft[k][i]===old[k][i]) draft[k][i]=next[k][i]
     }
     draft.body=+button.dataset.body
-    draft.face[2]=styles[draft.body]??(draft.face[2]===3?3:0)
-    if(!['set','head','top'].includes(studio.focus)) studio.aim('set')
+    const saved=styles[draft.body]
+    draft.face[2]=saved?.trait??(draft.face[2]===3?3:0)
+    draft.face[1]=saved?.hair??(draft.face[1]===old.face[1]?next.face[1]:draft.face[1])
+    draft.longHair=saved?.longHair??false
+    if(saved) draft.hairColor=saved.hairColor
+    if(studio.focus==='hair') studio.aim('head')
+    else if(!['set','head','top'].includes(studio.focus)) studio.aim('set')
     if(mode==='grid') switchMode('grid')
     else refresh()
   }
@@ -538,14 +578,32 @@ const fittingRoom=(()=>{
     if(!item) return
     const suit=outfit(+item.dataset.id,guest(),draft.body)
     if(item.dataset.look) draft=unpack(item.dataset.look)
-    else if(slot==='set') draft={...suit,face:draft.face,body:draft.body}
+    else if(slot==='set') for(const k of parts) draft[k]=suit[k]
     else draft[slot]=suit[slot]
     refresh()
   }
   $('face').onclick=e=>{
+    const cut=e.target.closest('[data-cut]')
+    if(cut && draft.body) {
+      draft.longHair=cut.dataset.cut==='1'
+      studio.aim(draft.longHair && uniforms.canWearLongHair(draft)?'hair':'head')
+      refresh()
+    }
     const item=e.target.closest('[data-face]')
-    if(item) {draft.face[item.dataset.face]=+item.dataset.value;refresh()}
+    if(item) {
+      draft.face[item.dataset.face]=+item.dataset.value
+      if(item.dataset.face==='1') draft.hairColor=null
+      else if(studio.focus==='hair') studio.aim('head')
+      refresh()
+    }
   }
+  $('cap').onclick=()=>{draft.head=outfit(1).head;studio.aim('hair');refresh()}
+  $('hair-custom').oninput=$('hair-hex').oninput=e=>{
+    if(!/^#?[a-fA-F0-9]{6}$/.test(e.target.value)) return
+    draft.hairColor=parseInt(e.target.value.replace('#',''),16)
+    refresh()
+  }
+  $('hair-hex').onblur=()=>{if(draft) $('hair-hex').value=$('hair-custom').value.toUpperCase()}
   $('dyes').onclick=e=>{
     const button=e.target.closest('[data-channel]')
     if(!button) return

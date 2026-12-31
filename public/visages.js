@@ -3,7 +3,7 @@
 function drawOperatorFace(kit,look) {
   const {patch,shape,oval,pad,skin,ink,white,cloth,leather,dermis,plastic,tape}=kit
   const {PI,abs,sin,cos,sqrt,max,min,exp}=Math
-  const woman=look.body===1,hat=look.head[0],hair=uniforms.hair[look.face[1]],style=look.face[2]
+  const woman=look.body===1,hat=look.head[0],hair=look.hairColor??uniforms.hair[look.face[1]],style=look.face[2]
   const makeup=woman && style===2
   const sealed=hat===3 || hat===10
   // Sealed helmets conceal the face but leave the underside of the neck.
@@ -20,15 +20,18 @@ function drawOperatorFace(kit,look) {
     return mix(c>>16,d>>16,t)<<16 | mix(c>>8&255,d>>8&255,t)<<8 | mix(c&255,d&255,t)|0
   }
   const warm=tint(skin,.91,.77,.77),shadow=tint(skin,.67,.55,.57)
-  const locks=tint(hair,.76),shine=tint(hair,1.26),brow=tint(hair,.72,.69,.66)
+  const locks=tint(hair,.76),brow=tint(hair,.72,.69,.66)
   const sides=[-1,1]
   // The head pivots and helmet sockets are fixed. Separate sections
   // (height, rear, front, lateral radius) give each face its own profile.
   const sections=woman?[
-    [-12,60,61,1],[-9,31,76,15],[-3,5,86,24],[6,-19,91,36],[17,-43,91,46],
-    [27,-65,90,54],[34,-75,94,59],[40,-79,96,63],[55,-89,96,70],[71,-98,97,77],
-    [85,-103,99,81],[105,-106,99,82],[118,-108,100,83],[139,-105,102,85],
-    [160,-99,98,86],[185,-82,83,76],[203,-60,58,49],[217,-1,1,1]
+    [-12,59,61,1],[-10,29,76,15],[-7,12,84,21],[-2,-7,89,29],[6,-26,92,37],
+    [16,-49,93,45],[25,-64,94,52],[33,-74,95,57],[40,-79,96,61.3],[52,-86,97,67.1],
+    [60,-91,97.3,70.6,0,4.6],[64,-93.3,97.4,72.1,5,5.6],[67,-94.9,97.5,73.2,14,7.3],
+    [70,-96.4,97.5,74.2,21,8.4],[74,-98.3,97.5,75.4,24.5,9.3],[78,-100,97.5,76.4,22.5,9.2],
+    [85,-102.3,97.5,77.9,16,8.5],[95,-104.5,97.7,79.3,10,8.2],[104,-106,98.5,80,6,9.6],
+    [112,-107,100,80.5,4,12],[121,-107,102,81,2,14],[139,-105,102,83],
+    [158,-99,98,84],[184,-82,83,75],[203,-60,58,49],[217,-1,1,1]
   ]:[
     // The last two columns describe the bridge in profile, from
     // columella to glabella. Off-centre sections also shape the alae.
@@ -56,23 +59,20 @@ function drawOperatorFace(kit,look) {
   function section(y) {
     let i=1
     while(y>sections[i][0] && i<sections.length-1) i++
-    if(!woman) return profile(y,i)
-    const a=sections[i-1],b=sections[i],t=(y-a[0])/(b[0]-a[0])
-    const front=mix(a[2],b[2],t),rear=mix(a[1],b[1],t)
-    return [(front+rear)/2,(front-rear)/2,mix(a[3],b[3],t)]
+    return profile(y,i)
   }
   function relief(y,z,depth,width) {
     const d=abs(z)
     if(woman) {
-      // High cheekbones taper into a narrow jaw. The bridge is shallow
-      // between the eyes and finishes with a small upturned tip.
-      const cheeks=7.8*bell(y-81,17)*bell(d-45,19)-1.9*bell(y-49,19)*bell(d-50,16)
-      const eyes=1.8*bell(y-122,10)*bell(d-32,26)-6*bell(y-104,14)*bell(d-33,19)
-      const chin=2.7*bell(y-11,9)*bell(d,18)-1.4*bell(y-27,6)*bell(d,13)
-      const mouth=3*bell(y-44,13)*bell(d,25)-1.5*bell(y-57,7)*bell(d,4)
-      const nose=8*bell(y-90,22)*bell(d,8)+15.6*bell(y-75,8)*bell(d,9.5)
-      const wings=6.9*bell(y-70,5)*bell(d-11,5)
-      return cheeks+eyes+chin+mouth+nose+wings
+      // Lift the cheek beneath the outside corner of the eye and let
+      // the facial plane turn softly into the angle of the lower jaw.
+      const cheeks=5.7*bell(y-80+.44*(d-38),25)*bell(d-42,24)-1.3*bell(y-46,21)*bell(d-46,19)
+      const eyes=3.1*bell(y-117,12)*bell(d-32,26)-6.4*bell(y-102,12)*bell(d-32,19)
+      const chin=2.8*bell(y-8,12)*bell(d,18)-3.4*bell(y-24,8)*bell(d,17)
+      const mouth=4.2*bell(y-41,15)*bell(d-9,19)-1.6*bell(y-39,7)*bell(d-27,6)
+      const philtrum=1.1*bell(y-54,8)*(bell(d-4.4,2.7)-.9*bell(d,3.8))
+      const nose=depth*.94*bell(d,width)+6.7*bell(y-69,5)*bell(d-10.9,4.4)
+      return (cheeks+eyes+chin+mouth+philtrum+nose)*min(1,max(0,(y+12)/8))
     }
     // A broad lower jaw, hollow beneath the zygoma, and paired planes
     // on either side of the nose keep the profile legible in side light.
@@ -92,20 +92,18 @@ function drawOperatorFace(kit,look) {
     return x+rx*sqrt(max(0,1-z*z/(rz*rz)))+relief(y,z,depth,width)
   }
   // Denser samples at the bridge, the nostrils, the lids and the lips.
-  const levels=woman?[-12,-9,-3,6,12,17,23,27,34,40,47,55,59,62,65,68,71,74,78,82,
-    86,90,95,99,103,107,111,115,119,124,130,139,149,160,185,203,217]:[
+  const levels=[
     -12,-10,-7,-3,0,4,8,12,16,20,23,26,30,34,37,40,44,48,52,
     56,58,60,62,64,66,68,70,72,74,78,82,86,89,92,95,98,101,104,107,110,113,116,119,122,127,132,137,144,158,180,203,217]
   const rings=levels.map(section)
-  const faceMaterial=woman?dermis:kit.complexion
-  patch(levels.length-1,woman?52:80,faceMaterial,(u,v,i,j)=>{
+  patch(levels.length-1,80,kit.complexion,(u,v,i,j)=>{
     const y=levels[j],d=abs(u*2-1),t=d/.76
     const a=(u<.5?-1:1)*(t<1?.49*t+.82*t*t:mix(1.31,PI,(d-.76)/.24))
     const [x,rx,rz,depth,width]=rings[j],z=rz*sin(a),c=cos(a)
-    const red=c>0?(woman?.064:.045)*bell(y-80,14)*bell(abs(z)-50,19):0
+    const red=c>0?(woman?.027:.045)*bell(y-80,14)*bell(abs(z)-50,19):0
     const tone=woman?
-      1-.12*bell(y-103,10)*bell(abs(z)-36,21)-.09*bell(y-61,4)*bell(z,16)-
-        .16*bell(y+6,10)-.09*bell(y-142,14):
+      1-.15*bell(y+6,12)-.11*bell(y-138,16)-min(1,max(0,c*1.9))*(
+        .12*bell(y-101,12)*bell(abs(z)-32,19)+.066*bell(y-64,4.5)*bell(z,13)+.061*bell(y-27,6)*bell(z,14)):
       1-.215*bell(y-98,12)*bell(abs(z)-33,23)-.13*bell(y-60,4)*bell(z,16)-
         .10*bell(y-27,24)*min(1,abs(z)/47)-.20*bell(y+6,10)-.10*bell(y-138,16)-
         .08*bell(y-22,4)*bell(z,18)
@@ -152,50 +150,52 @@ function drawOperatorFace(kit,look) {
     },s<0)
   }
   function femaleEye(s) {
-    // The white of the eye and the iris share a domed, almond-shaped lid.
-    // The iris stops under both lids rather than extending beyond the eye.
-    const w=19.9,H=9.5,mid=33
-    const base=t=>100.8+3.5*t
-    const top=t=>base(t)+H*(1-t*t)*(1+.2*t)
-    const bottom=t=>base(t)-H*.72*(1-t*t)
-    const globe=(y,z)=>surface(y,z)+1.2+4.9*max(0,1-((z-mid)/w)**2-((y-102)/15)**2)
-    patch(4,16,leather,(u,v)=>{
-      const t=u*2-1,z=mid+w*t,y=mix(bottom(t),top(t),v)
-      return [globe(y,z),y,z*s,tint(0xfff6e8,.98-.21*v*v)]
+    const mid=32,span=17.6
+    const base=t=>100.5+2.55*t
+    const top=t=>base(t)+(1-t*t)*(6.95-1.42*t)
+    const bottom=t=>base(t)-(1-t*t)*(5.13+1.56*t)
+    const globe=(y,z)=>surface(y,z)+1.2+4.4*max(0,1-((z-mid)/span)**2-((y-102)/13)**2)
+    // The outer corners and the upper lid cast a soft shadow. The warm
+    // ring around the pupil peeks through the darker edge of the iris.
+    patch(6,18,leather,(u,v)=>{
+      const t=2*u-1,z=mid+span*t,y=mix(bottom(t),top(t),v)
+      return [globe(y,z),y,z*s,tint(0xfff9f3,.95-.24*v**3-.17*t*t)]
     },s<0)
-    function iris(r,offset,center,edge) {
-      patch(4,18,plastic,(u,v)=>{
-        const a=2*PI*u,z=mid-1+r*v*cos(a),t=(z-mid)/w
-        const y=max(bottom(t),min(top(t),103.1+r*v*sin(a)))
-        return [globe(y,z)+offset,y,z*s,v>.94?edge:center]
-      },s>0)
+    const iris=[0x10121a,0x10121a,0x10121a,0x15151b,0x673f27,0x9a6840,0x8c5c37,0x6a462f,0x413029,0x231e23]
+    patch(9,28,plastic,(u,v,i,j)=>{
+      const a=PI*2*u,z=mid-.55+7.78*v*cos(a),t=(z-mid)/span
+      const y=max(bottom(t),min(top(t),102+7.78*v*sin(a)))
+      const light=.94-.35*sin(a)+.11*cos(12*a+2*v)+.07*sin(8*a-v)
+      return [globe(y,z)+.65,y,z*s,tint(iris[j],light)]
+    },s>0)
+    for(const [dy,dz,r] of [[2.3,-2.36,1.58],[-2.15,3.37,.68]]) {
+      const y=101.8+dy,z=mid-.55+s*dz
+      oval(0xfff9ee,plastic,globe(y,z)+1.44,y,z*s,.77,r,1.05*r,7)
     }
-    iris(9,.58,0x72482f,0x231e21)
-    iris(5.7,1.08,0x12161a,0x12161a)
-    oval(white,plastic,globe(106,mid-1-s*2)+1.8,106,(mid-1)*s-2,1.5,2.2,2.1,7)
-    for(const high of [false,true]) patch(2,20,leather,(u,v)=>{
-      const t=u*2-1,z=mid+w*t,y=high?top(t):bottom(t)
-      const f=.24+.76*(1-t*t),a=(high?1:-1)*mix(-.5,high?(makeup?5.3:3.8):1.65,v)*f
-      return [globe(y,z)+.57-.65*v*v,y+a,z*s,high?(makeup?0x231a29:tint(locks,.45)):shadow]
+    const liner=makeup?0x211522:blend(locks,0x271a1e,.89)
+    const crease=makeup?blend(skin,0x81374b,.61):tint(warm,.83)
+    for(const high of [false,true]) patch(7,24,dermis,(u,v,i,j)=>{
+      const t=2*u-1,z=mid+span*t,y=high?top(t):bottom(t)
+      const f=.28+.72*(1-t*t)
+      const line=high?liner:tint(shadow,1.21)
+      const h=high?(makeup?2.45:1.55)*(1+.57*t):.58
+      const Y=y+(high?1:-1)*[-.36,h,h+.6,3.92,5.3,6.1,7.4,10.2][j]*f
+      const color=[line,line,high?crease:warm,skin,high?crease:skin,high?crease:skin,skin,skin][j]
+      const x=mix(globe(y,z)+1.03,surface(Y,z)-.2,v*v*(3-2*v))
+      return [x,Y,z*s,color]
     },(s<0)===high)
-    const lash=makeup?0x241625:blend(locks,0x251a23,.68)
-    // The lid folds back, and three gradually lengthening lashes
-    // continue the outer corner along the curve of the temple.
-    patch(1,14,leather,(u,v)=>{
-      const t=1.75*u-.92,z=mid+w*t,y=top(t)+(5+v)*sin(PI*u)**.6+1
-      return [surface(y,z)+1,y,z*s,blend(shadow,skin,.18)]
+    // Fan the lashes from the upper lid. The outermost two continue
+    // the eyeliner towards the temple without hiding the corner.
+    for(let i=0;i<6;i++) patch(1,6,leather,(u,v)=>{
+      const t=.32+.121*i,root=mid+span*t,z=root+(2+i+(makeup?.45:0))*u
+      const y=top(t)+.7+(4.5+.2*i+(makeup?1.1:0))*u**1.53+(1-u)*1.5*v
+      return [mix(globe(top(t),root)+1.94,surface(y,z)+3.6,u),y,z*s,liner]
     },s<0)
-    for(let l=0;l<3;l++) patch(1,6,leather,(u,v)=>{
-      const t=.52+.19*l,z=mid+w*t+(6+l+(makeup?3:0))*u
-      const y=top(t)+.9+(5-l*.3)*u*u+(1-u)*2.5*v
-      return [mix(globe(top(t),mid+w*t)+1.7,surface(y,z)+3,u),y,z*s,lash]
-    },s<0)
-    patch(3,14,leather,(u,v)=>{
-      const z=12+48*u
-      const y=119+9*sin(2.96*u**1.32)+1.5*u
-      const h=5.6*(1-.55*u)*min(1,u*7,(1-u)*7)
-      const Y=y+h*(v-.5)
-      return [surface(Y,z)+1.6+sin(v*PI),Y,z*s,brow]
+    patch(4,24,cloth,(u,v)=>{
+      const z=13+45*u,y=116.8+6.6*sin(3.21*u**1.45)+.65*u
+      const h=(5.4-2.8*u)*min(1,10*u,5*(1-u))
+      const Y=y+h*(v-.5)+.2*cos(16*u+2*v)
+      return [surface(Y,z)+.92+.62*sin(v*PI),Y,z*s,tint(blend(brow,0x52342a,.42),.94+.14*v+.15*sin(50*u-7*v))]
     },s<0)
   }
   for(const s of sides) {
@@ -205,21 +205,23 @@ function drawOperatorFace(kit,look) {
     }
     // A small dark return under each nostril.
     patch(2,8,leather,(u,v)=>{
-      const z=woman?5+8*u:5.7+10.2*u,y=woman?66+1.5*u+(v-.5)*2.5*sin(PI*u):
+      const z=woman?4.8+8.1*u:5.7+10.2*u,y=woman?65.6+.6*u+1.2*sin(PI*u)+(v-.5)*2.4*sin(PI*u)**.66:
         61.6+.35*u+1.7*sin(PI*u)+(v-.5)*2.9*sin(PI*u)**.66
       return [surface(y,z)+1.22,y,z*s,tint(shadow,.72)]
     },s<0)
   }
   const seam=tint(skin,.5,.34,.36)
   if(woman) {
-    const lip=makeup?blend(skin,0xb33e50,.87):blend(tint(skin,1,.69,.76),0xaf4756,.33)
-    const rose=tint(lip,1.16,1.15,1.13),arch=tint(lip,.86,.83,.88)
-    // Raised Cupid's bow, a softly rounded lower lip and a restrained smile.
-    patch(8,28,leather,(u,v,i,j)=>{
-      const t=2*u-1,z=t*29,m=1-t*t,cupid=bell(abs(z)-8,5)
-      const y=41+4.9*t*t+.84*bell(z,5)+[-8.3,-6.8,-4.8,-2.5,-1.2,.9,3,5.3+cupid,6.1+3*cupid][j]*m
-      const x=surface(y,z)+.6+[0,3.3,4.8,4.6,3.2,3.4,4.8,3.5,.3][j]*m
-      return [x,y,z,[warm,lip,rose,lip,seam,seam,arch,lip,warm][j]]
+    const lip=makeup?blend(skin,0xb3354c,.83):blend(tint(skin,.98,.78,.81),0xaf4756,.32)
+    const rose=tint(lip,1.15,1.19,1.14),arch=tint(lip,.86,.83,.88)
+    // Curve from the philtrum to the corners, then roll the lower lip
+    // back into the shadow above the chin.
+    patch(9,36,leather,(u,v,i,j)=>{
+      const t=2*u-1,z=t*25,m=(1-t*t)**.86,bow=bell(abs(z)-6,4.6)
+      const y=39+1.06*t*t+(.61*bell(z,4)-.34*bow+
+        [-7.4,-6.6,-5.1,-3.3,-1.7,-.59,.66,2.5,4.4+bow,5.7+1.8*bow][j])*m
+      const x=surface(y,z)+.61+[0,2.4,4.1,4.5,3.9,2.7,3.2,4.5,3.6,.15][j]*m
+      return [x,y,z,[warm,lip,lip,rose,lip,seam,seam,arch,lip,warm][j]]
     })
   } else {
     const lip=tint(skin,.89,.76,.80),light=tint(skin,1,.83,.86)
@@ -234,19 +236,12 @@ function drawOperatorFace(kit,look) {
   if(woman && style===1) for(const side of sides) {
     for(let i=0;i<15;i++) {
       const z=side*(21+39*((i*7+1)%15)/15),y=75+6*sin(12.7*i+side)+3*cos(5.1*i)
-      oval(tint(skin,.72,.56,.47),leather,surface(y,z)+.25,y,z,1.3,1.3,1.3,5)
+      const r=.49+.46*(1+sin(i*7+side))*.5
+      oval(tint(skin,.81,.68,.59),dermis,surface(y,z)+.28,y,z,.33,r,r,5)
     }
   }
   // Ear shells and two little curves of soft tissue inside each helix.
   for(const s of sides) {
-    if(woman) {
-      shape(skin,dermis,[[56,0,0,0,81*s],[60,8,7,-1,82*s],[70,13,13,-4,83*s],
-        [90,15,12,-9,84*s],[105,11,9,-11,84*s],[110,0,0,-12,84*s]],14)
-      oval(warm,dermis,-10,86,93*s,10,17,5,12)
-      oval(shadow,dermis,-6,80,97*s,5,6,3,8)
-      oval(skin,dermis,0,77,95*s,4,5,4,8)
-      continue
-    }
     // The concha, antihelix and rolled outer helix are folded from a
     // continuous ear shell. The last ring tucks back inside the temple.
     const rolls=[0,.24,.42,.53,.62,.7,.79,.9,1,.96,.72,0]
@@ -256,8 +251,14 @@ function drawOperatorFace(kit,look) {
       const y=85+30*t*r
       const z=88+[0,1.3,4.6,7.2,6.8,4.2,5.2,9,7.4,2,-6,-14][j]-3*p+2*t*r
       const shade=[.66,.74,.9,.99,.97,.79,.84,1,.94,.87,.74,.66][j]
-      return [x,y,z*s,tint(skin,shade,shade**1.37,shade**1.44)]
+      return [woman?x*.87:x,woman?85+27*t*r:y,(woman?z-3:z)*s,tint(skin,shade,shade**1.37,shade**1.44)]
     },s<0)
+    if(woman) {
+      oval(shadow,dermis,0,81,s*88,3.6,6.2,2.1,8)
+      oval(tint(skin,.93,.87,.85),dermis,4.3,80,s*90,3.5,5.8,3,8)
+      oval(skin,dermis,.9,65,s*87,6.3,7.5,6.1,10)
+      continue
+    }
     oval(shadow,dermis,0,81,s*91,4,7,2.3,8)
     oval(tint(skin,.93,.87,.85),dermis,5,80,s*93,4.1,6.3,3.2,8)
     oval(skin,dermis,1,63,s*90,7.4,8.5,6.7,10)
@@ -309,33 +310,134 @@ function drawOperatorFace(kit,look) {
       }
     }
   } else {
-    const hairline=[[25,59,47,-21],[38,76,69,-15],[56,93,80,-13],[81,105,86,-10],
-      [110,113,89,-6],[142,114,100,-6],[156,99,94,-6]]
-    patch(hairline.length-1,64,cloth,(u,v,i,j)=>{
-      const a=PI+(u*2-1)*(1.76+.41*v),[h,rx,rz,x]=hairline[j]
-      const lock=sin(21*a+5*v+cos(7*a))
-      const y=h+(1-v)**3*(20*abs(sin(a))+2*lock)
-      return [x+(rx+lock)*cos(a),y,(rz+lock)*sin(a),tint(hair,.84+.22*v+.17*lock)]
-    })
-    for(const s of sides) {
-      // Swept temple sections taper into loose strands at either cheek.
-      const short=[1,2,13,16].includes(hat),end=short?60:s<0?6:14
-      shape(locks,cloth,[[end,0,0,50,(short?65:59)*s],[end+12,6,4,43,(short?74:69)*s],[max(end+15,55),13,9,38,77*s],
-        [85,15,11,35,81*s],[111,19,12,39,80*s],[148,30,17,51,75*s]],14)
-      for(let i=0;i<4;i++) {
-        const k=i-1.5
-        shape(i===1?shine:hair,cloth,[[end+5*i,0,0,47+k*3,(short?72:63)*s],[end+22,3,3,41+k*5,(short?82:74)*s],
-          [max(end+24,77),5,4,36+k*7,89*s],[110,6,5,44+k*9,(88-4*k)*s],[150,7,5,51+k*12,(87-6*k)*s]],8)
+    const long=look.longHair===true && uniforms.canWearLongHair(look)
+    const covered=[1,2,13,16].includes(hat)
+    const fibre=kit.hair
+    // A tapered curl has a wide and a narrow axis that twist together.
+    // The U direction crosses the hairs. V always travels root to tip.
+    function curl(rows,cols,phase,width,depth,twist,path) {
+      let centre,p,q
+      patch(rows,cols,fibre,(u,v,i)=>{
+        if(!i) {
+          const turn=phase+twist*v+.24*sin(9*v+phase)
+          p=cos(turn)
+          q=sin(turn)
+          centre=path(v)
+        }
+        const [x,y,z,r,shade]=centre,a=2*PI*u
+        const ribbon=r*width*sin(a),relief=r*depth*cos(a)
+        const light=shade*(.98+.09*sin(3*a+phase)+.055*sin(7*a-2*v))
+        return [x+p*relief-q*ribbon,y,z+q*relief+p*ribbon,tint(hair,light)]
+      },true)
+    }
+    // Hair hugs the skull and tucks in behind the ear, clear of the
+    // helix, the headset cups and the back panel of the carton.
+    const cap=[[158,112,97,-7],[143,114,97,-7],[125,115,93,-7],[107,115,89,-8],
+      [89,109,88,-9],[72,104,86,-10],[54,95,81,-10],[40,84,78,-11],[29,72,65,-15],[18,57,51,-19]]
+    patch(cap.length-1,74,fibre,(u,v,i,j)=>{
+      const [h,rx,rz,x]=cap[j],a=PI+(u*2-1)*(2.39-.89*v)
+      const wave=sin(21*a+6.6*v+sin(7*a))
+      const lift=(44*abs(sin(a))**4+4*wave)*v**1.8
+      const ripple=2*wave+1.3*cos(32*a-4*v)
+      const back=x+(rx+ripple-(long?7:0))*cos(a)
+      return [hat===16?max(-110,back):back,h+lift,(rz+ripple)*sin(a),
+        tint(hair,.87+.13*wave+.15*cos(33*a-3*v)+.12*sin(PI*v))]
+    },true)
+    if(open && hat!==9) {
+      // The centre part opens into two overlapping sweeps. The tips
+      // turn in against the brow and clear the rim of the glasses.
+      const fringe=[[-48,-64,108],[-46,-54,117],[-35,-43,121],[-26,-24,119],[-18,-13,110],
+        [-9,-7,120],[3,12,126],[9,23,119],[21,38,115],[29,51,121],[41,62,107]]
+      for(const [root,tip,h] of fringe) {
+        const s=tip<0?-1:1,phase=root*.31
+        curl(10,8,.08*s,s*.7+11.8,4,.34*s,v=>{
+          const z=mix(root,tip,v)+s*8*sin(PI*v-.41+.12*phase)
+          const y=mix(150,max(style===3?116:99,h),v)
+          const r=(1-v)**.74*(1+.86*sin(3.9*v))
+          const x=surface(y,z)-1+6*v+7*sin(PI*v)**.84
+          return [x,y,z,r,.99+.12*v+.06*sin(phase)+.13*sin(PI*v)]
+        })
+      }
+      for(let j=0;j<12;j++) {
+        const f=j/11,s=j<6?-1:1,phase=j*1.6
+        curl(8,4,.31*s,2.1,1.4,.15*s,v=>{
+          const z=91*(f-.5)+s*18*v+6*sin(4*v+phase)
+          const y=mix(150,(style===3?118:112)+4*sin(phase),v)
+          return [surface(y,z)+3+9*sin(2.4*v),y,z,(1-v)**.62,1.14+.09*sin(phase)]
+        })
       }
     }
-  }
-  if(woman && open) {
-    patch(10,48,cloth,(u,v)=>{
-      const a=2*PI*u,t=v*PI
-      const curl=cos(9*a+3*t),r=sin(t)*(43+2.4*curl)
-      return [-109+44*cos(t),59+r*sin(a),1.08*r*cos(a),tint(hair,.98+.26*curl-.2*cos(t))]
-    },true)
-    oval(locks,cloth,-110,59,0,35,38,38,14)
+    // Face-framing pieces follow the cheek; the flyaways curl out
+    // independently and taper to a single vertex above the collar.
+    for(const s of sides) {
+      for(let j=0;j<6;j++) {
+        const f=j/5,tip=covered?51+24*f:(long?-34:5)+17*f+18*sin(5*j+s)
+        const phase=2*j+.52*s
+        curl(13,j<3?7:4,-.84*s,j<3?10:3.6,j<3?5:1.9,.72*s,v=>{
+          const r=(1-v)**.7*(1+sin(3.45*v))
+          const x=42+10*sin(4.2*v+phase)+7*f+7*v
+          const z=69+10*f+10*sin(PI*v)+5*cos(6*v+phase)-14*v**3-
+            (style===3?11*bell(v-.29,.24):0)
+          return [x,mix(155,tip,v),z*s,r,.93+.09*f+.19*v+.07*sin(phase)]
+        })
+      }
+    }
+    if(long) kit.longLocks(()=>{
+      // Each pair starts in the nape, clears the collar, then opens
+      // up along the shoulder blades. Keep the holsters and belt free.
+      const bulk=look.top[0]===18?0:look.top[0]===16?44:17
+      const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+      // Darker underlayer, beneath the individual ribbons. It keeps
+      // the fabric from showing through between two diverging waves.
+      patch(17,26,fibre,(u,v)=>{
+        const a=2*PI*u,y=mix(125,-418,v),t=ease((85-y)/210)
+        const r=(.45+.55*ease(6*v))*(1-ease((v-.51)/.49))**.45
+        const wave=sin(9*a+10*v)+.57*sin(16*a-13*v)
+        const z=sin(a)*r*(77+t*39+5*wave)
+        const x=-82-t*(40+bulk)+r*(15*cos(a)+4*wave)+sin(a)**2*(36-28*t)
+        return [x,y,z,tint(hair,.84+.08*wave-.09*cos(a))]
+      },true)
+      for(let j=0;j<28;j++) {
+        const fine=j>=15,f=fine?(j-15)/12:j/14,side=f*2-1
+        const edge=abs(side),phase=1.89*j+.7
+        const length=451-87*edge**2+28*sin(phase)+10*cos(j*4.4)
+        const root=145-7*edge
+        const radius=fine?3.5:24-5*edge
+        curl(fine?24:29,fine?3:7,.19*side,radius,fine?2.7:20,.8*sin(phase),v=>{
+          const y=mix(root,-length,v),down=ease((70-y)/232)
+          const wave=sin(v*15+side*2+.6*sin(phase))
+          const lift=ease(v*4),drop=1-ease((v-.65)/.35)
+          const r=(.17+.83*ease(9*v))*drop**.59
+          const spread=74+down*(52+18*sin(v*4.8))+v*20
+          const sway=14*sin(11*v+side*3)+9*cos(17*v+phase)+5*sin(26*v+.5*phase)
+          const z=side*spread+lift*(sway+8*side)
+          const x=-117+58*edge**2-down*(38+bulk+17*edge)+
+            (fine?-21*lift:0)+lift*(10*wave+7*sin(21*v+phase)+12*edge*sin(6.7*v))
+          return [x,y,z,r,1+.12*sin(phase)+.13*wave+.14*v+(fine?.09:0)]
+        })
+      }
+      // Loose sections run from the temples to the back past the
+      // ear, adding depth to the side view and covering the roots.
+      for(const s of sides) for(let j=0;j<5;j++) {
+        const f=j/4,phase=1.14*j+s
+        curl(22,j<3?6:4,.82*s,j<3?18:6,j<3?10:4,-.78*s,v=>{
+          const y=mix(153,-278-58*f+22*sin(phase),v)
+          const t=ease((125-y)/307)
+          const r=(1-ease((v-.58)/.42))**.64*ease(13*v)
+          const x=-23-35*f-t*(103+bulk-13*f)+8*sin(12*v+phase)-6*sin(8*v)
+          const z=80+63*t+6*f+5*cos(9*v+phase)+7*sin(11*v)
+          return [x,y,s*z,r,.94+.15*v+.1*sin(phase)+.1*cos(9*v)]
+        })
+      }
+    })
+    else if(open) {
+      // A low twisted bun sits below the brim and behind the hairline.
+      patch(12,54,fibre,(u,v)=>{
+        const t=PI*v,a=2*PI*u+1.77*v,wave=cos(9*a-2.8*t)+.38*cos(19*a-6*t)
+        const r=sin(t)*(42+2.6*wave)
+        return [-108+42*cos(t),56+r*sin(a),1.03*r*cos(a),tint(hair,.97+.13*wave-.13*cos(t))]
+      },true)
+    }
   }
   if(!woman && (style===1 || style===2) && hat!==7) {
     for(const s of sides) patch(3,14,cloth,(u,v)=>{
@@ -344,20 +446,41 @@ function drawOperatorFace(kit,look) {
     },s<0)
   }
   // Safety frames follow the arch of the brow and taper towards the ear.
-  if(style===3 && ![9,11,12,16].includes(hat)) {
+  if(style!==3 || [9,11,12,16].includes(hat)) return
+  if(woman) {
+    // Rose acetate with a slight upsweep and a metal hinge at the
+    // temple. The lower rim follows the cheek and clears the lashes.
+    const frame=0x9b3d4d,hinge=0xffc7a2
+    for(const s of sides) {
+      const curve=t=>Math.sign(t)*abs(t)**.77
+      patch(8,36,plastic,(u,v)=>{
+        const a=2*PI*u,b=2*PI*v,t=curve(cos(a)),rise=curve(sin(a))
+        const z=36+(27+2.25*cos(b))*t+2.6*rise
+        const y=101.2+(17+2.05*cos(b))*rise+2.8*t+.75*t*t
+        const c=blend(frame,0xf59a99,.39-.25*cos(a*3+2*b)+.13*sin(13*a))
+        return [117-.00285*z*z+2.1*sin(b),y,z*s,c]
+      },s<0)
+      patch(10,8,plastic,(u,v)=>{
+        const a=v*2*PI,z=64+33*(1-(1-u)**4)+2.5*sin(PI*u)
+        return [106-118*u,109-10*u+2.6*cos(a),(z+2*sin(a))*s,u<.13?hinge:frame]
+      },s>0)
+      oval(hinge,plastic,107,110,65*s,2.7,1.75,2.16,8)
+    }
+    pad(frame,plastic,117,105.5,0,2.2,1.8,10)
+  } else {
     for(const s of sides) {
       const contour=t=>Math.sign(t)*abs(t)**.67
       patch(6,28,plastic,(u,v)=>{
         const p=2*PI*u,q=2*PI*v,z=38+(28+2.8*cos(q))*contour(cos(p))
-        const y=(woman?102:97)+(18+2.5*cos(q))*contour(sin(p))
+        const y=97+(18+2.5*cos(q))*contour(sin(p))
         return [120-.0032*z*z+2.4*sin(q),y,z*s,ink]
       },s<0)
       patch(8,10,plastic,(u,v)=>{
         const a=v*2*PI,z=66+31*(1-(1-u)**3)
-        return [107-116*u,(woman?109-9*u:104-3*u)+3.1*cos(a),(z+2.2*sin(a))*s,ink]
+        return [107-116*u,104-3*u+3.1*cos(a),(z+2.2*sin(a))*s,ink]
       },s>0)
-      oval(white,tape,107,woman?109:104,68*s,2.7,1.7,1.7,6)
+      oval(white,tape,107,104,68*s,2.7,1.7,1.7,6)
     }
-    pad(ink,plastic,119,woman?108:103,0,3.3,2.3,11)
+    pad(ink,plastic,119,103,0,3.3,2.3,11)
   }
 }

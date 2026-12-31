@@ -10,6 +10,10 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Cariste féminine · 17.7.40
+
+Comparer les vues de face, de trois quarts et de profil avec la 17.7.39 en tenue Plage. Contrôler le relief de la peau, la trame du bikini et les reflets des mèches sous des éclairages différents. Les longueurs sont incluses dans le maillage de tête. Les deux textures PBR féminines sont partagées entre les tenues. [Essai au vestiaire](README.md#cariste-féminine--essai-17740).
+
 ### Cariste masculin · 17.7.39
 
 Le visage, le buste et les membres ont un relief plus marqué. Deux textures partagées modulent le teint, le grain, la barbe, la pilosité et la réponse à la lumière. Une lumière latérale souligne ces volumes dans le grand aperçu du vestiaire. Le maillot conserve sa coupe et ses couleurs.

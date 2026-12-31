@@ -2,7 +2,7 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 33
+const revision = 34
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -71,8 +71,9 @@ function validInput(data) {
     (data.task === undefined || (typeof data.task === 'string' && /^[a-z0-9-]{1,40}$/.test(data.task) &&
       data.operator?.foot && !data.operator.request)) &&
     (data.outfit === undefined || data.outfit === '' || (typeof data.outfit === 'string' &&
-      data.outfit.length === 88 && (data.outfit.slice(56,58) !== '18' || /^00000[01]$/.test(data.outfit.slice(64,70))) &&
-      /^(?:(?:0[0-9]|1[0-8])[a-f0-9]{12}){6}[0-5][0-5][0-3][01]$/.test(data.outfit))) &&
+      data.outfit.length >= 88 && data.outfit.length <= 96 &&
+      (data.outfit.slice(56,58) !== '18' || /^00000[01]$/.test(data.outfit.slice(64,70))) &&
+      /^(?:(?:0[0-9]|1[0-8])[a-f0-9]{12}){6}[0-5][0-5][0-3](?:0|1w?)(?:#[a-f0-9]{6})?$/.test(data.outfit))) &&
     validOperator(data.operator) && Array.isArray(data.keys) && data.keys.length <= drivingKeys.size &&
     data.keys.every(key => drivingKeys.has(key)) && Array.isArray(data.actions) &&
     data.actions.length <= 6 && data.actions.every(action => [-3, -1, 0, 1, 2, 3].includes(action)) &&

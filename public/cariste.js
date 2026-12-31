@@ -135,11 +135,11 @@ function operatorFabric() {
   return new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:atlas,bumpScale:.00075,
     roughness:1,roughnessMap:atlas,metalness:1,metalnessMap:atlas})
 }
-// One linear albedo and one packed PBR map for all male looks. The small
+// One albedo and one packed PBR texture per body, shared by every outfit. The
 // original atlas sits at the origin, at its original texel density. The
 // other islands are laid out in rest space so pores and hairs bend with
 // the skin. No per-frame painting or extra mesh pass.
-function operatorSkin(base) {
+function operatorSkin(base,woman=false) {
   const size=1024,albedo=new Uint8ClampedArray(size*size*4).fill(255)
   const surface=new Uint8ClampedArray(albedo.length)
   const {max,abs,sin,floor}=Math
@@ -195,59 +195,117 @@ function operatorSkin(base) {
       mark(l+1,j+1,u*v*f)
     }
   }
-  // The chest fans away from the sternum. A narrower trail descends
-  // from the navel. The colour of the garment remains independent.
-  for(let i=0;i<2350;i++) {
-    const s=random()<.5?1:-1
-    const d=137*random()**1.5,h=306+136*random()+d*.16
-    if(h>439-d*.07 || (h<334 && d>70) || (d-107)**2+(h-337)**2<170) continue
-    const length=4+random()*11
-    const density=smoothstep(h,303,351)*(1-smoothstep(h,405,451))*(1-smoothstep(d,100,137))
-    strand(512+s*d,26+.93*h,s*length*(.23+random()*.72),
-      length*((h-359)/90-.4-random()*.47),s*(random()-.28)*3,(.13+random()*.33)*density)
-  }
-  for(let i=0;i<1030;i++) {
-    const h=32+random()*277,d=(random()-.5)*(h<149?88:40)
-    if(random()>1-abs(d)/47 || (h>152 && random()>.28)) continue
-    strand(512+d,26+.93*h,d*.14+(random()-.5)*3,-3-random()*9,random()*2-1,.12+.25*random())
-  }
-  // Subtle colour and roughness changes at the areolae.
-  for(const s of [-1,1]) for(let y=-13;y<=13;y++) for(let x=-13;x<=13;x++) {
-    const k=4*((339+y)*size+512+s*107+x)
-    const r=Math.hypot(x,y*1.12)+random()-.5
-    const disk=1-smoothstep(r,6,11),centre=1-smoothstep(r,1,4)
-    albedo[k]*=1-.24*disk-.13*centre
-    albedo[k+1]*=1-.44*disk-.12*centre
-    albedo[k+2]*=1-.36*disk-.1*centre
-    surface[k]+=17*disk+62*centre
-    surface[k+1]-=27*disk
-  }
-  // The beard fades into the temples and leaves the lips clear. Short
-  // stubble, cheek colour and the T-zone use separate roughness values.
-  for(let y=628;y<947;y++) for(let x=320;x<705;x++) {
-    const z=abs(x-512)*.5,h=(y-660)/1.62,k=4*(y*size+x)
-    const cheek=max(0,1-((z-48)/30)**2-((h-76)/24)**2)
-    const tzone=max(0,1-(z/24)**2-((h-92)/68)**2)
-    const edge=18+26*(z/81)**2+21*smoothstep(z,65,84)
-    const jaw=1-smoothstep(h,edge-5,edge+8)
-    const lip=smoothstep(h,42,49)*(1-smoothstep(h,51,59))*(1-smoothstep(z,20,30))
-    const beard=max(jaw,lip*.65)*(1-smoothstep(z,76,92))
-    albedo[k]*=1-.18*beard
-    albedo[k+1]*=1-.105*beard-.09*cheek
-    albedo[k+2]*=1-.046*beard-.065*cheek
-    surface[k+1]+=beard*22-24*tzone
-    if(random()<beard*.18) strand(x,y,(x-512)*.005+random()-.5,-.7-1.5*random(),0,.15+random()*.42)
-  }
-  // Arms, shins and thighs have independent flow fields. Keep the
-  // density low around the elbows, the knees and the leg openings.
-  for(const [cx,bottom,top,n] of [[896,51,433,1660],[896,603,964,2650],[128,580,912,1980]]) {
-    for(let j=0;j<n;j++) {
-      const h=random(),x=random()*202-101
-      if(random()>.75*(1-smoothstep(abs(x),77,101))*sin(h*Math.PI)**.45) continue
-      const bend=x*.014+random()*1.7-.85
-      strand(cx+x,bottom+(top-bottom)*h,bend*2,-6-12*random(),bend*.54,.1+random()*.21)
+  // Face landmarks use the same local coordinates as the sculpt, with
+  // a narrow bridge, a softer T-zone and warmer cheeks below the eyes.
+  function femaleSkin() {
+    for(let y=628;y<947;y++) for(let x=320;x<705;x++) {
+      const t=abs(x-512)/176
+      const d=81*sin(.49*t+.82*t*t),h=(y-660)/1.62,k=4*(y*size+x)
+      const fade=1-smoothstep(t,.82,1)
+      const spot=(z,level,w,r)=>max(0,1-((d-z)/w)**2-((h-level)/r)**2)**2*fade
+      const cheek=spot(47,76,34,24)
+      const nose=spot(0,68,17,15)
+      const arch=spot(33,107,21,12)
+      const warm=cheek+.7*nose+.55*arch
+      const freckles=cheek*max(0,random()-.94)*2
+      albedo[k]*=1-.015*warm-freckles
+      albedo[k+1]*=1-.16*warm-freckles
+      albedo[k+2]*=1-.09*warm-freckles
+      surface[k+1]+=13*arch-26*spot(0,89,21,55)-18*spot(37,84,24,18)-11*spot(0,135,56,39)
+    }
+    // A soft change of gloss over the collarbones and a warm, shallow
+    // navel. The contours and actual shading come from the mesh.
+    for(let y=108;y<502;y++) for(let x=342;x<683;x++) {
+      const k=4*(y*size+x),d=abs(x-512),h=(y-26)/.93
+      const navel=max(0,1-(d/5)**2-((h-153)/8)**2)
+      const clavicle=max(0,1-((h-446-.19*d)/16)**2)*(1-smoothstep(d,66,136))
+      albedo[k]*=1-.12*navel
+      albedo[k+1]*=1-.22*navel
+      albedo[k+2]*=1-.21*navel
+      surface[k+1]+=12*navel-13*clavicle
+      surface[k]-=28*navel
+    }
+    // Thin irregular fibres run along each lock. A narrow, polished
+    // ridge catches the moving light without baking a highlight into it.
+    const threads=Float32Array.from({length:256},()=>random())
+    for(let y=535;y<1024;y++) for(let x=0;x<256;x++) {
+      const k=4*(y*size+x),s=x+1.6*sin(.03*x+.017*y)+.45*sin(.25*x+.023*y)
+      const i=floor(s),t=s-i
+      const grain=threads[i&255]*(1-t)+threads[(i+1)&255]*t
+      const wave=sin(s*.42)+.45*sin(s*1.03)
+      const value=172+63*grain+22*wave
+      albedo[k]=value+14
+      albedo[k+1]=value-5
+      albedo[k+2]=value-2
+      surface[k]=93+grain*68+12*wave
+      surface[k+1]=148-42*grain-8*wave
+    }
+    // The stretch weave keeps the player's two dyes, with a tighter
+    // stitch and a softer sheen than the heavier work jacket.
+    for(let y=0;y<512;y++) for(let x=780;x<1024;x++) {
+      const k=4*(y*size+x),stitch=sin((x+y)*1.57)+.46*sin((x-y)*2.09)
+      albedo[k]=albedo[k+1]=albedo[k+2]=255
+      surface[k]=128+21*stitch
+      surface[k+1]=143+10*stitch+random()*11
     }
   }
+  function maleSkin() {
+    // The chest fans away from the sternum. A narrower trail descends
+    // from the navel. The colour of the garment remains independent.
+    for(let i=0;i<2350;i++) {
+      const s=random()<.5?1:-1
+      const d=137*random()**1.5,h=306+136*random()+d*.16
+      if(h>439-d*.07 || (h<334 && d>70) || (d-107)**2+(h-337)**2<170) continue
+      const length=4+random()*11
+      const density=smoothstep(h,303,351)*(1-smoothstep(h,405,451))*(1-smoothstep(d,100,137))
+      strand(512+s*d,26+.93*h,s*length*(.23+random()*.72),
+        length*((h-359)/90-.4-random()*.47),s*(random()-.28)*3,(.13+random()*.33)*density)
+    }
+    for(let i=0;i<1030;i++) {
+      const h=32+random()*277,d=(random()-.5)*(h<149?88:40)
+      if(random()>1-abs(d)/47 || (h>152 && random()>.28)) continue
+      strand(512+d,26+.93*h,d*.14+(random()-.5)*3,-3-random()*9,random()*2-1,.12+.25*random())
+    }
+    // Subtle colour and roughness changes at the areolae.
+    for(const s of [-1,1]) for(let y=-13;y<=13;y++) for(let x=-13;x<=13;x++) {
+      const k=4*((339+y)*size+512+s*107+x)
+      const r=Math.hypot(x,y*1.12)+random()-.5
+      const disk=1-smoothstep(r,6,11),centre=1-smoothstep(r,1,4)
+      albedo[k]*=1-.24*disk-.13*centre
+      albedo[k+1]*=1-.44*disk-.12*centre
+      albedo[k+2]*=1-.36*disk-.1*centre
+      surface[k]+=17*disk+62*centre
+      surface[k+1]-=27*disk
+    }
+    // The beard fades into the temples and leaves the lips clear. Short
+    // stubble, cheek colour and the T-zone use separate roughness values.
+    for(let y=628;y<947;y++) for(let x=320;x<705;x++) {
+      const z=abs(x-512)*.5,h=(y-660)/1.62,k=4*(y*size+x)
+      const cheek=max(0,1-((z-48)/30)**2-((h-76)/24)**2)
+      const tzone=max(0,1-(z/24)**2-((h-92)/68)**2)
+      const edge=18+26*(z/81)**2+21*smoothstep(z,65,84)
+      const jaw=1-smoothstep(h,edge-5,edge+8)
+      const lip=smoothstep(h,42,49)*(1-smoothstep(h,51,59))*(1-smoothstep(z,20,30))
+      const beard=max(jaw,lip*.65)*(1-smoothstep(z,76,92))
+      albedo[k]*=1-.18*beard
+      albedo[k+1]*=1-.105*beard-.09*cheek
+      albedo[k+2]*=1-.046*beard-.065*cheek
+      surface[k+1]+=beard*22-24*tzone
+      if(random()<beard*.18) strand(x,y,(x-512)*.005+random()-.5,-.7-1.5*random(),0,.15+random()*.42)
+    }
+    // Arms, shins and thighs have independent flow fields. Keep the
+    // density low around the elbows, the knees and the leg openings.
+    for(const [cx,bottom,top,n] of [[896,51,433,1660],[896,603,964,2650],[128,580,912,1980]]) {
+      for(let j=0;j<n;j++) {
+        const h=random(),x=random()*202-101
+        if(random()>.75*(1-smoothstep(abs(x),77,101))*sin(h*Math.PI)**.45) continue
+        const bend=x*.014+random()*1.7-.85
+        strand(cx+x,bottom+(top-bottom)*h,bend*2,-6-12*random(),bend*.54,.1+random()*.21)
+      }
+    }
+  }
+  if(woman) femaleSkin()
+  else maleSkin()
   function texture(bytes,name) {
     const map=new THREE.DataTexture(new Uint8Array(bytes.buffer),size,size)
     map.name=name
@@ -416,6 +474,51 @@ function drapeWaist(chest,woman) {
 }
 
 
+// The roots turn with the head, the lengths follow the shoulder blades.
+// Use a private geometry per rig and absolute rest positions so a fall,
+// a remote pose and a change of camera do not leave residual rotations.
+function drapeHair(head) {
+  const {start,end}=head.geometry.userData.hair
+  const rest=head.geometry.attributes
+  const g=head.geometry=head.geometry.clone()
+  const {position,normal}=g.attributes
+  const bands=new Map()
+  for(let i=start;i<end;i++) {
+    const w=Math.round(32*(1-THREE.MathUtils.smoothstep(position.getY(i),-.044,.078)))
+    if(!w) continue
+    if(!bands.has(w)) bands.set(w,[])
+    bands.get(w).push(i)
+  }
+  g.computeBoundingSphere()
+  g.boundingSphere.radius+=.42
+  position.setUsage(THREE.DynamicDrawUsage)
+  normal.setUsage(THREE.DynamicDrawUsage)
+  const p=new THREE.Vector3(),spin=new THREE.Quaternion(),inverse=new THREE.Quaternion()
+  const last=new THREE.Quaternion(0,0,0,0)
+  return {
+    pose() {
+      if(last.equals(head.quaternion)) return
+      last.copy(head.quaternion)
+      inverse.copy(last).invert()
+      for(const [w,indices] of bands) {
+        spin.identity().slerp(inverse,w/32)
+        for(const i of indices) {
+          p.fromBufferAttribute(rest.position,i).applyQuaternion(spin)
+          position.setXYZ(i,p.x,p.y,p.z)
+          p.fromBufferAttribute(rest.normal,i).applyQuaternion(spin)
+          normal.setXYZ(i,p.x,p.y,p.z)
+        }
+      }
+      for(const attr of [position,normal]) {
+        attr.clearUpdateRanges()
+        attr.addUpdateRange(start*3,(end-start)*3)
+        attr.needsUpdate=true
+      }
+    },
+    dispose(){g.dispose()}
+  }
+}
+
 function createOperator(guest=false,preview=null) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
@@ -454,6 +557,7 @@ function createOperator(guest=false,preview=null) {
   const swim=look.top[0]===18
   const armRest=swim?(look.body?.254:.22):profile.armRest
   const drapes=swim?[drapeWaist(chest,look.body)]:[]
+  if(head.geometry.userData.hair) drapes.push(drapeHair(head))
   const sides=[-1,1].map(s=>{
     const thigh=joint(pelvis,'cuisse'+s,0,0,s*profile.leg)
     const shin=joint(thigh,'pantalon',0,-link,0)
@@ -986,10 +1090,17 @@ function createOperator(guest=false,preview=null) {
     const skin=uniforms.skin[look.face[0]]
     const fabric=createOperator.fabric??=operatorFabric()
     const male=look.body!==1
-    const material=male?(createOperator.skin??=operatorSkin(fabric)):fabric
-    const complexion=5,trunk=6,limb=7,thigh=8,calf=9
+    const material=male?(createOperator.skin??=operatorSkin(fabric)):
+      (createOperator.femaleSkin??=operatorSkin(fabric,true))
+    const complexion=5,trunk=6,limb=7,thigh=8,calf=9,hair=10,swimwear=11
+    let locks
     const kit={patch,expandRing,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,dermis,ink,sole,white,skin,alloy,
-      complexion,trunk,limb,thigh,calf,
+      complexion,trunk,limb,thigh,calf,hair,swimwear,
+      longLocks(draw) {
+        const start=vertices.length/3
+        draw()
+        if(vertices.length>3*start) locks={start,end:vertices.length/3}
+      },
       vertexCount:()=>vertices.length/3}
     const cut=makeOutfitCut(kit,look)
     const color=new THREE.Color()
@@ -999,24 +1110,29 @@ function createOperator(guest=false,preview=null) {
       colors.push(color.r,color.g,color.b)
       // Project once in the undeformed pose. Fold the back into the
       // margins of each island, away from the front and its landmarks.
-      if(male && k===trunk) {
+      if(k===trunk) {
         uv.push((512+u)/1024,(26+.93*y)/1024)
-      } else if(male && k===complexion) {
+      } else if(k===complexion) {
         uv.push((512+464*(u-.5))/1024,(660+1.62*y)/1024)
-      } else if(male && k===limb) {
-        uv.push((896+216*(u-.5))/1024,(20+456*v)/1024)
-      } else if(male && (k===thigh || k===calf)) {
-        const cx=k===thigh?128:896
+      } else if(k===hair) {
+        uv.push((8+240*u)/1024,(549+462*v)/1024)
+      } else if(k===swimwear) {
+        uv.push((788+226*u)/1024,(8+493*v)/1024)
+      } else if(k===limb) {
+        uv.push((896+216*(u-.5))/1024,((male?20:548)+456*v)/1024)
+      } else if(k===thigh || k===calf) {
+        const cx=male && k===thigh?128:896
         uv.push((cx+204*(u-.5))/1024,(996+1.01*y)/1024)
       } else {
         const row=k===dermis?.52+.46*v:(k+.08+.84*v)/8
-        uv.push(male?u*.25:u,male?row*.5:row)
+        uv.push(u*.25,row*.5)
       }
     }
     function finish(key,edge) {
       cut.fit(key,vertices)
       const g=new THREE.BufferGeometry()
       if(edge!==undefined) g.userData.edge=edge
+      if(key==='casque' && locks) g.userData.hair=locks
       g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
       g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
       g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
@@ -1076,7 +1192,7 @@ function createOperator(guest=false,preview=null) {
         const [y,rx,rz,x=0,z=0]=rows[j],base=vertices.length/3
         for(let i=0;i<step;i++) {
           const a=start+(end-start)*i/n
-          const skinPanel=male && (k===limb || k===thigh || k===calf)
+          const skinPanel=k===limb || k===thigh || k===calf
           // Both halves of a limb fold at the margins of the map.
           const u=skinPanel?.5+.5*sin(a):.5+.49*sin(a+.5)
           const v=k===limb?THREE.MathUtils.clamp((y+282)/337,0,1):j/(rows.length-1)
@@ -1145,8 +1261,8 @@ function createOperator(guest=false,preview=null) {
     function forearm(name,extended=false) {
       const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
       const bare=look.top[0]===18
-      const rows=bare?[male && look.gloves[0]===18?[-263,27,21]:[-263,31,29],[-225,33,30],[-180,38,34],
-        ...(look.body?[[-136,44,40],[-99,49,44],[-65,51,46],[-32,49,44]]:
+      const rows=bare?[look.gloves[0]===18?[-263,27,21]:[-263,31,29],[-225,33,30],[-180,38,34],
+        ...(look.body?[[-145,44,39,1],[-110,50,45,2],[-84,53,47,2],[-60,53,47],[-32,50,44,-1]]:
           [[-151,44,39,2],[-115,52,45,2],[-88,56,48,1],[-64,58,50,0],[-45,56,48,-1],[-29,51,45,-1]]),[-15,47,43],[0,46,43]]:
         [...(look.gloves[0]===18?
           // Fold the cloth inward so the wrist can turn inside a finished cuff.
@@ -1157,7 +1273,7 @@ function createOperator(guest=false,preview=null) {
       // Only the camera rig can reach a world socket without an upper
       // arm. Continue the fabric out of frame even at full extension.
       if(extended) rows.push(...(bare?[[102,55,49],[1400,62,55]]:[[36,67,61],[100,72,65],[1400,83,76]]))
-      const edge=shape(bare?skin:lower,bare?(male?limb:dermis):cloth,rows,16)
+      const edge=shape(bare?skin:lower,bare?limb:cloth,rows,16)
       workGloves.cuff(kit,look.gloves)
       finish(name,edge)
       parts[name].userData.slim=look.body===1

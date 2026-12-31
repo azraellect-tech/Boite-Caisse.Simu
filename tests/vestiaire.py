@@ -43,6 +43,7 @@ with sync_playwright() as pw:
     }""")
     assert ev('parseCareer(JSON.stringify(captureCareer())).pedestrian.x===-24.4 && fittingRoom.available()')
     original = code()
+    assert len(original) == 88
     press('e')
     assert ev('fittingRoom.open && !driving()')
     assert body() == 'Masculin'
@@ -80,9 +81,13 @@ with sync_playwright() as pw:
     click('[data-slot="head"]')
     click('[data-mode="face"]')
     assert 'Moustache' in p.locator('[data-trait]').all_inner_texts()
+    assert p.locator('#wd-cut').is_hidden()
     click('[data-face="2"][data-value="2"]')
     click('[data-body="1"]')
     assert 'Taches de rousseur' in p.locator('[data-trait]').all_inner_texts()
+    assert p.locator('[data-cut="0"][aria-pressed=true]').is_visible()
+    assert p.locator('[data-face="1"][aria-pressed=true]').get_attribute('data-value') == '3'
+    assert p.locator('#wd-hair-custom').input_value() == '#f6ce88'
     trait = p.locator('[data-trait][aria-pressed=true]')
     assert trait.inner_text() == 'Naturel'
     click('[data-face="2"][data-value="1"]')
@@ -218,10 +223,56 @@ with sync_playwright() as pw:
     }""")
     p.reload()
     assert code()==beach and ev("JSON.parse(localStorage.getItem('quai07.favoris.v1'))[0]")==beach
+    assert len(beach) == 88
+    # Keep an existing hair colour, even when it differs from the new
+    # default. A covering helmet conceals the waves without erasing them.
+    ev("launch(true,null,'accueil')")
+    press('e')
+    assert ev('fittingRoom.open'), errors
+    click('[data-slot="head"]')
+    click('[data-id="2"]')
+    click('[data-mode="face"]')
+    assert p.locator('[data-face="1"][aria-pressed=true]').get_attribute('data-value') == '5'
+    click('[data-cut="1"]')
+    assert p.locator('#wd-covered').is_visible()
+    click('#wd-cap')
+    assert p.locator('#wd-covered').is_hidden()
+    p.locator('#wd-hair-custom').fill('#734f29')
+    assert p.locator('#wd-hair-hex').input_value() == '#734F29'
+    assert p.locator('[data-face="1"][aria-pressed=true]').count() == 0
+    click('[data-face="1"][data-value="0"]')
+    assert p.locator('#wd-hair-custom').input_value() == '#302529'
+    p.locator('#wd-hair-hex').fill('#000000')
+    press('Tab')
+    click('[data-body="0"]')
+    click('[data-body="1"]')
+    assert p.locator('[data-cut="1"][aria-pressed=true]').is_visible()
+    assert p.locator('#wd-hair-custom').input_value() == '#000000'
+    click('[data-slot="set"]')
+    click('[data-id="18"]')
+    click('#wd-heart')
+    click('#wd-reset')
+    click('[data-mode="heart"]')
+    click('[data-look$="w#000000"]')
+    click('#wd-save')
+    custom = code()
+    assert custom.endswith('1w#000000')
+    p.reload()
+    assert code()==custom and ev("JSON.parse(localStorage.getItem('quai07.favoris.v1'))[0]")==custom
+    assert ev("""()=>{
+      const local=uniforms.current(false),code=uniforms.delta(true),plain=code.slice(0,88)
+      if(!local.longHair || local.hairColor!==0 || uniforms.delta()!==undefined) return false
+      for(const suffix of ['w','#00ffe1','w#ffffff','']) {
+        if(!uniforms.receive(plain+suffix) || uniforms.pack(uniforms.current(true))!==plain+suffix) return false
+      }
+      return ['ww','w#abc','#abcdef0','#abcdeg','#000000w'].every(s=>!uniforms.receive(plain+s)) &&
+        !uniforms.receive(plain.slice(0,-1)+'0w') && uniforms.current(false)===local &&
+        !uniforms.current(true).longHair && uniforms.current(true).hairColor===null
+    }""")
 
     ev("localStorage.setItem('quai07.vestiaire.v1','garbled')")
     p.reload()
     assert code() == original
     assert not errors, errors
     browser.close()
-    print('Hall, casier, modèles masculin et féminin, plage, ongles, vignettes, anciens favoris, couleurs, visage, gants en FPS, annulation et persistance OK')
+    print('Hall, casier, modèles, plage, ongles, vignettes, anciens favoris, coiffure, couleurs libres, visage, gants en FPS, persistance et échanges OK')

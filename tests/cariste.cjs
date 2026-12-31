@@ -340,7 +340,7 @@ function verifySkin(model) {
   }
 }
 const profiles = []
-let sharedSkin
+const sharedSkin = []
 const encoded = new Set()
 for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 19)
 for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
@@ -357,15 +357,14 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   assert.equal(uniforms.unpack(code.slice(0, -1) + '4'), null)
   const preview = createOperator(false, look)
   preview.pose(0, 0, 0)
-  if (!body) {
-    const material = preview.model.getObjectByName('veste').material
-    sharedSkin ??= material
-    assert.equal(material, sharedSkin)
-  }
+  const material = preview.model.getObjectByName('veste').material
+  sharedSkin[body] ??= material
+  assert.equal(material, sharedSkin[body])
+  if (body) assert.notEqual(material, sharedSkin[0])
   if (i === 0) profiles[body] = silhouette(preview.model)
   if (i === 18) {
     verifyPelvis(preview.model, body)
-    if (!body) verifySkin(preview.model)
+    verifySkin(preview.model)
     for (const part of uniforms.parts) assert.equal(look[part][0], 18)
     assert.equal(look.gloves[2], body)
     assert.equal(preview.boots[0].name, 'chaussure-1')
@@ -402,6 +401,37 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   preview.dispose()
   assert.equal(createOperator.uniform, live)
   assert.equal(uniforms.current(false), live.look)
+}
+// Long locks follow the head at their roots, but the tips stay against
+// the back when the driver looks over a shoulder. Compare in neck space.
+{
+  const beach = uniforms.outfit(18, false, 1)
+  assert.equal(beach.face[1], 3)
+  beach.longHair = true
+  const sample = look => {
+    const rig = createOperator(false, look)
+    const head = rig.model.getObjectByName('casque')
+    const { start, end } = head.geometry.userData.hair
+    const { position, color } = head.geometry.attributes
+    assert.ok(start < end && end <= position.count)
+    let tip = start
+    for (let i = start; i < end; i++) if (position.getY(i) < position.getY(tip)) tip = i
+    const point = () => new THREE.Vector3().fromBufferAttribute(position, tip).applyQuaternion(head.quaternion)
+    rig.pose(0, 0, .2)
+    const rest = point(), neutral = head.quaternion.clone()
+    assert.ok(rest.y < -.2)
+    rig.pose(0, 0, .7, 1.1, -.28)
+    assert.ok(neutral.angleTo(head.quaternion) > .1)
+    assert.ok(rest.distanceTo(point()) < .000002)
+    assert.equal(head.material, sharedSkin[1])
+    const shade = new THREE.Vector3().fromBufferAttribute(color, tip)
+    rig.dispose()
+    return shade
+  }
+  assert.ok(sample(beach).distanceTo(sample({ ...beach, hairColor: 0x472650 })) > .1)
+  const covered = createOperator(false, { ...uniforms.outfit(3, false, 1), longHair: true })
+  assert.ok(!covered.model.getObjectByName('casque').geometry.userData.hair)
+  covered.dispose()
 }
 // Check the small changes between successive frames as well. A pose
 // sampled in isolation cannot catch stale normals in the joint cache.

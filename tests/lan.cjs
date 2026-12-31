@@ -506,13 +506,13 @@ async function testLan() {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
       if(!career) {
-        // A v32 client cannot send gear changes. Refuse it before play.
+        // A v33 client cannot read custom hair. Refuse it before play.
         const response=await new Promise((resolve,reject)=>{
           const socket=createConnection({host:'127.0.0.1',port:47007})
           socket.setTimeout(3000,()=>socket.destroy(Error('Ancien protocole sans réponse')))
           socket.on('error',reject)
           socket.on('connect',()=>socket.write(JSON.stringify({
-            kind:'hello',revision:32,playerId:'a356ab90-be23-4321-8000-772d951a0111'
+            kind:'hello',revision:33,playerId:'a356ab90-be23-4321-8000-772d951a0111'
           })+'\n'))
           let line=''
           socket.on('data',data=>{line+=data})
@@ -1112,7 +1112,7 @@ async function testLan() {
       look.gloves=[8,0x054bb1,0xcca302]
       return uniforms.apply(look) && uniforms.pack(look)
     })
-    assert.ok(hostLook)
+    assert.equal(hostLook.length,88)
     await wait(guest,code=>uniforms.pack(uniforms.current(false))===code,hostLook)
     assert.ok(await guest.evaluate(()=>uniforms.pack(uniforms.current(true))===uniforms.pack(uniforms.outfit(0,true))))
     const guestLook=await guest.evaluate(()=>{
@@ -1120,11 +1120,14 @@ async function testLan() {
       look.gloves=[18,0x704be5,1]
       look.scanner=[18,0x020304,0xfea117]
       look.face=[4,5,3]
+      look.longHair=true
+      look.hairColor=0x065fa4
       return uniforms.apply(look) && uniforms.pack(look)
     })
-    assert.equal(guestLook.length,88)
+    assert.equal(guestLook.slice(88),'w#065fa4')
     const checkOutfits=()=>Promise.all(both.map(page=>wait(page,([a,b])=>
       uniforms.current(false).body===0 && uniforms.current(true).body===1 &&
+      uniforms.current(true).longHair && uniforms.current(true).hairColor===0x065fa4 &&
       uniforms.pack(uniforms.current(false))===a && uniforms.pack(uniforms.current(true))===b &&
       localStorage.getItem('quai07.vestiaire.v1')===(lanRole==='guest'?b:a),[hostLook,guestLook])))
     await checkOutfits()
@@ -1157,7 +1160,7 @@ async function testLan() {
         operatorHands.view.root.getObjectByName('Main droite').material===own.mitts.material
     }))
     console.log('FPS LAN, corps local sans la tête, partenaire complet et masques des deux rétros OK')
-    console.log('Vestiaire LAN, deux modèles, tenues indépendantes, seau, gants et mains nues vernies dans les deux vues OK')
+    console.log('Vestiaire LAN, tenues indépendantes, cheveux longs sur mesure, seau, gants et mains nues vernies dans les deux vues OK')
     const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
     const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])
     // Release locally, so the distance to the step does not depend on

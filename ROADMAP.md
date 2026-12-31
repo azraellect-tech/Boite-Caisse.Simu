@@ -2,7 +2,7 @@
 
 **[Télécharger le portable Windows x64 · Cariste masculin 17.7.39 · 5d23a6e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Cariste masculin 17.7.39](#cariste-masculin-17739)** · `correction-visuelle-personnage` · LAN 33
+**Essai en cours · [Cariste féminine 17.7.40](#cariste-féminine-17740)** · `correction-visuelle-personnage` · LAN 34
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -685,6 +685,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Garder le maillot Plage personnalisable et ses coutures. Comparer les 38 tenues et les 918 poses à la 17.7.38.
 - [x] Compiler et contrôler le [portable `5d23a6e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [le cariste sous Windows](README.md#cariste-masculin--essai-17739) au vestiaire, à pied et en cabine.
+
+#### Cariste féminine 17.7.40
+
+- [x] Reprendre le visage et les volumes féminins dans les trois vues, ajuster le bikini du jeu et distinguer peau, cheveux et tissu en PBR.
+- [x] Ajouter les cheveux longs ondulés sous onze coiffes et garder le choix sous les autres. Proposer le blond initial et une couleur libre.
+- [x] Tester les raccords du corps, les mouvements des mèches, la lecture des anciens favoris et le partage des tenues en LAN 34.
+- [ ] Valider [la cariste sous Windows](README.md#cariste-féminine--essai-17740) en tenue Plage, en tenue de travail et en cabine.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

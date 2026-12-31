@@ -18,7 +18,13 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 [Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Code du jeu `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [Archivage `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) · [Suivi des essais](ROADMAP.md#voix-du-cariste-17731)
 
-**Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Pour jouer en LAN**, installez le même portable sur les deux PC. Utilisez le protocole 34 pour la 17.7.40 et le protocole 33 pour les versions 17.7.31 à 17.7.39. L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+
+### Cariste féminine · Essai 17.7.40
+
+1. Au vestiaire de l’accueil, choisissez **Féminin** et l’ensemble **Plage**. Faites pivoter la cariste pour voir le visage, les bretelles, la taille et les hanches. Le bikini conserve ses deux couleurs réglables.
+2. Ouvrez **Tête → Visage et cheveux** et choisissez **Longs ondulés**. La vue passe dans le dos. Choisissez une des six nuances ou votre propre couleur avec le sélecteur ou un code hexadécimal. Le blond d’origine est `#F6CE88`. Un ancien favori conserve sa couleur.
+3. Essayez un casque couvrant puis revenez au chapeau de paille. Les longueurs réapparaissent. Enregistrez la tenue puis vérifiez-la à pied et en cabine. Pour un essai à deux, utilisez la 17.7.40 sur les deux PC.
 
 ### Cariste masculin · Essai 17.7.39
 

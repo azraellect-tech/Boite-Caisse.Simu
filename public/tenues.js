@@ -3,6 +3,7 @@
 const uniforms=(()=>{
   const skin=[0xffd9b8,0xe9aa80,0xd48b63,0xb57451,0x895034,0x5e3428]
   const hair=[0x302529,0x65402d,0xbc6c39,0xf6ce88,0xdee5e9,0x1b819b]
+  const canWearLongHair=look=>look.body===1 && [0,1,4,5,6,7,8,9,12,17,18].includes(look.head[0])
   const parts=['head','top','legs','shoes','gloves','scanner']
   const names={
     set:'Quai 07|Mécano|Pompier|Pilote de rallye|Marin|Montagnard|Jardinier|Chef de cuisine|Cow-boy|Détective|Astronaute|Disco|Pirate|Ninja|Grenouille|Canard|Carton express|Roi du quai|Plage',
@@ -52,19 +53,23 @@ const uniforms=(()=>{
       look.head[1]=0x188cef
       look.top[1]=0x19d6f1
     }
-    look.face=[2,0,0]
+    look.face=[2,body?3:0,0]
     look.body=body
+    look.longHair=false
+    look.hairColor=null
     return look
   }
   const hex=n=>n.toString(16).padStart(6,'0')
   const pack=look=>parts.map(key=>{
     const [id,dye,piping]=look[key]
     return String(id).padStart(2,'0')+hex(dye)+hex(piping)
-  }).join('')+look.face.join('')+(look.body??0)
-  // 17.7.19 used the same six garments and face but no body selector.
-  const valid=s=>typeof s==='string' && (s.length===87 || s.length===88) &&
+  }).join('')+look.face.join('')+(look.body??0)+(look.longHair?'w':'')+
+    (look.hairColor==null?'':'#'+hex(look.hairColor))
+  // 17.7.19 omitted the body selector. Keep all existing codes intact,
+  // appending only a wavy cut (female) and/or a custom dye when used.
+  const valid=s=>typeof s==='string' && s.length>=87 && s.length<=96 &&
     (s.slice(56,58)!=='18' || /^00000[01]$/.test(s.slice(64,70))) &&
-    /^(?:(?:0[0-9]|1[0-8])[a-f0-9]{12}){6}[0-5][0-5][0-3][01]?$/.test(s)
+    /^(?:(?:0[0-9]|1[0-8])[a-f0-9]{12}){6}[0-5][0-5][0-3](?:(?:0|1w?)(?:#[a-f0-9]{6})?)?$/.test(s)
   function unpack(s) {
     if(!valid(s)) return null
     const look=Object.fromEntries(parts.map((key,index)=>{
@@ -73,6 +78,8 @@ const uniforms=(()=>{
     }))
     look.face=s.slice(84,87).split('').map(Number)
     look.body=Number(s[87]??0)
+    look.longHair=s[88]==='w'
+    look.hairColor=s.includes('#')?parseInt(s.slice(-6),16):null
     return look
   }
   const store='quai07.vestiaire.v1'
@@ -103,5 +110,5 @@ const uniforms=(()=>{
     return true
   }
   function reset() { visitor=null;received=previous=undefined }
-  return {skin,hair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,delta,receive,reset}
+  return {skin,hair,canWearLongHair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,delta,receive,reset}
 })()
