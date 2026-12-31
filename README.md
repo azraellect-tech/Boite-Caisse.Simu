@@ -8,6 +8,17 @@
 
 **Repère dans le menu** · `v0.2.11 · 7d3b828` sur les deux postes en LAN (protocole 33). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Transpalette manuel · Essai 17.7.30
+
+Lancez **F2 → Travail à pied → 03 · Manœuvrer le transpalette**. L’exercice commence face à L001.
+
+1. Appuyez sur **E**. Les roues touchent le sol à la fin du déploiement.
+2. À l’arrêt, appuyez sur **Espace**. Chaque mouvement du timon produit un coup de pompe différent.
+3. Avancez d’au moins **1,5 m** avec **Z**. Essayez **Maj** pour accélérer. Les galets suivent l’allure et s’arrêtent quand l’engin s’immobilise.
+4. À l’arrêt, appuyez sur **Espace**. Écoutez le souffle de la soupape puis le contact du bois avec le sol. Reculez avec **S** pour dégager les bras. À vide, refaites une levée pour comparer le son. **E** range l’engin.
+
+En duo, chaque joueur entend les deux transpalettes depuis sa position. Le réglage **Options → Volume des bruitages** s’applique aussi à ces sons.
+
 ### À pied · Essai 17.7.29
 
 - **Marche et course.** Avancez avec Z et maintenez Maj pour courir. Au-delà de dix secondes de course continue, le cariste commence à s’essouffler. Sa respiration se calme en ralentissant. Le volume se règle dans **Options → Volume des bruitages**.

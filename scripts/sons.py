@@ -42,7 +42,8 @@ if __name__ == '__main__':
     if args.pieton:
         bank = bank.with_name('sons-pieton.js')
         names = [*(kind + str(i) for kind, count in [('walk', 4), ('run', 6), ('ratchet', 4)]
-                   for i in range(count)), 'stretch', 'filmSnap', 'pant']
+                   for i in range(count)), 'stretch', 'filmSnap', 'pant',
+                 'jackLand', 'jackRoll', 'jackPump0', 'jackPump1', 'jackPump2', 'jackValve']
         prefix = '// PCM mono 48 kHz · scripts/sons.py --pieton\nconst pedestrianPCM='
         rate = 48000
     (unpack if args.action == 'extraire' else pack)(args.dossier)

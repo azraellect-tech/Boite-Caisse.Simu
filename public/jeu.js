@@ -8590,6 +8590,7 @@ function mixWarehouse(dt=0) {
   cour.sound(channels)
   interventions.sound(channels)
   walking.sound(channels,dt)
+  jack.sound(channels)
   effects.mix(channels)
 }
 

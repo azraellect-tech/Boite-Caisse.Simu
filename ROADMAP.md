@@ -586,6 +586,14 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `7d3b828`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, les icônes et les fichiers extraits. Tester les sons et la scanette depuis cette extraction.
 - [ ] Confirmer l’écoute et la lisibilité sous Windows avec les [exercices à pied](README.md#à-pied--essai-17729).
 
+#### Transpalette manuel 17.7.30
+
+- [x] Sonoriser le contact des roues au déploiement et conserver le gag à la sortie et au rangement.
+- [x] Faire varier le roulement avec la vitesse, le braquage et la charge. [Contrôler le recul, le blocage des bras et les interruptions](tests/sons_transpalette.py).
+- [x] Caler les trois coups de pompe sur le timon et le souffle de la soupape sur la descente. Garder un seul contact avec le sol lors de la dépose d’une palette.
+- [x] Comparer les sons, leur provenance et les roulements des deux transpalettes dans [deux sessions Electron en LAN](tests/lan.cjs).
+- [ ] Confirmer l’écoute sous Windows avec [l’exercice 03](README.md#transpalette-manuel--essai-17730).
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

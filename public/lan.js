@@ -61,6 +61,7 @@ let marketLast=0,marketDirty=true,marketView=0,lanSeq=0,lanPendingOrder=null,lan
 let sentMarket=null,marketRevision=0,soundSerial=0,lastSound=0
 const soundEvents=[]
 const sharedSounds=new Set(['confirm','order','late','floor','rack','carton','strap','jackEffort','jackPuff','pain',
+  'jackLand','jackPump0','jackPump1','jackPump2','jackValve',
   'scanOK','filmSnap','ratchet0','ratchet1','ratchet2','ratchet3'])
 function queueLanSound(kind,level,point) {
   if(!lanPeer || !sharedSounds.has(kind)) return

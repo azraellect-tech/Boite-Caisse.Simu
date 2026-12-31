@@ -476,6 +476,7 @@ const jack=(()=>{
   // miniature clears the belt on the right, unfolds down to the floor,
   // then extends its channels horizontally between the pallet blocks.
   // Time, grip x/y/z, yaw, pitch, length/height/width in operator space.
+  const wheelsDown=.85,pumpStrokes=3
   const unfolding=[
     [.345,-.313,.875,.202,Math.PI,.52,.001,.001,.001],
     [.36,-.348,.88,.2332,Math.PI,.52,.05,.05,.05],
@@ -484,7 +485,7 @@ const jack=(()=>{
     [.635,.322,1.033,.205,.28,.12,.272,.43,.48],
     [.70,.4,.96,.033,0,0,.305,.61,.72],
     [.79,.442,.85,0,0,0,.36,.778,1],
-    [.85,.442,1.09,0,0,0,1,1,1],
+    [wheelsDown,.442,1.09,0,0,0,1,1,1],
     [.887,.442,1.044,0,0,0,1,.958,1],
     [.928,.442,1.106,0,0,0,1,1.014,1],
     [1,.442,1.09,0,0,0,1,1,1]
@@ -500,7 +501,41 @@ const jack=(()=>{
     return {x,y,z,yaw,pitch,sx,sy,sz,left:hand(-1),right:hand(1),visible:t>.345}
   }
   function angle(action) {
-    return restAngle+(action?.id==='jack-lift'?.235*Math.sin(3*Math.PI*action.progress)**2:0)
+    return restAngle+(action?.id==='jack-lift'?.235*Math.sin(pumpStrokes*Math.PI*action.progress)**2:0)
+  }
+  // The host crosses each cue once. Position the hydraulic sounds at the
+  // tiller pivot and the landing between the two wheel sets.
+  function cues(guest,run,before) {
+    const crossed=t=>before<t && run.progress>=t
+    if(run.id==='jack-grab' && crossed(wheelsDown))
+      playSharedSound('jackLand',.4,offset(rect(run.x,run.z,run.face),1.48,0))
+    const unit=units[+guest]
+    if(!unit) return
+    if(run.id==='jack-lift') {
+      for(let i=0;i<pumpStrokes;i++) {
+        if(!crossed((i+.07)/pumpStrokes)) continue
+        const load=pickup(unit)
+        const level=load?.28+.065*load.mass/capacity:.19
+        playSharedSound('jackPump'+i,level,offset(frame(unit),.87,0))
+      }
+    } else if(run.id==='jack-drop' && crossed(.01)) {
+      playSharedSound('jackValve',current(unit)?.30:.18,offset(frame(unit),.87,0))
+    }
+  }
+  function sound(channels) {
+    for(let i=0;i<units.length;i++) {
+      const unit=units[i]
+      if(!unit) continue
+      const p=i===Number(lanRole==='guest')?walking.state:walking.remote
+      if(!p || p.board || p.seat || p.fall || floorWork.tucking(!!i) || p.speed<=.01) continue
+      // Operator speed includes the arc about the load rollers. A pivot
+      // moves the steering wheels over a shorter arc, even with zero spin.
+      const straight=Math.sqrt(Math.max(0,p.speed**2-(axle*p.turn)**2))
+      const speed=Math.hypot(straight,(axle-.87)*p.turn)
+      const pace=Math.min(1,speed/1.88),weight=(current(unit)?.mass||0)/capacity
+      const level=(.155+.12*weight)*Math.sqrt(pace)
+      channels.push(['jackRoll'+i,'jackRoll',level,.6+.65*pace-.06*weight,offset(frame(unit),1.48,0)])
+    }
   }
   function hands(guest=false) {
     if(!held(guest)) return null
@@ -561,5 +596,5 @@ const jack=(()=>{
     drawOne(true,client?pedestrian || walking.state:walking.remote)
   }
   return {reset,held,raised,yaw,carries,state,save,saved,valid,sync,restore,solids,blocks,struck,intersects,near,gesture,
-    release,actions,perform,advance,draw,pose,hands}
+    release,actions,perform,advance,draw,pose,hands,cues,sound}
 })()

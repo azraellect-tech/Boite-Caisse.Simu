@@ -6,6 +6,10 @@
 
 L’essai `essai-17.7` affiche `7d3b828` dans le menu. Le commit `e8bac7d` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la lisibilité du mode et la confirmation de lecture au dos de la scanette. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Transpalette manuel · 17.7.30
+
+Dans [l’exercice 03](README.md#transpalette-manuel--essai-17730), observez la sortie de profil. Les roues doivent toucher le sol au moment du premier choc. À la levée, les trois mouvements du timon donnent le rythme des trois coups de pompe. À la descente, le souffle du vérin précède le contact de la palette avec le sol.
+
 ### Écran de la scanette · 17.7.29
 
 - [x] Afficher sur le lecteur 3D le mode Scan ou Inspection, la progression et la référence confirmée. Réutiliser la texture de l’écran tant que le texte reste identique.

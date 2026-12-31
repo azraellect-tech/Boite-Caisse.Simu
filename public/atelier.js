@@ -291,7 +291,7 @@ const floorWork=(()=>{
     if(lanPeer) inputChanged=true
     if(report) playSharedSound('scanOK',.26,p)
     else if(winding(run)) playSharedSound('filmSnap',.26,p)
-    else if(!id.startsWith('strap-') && id!=='jack-grab' && id!=='jack-release') playSharedSound('confirm',.36,p)
+    else if(!id.startsWith('strap-') && !id.startsWith('jack-')) playSharedSound('confirm',.36,p)
   }
   function step(dt) {
     interventions.step(dt)
@@ -325,6 +325,7 @@ const floorWork=(()=>{
             if(before<cue && run.progress>=cue) playSharedSound('ratchet'+i,.33,p)
           }
         }
+        if(run.id.startsWith('jack-')) jack.cues(guest,run,before)
         if(tucking(guest)) {
           const out=run.id==='jack-grab',effort=out?.23:.52,puff=out?.36:.64
           if(before<effort && run.progress>=effort) playSharedSound('jackEffort',.52,p)

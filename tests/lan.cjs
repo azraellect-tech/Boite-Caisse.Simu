@@ -1114,14 +1114,22 @@ async function testLan() {
     console.log('Marche simultanée, commandes séparées, regard et retour au volant OK')
     await Promise.all(both.map(page=>page.evaluate(()=>{
       window.cues=[]
+      window.jackRolls=new Set()
       window.toolSounds=[]
       window.cries=[]
       const play=effects.play
       effects.play=(kind,...args)=>{
-        if(kind.startsWith('jack')) cues.push(kind)
+        if(kind.startsWith('jack')) cues.push([kind,args[0],args[1]?.x,args[1]?.z])
         if(kind==='scanOK' || kind==='filmSnap' || kind.startsWith('ratchet')) toolSounds.push(kind)
         if(kind==='pain') cries.push([args[0],args[1]?.x,args[1]?.z])
         return play(kind,...args)
+      }
+      // Remember the active loops, not the exact frame on which a packet arrives.
+      const mix=effects.mix
+      effects.mix=(channels=[])=>{
+        for(const [key,name,level,rate] of channels)
+          if(name==='jackRoll' && level>.001 && rate>0) jackRolls.add(key)
+        return mix(channels)
       }
     })))
     // The left step of the parked forklift puts the player in the path of
@@ -1252,28 +1260,46 @@ async function testLan() {
     await guest.evaluate(()=>{walking.state.yaw=0})
     await scroll(guest,-100)
     await together(()=>floorWork.pose(true)?.tool==='jack')
+    const gag=['jackEffort','jackPuff'],expected=[]
+    async function checkJackSounds(...names) {
+      expected.push(...names)
+      const [local,remote]=await Promise.all(both.map(page=>page.evaluate(()=>cues)))
+      assert.deepEqual(local.map(([name])=>name),expected)
+      assert.ok(local.every(([,level,x,z])=>level>0 && level<=1 && Number.isFinite(x) && Number.isFinite(z)))
+      assert.deepEqual(remote,local)
+    }
     await guest.keyboard.press('e')
     await together(()=>jack.held(true))
-    await together(()=>cues.join()==='jackEffort,jackPuff')
+    await checkJackSounds(...gag,'jackLand')
     // The host can deploy a second unit without taking the guest's.
     await host.evaluate(()=>Object.assign(walking.state,{x:2,z:5,yaw:0,face:0}))
     await scroll(host,100)
     await host.keyboard.press('e')
     await together(()=>jack.held(false) && jack.held(true))
+    await checkJackSounds(...gag,'jackLand')
     await guest.keyboard.press('Space')
     await together(()=>jack.carries(pallets[0]))
+    await checkJackSounds('jackPump0','jackPump1','jackPump2')
     await guest.keyboard.down('z')
-    await together(()=>pallets[0].x>-1.5)
-    await guest.keyboard.up('z')
+    try { await together(()=>pallets[0].x>-1.5) }
+    finally { await guest.keyboard.up('z') }
     await together(()=>!jack.actions(lanRole==='host'?walking.remote:walking.state,true)[0].disabled)
+    await together(()=>jackRolls.has('jackRoll1') && !jackRolls.has('jackRoll0'))
     await guest.keyboard.press('Space')
     await together(()=>floorWork.training.done.includes('jack-drop') && !jack.carries(pallets[0]))
+    await checkJackSounds('jackValve')
     await guest.keyboard.press('e')
     await together(()=>!jack.held(true) && jack.held(false))
+    await checkJackSounds(...gag)
+    await host.keyboard.down('z')
+    try { await together(()=>jack.state(false).x>2.65) }
+    finally { await host.keyboard.up('z') }
+    await together(()=>jackRolls.has('jackRoll0') && !jack.actions(lanRole==='host'?walking.state:walking.remote,false)[1].disabled)
     await host.keyboard.press('e')
     await together(()=>!jack.save())
-    await together(()=>cues.join()===Array(4).fill('jackEffort,jackPuff').join())
-    console.log('F2, outils au clic droit, relevé privé, deux tours de film, deux transpalettes et sons synchronisés OK')
+    await checkJackSounds(...gag)
+    console.log('F2, outils au clic droit, relevé privé et deux tours de film OK')
+    console.log('Deux transpalettes, gags, pose au sol, trois coups de pompe, soupape et roulements synchronisés OK')
     await leave()
     await join(true)
     await together(atReception)
