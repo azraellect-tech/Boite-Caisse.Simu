@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Silhouette 17.7.21 · v0.2.11** · [Modèle féminin et contrôles](#silhouette-17721) · LAN 30
+**Essai en cours · Plage 17.7.22 · v0.2.11** · [Tenues de plage et contrôles](#plage-17722) · LAN 31
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Plage-17.7.22-d04064b-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Plage-17.7.22-d04064b-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `d4ea095`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/d4ea0956015b7920aacb040da7e41a700107fb4f) · [exécutable archivé par `37a17a9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/37a17a9e02ce21b8124f7dbfaf212e0eed73aac2) |
-| À vérifier dans le menu | `v0.2.11 · d4ea095` sur les deux postes · LAN 30 |
-| Prochaine validation | [Silhouette de la cariste](#silhouette-17721) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `d04064b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/d04064b40924b68d1843e185933bf3dfe06c3978) · [exécutable archivé par `373190b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/373190bbe4c9b1476bd5b2ae85d3b84f38f4b9d3) |
+| À vérifier dans le menu | `v0.2.11 · d04064b` sur les deux postes · LAN 31 |
+| Prochaine validation | [Tenues de plage](#plage-17722) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Silhouette 17.7.21 · d4ea095](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `d4ea095`.
+**[Télécharger le portable Windows x64 · Plage 17.7.22 · d04064b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Plage-17.7.22-d04064b-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `d04064b`.
+
+**[Portable précédent · Silhouette 17.7.21 · d4ea095](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `d4ea095`.
 
 **[Portable précédent · Accueil 17.7.20 · 3e48633](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `3e48633`.
 
@@ -505,6 +507,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Proposer 19 ensembles et 114 choix de pièces. Décliner [Plage](README.md#plage--essai-17722) avec slip de bain ou bikini, casquette ou chapeau de paille, tongs et scanette-seau.
 - [x] Ajouter les mains nues pour toutes les tenues, l’aperçu main ouverte et le vernis facultatif de la cariste. Garder la couleur indépendante des vêtements.
 - [x] Vérifier les 38 combinaisons, les six teints, les prises d’outils, le retour aux gants, les favoris et la persistance dans le vestiaire. Adapter la synchronisation au protocole LAN 31.
+- [x] Vérifier le [portable `d04064b`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et la synchronisation des tenues dans deux sessions Electron sous Linux.
 - [ ] Sur deux PC Windows, comparer les deux modèles en marche et en cabine. Scanner avec le seau, le ranger puis vérifier le vernis chez le partenaire.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
