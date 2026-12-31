@@ -125,7 +125,7 @@ function makeOutfitCut(kit,look) {
           [331,105,98],[339,0,0]],24)
         band(b,cloth,145,19,131,122,0,24)
         for(let j=0;j<9;j++) oval(c,cloth,102*cos(j*2*PI/9),283,95*sin(j*2*PI/9),68,66,59,12)
-        for(const s of sides) oval(0x513629,cloth,112,59,s*22,12,10,28)
+        if(look.body!==1) for(const s of sides) oval(0x513629,cloth,112,59,s*22,12,10,28)
         break
       case 8:
       case 9: {
@@ -235,13 +235,54 @@ function makeOutfitCut(kit,look) {
     }
   }
 
+  // Fit all layers together, including embroidery, piping and pockets.
+  // Axes, ankle openings and glove cuffs stay at the same grip coordinates.
+  let trouserVertices=0
+  function fit(part,points) {
+    const jacket=part==='veste',arm=part==='manche',sleeve=part.startsWith('gant')
+    const thigh=part.startsWith('cuisse'),leg=part==='pantalon'
+    if(!jacket && !arm && !sleeve && !thigh && !leg) return
+    const {smoothstep}=THREE.MathUtils
+    for(let i=0;i<points.length;i+=3) {
+      const x=points[i],y=points[i+1]
+      if(thigh && y>-.199 && i/3<trouserVertices) {
+        // Ease the round thigh into half the waistband. Both halves
+        // meet at the front and back centreline under the belt.
+        const side=part==='cuisse1'?1:-1
+        const around=(4+(i/3%16)*side+16)%16
+        const j=Math.min(around,16-around)
+        const w=smoothstep(y,-.199,-.082)
+        const a=Math.max(0,j-2)*Math.PI/12
+        const sideZ=(.196*Math.sin(a)-.101)*side
+        const depth=j===0?0:j===1?.101:.135*Math.cos(a)
+        points[i]+=(depth*(around>8?-1:1)-.004-points[i])*w
+        points[i+2]+=(sideZ-points[i+2])*w
+      }
+      if(!look.body) continue
+      if(jacket) {
+        const waist=Math.exp(-((y-.155)**2)/.012)
+        const chest=Math.exp(-((y-.338)**2)/.009)
+        const shoulder=smoothstep(y,.16,.41)
+        points[i]*=1-.108*waist+.097*chest*smoothstep(x,-.01,.12)-.065*shoulder
+        points[i+2]*=1-.14*waist-.118*shoulder
+      } else {
+        const scale=arm?.886:sleeve?1-.114*smoothstep(y,-.206,-.116):
+          thigh?.919+.081*smoothstep(y,-.33,-.1):1-.081*smoothstep(y,-.198,-.09)
+        points[i]*=scale
+        points[i+2]*=scale
+      }
+    }
+  }
+
   function jacket() {
     const [id,c,b]=look.top
     const base=[0,6,8,17].includes(id)?b:c
-    const body=[[-93,0,0],[-81,112,162],[-20,143,194],[78,132,180],[228,125,166],
-      [398,128,191],[474,108,203],[515,78,134],[536,62,70]]
-    const vest=[[23,145,194],[41,148,193],[146,138,186],[237,135,182],[364,149,207],
-      [432,147,212],[477,126,207],[506,99,167],[522,74,111],[524,56,64]]
+    const body=[[-34,0,0],[-26,130,174],[19,140,183],[49,139,185],[78,134,176],
+      [143,124,170],[181,125,166],[230,125,168],[326,132,181],[398,128,191],
+      [458,116,194],[478,107,187],[504,90,153],[524,78,112],[536,62,70]]
+    const vest=[[16,144,191],[41,148,193],[84,143,188],[146,138,183],[185,134,178],
+      [237,135,182],[316,145,199],[364,149,205],[432,147,210],[472,129,201],
+      [496,113,179],[513,94,142],[522,74,111],[524,56,64]]
     shape(base,cloth,body,24)
     const vestCut=[0,1,2,3,6,7,8,9,10,11,12,13,17].includes(id)
     const outer=vestCut?vest:body
@@ -250,11 +291,14 @@ function makeOutfitCut(kit,look) {
       shape(c,id===8?leather:cloth,vest,24)
       strip(ink,leather,25,39)
     }
-    for(const s of sides) oval(base,cloth,0,440,s*184,87,68,67)
+    // A continuous sloped yoke lies under the sleeve heads.
+    shape(base,cloth,[[377,76,176],[435,95,243],[464,91,236],[486,88,219],
+      [504,82,179],[523,73,125],[538,64,74]],28)
     // The top seam sits inside the head pivot so no skin hole appears
     // when the cariste looks over a shoulder or bends down for the plug.
     shape(base,cloth,[[483,76,101],[531,91,103],[551,76,85],[552,53,64]],16)
-    shape(skin,leather,[[535,63,68],[627,58,65],[660,46,54]],16)
+    shape(skin,leather,[[538,76,70,-3],[555,64,63,-7],[579,57,58,-10],
+      [605,62,63,-12],[639,61,57,-12],[660,42,45,-11]],20)
     function zipper(color=ink) {
       strip(color,leather,35,521,8,0,.088)
       pad(alloy,tape,151,453,0,7,15,7)
@@ -461,11 +505,13 @@ function makeOutfitCut(kit,look) {
 
   function sleeve() {
     const [id,c,b]=look.top,base=[0,6,8,17].includes(id)?b:c
-    const rows=[[-290,17,21],[-257,61,55],[-223,74,67],[-98,78,72],[0,84,76],
-      [27,76,67,-2],[51,57,51],[61,32,28],[64,0,0]]
+    const rows=[[-282,64,58],[-266,64,58],[-252,65,59],[-242,63,57],
+      [-229,68,62],[-203,70,63],[-160,73,65],[-112,76,69],[-68,75,70,-1],
+      [-32,80,74,-2],[-4,81,72,-2],[18,78,67,-1],[32,65,57],[43,51,43],
+      [50,34,32],[56,0,0]]
     shape(base,cloth,rows,16)
     const cuff=(color,y,h,k=cloth,lift=3)=>trim(rows,color,k,y,y+h,lift,0,2*PI,16)
-    shape(base,cloth,[[-259,66,61],[-253,77,68],[-231,78,70],[-224,70,62]],16)
+    cuff(base,-237,10,cloth,2)
     if(id===4) {
       for(let j=0;j<5;j++) cuff(b,-214+j*46,20)
     } else if(id===5 || id===10) {
@@ -484,13 +530,19 @@ function makeOutfitCut(kit,look) {
       for(let j=0;j<3;j++) cuff(b,-208+j*46,14)
     } else {
       cuff(id===0?white:b,-176,30,id===0?tape:cloth)
-      band(id===0?ink:base,leather,-247,14,79,71)
+      cuff(base,-236,4,cloth,2)
       if(id===3 || id===11) cuff(white,-138,7,tape)
     }
   }
 
-  // Trousers are cut in two. Side seams, checks and stripes terminate
-  // beneath the knee caps so none of the rigid parts bridge the joint.
+  function hips() {
+    const [,c]=look.legs
+    shape(c,cloth,[[-101,90,66,-4],[-87,129,184,-4],[-53,131,189,-4],
+      [-29,135,192,-4],[9,138,186,-3],[20,110,159],[22,0,0]],28)
+    const thread=new THREE.Color(c).multiplyScalar(.69).getHex()
+    shape(thread,cloth,[[-129,1,1,88],[-89,3,3,131],[-34,3,3,132]],8)
+  }
+  // Patterns terminate at the common loop on each knee.
   function weave(id,rows,color,low,high) {
     if(id===7) {
       // A tiny broken check. Each tooth has one diagonal corner and a
@@ -511,9 +563,11 @@ function makeOutfitCut(kit,look) {
   }
   function thigh(s) {
     const [id,c,b]=look.legs
-    const rows=[[-460,36,46],[-413,79,80],[-356,91,81],[-205,101,88,-7],
-      [-93,113,93,-10],[-33,122,98,-10],[14,105,84,-8],[32,55,49],[42,0,0]]
-    shape(c,cloth,rows,16)
+    const rows=[[-415,83,76],[-399,83,76],[-382,84,76,-1],[-363,82,75,-2],
+      [-350,87,79,-3],[-337,87,79,-3],[-313,88,79,-4],[-281,93,82,-4],
+      [-205,101,88,-7],[-176,109,91,-8],[-144,111,93,-8],[-116,114,96,-10],
+      [-96,118,97,-10],[-53,122,100,-10],[-24,117,96,-10],[4,98,83,-8]]
+    trouserVertices=shape(c,cloth,rows,16)+16
     const panel=(color,y,end,w,k=cloth,lift=5)=>trim(rows,color,k,y,end,lift,s*PI/2,w,16)
     function pocket(color,flap) {
       casing(color,cloth,-2,-212,s*88,131,144,36,10)
@@ -611,8 +665,10 @@ function makeOutfitCut(kit,look) {
     const [id,c,b]=look.legs
     const flare=id===11
     const rows=[[-415,70,69],[-380,flare?119:78,flare?97:76],[-349,flare?121:74,flare?96:71],
-      [-316,flare?114:80,flare?92:76,3],[-239,flare?94:82,flare?84:79],[-103,89,82],[-15,80,79],[34,29,25]]
-    shape(id===17?foam:c,cloth,rows,16)
+      [-316,flare?114:80,flare?92:76,3],[-273,flare?103:74,flare?87:71,0],
+      [-239,flare?94:76,flare?84:72,-2],[-166,83,77,-5],[-118,86,79,-5],
+      [-94,83,77,-4],[-71,82,76,-2],[-59,84,77,-1],[-47,81,74],[-29,83,76],[-15,83,76],[0,83,76]]
+    const edge=shape(id===17?foam:c,cloth,rows,16)
     // Keep the high boot shaft on the shin instead of rotating a rigid
     // pipe into the leg when the heel lifts. Wide cuffs cover its top.
     const [shoe,upper,piping]=look.shoes
@@ -637,7 +693,14 @@ function makeOutfitCut(kit,look) {
       case 1:
       case 2:
       case 6:
-        oval(id===6?b:ink,leather,66,2,0,32,87,64)
+        // A stitched abrasion panel wraps the front of the knee.
+        for(const [lift,material] of [[3,cloth],[6,leather]]) {
+          const color=lift===3?b:id===6?b:new THREE.Color(c).lerp(new THREE.Color(ink),.59).getHex()
+          const cut=lift===3?0:6
+          shape(color,material,[[-79+cut,82+lift,75+lift],[-51,83+lift,76+lift],[-25,83+lift,76+lift],
+            [0,83+lift,76+lift],[22,84+lift,76+lift],[49,84+lift,76+lift,-2],[72-cut,87+lift,79+lift,-3]],
+            8,-.81+cut*.01,.81-cut*.01)
+        }
         if(id===0) ring(white,-298,32,tape)
         if(id===1) for(const y of [-277,-260]) ring(b,y,10)
         if(id===2) {
@@ -693,6 +756,7 @@ function makeOutfitCut(kit,look) {
         ring(b,-133,33,tape,7)
         break
     }
+    return edge
   }
 
   function boot() {
@@ -798,5 +862,5 @@ function makeOutfitCut(kit,look) {
         break
     }
   }
-  return {hat,jacket,sleeve,thigh,shin,boot}
+  return {hat,jacket,sleeve,thigh,shin,boot,hips,fit}
 }

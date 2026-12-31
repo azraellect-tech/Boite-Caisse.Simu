@@ -1348,7 +1348,7 @@ function onExit(p,d) {
 function newCompanyId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 }
-function reset(keepTrialEquipment=false,exercise=null) {
+function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   exercices.reset()
   yard.reset()
   cour.reset()
@@ -1420,6 +1420,12 @@ function reset(keepTrialEquipment=false,exercise=null) {
   for(const inlet of inlets) {
     Object.assign(inlet,{time:0,load:null,moving:false})
     conveyor(inlet,0,0)
+  }
+  if(reception && lanRole!=='guest' && !benchmarkScene && !exercise && !freight.trial) {
+    // The active truck is already a physical vehicle. Keep it out of the
+    // shared parked pool and place it before saving the first snapshot.
+    ({x,z,heading}=yard.home())
+    walking.arrive()
   }
   if(exercise?.field!=null) floorWork.practice(exercise.field)
   else if(!exercise?.fleet) handling.practice(exercise)
@@ -8581,7 +8587,7 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   clearTimeout(lanFrameTimer)
   careerMode=career
   freight.trial=career?null:trial
-  reset(false,career?null:exercise)
+  reset(false,career?null:exercise,!restore && view==='accueil')
   if(restore) {
     restoreCareer(restore,view)
     if(career && lanRole!=='guest') reserveStock()
@@ -8736,7 +8742,7 @@ document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
   if(exercices.active) return exercices.retry()
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
-  reset(!careerMode && !lanRole,floorWork.training?{field:floorWork.training.n}:shift.exercise)
+  reset(!careerMode && !lanRole,floorWork.training?{field:floorWork.training.n}:shift.exercise,true)
   if(careerMode) updateCash()
   updateGameMode()
   updateClock()
@@ -8770,9 +8776,9 @@ document.querySelector('#career').onclick=()=>{
   document.querySelector('#begin').textContent=replace?'Remplacer et démarrer':'Démarrer la carrière'
   showScreen('briefing',replace?'cancel-career':'begin')
 }
-document.querySelector('#begin').onclick=()=>{if(archiveSolo()) launch(true)}
+document.querySelector('#begin').onclick=()=>{if(archiveSolo()) launch(true,null,'accueil')}
 continueCareer.onclick=()=>launch(true,suspended)
-document.querySelector('#start').onclick=()=>launch(false)
+document.querySelector('#start').onclick=()=>launch(false,null,'accueil')
 document.querySelector('#options').onclick=()=>showScreen('settings')
 document.querySelector('#exit').onclick=()=>{
   if(desktopGame) window.close()

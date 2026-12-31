@@ -6,6 +6,14 @@
 
 L’essai `essai-17.7` affiche `11abc51` dans le menu. Le commit `f2f3f92` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version ouvre le hall d’accueil et ajoute le vestiaire, ses 108 pièces et les favoris. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Accueil et caristes · 17.7.20
+
+- [x] Reprendre les volumes du visage, les paupières, les coiffures et le raccord du cou. Proposer deux silhouettes dans le même studio.
+- [x] Adapter la coupe des 18 ensembles. Raccorder les sommets et les normales du tissu aux coudes et aux genoux et faire suivre les manches et le haut du pantalon aux épaules et au bassin.
+- [x] Conserver les prises des mains en vue subjective et extérieure. Contrôler les vêtements au repos, en course, au volant, scanette en main et au sol.
+- [x] Ajouter les repères au sol et au mur de la place 03B dans le garage sud.
+- [ ] Sur Windows, comparer les deux modèles en contre-jour et dans les rétroviseurs, puis observer une chute et le retour debout.
+
 ### Vestiaire du personnel · 17.7.19
 
 Le [hall](public/casier.js) s’ouvre sur le passage **Personnel**. L’intérieur comprend une penderie en bois éclairée, trois vestes haute visibilité, des cintres et deux casiers en tôle. Les détails intérieurs sont regroupés et affichés sur le trajet piéton. Les flèches au sol et l’enseigne guident le joueur depuis le garage.

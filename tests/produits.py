@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import board_vehicle, classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -33,6 +33,7 @@ with sync_playwright() as pw:
 
     click('career')
     click('begin')
+    board_vehicle(page)
     assert ev('!dayPlan(1).times.length && nextEvent()===95*minuteMs')
     shop()
     assert page.locator('.shortage').all_text_contents()==['1','1','2','1','0','0','0']+['0']*8

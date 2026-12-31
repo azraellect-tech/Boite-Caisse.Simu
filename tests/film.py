@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     page.uncheck('#shadow-option')
     page.reload()
     assert ev("film.name==='AgX' && film.materials==='3' && film.samples===0 && !film.glow && !film.contacts && !renderer.shadowMap.enabled")
-    page.click('#start')
+    page.evaluate('launch(false)')
     page.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     ev("""()=>{
       renderer.setSize(360,204,false)

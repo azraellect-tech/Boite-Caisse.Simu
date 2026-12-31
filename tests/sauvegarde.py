@@ -3,6 +3,7 @@ from pathlib import Path
 from shutil import which
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
+from standalone import board_vehicle
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -37,6 +38,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page = open_game()
     choose('career')
     choose('begin')
+    board_vehicle(page)
     page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=2;renderBasket();checkout.click();closeOrders()")
     choose('skip')
     page.evaluate('run(200);frame(nextSave+1)')
@@ -110,6 +112,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.keyboard.press('v')
     page.once('dialog', lambda d: d.accept())
     choose('restart')
+    board_vehicle(page)
     assert page.evaluate('driving() && !head.yaw && head.tilt===lookHeight()')
     page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=2;renderBasket();checkout.click();closeOrders()")
     choose('skip')

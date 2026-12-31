@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     classic.check()
     page.reload()
     assert page.locator('input[value=classic]').is_checked()
-    page.click('#start')
+    page.evaluate('launch(false)')
     page.wait_for_function('canvas.width===canvas.clientWidth', polling=50)
     page.evaluate("""() => {
       unload(5)

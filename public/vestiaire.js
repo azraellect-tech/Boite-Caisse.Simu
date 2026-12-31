@@ -108,13 +108,16 @@ function makeStudio(stage) {
     zoom=THREE.MathUtils.clamp(zoom*scale,.72,2.45)
     schedule()
   }
-  function card(key,index,code) {
-    const id=code || key+index
+  function card(key,index,code,body) {
+    // Both models share footwear, gloves and readers.
+    const shared=key==='shoes' || key==='gloves' || key==='scanner'
+    const id=code || key+index+(shared?'':'/'+body)
     if(thumbnails.has(id)) return thumbnails.get(id)
     const canvas=document.createElement('canvas')
     canvas.width=240
     canvas.height=192
     const look=code?uniforms.unpack(code):uniforms.outfit(index)
+    if(!code) look.body=body
     if(key!=='set' && key!=='gloves') look.gloves=uniforms.outfit(0).gloves
     const subject=createOperator(false,look)
     subject.pose(0,0,0)
@@ -122,7 +125,7 @@ function makeStudio(stage) {
     model.updateMatrixWorld(true)
     const isolated=new THREE.Group()
     const wants={
-      head:['casque'],top:['veste','manche','gant-1','gant1'],legs:['cuisse-1','cuisse1','pantalon'],
+      head:['casque'],top:['veste','manche','gant-1','gant1'],legs:['bassin','cuisse-1','cuisse1','pantalon'],
       shoes:['chaussure'],gloves:['Main droite'],scanner:['scan']
     }
     if(key!=='set') model.traverseVisible(node=>{
@@ -144,7 +147,7 @@ function makeStudio(stage) {
     thumbnails.set(id,canvas)
     return canvas
   }
-  function fill(list,key) {
+  function fill(list,key,body) {
     clearTimeout(queue)
     function next() {
       const h=list.clientHeight
@@ -156,7 +159,7 @@ function makeStudio(stage) {
       })
       const todo=visible.find(tile=>tile.matches('[aria-pressed=true]')) || visible[0]
       if(!todo) return
-      todo.querySelector('[data-pending]').replaceWith(card(key,+todo.dataset.id,todo.dataset.look))
+      todo.querySelector('[data-pending]').replaceWith(card(key,+todo.dataset.id,todo.dataset.look,body))
       queue=setTimeout(next,12)
     }
     queue=setTimeout(next,12)
@@ -200,6 +203,8 @@ const fittingRoom=(()=>{
       !jack.held(g) && !recharge.held(g) && !floorWork.motion(g)
   }
   const glyphs={
+    male:'M19 11V4h-7m7 0-5.8 5.8M15 15a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z',
+    female:'M18 8.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM12 14.5V22m-3.5-3.5h7',
     set:'M12 7V5a2 2 0 1 0-2-2M3 16l9-7 9 7a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2Z',
     head:'M3 16v-2a9 9 0 0 1 6-8m6 0a9 9 0 0 1 6 8v2M10 12 9 4h6l-1 8M2 16h20v3H2z',
     top:'m8 3-6 4 2 5 3-1v10h10V11l3 1 2-5-6-4a4 4 0 0 1-8 0ZM12 8v13M7 15h10',
@@ -219,6 +224,9 @@ const fittingRoom=(()=>{
   }
   const icon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[id]}"/></svg>`
   const tool=(id,title)=>`<button type="button" id="wd-${id}" aria-label="${title}" title="${title}">${icon(id)}</button>`
+  const bodies=['Masculin','Féminin']
+  const traits=[['Rasé','Moustache','Barbe','Lunettes'],['Naturel','Taches de rousseur','Maquillage','Lunettes']]
+  const bodyIcon=id=>icon(id?'female':'male')
   const labels={set:'Tenues',head:'Tête',top:'Buste',legs:'Pantalon',shoes:'Pieds',gloves:'Gants',scanner:'Scanette'}
   const titles={set:'Ensembles',head:'Coiffures',top:'Hauts',legs:'Pantalons',shoes:'Chaussures',gloves:'Gants',scanner:'Scanettes'}
   const swatches='fff9ed d1dcde 9cabb7 6c8495 475b6d 233848 121923 392822 8f5332 bf8760 eab478 ffdaa9 ffd02d ff9e18 f66028 d83035 962136 f9779a ea369c 9c39ce 6835ba 4845df 1761c3 43a6ed fcf793 fbc78a f39776 ff8674 b5474b fcc7e3 d4a2ff a6baff 98eaff 21d1e5 1197a5 125d70 c3ea36 83c74c 39b565 1d793f 194234 019576 39d3a6 a3fcd0 eee7bd c3c593 768543 444b2a'.split(' ')
@@ -256,26 +264,34 @@ const fittingRoom=(()=>{
       ${[['skin','Teint'],['hair','Cheveux et sourcils']].map(([k,label],n)=>`<div><span class="wd-label">${label}</span><div class="wd-row">
         ${uniforms[k].map((v,i)=>`<button class="wd-color" data-face="${n}" data-value="${i}" style="--dye:#${hex(v)}" aria-label="${label} ${i+1}"></button>`).join('')}</div></div>`).join('')}
       <div><span class="wd-label">Style du visage</span><div class="wd-row">
-      ${['Rasé','Moustache','Barbe','Lunettes'].map((v,i)=>`<button class="wd-outline" data-trait data-face="2" data-value="${i}">${v}</button>`).join('')}</div></div>
+      ${traits[0].map((v,i)=>`<button class="wd-outline" data-trait data-face="2" data-value="${i}">${v}</button>`).join('')}</div></div>
       <div class="wd-sub">Votre visage reste le même quand vous changez de tenue.</div>
     </div>
   </div>
-  <div id="wd-bar" class="wd-split">
-    <div id="wd-status" aria-live="polite"><small class="wd-label"></small><strong></strong></div>
-    <div id="wd-actions" class="wd-row">
-      <button id="wd-reset" title="Revenir à la tenue portée" aria-label="Revenir à la tenue portée">${icon('reset')}<span>Réinitialiser</span></button>
-      <button id="wd-cancel">Annuler</button><button id="wd-save">${icon('check')}Porter cette tenue</button>
+  <div id="wd-bar">
+    <div class="wd-row" id="wd-model">
+      <span class="wd-label" id="wd-person">Personnage</span>
+      <div id="wd-body" role="group" aria-labelledby="wd-person">
+        ${bodies.map((v,i)=>`<button type="button" data-body="${i}">${bodyIcon(i)}${v}</button>`).join('')}
+      </div>
+    </div>
+    <div class="wd-split" id="wd-confirm">
+      <div id="wd-status" aria-live="polite"><small class="wd-label"></small><strong></strong></div>
+      <div id="wd-actions" class="wd-row">
+        <button id="wd-reset" title="Revenir à la tenue portée" aria-label="Revenir à la tenue portée">${icon('reset')}<span>Réinitialiser</span></button>
+        <button id="wd-cancel">Annuler</button><button id="wd-save">${icon('check')}Porter cette tenue</button>
+      </div>
     </div>
   </div>`
   document.body.append(room)
   const $=key=>room.querySelector('#wd-'+key)
   const list=$('list')
-  let draft,slot,mode,channel,initial,studio
+  let draft,slot,mode,channel,initial,studio,styles
   const favKey='quai07.favoris.v1',limit=18
   let favorites=[]
   try {
     const saved=JSON.parse(localStorage.getItem(favKey))
-    if(Array.isArray(saved)) favorites=[...new Set(saved.filter(uniforms.valid))].slice(0,limit)
+    if(Array.isArray(saved)) favorites=[...new Set(saved.filter(uniforms.valid).map(code=>pack(unpack(code))))].slice(0,limit)
   } catch {}
   function updateHeart() {
     const saved=favorites.includes(pack(draft)),full=!saved && favorites.length>=limit
@@ -302,6 +318,8 @@ const fittingRoom=(()=>{
     const all=parts.every(k=>draft[k][0]===draft.top[0])
     const selected=slot==='set'?(all?draft.top[0]:-1):draft[slot][0]
     updateHeart()
+    for(const button of $('body').children)
+      button.setAttribute('aria-pressed',String(+button.dataset.body===draft.body))
     if(!list.hidden) for(const tile of list.querySelectorAll('[data-id]')) {
       const code=tile.dataset.look
       const match=code?code===pack(draft):+tile.dataset.id===selected
@@ -313,8 +331,10 @@ const fittingRoom=(()=>{
     $('status').querySelector('strong').textContent=selected<0?'Tenue sur mesure':names[slot][selected]
     $('reset').disabled=pack(draft)===initial
     if(mode==='color') refreshDye()
-    if(mode==='face') for(const item of room.querySelectorAll('[data-face]'))
+    if(mode==='face') for(const item of room.querySelectorAll('[data-face]')) {
       item.setAttribute('aria-pressed',String(draft.face[item.dataset.face]===+item.dataset.value))
+      if(item.hasAttribute('data-trait')) item.textContent=traits[draft.body][item.dataset.value]
+    }
     studio.update(draft)
   }
   function refreshDye() {
@@ -345,15 +365,17 @@ const fittingRoom=(()=>{
   function switchMode(next) {
     const book=next==='heart'
     if(book || (mode==='heart' && next!=='heart') || next==='grid') {
-      const labels=book?favorites.map(code=>{
-        const look=unpack(code)
-        return names.top[look.top[0]]+' · '+names.head[look.head[0]]
-      }):names[slot]
-      list.innerHTML=labels.map((label,id)=>`<button class="wd-tile" data-id="${id}" ${book?'data-look="'+favorites[id]+'"':''} title="${label}">
-        <canvas data-pending aria-hidden="true"></canvas><small>${label}</small>
-        <span class="wd-index" aria-hidden="true">${String(id+1).padStart(2,'0')}</span>
-        <span class="wd-check">${icon('check')}</span><span class="wd-pair"></span></button>`).join('')
-      if(!labels.length) list.innerHTML=`<button id="wd-empty" class="wd-outline">${icon('heart')}Ajouter cette tenue aux favoris</button>`
+      const entries=book?favorites:names[slot]
+      list.innerHTML=entries.map((entry,id)=>{
+        const look=book && unpack(entry)
+        const label=book?names.top[look.top[0]]+' · '+names.head[look.head[0]]:entry
+        const title=book?bodies[look.body]+' · '+label:label
+        return `<button class="wd-tile" data-id="${id}" ${book?'data-look="'+entry+'"':''} title="${title}" aria-label="${title}">
+          <canvas data-pending aria-hidden="true"></canvas><small>${label}</small>
+          <span class="wd-index" aria-hidden="true">${String(id+1).padStart(2,'0')}${book?bodyIcon(look.body):''}</span>
+          <span class="wd-check">${icon('check')}</span><span class="wd-pair"></span></button>`
+      }).join('')
+      if(!entries.length) list.innerHTML=`<button id="wd-empty" class="wd-outline">${icon('heart')}Ajouter cette tenue aux favoris</button>`
     }
     mode=next
     for(const tab of $('modes').children) {
@@ -366,7 +388,7 @@ const fittingRoom=(()=>{
     $('colors').hidden=mode!=='color'
     $('face').hidden=mode!=='face'
     list.hidden=!book && mode!=='grid'
-    if(!list.hidden) studio.fill(list,slot)
+    if(!list.hidden) studio.fill(list,slot,draft.body)
     else $(mode==='face'?'face':'colors').scrollTop=0
     refresh()
   }
@@ -384,6 +406,7 @@ const fittingRoom=(()=>{
     if(!available() || !front.hidden || benchmarkScene || document.querySelector('dialog[open]')) return
     initial=pack(uniforms.current(guest()))
     draft=unpack(initial)
+    styles=[]
     cancelRecovery()
     cancelSkipWarning()
     keys.clear()
@@ -412,7 +435,7 @@ const fittingRoom=(()=>{
     else if(lanPeer) inputChanged=true
     walking.inform(saved?'Tenue enregistrée sur ce poste.':'Stockage indisponible. Tenue portée pour cette session.')
   }
-  $('reset').onclick=()=>{draft=unpack(initial);select(slot)}
+  $('reset').onclick=()=>{draft=unpack(initial);styles=[];select(slot)}
   $('cancel').onclick=close
   room.oncancel=e=>{e.preventDefault();close()}
   room.onkeydown=e=>{
@@ -433,6 +456,18 @@ const fittingRoom=(()=>{
   $('fit').onclick=()=>studio.aim(studio.focus==='set'?slot:'set')
   $('minus').onclick=()=>studio.move(0,0,.81)
   $('plus').onclick=()=>studio.move(0,0,1.23)
+  $('body').onclick=e=>{
+    const button=e.target.closest('[data-body]')
+    if(!button || draft.body===+button.dataset.body) return
+    // Keep each model's facial styling during an A/B comparison.
+    // Only glasses are common to both sets of optional details.
+    styles[draft.body]=draft.face[2]
+    draft.body=+button.dataset.body
+    draft.face[2]=styles[draft.body]??(draft.face[2]===3?3:0)
+    if(!['set','head','top'].includes(studio.focus)) studio.aim('set')
+    if(mode==='grid') switchMode('grid')
+    else refresh()
+  }
   $('tabs').onclick=e=>{
     const button=e.target.closest('[data-slot]')
     if(button) select(button.dataset.slot)
@@ -441,7 +476,7 @@ const fittingRoom=(()=>{
     const button=e.target.closest('[data-mode]')
     if(button) switchMode(button.dataset.mode)
   }
-  list.onscroll=()=>{if(room.open && !list.hidden) studio.fill(list,slot)}
+  list.onscroll=()=>{if(room.open && !list.hidden) studio.fill(list,slot,draft.body)}
   new ResizeObserver(list.onscroll).observe(list)
   list.onclick=e=>{
     if(e.target.closest('#wd-empty')) return $('heart').click()
@@ -449,7 +484,7 @@ const fittingRoom=(()=>{
     if(!item) return
     const suit=outfit(+item.dataset.id,guest())
     if(item.dataset.look) draft=unpack(item.dataset.look)
-    else if(slot==='set') draft={...suit,face:draft.face}
+    else if(slot==='set') draft={...suit,face:draft.face,body:draft.body}
     else draft[slot]=suit[slot]
     refresh()
   }

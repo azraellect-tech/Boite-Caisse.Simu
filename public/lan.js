@@ -671,10 +671,13 @@ function spawnLanPeer() {
     sendLanState()
     return
   }
-  // Keep the usual start by the receiving aisle. If it is occupied, try
-  // the second driver's garage bay in its actual orientation.
-  const bay=depotPlan.slot('base',true)
-  const spots=[[dockX-3,3],[bay.x,bay.z,bay.heading],[4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24],[6,-36]]
+  // Only training sessions use the receiving aisle. When joining a live
+  // service, keep the second driver's bay clear of any existing occupant.
+  const reception=!freight.trial && !shift.exercise && !floorWork.training && !benchmarkScene
+  const bay=yard.home(yard.current(true),true)
+  const spot=[bay.x,bay.z,bay.heading],dock=[dockX-3,3]
+  const spots=reception?[spot,[bay.x,24.75,bay.heading],dock]:[dock,spot]
+  spots.push([4,4],[-3,4],[0,-12],[aisleX,-19],[-5,3],[6,-24],[6,-36])
   const [sx,sz,angle=0]=spots.find(([px,pz,a=0])=>{
     const spawn=shapes(rect(px,pz,a),null,0,0,0,yard.current(true))
     return !occupied(spawn) && !spawn.all.some(inRack)
@@ -692,6 +695,7 @@ function spawnLanPeer() {
     if(!occupied(shapes(west,null,0,0,0,'base'))) Object.assign(lanPeer,{x:west.x,z:west.z,heading:west.a})
   }
   lanOther=lanPeer
+  if(reception) walking.arrive(true)
   paintLanTruck(lanPeer)
   updateLanStatus()
   notifyLanBusiness()
@@ -1322,7 +1326,8 @@ function startLanGame(role,address,career=false) {
       return
     }
   }
-  launch(career,career?suspended:null)
+  const restore=career?suspended:null
+  launch(career,restore,restore?driverView:'accueil')
   // Keep acknowledging while the report is open or a guest frame is delayed.
   lanHeartbeat=setInterval(()=>{
     if(lanRole==='guest' || !front.hidden) pumpLan(performance.now())

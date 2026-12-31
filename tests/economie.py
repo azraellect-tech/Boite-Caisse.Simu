@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import board_vehicle, classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -43,6 +43,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    board_vehicle(page)
     # Resume the original two-wave schedule before switching at midnight.
     evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
     check(200,300,0,0)
@@ -143,6 +144,7 @@ with sync_playwright() as pw:
     press('Escape')
     choose('quit')
     choose('start')
+    board_vehicle(page)
     assert evaluate('!careerMode && ordersToggle.hidden')
     press('Escape')
     choose('quit')

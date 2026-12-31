@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     p.goto(url)
     assert p.evaluate("workshop.ready")
     assert p.evaluate("film.models==='6' && film.light==='5' && film.materials==='4' && film.name==='AgX'")
-    p.click('#start')
+    p.evaluate('launch(false)')
     p.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     p.evaluate("""()=>{
       renderer.setSize(400,224,false)
@@ -117,7 +117,7 @@ with sync_playwright() as pw:
     p.evaluate("localStorage.removeItem('quai07.display')")
     p.reload()
     assert not p.evaluate('workshop.ready')
-    p.click('#start')
+    p.evaluate('launch(false)')
     assert p.evaluate("""()=>{renderer.setSize(320,180,false);draw();return film.models==='5' &&
       !workshop.active && tines.every(m=>m.visible) && basicLevers.visible}""")
     assert not errors, errors

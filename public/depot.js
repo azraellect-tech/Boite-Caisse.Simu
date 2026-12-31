@@ -21,6 +21,9 @@ const depotPlan=(()=>{
   }
   const approach={x:axis,z:5.05,a:0,w:3.2,d:2.95,s:0,c:1}
   function slot(id,guest=false) {
+    // Les deux T18 de carrière doivent pouvoir rester garés après
+    // l’achat des deux E25. La 03B prolonge la rangée est après la 04.
+    if(id==='elec' && guest) return {num:'03B',x:1.06,z:10.05+4*2.9,heading:Math.PI}
     const num=id==='base'?(guest?2:1):({elec:3,gerbeur:4,retract:5,diesel:6,pince:7,tracteur:8})[id]
     if(num===8) return {num,x:axis,z:21.72,heading:-Math.PI/2,
       trailer:{x:axis,z:25.52,heading:-Math.PI/2,attached:false}}

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     option.uncheck()
     page.reload()
     assert not option.is_checked()
-    page.click('#start')
+    page.evaluate('launch(false)')
     page.wait_for_function('canvas.width===canvas.clientWidth', polling=50)
     ev = page.evaluate
     ev("""() => {

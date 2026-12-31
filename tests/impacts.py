@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     page.add_init_script('window.requestAnimationFrame=()=>0')
     page.goto(url)
     ev = page.evaluate
-    page.click('#start')
+    page.evaluate('launch(false)')
     page.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     ev("""()=>{
       const preset=document.querySelector('#film-preset')

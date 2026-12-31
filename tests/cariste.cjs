@@ -6,7 +6,7 @@ const vm = require('node:vm')
 const THREE = require('../public/three.min.js')
 const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0,
   walking: { state: { x: 0, z: 0, face: 0 } } })
-for (const name of ['tenues.js', 'coupe.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js']) {
+for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
 const { createOperator, operatorHands, jack } = vm.runInContext('({createOperator, operatorHands, jack})', world)
@@ -130,13 +130,40 @@ console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vér
 // A preview must not evict a live suit or change what goes out over LAN.
 const uniforms = vm.runInContext('uniforms', world)
 const live = createOperator.uniform
+// Elbows and knees share a closed ring, even though each half is animated
+// in a different local frame. Both coordinates and lighting must agree.
+function verifySeams(model) {
+  model.updateMatrixWorld(true)
+  let joints = 0
+  model.traverse(node => {
+    const edge = node.geometry?.userData.edge
+    if (edge === undefined) return
+    const upper = node.parent
+    for (const attr of ['position', 'normal']) {
+      function sample(mesh, i) {
+        const v = new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes[attr], i)
+        return attr === 'position' ? v.applyMatrix4(mesh.matrixWorld) : v.transformDirection(mesh.matrixWorld)
+      }
+      for (let i = 0; i < 16; i++) {
+        const distance = sample(upper, i).distanceTo(sample(node, edge + i))
+        assert.ok(distance < 1e-5, [node.name, attr, i, distance].join(' '))
+      }
+    }
+    joints++
+  })
+  assert.equal(joints, 4)
+}
 const encoded = new Set()
 for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 18)
-for (let i = 0; i < 18; i++) {
+for (const body of [0, 1]) for (let i = 0; i < 18; i++) {
   const look = uniforms.outfit(i)
+  look.body = body
   look.face = [i % 6, (i + 1) % 6, i % 4]
   const code = uniforms.pack(look)
   encoded.add(code)
+  assert.equal(uniforms.unpack(code).body, body)
+  assert.equal(uniforms.unpack(code.slice(0, -1)).body, 0)
+  assert.equal(uniforms.unpack(code.slice(0, -1) + '2'), null)
   assert.equal(uniforms.pack(uniforms.unpack(code)), code)
   assert.equal(uniforms.unpack('18' + code.slice(2)), null)
   assert.equal(uniforms.unpack(code.slice(0, -1) + '4'), null)
@@ -149,11 +176,21 @@ for (let i = 0; i < 18; i++) {
     assert.ok(node.material.bumpMap || node.material.normalMap)
     for (const attr of Object.values(node.geometry.attributes)) assert.ok(attr.array.every(Number.isFinite))
   })
+  verifySeams(preview.model)
+  for (const args of [
+    [.001, 3, .5, 0, 0, .08], [0, 0, .5, 0, 0, 0, 1],
+    [0, 0, .3, 0, -.04, 0, 0, 1, { id: 'idle', tool: 'scanner' }],
+    [0, 0, .2, 0, 0, 0, 0, 1, null, { t: 1.5, force: 1, side: i % 2 ? 1 : -1 }]
+  ]) {
+    preview.pose(...args)
+    verifySeams(preview.model)
+  }
+  assert.ok(Math.abs(floorGap(preview.model)) < .005, uniforms.names.set[i])
   preview.dispose()
   assert.equal(createOperator.uniform, live)
   assert.equal(uniforms.current(false), live.look)
 }
-assert.equal(encoded.size, 18)
+assert.equal(encoded.size, 36)
 assert.equal(uniforms.delta(), '')
 assert.equal(uniforms.delta(), undefined)
 assert.equal(uniforms.receive('invalid'), false)
@@ -164,4 +201,4 @@ assert.equal(uniforms.current(true).head[0], 17)
 assert.equal(uniforms.current(false), live.look)
 uniforms.reset()
 assert.equal(uniforms.current(true).head[0], 0)
-console.log('18 ensembles PBR, apparences locales et distantes, validation des données et isolement du studio vérifiés.')
+console.log('18 ensembles PBR sur les deux modèles, articulations, apparences locales et distantes, validation des données et isolement du studio vérifiés.')

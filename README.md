@@ -8,6 +8,19 @@
 
 **Repère dans le menu** · `v0.2.11 · 11abc51` sur les deux postes en LAN (protocole 29). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Accueil et caristes · Essai 17.7.20
+
+Une nouvelle carrière ou un service libre commence **à pied face au casier de l’accueil**. Appuyez sur **E** pour essayer le modèle **Masculin** ou **Féminin**. Le choix se trouve sous l’aperçu. Faites tourner le personnage, composez sa tenue puis cliquez sur **Porter cette tenue**. Les deux modèles acceptent les 108 pièces du vestiaire et les favoris conservent le modèle choisi.
+
+Pour partir travailler, faites demi-tour, suivez le chemin violet jusqu’à la porte **Personnel** du garage sud, puis la flèche vers votre véhicule. Approchez-vous de son flanc et appuyez sur **X**.
+
+| Service | Solo ou hôte | Invité LAN |
+|---|---|---|
+| Nouvelle carrière | Transpalette électrique T18 · 03 | T18 · 03B |
+| Libre | Électrique classique E25 · 01 | E25 · 02 |
+
+**Continuer** conserve votre position sauvegardée. Les exercices gardent leur point de départ spécifique.
+
 ### Vestiaire · Essai 17.7.19
 
 Depuis le garage sud, descendez avec **X**, passez la porte **Personnel** à pied et suivez le chemin violet jusqu’au pavillon **Accueil**. Entrez et approchez-vous des vestes sur cintres. Appuyez sur **E** ou faites un **clic droit** pour ouvrir le vestiaire. Rangez le transpalette ou raccrochez la fiche de recharge avant d’y aller.
@@ -87,7 +100,7 @@ Ouvrez **Service libre → Y · Cour**. Essayez la sortie de conteneur, le charg
 
 **[Télécharger le portable Windows x64 · Garage sud 17.6 · 0509992](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe)** · v0.2.11 · non signé · 158,2 Mo
 
-Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi, puis descendez avec **X** et suivez la flèche à pied. Appuyez sur **X** près de la cabine. En service libre, les six engins vous attendent aux places 03 à 08 du garage sud. Les deux premières places sont réservées aux chariots personnels. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
+Ouvrez **Service libre → P · Garage**. Sélectionnez un engin ou son défi et suivez la flèche à pied. Si vous êtes déjà au volant, descendez avec **X**. Appuyez sur **X** près de la cabine. En service libre, les six engins vous attendent aux places 03 à 08 du garage sud. Les deux premières places sont réservées aux chariots personnels. En carrière, un achat ouvre l’accès à l’engin pour toute l’équipe.
 
 Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. Les extensions C et D prolongent le stockage au nord.
 
@@ -298,7 +311,7 @@ Dans **Options → Volume des bruitages**, réglez les effets indépendamment de
 
 ## Conduite et graphismes
 
-Les nouvelles parties commencent en cabine, en solo et en LAN. Au volant, appuyez sur **V** pour passer au suivi trois-quarts, à la vue générale, puis revenir en cabine.
+En solo et en LAN, démarrez à pied à l’accueil puis montez en cabine avec **X**. Au volant, appuyez sur **V** pour passer au suivi trois-quarts, à la vue générale, puis revenir en cabine.
 
 Le profil **Ultra** est actif au premier lancement. **Options → Profil** propose aussi **Équilibré**, **Économique** et **Personnalisé**. Le jeu mémorise le choix sur chaque PC. **Options → Rendu +** donne accès aux réglages individuels, dont AgX, ACES, les matériaux et l’anticrénelage.
 

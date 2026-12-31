@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script('window.requestAnimationFrame=()=>0')
     p.goto(url)
-    p.click('#start')
+    p.evaluate('launch(false)')
     results = p.evaluate("""()=>{
       function check(ok,msg) {if(!ok) throw Error(msg)}
       function run(n) {for(let j=0;j<n;j++) simulate(physicsStep)}

@@ -23,3 +23,20 @@ def classic_calendar(page):
       const option=document.querySelector('#progressive')
       if(option.checked) option.click()
     },{once:true})""")
+
+
+def board_vehicle(page):
+    """Driving fixtures start at receiving. The full walk is in accueil.py."""
+    page.evaluate("""()=>{
+      if(!staffHall.near(walking.state) || x!==yard.home().x || z!==yard.home().z)
+        throw Error('Départ attendu à l’accueil avec le véhicule garé')
+      const seat=passages.exit()
+      if(!seat) throw Error('Accès au véhicule bloqué')
+      Object.assign(walking.state,seat)
+      walking.toggle()
+      for(let i=0;i<180 && walking.active;i++) walking.step(physicsStep)
+      if(walking.active || wide!==driverView) throw Error('Échec de la montée en cabine')
+      x=inlets[0].x+4;z=0;heading=Math.PI
+      update()
+      saveCareer()
+    }""")

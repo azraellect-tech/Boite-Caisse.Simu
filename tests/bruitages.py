@@ -4,6 +4,7 @@ from shutil import which
 from zipfile import ZipFile
 from sys import argv
 from playwright.sync_api import sync_playwright
+from standalone import board_vehicle
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -78,6 +79,7 @@ with sync_playwright() as pw:
         target = ev('meter.context.currentTime+.65')
         p.wait_for_function('t=>meter.context.currentTime>=t', arg=target, polling=40)
     p.locator('#start').click()
+    board_vehicle(p)
     wait("contexts.length===2 && contexts[1].state==='running'")
     ev("""() => {
       window.events=[]

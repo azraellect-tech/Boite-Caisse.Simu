@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
     # ResizeObserver sizes the play area behind the menu. Wait for it before
     # compiling the PBR shaders so the first frame uses the correct viewport.
     page.wait_for_function('canvas.clientWidth>0 && canvas.width===canvas.clientWidth', polling=50)
-    page.evaluate("document.querySelector('#start').click()")
+    page.evaluate('launch(false)')
     press = page.keyboard.press
     page.evaluate('unload(5);x=inlets[0].x+2.8;handle();handle(1);handle(1);update()')
     page.wait_for_function('canvas.width===canvas.clientWidth && cargo && lift>0.15 && lift<raised', polling=50)
@@ -100,6 +100,6 @@ with sync_playwright() as playwright:
     assert page.locator('#settings #effects-volume').input_value() == '0'
     press('Escape')
     page.click('#start')
-    assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && x===inlets[0].x+4')
+    assert page.evaluate('!menu.open && !cargo && !lift && !delivered && !broken && staffHall.near(walking.state) && x===yard.home().x')
     browser.close()
     print('Pause, équipement d’essai, réglages audio, reprise et dix formats OK')

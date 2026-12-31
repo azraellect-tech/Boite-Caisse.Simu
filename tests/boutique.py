@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import board_vehicle, classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -95,6 +95,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    board_vehicle(page)
     # Hydraulic, acceleration and braking measurements on the historical E25.
     evaluate('yard.restore()')
     stock = evaluate('measure()')
@@ -160,6 +161,7 @@ with sync_playwright() as pw:
     press('Escape')
     choose('quit')
     choose('start')
+    board_vehicle(page)
     assert evaluate('!purchases.size && Object.values(fittings).flat().every(part=>!part.visible)')
     press('Escape')
     choose('quit')
@@ -188,6 +190,7 @@ with sync_playwright() as pw:
     choose('quit')
     choose('career')
     choose('begin')
+    board_vehicle(page)
     account(200)
     assert evaluate('!purchases.size')
     assert not errors, errors

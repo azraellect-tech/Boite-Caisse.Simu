@@ -1,7 +1,7 @@
 """Driver controls, mirrored views and browser input isolation in Chromium."""
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import standalone_html
+from standalone import board_vehicle, standalone_html
 
 html = standalone_html()
 
@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.evaluate('window.requestAnimationFrame=()=>0')
     page.set_content(html)
-    page.evaluate("document.querySelector('#start').click()")
+    page.evaluate('launch(false)')
     page.evaluate("""() => {
       unload(5)
       window.centered=()=>{
@@ -146,6 +146,7 @@ with sync_playwright() as pw:
     assert page.evaluate('contexts.length>1 && contexts.every(Boolean)')
     press('v')
     page.click('#restart')
+    board_vehicle(page)
     page.evaluate('run(1)')
     assert page.evaluate('wide===driverView && !cargo && !fork.target && interior.visible && !head.yaw && !head.pitch')
     assert not errors, errors

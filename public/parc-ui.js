@@ -345,7 +345,7 @@ function createFleetUI() {
     const p=yard.position(item.id)
     if(!p) return 'En réserve'
     if(p.active) return 'Partenaire'
-    const bay=depotPlan.slot(item.id,lanRole==='guest')
+    const bay=yard.home(item.id)
     return Math.hypot(p.x-bay.x,p.z-bay.z)<.55?'Au garage':'Stationné'
   }
   function notice(value,state='') {
@@ -536,10 +536,11 @@ function createFleetUI() {
       render()
     }
     const p=walking.state,id=yard.current()
-    if(p) text($('walk-meter').querySelector('small'),short[id].toUpperCase())
+    const staff=p && depotPlan.staff(p.x,p.z)
+    if(p) text($('walk-meter').querySelector('small'),staff?(p.z<16?'SORTIE':'GARAGE'):short[id].toUpperCase())
     const wanted=yard.target
     const dest=wanted || yard.goal
-    route.hidden=!dest || !!p?.fall || !!benchmarkScene
+    route.hidden=!dest || !!staff || !!p?.fall || !!benchmarkScene
     if(route.hidden) return
     const tractor=!p && !wanted && id==='tracteur'
     const origin=tractor?(yard.coupled?yard.motion().trailer:{x:x-1.20*Math.cos(heading),z:z-1.20*Math.sin(heading)}):p

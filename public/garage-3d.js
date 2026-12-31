@@ -67,8 +67,10 @@ const garageVisuals=(()=>{
         bay((entryR+right)/2,z,right-entryR,2.9,i+1,entryR-.74,z)
         if(i<3) bay((entryL+left)/2,z,entryL-left,2.9,i+5,entryL+.74,z)
       }
-      bay(axis,24,3.2,7.5,8,axis+2.3,21.58)
-      // The clear walk-in area is deliberately distinct from a ninth bay.
+      const extra=depotPlan.slot('elec',true)
+      bay((entryR+right)/2,extra.z,right-entryR,2.9,extra.num,entryR-.74,extra.z)
+      bay(axis,24,3.2,7.5,8,axis-2.3,21.58)
+      // Preserve the clear approach to the personnel door on the west.
       c.setLineDash([.32,.19])
       c.strokeStyle=ivory
       c.lineWidth=.065
@@ -195,7 +197,8 @@ const garageVisuals=(()=>{
       box(face,0,5.27,.013,w,.42,.04,beam)
       for(let i=0;i<count;i++) {
         const u=yaw===halfTurn?0:(bayZ(i)-z)*Math.sign(-yaw)
-        plaque(face,number(i+first),u,3.32,.067,0,1.3,.86,true)
+        const label=i===4?depotPlan.slot('elec',true).num:number(i+first)
+        plaque(face,label,u,3.32,.067,0,1.3,.86,true)
       }
     }
     // The existing south cladding already occupies the first 18 cm. Terminate
@@ -220,7 +223,7 @@ const garageVisuals=(()=>{
       box(staffDoor,.068*s,.9,0,.079,.065,1.04,yellow)
     }
     plaque(room,'GARAGE',left-.265,2.82,passage,-quarter,1.85,.46)
-    wall(right,mid+.09,-quarter,length-.18,4,1)
+    wall(right,mid+.09,-quarter,length-.18,5,1)
     wall(axis,bottom,halfTurn,width,1,8)
     plaque(room,'PERSONNEL',left+.062,2.82,bayZ(3),quarter,1.85,.46)
     for(const x of [left+.054,right-.054]) {

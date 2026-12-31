@@ -63,7 +63,8 @@ async function testDesktop() {
     await page.locator('#career').click()
     await page.locator('#begin').click()
     assert.equal(await page.locator('header .version').innerText(),version)
-    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
+    assert.ok(await page.evaluate(()=>driving() && staffHall.near(walking.state) &&
+      yard.current()==='elec' && x===yard.home().x && z===yard.home().z))
     await page.waitForFunction(()=>graphics.enhanced && film.profile==='ultra' && film.fx.ao==='gtao' && film.name==='AgX' && indirect.enabled && workshop.active,null,{timeout:60000})
     await page.keyboard.press('t')
     await page.keyboard.press('Escape')
@@ -82,7 +83,8 @@ async function testDesktop() {
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift), before)
     await page.locator('#continue').click()
     await page.locator('#shift:not([hidden])').waitFor()
-    assert.ok(await page.evaluate(()=>wide===driverView && driving()))
+    assert.ok(await page.evaluate(()=>driving() && staffHall.near(walking.state) &&
+      yard.current()==='elec' && x===yard.home().x && z===yard.home().z))
     async function readExport(button,name) {
       const destination=join(profile,name)
       await desktop.evaluate(({ BrowserWindow },path)=>{
@@ -124,6 +126,13 @@ async function testDesktop() {
     await page.locator('#close-saves').click()
     await page.keyboard.press('Escape')
     await page.locator('#start').click()
+    await page.evaluate(()=>{
+      if(!staffHall.near(walking.state) || x!==yard.home().x || z!==yard.home().z)
+        throw Error('Arrivée à l’accueil')
+      Object.assign(walking.state,passages.exit())
+    })
+    await page.keyboard.press('x')
+    await page.waitForFunction(()=>!walking.active,null,{timeout:60000})
     assert.ok(await page.evaluate(()=>wide===driverView && driving()))
     assert.ok(await page.locator('#battery-meter').isHidden())
     await page.keyboard.press('Escape')

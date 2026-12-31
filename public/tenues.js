@@ -44,21 +44,25 @@ const uniforms=(()=>{
       look.top[1]=0x19d6f1
     }
     look.face=[2,0,0]
+    look.body=0
     return look
   }
   const hex=n=>n.toString(16).padStart(6,'0')
   const pack=look=>parts.map(key=>{
     const [id,dye,piping]=look[key]
     return String(id).padStart(2,'0')+hex(dye)+hex(piping)
-  }).join('')+look.face.join('')
-  const valid=s=>typeof s==='string' && s.length===87 && /^(?:(?:0[0-9]|1[0-7])[a-f0-9]{12}){6}[0-5][0-5][0-3]$/.test(s)
+  }).join('')+look.face.join('')+(look.body??0)
+  // 17.7.19 used the same six garments and face but no body selector.
+  const valid=s=>typeof s==='string' && (s.length===87 || s.length===88) &&
+    /^(?:(?:0[0-9]|1[0-7])[a-f0-9]{12}){6}[0-5][0-5][0-3][01]?$/.test(s)
   function unpack(s) {
     if(!valid(s)) return null
     const look=Object.fromEntries(parts.map((key,index)=>{
       const i=index*14
       return [key,[+s.slice(i,i+2),parseInt(s.slice(i+2,i+8),16),parseInt(s.slice(i+8,i+14),16)]]
     }))
-    look.face=s.slice(84).split('').map(Number)
+    look.face=s.slice(84,87).split('').map(Number)
+    look.body=Number(s[87]??0)
     return look
   }
   const store='quai07.vestiaire.v1'

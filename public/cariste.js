@@ -112,6 +112,104 @@ function operatorFabric() {
   return new THREE.MeshStandardMaterial({vertexColors:true,bumpMap:atlas,bumpScale:.00075,
     roughness:1,roughnessMap:atlas,metalness:1,metalnessMap:atlas})
 }
+// Two garment panels share a loop of vertices on the joint. Interpolate
+// their rotations about that joint, in the local frame of each panel.
+// This keeps the fabric continuous even with a twisting forearm, without
+// moving the bones, the shoe soles or the tool sockets.
+function drapeJoint(parent,child,width,shoulder=false) {
+  const a=parent.geometry,b=child.geometry,edge=b.userData.edge
+  const p=new THREE.Vector3(),n=new THREE.Vector3(),other=new THREE.Vector3()
+  const blend=new THREE.Quaternion(),last=new THREE.Quaternion(0,0,0,0)
+  const proximal=new THREE.Quaternion(0,0,0,0)
+  const offset=child.position.y
+  function panel(mesh,upper) {
+    const rest=mesh.geometry.attributes
+    // Each side needs independent working buffers. Keep the original
+    // lower sleeve for the camera-local hands in first person.
+    const g=mesh.geometry=mesh.geometry.clone()
+    // WebGL caches the sphere calculated at first use. Enclose the bend
+    // through its range of motion, even if the first pose was seated.
+    g.computeBoundingSphere()
+    g.boundingSphere.radius+=upper?.14:.08
+    const {position,normal}=g.attributes
+    position.setUsage(THREE.DynamicDrawUsage)
+    normal.setUsage(THREE.DynamicDrawUsage)
+    const pivot=upper?offset:0
+    const bands=new Map(),socket=new Map(),start=upper?0:edge
+    const add=(band,w,i)=>{
+      if(!band.has(w)) band.set(w,[])
+      band.get(w).push(i)
+    }
+    for(let i=0;i<position.count;i++) {
+      const y=position.getY(i)-pivot
+      const t=THREE.MathUtils.smoothstep(y,-width,width)
+      const w=upper?1-t:t
+      if(w>0) add(bands,w,i)
+      else if(upper) {
+        // Fix the trouser waistband to the pelvis. A more gradual mix
+        // across the shoulder lets the sleeve roll under the jacket.
+        const h=position.getY(i)
+        const weight=shoulder?.76*THREE.MathUtils.smoothstep(h,-.105,.056):
+          THREE.MathUtils.smoothstep(h,-.233,-.082)
+        if(weight>0) add(socket,weight,i)
+      }
+    }
+    const rows=[...bands],top=[...socket]
+    function deform(q,groups,pivot,signed) {
+      // Spherical interpolation on each cross section keeps the outer
+      // circumference of an elbow from collapsing under a tight bend.
+      const k=q.w<0?-signed:signed
+      target.set(k*q.x,k*q.y,k*q.z,Math.abs(q.w))
+      for(const [w,indices] of groups) {
+        blend.identity().slerp(target,w)
+        for(const i of indices) {
+          p.fromBufferAttribute(rest.position,i)
+          p.y-=pivot
+          p.applyQuaternion(blend)
+          position.setXYZ(i,p.x,p.y+pivot,p.z)
+          if(i>=start && i<start+16) n.copy(stitch[i-start])
+          else n.fromBufferAttribute(rest.normal,i)
+          n.applyQuaternion(blend)
+          normal.setXYZ(i,n.x,n.y,n.z)
+        }
+      }
+    }
+    return function pose(bend,roll) {
+      if(bend) deform(child.quaternion,rows,pivot,upper?1:-1)
+      if(upper && roll) deform(parent.quaternion,top,0,-1)
+      if(bend || upper && roll) position.needsUpdate=normal.needsUpdate=true
+    }
+  }
+  // Match normals at the stitch as well as coordinates, otherwise
+  // a directional light reveals a dark ring even with a closed seam.
+  const stitch=[]
+  for(let i=0;i<16;i++) {
+    n.fromBufferAttribute(a.attributes.normal,i)
+    n.add(other.fromBufferAttribute(b.attributes.normal,edge+i)).normalize()
+    stitch.push(n.clone())
+  }
+  const target=new THREE.Quaternion()
+  const upper=panel(parent,true),lower=panel(child,false)
+  return {
+    pose() {
+      const bend=Math.abs(last.dot(child.quaternion))<1-1e-10
+      const roll=Math.abs(proximal.dot(parent.quaternion))<1-1e-10
+      if(!bend && !roll) return
+      upper(bend,roll)
+      if(bend) {
+        lower(true,false)
+        last.copy(child.quaternion)
+      }
+      if(roll) proximal.copy(parent.quaternion)
+    },
+    dispose() {
+      parent.geometry.dispose()
+      child.geometry.dispose()
+    }
+  }
+}
+
+
 function createOperator(guest=false,preview=null) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
@@ -135,17 +233,21 @@ function createOperator(guest=false,preview=null) {
     return mesh
   }
   const chest=joint(pelvis,'veste',0,0,0)
-  const head=joint(chest,'casque',0,.604,0)
+  joint(pelvis,'bassin',0,0,0)
+  const head=joint(chest,'casque',0,.586,0)
   const belt=joint(pelvis,'ceinture',0,0,0)
   const scanner=joint(belt,'scan',-.173,-.025,.183)
   scanner.rotation.set(-.04,-.26,.105,'YXZ')
   const reel=joint(belt,'wrap',-.167,-.013,-.179)
+  const shoulderWidth=look.body===1?.193:.211
+  const drapes=[]
   const sides=[-1,1].map(s=>{
     const thigh=joint(pelvis,'cuisse'+s,0,0,s*.101)
     const shin=joint(thigh,'pantalon',0,-link,0)
     const boot=joint(shin,'chaussure',0,-link,0)
-    const arm=joint(chest,'manche',0,.441,s*.216)
+    const arm=joint(chest,'manche',0,.441,s*shoulderWidth)
     const glove=joint(arm,'gant'+s,0,-.282,0)
+    drapes.push(drapeJoint(arm,glove,.112,true),drapeJoint(thigh,shin,.152))
     const fit=workGloves.sew(glove,s)
     glove.children[0].material=mitts.material
     return {s,thigh,shin,boot,arm,glove,fit}
@@ -172,6 +274,8 @@ function createOperator(guest=false,preview=null) {
       walk=fast=gaze=nod=bank=0
       for(const limb of sides) limb.fit('free')
       rag.play(fall.t)
+      for(const fabric of drapes) fabric.pose()
+      rag.settle(fall.t)
       return
     }
     if(rag) {
@@ -355,9 +459,11 @@ function createOperator(guest=false,preview=null) {
       else if(s>0 && implement && grasp) fit(implement==='scan'?'scan':'grip',chest,arm,tool)
       else if(!(s<0 && tension)) fit('free')
     }
+    for(const fabric of drapes) fabric.pose()
   }
   pose(0,0,0)
   return {model,pose,look,boots:sides.map(side=>side.boot),dispose() {
+    for(const fabric of drapes) fabric.dispose()
     feed?.mesh.geometry.dispose()
     if(plug && operatorPlug.models?.[+guest]===plug) operatorPlug.models[+guest]=null
     // Live garments are shared with the first-person view and released
@@ -384,7 +490,7 @@ function createOperator(guest=false,preview=null) {
       limbs.push({limb,leg:true,z:.101*limb.s,y:-centre,l:link,m:link,
         a:coordinate(.13,-2.78-.41*force+.88*k,1.34),
         b:coordinate(-.13,-4.29-.82*force-.83*k,.52)})
-      limbs.push({limb,leg:false,z:.216*limb.s,y:.441-centre,l:.282,m:.331,
+      limbs.push({limb,leg:false,z:shoulderWidth*limb.s,y:.441-centre,l:.282,m:.331,
         a:coordinate(-.111,3.4+.68*force+1.71*k,.47),
         b:coordinate(.112,4.21+1.15*force+.81*k,.23)})
     }
@@ -537,20 +643,41 @@ function createOperator(guest=false,preview=null) {
         }
       }
     }
-    return {play,t:0,side,force}
+    // Collision impulses use a common skeleton. Once posed, account for
+    // the actual soles, elbow padding and headwear touching the ground.
+    // Only the visual pelvis moves, never the player or the simulation.
+    const local=new THREE.Matrix4(),relative=new THREE.Matrix4()
+    function settle(t) {
+      model.updateMatrixWorld(true)
+      local.copy(model.matrixWorld).invert()
+      let gap=Infinity
+      pelvis.traverseVisible(node=>{
+        if(!node.isMesh) return
+        const m=relative.multiplyMatrices(local,node.matrixWorld).elements
+        const g=node.geometry
+        if(!g.boundingSphere) g.computeBoundingSphere()
+        const {center:c,radius}=g.boundingSphere
+        if(m[13]+m[1]*c.x+m[5]*c.y+m[9]*c.z-radius>=gap) return
+        const v=g.attributes.position.array
+        for(let i=0;i<v.length;i+=3) gap=Math.min(gap,m[13]+m[1]*v[i]+m[5]*v[i+1]+m[9]*v[i+2])
+      })
+      // Preserve air time, then transfer support from torso to knees
+      // and toes as the operator stands back up.
+      pelvis.position.y-=gap<0?gap:Math.min(gap,.023)*smoothstep(t,1.08,1.48)
+    }
+    return {play,settle,t:0,side,force}
   }
 
-  // Sew the rigid pieces once for all players. Every joint is a single
+  // Cut the rest pose once per outfit. Every joint is a single
   // indexed mesh with vertex colours. Units here are millimetres.
   function tailor() {
     const parts={}
     const cloth=0,leather=1,plastic=2,tape=3
     const navy=0x20384f,seam=0x345570,ink=0x102030,sole=0x141820
     const orange=0xff7617,white=0xe6f5f1,alloy=0xb6c8cf
-    const skin=uniforms.skin[look.face[0]],hair=uniforms.hair[look.face[1]]
-    const cheek=new THREE.Color(skin).multiplyScalar(.82).getHex()
+    const skin=uniforms.skin[look.face[0]]
     const material=createOperator.fabric??=operatorFabric()
-    const kit={shape,oval,pad,badge,casing,cloth,leather,plastic,tape,ink,sole,white,skin,alloy}
+    const kit={patch,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,ink,sole,white,skin,alloy}
     const cut=makeOutfitCut(kit,look)
     const color=new THREE.Color()
     const vertices=[],uv=[],colors=[],faces=[]
@@ -559,8 +686,10 @@ function createOperator(guest=false,preview=null) {
       colors.push(color.r,color.g,color.b)
       uv.push(u,(k+.08+.84*v)/4)
     }
-    function finish(key) {
+    function finish(key,edge) {
+      cut.fit(key,vertices)
       const g=new THREE.BufferGeometry()
+      if(edge!==undefined) g.userData.edge=edge
       g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
       g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
       g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
@@ -568,6 +697,21 @@ function createOperator(guest=false,preview=null) {
       g.computeVertexNormals()
       parts[key]=g
       vertices.length=colors.length=uv.length=faces.length=0
+    }
+    // A smooth sheet for the face and its details. Winding is reversed
+    // on mirrored features. These still share the hat's single draw call.
+    function patch(rows,cols,k,sample,flip=false) {
+      for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
+        const u=i/cols,v=j/rows
+        const [x,y,z,tint]=sample(u,v,i,j)
+        color.setHex(tint)
+        const a=vertices.length/3,b=a-cols-1
+        point(x,y,z,k,u,v)
+        if(i && j) {
+          if(flip) faces.push(b-1,b,a-1,b,a,a-1)
+          else faces.push(b-1,a-1,b,b,a-1,a)
+        }
+      }
     }
     // A cross section is [height, fore-aft radius, lateral radius, x, z].
     // Partial arcs let shoulder strips follow the actual cut of the vest.
@@ -585,6 +729,7 @@ function createOperator(guest=false,preview=null) {
           }
         }
       }
+      return vertices.length/3-step
     }
     function oval(c,k,x,y,z,rx,ry,rz,n=10) {
       const rows=[]
@@ -622,44 +767,12 @@ function createOperator(guest=false,preview=null) {
     cut.jacket()
     finish('veste')
 
-    // Face, cropped hair, ears, brow line and the moulded hard hat.
-    shape(skin,leather,[[-11,14,32,55],[-3,54,59,39],[16,80,81,18],[49,100,95,5],
-      [92,106,102,3],[125,104,101,2],[169,101,97],[199,74,76],[207,0,0]],24)
-    shape(hair,leather,[[32,79,79,-8],[48,100,98,-6],[96,114,106,-7],[142,117,107,-7],
-      [179,104,104],[205,79,71]],18,1.21,2*PI-1.21)
-    for(const s of [-1,1]) {
-      oval(skin,leather,-2,79,s*100,23,34,16)
-      oval(cheek,leather,1,80,s*112,13,19,6)
-      oval(hair,leather,35,103,s*93,13,27,9)
-      oval(0xfff4e3,leather,100,104,s*37,10,15,17)
-      oval(ink,plastic,107,104,s*36,6,12,10)
-      oval(white,plastic,112,108,s*35,3,3,3,6)
-      oval(hair,leather,98,129,s*40,8,6,23)
-      oval(0x753e33,leather,104,43,s*18,3,3,10)
-    }
-    oval(skin,leather,108,80,0,14,24,13)
-    oval(cheek,leather,115,72,0,11,11,14)
-    oval(0x753e33,leather,106,41,0,4,4,17)
-    if(look.face[2]===1 || look.face[2]===2) {
-      if(look.head[0]!==7) for(const s of [-1,1]) oval(hair,cloth,102,56,17*s,10,9,21)
-      if(look.face[2]===2) {
-        oval(hair,cloth,87,20,0,24,28,47)
-        for(const s of [-1,1]) oval(hair,cloth,69,39,49*s,23,37,22)
-      }
-    }
-    if(look.face[2]===3 && ![9,11,12].includes(look.head[0])) {
-      for(const s of [-1,1]) {
-        casing(ink,plastic,117,85,39*s,10,46,74,13)
-        casing(0x295469,tape,123,85,39*s,5,36,64,11)
-        casing(0xa6e1ef,tape,126,95,34*s,2,4,36,2)
-        pad(ink,plastic,65,88,s*91,50,5,5)
-      }
-      pad(ink,plastic,119,90,0,5,5,12)
-    }
+    drawOperatorFace(kit,look)
     cut.hat()
     finish('casque')
-    cut.shin()
-    finish('pantalon')
+    cut.hips()
+    finish('bassin')
+    finish('pantalon',cut.shin())
     cut.boot()
     finish('chaussure')
     cut.sleeve()
@@ -668,10 +781,11 @@ function createOperator(guest=false,preview=null) {
       cut.thigh(s)
       finish('cuisse'+s)
       const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
-      shape(lower,cloth,[[-263,31,31],[-217,48,44],[-117,66,56],[-48,69,60],
-        [8,63,56],[45,37,35],[49,0,0]],14)
+      const edge=shape(lower,cloth,[[-263,31,31],[-217,47,44],[-199,52,47],
+        [-189,51,46],[-169,57,51,-1],[-105,65,57,-3],[-76,67,59,-3],[-49,66,59,-2],
+        [-33,65,59,-1],[-21,63,57],[-13,64,58],[0,64,58]],16)
       workGloves.cuff(kit,look.gloves)
-      finish('gant'+s)
+      finish('gant'+s,edge)
     }
     // Rounded casings have flat faces for the screen, scan window and ribs.
     function casing(c,k,x,y,z,w,h,d,r) {

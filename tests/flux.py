@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import board_vehicle, classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -39,6 +39,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    board_vehicle(page)
     page.keyboard.press('Tab')
     assert page.locator('.flow-order').count() == 5
     assert page.locator('.order-row strong').all_text_contents() == [f'Q{i:03}' for i in range(1,11)]

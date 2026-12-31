@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import board_vehicle
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -29,6 +30,7 @@ with sync_playwright() as pw:
 
     click('#career')
     click('#begin')
+    board_vehicle(page)
     ev("""renderer.render=()=>{}
       buySupplies([1,0,0,0,0,0,0]);advanceClock(95*minuteMs);unload(5);saveCareer()""")
     legacy = ev('captureCareer()')
@@ -120,6 +122,7 @@ with sync_playwright() as pw:
     ev("openOrders();selectOrderTab('shop');quantities[2].value='2';renderBasket();closeOrders()")
     press('Escape')
     click('#restart')
+    board_vehicle(page)
     assert ev("""shift.day===1 && !basketTotals().count && !note.textContent &&
       document.querySelector('#game-mode').textContent===chapters[0].name &&
       parseCareer(localStorage.getItem(saveKey+'.archive')).campaign.chapter===2 && statement(1).cash===200""")

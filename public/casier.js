@@ -6,6 +6,26 @@ const staffHall=(()=>{
   const seats=[[-3.61,12.12,.66,2.18],[-3.61,7.36,.66,2.18],[3.77,7.36,.66,2.18]]
   const plants=[[-3.47,14.73],[3.62,14.73],[-3.48,5.08],[3.62,5.08]]
   const lockers=[.08,4.76,4.08,.56]
+  // The host chooses a clear arrival point for each operator. A late
+  // guest can still use the locker if the host stepped into their spot.
+  function arrival(guest) {
+    const offsets=guest?[.62,-.62,1.28,-1.28]:lanRole?[-.62,.62]:[0]
+    for(const dx of offsets) {
+      const x=axis+dx,z=13.22
+      if(passages.free(x,z,guest)) {
+        const yaw=Math.atan2(cabinet[1]-z,-dx*.48)
+        return {x,z,yaw,face:yaw,pitch:-.145,first:true,view:driverView}
+      }
+    }
+  }
+  // The line from the locker to the garage runs through two walls.
+  // Aim first at the entrance, then down the marked path to Personnel.
+  function guide(p) {
+    if(!depotPlan.staff(p.x,p.z)) return null
+    if(p.z<s+.33 && p.x>=axis+l && p.x<=axis+r) return {x:axis,z:s+.53}
+    if(p.x< -19.2 && Math.abs(p.z-18.75)>.39) return {x:Math.max(p.x,axis),z:18.75}
+    return {x:depotPlan.left+.6,z:18.75}
+  }
   function near(p) {
     return !!p && Math.abs(p.x-axis)<=cabinet[2]/2+.05 && p.z>=11.25 && p.z<=13.35
   }
@@ -323,5 +343,5 @@ const staffHall=(()=>{
     }
     return room
   }
-  return {near,walls,clearance,build}
+  return {arrival,guide,near,walls,clearance,build}
 })()

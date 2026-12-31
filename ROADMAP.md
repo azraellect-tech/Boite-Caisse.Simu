@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers et vestiaire 17.7.19 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et caristes 17.7.20 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -478,6 +478,14 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `11abc51`](CONCEPT.md#télécharger-lexécutable), la correspondance avec les sources, les 18 ensembles et la synchronisation des deux caristes sur le contenu extrait.
 - [ ] Sur deux PC Windows, [rejoindre le casier](README.md#vestiaire--essai-17719), assortir une tenue, l’ajouter aux favoris, la porter puis scanner un colis. Comparer les gants et la scanette de chacun en vue subjective et extérieure. Contrôler le retour après fermeture du jeu.
 
+#### Accueil et caristes 17.7.20
+
+- [x] Proposer les modèles **Masculin** et **Féminin** dans le [vestiaire](public/vestiaire.js). Ajuster les visages, les coiffures et les vêtements en gardant les 18 ensembles et les favoris antérieurs.
+- [x] Assouplir les épaules et les hanches. Vérifier la continuité des coudes et des genoux en mouvement et le contact au sol sur les deux silhouettes.
+- [x] Commencer à pied à l’accueil en carrière et en service libre. Adapter le briefing aux petits écrans. Guider le joueur jusqu’au garage sud et laisser les reprises et les exercices à leur emplacement.
+- [x] Garer les T18 en 03 et 03B, les E25 en 01 et 02. Vérifier le dégagement de la 03B et du tracteur 08, la montée en cabine et la synchronisation à deux sous le protocole LAN 30.
+- [ ] Sur deux PC Windows, [choisir deux modèles](README.md#accueil-et-caristes--essai-17720), rejoindre les deux T18, contrôler les tenues en mouvement puis reprendre la carrière après fermeture du jeu.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
@@ -594,6 +602,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 17.7.17 | [Carrière progressive](#carrière-17717--sept-paliers-de-progression) · en essai | Vérifier la marge réelle en solo et la reprise sur deux PC avant de décider de l’intégration à `main`. |
 | 17.7.18 | [Gants de travail](#gants-de-travail-17718) · en essai | Vérifier les prises en vue subjective et extérieure dans l’atelier à pied. |
 | 17.7.19 | [Vestiaire](#vestiaire-17719) · en essai | Vérifier les couleurs, les favoris et les apparences des deux joueurs sur Windows. |
+| 17.7.20 | [Accueil et caristes](#accueil-et-caristes-17720) · en essai | Vérifier les deux modèles, le départ à pied et les places des deux joueurs. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.

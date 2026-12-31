@@ -2,7 +2,7 @@
 from base64 import b64encode
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import root, standalone_html
+from standalone import board_vehicle, root, standalone_html
 
 html = standalone_html()
 cover = b64encode((root / 'accueil.webp').read_bytes()).decode()
@@ -29,6 +29,14 @@ with sync_playwright() as pw:
               const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
               return fits(front) && fits(document.documentElement) &&
                 [...front.querySelectorAll('button,label,input,.wordmark,#shortcuts')].every(el=>{
+                  // The next-day preview lives inside the scrollable report.
+                  // Ensure its controls can be brought fully into view.
+                  const report=el.closest('#report-body')
+                  if(report) {
+                    el.scrollIntoView({block:'nearest',behavior:'instant'})
+                    const box=report.getBoundingClientRect(),r=el.getBoundingClientRect()
+                    if(r.top<box.top-1 || r.bottom>box.bottom+1) return false
+                  }
                   const r=el.getBoundingClientRect()
                   return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
                 })
@@ -64,6 +72,7 @@ with sync_playwright() as pw:
     choose('career')
     check_layout()
     press('Enter')
+    board_vehicle(page)
     assert evaluate('careerMode && front.hidden && x===inlets[0].x+4 && deliveryGoal()===5 && !shift.elapsed && !inlets.some(d=>d.load)')
     assert evaluate('driving()')
     evaluate('''window.buyTwo=()=>{

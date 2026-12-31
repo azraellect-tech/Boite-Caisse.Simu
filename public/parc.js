@@ -59,7 +59,9 @@ const yard=(()=>{
   const boost=id=>id==='retract'?stroke*(interpolated?.reach??data.reach):0
   const personal=(id,s=data)=>id==='base' || id==='elec' && s.progression===1
   const slot=(id,guest,s=data)=>guest && personal(id,s)?(id==='base'?'guest':'guestElec'):id
-  const place=(id,guest=local())=>String(depotPlan.slot(id,guest).num).padStart(2,'0')
+  // En libre et dans les anciennes carrières, le T18 reste partagé en 03.
+  const home=(id=current(),guest=local())=>depotPlan.slot(id,guest && personal(id))
+  const place=(id,guest=local())=>String(home(id,guest).num).padStart(2,'0')
   const owns=(id,s=data)=>id==='elec' || id==='base' && !s.progression || s.purchases.some(item=>item.id===id)
   const owned=id=>specs.has(id) && (!careerMode || owns(id))
   const nextPurchase=()=>catalog.find(item=>!owned(item.id))
@@ -121,7 +123,7 @@ const yard=(()=>{
   // A delivery never teleports a parked vehicle or fills an aisle. Reserve
   // the space on both sides of the cab so the operator can still get in.
   function delivery(id,guest) {
-    const {x,z,heading,trailer}=depotPlan.slot(id,guest)
+    const {x,z,heading,trailer}=home(id,guest)
     const f=rect(x,z,heading)
     const back=1.07-spec(id).length,front=id==='tracteur'?1.07:2.40
     const space=offset(f,(back+front)/2,0,(front-back)/2+.025,1.35)
@@ -638,7 +640,7 @@ const yard=(()=>{
     const model=(id,guest)=>({id,guest,reach:id==='retract'?m.reach:0,clamp:id==='pince'?m.clamp:0})
     fleetVisuals.draw(model(current(),local()),lanOther?model(current(!local()),!local()):null,data.parked,seated,m.trailer)
   }
-  return {catalog,current,spec,starter,nextPurchase,runningGear,syncObstacles,position,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
+  return {catalog,current,spec,starter,nextPurchase,runningGear,syncObstacles,position,home,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
     valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
     save:()=>data.progression || data.purchases.length || data.ledger.length || data.parked.length || data.job?{...structuredClone(data),day:shift.day}:undefined,
     pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,trailerTop,

@@ -1,7 +1,7 @@
 """Parc 17.7.15 — garage, devis, guidage et raccourcis à pied ou au volant."""
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import root
+from standalone import board_vehicle, root
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
@@ -22,6 +22,7 @@ with sync_playwright() as pw:
     press('p')
     assert not ev('fleetUI.open')
     click('#start')
+    board_vehicle(p)
     press('p')
     assert ev('fleetUI.open && !driving() && !walking.active')
     assert p.locator('[data-vehicle]').count() == 7

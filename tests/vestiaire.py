@@ -23,6 +23,9 @@ with sync_playwright() as pw:
     def code():
         return ev('uniforms.pack(uniforms.current(false))')
 
+    def body():
+        return p.locator('#wd-body [aria-pressed=true]').inner_text()
+
     ev("""()=>{
       launch(true)
       if(fittingRoom.available()) throw Error('En cabine')
@@ -42,23 +45,45 @@ with sync_playwright() as pw:
     original = code()
     press('e')
     assert ev('fittingRoom.open && !driving()')
+    assert body() == 'Masculin'
     p.wait_for_function("document.querySelector('#wd-list canvas:not([data-pending])')")
     assert ev("""()=>{
       const c=document.querySelector('#wd-stage')
       return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)
     }""")
+    ev("window.firstCard=document.querySelector('[data-id=\"0\"] canvas').toDataURL()")
+    p.get_by_role('button', name='Féminin', exact=True).click()
+    p.wait_for_function("""()=>{
+      const card=document.querySelector('[data-id="0"] canvas:not([data-pending])')
+      return card && card.toDataURL()!==window.firstCard
+    }""")
     click('#wd-random')
+    assert body() == 'Féminin'
     press('Escape')
     assert not ev('fittingRoom.open') and code() == original
     press('e')
+    assert ev('fittingRoom.open && !driving()'), errors
+    assert body() == 'Masculin', (body(), errors)
     click('[data-id="15"]')
+    click('[data-body="1"]')
     click('#wd-reset')
-    assert ev("document.querySelector('#wd-reset').disabled")
+    assert body() == 'Masculin' and ev("document.querySelector('#wd-reset').disabled")
     for slot in ['head', 'top', 'legs', 'shoes', 'gloves', 'scanner']:
         click(f'[data-slot="{slot}"]')
         assert p.locator('#wd-list [data-id]').count() == 18
     click('[data-slot="head"]')
     click('[data-mode="face"]')
+    assert 'Moustache' in p.locator('[data-trait]').all_inner_texts()
+    click('[data-face="2"][data-value="2"]')
+    click('[data-body="1"]')
+    assert 'Taches de rousseur' in p.locator('[data-trait]').all_inner_texts()
+    trait = p.locator('[data-trait][aria-pressed=true]')
+    assert trait.inner_text() == 'Naturel'
+    click('[data-face="2"][data-value="1"]')
+    click('[data-body="0"]')
+    assert trait.inner_text() == 'Barbe'
+    click('[data-body="1"]')
+    assert trait.inner_text() == 'Taches de rousseur'
     click('[data-face="1"][data-value="5"]')
     click('[data-face="2"][data-value="3"]')
     click('[data-slot="set"]')
@@ -75,18 +100,20 @@ with sync_playwright() as pw:
     click('[data-dye="ff9e18"]')
     click('#wd-fit')
     press('ArrowRight')
-    assert code() == original
+    assert code() == original and body() == 'Féminin'
     click('#wd-heart')
     click('[data-slot="set"]')
     click('[data-id="16"]')
+    click('[data-body="0"]')
     click('[data-mode="heart"]')
     p.wait_for_function("document.querySelector('#wd-list [data-look] canvas:not([data-pending])')")
     click('[data-look]')
+    assert body() == 'Féminin'
     click('#wd-save')
     assert ev("""()=>{
       walking.prepare(16/9)
       const suit=uniforms.current(false)
-      return !fittingRoom.open && suit.face.join('')==='253' &&
+      return !fittingRoom.open && suit.body===1 && suit.face.join('')==='253' &&
         uniforms.parts.every(k=>suit[k][0]===(k==='scanner'?7:14) &&
           suit[k][1]===(k==='gloves'?0xff9e18:0x1761c3) && suit[k][2]===0) &&
         createOperator.uniform.look===suit &&
@@ -107,9 +134,28 @@ with sync_playwright() as pw:
     p.reload()
     assert code() == final
     assert ev("JSON.parse(localStorage.getItem('quai07.favoris.v1'))")==[final]
+    # A favourite from 17.7.19 lacks the last character. Keep every colour
+    # and face detail, and suppress duplicate entries when re-saving it.
+    ev("""code=>{
+      localStorage.setItem('quai07.vestiaire.v1',code)
+      localStorage.setItem('quai07.favoris.v1',JSON.stringify([code,code+'0',code+'2']))
+    }""", final[:-1])
+    p.reload()
+    assert code() == final[:-1]+'0'
+    ev("""()=>{
+      launch(true)
+      walking.restore({x:-24.4,z:12.7,yaw:-Math.PI/2,face:-Math.PI/2,pitch:-.13,first:true,view:0})
+      update()
+    }""")
+    press('e')
+    click('[data-mode="heart"]')
+    assert p.locator('#wd-list [data-look]').count() == 1
+    assert p.locator('#wd-heart').get_attribute('aria-pressed') == 'true'
+    assert body() == 'Masculin'
+    click('#wd-cancel')
     ev("localStorage.setItem('quai07.vestiaire.v1','garbled')")
     p.reload()
     assert code() == original
     assert not errors, errors
     browser.close()
-    print('Hall, casier, essayage, couleurs, visage, gants en FPS, annulation et persistance OK')
+    print('Hall, casier, modèles masculin et féminin, vignettes, anciens favoris, couleurs, visage, gants en FPS, annulation et persistance OK')

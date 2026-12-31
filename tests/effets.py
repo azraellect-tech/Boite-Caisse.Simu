@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     p.reload()
     assert ev('workshop.ready')
     assert ev("film.fx.ao==='gtao' && film.fx.steps===12 && film.fx.wear && film.fx.beacons")
-    p.click('#start')
+    p.evaluate('launch(false)')
     p.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     ev("""()=>{
       renderer.setSize(361,203,false)

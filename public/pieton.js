@@ -242,6 +242,10 @@ const walking=(()=>{
       else local(next)
     } else if(!guest) wide=p.view
   }
+  function arrive(guest=false) {
+    const start=staffHall.arrival(guest)
+    if(start) restore(start,guest)
+  }
   function look(dx,dy) {
     if(state.board || state.fall) return
     if(!floorWork.tucking(guestHere())) state.yaw=wrap(state.yaw+dx)
@@ -571,8 +575,21 @@ const walking=(()=>{
       ' · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue'
     canvas.setAttribute('aria-label',state?(state.first?'À pied · Vue subjective':'À pied · Suivi'):viewNames[wide])
   }
+  // At the personnel door a straight line to the cab would cut through
+  // parked forks. Cross the pedestrian strip, then use the centre aisle.
+  function garageGuide(p,home) {
+    if(p.z<=south || p.z>depotPlan.bottom || p.x<depotPlan.left || home.x<=depotPlan.entryR) return null
+    if(p.x< -3.4 && Math.abs(p.z-18.75)<1.25) return {x:-3,z:18.75}
+    const stepZ=home.z+(home.num==='03B'?-1.08:1.08)
+    if(p.x<depotPlan.entryR && Math.abs(p.z-stepZ)>.32) return {x:-3,z:stepZ}
+    if(Math.abs(p.z-stepZ)<.5) return {x:home.x-yard.runningGear().step,z:stepZ}
+  }
   function hud() {
-    const dx=x-state.x,dz=z-state.z,close=passages.canBoard(state.x,state.z,guestHere())
+    const home=yard.home(),parked=Math.hypot(x-home.x,z-home.z)<.1
+    const close=passages.canBoard(state.x,state.z,guestHere())
+    const guide=staffHall.guide(state),point=guide || (parked && !close?garageGuide(state,home):null)
+    const dx=(point?.x??x)-state.x,dz=(point?.z??z)-state.z
+    const location=parked?'Garage sud · Place '+yard.place(yard.current()):'Garage sud'
     arrow.style.transform='rotate('+(Math.atan2(dz,dx)-state.yaw)+'rad)'
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
@@ -581,8 +598,9 @@ const walking=(()=>{
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
-      fittingRoom.available()?'E ou clic droit · Ouvrir le vestiaire':
-      depotPlan.staff(state.x,state.z)?'Accueil · Suivez le passage du personnel pour rejoindre le vestiaire':
+      fittingRoom.available()?'E · Vestiaire   /   '+location+' · Suivez la flèche':
+      guide?'ZQSD · Suivez le passage violet vers le garage'+(parked?' · Place '+yard.place(yard.current()):''):
+      parked && state.z>south && !state.board && !state.seat && !close?location+' · Approchez du côté de votre engin puis appuyez sur X':
       cour.hint(state) || (state.board?'Montée en cabine…':state.seat?'Descente du chariot…':close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint
@@ -592,5 +610,5 @@ const walking=(()=>{
     get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(remoteKeys || moving(remote))},
     expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
-    camera,reset,toggle,valid,restore,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit}
+    camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit}
 })()

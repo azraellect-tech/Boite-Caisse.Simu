@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import board_vehicle
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -87,6 +88,7 @@ with sync_playwright() as pw:
 
     click('career')
     click('begin')
+    board_vehicle(page)
     page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;renderBasket();checkout.click();closeOrders()")
     click('skip')
     press('v')

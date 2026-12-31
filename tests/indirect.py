@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     p.add_init_script('window.requestAnimationFrame=()=>0')
     p.goto(url)
     assert p.evaluate("indirect.ready && film.light==='5' && film.materials==='4' && film.name==='AgX'")
-    p.click('#start')
+    p.evaluate('launch(false)')
     p.wait_for_function('canvas.width===canvas.clientWidth', polling=50)
     p.evaluate("""()=>{
       renderer.setSize(400,224,false)

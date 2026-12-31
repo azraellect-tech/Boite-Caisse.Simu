@@ -55,10 +55,39 @@ async function testLan() {
   }
   async function joinGame(page) {
     await page.locator('#lan-ip').fill('127.0.0.1')
-    await page.locator('#lan-join').click()
-    // Two cold SwiftShader contexts can take over 20 s to present the first
-    // frame. Keep the usual deadline for all subsequent simulation checks.
-    await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, headless?60000:20000)
+    // On a shared CPU the first frame from two cold SwiftShader contexts
+    // may also block completion of the click itself. Keep gameplay timeouts.
+    await page.locator('#lan-join').click({timeout:headless?90000:30000})
+    await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, headless?90000:20000)
+  }
+  // Only driving scenarios skip the walk from reception to the garage.
+  // Leave saved drivers and operators already on the floor in place.
+  async function boardOperators(host,guest) {
+    const arriving=await host.evaluate(()=>{
+      if(typeof staffHall==='undefined') return []
+      const newcomers=[walking.state,walking.remote].map((p,i)=>{
+        if(!staffHall.near(p)) return false
+        const door=passages.exit(!!i)
+        if(!door) throw Error('Accès au véhicule '+i)
+        Object.assign(p,door)
+        return true
+      })
+      update();sendLanState()
+      return newcomers
+    })
+    for(const [i,page] of [host,guest].entries()) if(arriving[i]) {
+      await wait(page,()=>walking.active && passages.canBoard(walking.state.x,walking.state.z,lanRole==='guest'))
+      await page.keyboard.press('x')
+      await wait(host,i=>!(i?walking.remote:walking.active),i)
+      await wait(page,()=>!walking.active)
+    }
+    if(!arriving.some(Boolean)) return
+    await host.evaluate(([first,second])=>{
+      if(first) {x=inlets[0].x+4;z=0;heading=Math.PI}
+      if(second) Object.assign(lanPeer,{x:dockX-3,z:3,heading:0})
+      update();sendLanState()
+    },arriving)
+    if(arriving[1]) await wait(guest,()=>x===dockX-3 && z===3)
   }
   async function classicCalendar(page) {
     await page.evaluate(()=>{
@@ -146,6 +175,7 @@ async function testLan() {
     await host.locator('#lan-host-career').click()
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
     await joinGame(guest)
+    await boardOperators(host,guest)
     await wait(guest,()=>careerMode && shift.day===1)
     async function park() {
       await host.evaluate(()=>{
@@ -258,6 +288,7 @@ async function testLan() {
       // --parc scenario tests both T18s and the unlocks on a new company.
       if(career && !resume) await host.evaluate(()=>{yard.restore();saveCareer()})
       await joinGame(guest)
+      await boardOperators(host,guest)
       await both(mode=>front.hidden && careerMode===mode && !!cour.state,career)
     }
     async function send(selector) {
@@ -458,7 +489,7 @@ async function testLan() {
   async function checkVehiclePool(host,guest) {
     const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))
     const inBay=id=>{
-      const {x,z,heading}=depotPlan.slot(id,true)
+      const {x,z,heading}=depotPlan.slot(id,id==='base')
       const p=yard.position(id,true)
       return p && !p.active && p.x===x && p.z===z && p.heading===heading
     }
@@ -482,6 +513,7 @@ async function testLan() {
         assert.equal(JSON.parse(response).kind,'version')
       }
       await joinGame(guest)
+      await boardOperators(host,guest)
       await both(c=>careerMode===c && front.hidden,career)
     }
     async function leave() {
@@ -539,19 +571,21 @@ async function testLan() {
       return p?.x===trailer.x && p.z===trailer.z && p.heading===trailer.heading
     })
     assert.ok(await host.evaluate(()=>x===inlets[0].x+4 && !z && lanPeer.x===dockX-3 && lanPeer.z===3))
-    // Block the usual arrival. The guest must fit in the reserved base bay,
-    // without replacing a specialised vehicle or inheriting the host's yaw.
+    // Block bay 02 and check that the spare space in the garage stays
+    // accessible without replacing an existing operator or machine.
     await guest.evaluate(()=>closeLanGame())
     await wait(host,()=>!lanPeer)
-    await host.evaluate(()=>{x=dockX-3;z=3;heading=0;update()})
+    await host.evaluate(()=>{({x,z,heading}=depotPlan.slot('base',true));update()})
     await joinGame(guest)
     await both(()=>{
       const p=yard.position('base',true),b=depotPlan.slot('base',true)
-      return p?.active && p.x===b.x && p.z===b.z && p.heading===b.heading
+      return p?.active && p.x===b.x && p.z===24.75 && p.heading===b.heading
     })
+    await boardOperators(host,guest)
     // Cross the threshold with real guest input and observe the same
     // position on both computers before leaving the aisle clear for towing.
     await host.evaluate(()=>{
+      x=inlets[0].x+4;z=0;heading=Math.PI
       Object.assign(lanPeer,{x:-4.8,z:5,heading:Math.PI/2})
       update();sendLanState()
     })
@@ -748,6 +782,7 @@ async function testLan() {
     await shutdown(guest)
     guest=await open(original)
     await joinGame(guest)
+    await boardOperators(host,guest)
     await both(()=>yard.current(false)==='elec' && yard.current(true)==='elec' && yard.wire().reserve.diesel===37)
     assert.equal(await guest.evaluate(()=>shift.energy),100)
     console.log('Nouvelle journée LAN, recharge électrique, gazole conservé, départ de l’hôte et nouveau partenaire OK')
@@ -765,6 +800,7 @@ async function testLan() {
       await host.locator('#lan-host-career').click()
       await wait(host,()=>careerMode && front.hidden && lanRole==='host')
       await joinGame(guest)
+      await boardOperators(host,guest)
       await both(()=>careerMode && shift.day===1)
     }
     await host.locator('#lan-host').click()
@@ -926,6 +962,13 @@ async function testLan() {
       if(process.env.Q_REV) assert.equal(revision,process.env.Q_REV)
     }
     const together=condition=>Promise.all(both.map(page=>wait(page,condition)))
+    const atReception=()=>{
+      const second=lanRole==='guest',id=careerMode?'elec':'base',bay=depotPlan.slot(id,second)
+      return staffHall.near(walking.state) && staffHall.near(walking.remote) &&
+        walking.state.first && Math.abs(walking.state.x-walking.remote.x)>.7 &&
+        yard.current()===id && x===bay.x && z===bay.z && heading===bay.heading &&
+        !yard.wire().parked.some(p=>p.id===id) && fittingRoom.available()
+    }
     const arriving=()=>walking.active && !walking.state.seat && walking.remote && !walking.remote.seat
     const leave=async()=>{
       await host.evaluate(()=>closeLanGame())
@@ -939,6 +982,8 @@ async function testLan() {
       await wait(guest,v=>careerMode===v,career,headless?60000:20000)
     }
     await join(false)
+    await together(atReception)
+    await boardOperators(host,guest)
     await guest.keyboard.down('z')
     await wait(host,()=>lanPeer.velocity>0)
     await guest.keyboard.press('x')
@@ -968,10 +1013,12 @@ async function testLan() {
       const look=uniforms.outfit(14)
       look.scanner=[7,0x020304,0xfea117]
       look.face=[4,5,3]
+      look.body=1
       return uniforms.apply(look) && uniforms.pack(look)
     })
     assert.ok(guestLook)
     const checkOutfits=()=>Promise.all(both.map(page=>wait(page,([a,b])=>
+      uniforms.current(false).body===0 && uniforms.current(true).body===1 &&
       uniforms.pack(uniforms.current(false))===a && uniforms.pack(uniforms.current(true))===b &&
       localStorage.getItem('quai07.vestiaire.v1')===(lanRole==='guest'?b:a),[hostLook,guestLook])))
     await checkOutfits()
@@ -982,7 +1029,7 @@ async function testLan() {
         createOperator.visitor.look===uniforms.current(true) &&
         operatorHands.view.root.getObjectByName('Main droite').material===own.mitts.material
     }))
-    console.log('Vestiaire LAN, tenues indépendantes, couleurs, visage et gants des deux vues OK')
+    console.log('Vestiaire LAN, deux modèles, tenues indépendantes, couleurs, visage et gants des deux vues OK')
     const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
     const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])
     // Release locally, so the distance to the step does not depend on
@@ -1165,7 +1212,7 @@ async function testLan() {
     console.log('F2, outils au clic droit, relevé privé, deux tours de film, deux transpalettes et sons synchronisés OK')
     await leave()
     await join(true)
-    await Promise.all(both.map(page=>page.keyboard.press('x')))
+    await together(atReception)
     await together(arriving)
     await guest.keyboard.press('Tab')
     await wait(guest,()=>tablet.open && !keys.size)
@@ -1229,6 +1276,7 @@ async function testLan() {
     await host.locator('#lan-host').click()
     await wait(host,()=>lanStatus.textContent.includes('En attente'))
     await joinGame(guest)
+    await boardOperators(host,guest)
     assert.ok(await host.evaluate(() => !!lanPeer && !!lanModel && front.hidden))
     for(const page of [host,guest]) assert.ok(await page.evaluate(()=>wide===driverView && driving()))
     await guest.keyboard.press('v')
@@ -1588,6 +1636,7 @@ async function testLan() {
     await host.locator('#lan-host-career').click()
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
     await joinGame(guest)
+    await boardOperators(host,guest)
     await wait(guest,()=>careerMode && shift.day===1)
     for(const page of [host,guest]) {
       assert.ok(await page.evaluate(()=>wide===driverView && driving()))

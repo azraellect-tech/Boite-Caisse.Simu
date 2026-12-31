@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import board_vehicle
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -32,6 +33,7 @@ with sync_playwright() as pw:
 
     choose('career')
     choose('begin')
+    board_vehicle(page)
     evaluate('allowPurchases()')
     for day in (1, 2):
         evaluate('advanceClock(closing-shift.elapsed)')

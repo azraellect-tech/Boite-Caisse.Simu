@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.route(url+'**', lambda r: r.fulfill(path=root/(r.request.url[len(url):] or 'index.html')))
     page.add_init_script('window.requestAnimationFrame=()=>0')
     page.goto(url)
-    page.click('#start')
+    page.evaluate('launch(false)')
     page.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     ev=page.evaluate
     ev("""()=>{
