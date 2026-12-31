@@ -9,10 +9,17 @@ const walking=(()=>{
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const followPitch=-.21,reach=3.25
   const figures=[]
-  let state=null,remote=null,remoteKeys=0,remoteGaze=null,timer,back=reach,settle=0
-  let reply=null,lastReply=0,shoulder=0
+  let state=null,timer,back=reach,settle=0
+  let lastReply=0,shoulder=0
+  const bodies=Array(4).fill(null),masks=Array(4).fill(0),gazes=[],replies=[]
   const guestHere=()=>lanRole==='guest'
-  const other=guest=>guest===guestHere()?remote:state
+  const remoteAt=i=>i===lanSelf()?state:bodies[i]
+  const gazeAt=i=>i===lanSelf()?gaze():gazes[i]
+  const other=guest=>lanSlot(guest)===lanSelf()?remoteAt(lanRemoteSlot()):state
+  function syncRemote(i,truck) {
+    bodies[i]=truck?.pedestrian||null
+    gazes[i]=truck?.gaze||null
+  }
   // Le modèle validé au vestiaire appartient au cariste, même si on
   // l’écoute depuis l’autre poste. Une ancienne tenue utilise le modèle 0.
   const voices=[
@@ -22,21 +29,21 @@ const walking=(()=>{
   const voice=guest=>voices[uniforms.current(guest).body]
   // Le cycle de marche est déjà interpolé en LAN. Un demi-cycle correspond
   // à un appui, même en vue subjective, sans envoyer de message par pas.
-  const gait=[null,null]
+  const gait=[]
   function sound(channels,dt) {
-    for(let i=0;i<2;i++) {
-      const p=i?remote:state
+    for(let i=0;i<4;i++) {
+      const p=remoteAt(i)
       if(!p || p.fall || p.board || p.seat) {
         gait[i]=null
         continue
       }
-      const guest=i===0?guestHere():!guestHere()
+      const guest=i
       const run=floorWork.motion(guest)
       const film=run?.id.startsWith('wrap-')?run:null
       if(!gait[i] || p.steps<gait[i].steps || p.steps-gait[i].steps>1)
         gait[i]={steps:p.steps,seconds:0,breath:0,film:null,tension:0}
       const g=gait[i],travel=p.steps-g.steps,fast=p.speed>2.2
-      const point=i?p:null,level=i ? .78 : 1
+      const point=i===lanSelf()?null:p,level=point ? .78 : 1
       const step=Math.floor(2*p.steps)
       if(p.speed>.1 && step>Math.floor(2*g.steps)) {
         const take=fast?'run'+(step%6):'walk'+(step%4)
@@ -73,7 +80,7 @@ const walking=(()=>{
   // Only the host computes impulses and the landing spot. The other
   // machine animates the joints from the same clock, force and handedness.
   function knock(guest,dx,dz,speed,origin,source=null) {
-    const p=guest?remote:state
+    const p=remoteAt(lanSlot(guest))
     if(!p || p.fall || p.board || p.seat || guestHere()) return
     const angle=Math.atan2(dz,dx),force=clamp(speed/4.5,0,1)
     let side=(p.z-origin.z)*Math.cos(angle)-(p.x-origin.x)*Math.sin(angle)<0?-1:1
@@ -93,7 +100,7 @@ const walking=(()=>{
       if(free>range+.83) break
     }
     side=heading<angle?-1:1
-    if(guest) remoteKeys=0
+    if(guest) masks[lanSlot(guest)]=0
     else {
       keys.clear()
       inform('')
@@ -106,7 +113,7 @@ const walking=(()=>{
     dirty=true
   }
   function palletHit(q,oldX,oldZ,dt,oldAngle=q.a) {
-    if((!state && !remote) || guestHere() || !(dt>0)) return
+    if((!state && !bodies.some(Boolean)) || guestHere() || !(dt>0)) return
     const dx=q.x-oldX,dz=q.z-oldZ
     if(!dx && !dz && oldAngle===q.a) return
     const before=footprint({x:oldX,z:oldZ,a:oldAngle,special:q.special})
@@ -118,7 +125,7 @@ const walking=(()=>{
     }
   }
   function truckHit(parts,previous,dt,vehicle=null,old=null) {
-    if((!state && !remote) || guestHere() || !(dt>0)) return
+    if((!state && !bodies.some(Boolean)) || guestHere() || !(dt>0)) return
     const a=previous.chassis,b=parts.chassis
     const da=wrap(b.a-a.a),c=Math.cos(da),s=Math.sin(da)
     if(a.x===b.x && a.z===b.z && !da) return
@@ -126,7 +133,7 @@ const walking=(()=>{
     for(const guest of passages.hitTruck(parts,previous,vehicle,old,loadContacts)) {
       // Tangential speed at the pedestrian includes the swing of the forks
       // and the counterweight, even when the axle is stationary.
-      const p=guest?remote:state,u=p.x-a.x,v=p.z-a.z
+      const p=remoteAt(lanSlot(guest)),u=p.x-a.x,v=p.z-a.z
       const dx=b.x-a.x+u*(c-1)-v*s,dz=b.z-a.z+v*(c-1)+u*s
       const speed=Math.hypot(dx,dz)/dt
       if(loadContacts.includes(guest)) markImpact(vehicle?vehicle.cargo:cargo,speed)
@@ -180,16 +187,15 @@ const walking=(()=>{
     figure.model.visible=false
     for(const patch of figure.shadows) patch.visible=false
   }
-  function disconnect() {
-    gait[1]=null
-    hide(figures[Number(!guestHere())])
-    remote=remoteGaze=reply=null
-    lastReply=remoteKeys=0
+  function disconnect(i=lanRemoteSlot()) {
+    gait[i]=null
+    hide(figures[i])
+    bodies[i]=gazes[i]=replies[i]=null
+    masks[i]=0
+    if(!i) lastReply=0
   }
   function reset() {
-    gait[0]=null
-    disconnect()
-    figures.forEach(hide)
+    for(let i=0;i<4;i++) disconnect(i)
     if(state) operatorHands(camera,false,guestHere(),null)
     state=null
     document.body.classList.remove('on-foot')
@@ -198,7 +204,7 @@ const walking=(()=>{
     inform('')
   }
   function local(next) {
-    gait[0]=null
+    gait[lanSelf()]=null
     shoulder=0
     wide=next?0:state.view
     state=next
@@ -226,7 +232,7 @@ const walking=(()=>{
     if(recharge.held(guest)) return 'Branchez ou rangez la fiche avant de remonter.'
     if(jack.held(guest)) return 'Rangez le transpalette avec E avant de remonter.'
     if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
-    const p=guest?remote:state,t=guest?lanPeer:readLanTruck()
+    const p=remoteAt(lanSlot(guest)),t=guest?lanPeer:readLanTruck()
     if(p) {
       if(p.seat || p.board || p.fall) return ''
       const denied=yard.switchSeat(p,t,guest)
@@ -247,13 +253,13 @@ const walking=(()=>{
       const next=land(point,t,view)
       if(guest) {
         t.velocity=t.omega=0
-        remote=next
+        bodies[lanRemoteSlot()]=next
       } else {
         velocity=omega=0
         local(next)
       }
     }
-    if(guest) remoteKeys=0
+    if(guest) masks[lanSlot(guest)]=0
     else {
       keys.clear()
       inform('')
@@ -298,7 +304,7 @@ const walking=(()=>{
       next.seat=0
       if(clear) Object.assign(next,save(p))
       if(jack.held(guest)) next.tool='jack'
-      if(guest) remote=next
+      if(guest) bodies[lanRemoteSlot()]=next
       else local(next)
     } else if(!guest) wide=p.view
   }
@@ -383,7 +389,7 @@ const walking=(()=>{
       p.seat=approach(p.seat,p.board?1:0,dt/1.05)
       settle=.55
       if(p.board && p.seat===1) {
-        if(guest) {remote=null;remoteKeys=0}
+        if(guest) {bodies[lanRemoteSlot()]=null;masks[lanRemoteSlot()]=0}
         else local(null)
         saveCareer()
       }
@@ -419,8 +425,9 @@ const walking=(()=>{
       aim(dt)
       advance(state,mask(),dt,false)
     }
-    if(remote) advance(remote,remoteKeys,dt,true)
-    settle=state && keys.size || remoteKeys ? .7 : Math.max(0,settle-dt)
+    if(lanRole==='host') for(let i=1;i<bodies.length;i++)
+      if(bodies[i] && lanTruckAt(i)) lanWithPeer(i,()=>advance(bodies[i],masks[i],dt,true))
+    settle=state && keys.size || masks.some(Boolean) ? .7 : Math.max(0,settle-dt)
   }
   const moving=p=>p && (p.fall || p.board || p.seat || p.pace || p.turn)
   function guestStep(dt) {
@@ -445,37 +452,37 @@ const walking=(()=>{
       yaw:state?.yaw??head.yaw,pitch:state?.pitch??head.pitch}
   }
   function receive(data) {
-    const before=remoteKeys,previousGaze=remoteGaze,beforeTool=remote?.tool
-    remoteKeys=0
-    remoteGaze=null
+    const i=lanRemoteSlot(),before=masks[i],previousGaze=gazes[i],beforeTool=bodies[i]?.tool
+    masks[i]=0
+    gazes[i]=null
     if(!data) {
       if(previousGaze) settle=.7
       return before!==0
     }
     if(data.request) {
-      if((data.request==='board')===!!remote) {
+      if((data.request==='board')===!!bodies[i]) {
         const reason=change(true,data.view)
-        reply={id:(reply?.id||0)+1,reason}
+        replies[i]={id:(replies[i]?.id||0)+1,reason}
         if(!reason) saveCareer()
       }
       return true
     }
-    if(remote && !remote.board && !remote.fall && data.foot) {
-      remoteKeys=data.mask
-      if(remote.yaw!==data.yaw || remote.pitch!==data.pitch) settle=.7
-      if(!floorWork.tucking(true)) remote.yaw=data.yaw
-      remote.pitch=data.pitch
-      remote.first=data.first
-      if(!remote.seat && data.tool!==remote.tool) floorWork.equip(true,data.tool)
-    } else if(!remote && !data.foot && data.view===driverView && (data.yaw || data.pitch)) {
-      remoteGaze=[Math.round(data.yaw*100)/100,Math.round(data.pitch*100)/100]
+    if(bodies[i] && !bodies[i].board && !bodies[i].fall && data.foot) {
+      masks[i]=data.mask
+      if(bodies[i].yaw!==data.yaw || bodies[i].pitch!==data.pitch) settle=.7
+      if(!floorWork.tucking(true)) bodies[i].yaw=data.yaw
+      bodies[i].pitch=data.pitch
+      bodies[i].first=data.first
+      if(!bodies[i].seat && data.tool!==bodies[i].tool) floorWork.equip(true,data.tool)
+    } else if(!bodies[i] && !data.foot && data.view===driverView && (data.yaw || data.pitch)) {
+      gazes[i]=[Math.round(data.yaw*100)/100,Math.round(data.pitch*100)/100]
     }
-    if(previousGaze?.[0]!==remoteGaze?.[0] || previousGaze?.[1]!==remoteGaze?.[1]) settle=.7
-    return before!==remoteKeys || beforeTool!==remote?.tool
+    if(previousGaze?.[0]!==gazes[i]?.[0] || previousGaze?.[1]!==gazes[i]?.[1]) settle=.7
+    return before!==masks[i] || beforeTool!==bodies[i]?.tool
   }
   function snapshot(guest) {
-    const p=guest?remote:state
-    if(!p) return {gaze:guest?remoteGaze||undefined:gaze()}
+    const p=remoteAt(lanSlot(guest))
+    if(!p) return {gaze:gazeAt(lanSlot(guest))||undefined}
     const f=p.fall
     return {pedestrian:{...p,fall:f?{t:f.t,force:f.force,side:f.side}:null}}
   }
@@ -498,7 +505,7 @@ const walking=(()=>{
       p.speed>=0 && p.speed<=4 && p.steps>=0 && p.pace>=0 && p.pace<=3.16 && Math.abs(p.turn)<10
   }
   function sync(guest,host,result) {
-    remote=host.pedestrian || null
+    syncRemote(0,host)
     const next=guest.pedestrian
     if(next && !state) local({...next})
     else if(!next && state) local(null)
@@ -524,7 +531,7 @@ const walking=(()=>{
   }
 
   function figure(guest) {
-    const i=Number(guest)
+    const i=lanSlot(guest)
     if(figures[i]?.look!==uniforms.current(guest)) {
       const previous=figures[i]
       if(previous) {
@@ -540,7 +547,7 @@ const walking=(()=>{
     return figures[i]
   }
   function show(guest,p,vehicle,look,visible,eyes=false) {
-    if(!visible) return hide(figures[Number(guest)])
+    if(!visible) return hide(figures[lanSlot(guest)])
     const actor=figure(guest),{model,boots,shadows}=actor,now=performance.now()
     const dt=clamp((now-(actor.time??now-16))/1000,0,.1)
     actor.time=now
@@ -573,7 +580,7 @@ const walking=(()=>{
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
     actor.viewpoint(eyes,eyes && !!p)
-    const distant=guest!==guestHere()
+    const distant=lanSlot(guest)!==lanSelf()
     const tiller=seat && (id==='elec'||id==='gerbeur')?cabFit.tiller.angle(distant):null
     const steering=seat && tiller===null?(distant?lanModel.parts.get(wheel):wheel).rotation.z:0
     const command=seat && !p?(distant?lanModel.controls:cabControls).hand:null
@@ -615,8 +622,8 @@ const walking=(()=>{
     if(!state || benchmarkScene) operatorHands(camera,false,guestHere(),null)
     if(benchmarkScene) return
     const guest=guestHere()
-    const partner=lanRole && lanOther && lanModel
-    show(!guest,guest?lanOther?.pedestrian:remote,lanModel?.truck,guest?lanOther?.gaze:remoteGaze,!!partner)
+    if(lanRole) lanEachPeer(i=>show(i,guest?lanOther?.pedestrian:bodies[i],lanModel?.truck,
+      guest?lanOther?.gaze:gazes[i],!!(lanOther && lanModel)))
     if(!state) {
       const cab=wide===driverView
       return show(guest,null,truck,cab?[head.turn,head.pitch]:null,cab || !placement.progress,cab)
@@ -694,7 +701,9 @@ const walking=(()=>{
   // At the personnel door a straight line to the cab would cut through
   // parked forks. Cross the pedestrian strip, then use the centre aisle.
   function garageGuide(p,home) {
-    if(p.z<=south || p.z>depotPlan.bottom || p.x<depotPlan.left || home.x<=depotPlan.entryR) return null
+    if(p.z<=south || p.z>depotPlan.bottom || p.x<depotPlan.left) return null
+    if(home.num===9) return {x:home.x+yard.runningGear().step,z:home.z-1.08}
+    if(home.x<=depotPlan.entryR) return null
     if(p.x< -3.4 && Math.abs(p.z-18.75)<1.25) return {x:-3,z:18.75}
     const stepZ=home.z+(home.num==='03B'?-1.08:1.08)
     if(p.x<depotPlan.entryR && Math.abs(p.z-stepZ)>.32) return {x:-3,z:stepZ}
@@ -724,10 +733,10 @@ const walking=(()=>{
       'ZQSD marcher · Maj accélérer · Molette choisir · '+(state.tool==='jack'?'E sortir le transpalette':'Clic droit utiliser'))
     if(message.textContent!==hint) message.textContent=hint
   }
-  return {get active(){return !!state},get remote(){return remote},get reply(){return reply},
-    get busy(){return !!(settle>0 || remoteKeys || moving(state) || moving(remote))},
-    get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
-    get remoteMoving(){return !!(remoteKeys || moving(remote))},
-    expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
+  return {get active(){return !!state},get remote(){return bodies[lanRemoteSlot()]},get reply(){return replies[lanRemoteSlot()]},
+    get busy(){return !!(settle>0 || masks.some(Boolean) || moving(state) || bodies.some(moving))},
+    get parked(){return !!(drivingGuestTruck?bodies[lanRemoteSlot()]:state)},get state(){return state},get speed(){return state?.speed||0},
+    get remoteMoving(){return !!(masks[lanRemoteSlot()] || moving(bodies[lanRemoteSlot()]))},
+    expire(){masks[lanRemoteSlot()]=0},remoteAt,gazeAt,syncRemote,other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
     camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit,sound,voice}
 })()

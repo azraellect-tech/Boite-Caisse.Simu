@@ -1,4 +1,4 @@
-// 17.6 — Un parc commun, deux postes de conduite et des chariots réellement garés.
+// 17.6 — Un parc commun, quatre postes de conduite et des chariots réellement garés.
 // Les positions actives et les commandes hydrauliques restent dans le simulateur
 // existant. Une sortie à pied ne déplace jamais l'engin.
 const yard=(()=>{
@@ -12,7 +12,7 @@ const yard=(()=>{
       'Levage rapide et gabarit étroit pour desservir le premier étage.',
       'Espace · Prise   ↑ ↓ · Étage','Rangez une palette au premier étage d’un rayon.',55],
     ['base','Électrique classique',350,1350,2,18.09,24,2.32,1.42,.75/.42,1,1,1,
-      'Chariot personnel rapide pour les deux étages. Une acquisition équipe les deux conducteurs.',
+      'Chariot rapide pour les deux étages. Un seul exemplaire partagé après achat.',
       'Espace · Prise   ↑ ↓ · Étage','',0],
     ['retract','Chariot à mât rétractable',460,1350,3,14,19,2.04,1.26,1.35,.94,1.12,.93,
       'Troisième étage et déport de 1,60 m. Rentrez le mât avant de rouler.',
@@ -31,19 +31,19 @@ const yard=(()=>{
     speed,secondSpeed,length,width,radius,steer:.75/(.42*radius),accel,pump,tone,desc,controls,mission,reward,fuel:id==='diesel'||id==='tracteur'
   }))
   const specs=new Map(catalog.map(v=>[v.id,v]))
-  const local=()=>drivingGuestTruck || lanRole==='guest'
+  const local=()=>drivingGuestTruck?lanSlot(true):lanSelf()
   // Sans marqueur, le chariot classique reste acquis et le T18 reste partagé.
   // Chaque nouvelle carrière fournit un T18 par poste, y compris en solo
-  // pour que le second cariste puisse rejoindre la partie à tout moment.
+  // pour que les autres caristes puissent rejoindre la partie à tout moment.
   const stroke=1.60
   const fresh=(progression=false)=>({stroke,...(progression?{progression:1}:{}),
-    active:Array(2).fill(progression?'elec':'base'),parked:[],purchases:[],ledger:[],reserve:{},wear:{},
+    active:Array(4).fill(progression?'elec':'base'),parked:[],purchases:[],ledger:[],reserve:{},wear:{},
     trailer:null,reach:0,extended:false,clamp:0,job:null})
   let data=fresh(),version=0,tracked=null,solids=[],interpolated=null
   function starter(s) {
     return (arguments.length?s:data)?.progression===1?'elec':'base'
   }
-  const current=(guest=local())=>data.active[+guest]
+  const current=(guest=local())=>data.active[lanSlot(guest)]
   const spec=(id=current())=>specs.get(id) || specs.get('base')
   // Même géométrie pour l’animation, les collisions et la montée à bord.
   const trains=new Map(catalog.map(({id,length,width})=>{
@@ -60,23 +60,28 @@ const yard=(()=>{
   }))
   const runningGear=(id=current())=>trains.get(id)||trains.get('base')
   const boost=id=>id==='retract'?stroke*(interpolated?.reach??data.reach):0
-  const personal=(id,s=data)=>id==='base' || id==='elec' && s.progression===1
-  const slot=(id,guest,s=data)=>guest && personal(id,s)?(id==='base'?'guest':'guestElec'):id
-  // En libre et dans les anciennes carrières, le T18 reste partagé en 03.
-  const home=(id=current(),guest=local())=>depotPlan.slot(id,guest && personal(id))
+  const personal=(id,s=data)=>id===starter(s)
+  // Les états déjà stockés encodent J1/J2 par false/true. Ne jamais
+  // réinterpréter un ancien true avec le contexte réseau de J3 ou J4.
+  const slot=(id,n,s=data)=>n && personal(id,s)?(id==='base'?'guest':'guestElec')+(n>1?n:''):id
+  const home=(id=current(),guest=local())=>depotPlan.slot(id,personal(id) && guest?lanSlot(guest):0)
   const place=(id,guest=local())=>String(home(id,guest).num).padStart(2,'0')
   const owns=(id,s=data)=>id==='elec' || id==='base' && !s.progression || s.purchases.some(item=>item.id===id)
   const owned=id=>specs.has(id) && (!careerMode || owns(id))
   const nextPurchase=()=>catalog.find(item=>!owned(item.id))
-  const parked=(id,guest)=>data.parked.find(p=>p.id===id && (!personal(id) || guest===p.guest))
-  const driver=guest=>guest===local()?{x,z,heading,energy:shift.energy,velocity,omega,lift,cargo,sideShift,mastTilt,truckPose,carryingTruck}:lanOther
-  const activeBy=(id,guest)=>personal(id)?(current(guest)===id?+guest:-1):data.active.indexOf(id)
+  const parked=(id,n)=>data.parked.find(p=>p.id===id && (!personal(id) || n===+p.guest))
+  const driver=n=>n===local()?{x,z,heading,energy:shift.energy,velocity,omega,lift,cargo,sideShift,mastTilt,truckPose,carryingTruck}:
+    drivingGuestTruck && !n?lanOther:lanTruckAt(n)
+  const pedestrian=n=>walking.remoteAt(n)
+  const activeBy=(id,n)=>personal(id)?(current(n)===id?n:-1):data.active.indexOf(id)
+  const capacity=(id,n)=>id==='base' && partInventory('battery',n).has('battery')?150:100
   function position(id,guest=local()) {
-    const n=activeBy(id,guest),p=n<0?parked(id,guest):driver(!!n)
+    guest=lanSlot(guest)
+    const n=activeBy(id,guest),p=n<0?parked(id,guest):driver(n)
     if(!p) return null
-    const cap=id==='base' && partInventory('battery',guest).has('battery')?150:100
-    return {id,x:p.x,z:p.z,heading:p.heading,energy:100*p.energy/cap,
-      wear:data.wear[slot(id,guest)]||0,active:n>=0,guest:n>=0?!!n:p.guest}
+    const cap=capacity(id,n<0?guest:n)
+    return {id,x:p.x,z:p.z,heading:p.heading,energy:Math.min(100,100*p.energy/cap),
+      wear:data.wear[slot(id,guest)]||0,active:n>=0 && (n===guest || !available(n)),guest:n>=0?lanGuestKey(n):p.guest}
   }
   const hitch=t=>offset(rect(t.x,t.z,t.heading),-1.20,0)
   const tongue=t=>offset(rect(t.x,t.z,t.heading),2.6,0)
@@ -114,8 +119,8 @@ const yard=(()=>{
     if(outside(b) || inRack(b) || rackContact(b) || inlets.some(i=>overlaps(b,i.area)) ||
       semi.enters(b) || jack.intersects(b) || stationBases.some(base=>overlaps(base,b)) ||
       pallets.some(p=>(p.active||p.inbound) && (drivers || !p.tier) && overlaps(b,footprint(p)))) return false
-    for(const guest of [false,true]) {
-      const t=driver(guest),p=guest===local()?walking.state:walking.remote
+    const n=local()
+    for(const {slot:guest,truck:t,pedestrian:p} of [{slot:n,truck:driver(n),pedestrian:pedestrian(n)},...lanTrucks()]) {
       if(p && overlaps(b,rect(p.x,p.z,0,.34,.34))) return false
       if(!t || !drivers) continue
       const cab=rect(t.x,t.z,t.heading)
@@ -125,11 +130,14 @@ const yard=(()=>{
   }
   // A delivery never teleports a parked vehicle or fills an aisle. Reserve
   // the space on both sides of the cab so the operator can still get in.
-  function delivery(id,guest) {
+  function delivery(id,guest,returning=false) {
     const {x,z,heading,trailer}=home(id,guest)
     const f=rect(x,z,heading)
     const back=1.07-spec(id).length,front=id==='tracteur'?1.07:2.40
-    const space=offset(f,(back+front)/2,0,(front-back)/2+.025,1.35)
+    // Au départ d’un conducteur il peut déjà y avoir un collègue à la
+    // portière. Seule l’emprise réelle doit alors rester libre.
+    const halfWidth=returning?spec(id).width/2+.025:1.35
+    const space=offset(f,(back+front)/2,0,(front-back)/2+.025,halfWidth)
     if(blocks(space) || !clear(space)) return null
     // A disconnected driver can leave the trailer in the warehouse.
     const tow=id==='tracteur' && !data.trailer
@@ -137,8 +145,8 @@ const yard=(()=>{
       const body=offset(rect(trailer.x,trailer.z,trailer.heading),.35,0,2.25,1.25)
       if(blocks(body) || !clear(body)) return null
     }
-    const max=id==='base' && partInventory('battery',guest).has('battery')?150:100
-    return {p:{id,guest,x,z,heading,energy:data.reserve[slot(id,guest)]??max},trailer:tow?{...trailer}:null}
+    const max=capacity(id,guest)
+    return {p:{id,guest:lanGuestKey(guest),x,z,heading,energy:Math.min(max,data.reserve[slot(id,guest)]??max)},trailer:tow?{...trailer}:null}
   }
   function park(spot) {
     data.parked.push(spot.p)
@@ -149,7 +157,7 @@ const yard=(()=>{
     if(careerMode || lanRole==='guest') return
     for(const {id} of catalog) {
       if(id==='base' || position(id,false)) continue
-      const spot=delivery(id,false)
+      const spot=delivery(id,0)
       if(spot) {park(spot);change()}
     }
   }
@@ -167,6 +175,7 @@ const yard=(()=>{
     return null
   }
   function reason(id,type,guest=local()) {
+    guest=lanSlot(guest)
     if(!specs.has(id) || !['buy','select','mission','service'].includes(type)) return 'Choix inconnu.'
     if(!driver(guest) || benchmarkScene || careerMode && shift.elapsed>=closing) return 'Service indisponible.'
     if(type==='buy') {
@@ -177,7 +186,7 @@ const yard=(()=>{
       return ''
     }
     if(!owned(id)) return 'Achetez cet engin avant de le choisir.'
-    const n=activeBy(id,guest),mine=n===+guest
+    const n=activeBy(id,guest),mine=n===guest
     if(type==='mission') {
       if(exercices.active) return 'Atelier en cours · Utilisez Y pour quitter l’exercice.'
       if(id==='base') return 'Choisissez un engin spécialisé.'
@@ -185,8 +194,8 @@ const yard=(()=>{
       if(careerMode && paid(id,shift.day)) return 'Prime déjà obtenue aujourd’hui.'
       return ''
     }
-    if(n>=0 && !mine) return 'Utilisé par votre partenaire.'
-    if(type==='select') return mine && !(guest===local()?walking.state:walking.remote)?'Déjà au volant.':''
+    if(n>=0 && !mine && (type!=='select' || !available(n))) return 'Utilisé par un autre cariste.'
+    if(type==='select') return mine && !pedestrian(guest)?'Déjà au volant.':''
     const t=driver(guest)
     if(mine && (t.cargo || t.lift || t.velocity || t.omega || t.truckPose || t.carryingTruck)) return 'Immobilisez l’engin à vide.'
     if(id==='tracteur' && data.trailer?.attached) return 'Dételez la remorque.'
@@ -196,6 +205,7 @@ const yard=(()=>{
   }
   const fuelCost=energy=>(100-energy)*.62
   function cost(id,guest=local()) {
+    guest=lanSlot(guest)
     const p=position(id,guest)
     const wear=data.wear[slot(id,guest)]||0
     return Math.ceil(wear*.46+(spec(id).fuel?fuelCost(p?.energy??data.reserve[id]??100):0))
@@ -203,6 +213,7 @@ const yard=(()=>{
   // Le plein à la station ne remet pas l'usure à zéro. Débit et paiement
   // sont validés ensemble par l'hôte à la fin du geste.
   function fuelQuote(guest) {
+    guest=lanSlot(guest)
     const t=driver(guest)
     if(!t || !spec(current(guest)).fuel) return null
     const price=careerMode?Math.ceil(fuelCost(t.energy)):0
@@ -211,12 +222,13 @@ const yard=(()=>{
     return {price,disabled}
   }
   function refuel(guest) {
+    guest=lanSlot(guest)
     if(lanRole==='guest') return false
     const offer=fuelQuote(guest)
     if(!offer || offer.disabled) return false
     log(current(guest),'fuel',offer.price)
     if(guest===local()) shift.energy=100
-    else lanPeer.energy=100
+    else driver(guest).energy=100
     change()
     if(careerMode) updateCash()
     return 'Réservoir plein'+(offer.price?' · '+offer.price+' €':'')+' · Raccrochez le pistolet.'
@@ -243,6 +255,7 @@ const yard=(()=>{
     entries.push({id,type,day:shift.day,time:shift.elapsed,price})
   }
   function action(id,type,guest=local()) {
+    guest=lanSlot(guest)
     const denied=reason(id,type,guest)
     if(denied) return {ok:false,text:denied}
     if(lanRole==='guest') {
@@ -257,10 +270,6 @@ const yard=(()=>{
       log(id,type,v.price)
       const spot=delivery(id,guest)
       if(spot) park(spot)
-      if(id==='base' && driver(!guest)) {
-        const second=delivery(id,!guest)
-        if(second) park(second)
-      }
       text=spot?'Achat effectué · Garage sud, place '+place(id,guest)+'.':
         'Achat effectué · Engin en réserve. Libérez la place '+place(id,guest)+' puis choisissez « Livrer ».'
     } else if(type==='service') {
@@ -271,7 +280,7 @@ const yard=(()=>{
         const p=parked(id,guest)
         if(p) p.energy=100
         else if(data.reserve[id]!==undefined) data.reserve[id]=100
-        else if(guest) lanPeer.energy=100
+        else if(guest!==local()) driver(guest).energy=100
         else shift.energy=100
       }
       text=v.fuel?'Révision et plein terminés.':'Révision terminée.'
@@ -300,30 +309,60 @@ const yard=(()=>{
     if(lanRole==='host' && !guest) {notifyLanBusiness();sendLanState()}
     return {ok:true,text}
   }
-  function switchSeat(p,t,guest) {
-    const near=data.parked.filter(q=>!personal(q.id) || guest===q.guest)
-      .filter(q=>Math.hypot(p.x-q.x,p.z-q.z)<2.2 && passages.boardingPoint(p.x,p.z,guest,q))
-      .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))
-    const next=near[0]
-    const mine=passages.canBoard(p.x,p.z,guest)
-    if(!next || mine && Math.hypot(t.x-p.x,t.z-p.z)<Math.hypot(next.x-p.x,next.z-p.z)) return ''
-    if(recharge.phase(guest)==='connected') return 'Débranchez votre chariot avant de changer d’engin.'
-    if(recharge.phase(guest)==='broken') return 'Fiche coincée. Attendez la réparation au prochain service.'
-    if(t.cargo || t.truckPose || t.carryingTruck || t.velocity || t.omega || t.lift) return 'Votre véhicule doit être à l’arrêt et à vide.'
-    const id=current(guest)
-    if(id==='tracteur' && data.trailer?.attached) return 'Dételez avant de changer de véhicule.'
-    const old={id,guest,x:t.x,z:t.z,heading:t.heading,energy:t.energy}
-    data.parked.splice(data.parked.indexOf(next),1,old)
-    data.active[+guest]=next.id
-    Object.assign(t,{vehicle:next.id,x:next.x,z:next.z,heading:next.heading,energy:next.energy,driveGear:1,
+  // L’hôte traite chaque montée dans l’ordre. Le cariste sorti conserve
+  // le lien avec l’engin (notamment pour la charge) jusqu’à sa reprise.
+  function available(n) {
+    const id=current(n)
+    if(personal(id) || !parked(starter(),n) || id==='tracteur' && data.trailer?.attached ||
+       id==='retract' && data.reach || id==='pince' && data.clamp) return false
+    const p=pedestrian(n),t=driver(n)
+    return !!p && !p.seat && !p.board && !p.fall && !!t && !t.cargo && !t.truckPose && !t.carryingTruck &&
+      !t.velocity && !t.omega && !t.lift && recharge.phase(n)==='free' && !recharge.fueling(n) && !floorWork.motion(n)
+  }
+  function assign(n,t,next) {
+    data.active[n]=next.id
+    Object.assign(t,{vehicle:next.id,x:next.x,z:next.z,heading:next.heading,energy:Math.min(next.energy,capacity(next.id,n)),driveGear:1,
       base:0,carry:false,sideShift:0,mastTilt:0,bend:0,steeringInput:0,yawTransfer:0,instruction:'',
       axes:t.axes.map(()=>[0,0]),spins:t.spins.map(()=>0)})
+    if(n===local()) {setLanTruck(t);tracked=null}
+  }
+  function switchSeat(p,t,guest) {
+    if(lanRole==='guest') return 'Attendez la réponse du dépôt.'
+    const n=lanSlot(guest)
+    // Dans le garage, deux marchepieds peuvent être à portée. Sélectionner
+    // le plus proche avant de vérifier son propriétaire, sans report sur le voisin.
+    const candidates=[...data.parked]
+    for(let i=0;i<data.active.length;i++) if(i!==n) {
+      const other=driver(i)
+      if(other) candidates.push({...other,id:current(i),from:i})
+    }
+    const distance=q=>Math.hypot(p.x-q.x,p.z-q.z)
+    const next=candidates.filter(q=>distance(q)<2.2 && passages.boardingPoint(p.x,p.z,guest,q))
+      .sort((a,b)=>distance(a)-distance(b))[0]
+    if(!next || passages.canBoard(p.x,p.z,guest) && distance(t)<=distance(next)) return ''
+    if(personal(next.id) && (next.from??+next.guest)!==n) return 'Véhicule personnel d’un autre cariste.'
+    if(next.from!==undefined && !available(next.from)) return 'Cet engin est déjà utilisé.'
+    if(recharge.phase(n)==='connected') return 'Débranchez votre chariot avant de changer d’engin.'
+    if(recharge.phase(n)==='broken') return 'Fiche coincée. Attendez la réparation au prochain service.'
+    if(t.cargo || t.truckPose || t.carryingTruck || t.velocity || t.omega || t.lift) return 'Votre véhicule doit être à l’arrêt et à vide.'
+    const id=current(n)
+    if(id==='tracteur' && data.trailer?.attached) return 'Dételez avant de changer de véhicule.'
+    const old={id,guest:lanGuestKey(n),x:t.x,z:t.z,heading:t.heading,energy:t.energy}
+    let remove=next
+    if(next.from!==undefined) {
+      // Réactiver le véhicule personnel exactement là où il a été laissé.
+      // L’ancien pilote reste à pied et l’engin commun ne bouge pas.
+      remove=parked(starter(),next.from)
+      assign(next.from,next.from===local()?readLanTruck():driver(next.from),remove)
+    }
+    data.parked.splice(data.parked.indexOf(remove),1,old)
+    assign(n,t,next)
     if(id==='pince') data.clamp=0
-    if(!guest) {setLanTruck(t);tracked=null}
     change()
     return ''
   }
   function disconnect(guest) {
+    guest=lanSlot(guest)
     const id=current(guest)
     if(id===starter()) return
     const base=parked(starter(),guest)
@@ -332,14 +371,22 @@ const yard=(()=>{
     if(id==='tracteur' && data.trailer) data.trailer.attached=false
     if(id==='retract') {data.reach=0;data.extended=false;data.pausedReach=false}
     if(id==='pince') data.clamp=0
-    data.active[+guest]=starter()
+    data.active[guest]=starter()
     data.parked.splice(data.parked.indexOf(base),1)
     x=base.x;z=base.z;heading=base.heading;shift.energy=base.energy;driveGear=1
     sideShift=mastTilt=lift=fork.base=bend=steeringInput=0
     fork.carry=false
+    // La place peut avoir été occupée depuis l’emprunt. Dans ce cas
+    // seulement, garder la machine en réserve pour une livraison différée.
+    const spot=delivery(id,guest,true)
+    if(spot) park(spot)
     change()
   }
   function chargeBase(guest,cap=150) {
+    guest=lanSlot(guest)
+    // L’arrivée d’un collègue sans l’option ne doit pas vider l’E25
+    // commun. Sa capacité est plafonnée lorsqu’il monte effectivement.
+    if(cap<150 && !personal('base')) return
     const b=parked('base',guest),key=slot('base',guest)
     const adjust=energy=>cap===150?150:Math.min(energy,cap)
     if(b) {b.energy=adjust(b.energy);change()}
@@ -495,7 +542,7 @@ const yard=(()=>{
     return {reach,clamp,trailer,damage:data.active.map((id,i)=>data.wear[slot(id,i)]||0)}
   }
   function syncMotion(m) {
-    if(m.damage) data.active.forEach((id,i)=>{if(id!=='base') data.wear[slot(id,i)]=m.damage[i]})
+    if(m.damage) data.active.forEach((id,i)=>{if(id!=='base') data.wear[slot(id,i)]=m.damage[i]??0})
     data.reach=m.reach
     data.clamp=m.clamp
     data.trailer=m.trailer && {...m.trailer}
@@ -514,12 +561,12 @@ const yard=(()=>{
   const finite=(v,min,max)=>Number.isFinite(v) && v>=min && v<=max
   const pointOK=p=>p && Number.isFinite(p.x) && Number.isFinite(p.z) && depotPlan.validPoint(p.x,p.z)
   const poseOK=p=>pointOK(p) && Number.isFinite(p.heading)
-  const validMotion=m=>!!m && (!m.damage || Array.isArray(m.damage) && m.damage.length===2 && m.damage.every(v=>finite(v,0,100))) && finite(m.reach,0,1) && finite(m.clamp,0,1) &&
+  const validMotion=m=>!!m && (!m.damage || Array.isArray(m.damage) && [2,4].includes(m.damage.length) && m.damage.every(v=>finite(v,0,100))) && finite(m.reach,0,1) && finite(m.clamp,0,1) &&
     (m.trailer===null || !!poseOK(m.trailer) && typeof m.trailer.attached==='boolean')
   function valid(s,day=null) {
     if(!validMotion(s) || (day!==null && (!Number.isSafeInteger(s.day) || s.day<1 || s.day>day)) ||
       (s.stroke!==undefined && s.stroke!==stroke) || (s.pausedReach!==undefined && typeof s.pausedReach!=='boolean') ||
-      (s.progression!==undefined && s.progression!==1) || !Array.isArray(s.active) || s.active.length!==2 ||
+      (s.progression!==undefined && s.progression!==1) || !Array.isArray(s.active) || ![2,4].includes(s.active.length) ||
       !s.active.every(id=>specs.has(id)) || typeof s.extended!=='boolean' ||
       !Array.isArray(s.parked) || s.parked.length>7 || !Array.isArray(s.purchases) || s.purchases.length>6 ||
       !Array.isArray(s.ledger) || !s.wear || !s.reserve) return false
@@ -554,16 +601,16 @@ const yard=(()=>{
         if(!spec(e.id).fuel || !Number.isInteger(e.price) || !finite(e.price,1,62)) return false
       } else if(e.type!=='service' || !Number.isInteger(e.price) || !finite(e.price,1,108)) return false
     }
-    if(!add(s.active[0],false) || !add(s.active[1],true)) return false
+    if(!s.active.every((id,i)=>add(id,i))) return false
     for(const p of s.parked)
-      if(!poseOK(p) || typeof p.guest!=='boolean' || !add(p.id,p.guest) ||
+      if(!poseOK(p) || !(typeof p.guest==='boolean' || Number.isInteger(p.guest) && p.guest>=0 && p.guest<s.active.length) || !add(p.id,+p.guest) ||
          !finite(p.energy,0,p.id==='base'?150:100)) return false
-    if(!used.has(starter(s)) || !used.has(slot(starter(s),true,s)) || s.trailer?.attached && !s.active.includes('tracteur') ||
+    if(s.active.some((_,i)=>!used.has(slot(starter(s),i,s))) || s.trailer?.attached && !s.active.includes('tracteur') ||
        s.reach && !s.active.includes('retract') || s.clamp && !s.active.includes('pince')) return false
     for(const o of [s.wear,s.reserve]) {
       if(typeof o!=='object' || Array.isArray(o)) return false
       for(const [key,value] of Object.entries(o)) {
-        const id=s.progression && key==='guestElec'?'elec':s.progression && key==='guest'?'base':key
+        const id=s.progression && /^guestElec[23]?$/.test(key)?'elec':key
         if(!specs.has(id) || id==='base' && o===s.wear || !finite(value,0,id==='base'?150:100) ||
            day && !dates.has(id)) return false
       }
@@ -575,8 +622,48 @@ const yard=(()=>{
       (!j.stop || pointOK(j.stop) && Math.abs(j.stop.x)<=sideWall) &&
       (!j.load || pointOK(j.load) && Number.isInteger(j.load.number) && finite(j.load.wear,0,200))
   }
+  // Les anciennes carrières dupliquaient l’E25 au moment de l’achat.
+  // Garder en priorité l’exemplaire en service, puis le premier stationné.
+  function migrate(save) {
+    const s=save.yard
+    if(!Array.isArray(s?.active) || s.active.length!==2 || !Array.isArray(s.parked)) return
+    if(s.progression===1) {
+      if(s.active.every(id=>id==='base')) {
+        const second=save.fleet?.guest
+        if(!second) return
+        // Conserver le porteur chargé ou branché en priorité. Quand
+        // les deux transportent une palette, leurs charges restent en place.
+        const guestFirst=second.load || save.recharge?.guest && save.recharge.state!=='free'
+        const n=guestFirst && !save.cargo?0:1
+        const t=n?second:save
+        const at=s.parked.findIndex(p=>p?.id==='elec' && +p.guest===n)
+        if(at<0) return
+        const [own]=s.parked.splice(at,1)
+        s.active[n]='elec'
+        if(n) t.vehicle='elec'
+        const energy=n?t:save.shift
+        if(energy) energy.energy=Math.min(100,own.energy)
+        if(t.pedestrian && !t.cargo && !t.load) Object.assign(t,{x:own.x,z:own.z,heading:own.heading})
+      }
+      const active=s.active.includes('base')
+      // Privilégier la place 01 de l’hôte, la 02 devient personnelle
+      // pour J3 et doit rester libre si le doublon y était encore garé.
+      const keep=!active && (s.parked.find(p=>p?.id==='base' && !p.guest) || s.parked.find(p=>p?.id==='base'))
+      s.parked=s.parked.filter(p=>p?.id!=='base' || p===keep)
+      if(s.reserve) {
+        if(active || keep) delete s.reserve.base
+        else if(s.reserve.guest!==undefined) s.reserve.base??=s.reserve.guest
+        delete s.reserve.guest
+      }
+    }
+    completeSlots(s)
+  }
+  function completeSlots(s) {
+    if(s.active.length===2) s.active.push(starter(s),starter(s))
+  }
   function restore(s) {
     data=s?structuredClone(s):fresh()
+    completeSlots(data)
     // Les anciennes sauvegardes codent le déport comme une fraction de
     // 65 cm. Conserver la portée physique et attendre M avant tout mouvement.
     if(!data.stroke) {
@@ -587,14 +674,15 @@ const yard=(()=>{
     if(data.day && data.day<shift.day) {
       data.job=null
       for(const b of data.parked) if(!spec(b.id).fuel)
-        b.energy=b.id==='base' && partInventory('battery',b.guest).has('battery')?150:100
+        b.energy=capacity(b.id,+b.guest)
       for(const id of Object.keys(data.reserve)) if(!spec(id).fuel) data.reserve[id]=100
     }
-    if(!lanRole && data.active[1]!==starter()) {
-      const id=data.active[1]
-      data.active[1]=starter()
-      data.reserve[slot(id,true)]=100
-      data.parked=data.parked.filter(p=>p.id!==starter()||!p.guest)
+    if(!lanRole) for(let n=1;n<data.active.length;n++) {
+      const id=data.active[n]
+      if(id===starter()) continue
+      data.active[n]=starter()
+      data.reserve[slot(id,n)]=100
+      data.parked=data.parked.filter(p=>p.id!==starter() || +p.guest!==n)
       if(id==='tracteur' && data.trailer) data.trailer.attached=false
       if(id==='retract') {data.reach=0;data.extended=false;data.pausedReach=false}
       if(id==='pince') data.clamp=0
@@ -605,6 +693,7 @@ const yard=(()=>{
   function sync(s) {
     const old=current()
     data=structuredClone(s)
+    completeSlots(data)
     if(current()!==old) tracked=null
     interpolated=null
     change()
@@ -665,10 +754,13 @@ const yard=(()=>{
     markStop(data.job)
     const m=interpolated || data
     const model=(id,guest)=>({id,guest,reach:id==='retract'?m.reach:0,clamp:id==='pince'?m.clamp:0})
-    fleetVisuals.draw(model(current(),local()),lanOther?model(current(!local()),!local()):null,data.parked,seated,m.trailer)
+    const remote=[]
+    for(const {slot,truck,model:source} of lanTrucks()) if(source)
+      remote.push({...model(current(slot),slot),source,steeringInput:truck.steeringInput})
+    fleetVisuals.draw(model(current(),local()),remote,data.parked,seated,m.trailer)
   }
   return {catalog,current,spec,starter,nextPurchase,runningGear,syncObstacles,position,home,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
-    valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
+    valid,validMotion,migrate,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
     save:()=>data.progression || data.purchases.length || data.ledger.length || data.parked.length || data.job?{...structuredClone(data),day:shift.day}:undefined,
     pay,fuelQuote,refuel,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,trailerTop,
     draw,pick,deposit,switchSeat,disconnect,

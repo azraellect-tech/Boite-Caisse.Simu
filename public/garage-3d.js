@@ -40,7 +40,7 @@ const garageVisuals=(()=>{
   }
   function bayMarkings() {
     const {left,right,entryL,entryR,axis,bottom}=depotPlan
-    paintFloor('Garage sud · places 01–08',axis,(bottom+south)/2,right-left,bottom-south,c=>{
+    paintFloor('Garage sud · places 01–09 et 03B',axis,(bottom+south)/2,right-left,bottom-south,c=>{
       function bay(x,z,w,d,n,dx,dz) {
         c.fillStyle='#12968255'
         c.fillRect(x-w/2,z-d/2,w,d)
@@ -69,6 +69,8 @@ const garageVisuals=(()=>{
       }
       const extra=depotPlan.slot('elec',true)
       bay((entryR+right)/2,extra.z,right-entryR,2.9,extra.num,entryR-.74,extra.z)
+      const west=depotPlan.slot('base',3)
+      bay((entryL+left)/2,west.z,entryL-left,2.9,west.num,entryL+.74,west.z)
       bay(axis,24,3.2,7.5,8,axis-2.3,21.58)
       // Preserve the clear approach to the personnel door on the west.
       c.setLineDash([.32,.19])
@@ -211,7 +213,8 @@ const garageVisuals=(()=>{
       box(face,0,1.25,.013,w,.12,.04,yellow)
       box(face,0,5.27,.013,w,.42,.04,beam)
       for(let i=0;i<count;i++) {
-        const u=yaw===halfTurn?0:(bayZ(i)-z)*Math.sign(-yaw)
+        const along=first===9?depotPlan.slot('base',3).z:bayZ(i)
+        const u=yaw===halfTurn?0:(along-z)*Math.sign(-yaw)
         const label=i===4?depotPlan.slot('elec',true).num:number(i+first)
         plaque(face,label,u,3.32,.067,0,1.3,.86,true)
       }
@@ -221,7 +224,7 @@ const garageVisuals=(()=>{
     const mid=(south+bottom)/2
     const near=passage-staffPostAxis,far=passage+staffPostAxis,track=left-.1
     wall(left,(south+.18+near)/2,quarter,near-south-.18,3,5)
-    wall(left,(bottom+far)/2,quarter,bottom-far,0,0)
+    wall(left,(bottom+far)/2,quarter,bottom-far,1,9)
     bar(track,5.25,passage,.2,5.5,far-near,beam)
     bar(left-.04,.012,passage,.48,.024,1.42,painted)
     for(const s of [-1,1]) {
@@ -231,6 +234,7 @@ const garageVisuals=(()=>{
       plaque(room,s>0?'PERSONNEL':'GARAGE',track+s*.1425,2.82,passage,s*quarter,1.85,.46)
     }
     staffDoor=new THREE.Group()
+    staffDoor.name='Porte du personnel'
     room.add(staffDoor)
     staffDoor.position.set(track,0,passage)
     // Le vantail ferme derrière les montants. Poignées et vitrage doivent
@@ -341,14 +345,17 @@ const garageVisuals=(()=>{
   }
   function opening(c,dt) {
     if(!overhead) return
-    const nearby=[walking.state,walking.remote].some(p=>p && Math.abs(p.x-depotPlan.left)<2.1 &&
-      Math.abs(p.z-depotPlan.staffZ)<1.46)
+    let nearby=false
+    for(let n=0;n<4 && !nearby;n++) {
+      const p=walking.remoteAt(n)
+      nearby=!!p && Math.abs(p.x-depotPlan.left)<2.1 && Math.abs(p.z-depotPlan.staffZ)<1.46
+    }
     const dest=depotPlan.staffZ+(nearby?1.48:0)
     staffDoor.position.z=approach(staffDoor.position.z,dest,dt*5.5)
     if(staffDoor.position.z!==dest) dirty=true
     const clear=depotPlan.gateClearance(c.gate)>=cour.required(c)
     overhead.visible=!hall.visible
-    const owner=Number(lanRole==='guest')
+    const owner=lanSelf()
     overhead.userData.stop.visible=!clear || (c.owner>=0 && c.owner!==owner)
     for(const {light,red,green,dark,k,d} of signals) {
       const go=clear && (d?(!c.from || d===-c.from || c.owner<0):c.owner<0 || owner===c.owner)

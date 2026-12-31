@@ -100,15 +100,15 @@ const trafic=(()=>{
     const list=[]
     function add(b) {if(b.x>14 && b.z<south) list.push(b)}
     if(x>14 && z<south) shapes(rect(x,z,heading)).all.forEach(add)
-    if(lanOther && lanOther.x>14 && lanOther.z<south) opposingTruck().all.forEach(add)
-    for(const guest of [false,true]) {
-      const p=walking.other(guest)
+    if(lanTrucks().some(({truck:t})=>t.x>14 && t.z<south)) opposingTruck().all.forEach(add)
+    for(let i=0;i<4;i++) {
+      const p=walking.remoteAt(i)
       if(p) add(rect(p.x,p.z,0,.32,.32))
     }
     yard.solids.forEach(add)
     jack.solids().forEach(add)
     for(const p of pallets) {
-      if(p.active && p!==cargo && p!==lanOther?.cargo && p.x>14 && p.z<south) add(footprint(p))
+      if(p.active && p!==cargo && !lanCarrying(p) && p.x>14 && p.z<south) add(footprint(p))
       if(p.fall || p.loose?.carton || p.lanBroken) {
         const {x,z}=p.box.position
         if(x>14 && z<south) add(rect(x,z,p.a,.84,freight.span(p)*.5))

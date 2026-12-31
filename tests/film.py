@@ -37,6 +37,9 @@ with sync_playwright() as pw:
     page.wait_for_function('canvas.width===canvas.clientWidth',polling=50)
     ev("""()=>{
       renderer.setSize(360,204,false)
+      // Keep the driver's breathing and animated controls in the same pose for every comparison.
+      const instant=performance.now()
+      performance.now=()=>instant
       wide=driverView
       update()
       const gl=renderer.getContext()

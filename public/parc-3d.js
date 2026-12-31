@@ -749,8 +749,8 @@ function createFleetVisuals() {
   function replace(source,unit,seated,remote) {
     // Keep the original wheel column, live instruments, lenses, lighting
     // and camera anchors. Never reparent the physics joints or the driver.
-    const steering=remote?lanModel.parts.get(column):column
-    const controls=remote?lanModel.controls:cabControls
+    const steering=remote?source.parts.get(column):column
+    const controls=remote?source.controls:cabControls
     for(const n of source.truck.children) {
       if(n.isCamera || n===source.beacon || n===interior || n===controls.node || (n===steering && !unit.tiller)) continue
       hide(n)
@@ -774,7 +774,7 @@ function createFleetVisuals() {
       m.material=finish(style)
     })
   }
-  const slotKey=(id,guest)=>(id==='base'||id==='elec')?id+!!guest:id
+  const slotKey=(id,guest)=>id===yard.starter()?id+'-'+(+guest):id
   function show(state,source,remote,seated,style) {
     if(!state || !models[state.id] || source && state.id==='base') return
     const {id}=state
@@ -818,7 +818,7 @@ function createFleetVisuals() {
       pivot.rotation.y=drive?.knuckle.rotation.y || 0
       rim.rotation.z=(drive?.rim.rotation.z || 0)*.33/r
     }
-    if(tiller) tiller.rotation.y=source?cabFit.tiller.angle(remote):0
+    if(tiller) tiller.rotation.y=source?cabFit.tiller.angle(remote,state.steeringInput):0
     if(!gear) return
     const {pivot,mid,high,extra,slide,carriage,jaws}=gear
     const travel=slide && source?yard.boost(id):0,rail=Math.min(.65,travel)
@@ -883,12 +883,12 @@ function createFleetVisuals() {
     stage.removeFromParent()
   }
   function draw(local,remote,parked=[],seated=false,train=null) {
-    if((!local||local.id==='base') && (!remote||remote.id==='base') && !parked.length && !train) return
+    if((!local||local.id==='base') && (!remote||remote.every(s=>s.id==='base')) && !parked.length && !train) return
     const style=graphics.detailed?'pbr':'classic'
     for(const unit of slots.values()) unit.model.visible=false
     for(const state of parked) show(state,null,false,false,style)
     if(local?.id!=='base') show(local,{truck,beacon,wheels:tyres,mastPivot,mast,middleMast,forks},false,seated,style)
-    if(lanModel && remote) show(remote,lanModel,true,false,style)
+    if(remote) for(const state of remote) show(state,state.source,true,false,style)
     tow(train,style)
     scene.add(stage)
   }
@@ -912,9 +912,9 @@ function createFleetVisuals() {
     }
   }
   function activeWheels(guest) {
-    const id=yard.current(guest)
-    if(id==='base') return guest===(lanRole==='guest')?tyres:lanModel.wheels
-    return slots.get(slotKey(id,guest)).wheels
+    const n=lanSlot(guest),id=yard.current(n)
+    if(id==='base') return n===lanSelf()?tyres:(n===selectedLanSlot?lanModel:lanRoster[n].lanModel).wheels
+    return slots.get(slotKey(id,n)).wheels
   }
   return {draw,end,releasePBR,parkedInGarage,activeWheels,preview(id){return vehicle(models[id]?id:'base').model}}
 }

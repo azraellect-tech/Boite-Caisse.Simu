@@ -1,3 +1,53 @@
+// Les places réseau sont fixes pendant la connexion. L'hôte garde la place zéro.
+// Un contexte de conduite n'est actif que pendant un appel synchrone.
+const lanRoster=Array.from({length:4},()=>({
+  lanPeer:null,lanOther:null,lanModel:null,peerControls:null,lastReceipt:null,lanActions:[],lanHeld:[],
+  lastInput:0,lanGuestId:null,lanConnectionId:null,lanParked:null,ackFrame:0,stream:null,inventory:new Map()
+}))
+let localLanSlot=1,selectedLanSlot=1
+const lanSelf=()=>lanRole==='guest'?localLanSlot:0
+const lanRemoteSlot=()=>lanRole==='guest' && selectedLanSlot===localLanSlot?0:selectedLanSlot
+const lanSlot=g=>Number.isInteger(g)?g:g?(lanSelf() || selectedLanSlot || 1):0
+const lanGuestKey=g=>lanSlot(g)>1?lanSlot(g):!!lanSlot(g)
+function lanWithPeer(slot,fn) {
+  const prior=selectedLanSlot
+  if(slot===prior) return fn(slot)
+  switchLanSlot(slot)
+  try {return fn(slot)} finally {switchLanSlot(prior)}
+}
+function lanTruckAt(i) {
+  if(i<0 || i>3) return null
+  return i===selectedLanSlot?lanOther || lanPeer:lanRoster[i].lanOther || lanRoster[i].lanPeer
+}
+function lanEachPeer(fn) {
+  const self=lanSelf()
+  for(let i=0;i<4;i++) if(i!==self && lanTruckAt(i)) lanWithPeer(i,fn)
+}
+function lanTrucks() {
+  const result=[],self=drivingGuestTruck?selectedLanSlot:lanSelf()
+  if(!lanRole && !lanOther && !lanPeer) return result
+  for(let slot=0;slot<4;slot++) {
+    if(slot===self) continue
+    const t=drivingGuestTruck && !slot?lanOther:lanTruckAt(slot)
+    if(!t) continue
+    result.push({slot,truck:t,model:slot===selectedLanSlot?lanModel:lanRoster[slot].lanModel,
+      pedestrian:lanRole==='guest'?t.pedestrian:slot?walking.remoteAt(slot):walking.state})
+  }
+  return result
+}
+function lanCarrying(p) {
+  if(!p) return false
+  if(lanOther?.cargo===p) return true
+  if(!lanRole) return false
+  for(let i=1;i<=3;i++) if(i!==selectedLanSlot && i!==lanSelf() && lanRoster[i].lanOther?.cargo===p) return true
+  return false
+}
+function lanInventory(slot) {
+  return slot===(lanSelf() || selectedLanSlot)?guestPurchases:lanRoster[slot].inventory
+}
+function lanProfile(slot) {
+  return slot===0?lanHostId:slot===selectedLanSlot?lanGuestId:lanRoster[slot].lanGuestId
+}
 const gameVersion=window.quaiLan?.version || document.querySelector('meta[name=quai-version]').content
 for(const label of document.querySelectorAll('.version')) label.textContent='v'+gameVersion
 if(window.quaiLan?.revision) {
@@ -780,7 +830,7 @@ const parcelHealth=(()=>{
       }
       p.destination=null
       if(jack.carries(p)) jack.release(jack.state(true)?.load===p.id)
-      if(p===cargo || p===lanOther?.cargo) {
+      if(p===cargo || lanCarrying(p)) {
         // Keep the empty pallet on its actual driver's forks.
         p.lost=true
         p.box.visible=false
@@ -1004,12 +1054,13 @@ const equipment=[
   {id:'battery',name:'Batterie haute capacité',price:2000,
     benefit:'Autonomie accrue de 50 %',description:'Réservée à l’électrique classique E25. Reste disponible dès son acquisition.'}
 ]
-const purchases=new Map(),guestPurchases=new Map()
+const purchases=new Map()
+let guestPurchases=lanRoster[1].inventory
 let guestPastPurchases=[]
 const personalEquipment=new Set(['tires','brakes','pump','counterweight','traction','sideshift','tilt','forkcam','regen','truck','battery'])
 let drivingGuestTruck=false
 function partInventory(id,guest=drivingGuestTruck || lanRole==='guest') {
-  return guest && personalEquipment.has(id)?guestPurchases:purchases
+  return guest && personalEquipment.has(id)?lanInventory(lanSlot(guest)):purchases
 }
 const fittings={tires:[],brakes:[],pump:[]}
 const upgradedPart={counterweight:[],traction:[],sideshift:[],tilt:[],forkcam:[],regen:[],
@@ -1094,7 +1145,7 @@ function syncEquipment() {
   for(const item of equipment)
     for(const group of fittings[item.id] || upgradedPart[item.id]) group.visible=partInventory(item.id).has(item.id)
   syncWarehouse(storageRowCount(legacyRowC,id=>purchases.has(id)))
-  if(lanModel) syncLanTruckEquipment(lanRole==='host')
+  if(lanModel) lanEachPeer(i=>{if(lanModel) syncLanTruckEquipment(i!==0)})
   if(!benchmarkScene && front.hidden && partInventory('forkcam').has('forkcam')) courPreparation.schedule()
   for(const id of ['sideshift','tilt','forkcam'])
     document.getElementById(id+'-hint').hidden=!partInventory(id).has(id)
@@ -1266,7 +1317,7 @@ function drawHalo(view,rotor,glow,lens) {
 }
 function drawTruckHalos(view) {
   drawHalo(view,beacon,halo,beaconLens)
-  if(lanModel) drawHalo(view,lanModel.beacon,lanModel.halo,lanModel.lens)
+  for(const {model} of lanTrucks()) if(model) drawHalo(view,model.beacon,model.halo,model.lens)
 }
 for(const h of [.4,1.15,2.2]) outerCab.push(box(mastFrame,.99,h,0,.14,.12,1.02,steel))
 const yellowTrim=0xffad11, panel=0x223342, silver=0x879baa
@@ -1355,7 +1406,7 @@ const modeLabel=document.querySelector('#mode')
 const levelMeter=document.querySelector('#level-meter')
 const travelLabel=document.querySelector('#travel')
 const heightLabel=document.querySelector('#height')
-const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo && p!==lanOther?.cargo && !jack.carries(p))
+const resting=()=>pallets.filter(p=>p.active && !p.loose && p!==cargo && !lanCarrying(p) && !jack.carries(p))
 function onExit(p,d) {
   const {c,s}=d.frame,dx=p.x-d.x,dz=p.z-d.z
   return Math.abs(dx*c+dz*s)<=exitWidth/2 && Math.abs(dz*c-dx*s)<=exitDepth/2
@@ -1635,9 +1686,11 @@ function rackBlocks(parts,previous,canHit=false) {
   return intersectsDeck(parts,lift)
 }
 function opposingTruck() {
-  if(!lanOther) return null
-  return shapes(rect(lanOther.x,lanOther.z,lanOther.heading),lanOther.cargo,
-    lanOther.sideShift,lanOther.mastTilt,lanOther.lift,lanOther.vehicle)
+  if(!lanOther && !lanPeer) return null
+  const remotes=lanTrucks().map(({truck:t})=>({...shapes(rect(t.x,t.z,t.heading),t.cargo,
+    t.sideShift,t.mastTilt,t.lift,t.vehicle),vehicleState:t}))
+  if(!remotes.length) return null
+  return {...remotes[0],remotes,all:remotes.length===1?remotes[0].all:remotes.flatMap(r=>r.all)}
 }
 function forkReach(u,height,tilt) {
   return pivotX+(u-pivotX)*Math.cos(tilt)-height*Math.sin(tilt)
@@ -2077,8 +2130,8 @@ function slide(dt) {
       if(target) markImpact(target,speed)
       if(parts.load && Math.abs(lift-slack-tiers[p.tier])<palletHeight &&
          obstructs(b,parts.load,before)) markImpact(cargo,speed)
-      if(other?.load && Math.abs(lanOther.lift-slack-tiers[p.tier])<palletHeight &&
-         obstructs(b,other.load,before)) markImpact(lanOther.cargo,speed)
+      for(const peer of other?.remotes || []) if(peer.load && Math.abs(peer.vehicleState.lift-slack-tiers[p.tier])<palletHeight &&
+         obstructs(b,peer.load,before)) markImpact(peer.vehicleState.cargo,speed)
       effects.contact('palette '+p.id,blockedByRack || hitPeer?'metal':atLimit?'wall':'carton',speed,p.mass,p,
         ()=>impactContacts.sliding(p,b,before,parts,other,others))
       p.vx=p.vz=0
@@ -2101,7 +2154,7 @@ function drive(dt,worldStep=true) {
   const slow=keys.has('shift') || tandem.active || cargo?.special?.sku==='PD'
   const v=yard.spec(),base=v.id==='base',towing=v.id==='tracteur' && yard.coupled
   const mass=v.id==='diesel'?4400:v.id==='elec'?1200:truckMass
-  const ratio=mass/(mass+loadMass()+(towing?1900:0)+(carryingTruck?lanPhysics.mass(lanOther):0))
+  const ratio=mass/(mass+loadMass()+(towing?1900:0)+(carryingTruck?lanPhysics.mass(lanTruckAt(lanPhysics.riderSlot(lanSlot(drivingGuestTruck))) || lanOther):0))
   // La seconde modifie la vitesse de pointe, jamais le couple ni les
   // limites d'approche. Le recul garde la démultiplication d'origine.
   const ratedSpeed=driveGear===2 && speed>0?v.secondSpeed/3.6:base?5.025:v.speed/3.6
@@ -2283,7 +2336,7 @@ function listenToLoad(p,body) {
       // Cannon oriente la normale de bi vers bj. La faire ressortir de
       // la surface touchée, y compris si la fourche heurte une charge libre.
       const striker=target===carriage || target===cab ||
-        target===lanModel?.colliders?.carriage || target===lanModel?.colliders?.cab
+        lanTrucks().some(({model:m})=>target===m?.colliders?.carriage || target===m?.colliders?.cab)
       const sign=(first?-1:1)*(striker?-1:1)
       const shape=first===striker?hit.si:hit.sj
       const surface=warehouseFloors.includes(target)?'mineral':
@@ -2394,7 +2447,7 @@ function stepLoose(dt) {
   cour.syncPhysics()
   alignForks()
   alignTruckColliders(cab,carriage,truck,forks,mast.position.y,mastTilt)
-  if(lanOther && lanModel?.colliders) {
+  for(const {truck:lanOther,model:lanModel} of lanTrucks()) if(lanModel?.colliders) {
     const {cab,carriage}=lanModel.colliders
     alignTruckColliders(cab,carriage,lanModel.truck,lanModel.forks,lanModel.mast.position.y,lanOther.mastTilt,lanOther.vehicle)
   }
@@ -2441,13 +2494,13 @@ function stepLoose(dt) {
     // A small overhang can remain stable. Keep its exact location and
     // yaw when returning it to the regular pickup and collision system.
     const calm=body.velocity.length()<.04 && body.angularVelocity.length()<.06 &&
-      !touching(carriage) && !touching(lanModel?.colliders?.carriage)
+      !touching(carriage) && !lanTrucks().some(({model:m})=>touching(m?.colliders?.carriage))
     state.still=calm && supported ? state.still+dt : 0
     // A stack must keep its rigid body so that moving its support can topple it.
     // Recheck actual contact after loading a save and after every physics step.
     const onBox=calm && upright>.999 && Math.abs(p.model.position.y-ground-palletHeight)<.012 &&
       pallets.some((q,i)=>q!==p && q.active && !q.tier && !q.loose && !q.outbound &&
-        q!==cargo && q!==lanOther?.cargo && touching(neighbours[i]))
+        q!==cargo && !lanCarrying(q) && touching(neighbours[i]))
     state.stackRest=onBox?state.stackRest+dt:0
     if(state.still>.45) removeBody(p)
   }
@@ -2479,7 +2532,7 @@ function support(tier,base=tiers[tier]) {
   const extension=yard.boost(yard.current())
   const t=rect(x,z,heading)
   for(const p of pallets) {
-    if(!p.active || p===cargo || p===lanOther?.cargo || jack.carries(p) || p.outbound || p.tier!==tier) continue
+    if(!p.active || p===cargo || lanCarrying(p) || jack.carries(p) || p.outbound || p.tier!==tier) continue
     if((p.loose?.base ?? tiers[tier])!==base) continue
     if(p.loose && (p.loose.broken || Math.abs(p.model.position.y-ground-base)>.12 ||
       p.loose.body.quaternion.vmult(vec(0,1,0)).y<.975)) continue
@@ -2691,7 +2744,7 @@ function alignMast(pivot,top,mid,tines,height,side,tilt,flex) {
 function pose(p) {
   if(p.loose) return bodyPose(p)
   if(jack.carries(p)) return jack.pose(p)
-  const other=p===lanOther?.cargo && lanModel
+  const other=lanCarrying(p) && lanTrucks().find(e=>e.truck.cargo===p && e.model)
   if(p!==cargo && !other) {
     p.model.position.set(p.x,ground+tiers[p.tier],p.z)
     p.model.rotation.set(0,-p.a,0,'YXZ')
@@ -2699,9 +2752,9 @@ function pose(p) {
   }
   // Match a point on the underside of the deck to the same point on the
   // forks. Even when tipping, the pallet pivots about this contact.
-  const pitchAngle=other?lanOther.axes[0][0]:pitch.q
-  const rollAngle=other?lanOther.axes[1][0]:roll.q
-  const tines=other?lanModel.forks:forks
+  const pitchAngle=other?other.truck.axes[0][0]:pitch.q
+  const rollAngle=other?other.truck.axes[1][0]:roll.q
+  const tines=other?other.model.forks:forks
   const u=pitchAngle>0?p.front:pitchAngle<0?p.back:p.u
   const v=rollAngle>0?p.right:rollAngle<0?p.left:p.v
   const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(rollAngle,0,-pitchAngle,'YXZ'))
@@ -2712,7 +2765,7 @@ function pose(p) {
   p.model.position.copy(anchor).add(delta)
   p.model.rotateY(-p.angle)
   const m=new THREE.Matrix4().makeRotationFromQuaternion(p.model.quaternion).elements
-  const base=other?(onShelf(footprint(p),tierFor(lanOther.lift))?tiers[tierFor(lanOther.lift)]:0):rackBase()
+  const base=other?(onShelf(footprint(p),tierFor(other.truck.lift))?tiers[tierFor(other.truck.lift)]:0):rackBase()
   p.model.position.y=Math.max(p.model.position.y,ground+base+.7*Math.abs(m[1])+freight.depth(p)/2*Math.abs(m[9]))
 }
 function rupture(p) {
@@ -2906,8 +2959,10 @@ function simulate(dt) {
   parcelHealth.advance(dt)
   handling.advanceDock(dt)
   const pair=lanRole==='host' && lanPeer?lanPhysics.beforeStep():null
-  if(pair && !tandem.active) stepLanDriver(dt)
-  else if(pair) tandem.input()
+  if(pair) lanEachPeer(slot=>{
+    if(slot===tandem.slot) tandem.input()
+    else stepLanDriver(dt)
+  })
   // Run the full hydraulic profile twice as fast, including both ramps.
   // Keep the contact checks at their original resolution.
   const previous=liftSpeed,previousLift=lift
@@ -2923,12 +2978,15 @@ function simulate(dt) {
   }
   updateBattery(dt,previousLift)
   if(pair) {
-    if(tandem.active) tandem.sync(dt,pair[1])
-    else {
-      lanPhysics.resolve(pair,dt)
-      finishLanDriver(dt,pair[1])
-      tandem.join()
-    }
+    if(tandem.active) lanWithPeer(tandem.slot,slot=>tandem.sync(dt,pair[slot]))
+    lanPhysics.resolve(pair,dt)
+    lanEachPeer(slot=>{
+      if(slot!==tandem.slot) {
+        finishLanDriver(dt,pair[slot])
+        if(!tandem.active) tandem.join()
+      }
+    })
+    if(tandem.active) switchLanSlot(tandem.slot)
     slide(dt)
     replenish()
   }
@@ -2940,7 +2998,7 @@ function simulate(dt) {
     clamp((liftSpeed-previous)/dt,-3.2,3.2))
   stepLoose(dt)
   parcelHealth.resolve()
-  for(const p of pallets) if(p.motion && p.active && !p.loose && p!==cargo && p!==lanOther?.cargo && !jack.carries(p) &&
+  for(const p of pallets) if(p.motion && p.active && !p.loose && p!==cargo && !lanCarrying(p) && !jack.carries(p) &&
     p.motion.some(Boolean)) freight.react(p,dt,0,0)
   for(const p of pallets) if(p.fall) fall(p,dt)
   animateBeacon(dt)
@@ -3129,7 +3187,7 @@ function update() {
       truckPose?'Chariot en chute · Redressement automatique.':
       carryingTruck?'Chariot sur les fourches · Roulez doucement. Reposez-le au sol en mode Déposer.':'') ||
     (batteryActive() && recharge.phase()==='connected'?'Câble branché · X pour descendre et débrancher avant de rouler.':'') ||
-    (!working && cour.hint({x,z})) || jobHint || (!exercices.active && freight.hint()) || (lanRole && lanOther && lanPhysics.hint(readLanTruck(),lanOther)) ||
+    (!working && cour.hint({x,z})) || jobHint || (!exercices.active && freight.hint()) || (lanRole && lanOther && lanTrucks().map(e=>lanPhysics.hint(readLanTruck(),e.truck)).find(Boolean)) ||
     instruction || recharge.hint() || (exercices.active && 'Atelier · Maj pour manœuvrer lentement · Y pour les étapes et la relance.') ||
     (!careerMode && delivered===deliveryGoal()?'Service terminé !':cargo?.lost?
       (cargo.wear>=parcelHealth.max(cargo)?'Colis cassé !':'Sangles rompues !')+' Espace pour libérer la palette.':
@@ -3559,11 +3617,13 @@ function animateControls() {
   const id=yard.current(),pressed=id==='tracteur'?yard.coupled:fork.carry
   const now=performance.now()
   cabControls.update(leverGear(),Math.sign(liftSpeed),Number(pressed),id,now,!walking.active)
-  if(!lanModel || !lanOther) return
+  for(const {truck:lanOther,model:lanModel,pedestrian} of lanTrucks()) {
+  if(!lanModel) continue
   const peer=lanModel.controls,other=lanOther.vehicle
   const button=other==='tracteur'?yard.displayTrailer?.attached:lanOther.carry
   peer.update(lanOther.velocity<-.01?-1:lanOther.driveGear,Math.sign(lanOther.liftSpeed),Number(!!button),
-    other,now,!(lanOther.pedestrian || walking.remote))
+    other,now,!pedestrian)
+  }
 }
 // Le combiné utilise la réserve de l'engin conduit, même en cas d'échange
 // au garage avec la vitesse, le rapport et le niveau des fourches inchangés.
@@ -3696,7 +3756,7 @@ function renderForkCamera(shared) {
       // Même scène, même instant que le dessin de la cabine. Seuls les
       // halos orientés vers l'objectif peuvent avoir changé de pose.
       if(halo.visible) halo.updateMatrixWorld()
-      if(lanModel?.halo.visible) lanModel.halo.updateMatrixWorld()
+      for(const {model} of lanTrucks()) if(model?.halo.visible) model.halo.updateMatrixWorld()
       scene.matrixWorldAutoUpdate=false
     }
     renderer.render(scene,forkCamera)
@@ -3940,7 +4000,7 @@ function renderRearViews() {
       // dépendent du regard après le premier calcul des matrices de la scène.
       if(!scene.matrixWorldAutoUpdate) {
         if(halo.visible) halo.updateMatrixWorld()
-        if(lanModel?.halo.visible) lanModel.halo.updateMatrixWorld()
+        for(const {model} of lanTrucks()) if(model?.halo.visible) model.halo.updateMatrixWorld()
       }
       if(renderProbe.active) renderProbe.mirrorPasses++
       renderer.render(scene,lens)
@@ -4350,17 +4410,23 @@ function withStockShapes(items,view,counts,render) {
     }
   }
 }
+function closeToOperator(p,onFoot) {
+  for(let i=0;i<4;i++) {
+    const t=onFoot?walking.remoteAt(i):i!==lanSelf() && lanTruckAt(i)
+    if(t && (p.x-t.x)**2+(p.z-t.z)**2<12.25) return true
+  }
+  return false
+}
 function stableStock(p) {
   if(p.special || p.cradle?.visible || handling.taskLoad(p) || jack.carries(p) || controlDesk.near(p)) return false
   if(!p.active || !p.model.visible || p.inbound || p.outbound ||
-     p===cargo || p===lanOther?.cargo || p.loose || p.lanLoose || p.lanBroken ||
+     p===cargo || lanCarrying(p) || p.loose || p.lanLoose || p.lanBroken ||
      p.pushed || p.fall || p.vx || p.vz || p.lost || p.box.parent!==p.model ||
      !p.box.visible || Math.hypot(p.x-x,p.z-z)<3.5 ||
-     (lanOther && Math.hypot(p.x-lanOther.x,p.z-lanOther.z)<3.5)) return false
+     (lanOther && closeToOperator(p,false))) return false
   if(!p.bay) {
     if(p.tier!==0 || p.destination || p===selected || p===placement.load || !eligibleStock(p)) return false
-    if((walking.state && Math.hypot(p.x-walking.state.x,p.z-walking.state.z)<3.5) ||
-       (walking.remote && Math.hypot(p.x-walking.remote.x,p.z-walking.remote.z)<3.5)) return false
+    if(closeToOperator(p,true)) return false
   }
   const body=p.box.children[0]
   return body.visible && body.material.visible && !body.material.transparent
@@ -4564,7 +4630,7 @@ const contactBatch=(()=>{
     if(!enabled) return
     const guest=lanRole==='guest'
     vehicle(fleetVisuals.activeWheels(guest))
-    if(lanModel?.truck.visible && lanOther) vehicle(fleetVisuals.activeWheels(!guest))
+    for(const {model,slot} of lanTrucks()) if(model?.truck.visible) vehicle(fleetVisuals.activeWheels(slot))
     for(const p of pallets) {
       p.shade.visible=false
       if(!p.active || !p.model.visible || p.outbound || p.loose || p.lanLoose || p.lost) continue
@@ -4626,7 +4692,7 @@ function renderStockView(view) {
   if(!lighting.enabled) return drawMain()
   particles.begin(film.fx,activeEvent('outage'))
   try {
-    lighting.render(view,sun,beam,lanModel?.beam,north,depotPlan.bottom,sideWall,prepareStockMirror,stockMirror,drawMain)
+    lighting.render(view,sun,beam,lanTrucks().find(e=>e.model?.beam.intensity>0)?.model.beam,north,depotPlan.bottom,sideWall,prepareStockMirror,stockMirror,drawMain)
   } finally {particles.end()}
 }
 // Match the projection and drawing buffer to the actual play area.
@@ -4650,7 +4716,7 @@ function draw(pedestrian=walking.state) {
     for(const group of [...storageRows,...baseExits,reliefDock,...pallets]) graphics.update(group.surfaces)
     graphics.update(cabSurfaces)
     graphics.update(truckPaintSurfaces)
-    if(lanModel) graphics.update(lanModel.paintSurfaces)
+    for(const {model} of lanTrucks()) if(model) graphics.update(model.paintSurfaces)
   }
   const outage=activeEvent('outage')
   indirect.configure(immersive && film.light==='5',outage)
@@ -4767,7 +4833,7 @@ function draw(pedestrian=walking.state) {
   drawGuide()
   updateInspection()
   indicators()
-  dirty=cabControls.moving || !!(lanOther && lanModel?.controls.moving)
+  dirty=cabControls.moving || lanTrucks().some(e=>e.model?.controls.moving)
   if(renderProbe.active) renderProbe.enter('scene')
 }
 function renderExterior(aspect,halfHeight,cx,cz) {
@@ -6413,7 +6479,7 @@ function statement(day) {
   if(cour.state) contratsCour.pay(cour.state,account,day)
   account.entries.sort((a,b)=>a.time.localeCompare(b.time))
   // Equipment is an investment. Keep it separate from the operating result.
-  const investments=[...purchases.values(),...guestPurchases.values(),...guestPastPurchases]
+  const investments=[...purchases.values(),...[1,2,3].flatMap(i=>[...lanInventory(i).values()]),...guestPastPurchases]
   for(const item of investments) {
     if(item.day>day) continue
     account.cash-=item.price
@@ -6612,9 +6678,9 @@ function orderLine(order,n,locationOnly=false) {
       'Arrivée à '+clockLabel(arrival):'En attente du quai'
   } else if(p?.outbound || p?.destination) {
     text='Chargement · '+(p.outbound || p.destination).id
-  } else if(p && (p===cargo || p===lanOther?.cargo)) {
-    const guest=(p===cargo)===(lanRole==='guest')
-    text='Sur les fourches'+(lanRole?' · Chariot '+(guest?2:1):'')
+  } else if(p && (p===cargo || lanCarrying(p))) {
+    const driver=p===cargo?lanSelf():lanTrucks().find(e=>e.truck.cargo===p)?.slot
+    text='Sur les fourches'+(lanRole && driver!==undefined?' · Chariot '+(driver+1):'')
   }
   else if(p?.bay) text='Stock · '+bayLabel(p)+' · '+tierName[p.tier]
   else if(p?.tier && !loose) text='Hors zone · '+tierName[p.tier]
@@ -7507,9 +7573,9 @@ function savedPositionIssue(s,rowCount,savedExits) {
         d.side*x>sideWall && d.side*x<=sideWall+semi.gap+semi.length && Math.abs(z-d.z)<=semi.half
     })
   if(!inside(s.x,s.z)) return 'Chariot hors du dépôt'
-  const guest=s.fleet?.guest
-  if(guest && !inside(guest.x,guest.z)) return 'Chariot invité hors du dépôt'
-  for(const p of [s.pedestrian,guest?.pedestrian])
+  const visitors=[s.fleet?.guest,...(Array.isArray(s.fleet?.extra)?s.fleet.extra.map(v=>v?.guest):[])]
+  if(visitors.some(g=>g && !inside(g.x,g.z))) return 'Chariot invité hors du dépôt'
+  for(const p of [s.pedestrian,...visitors.map(v=>v?.pedestrian)])
     if(p && !inside(p.x,p.z) && !(s.cour && depotPlan.staff(p.x,p.z))) return 'Piéton hors du site'
   for(const p of [...(s.yard?.parked||[]),s.yard?.trailer,
     ...jack.saved(s.field?.tools)])
@@ -7538,7 +7604,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift) || !recharge.validSave(s)) return false
   if(s.cour!==undefined && !cour.valid(s.cour,s.shift.day)) return false
   if(!Array.isArray(s.pallets) || !contratsCour.validLoads(s.cour?.job,s.pallets)) return false
-  if(s.yard!==undefined && (!yard.valid(s.yard,s.shift.day) || !s.fleet && s.yard.active[1]!==yard.starter(s.yard))) return false
+  if(s.yard!==undefined && (!yard.valid(s.yard,s.shift.day) || !s.fleet && s.yard.active.slice(1).some(id=>id!==yard.starter(s.yard)))) return false
   if(s.pedestrian!==undefined && !walking.valid(s)) return false
   if(s.shift.blocks?.length && !s.yard?.purchases?.some(e=>e.id==='diesel')) return false
   if((s.base===tiers[3] || s.lift>levels[3]+.01) && s.yard?.active[0]!=='retract') return false
@@ -7609,7 +7675,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   if(s.cargo!==null && (!numbers(s.cargo,contacts) || typeof s.cargo.withdrawing!=='boolean' ||
     !byId(s.pallets,s.cargo.id)?.active)) return false
   if(s.fleet!==undefined && (typeof validLanFleet!=='function' || !validLanFleet(s.fleet,s.shift,s.pallets,s.yard))) return false
-  const loads=[s.cargo?.id,s.fleet?.guest?.load?.id,...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
+  const loads=[s.cargo?.id,s.fleet?.guest?.load?.id,...(s.fleet?.extra || []).map(e=>e.guest?.load?.id),...s.inlets.map(d=>d.load),...s.exits.map(d=>d.load)].filter(id=>id!=null)
   if(new Set(loads).size!==loads.length) return false
   for(const d of s.inlets) {
     if(!Number.isFinite(d.time) || d.time<0 || typeof d.moving!=='boolean' || (d.moving && d.time>=4.9) ||
@@ -8603,10 +8669,10 @@ function mixWarehouse(dt=0) {
   ]
   addTraction(channels,'engine',Math.hypot(velocity,halfTrack*omega),null,keys.has('z') || keys.has('s'))
   if(yard.current()==='retract' && yard.busy) channels.push(['reach','lift',.065,.76,null])
-  const peer=lanRole==='host'?lanPeer:lanOther
-  if(peer) {
-    addTraction(channels,'peer-engine',Math.hypot(peer.velocity,halfTrack*peer.omega),peer)
-    channels.push(liftSound('peer-lift',peer.liftSpeed,peer.cargo?.mass || 0,peer))
+  for(const {truck:peer,slot} of lanTrucks()) {
+    const prefix=slot===lanRemoteSlot()?'peer':'peer'+slot
+    addTraction(channels,prefix+'-engine',Math.hypot(peer.velocity,halfTrack*peer.omega),peer)
+    channels.push(liftSound(prefix+'-lift',peer.liftSpeed,peer.cargo?.mass || 0,peer))
   }
   const outage=activeEvent('outage')
   for(const d of inlets) {
@@ -8951,7 +9017,7 @@ let selected=null,pinnedBill=null,recoveryBill=null
 
 // Last resort for a real wedge. Never run this during an ordinary deposit.
 function recoveryRow(p) {
-  if(lanRole==='guest' || p===lanOther?.cargo || (p && jack.carries(p))) return null
+  if(lanRole==='guest' || lanCarrying(p) || (p && jack.carries(p))) return null
   if(!p?.active || !p.bill || p===cargo || p.lost || p.outbound || p.destination ||
     p.loose?.broken || Math.hypot(p.vx,p.vz)>.01) return
   if(p.loose) {

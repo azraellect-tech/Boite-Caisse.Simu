@@ -124,7 +124,7 @@ const semi=(()=>{
   function review(items,d) {
     const outbound=items.filter(it=>it.target.depth)
     const aboard=outbound.filter(({p})=>p?.active && !p.lost && !p.loose && !p.lanLoose &&
-      p!==cargo && p!==lanOther?.cargo && p.tier===0 && d.side*p.x>=sideWall+gap+.7 &&
+      p!==cargo && !lanCarrying(p) && p.tier===0 && d.side*p.x>=sideWall+gap+.7 &&
       Math.abs(p.z-d.z)<=half)
     const mass=aboard.reduce((kg,{p})=>kg+p.mass,0)
     const centre=mass?aboard.reduce((m,{p})=>m+p.mass*(d.side*p.x-sideWall-gap),0)/mass:0

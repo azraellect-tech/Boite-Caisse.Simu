@@ -3,13 +3,12 @@
 const jack=(()=>{
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const axle=2.31,rise=.095,jackClearance=.24-.144,capacity=1500
-  // Slot 0 always belongs to the host, slot 1 to the guest. The
-  // inventory contains no collider or world coordinates while folded.
-  const units=[null,null],drives=[{speed:0,turn:0},{speed:0,turn:0}]
-  const held=(guest=false)=>!!units[+guest]
-  const raised=(guest=false)=>!!units[+guest]?.raised
-  const yaw=(guest=false)=>units[+guest]?.a??null
-  const state=(guest=false)=>units[+guest]?{...units[+guest]}:null
+  // L'outil reste lié au joueur, y compris lors d'un changement de véhicule.
+  const units=Array(4).fill(null),drives=Array.from(units,()=>({speed:0,turn:0}))
+  const held=(guest=false)=>!!units[lanSlot(guest)]
+  const raised=(guest=false)=>!!units[lanSlot(guest)]?.raised
+  const yaw=(guest=false)=>units[lanSlot(guest)]?.a??null
+  const state=(guest=false)=>units[lanSlot(guest)]?{...units[lanSlot(guest)]}:null
   const carrier=p=>p && units.find(u=>u && u.load===p.id && u.number===p.bill?.number)
   const carries=p=>!!carrier(p)
   const frame=s=>rect(s.x,s.z,s.a)
@@ -28,17 +27,15 @@ const jack=(()=>{
     drives[i].turn=drives[i].speed=0
   }
   function reset() {
-    clearSlot(0)
-    clearSlot(1)
+    units.forEach((_,i)=>clearSlot(i))
   }
-  const save=()=>units.some(Boolean)?[state(false),state(true)]:null
-  // Accept the former shared jack, including a parked unit. Only the
-  // two driver slots are emitted by current builds.
+  const save=()=>units.some(Boolean)?units.map((_,i)=>state(i)):null
+  // Accept the former shared jack, including a parked unit, and two-player saves.
   const saved=s=>s==null?[]:Array.isArray(s)?s.filter(Boolean):[s]
   function validUnit(s) {
     if(!s || ![s.x,s.z,s.a,s.u,s.v,s.angle,s.spin].every(Number.isFinite) ||
       !depotPlan.validPoint(s.x,s.z) || Math.abs(s.a)>Math.PI ||
-      Math.abs(s.spin)>Math.PI || ![null,0,1].includes(s.owner)) return false
+      Math.abs(s.spin)>Math.PI || ![null,0,1,2,3].includes(s.owner)) return false
     if(s.raised!==undefined && typeof s.raised!=='boolean') return false
     if(s.load===null) return s.number===null && s.u===0 && s.v===0 && s.angle===0
     return (s.raised===true || s.raised===undefined && s.owner!==null) &&
@@ -49,17 +46,18 @@ const jack=(()=>{
   function valid(data) {
     if(data==null) return true
     if(!Array.isArray(data)) return validUnit(data)
-    if(data.length!==2 || data[0]?.load && data[0].load===data[1]?.load) return false
-    for(let i=0;i<2;i++) {
+    if(data.length!==2 && data.length!==units.length) return false
+    for(let i=0;i<data.length;i++) {
       const s=data[i]
       if(s!==null && (!validUnit(s) || s.owner!==i)) return false
+      if(s?.load && data.some((item,j)=>j<i && item?.load===s.load)) return false
     }
     return true
   }
   function sync(data) {
     if(!valid(data)) return
     const list=saved(data)
-    for(let i=0;i<2;i++) {
+    for(let i=0;i<units.length;i++) {
       const s=list.find(q=>q.owner===i)
       if(s) units[i]={...s,raised:s.raised??!!s.load}
       else if(units[i]) clearSlot(i)
@@ -99,7 +97,7 @@ const jack=(()=>{
     const list=[]
     if(benchmarkScene) return list
     for(const unit of units) {
-      if(!unit || skip!==null && unit.owner===+skip) continue
+      if(!unit || skip!==null && unit.owner===lanSlot(skip)) continue
       const parts=body(frame(unit))
       if(camera) list.push(parts[3])
       else list.push(...parts)
@@ -153,7 +151,7 @@ const jack=(()=>{
   function restingFloor(p) {
     return p.active && !p.tier && !p.lost && !p.fall && !p.loose && !p.lanLoose && !p.lanBroken &&
       !p.outbound && !p.destination && !p.inbound && !p.shipped &&
-      p!==cargo && p!==lanOther?.cargo && Math.hypot(p.vx,p.vz)<.01
+      p!==cargo && !lanCarrying(p) && Math.hypot(p.vx,p.vz)<.01
   }
   function pickup(unit) {
     const t=frame(unit),parts=body(t)
@@ -169,7 +167,7 @@ const jack=(()=>{
         const job=handling.current(),index=-p.bill.number
         if(!job || job.feed===index || job.feed2===index) continue
       }
-      if(!passages.clearJack([b],null,unit.owner===1)) continue
+      if(!passages.clearJack([b],null,unit.owner)) continue
       return p
     }
     return null
@@ -179,13 +177,13 @@ const jack=(()=>{
   function underDeck(unit) {
     const [,left,right]=body(frame(unit))
     return pallets.some(p=>{
-      if(!p.active || p.tier && !p.loose || p===cargo || p===lanOther?.cargo) return false
+      if(!p.active || p.tier && !p.loose || p===cargo || lanCarrying(p)) return false
       const b=footprint(p)
       return overlaps(left,b) || overlaps(right,b)
     })
   }
   function clear(t,from,load,guest,speed=0) {
-    const unit=units[+guest]
+    const unit=units[lanSlot(guest)]
     const next=from?body(t):deployment(t),old=from?body(from):[]
     if(load) {
       next.push(location(t,unit,load))
@@ -214,7 +212,7 @@ const jack=(()=>{
     const obstacle=next.findIndex((b,i)=>semi.enters(b) || outside(b,guest) || rackContact(b,old[i]) || !from && inRack(b))
     if(obstacle>=0) return stop(obstacle)
     for(const p of pallets) {
-      if(!p.active || p===load || p===cargo || p===lanOther?.cargo ||
+      if(!p.active || p===load || p===cargo || lanCarrying(p) ||
         p.tier && !p.loose || Math.hypot(p.x-t.x,p.z-t.z)>4.4) continue
       const b=footprint(p)
       if(obstructs(next[0],b,old[0])) return stop(0,p)
@@ -233,8 +231,9 @@ const jack=(()=>{
     if(!clear(t,null,null,guest)) return false
     // The host serialises requests. A pending action reserves the space
     // for the other player's unfolding jack, not the whole warehouse.
-    const other=walking.other(guest)
-    if(other && floorWork.motion(!guest)?.id==='jack-grab') {
+    for(let i=0;i<units.length;i++) {
+      const other=walking.remoteAt(i)
+      if(!other || i===lanSlot(guest) || floorWork.motion(i)?.id!=='jack-grab') continue
       const queued=deployment(rect(other.x,other.z,other.yaw))
       if(deployment(t).some(b=>queued.some(q=>overlaps(b,q)))) return false
     }
@@ -258,19 +257,19 @@ const jack=(()=>{
     }
   }
   function release(guest=false) {
-    const unit=units[+guest]
+    const unit=units[lanSlot(guest)]
     if(unit) drop(unit,false)
-    clearSlot(+guest)
+    clearSlot(lanSlot(guest))
   }
   function actions(p,guest=false) {
     if(!p || p.seat || p.board) return []
-    const unit=units[+guest]
+    const unit=units[lanSlot(guest)]
     const action=(id,label,hint,seconds,disabled)=>({id:'jack-'+id,label,hint,seconds,x:p.x,z:p.z,disabled})
     if(!unit) {
       const reason=deployable(p,guest)?undefined:'Dégagez la droite et les 2,45 m devant vous, ou alignez les bras sous la palette.'
       return [action('grab','Sortir le transpalette','Orientez le regard dans le sens des fourches.',1.65,reason)]
     }
-    const {speed,turn}=drives[+guest]
+    const {speed,turn}=drives[lanSlot(guest)]
     const load=current(unit),candidate=unit.raised?null:pickup(unit)
     const stop=Math.abs(speed)+Math.abs(turn)>.01?'Immobilisez le transpalette.':undefined
     const list=[]
@@ -287,7 +286,7 @@ const jack=(()=>{
   function perform(id,p,guest=false) {
     const item=actions(p,guest).find(a=>a.id===id)
     if(!item || item.disabled) return false
-    const index=+guest
+    const index=lanSlot(guest)
     drives[index].speed=drives[index].turn=p.speed=p.pace=p.turn=0
     if(id==='jack-grab') {
       const a=wrap(p.yaw)
@@ -319,7 +318,7 @@ const jack=(()=>{
   function advance(p,code,dt,guest=false) {
     if(!held(guest)) return false
     if(!(dt>0)) return true
-    const unit=units[+guest],drive=drives[+guest]
+    const unit=units[lanSlot(guest)],drive=drives[lanSlot(guest)]
     let {speed,turn}=drive
     const load=current(unit)
     if(unit.load && !load) drop(unit,false)
@@ -509,7 +508,7 @@ const jack=(()=>{
     const crossed=t=>before<t && run.progress>=t
     if(run.id==='jack-grab' && crossed(wheelsDown))
       playSharedSound('jackLand',.4,offset(rect(run.x,run.z,run.face),1.48,0))
-    const unit=units[+guest]
+    const unit=units[lanSlot(guest)]
     if(!unit) return
     if(run.id==='jack-lift') {
       for(let i=0;i<pumpStrokes;i++) {
@@ -526,8 +525,8 @@ const jack=(()=>{
     for(let i=0;i<units.length;i++) {
       const unit=units[i]
       if(!unit) continue
-      const p=i===Number(lanRole==='guest')?walking.state:walking.remote
-      if(!p || p.board || p.seat || p.fall || floorWork.tucking(!!i) || p.speed<=.01) continue
+      const p=walking.remoteAt(i)
+      if(!p || p.board || p.seat || p.fall || floorWork.tucking(i) || p.speed<=.01) continue
       // Operator speed includes the arc about the load rollers. A pivot
       // moves the steering wheels over a shorter arc, even with zero spin.
       const straight=Math.sqrt(Math.max(0,p.speed**2-(axle*p.turn)**2))
@@ -543,7 +542,7 @@ const jack=(()=>{
     return {x:.87-Math.sin(a)*length,y:.285+Math.cos(a)*length,z:.164}
   }
   function elevation(unit) {
-    const action=floorWork.motion(unit.owner===1)
+    const action=floorWork.motion(unit.owner)
     if(action?.id==='jack-drop') return rise*(1-action.progress)
     return unit.load?rise:0
   }
@@ -552,7 +551,7 @@ const jack=(()=>{
     p.model.rotation.set(0,-p.a,0,'YXZ')
   }
   function drawOne(guest,operator) {
-    const drive=drives[+guest],unit=units[+guest],action=floorWork.motion(guest)
+    const drive=drives[lanSlot(guest)],unit=units[lanSlot(guest)],action=floorWork.motion(guest)
     const changing=action?.id==='jack-grab' || action?.id==='jack-release'
     const g=changing && operator && gesture(action.id,action.progress)
     if(benchmarkScene || (g?!g.visible:!unit)) return hide(drive)
@@ -591,9 +590,13 @@ const jack=(()=>{
     rollers.rotation.z=2*wheels.rotation.z
   }
   function draw(pedestrian) {
-    const client=lanRole==='guest'
-    drawOne(false,client?lanOther?.pedestrian:walking.state)
-    drawOne(true,client?pedestrian || walking.state:walking.remote)
+    const self=lanSelf()
+    for(let i=0;i<units.length;i++) {
+      if(!units[i] && !drives[i].model && !floorWork.motion(i)) continue
+      const p=i===self?pedestrian || walking.state:
+        lanRole==='guest'?lanTruckAt(i)?.pedestrian:walking.remoteAt(i)
+      drawOne(i,p)
+    }
   }
   return {reset,held,raised,yaw,carries,state,save,saved,valid,sync,restore,solids,blocks,struck,intersects,near,gesture,
     release,actions,perform,advance,draw,pose,hands,cues,sound}

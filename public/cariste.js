@@ -14,8 +14,7 @@ const cabFit={
     // Les deux roues arrière braquent à l'opposé du virage et à des
     // angles différents. À 25° les deux poignées restent à portée
     // même lorsque le cariste se retourne en butée.
-    angle(remote) {
-      const input=remote?lanOther.steeringInput:steeringInput
+    angle(remote,input=remote?lanOther.steeringInput:steeringInput) {
       return -input*THREE.MathUtils.degToRad(25)
     }
   }
@@ -68,9 +67,11 @@ function pocketJack(action) {
 }
 // The cable follows the visible grip, including through a camera switch.
 // When neither rig has the plug, it belongs to its stationary socket.
+function operatorKey(slot) { return slot>1?'visitor'+slot:slot?'visitor':'uniform' }
 function operatorPlug(guest=false,fuel=false) {
+  const owner=uniforms.slot(guest)
   const view=operatorHands.view
-  const rig=view?.guest===guest && view.root.visible?view.plug:operatorPlug.models?.[+guest]
+  const rig=view?.root.visible && uniforms.slot(view.guest)===owner?view.plug:operatorPlug.models?.[owner]
   return rig?.grip.visible && rig.grip.parent.visible && rig.grip.userData.fuel===fuel?rig.grip:null
 }
 function plugRig(parent,eyes=false) {
@@ -584,7 +585,7 @@ function drapeHair(head) {
 function createOperator(guest=false,preview=null) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
-  const key=guest?'visitor':'uniform',look=preview || uniforms.current(guest)
+  const owner=uniforms.slot(guest),key=operatorKey(owner),look=preview || uniforms.current(guest)
   const profile=operatorBuild(look)
   // The studio never overwrites either live operator's suit. A change of
   // clothing replaces one cached set, including the first person sleeves.
@@ -595,7 +596,8 @@ function createOperator(guest=false,preview=null) {
   const {parts,material,mitts,dispose}=preview?tailor():createOperator[key]
   const model=new THREE.Group(),pelvis=new THREE.Group()
   model.name='Cariste 07'
-  model.userData.guest=guest
+  model.userData.guest=owner>1?owner:!!owner
+  model.userData.slot=owner
   model.add(pelvis)
   function joint(parent,key,x,y,z) {
     const mesh=new THREE.Mesh(parts[key],material)
@@ -712,7 +714,7 @@ function createOperator(guest=false,preview=null) {
     if(job==='plug' && !plug) {
       plug=plugRig(model)
       if(closeHands) plug.grip.traverse(node=>node.layers.set(outsideLayer))
-      ;(operatorPlug.models??=[])[+guest]=plug
+      ;(operatorPlug.models??=[])[owner]=plug
     }
     const cable=job==='plug'?plug.pose(action,swing):null
     const bendToSocket=cable?.work || 0,lean=cable?.lean || 0
@@ -939,7 +941,7 @@ function createOperator(guest=false,preview=null) {
   return {model,pose,look,viewpoint,boots:sides.map(side=>side.boot),dispose() {
     for(const fabric of drapes) fabric.dispose()
     feed?.mesh.geometry.dispose()
-    if(plug && operatorPlug.models?.[+guest]===plug) operatorPlug.models[+guest]=null
+    if(plug && operatorPlug.models?.[owner]===plug) operatorPlug.models[owner]=null
     // Live garments are shared with the first-person view and released
     // when the slot is replaced. A studio rig owns its own garments.
     if(preview) dispose()
@@ -1486,7 +1488,7 @@ function operatorHands(camera,eyes,guest,action) {
     if(view) view.root.visible=false
     return
   }
-  const key=guest?'visitor':'uniform'
+  const owner=uniforms.slot(guest),key=operatorKey(owner)
   if(createOperator[key]?.look!==uniforms.current(guest)) createOperator(guest)
   const {parts,material,mitts}=createOperator[key]
   if(!view) {

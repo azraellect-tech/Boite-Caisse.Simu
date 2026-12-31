@@ -6,7 +6,17 @@ const passages=(()=>{
   // During vehicle simulation the globals already represent the driver
   // being stepped. No input or camera swap is needed to test a candidate.
   const localTruck=()=>({vehicle:yard.current(),x,z,heading,sideShift,mastTilt,lift,bend,steeringInput,cargo,truckPose,carryingTruck})
-  const owner=guest=>guest===(lanRole==='guest')?localTruck():lanOther
+  function owner(guest) {
+    const i=lanSlot(guest)
+    if(drivingGuestTruck) {
+      if(!i) return lanOther
+      if(i===lanSlot(true)) return localTruck()
+    }
+    return i===lanSelf()?localTruck():lanTruckAt(i)
+  }
+  const slots=[0,1,2,3]
+  // La paire hôte / invité actif conserve ses identifiants historiques.
+  const visitor=i=>i===0?false:i===lanRemoteSlot()?true:i
   const frameOf=s=>rect(s.x,s.z,s.heading)
 
   // Keep the indices stable across motion, even while the lift passes
@@ -52,7 +62,7 @@ const passages=(()=>{
     // Include a fallen operator. The leveller must stay down while the
     // operator gets up, even though moving vehicles can now pass over them.
     const inside=p=>p && d.side*(p.x-d.x)>-.4-radius && Math.abs(p.z-d.z)<1.77+radius
-    return !!(inside(walking.other(true)) || inside(walking.other(false)))
+    return slots.some(i=>inside(walking.remoteAt(i)))
   }
   const trailerEnd=()=>sideWall+semi.gap+semi.length-.12
   function radiusAt(px,pz) {
@@ -139,7 +149,7 @@ const passages=(()=>{
         p.bill && (job?.feed===-p.bill.number || job?.feed2===-p.bill.number))) continue
       const split=detached(p)
       if(split) tilted(p.box,p.a,.635,.52,freight.bodyDepth(p)/2,0,bottom,top,add)
-      if(!p.active && !p.inbound || p===cargo || p===lanOther?.cargo) continue
+      if(!p.active && !p.inbound || p===cargo || lanCarrying(p)) continue
       const high=(split || p.lost) ? .32 : palletHeight
       if(p.loose || p.lanLoose) {
         tilted(p.model,p.a,palletWidth/2,high/2,freight.span(p)/2,high/2,bottom,top,add)
@@ -152,16 +162,22 @@ const passages=(()=>{
     }
 
     if(throwing) return list
-    for(const s of [localTruck(),lanOther]) {
+    for(const i of slots) {
+      const s=owner(i)
       if(!s) continue
+      // Sans charge, même les fourches du mât déployé restent à moins de 5 m.
+      if(!s.cargo && (Math.abs(s.x-px)>reach+5 || Math.abs(s.z-pz)>reach+5)) continue
       const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift,s.vehicle)
       volumes(parts,s,camera).forEach(add)
     }
     jack.solids(camera,skipJack?guest:null).forEach(add)
     // A point with an extra radius gives an exact moving disk against
     // disk test, also for the other player's path past the cab door.
-    const other=walking.other(guest)
-    if(other && !other.fall) list.push({...rect(other.x,other.z,0,0,0),round:radiusAt(other.x,other.z)})
+    for(const i of slots) {
+      if(i===lanSlot(guest)) continue
+      const other=walking.remoteAt(i)
+      if(other && !other.fall) list.push({...rect(other.x,other.z,0,0,0),round:radiusAt(other.x,other.z)})
+    }
     return list
   }
 
@@ -356,8 +372,8 @@ const passages=(()=>{
       sweep([before],p.x,p.z,dx,dz,r,true,false).t<1
   }
   function hitTruck(parts,previous=null,state=null,old=null,loadContacts=null) {
-    const host=walking.other(true),guest=walking.other(false),struck=[]
-    if(!vulnerable(host) && !vulnerable(guest)) return struck
+    const struck=[]
+    if(!slots.some(i=>vulnerable(walking.remoteAt(i)))) return struck
     state??=localTruck()
     const before=previous && volumes(previous,old || state)
     const next=volumes(parts,state)
@@ -368,33 +384,35 @@ const passages=(()=>{
         struck.push(visitor)
       } else if(next.some((b,i)=>i!==3 && hits(p,b,before?.[i]))) struck.push(visitor)
     }
-    check(host,false)
-    check(guest,true)
+    for(const i of slots) check(walking.remoteAt(i),visitor(i))
     return struck
   }
   function hitPallet(box,before=null,tier=0) {
     const struck=[]
     if(tier!==0) return struck
-    for(const guest of [false,true]) {
-      const p=walking.other(!guest)
-      if(vulnerable(p) && hits(p,box,before)) struck.push(guest)
+    for(const i of slots) {
+      const p=walking.remoteAt(i)
+      if(vulnerable(p) && hits(p,box,before)) struck.push(visitor(i))
     }
     return struck
   }
   function blocks(parts,previous=null,state=null,old=null,ignoreWalking=false) {
-    const host=blocker(walking.other(true),ignoreWalking),guest=blocker(walking.other(false),ignoreWalking)
-    if(!host && !guest && !jack.near(parts.chassis)) return false
+    const nearby=slots.some(i=>blocker(walking.remoteAt(i),ignoreWalking))
+    if(!nearby && !jack.near(parts.chassis)) return false
     state??=localTruck()
     const before=previous && volumes(previous,old || state)
     const next=volumes(parts,state)
     if(jack.blocks({chassis:parts.chassis,all:next},before && {all:before})) return true
-    if(!host && !guest) return false
-    return next.some((b,i)=>
-      blocksPerson(host,b,before?.[i]) || blocksPerson(guest,b,before?.[i]))
+    return nearby && slots.some(i=>{
+      const p=blocker(walking.remoteAt(i),ignoreWalking)
+      return p && next.some((b,j)=>blocksPerson(p,b,before?.[j]))
+    })
   }
   function clearJack(next,old,guest) {
-    const other=walking.other(guest)
-    if(next.some((b,i)=>blocksPerson(other,b,old?.[i]))) return false
+    for(const slot of slots) {
+      const other=walking.remoteAt(slot)
+      if(other && slot!==lanSlot(guest) && next.some((b,i)=>blocksPerson(other,b,old?.[i]))) return false
+    }
     const blocked=q=>next.some((b,i)=>obstructs(b,q,old?.[i]))
     if(yard.solids.some(blocked) || jack.solids(false,guest).some(blocked)) return false
     if(charger.visible && stationBases.some(blocked)) return false
@@ -412,7 +430,8 @@ const passages=(()=>{
       if(blocked(offset(d.frame,side*1.86,.13,.115,.15))) return false
     for(const d of semi.docks) for(const side of [-1,1])
       if(blocked(rect(d.x-d.side*.13,d.z+1.86*side,0,.15,.115))) return false
-    for(const s of [localTruck(),lanOther]) {
+    for(const i of slots) {
+      const s=owner(i)
       if(!s) continue
       const parts=shapes(frameOf(s),s.cargo,s.sideShift,s.mastTilt,s.lift,s.vehicle)
       if(volumes(parts,s).some(blocked)) return false
@@ -420,8 +439,7 @@ const passages=(()=>{
     return true
   }
   function blocksPallet(box,before,tier=0,ignoreWalking=false) {
-    return tier===0 && (yard.blocks(box,before) || blocksPerson(blocker(walking.other(true),ignoreWalking),box,before) ||
-      blocksPerson(blocker(walking.other(false),ignoreWalking),box,before) ||
+    return tier===0 && (yard.blocks(box,before) || slots.some(i=>blocksPerson(blocker(walking.remoteAt(i),ignoreWalking),box,before)) ||
       jack.blocks({chassis:box,all:[box]},before && {all:[before]}))
   }
   return {free,exit,canBoard,boardingPoint,move,cameraDistance,blocks,blocksPallet,clearJack,path,accessible,

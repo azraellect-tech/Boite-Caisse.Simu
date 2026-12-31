@@ -25,7 +25,7 @@ const cour=(()=>{
   }
   function valid(c,day) {
     return !!c && Number.isFinite(c.gate) && c.gate>=0 && c.gate<=gateHeight &&
-      [-1,0,1].includes(c.owner) && [-1,0,1].includes(c.from) &&
+      [-1,0,1,2,3].includes(c.owner) && [-1,0,1].includes(c.from) &&
       Number.isFinite(c.delay) && c.delay>=0 && c.delay<=2 &&
       ['manual','fault','rain','night'].every(k=>typeof c[k]==='boolean') &&
       importsYard.valid(c.imports) && trafic.valid(c.traffic) && contratsCour.valid(c.job,day) &&
@@ -86,7 +86,7 @@ const cour=(()=>{
       obj.aabbNeedsUpdate=true
     }
   }
-  const reserved=(c,guest)=>c.owner!==-1 && c.owner!==Number(guest)
+  const reserved=(c,guest)=>c.owner!==-1 && c.owner!==lanSlot(guest)
   const guestDriver=()=>drivingGuestTruck || lanRole==='guest'
   function walls(add,guest,top) {
     fixed.forEach(add)
@@ -128,19 +128,19 @@ const cour=(()=>{
   // Un feu indique si l'ensemble peut passer, indépendamment de l'instant
   // où les premières pointes s'engagent. La physique reste celle de l'hôte.
   function vehicleAt(guest) {
-    if(guest!==guestDriver()) return lanOther || lanPeer
+    if(lanSlot(guest)!==lanSlot(guestDriver())) return lanTrucks().find(e=>e.slot===lanSlot(guest))?.truck
     return {x,z,heading,lift,sideShift,mastTilt,cargo,carryingTruck,truckPose,base:fork.base,carry:fork.carry}
   }
   function convoyTop(t,guest) {
     const h=Math.max(t.lift,(t.base||0)+(t.carry?clearance:0))
     const top=truckTop(h,t.cargo,t.carryingTruck,yard.current(guest))
-    const rider=t.carryingTruck && vehicleAt(!guest)
+    const rider=t.carryingTruck && (vehicleAt(lanPhysics.riderSlot(lanSlot(guest))) || [0,1,2,3].map(vehicleAt).find(r=>r?.truckPose?.phase==='carried'))
     if(!rider) return top
-    return Math.max(top,(rider.truckPose?.y||0)+truckTop(rider.lift,rider.cargo,false,yard.current(!guest)))
+    return Math.max(top,(rider.truckPose?.y||0)+truckTop(rider.lift,rider.cargo,false,rider.vehicle || yard.current(!guest)))
   }
   function required(c) {
-    const guest=c.owner<0?guestDriver():!!c.owner
-    if(walking.other(!guest)) return passages.standingTop
+    const guest=c.owner<0?lanSlot(guestDriver()):c.owner
+    if(walking.remoteAt(lanSlot(guest))) return passages.standingTop
     const trailer=yard.current(guest)==='tracteur' && yard.coupled?yard.trailerTop(c):0
     const t=vehicleAt(guest)
     return Math.max(trailer,t?convoyTop(t,guest):gateHeight)
@@ -148,9 +148,9 @@ const cour=(()=>{
   const offline=()=>state.fault || !!activeEvent('outage')
   const nearControl=p=>p && !p.fall && Math.abs(p.x-doorX)<1.9 && Math.abs(p.z+8.84)<1.6
   function request(guest) {
-    const t=guest?lanPeer:vehicleAt(false)
+    const t=vehicleAt(guest)
     if(!t) return null
-    const p=walking.other(!guest)
+    const p=walking.remoteAt(lanSlot(guest))
     let held=false,wants=false,tooTall=false,from=0,crossing=false
     if(Math.abs(t.x-doorX)<8 && Math.abs(t.z-doorZ)<7) {
       const parts=shapes(rect(t.x,t.z,t.heading),t.cargo,t.sideShift,t.mastTilt,t.lift,yard.current(guest))
@@ -174,13 +174,14 @@ const cour=(()=>{
     const c=state,old=c.gate
     const lost=offline()
     if(!lost) c.manual=false
-    const near=([x,lanPeer?.x,walking.state?.x,walking.remote?.x]).some(u=>Math.abs(u-doorX)<8)
+    const near=Math.abs(x-doorX)<8 || Math.abs(walking.state?.x-doorX)<8 ||
+      lanTrucks().some(e=>Math.abs(e.truck.x-doorX)<8 || Math.abs(e.pedestrian?.x-doorX)<8)
     if(!near && !old && !c.manual){c.owner=-1;c.delay=0;gateMoving=false;return}
-    const a=near?[request(false),request(true)]:[]
+    const a=near?[0,1,2,3].map(request):[]
     // Le chariot porté prolonge le convoi, il ne réserve pas un second passage.
-    for(const i of [0,1]) if(a[i] && a[1-i] && (i?lanPeer.truckPose:truckPose)?.phase==='carried') {
-      a[1-i].held ||= a[i].held
-      a[i]=null
+    for(const i of a.keys()) if(a[i] && vehicleAt(i)?.truckPose?.phase==='carried') {
+      const driver=a.findIndex((v,j)=>v && lanPhysics.riderSlot(j)===i)
+      if(driver>=0) {a[driver].held ||= a[i].held;a[i]=null}
     }
     const occupied=yard.solids.some(b=>overlaps(sensor,b)) ||
       jack.solids().some(b=>overlaps(sensor,b)) ||
@@ -194,10 +195,11 @@ const cour=(()=>{
     if(c.owner===-1) {
       // Ne pas reprendre la priorité en sortant si l’autre pilote attend.
       // Un engin parallèle dans le croisement E02 passe avant un entrant.
-      for(const i of last===0?[1,0]:[0,1]) {
+      for(let offset=1;offset<=4;offset++) {
+        const i=(last+offset)%4
         const p=a[i]
         if(!p || (!p.wants && !(old>0 && p.held))) continue
-        if(!old && p.from>0 && a[1-i]?.crossing) continue
+        if(!old && p.from>0 && a.some((other,j)=>i!==j && other?.crossing)) continue
         c.owner=i
         c.from=p.from
         break
@@ -212,7 +214,7 @@ const cour=(()=>{
   }
   function control(id,guest=false) {
     if(id==='manuel') {
-      if(!offline() || !nearControl(walking.other(!guest))) return {ok:false,text:'Approchez de la commande rouge à pied.'}
+      if(!offline() || !nearControl(walking.remoteAt(lanSlot(guest)))) return {ok:false,text:'Approchez de la commande rouge à pied.'}
       state.manual=true
       return {ok:true,text:'Déverrouillage de secours · Porte en ouverture.'}
     }

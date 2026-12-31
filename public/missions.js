@@ -199,7 +199,7 @@ const handlingView=(()=>{
     selected=shift.exercise?.id ?? selected
     station=floorWork.training?.n ?? station
     tab(!shift.exercise && (field || !!floorWork.training))
-    $('job-note').textContent=front.hidden?'Démarrer relance le service libre'+(lanPeer?' pour les deux pilotes.':'.'):
+    $('job-note').textContent=front.hidden?'Démarrer relance le service libre'+(lanPeer?' pour toute l’équipe.':'.'):
       'Votre carrière reste intacte. En LAN, l’hôte choisit la mission après la connexion du deuxième pilote.'
     dialog.showModal()
     syncDriverPointer()
@@ -419,7 +419,7 @@ const handlingView=(()=>{
           mark(4,pad,ref+' · TAPIS','#71ffe0')
           const wrong=pallets.find(q=>q!==p && handling.stable(q) && semi.onPad(q,dock))
           if(wrong) return tell('Retirer '+wrong.bill.ref,'Libérez le tapis pour '+ref+'.',wrong)
-          if(p===lanOther?.cargo) return tell('Coéquipier · '+ref,'Laissez votre coéquipier terminer la manœuvre.',p)
+          if(lanCarrying(p)) return tell('Coéquipier · '+ref,'Laissez votre coéquipier terminer la manœuvre.',p)
           if(site.depth) {
             if(p===cargo) return tell(ref+' → '+target.label,'Déposez la palette à sa réception.',target)
             if(dock.side*p.x>sideWall) return tell('Dégager le tapis','Reculez pour laisser sortir '+ref+'.',pad)
@@ -443,7 +443,7 @@ const handlingView=(()=>{
       const aboard=work && cargo===p,ref=handling.ref(i)
       if(aboard && semi.placed(cargo,target)) return tell('Espace · Déposer '+ref,
         'Position correcte. Immobilisez le chariot, déposez la palette et reculez.')
-      const label=aboard?target.label:p===lanOther?.cargo?'Coéquipier':'Prendre'
+      const label=aboard?target.label:lanCarrying(p)?'Coéquipier':'Prendre'
       const hint=target.stop?`Arrêt ${target.stop} · ${ref} au repère ${target.label}. Entrez droit, fourches basses.`:
         'Ressortez en marche arrière. Déposez '+ref+' sur '+target.label+'.'
       return tell(aboard?ref+' → '+label:label+' '+ref,hint,aboard?target:p || site)
@@ -472,7 +472,7 @@ const handlingView=(()=>{
       point=p || site
       const loc=p?.bay?p.bay.id+(p.tier?' · '+tierName[p.tier]:''):p?.bill.incident?'Incident':'Sol'
       detail=kind==='count' && handling.aimed(driver,p)?'E · Relever '+ref:
-        (p===lanOther?.cargo?'Coéquipier · ':kind==='count'?'Relever ':'Prendre ')+ref+' · '+loc
+        (lanCarrying(p)?'Coéquipier · ':kind==='count'?'Relever ':'Prendre ')+ref+' · '+loc
     }
     display(title,detail,point)
     if(idle) return ''

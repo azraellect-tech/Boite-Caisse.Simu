@@ -9,9 +9,9 @@ const staffHall=(()=>{
   // The host chooses a clear arrival point for each operator. A late
   // guest can still use the locker if the host stepped into their spot.
   function arrival(guest) {
-    const offsets=guest?[.62,-.62,1.28,-1.28]:lanRole?[-.62,.62]:[0]
-    for(const dx of offsets) {
-      const x=axis+dx,z=13.22
+    const offsets=[-.62,.62,-1.42,1.42],first=lanRole?offsets[lanSlot(guest)]:0
+    for(const z of [13.22,14.12]) for(const dx of [first,...offsets]) {
+      const x=axis+dx
       if(passages.free(x,z,guest)) {
         const yaw=Math.atan2(cabinet[1]-z,-dx*.48)
         return {x,z,yaw,face:yaw,pitch:-.145,first:true,view:driverView}

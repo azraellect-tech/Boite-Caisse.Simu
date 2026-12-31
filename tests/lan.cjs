@@ -498,7 +498,7 @@ async function testLan() {
   async function checkVehiclePool(host,guest) {
     const both=(condition,arg)=>Promise.all([host,guest].map(page=>wait(page,condition,arg)))
     const inBay=id=>{
-      const {x,z,heading}=depotPlan.slot(id,id==='base')
+      const {x,z,heading}=yard.home(id,true)
       const p=yard.position(id,true)
       return p && !p.active && p.x===x && p.z===z && p.heading===heading
     }
@@ -506,13 +506,13 @@ async function testLan() {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
       if(!career) {
-        // A v33 client cannot read custom hair. Refuse it before play.
+        // A v34 client cannot decode four seats. Refuse it before play.
         const response=await new Promise((resolve,reject)=>{
           const socket=createConnection({host:'127.0.0.1',port:47007})
           socket.setTimeout(3000,()=>socket.destroy(Error('Ancien protocole sans réponse')))
           socket.on('error',reject)
           socket.on('connect',()=>socket.write(JSON.stringify({
-            kind:'hello',revision:33,playerId:'a356ab90-be23-4321-8000-772d951a0111'
+            kind:'hello',revision:34,playerId:'a356ab90-be23-4321-8000-772d951a0111'
           })+'\n'))
           let line=''
           socket.on('data',data=>{line+=data})
@@ -837,7 +837,7 @@ async function testLan() {
     await shutdown(guest)
     guest=await open()
     await join(true)
-    await both(()=>yard.current(true)==='elec' && yard.wire().reserve.diesel===37)
+    await both(()=>yard.current(true)==='elec' && (yard.wire().reserve.diesel??yard.position('diesel')?.energy)===37)
     await order('diesel','select')
     await board('diesel')
     assert.equal(await guest.evaluate(()=>shift.energy),37)
@@ -847,7 +847,7 @@ async function testLan() {
     guest=await open(original)
     await joinGame(guest)
     await boardOperators(host,guest)
-    await both(()=>yard.current(false)==='elec' && yard.current(true)==='elec' && yard.wire().reserve.diesel===37)
+    await both(()=>yard.current(false)==='elec' && yard.current(true)==='elec' && (yard.wire().reserve.diesel??yard.position('diesel')?.energy)===37)
     assert.equal(await guest.evaluate(()=>shift.energy),100)
     console.log('Nouvelle journée LAN, recharge électrique, gazole conservé, départ de l’hôte et nouveau partenaire OK')
     await checkExtensions(host,guest)
@@ -1505,22 +1505,7 @@ async function testLan() {
     console.log('Couleurs propres à chaque chariot, synchronisation et réinitialisation OK')
     assert.equal(await host.evaluate(() => localStorage.getItem(saveKey)), null)
     assert.equal(await guest.evaluate(() => localStorage.getItem(saveKey)), null)
-    await new Promise((accept, reject) => {
-      const socket = createConnection({ host: '127.0.0.1', port: 47007 })
-      socket.setTimeout(3000, () => socket.destroy(Error('Le troisième joueur attend toujours')))
-      socket.on('error', reject)
-      let response = ''
-      socket.on('data', chunk => { response += chunk })
-      socket.on('close', () => {
-        try {
-          assert.equal(JSON.parse(response).kind, 'busy')
-          accept()
-        } catch (error) {
-          reject(error)
-        }
-      })
-    })
-
+    // Les trois invités et le refus du cinquième sont couverts par transport4.cjs.
     // Use real input packets in both directions. The pilot on top can
     // run the wheels and mast without driving off the other vehicle.
     for (const swap of [false,true]) {
@@ -2407,7 +2392,7 @@ async function testLan() {
     assert.ok(await host.evaluate(()=>!storageIssue && !!parseCareer(savedText)?.shift.jobs[2].done))
     console.log('Deux tournées en carrière, E04 avant E03 et forfait LAN unique OK')
     assert.deepEqual(errors, [])
-    console.log('LAN · deux pilotes, prise, expédition partagée, session pleine et reconnexion OK')
+    console.log('LAN · deux pilotes, prise, expédition partagée, reconnexion OK')
   } catch (error) {
     if (process.env.RUNNER_TEMP) await Promise.allSettled([...sessions.keys()].map((page,i)=>
       page.screenshot({path:join(process.env.RUNNER_TEMP,`quai-lan-${i}.png`),timeout:5000})))

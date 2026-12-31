@@ -1,0 +1,70 @@
+# Quai 07 · Jouer à deux, trois ou quatre
+
+Installez le portable de la branche `multi-3-4-joueurs` sur chaque PC. Comparez les sept caractères de révision au menu. Le protocole 35 est incompatible avec les anciennes versions.
+
+1. Un joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. Sous Windows, autorisez le jeu sur le réseau privé (TCP 47007).
+2. Les autres renseignent l’adresse IPv4 affichée par l’hôte et choisissent **Rejoindre**. Utilisez des profils distincts. Un profil connecté ne peut pas occuper une deuxième place.
+3. Depuis l’accueil, rejoignez le garage sud par la porte du personnel. Utilisez **X** au marchepied de votre véhicule. Chaque invité reçoit le premier numéro libre.
+
+| Garage | J1 · hôte | J2 | J3 | J4 | Modèle commun |
+|---|---|---|---|---|---|
+| Nouvelle carrière | T18 · 03 | T18 · 03B | T18 · 02 | T18 · 09 | E25 · 01 après achat |
+| Libre ou ancienne carrière commencée en E25 | E25 · 01 | E25 · 02 | E25 · 03B | E25 · 09 | T18 · 03 une fois disponible |
+
+**Partager les engins.** Le gerbeur, le mât rétractable, le diesel, les pinces et le tracteur avec sa remorque sont également uniques. Le parc complet accueille donc dix véhicules à quatre joueurs. Le véhicule personnel reste réservé à son pilote, même quand celui-ci est à pied.
+
+Pour passer un engin commun à un collègue, arrêtez-le à vide, fourches basses. Rentrez le mât, relâchez les pinces, dételez la remorque et débranchez la borne selon le véhicule. Descendez avec **X** et attendez la fin du geste. L’autre pilote peut alors monter avec **X**. En cas de demandes simultanées, l’hôte accepte la première demande valide. Si un invité quitte la partie avec un engin partagé, celui-ci retourne au garage avec son énergie restante. Si la place est occupée, libérez-la puis choisissez **Livrer** dans le parc **P**.
+
+**Reprendre.** L’hôte sauvegarde la carrière LAN. Les profils permettent de retrouver les équipements de chacun même si l’ordre de connexion change. La trésorerie et les commandes confirmées sont communes. La fermeture de l’hôte termine la session.
+
+## Résultats des essais
+
+Les essais tournent sous Linux sur une machine virtuelle à quatre processeurs virtuels. Le réseau utilise la boucle locale. Ces mesures ne couvrent ni le Wi-Fi ni le rendu 3D sur quatre PC Windows.
+
+### Transport TCP
+
+Trois passages de `node tests/transport4.cjs --bench` sous Node 24.22.3. **7 560 réponses sur 7 560 attendues**, tous scénarios confondus. Chaque ligne donne la médiane des trois mesures du débit sortant total de l’hôte (données JSON) et des percentiles de temps aller-retour. Les variations de stock sont synthétiques.
+
+| Joueurs | Palettes transmises par envoi | Cadence visée | Débit total | P95 | P99 |
+|---|---|---|---|---|---|
+| 2 | 4 sur 144 | 30 Hz | 47 ko/s | 6,80 ms | 17,31 ms |
+| 3 | 4 sur 144 | 30 Hz | 105 ko/s | 5,33 ms | 9,98 ms |
+| 4 | 4 sur 144 | 30 Hz | 174 ko/s | 6,04 ms | 23,78 ms |
+| 4 | 144 sur 144 | 30 Hz | 3,85 Mo/s | 17,73 ms | 29,16 ms |
+| 4 | 144 sur 144 | 60 Hz | 7,70 Mo/s | 8,55 ms | 23,26 ms |
+
+Le dernier scénario force le double de la cadence normale. Le P99 a atteint 124,40 ms sur l’un des trois passages. À 30 Hz, le coût d’envoi du stock entier justifie de transmettre seulement les modifications courantes.
+
+### Simulation et charge processeur
+
+| Essai à 144 palettes | Résultats observés |
+|---|---|
+| Hôte Electron + trois clients TCP, trois fenêtres de deux secondes | 24,51 à 27,50 mises à jour/s par invité. Coût P95 d’un pas physique de 6,3 à 7,7 ms. Cible de 8,33 ms à 120 Hz. |
+| J4 sans acquittement pendant deux secondes | J2 et J3 à 28,01 et 27,00 mises à jour/s. J4 a reçu les deux lignes modifiées en 47,7 ms après reprise. |
+| Quatre instances Electron sur la même machine, trois passages | 327 états appliqués, aucun rejet. De 3,65 à 13,05 mises à jour/s, médiane de 8 sur neuf séries. Intervalle P99 maximal de 1,295 s. |
+
+Les essais Electron désactivent le dessin et la préparation des shaders pour isoler la simulation et les échanges. Les quatre instances réunies montrent des à-coups marqués. L’objectif réseau de 30 Hz n’est pas garanti. Ces fréquences ne sont pas des images par seconde. Après regroupement des mouvements du parc pour les clients en retard, un nouveau passage avec **un hôte et trois clients TCP** a donné de 25,51 à 27,01 mises à jour/s, avec un P95 de 4,0 à 8,1 ms par pas physique. Les intervalles entre états ont atteint 204 ms au P99. Lors du retard imposé à J4, les deux autres clients ont reçu 30,00 et 29,50 mises à jour/s. J4 a récupéré les deux lignes en 20,8 ms. Les fenêtres sont courtes et la vérification s’effectue par sondage toutes les 20 ms. Ces variations ne suffisent pas à établir un gain de vitesse.
+
+### Reproduire les contrôles
+
+Depuis le dépôt avec les dépendances de développement installées, exécutez les commandes l’une après l’autre. Les essais réseau utilisent le même port TCP.
+
+```sh
+npm run test:lan4
+node tests/transport4.cjs --bench
+node tests/multi4.cjs --host-bench
+node tests/multi4.cjs --bench
+python3 scripts/test_game.py equipe parc4 pietons4 parc pieton
+node tests/lan.cjs --parc
+```
+
+- **Capacité** — refus du cinquième joueur, d’un profil en double et d’une version incompatible. Dix cycles de reconnexion par passage TCP.
+- **Concurrence** — trois commandes simultanées, reçus privés, prise exclusive d’un engin commun, refus d’un véhicule personnel et contrôle des marchepieds voisins.
+- **Physique** — six paires de chariots, deux portages simultanés, collisions à pied et déconnexions indépendantes.
+- **Persistance** — reprise des quatre profils dans un autre ordre, énergie, usure, place occupée, remise en réserve et compatibilité avec les anciennes carrières.
+
+## Essai à faire sur quatre PC Windows
+
+1. Lancez une nouvelle carrière. Vérifiez les quatre T18 puis faites deux demandes simultanées pour le même gerbeur. Contrôlez le débit unique dans la trésorerie et l’absence de doublon au garage.
+2. En libre, faites circuler les quatre joueurs à stock élevé, avec deux manœuvres en cabine et deux déplacements dans la cour. Relevez les temps d’image avec F9 sur chaque PC et surveillez les saccades des autres chariots.
+3. Déconnectez un invité au volant d’un engin commun. Vérifiez que les autres continuent de conduire, puis faites reprendre l’engin par un autre joueur. Reconnectez les invités dans un autre ordre et vérifiez les équipements personnels.

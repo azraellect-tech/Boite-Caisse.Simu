@@ -1,8 +1,14 @@
 # Quai 07 — De cariste à patron
 
+**Essai en cours · LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
+
+L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
+
+**Archive précédente · LAN 34**
+
 **[Télécharger le portable Windows x64 · Tenues PBR 17.7.41 · 16c2a36](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Tenues PBR 17.7.41](#tenues-pbr-17741)** · `correction-visuelle-personnage` · LAN 34
+**Essai précédent · [Tenues PBR 17.7.41](#tenues-pbr-17741)** · `correction-visuelle-personnage` · LAN 34
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -13,8 +19,8 @@
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Même révision sur les deux PC, `53e4f26` pour l’archive ou celle du tag pour la publication de `main` · LAN 33 |
-| Prochaine validation | [Voix du cariste](#voix-du-cariste-17731) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Menu en LAN | Même révision sur les deux à quatre PC · protocole 35 |
+| Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
 | Archive précédente | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
@@ -23,6 +29,15 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
 **Publication historique** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
+
+## LAN à quatre · protocole 35
+
+- [x] Accueillir trois invités, refuser le cinquième joueur et les doublons, réattribuer une place libérée.
+- [x] Réserver le véhicule initial de chacun et partager un exemplaire de chaque autre modèle. Conserver énergie, usure et progression.
+- [x] Synchroniser six paires de véhicules, les piétons, les outils, les tenues, les commandes et les déconnexions.
+- [x] Vérifier les accès concurrents, les profils reconnectés en ordre inverse et la reprise d’un poste ralenti.
+- [x] Mesurer le transport avec un à trois invités, la simulation de l’hôte et quatre processus de jeu. [Résultats et protocole](docs/MULTI-4.md).
+- [ ] Valider le confort de conduite et le rendu sur quatre PC Windows physiques en réseau local.
 
 ## Étape 17 · Diversifier la carrière
 

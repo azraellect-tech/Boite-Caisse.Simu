@@ -1,5 +1,11 @@
 # Quai 07
 
+**Essai en cours · LAN à quatre** · `multi-3-4-joueurs` · protocole 35 · [Mode d’emploi et performances](docs/MULTI-4.md)
+
+L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
+
+**Archive précédente · LAN 34**
+
 **[Télécharger le portable Windows x64 · Tenues PBR 17.7.41 · 16c2a36](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe)**
 
 v0.2.11 · non signé · 153 315 405 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe) · [Sources `16c2a36`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/16c2a36a02ca12586ebfd7868002108353cb1bed)
@@ -18,7 +24,7 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 [Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Code du jeu `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [Archivage `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) · [Suivi des essais](ROADMAP.md#voix-du-cariste-17731)
 
-**Pour jouer en LAN**, installez le même portable sur les deux PC. Utilisez le protocole 34 pour les versions 17.7.40 et 17.7.41 et le protocole 33 pour les versions 17.7.31 à 17.7.39. L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Pour rejouer aux anciennes versions en duo**, installez le même portable sur les deux PC. Utilisez le protocole 34 pour les versions 17.7.40 et 17.7.41 et le protocole 33 pour les versions 17.7.31 à 17.7.39. L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
 ### Tenues PBR · Essai 17.7.41
 
@@ -189,10 +195,10 @@ Une nouvelle carrière ou un service libre commence **à pied face au casier de 
 
 Pour partir travailler, faites demi-tour, suivez le chemin violet jusqu’à la porte **Personnel** du garage sud, puis la flèche vers votre véhicule. Approchez-vous de son flanc et appuyez sur **X**.
 
-| Service | Solo ou hôte | Invité LAN |
-|---|---|---|
-| Nouvelle carrière | Transpalette électrique T18 · 03 | T18 · 03B |
-| Libre | Électrique classique E25 · 01 | E25 · 02 |
+| Service | Solo ou hôte | J2 | J3 | J4 |
+|---|---|---|---|---|
+| Nouvelle carrière | Transpalette électrique T18 · 03 | T18 · 03B | T18 · 02 | T18 · 09 |
+| Libre | Électrique classique E25 · 01 | E25 · 02 | E25 · 03B | E25 · 09 |
 
 **Continuer** conserve votre position sauvegardée. Les exercices gardent leur point de départ spécifique.
 

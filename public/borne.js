@@ -356,7 +356,7 @@ const chargeVisual=(()=>{
     } else icon(c,44,47,26,accent)
     text(fuel?'GAZOLE':'QUAI 07',34,78,59,accent,'left',900)
     const source=fuel?'D50   /   TR7':'RECHARGE'
-    text(state==='free'?source:'CHARIOT '+(guest?'02':'01'),30,684,58,outage?accent:'#d0e3e7','right')
+    text(state==='free'?source:'CHARIOT 0'+(+guest+1),30,684,58,outage?accent:'#d0e3e7','right')
     c.fillStyle='#30505e'
     c.fillRect(30,83,660,3)
     if(linked) {
@@ -447,8 +447,8 @@ const chargeVisual=(()=>{
     round(dark,0,-.111,-.02,.068,.004)
     round(dark,0,0,0,.022,.111,'x')
   }
-  // Both vehicles use independent mounts. A copied LAN truck must never
-  // inherit the local player's live connector or the state of their flap.
+  // Chaque véhicule a sa trappe. Le modèle LAN ne doit pas hériter
+  // de l’ouverture du volet ou de la fiche du joueur local.
   function portal(fuel=false) {
     const mount=new THREE.Group(),face=new THREE.Group()
     mount.name=fuel?'Trappe de gazole':'Trappe arrière gauche'
@@ -665,7 +665,7 @@ const chargeVisual=(()=>{
   }
   function unit(screen,lamp,fuel) {
     const connector=plug(charger,fuel)
-    const ports=[portal(fuel),portal(fuel)]
+    const ports=Array.from({length:4},()=>portal(fuel))
     return {fuel,screen,lamp,connector,ports,lead:cable(fuel)}
   }
   function install() {
@@ -701,18 +701,19 @@ const chargeVisual=(()=>{
     diesel=unit(meter,stripe,true)
     reset()
   }
-  function show(unit,info) {
+  function show(unit,info,vehicles) {
     const {fuel,ports,connector,lead}=unit
-    const {state,guest}=info
-    const here=lanRole==='guest',broken=state==='broken'
-    const hand=operatorPlug(guest,fuel),partner=operatorPlug(!guest,fuel)
-    const grip=hand || partner
-    const vehicle=guest===here?truck:lanModel?.truck
+    const {state}=info,guest=+info.guest,broken=state==='broken'
+    const vehicle=vehicles[guest]
     const jammed=broken && recharge.phase(guest)==='broken'
     const connecting=!fuel && state==='held' && floorWork.motion(guest)?.id==='plug-connect'
     const mounted=(state==='connected' || state==='filling' || connecting || jammed) && vehicle
-    updatePort(ports[+guest],guest,vehicle,hand,mounted)
-    updatePort(ports[+!guest],!guest,guest===here?lanModel?.truck:truck,partner,false)
+    let grip
+    for(let n=0;n<ports.length;n++) {
+      const hand=vehicles[n] && operatorPlug(n,fuel)
+      if(hand) grip=hand
+      updatePort(ports[n],n,vehicles[n],hand,n===guest && mounted)
+    }
     connector.visible=!grip && (!broken || !!mounted)
     if(!fuel) {
       stub.visible=broken
@@ -739,8 +740,11 @@ const chargeVisual=(()=>{
       for(const unit of [electric,diesel]) for(const port of unit.ports) port.mount.visible=false
       return
     }
-    show(electric,recharge.status())
-    show(diesel,recharge.fuelStatus())
+    const vehicles=[]
+    vehicles[lanSelf()]=truck
+    for(const {slot,model} of lanTrucks()) vehicles[slot]=model?.truck
+    show(electric,recharge.status(),vehicles)
+    show(diesel,recharge.fuelStatus(),vehicles)
   }
   return {install,plug,setGrip,draw,step,burst,reset}
 })()

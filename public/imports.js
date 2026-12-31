@@ -156,13 +156,13 @@ const importsYard=(()=>{
       node.visible=!bare && (!node.userData.detail || graphics.detailed)
     }
   }
-  // Obstacles mobiles indépendants du camion et des parois. Inclure les deux
+  // Obstacles mobiles indépendants du camion et des parois. Inclure les
   // caristes descendus, les lames, les engins garés et les charges détachées.
   function occupants(zone,ignoreFreight=false) {
     const hit=b=>overlaps(zone,b)
     if(shapes(rect(x,z,heading)).all.some(hit) || opposingTruck()?.all.some(hit) ||
        yard.solids.some(hit) || jack.solids().some(hit)) return 'engin'
-    for(const p of [walking.state,walking.remote])
+    for(const p of [0,1,2,3].map(walking.remoteAt))
       if(p && hit(rect(p.x,p.z,0,.32,.32))) return 'piéton'
     if(ignoreFreight) return ''
     for(const p of pallets) {
@@ -242,7 +242,7 @@ const importsYard=(()=>{
       return good(bays[i].code+' · Enlèvement demandé.')
     }
     if(m.type!=='door' || ![0,1].includes(k) || typeof m.open!=='boolean') return fail('Commande inconnue.')
-    const spot=near(c,walking.other(!guest))
+    const spot=near(c,walking.remoteAt(lanSlot(guest)))
     if(!spot || spot.i!==i || spot.k!==k || jack.held(guest) || recharge.held(guest))
       return fail('À pied · Placez-vous devant le battant, les mains libres.')
     if(!!s.targets[k]===m.open) return fail('Ce battant a déjà été actionné.')

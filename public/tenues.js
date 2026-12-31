@@ -83,12 +83,20 @@ const uniforms=(()=>{
     return look
   }
   const store='quai07.vestiaire.v1'
-  let local=null,visitor=null,previous,received
-  const defaults=[outfit(0),outfit(0,true)]
+  let local=null,previous
+  const visitors=[],received=[]
+  // Les aperçus du vestiaire peuvent aussi tourner hors du jeu et du LAN.
+  const slot=guest=>typeof lanSlot==='function'?lanSlot(guest):Number(guest)
+  const self=()=>typeof lanSelf==='function'?lanSelf():Number(typeof lanRole!=='undefined' && lanRole==='guest')
+  const defaults=[outfit(0),outfit(0,true),outfit(0,true),outfit(0,true)]
+  defaults[2].head[1]=0x15a168
+  defaults[2].top[1]=0x4bd379
+  defaults[3].head[1]=0x8e54bc
+  defaults[3].top[1]=0xba8bf3
   try { local=unpack(localStorage.getItem(store)) } catch {}
   function current(guest) {
-    const here=typeof lanRole!=='undefined' && lanRole==='guest'
-    return (here===guest?local:visitor) || defaults[+guest]
+    const i=slot(guest)
+    return (i===self()?local:visitors[i]) || defaults[i]
   }
   function apply(look) {
     const s=pack(look)
@@ -103,12 +111,14 @@ const uniforms=(()=>{
     previous=code
     return code
   }
-  function receive(code) {
-    if(code===undefined || code===received || (code!=='' && !valid(code))) return false
-    received=code
-    visitor=unpack(code)
+  function receive(code,i=typeof lanRemoteSlot==='function'?lanRemoteSlot():1) {
+    if(code===undefined || code===received[i] || (code!=='' && !valid(code))) return false
+    received[i]=code
+    visitors[i]=unpack(code)
     return true
   }
-  function reset() { visitor=null;received=previous=undefined }
-  return {skin,hair,canWearLongHair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,delta,receive,reset}
+  function code(i) { return i===self()?(local?pack(local):''):received[i]||'' }
+  function drop(i) { visitors[i]=received[i]=undefined }
+  function reset() { visitors.length=received.length=0;previous=undefined }
+  return {skin,hair,canWearLongHair,parts,names,label,outfit,hex,valid,pack,unpack,current,apply,slot,delta,receive,code,drop,reset}
 })()

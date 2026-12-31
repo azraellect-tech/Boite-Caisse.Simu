@@ -5,11 +5,24 @@ const recharge=(()=>{
   const free=()=>({state:'free',guest:false})
   // La fiche et le pistolet ont chacun leur propriétaire (false = hôte).
   let socket=free(),nozzle=null
-  const local=()=>drivingGuestTruck || lanRole==='guest'
-  const truckOf=guest=>guest===local()?{x,z,heading,energy:shift.energy,velocity,omega,truckPose}:lanOther
-  const missing=()=>socket.missing || !!(socket.owner && (socket.owner!==lanGuestId || !lanOther))
-  const phase=(guest=local())=>socket.guest===guest && !missing()?socket.state:'free'
-  const fueling=(guest=local())=>nozzle===guest
+  const local=()=>drivingGuestTruck?lanSlot(true):lanSelf()
+  function truckOf(guest) {
+    const n=lanSlot(guest)
+    if(n===local()) return {x,z,heading,energy:shift.energy,velocity,omega,truckPose}
+    return drivingGuestTruck && !n?lanOther:lanTruckAt(n)
+  }
+  // Une fiche arrachée suit le profil du responsable à la reconnexion.
+  // Le nouveau cariste qui récupère son numéro de poste ne l’hérite pas.
+  function socketSlot() {
+    if(socket.owner) for(let n=1;n<4;n++) if(lanProfile(n)===socket.owner && truckOf(n)) return n
+    return +socket.guest
+  }
+  const missing=n=>socket.missing || !!(socket.owner && (socket.owner!==lanProfile(n) || !truckOf(n)))
+  function phase(guest=local()) {
+    const n=socketSlot()
+    return n===lanSlot(guest) && !missing(n)?socket.state:'free'
+  }
+  const fueling=(guest=local())=>nozzle!==null && +nozzle===lanSlot(guest)
   const held=(guest=local())=>phase(guest)==='held' || fueling(guest)
   // Même ancrage local pour la trappe, la fiche, le câble et l'action à pied.
   // Sur un châssis court, la prise suit l’essieu près du poste de conduite.
@@ -30,17 +43,17 @@ const recharge=(()=>{
     return {x:t.x+a.x*c-a.z*s,y:a.y,z:t.z+a.x*s+a.z*c,yaw:t.heading+Math.PI/2}
   }
   function status() {
-    const {state,guest}=socket
-    const t=state==='connected' && truckOf(guest)
-    const capacity=batteryCapacity(guest)
+    const {state}=socket,n=socketSlot(),guest=lanGuestKey(n)
+    const t=state==='connected' && truckOf(n)
+    const capacity=batteryCapacity(n)
     const energy=t?clamp(t.energy,0,capacity):0
     return {state,guest,percent:energy===capacity?100:Math.min(99,Math.round(100*energy/capacity)),
       seconds:t?Math.ceil((capacity-energy)/rate):0,outage:state!=='broken' && !!activeEvent('outage')}
   }
   const fillTime=energy=>2+(100-energy)/20
   function fuelStatus() {
-    const guest=nozzle===true,t=nozzle!==null && truckOf(guest)
-    const run=t && floorWork.motion(guest),filling=run?.id==='fuel-fill'
+    const guest=nozzle??false,t=nozzle!==null && truckOf(+guest)
+    const run=t && floorWork.motion(+guest),filling=run?.id==='fuel-fill'
     const progress=filling?run.progress:0
     // L'écran suit le débit entre l'insertion et le retrait du pistolet.
     const percent=t?Math.min(99,Math.floor(t.energy+(100-t.energy)*clamp((progress-.15)/.70,0,1))):0
@@ -123,7 +136,7 @@ const recharge=(()=>{
   function perform(id,p,guest=false) {
     if(!actions(p,guest).some(a=>a.id===id && !a.disabled)) return false
     if(id==='fuel-take') {
-      nozzle=guest
+      nozzle=lanGuestKey(guest)
       return 'Clic droit sur la trappe arrière gauche pour remplir le réservoir.'
     }
     if(id==='fuel-fill') return yard.refuel(guest)
@@ -133,14 +146,14 @@ const recharge=(()=>{
     }
     const t=truckOf(guest)
     if(id==='plug-connect') {
-      socket={state:'connected',guest,x:t.x,z:t.z,heading:t.heading}
+      socket={state:'connected',guest:lanGuestKey(guest),x:t.x,z:t.z,heading:t.heading}
       return 'Fiche branchée · Débranchez avant de repartir.'
     }
     if(id==='plug-return') {
       socket=free()
       return 'Fiche rangée.'
     }
-    socket={state:'held',guest}
+    socket={state:'held',guest:lanGuestKey(guest)}
     return id==='plug-take'?'Branchez la fiche au-dessus de la roue arrière gauche.':'Raccrochez la fiche sur le côté de la borne.'
   }
   function drop(guest) {
@@ -149,7 +162,7 @@ const recharge=(()=>{
   }
   function disconnect(guest) {
     if(fueling(guest)) nozzle=null
-    if(socket.guest===guest && socket.state!=='broken') socket=free()
+    if(+socket.guest===lanSlot(guest) && socket.state!=='broken') socket=free()
   }
   function burst(guest) {
     effects.play('arc',.85,target('plug-connect',guest))
@@ -158,14 +171,15 @@ const recharge=(()=>{
   }
   function step() {
     if(socket.state!=='connected') return
-    const {guest}=socket,t=truckOf(guest)
+    const {guest}=socket,t=truckOf(+guest)
     if(!t) return
     // Rotation sur place comprise, même à batterie pleine. Une roue qui
     // patine contre un obstacle ne suffit pas à arracher le câble.
     const turn=Math.abs(Math.sin((t.heading-socket.heading)/2))*2
     if(!t.truckPose && Math.hypot(t.x-socket.x,t.z-socket.z)<.10 && turn<.10) return
-    socket={state:'broken',guest,...(guest && lanGuestId?{owner:lanGuestId}:{})}
-    burst(guest)
+    const owner=guest && lanProfile(+guest)
+    socket={state:'broken',guest,...(owner?{owner}:{})}
+    burst(+guest)
     nextSave=0
   }
   function reset() {
@@ -174,36 +188,42 @@ const recharge=(()=>{
     chargeVisual.reset()
   }
   function wire() {
-    return {state:socket.state,guest:socket.guest,...(missing()?{missing:true}:{}),...(nozzle!==null?{nozzle}:{})}
+    const n=socketSlot()
+    return {state:socket.state,guest:lanGuestKey(n),...(missing(n)?{missing:true}:{}),...(nozzle!==null?{nozzle}:{})}
   }
+  const validKey=k=>typeof k==='boolean' || k===2 || k===3
   function valid(data) {
-    return !!data && typeof data.guest==='boolean' && ['free','held','connected','broken'].includes(data.state) &&
+    return !!data && validKey(data.guest) && ['free','held','connected','broken'].includes(data.state) &&
       (data.state!=='free' || !data.guest) &&
-      (data.nozzle===undefined || typeof data.nozzle==='boolean' && (data.state==='free' || data.nozzle!==data.guest)) &&
-      (data.missing===undefined || data.missing===true && data.state==='broken' && data.guest)
+      (data.nozzle===undefined || validKey(data.nozzle) && (data.state==='free' || data.missing || data.nozzle!==data.guest)) &&
+      (data.missing===undefined || data.missing===true && data.state==='broken' && !!data.guest)
   }
   function sync(data) {
     nozzle=data.nozzle??null
-    const torn=data.state==='broken' && !data.missing && phase(data.guest)==='connected'
+    const torn=data.state==='broken' && !data.missing && phase(+data.guest)==='connected'
     socket={state:data.state,guest:data.guest,missing:data.missing}
-    if(torn) burst(data.guest)
+    if(torn) burst(+data.guest)
   }
   function save() {
-    if(nozzle!==null) return {...socket,nozzle}
-    return socket.state==='free'?undefined:{...socket}
+    if(nozzle===null && socket.state==='free') return
+    return {...socket,guest:lanGuestKey(socketSlot()),...(nozzle!==null?{nozzle}:{})}
   }
   function validSave(s) {
     const v=s.recharge
     if(v===undefined) return true
-    if(!valid(v) || v.missing || v.guest && !s.fleet || v.owner!==undefined &&
+    if(!v) return false
+    const profile=k=>k>1?s.fleet?.extra?.[k-2]:s.fleet
+    const participant=k=>k?profile(k)?.guest:s
+    const absent=v.owner && v.owner!==profile(v.guest)?.guestId
+    if(!valid(absent?{...v,missing:true}:v) || v.missing || v.guest && !s.fleet || v.owner!==undefined &&
       !(v.guest && v.state==='broken' && validPlayerId(v.owner))) return false
     if(v.nozzle!==undefined) {
-      const p=(v.nozzle?s.fleet?.guest:s)?.pedestrian
+      const p=participant(v.nozzle)?.pedestrian
       const id=s.yard?.active?.[+v.nozzle]
       if(!p || p.tool && p.tool!=='hands' || !id || !yard.spec(id).fuel || !within(p.x,p.z,0,true)) return false
     }
-    if(v.state!=='free' && yard.spec(s.yard?.active?.[+v.guest]??'base').fuel) return false
-    const t=v.guest?s.fleet.guest:s
+    if(v.state!=='free' && !v.owner && yard.spec(s.yard?.active?.[+v.guest]??'base').fuel) return false
+    const t=participant(v.guest)
     if(v.state==='held') {
       const p=t?.pedestrian
       return !!p && (!p.tool || p.tool==='hands') && within(p.x,p.z,0,false)

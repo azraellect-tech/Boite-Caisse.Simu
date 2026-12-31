@@ -4,11 +4,19 @@ const interventions=(()=>{
   const cabinetX=4,gateOffset=2.34
   const DRILL_POWER=1,DRILL_PUMP=2
   const UNCHECKED=0,CHECKED=1,SERVICED=2,LEAK=3,PURGED=4,TESTED=5
-  const initial=()=>({day:0,drill:0,breaker:0,host:UNCHECKED,guest:UNCHECKED,
+  const initial=()=>({day:0,drill:0,breaker:0,host:UNCHECKED,guest:UNCHECKED,guest2:UNCHECKED,guest3:UNCHECKED,shared:{},
     door:0,open:false,gate:0,raised:false})
   let job=initial()
   const day=()=>careerMode?shift.day:0
-  const key=guest=>guest?'guest':'host'
+  const operators=['host','guest','guest2','guest3']
+  // Une réparation reste sur la machine lorsque le prochain cariste monte.
+  // Seul le véhicule de départ existe en plusieurs exemplaires.
+  function maintenance(guest,stage) {
+    const id=yard.current(guest),personal=id===yard.starter()
+    const pumps=personal?job:job.shared,key=personal?operators[lanSlot(guest)]:id
+    if(stage!==undefined) pumps[key]=stage
+    return pumps[key]??UNCHECKED
+  }
   const own=()=>drivingGuestTruck || lanRole==='guest'
   const reserved=()=>semi.active(handling.latest(),semi.west)
   const moving=()=>job.door!==Number(job.open) ||
@@ -20,9 +28,9 @@ const interventions=(()=>{
     if(type==='pumpFault' || type==='all') job.drill|=DRILL_PUMP
   }
   function save() {
-    if(!job.drill && !job.breaker && !job.host && !job.guest &&
+    if(!job.drill && !job.breaker && !job.host && !job.guest && !job.guest2 && !job.guest3 && !Object.keys(job.shared).length &&
       !job.door && !job.open && !job.gate && !job.raised) return null
-    return {...job}
+    return {...job,shared:{...job.shared}}
   }
   function valid(data) {
     const integer=(n,max)=>Number.isInteger(n) && n>=0 && n<=max
@@ -31,24 +39,36 @@ const interventions=(()=>{
       integer(data.day,Number.MAX_SAFE_INTEGER) && integer(data.drill,3) &&
       (!data.day || !data.drill) && integer(data.breaker,2) &&
       integer(data.host,TESTED) && integer(data.guest,TESTED) &&
+      (data.guest2===undefined || integer(data.guest2,TESTED)) && (data.guest3===undefined || integer(data.guest3,TESTED)) &&
+      (data.shared===undefined || data.shared && typeof data.shared==='object' && !Array.isArray(data.shared) &&
+        Object.entries(data.shared).every(([id,n])=>yard.catalog.some(v=>v.id===id && v.pump) && integer(n,TESTED))) &&
       typeof data.open==='boolean' && typeof data.raised==='boolean' &&
       ratio(data.door) && ratio(data.gate)
   }
   function restore(data) {
     reset()
-    if(data && valid(data)) for(const k of Object.keys(job)) job[k]=data[k]
+    if(!data || !valid(data)) return
+    for(const k of Object.keys(job)) job[k]=data[k]??job[k]
+    job.shared={...data.shared}
+    if(!data.shared) operators.forEach((k,i)=>{
+      if(job[k] && yard.current(i)!==yard.starter()) {
+        maintenance(i,job[k])
+        job[k]=UNCHECKED
+      }
+    })
   }
   function today() {
     if(job.day===day()) return
     job.day=day()
-    job.host=job.guest=UNCHECKED
+    job.host=job.guest=job.guest2=job.guest3=UNCHECKED
+    job.shared={}
     job.breaker=job.drill=0
   }
   // Existing incident schedule remains the fallback. No new penalty for a
   // player who waits for normal service to resume. Each truck owns its pump.
   function repaired(id,date,guest=own()) {
     return job.day===date && (id==='outage'?job.breaker===2:
-      id==='pumpFault' && job[key(guest)]===TESTED)
+      id==='pumpFault' && maintenance(guest)===TESTED)
   }
   function event(id,guest=own()) {
     if(id!=='outage' && id!=='pumpFault') return
@@ -56,7 +76,7 @@ const interventions=(()=>{
     if(!careerMode && (job.drill & (id==='outage'?DRILL_POWER:DRILL_PUMP))) return true
   }
   function pumpBoost(guest=own()) {
-    const phase=job[key(guest)]
+    const phase=maintenance(guest)
     return job.day===day() && (phase===TESTED || phase===SERVICED && !fault(guest))?1.05:1
   }
   // On the host, a guest can be servicing a different truck than the one
@@ -95,7 +115,7 @@ const interventions=(()=>{
     return {u:b.x-b.depth/2-caseDepth/2+.016,y:b.y}
   }
   function pumpTarget(guest=own()) {
-    const t=guest===own()?{x,z,heading,truckPose}:lanOther
+    const t=lanSlot(guest)===lanSlot(own())?{x,z,heading,truckPose}:lanTruckAt(lanSlot(guest))
     const mount=pumpMount(guest)
     if(!mount || !t || t.truckPose) return null
     const c=Math.cos(t.heading),s=Math.sin(t.heading)
@@ -138,7 +158,7 @@ const interventions=(()=>{
     const rear=pumpTarget(guest)
     if(!rear || !near(rear.x,rear.z,1.45) || (p.x-rear.x)*rear.c+(p.z-rear.z)*rear.s>0) return list
     const service=(...args)=>offer(rear.x,rear.z,...args)
-    const stage=job.day===day()?job[key(guest)]:UNCHECKED
+    const stage=job.day===day()?maintenance(guest):UNCHECKED
     if(fault(guest)) {
       if(stage===LEAK)
         service('service-repair','Purger la pompe','Circuit désamorcé · Rétablir la pression',2)
@@ -158,7 +178,6 @@ const interventions=(()=>{
     // the same door or the scheduled power cut may already be over.
     const action=actions(p,guest).find(a=>a.id===id && !a.disabled)
     if(!action) return false
-    const truckKey=key(guest)
     let message
     switch(id) {
       case 'door-open':
@@ -182,16 +201,16 @@ const interventions=(()=>{
         message='Courant rétabli. Refermez l’armoire.'
         break
       case 'service-check':
-        job[truckKey]=fault(guest)?LEAK:CHECKED
-        message=job[truckKey]===LEAK?'Présence d’air dans le circuit. Purgez la pompe.':'Pression normale. Nettoyez le filtre pour améliorer le levage.'
+        maintenance(guest,fault(guest)?LEAK:CHECKED)
+        message=maintenance(guest)===LEAK?'Présence d’air dans le circuit. Purgez la pompe.':'Pression normale. Nettoyez le filtre pour améliorer le levage.'
         break
       case 'service-repair':
-        job[truckKey]=PURGED
+        maintenance(guest,PURGED)
         message='Pompe purgée. Vérifiez la pression.'
         break
       case 'service-test':
       case 'service-maintain':
-        job[truckKey]=id==='service-test'?TESTED:SERVICED
+        maintenance(guest,id==='service-test'?TESTED:SERVICED)
         message=(id==='service-test'?'Pression rétablie.':'Filtre nettoyé.')+' Levage +5 % pour ce service.'
         break
       default: return false
@@ -457,7 +476,7 @@ const interventions=(()=>{
       const mount=walking.active && !truckPose && !benchmarkScene && pumpMount(guest)
       node.visible=!!mount
       if(!mount) return
-      const low=fault(guest),stage=job.day===day()?job[key(guest)]:UNCHECKED
+      const low=fault(guest),stage=job.day===day()?maintenance(guest):UNCHECKED
       node.position.set(mount.u,mount.y,0).applyQuaternion(truck.quaternion).add(truck.position)
       node.quaternion.copy(truck.quaternion)
       node.rotateY(-Math.PI/2)

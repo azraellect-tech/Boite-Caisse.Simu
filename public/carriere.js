@@ -103,7 +103,7 @@ const careerPace=(()=>{
     const pace=campaign.pace=fresh()
     pace.partial=true
     // Unknown durations are distinct from stages still ahead.
-    if(purchases.size || guestPurchases.size || guestPastPurchases.length) pace.marks.equipment=null
+    if(purchases.size || [1,2,3].some(i=>lanInventory(i).size) || guestPastPurchases.length) pace.marks.equipment=null
     if(campaign.chapter>=3 || statement(shift.day).cash>=10000) pace.marks.cash=null
     if(campaign.chapter>=4) pace.marks.dock=null
     if(campaign.acquiredDay) pace.marks.depot=null
@@ -185,12 +185,12 @@ const careerPace=(()=>{
     if(!clock) return
     const [solo,lan]=runs()
     if(solo) clock.querySelector('[data-solo]').textContent='Solo · '+duration(solo.ms)
-    if(lan) clock.querySelector('[data-lan]').textContent='LAN · '+duration(lan.ms)+' dont '+duration(lan.duo)+' à deux'
+    if(lan) clock.querySelector('[data-lan]').textContent='LAN · '+duration(lan.ms)+' dont '+duration(lan.duo)+' en équipe'
     panel.querySelector('[data-export-pace]').onclick=exportCSV
   }
   function exportCSV() {
     const [solo,lan]=runs()
-    const rows=[['Version','Révision','Mode','Suivi','Jalon','État','Jour','Heure du jeu','Service (s)','À deux (s)','Écart LAN (s)']]
+    const rows=[['Version','Révision','Mode','Suivi','Jalon','État','Jour','Heure du jeu','Service (s)','En équipe (s)','Écart LAN (s)']]
     for(const [key,title] of stages) {
       for(const [mode,run] of [['Solo',solo],['LAN',lan]]) {
         if(!run) continue

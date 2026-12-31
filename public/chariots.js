@@ -1,9 +1,10 @@
-// The host owns the two vehicles. Resolve a pair once per physics tick,
-// after BOTH drivers' controls, independently of the order of LAN packets.
+// L'hôte intègre chaque pilote une fois, puis les six paires au maximum.
+// L'inertie appartient au conducteur et une liaison de levage à deux places.
 const lanPhysics=(()=>{
   const belly=.20, bellyHalfWidth=.355, centre={x:-.12,y:.79,z:0}
-  const drift=[{},{}]
-  let link=null
+  const slides=Array.from({length:4},()=>({x:0,z:0,time:0}))
+  const links=new Map()
+  let link=null,seats=[0,1],drift=slides.slice(0,2)
   const clearSlide=i=>Object.assign(drift[i],{x:0,z:0,time:0})
   const mass=s=>truckMass+(s.cargo?(s.cargo.lost?30:s.cargo.mass):0)
   const frame=s=>rect(s.x,s.z,s.heading)
@@ -12,14 +13,33 @@ const lanPhysics=(()=>{
   const vector=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
   const rotation=(heading,roll=0,pitch=0)=>
     new THREE.Quaternion().setFromEuler(new THREE.Euler(roll,-heading,-pitch,'YXZ'))
-  const beforeStep=()=>[readLanTruck(),{...lanPeer}]
-  const coasting=guest=>drift[guest?1:0].time>0
-  const busy=()=>!!link || drift.some(d=>d.x || d.z)
-  const falling=()=>!!link?.body
-  function commit(pair,repaint=true) {
-    setLanTruck(pair[0])
-    lanPeer=lanOther=pair[1]
-    if(repaint) paintLanTruck(lanPeer)
+  const driver=i=>i?lanTruckAt(i):readLanTruck()
+  function beforeStep() {
+    const trucks=[readLanTruck()]
+    for(let i=1;i<=3;i++) if(lanTruckAt(i)) trucks[i]={...lanTruckAt(i)}
+    return trucks
+  }
+  const coasting=guest=>slides[lanSlot(guest)].time>0
+  const busy=()=>!!links.size || slides.some(d=>d.x || d.z)
+  const falling=()=>{for(const l of links.values()) if(l.body) return true;return false}
+  function riderSlot(slot) {
+    for(const l of links.values()) if(l.seats[l.i]===slot) return l.seats[1-l.i]
+    return -1
+  }
+  function select(a,b) {
+    seats=[a,b]
+    drift=[slides[a],slides[b]]
+    link=links.get(a*4+b)
+  }
+  function commitOne(i,state,repaint) {
+    if(!i) return setLanTruck(state)
+    lanWithPeer(i,()=>{
+      lanPeer=lanOther=state
+      if(repaint) paintLanTruck(state)
+    })
+  }
+  function commit(pair) {
+    pair.forEach((s,i)=>commitOne(seats[i],s,true))
   }
   function updateLoad(s) {
     if(!s.cargo) return
@@ -176,7 +196,7 @@ const lanPhysics=(()=>{
     if(cour.high(next,candidate.lift,candidate.carryingTruck,base)) return false
     if(candidate.truckPose?.phase==='carried') guest=link.i===1
     if(semi.tooHigh(next,Math.max(candidate.lift,candidate.base),candidate.truckPose || candidate.carryingTruck)) return false
-    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b,guest) || rackContact(b,prev?.all[i],i?base+candidate.lift:0) ||
+    if(inRack(next.chassis) || next.all.some((b,i)=>outside(b,seats[+guest]) || rackContact(b,prev?.all[i],i?base+candidate.lift:0) ||
       yard.blocks(b,prev?.all[i],candidate.vehicle==='tracteur' && yard.coupled))) return false
     const height=base+candidate.lift
     if(intersectsDeck(next,height,null,candidate.mastTilt)) return false
@@ -319,8 +339,9 @@ const lanPhysics=(()=>{
       // An insertion which would already hit a tyre or the mast at the
       // support plane cannot magically turn into a pickup.
       if(collision({...s,lift:belly-pivotY},rider)) continue
-      link={i,...patch,pitch:{q:0,v:0},roll:{q:0,v:0},yaw:0,
+      link={i,seats,...patch,pitch:{q:0,v:0},roll:{q:0,v:0},yaw:0,
         vx:0,vz:0,vy:0}
+      links.set(seats[0]*4+seats[1],link)
       clearSlide(1-i)
       s.carryingTruck=true
       rider.omega=0
@@ -447,7 +468,8 @@ const lanPhysics=(()=>{
       if(speed>.4) effects.contact('retombée chariot','metal',speed,truckMass,body.position)
     })
     // Disable the matching stationary proxies while the body is dynamic.
-    const proxies=i===0?lanModel.colliders:{cab,carriage}
+    const riderSeat=seats[1-i]
+    const proxies=riderSeat?lanWithPeer(riderSeat,()=>lanModel.colliders):{cab,carriage}
     for(const b of Object.values(proxies)) b.collisionFilterMask=0
     const walls=[obstacle(2*sideWall,10,.4,0,5,north),
       ...[-1,1].map(sign=>obstacle(.4,10,warehouseSouth()-north,sideWall*sign,5,(north+warehouseSouth())/2)),
@@ -464,7 +486,13 @@ const lanPhysics=(()=>{
     link.body=null
   }
   function afterWorld(dt) {
-    const {body,i}=link,pair=beforeStep(),rider=pair[1-i]
+    for(const l of links.values()) if(l.body) {
+      select(...l.seats)
+      afterFall(dt)
+    }
+  }
+  function afterFall(dt) {
+    const {body,i}=link,pair=seats.map(driver),rider=pair[1-i]
     const q=new THREE.Quaternion().copy(body.quaternion).normalize()
     const root=vector(-centre.x,-centre.y,0).applyQuaternion(q).add(body.position)
     const forward=vector(1,0,0).applyQuaternion(q)
@@ -489,6 +517,8 @@ const lanPhysics=(()=>{
     // During recovery, keep the full vertical path clear, including
     // raised forks which could otherwise pass through the upright cab.
     const occupied=parts(driver).all
+    for(const e of lanTrucks()) if(!seats.includes(e.slot)) occupied.push(...parts(e.truck).all)
+    if(seats[0]) occupied.push(...parts(readLanTruck()).all)
     if(!clearAt(spot) || parts(spot).all.some(b=>occupied.some(p=>overlaps(b,p)))) return false
     const t=frame(spot)
     return [-.22,.22].some(d=>{
@@ -548,34 +578,42 @@ const lanPhysics=(()=>{
     updateLoad(rider)
     clearSlide(1-link.i)
     clearBody()
+    links.delete(seats[0]*4+seats[1])
     link=null
   }
   function reset() {
-    clearBody()
+    for(const l of links.values()) {link=l;clearBody()}
+    links.clear()
     link=null
-    clearSlide(0)
-    clearSlide(1)
+    slides.forEach(d=>Object.assign(d,{x:0,z:0,time:0}))
     carryingTruck=false
     truckPose=null
   }
-  function disconnect() {
-    if(link) {
-      const pair=beforeStep()
+  function disconnect(slot=selectedLanSlot) {
+    for(const l of links.values()) if(l.seats.includes(slot)) {
+      select(...l.seats)
+      const pair=seats.map(driver)
+      clearBody()
       finish(pair,findSpot(pair[1-link.i],pair[link.i]))
       commit(pair)
     }
-    reset()
+    Object.assign(slides[slot],{x:0,z:0,time:0})
   }
   function parkSnapshot(data) {
-    // Saving is read-only. Reopening a career never depends on the other
-    // player reconnecting or on reconstructing a transient Cannon contact.
-    if(!link) return
-    const {i}=link,pair=beforeStep()
+    for(const l of links.values()) {
+      select(...l.seats)
+      parkPair(data)
+    }
+  }
+  function parkPair(data) {
+    const {i}=link,pair=seats.map(driver)
     const spot=findSpot(pair[1-i],pair[i])
-    const guest=data.fleet.guest
-    const saved=i===0?guest:data
-    guest.carryingTruck=false
-    guest.truckPose=null
+    const target=n=>n>1?data.fleet.extra[n-2].guest:n?data.fleet.guest:data
+    const saved=target(seats[1-i])
+    for(const n of seats) if(n) {
+      target(n).carryingTruck=false
+      target(n).truckPose=null
+    }
     Object.assign(saved,{x:spot.x,z:spot.z,heading:spot.heading,velocity:0,omega:0,steeringInput:0})
     if(spot.cargo) {
       const b=parts(spot).load
@@ -583,13 +621,35 @@ const lanPhysics=(()=>{
     }
   }
   function resolve(old,dt) {
-    const pair=beforeStep()
-    // The parking brake holds an unattended truck. A driving partner can
-    // withdraw freely, but cannot push or pick up the parked vehicle.
-    if(walking.active || walking.remote) {
-      const i=walking.active?1:0
-      clearSlide(1-i)
-      driftStep(pair[i],i,dt)
+    const states=beforeStep(),parked=[walking.active],blocked=[]
+    for(const [i,s] of states.entries()) if(s) {
+      if(i) parked[i]=!!walking.remoteAt(i)
+      select(i,i)
+      if(parked[i]) clearSlide(0)
+      else if(!s.truckPose) driftStep(s,0,dt)
+    }
+    for(let a=0;a<states.length;a++) if(states[a]) {
+      for(let b=a+1;b<states.length;b++) if(states[b]) {
+        if(a===0 && tandem.slot===b) continue
+        const u=states[a],v=states[b]
+        if(!links.has(a*4+b) && (Math.abs(u.x-v.x)>6 || Math.abs(u.z-v.z)>6 || parked[a] && parked[b])) continue
+        select(a,b)
+        resolvePair([u,v],[old[a],old[b]],dt,parked,blocked)
+      }
+    }
+    const walkers=parked.some(Boolean)
+    states.forEach((s,i)=>{
+      if(walkers && !parked[i] && !blocked[i] && !s.truckPose)
+        walking.truckHit(parts(s),parts(old[i]),dt,s,old[i])
+      commitOne(i,s,false)
+    })
+  }
+  function resolvePair(pair,old,dt,parked,blocked) {
+    const fixed=seats.map((slot,i)=>parked[slot] || !link && (pair[i].truckPose || pair[i].carryingTruck ||
+      tandem.active && (slot===0 || slot===tandem.slot)))
+    if(fixed[0] || fixed[1]) {
+      if(fixed[0] && fixed[1]) return
+      const i=fixed[0]?1:0
       const parkedHit=collision(...pair)
       if(parkedHit) {
         if(parkedHit.points.some(point=>point.loads & (1<<i))) {
@@ -601,14 +661,10 @@ const lanPhysics=(()=>{
         rollback(pair[i],old[i])
         undoFork(pair[i],old[i])
         clearSlide(i)
-      } else if(!walking.active || !walking.remote) {
-        // A failed attempt against a parked forklift never hits a walker.
-        walking.truckHit(parts(pair[i]),parts(old[i]),dt,pair[i],old[i])
+        blocked[seats[i]]=true
       }
-      commit(pair,false)
       return
     }
-    for(const [i,s] of pair.entries()) if(!s.truckPose) driftStep(s,i,dt)
     if(!link && Math.hypot(pair[0].x-pair[1].x,pair[0].z-pair[1].z)<4) pickup(pair,old)
     if(link) {
       if(link.recovery) right(pair,dt)
@@ -632,8 +688,7 @@ const lanPhysics=(()=>{
       }
       if(h) collide(pair,old,h)
     }
-    commit(pair,false)
   }
   reset()
-  return {beforeStep,resolve,coasting,falling,afterWorld,busy,reset,disconnect,parkSnapshot,hint,mass}
+  return {beforeStep,resolve,riderSlot,coasting,falling,afterWorld,busy,reset,disconnect,parkSnapshot,hint,mass}
 })()

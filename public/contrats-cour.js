@@ -19,7 +19,7 @@ const contratsCour=(()=>{
   const active=j=>j && (j.phase==='quai' || j.phase==='attente' || j.phase==='route')
   const day=()=>careerMode?shift.day:1
   const now=()=>careerMode?shift.elapsed:0
-  const holding=p=>p && (p===cargo || p===lanOther?.cargo || jack.carries(p))
+  const holding=p=>p && (p===cargo || lanCarrying(p) || jack.carries(p))
   const trailer=()=>yard.motion().trailer
   const initial=()=>({kind:null,phase:'libre',day:1,start:0,index:0,seconds:0,condition:100,
     ledger:[],towed:false,loaded:false})
@@ -329,7 +329,9 @@ const contratsCour=(()=>{
       }
     }
     const stuck=(h,load)=>h<tiers[1]+(load?slack:0) || h>tiers[1]+clearance
-    if(lanOther && stuck(lanOther.lift,lanOther.cargo) && over(opposingTruck(),bed)) {
+    for(const peer of opposingTruck()?.remotes || []) {
+      const lanOther=peer.vehicleState
+      if(!stuck(lanOther.lift,lanOther.cargo) || !over(peer,bed)) continue
       lanOther.base=tiers[1]
       lanOther.carry=!!lanOther.cargo
       lanOther.lift=lanOther.base+(lanOther.carry?clearance:0)

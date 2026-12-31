@@ -880,7 +880,7 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
  background:#152633;color:#eef3ed;font:inherit}
 #lan-feedback{color:#ffc775;min-height:1.4em}
 #lan-feedback:empty{display:none}
-#lan-status,#lan-tag{position:absolute;background:#132c3be8;border:1px solid #538696;border-radius:5px;
+#lan-status,.lan-tag{position:absolute;background:#132c3be8;border:1px solid #538696;border-radius:5px;
  padding:.35em .6em;color:#d9f9ff;font:bold clamp(11px,1vw,14px) system-ui;pointer-events:none;z-index:1}
 #lan-status{position:static;max-width:100%;font-size:11px;text-align:center;overflow-wrap:anywhere}
 header:has(#lan-status:not([hidden])){flex-wrap:wrap;row-gap:5px}
@@ -926,7 +926,7 @@ header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:n
 @container (width < 560px){
  #view:has(#fork-camera-screen:not([hidden])) .delivery-row small:last-child{display:none}
 }
-#lan-tag{transform:translate(-50%,-100%);white-space:nowrap}
+.lan-tag{transform:translate(-50%,-100%);white-space:nowrap}
 
 #lan-market-note{min-height:1.35em;color:#ffcf74;font-size:.88em}
 #lan-market-note:empty{display:none}
@@ -1782,7 +1782,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   </button>
   <div id="delivery-rows"></div>
 </aside>
-<div id="lan-tag" hidden>Coéquipier</div>
+<div id="lan-tag" class="lan-tag" hidden>Coéquipier</div>
 <div id="task" hidden><b class="rack"></b><strong></strong><span></span></div>
 <aside id="job-hud" hidden><b id="job-arrow" aria-hidden="true">↑</b>
   <div><strong id="job-name"></strong><span id="job-step"></span>
@@ -2044,7 +2044,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     </nav>
     <section id="lan" class="sheet" hidden aria-labelledby="lan-title">
       <h2 id="lan-title">Multijoueur LAN <small class="version"></small></h2>
-      <p>Deux joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu. En service libre, l’hôte peut choisir une marchandise avec F1 une fois les deux pilotes connectés.</p>
+      <p>De 2 à 4 joueurs sur le même réseau. L’hôte communique l’adresse affichée en jeu. Chacun a son véhicule de départ. Les autres engins sont partagés, à un exemplaire chacun. En service libre, l’hôte choisit la marchandise avec F1.</p>
       <button class="primary" id="lan-host-career">Héberger une carrière</button>
       <button id="lan-saves">Sauvegardes et nouvelle carrière LAN</button>
       <button id="lan-host">Héberger un service libre</button>

@@ -14,7 +14,8 @@ with sync_playwright() as pw:
     p.add_init_script("""window.requestAnimationFrame=()=>0
       window.quaiLan={
         receive(fn){window.receive=fn},
-        sendState(data){window.packet=data},
+        // Mirror desktop/lan.cjs. Routing fields stay in the host process.
+        sendState({to,toPlayerId,...data}){window.packet=data},
         sendInput(data){window.inputs.push(data)},
         sendReceipt(data){window.receipt=data}
       }

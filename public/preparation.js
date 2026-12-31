@@ -6,7 +6,7 @@ const courPreparation=(()=>{
   const directView=()=>!lighting.enabled || partInventory('forkcam').has('forkcam')
   function key() {
     return [graphics.detailed,film.materials,film.models,lighting.enabled,lighting.enabled && film.samples,beam.castShadow,
-      !!lanModel?.beam,renderer.shadowMap.enabled,directView()].join('/')
+      lanTrucks().filter(e=>e.model?.beam).length,renderer.shadowMap.enabled,directView()].join('/')
   }
   function textures(roots) {
     const maps=new Set([courVisuel.poolMap])

@@ -192,7 +192,7 @@ function createModelKit() {
     active=use
     const far=wide===1 && !placement.progress
     selectTruck(player,wide===driverView,far,forks)
-    if(lanModel) {
+    for(const {model:lanModel} of lanTrucks()) if(lanModel) {
       lanModel.kit??=buildTruck(lanModel)
       const p=lanModel.truck.position
       selectTruck(lanModel.kit,false,far || Math.hypot(p.x-x,p.z-z)>8,lanModel.forks)

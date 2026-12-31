@@ -2,7 +2,8 @@ const { createServer, createConnection, isIPv4 } = require('node:net')
 const { networkInterfaces } = require('node:os')
 
 const port = 47007
-const revision = 34
+const revision = 35
+const guestSlots = [1, 2, 3]
 const maxFrame = 8 * 1024 * 1024
 const maxClientFrame = 2048
 const drivingKeys = new Set(['z', 'q', 's', 'd', 'shift', 'j', 'k', 'h', 'u', 'o'])
@@ -18,9 +19,10 @@ function localAddress(address) {
 
 function write(socket, data) {
   if (!socket?.writable) return
+  if (socket.writableLength > maxFrame) return socket.destroy()
   const line = JSON.stringify(data)
   // Never silently discard a command, its receipt or part of an ordered stream.
-  if (socket.writableLength > maxFrame || Buffer.byteLength(line) > maxFrame) return socket.destroy()
+  if (Buffer.byteLength(line) > maxFrame) return socket.destroy()
   socket.write(line + '\n')
 }
 
@@ -43,6 +45,7 @@ function read(socket, consume, limit = maxFrame) {
     while ((end = pending.indexOf('\n')) >= 0) {
       if (end > limit) return socket.destroy()
       const line = pending.slice(0, end)
+      if (Buffer.byteLength(line) > limit) return socket.destroy()
       pending = pending.slice(end + 1)
       try {
         consume(JSON.parse(line))
@@ -50,7 +53,7 @@ function read(socket, consume, limit = maxFrame) {
       } catch {
         return socket.destroy()
       }
-      if (socket.destroyed) return
+      if (socket.destroyed || socket.writableEnded) return
     }
     if (pending.length > limit) socket.destroy()
   })
@@ -122,13 +125,21 @@ function validCommand(message) {
 }
 
 function createLan(notify) {
-  let listener, peer, guest, active = false
+  let listener, guest, active = false
+  // Only a validated hello reserves a slot. A slow or rejected handshake
+  // must not displace a driver, nor survive a change of hosted game.
+  const peers = new Map()
+  const pending = new Set()
+
   function leave() {
     active = false
-    const old = [peer, guest]
-    peer = guest = null
-    for (const socket of old) socket?.destroy()
-    if (listener) listener.close()
+    guest?.destroy()
+    guest = null
+    for (const { socket } of peers.values()) socket.destroy()
+    for (const socket of pending) socket.destroy()
+    peers.clear()
+    pending.clear()
+    listener?.close()
     listener = null
   }
 
@@ -137,39 +148,50 @@ function createLan(notify) {
     return new Promise(resolve => {
       const server = createServer(socket => {
         if (listener !== server || !localAddress(socket.remoteAddress)) return socket.destroy()
-        if (peer) {
-          socket.on('error', () => socket.destroy())
-          socket.end(JSON.stringify({ kind: 'busy' }) + '\n')
-          return
+        function refuse(kind) {
+          socket.end(JSON.stringify({ kind }) + '\n')
+          socket.destroySoon()
         }
-        peer = socket
-        let admitted = false
+        if (peers.size === guestSlots.length || pending.size >= 8) {
+          socket.on('error', () => socket.destroy())
+          return refuse('busy')
+        }
+        pending.add(socket)
+        let slot, id
         read(socket, message => {
-          if (!admitted) {
+          if (listener !== server || socket.writableEnded) return
+          if (!slot) {
             if (message?.kind !== 'hello' || message.revision !== revision || !isPlayerId(message.playerId)) {
-              socket.end(JSON.stringify({ kind: 'version' }) + '\n')
-              return
+              return refuse('version')
             }
-            if (message.playerId === playerId) {
-              socket.end(JSON.stringify({ kind: 'duplicate' }) + '\n')
-              return
-            }
-            admitted = active = true
-            write(socket, { kind: 'welcome' })
-            notify({ kind: 'connected', playerId: message.playerId })
+            id = message.playerId
+            if (id === playerId || [...peers.values()].some(p => p.playerId === id)) return refuse('duplicate')
+            // Recheck after hello: several connections may be in flight.
+            slot = guestSlots.find(i => !peers.has(i))
+            if (!slot) return refuse('busy')
+            pending.delete(socket)
+            peers.set(slot, { socket, playerId: id })
+            write(socket, { kind: 'welcome', slot })
+            notify({ kind: 'connected', slot, playerId: id })
           } else if (message?.kind === 'input' && validInput(message)) {
-            notify({ kind: 'input', outfit: message.outfit, keys: message.keys, actions: message.actions, paint: message.paint,
-              view: message.view, repair: message.repair, operator: message.operator, task: message.task,
+            notify({ kind: 'input', slot, playerId: id, outfit: message.outfit, keys: message.keys,
+              actions: message.actions, paint: message.paint, view: message.view, repair: message.repair,
+              operator: message.operator, task: message.task,
               marketView: Number.isSafeInteger(message.marketView) ? message.marketView : 0 })
           } else if (message?.kind === 'command' && validCommand(message)) {
+            // The contract's offer number used to be the only "slot".
+            // Sender identity always comes from this socket, never the payload.
+            if (message.action === 'contract') message.contractSlot = message.slot
+            message.slot = slot
+            message.playerId = id
             notify(message)
           }
         }, maxClientFrame)
         socket.on('close', () => {
-          if (peer !== socket) return
-          peer = null
-          active = false
-          if (admitted) notify({ kind: 'peer-left' })
+          pending.delete(socket)
+          if (peers.get(slot)?.socket !== socket) return
+          peers.delete(slot)
+          notify({ kind: 'peer-left', slot, playerId: id })
         })
       })
       listener = server
@@ -183,7 +205,7 @@ function createLan(notify) {
         const addresses = Object.values(networkInterfaces()).flat()
           .filter(entry => entry && !entry.internal && localAddress(entry.address))
           .map(entry => entry.address)
-        resolve({ addresses: [...new Set(addresses)], port, playerId })
+        resolve({ addresses: [...new Set(addresses)], port, playerId, slot: 0 })
       })
     })
   }
@@ -198,13 +220,17 @@ function createLan(notify) {
       read(socket, message => {
         if (guest !== socket) return
         if (!active && message?.kind === 'welcome') {
+          if (!guestSlots.includes(message.slot)) {
+            failure = 'Utilisez la même version que l’hôte.'
+            return socket.destroy()
+          }
           active = true
-          resolve({ port })
+          resolve({ port, slot: message.slot })
         } else if (!active && ['busy', 'version', 'duplicate'].includes(message?.kind)) {
           failure = {
-            busy: 'Ce dépôt accueille déjà deux joueurs.',
+            busy: 'Ce dépôt accueille déjà quatre joueurs.',
             version: 'Utilisez la même version que l’hôte.',
-            duplicate: 'Ce profil est déjà utilisé par l’hôte.'
+            duplicate: 'Ce profil est déjà utilisé dans ce dépôt.'
           }[message.kind]
           socket.destroy()
         } else if (active && message?.kind === 'state' && message.state && typeof message.state === 'object') {
@@ -226,19 +252,28 @@ function createLan(notify) {
     })
   }
 
+  // State deltas and purchase receipts are private to each connection.
+  // Never broadcast an old two-player call that omits its destination.
+  function sendTo(kind, data) {
+    const { to, toPlayerId, ...body } = data
+    const peer = to === undefined && peers.size === 1 ? peers.values().next().value : peers.get(to)
+    if (!peer || (toPlayerId !== undefined && toPlayerId !== peer.playerId)) return
+    write(peer.socket, kind === 'state' ? { kind, state: body } : { ...body, kind })
+  }
+
   return {
     host, join, leave,
     sendInput(data) {
       if (active && guest && validInput(data)) write(guest, { ...data, kind: 'input' })
     },
     sendState(state) {
-      if (active && peer) write(peer, { kind: 'state', state })
+      sendTo('state', state)
     },
     sendCommand(command) {
       if (active && guest && validCommand(command)) write(guest, { ...command, kind: 'command' })
     },
     sendReceipt(receipt) {
-      if (active && peer) write(peer, { ...receipt, kind: 'receipt' })
+      sendTo('receipt', receipt)
     }
   }
 }

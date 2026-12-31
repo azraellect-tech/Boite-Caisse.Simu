@@ -24,10 +24,14 @@ const depotPlan=(()=>{
   }
   const approach={x:axis,z:5.05,a:0,w:3.2,d:2.95,s:0,c:1}
   function slot(id,guest=false) {
-    // Les deux T18 de carrière doivent pouvoir rester garés après
-    // l’achat des deux E25. La 03B prolonge la rangée est après la 04.
-    if(id==='elec' && guest) return {num:'03B',x:1.06,z:10.05+4*2.9,heading:Math.PI}
-    const num=id==='base'?(guest?2:1):({elec:3,gerbeur:4,retract:5,diesel:6,pince:7,tracteur:8})[id]
+    // Le premier véhicule de chaque cariste est personnel. Le T18
+    // et l’E25 permutent leurs places selon le départ de la carrière.
+    const n=+guest
+    if(id==='elec' || id==='base') {
+      if(n===3) return {num:9,x:-10.66,z:10.05+4*2.9,heading:0}
+      if(n===(id==='elec'?1:2)) return {num:'03B',x:1.06,z:10.05+4*2.9,heading:Math.PI}
+    }
+    const num=id==='base'?(n?2:1):id==='elec'?(n?2:3):({gerbeur:4,retract:5,diesel:6,pince:7,tracteur:8})[id]
     if(num===8) return {num,x:axis,z:21.72,heading:-Math.PI/2,
       trailer:{x:axis,z:25.52,heading:-Math.PI/2,attached:false}}
     const west=num>=5
@@ -78,6 +82,7 @@ function migrateDepot(s) {
   for(const p of s.yard?.parked || []) realign(p,p.id)
   realign(s,s.yard?.active?.[0])
   realign(s.fleet?.guest,s.yard?.active?.[1])
+  yard.migrate(s)
   if(s.depotLayout!==undefined) return
   s.depotLayout=2
   if(!s.purchases.some(item=>item.id==='annex')) return
@@ -101,7 +106,8 @@ function migrateDepot(s) {
     if(p && d) p.z+=d
   }
   const carrying=new Map()
-  for(const [i,t] of [s,s.fleet?.guest].entries()) {
+  const drivers=[s,s.fleet?.guest,...(s.fleet?.extra || []).map(e=>e?.guest)]
+  for(const [i,t] of drivers.entries()) {
     if(!t) continue
     const tow=s.yard?.trailer?.attached && s.yard.active[i]==='tracteur'?s.yard.trailer:null
     const load=t.cargo || t.load
@@ -115,7 +121,7 @@ function migrateDepot(s) {
   if(!s.yard?.trailer?.attached) move(s.yard?.trailer,vehicle(s.yard?.trailer,true))
   for(const p of [s.yard?.job?.stop,s.yard?.job?.load,s.field?.pickup,...(s.field?.pickups||[])]) move(p)
   for(const tool of jack.saved(s.field?.tools)) {
-    const owner=tool.owner===0?s:tool.owner===1?s.fleet?.guest:null
+    const owner=drivers[tool.owner]
     const d=distance(tool) || distance(tool.load && s.pallets[tool.load-1])
     if(owner?.pedestrian) move(owner.pedestrian,d)
     move(tool,d)

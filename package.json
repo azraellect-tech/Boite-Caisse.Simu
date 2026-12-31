@@ -14,7 +14,8 @@
     "pretest:desktop": "node scripts/reference.cjs",
     "test:game": "python3 scripts/test_game.py",
     "test:desktop": "node tests/desktop.cjs",
-    "test:lan": "node tests/lan.cjs"
+    "test:lan": "node tests/lan.cjs",
+    "test:lan4": "node tests/transport4.cjs && node tests/multi4.cjs"
   },
   "devDependencies": {
     "electron": "45.8.2",

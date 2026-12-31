@@ -73,7 +73,7 @@ const handling=(()=>{
   }
   const size=j=>j.packed?1:definition(j).goods.length
   const unit=i=>pallets.find(p=>p.bill?.number===-i-1)
-  const carrying=p=>p && (p===cargo || p===lanOther?.cargo || jack.carries(p))
+  const carrying=p=>p && (p===cargo || lanCarrying(p) || jack.carries(p))
   const stable=p=>p?.active && !carrying(p) && !p.lost && !p.fall && !p.loose && !p.lanLoose &&
     !p.lanBroken && !p.pushed && !p.vx && !p.vz
   const scanBit=(j,i)=>!!(j.scans & (1<<i))

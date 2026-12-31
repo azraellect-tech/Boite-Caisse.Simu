@@ -24,7 +24,7 @@ const freightUi=(()=>{
       (front.hidden?careerMode:screenId!=='choices') || benchmarkScene) return
     keys.clear()
     document.querySelector('#freight-intro').textContent=front.hidden?
-      'Choisir une charge relance ce service libre'+(lanPeer?' pour les deux pilotes':'')+'. Arrivage sur D01. Échap pour revenir.':
+      'Choisir une charge relance ce service libre'+(lanPeer?' pour toute l’équipe':'')+'. Arrivage sur D01. Échap pour revenir.':
       'Choisissez une charge pour la recevoir sur D01. F1 permet de changer de lot. Votre carrière reste intacte.'
     dialog.showModal()
     syncDriverPointer()

@@ -560,8 +560,8 @@ const controlDesk=(()=>{
   const wrapped=p=>!!(flags(p)&wrap)
   function draw() {
     previews.clear()
-    for(const guest of [false,true]) {
-      const action=floorWork.pose(guest)
+    for(let guest=0;guest<4;guest++) {
+      const action=floorWork.motion(guest)
       if(!action || !/^(strap|wrap)-/.test(action.id)) continue
       const [kind,slot]=action.id.split('-'),p=pallets[Number(slot)-1]
       if(!intact(p) || action.id!==token(kind,p)) continue

@@ -94,7 +94,8 @@ const impactContacts=(()=>{
     const candidates=[]
     function record(b,solid,surface,{shelf,base}={}) {
       const part=parts.all.indexOf(b)
-      if(solid===other?.load) base=ground+Math.max(0,lanOther.lift-slack)
+      const owner=other?.remotes?.find(r=>r.load===solid)
+      if(owner) base=ground+Math.max(0,owner.vehicleState.lift-slack)
       const point=patch(b,solid,previous?.all[part])
       if(!point) return
       let y=partHeight(parts,b,point)

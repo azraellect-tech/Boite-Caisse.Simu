@@ -32,7 +32,7 @@ const tandem=(()=>{
     const dx=lanPeer.x-x,dz=lanPeer.z-z,c=Math.cos(heading),s=Math.sin(heading)
     const u=dx*c+dz*s,v=dz*c-dx*s
     if(Math.abs(v)<1.5 || Math.abs(v)>1.73) return
-    link={u,v,angle:lanPeer.heading-heading}
+    link={slot:selectedLanSlot,u,v,angle:lanPeer.heading-heading}
     const {p,...contact}=a
     cargo=p
     Object.assign(p,contact,{left:Math.min(a.left,b.left+v),right:Math.max(a.right,b.right+v),
@@ -88,7 +88,7 @@ const tandem=(()=>{
     instruction=''
   }
   function disconnect() {
-    if(!link) return
+    if(!link || link.slot!==selectedLanSlot) return
     lift=liftSpeed=velocity=omega=fork.base=0
     fork.carry=false
     lower(0,0,{requestShipment:false})
@@ -100,11 +100,11 @@ const tandem=(()=>{
     const load=byId(data.pallets,data.cargo.id)
     Object.assign(load,{tier:0,bay:null,destination:null,vx:0,vz:0})
     data.cargo=null
-    for(const s of [data,data.fleet.guest]) {
+    for(const s of [data,link.slot===1?data.fleet.guest:data.fleet.extra[link.slot-2].guest]) {
       Object.assign(s,{lift:0,velocity:0,omega:0,liftSpeed:0,base:0,carry:false,bend:0,yawTransfer:0})
       s.axes=s.axes.map(()=>[0,0])
     }
   }
-  return {get active(){return !!link},get remote(){return remote},set remote(on){remote=on},
+  return {get slot(){return link?.slot},get active(){return !!link && (!drivingGuestTruck || link.slot===selectedLanSlot)},get remote(){return remote},set remote(on){remote=on},
     reset,wait,join,clear,input,sync,finish,release,park,disconnect,message}
 })()
