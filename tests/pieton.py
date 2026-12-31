@@ -72,7 +72,12 @@ with sync_playwright() as pw:
     parked = ev(truck)
     press('x')
     ev('run(135);walking.prepare(1.7)')
-    assert ev("!scene.getObjectByName('Cariste 07')?.visible && walking.state.first && walking.camera.fov===68")
+    assert ev("""()=>{
+      const body=scene.getObjectByName('Cariste 07')
+      const seen=name=>body.getObjectByName(name).layers.test(walking.camera.layers)
+      return body.visible && walking.state.first && walking.camera.fov===68 &&
+        ['veste','ceinture','cuisse1','cuisse-1','chaussure'].every(seen) && !seen('casque') && !seen('manche')
+    }""")
     assert ev("""()=>{
       const pair=operatorHands.view
       if(!pair?.root.visible || pair.tool.visible || floorWork.pose(false)) return false
@@ -83,7 +88,11 @@ with sync_playwright() as pw:
     }""")
     press('v')
     ev('walking.prepare(1.7)')
-    assert ev("scene.getObjectByName('Cariste 07').visible && !walking.state.first")
+    assert ev("""()=>{
+      const body=scene.getObjectByName('Cariste 07')
+      return body.visible && !walking.state.first &&
+        ['casque','manche'].every(name=>body.getObjectByName(name).layers.test(walking.camera.layers))
+    }""")
     assert ev("!scene.getObjectByName('Outils en main').visible && walking.state.tool==='scanner'")
     press('x')
     ev('run(135)')
@@ -113,7 +122,7 @@ with sync_playwright() as pw:
       viewport.dispatchEvent(new MouseEvent('mousemove',{movementX:125,movementY:55}))
       walking.prepare(1.7)
     }""")
-    assert ev("walking.state.first && !scene.getObjectByName('Cariste 07').visible && walking.state.pitch<0")
+    assert ev("walking.state.first && scene.getObjectByName('Cariste 07').visible && walking.state.pitch<0")
     press('c')
     assert ev('walking.state.pitch===0')
     p.keyboard.down('ArrowLeft')

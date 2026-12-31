@@ -229,16 +229,18 @@ function createFleetVisuals() {
     // Floor, battery trays and side steps. Even the shortest T18 has a seat
     // at x = -0.325, with a slim backrest above its shortened rear axle.
     const short=id==='elec',back=short?-.538:-.577
-    const floor=rear+.065
-    box(dark,(floor+.956)/2,.382,0,.956-floor,.42,half*1.03,.064)
-    box(steel,(floor+.968)/2,.647,0,.968-floor,.105,half*1.67,.033,metal)
-    box(black,.026,.722,0,compact?.959:1.27,.039,half*1.57,0,grate)
-    box(dark,-.305,.762,0,.49,.118,.54,.041)
-    box(rubber,-.317,.858,0,.507,.137,.61,.058,cloth)
+    // Drop the footwell between the battery pedestal and the dash. The
+    // tread is at 520 mm, with space for the heels under the seat edge.
+    const floor=rear+.065,seatFront=-.112
+    box(dark,(floor+.956)/2,.326,0,.956-floor,.308,half*1.03,.058)
+    box(steel,(floor+.968)/2,.463,0,.968-floor,.084,half*1.67,.031,metal)
+    box(black,.091,cabFit.floor-.011,0,.44,.022,half*1.57,.009,grate)
+    box(dark,(floor+seatFront)/2,.644,0,seatFront-floor,.354,.608,.041)
+    box(rubber,-.325,.854,0,.445,.13,.61,.056,cloth)
     box(rubber,back,1.119,0,short?.075:.136,.628,.602,.062,cloth,short?0:.096)
     box(black,back-(short?0:.038),1.443,0,short?.078:.107,.174,.391,.046,tire)
     for(const s of S) {
-      box(dark,-.321,.871,s*.282,.42,.151,.078,.036,tire)
+      box(dark,-.336,.871,s*.289,.39,.151,.064,.03,tire)
       box(dark,-.33,1.008,s*.312,.374,.076,.061,.025,tire)
       bar(steel,-.504,.835,s*.314,-.485,1.017,s*.314,.025,metal)
       box(steel,step,.311,s*(half-.142),compact?.281:.46,.075,.284,.024,metal)
@@ -250,9 +252,12 @@ function createFleetVisuals() {
     const top=compact?.617:big?.781:.72
     const face=rear+.049,front=compact?.027:-.547
     const span=front-face,centre=(front+face)/2
-    box(color,centre,compact?.698:(height+top)/2,0,span,compact?.149:height-top,compact?.72:slab*2,.062)
+    // The compact trucks retain full-length side pods for the charge port.
+    // Only the centre stack ends behind the driver's heels.
+    const end=compact?seatFront:front
+    box(color,(end+face)/2,compact?.698:(height+top)/2,0,end-face,compact?.149:height-top,compact?.72:slab*2,.062)
     box(rubber,bumper.x,bumper.y,0,bumper.depth,.174,slab*2+.01,.038,tire)
-    box(steel,centre,top-.053,0,span,.129,2*slab,.034)
+    box(steel,(end+face)/2,(top+.482)/2,0,end-face,top-.462,2*slab,.034)
     for(const s of S) {
       if(compact) {
         box(color,centre,.557,s*(half-.101),span,.242,.168,.044)
@@ -284,6 +289,12 @@ function createFleetVisuals() {
       box(dark,.609,.875,0,.641,.084,half*1.71,.038)
       box(steel,.61,.934,0,.448,.062,.77,.024)
       box(black,.619,.976,0,.317,.029,.637,.011,grate)
+      // The socket stays bolted to the power unit. Only the handlebar
+      // above the bearing turns, even at full steering lock.
+      const {x,y,z}=cabFit.tiller
+      box(rubber,.359,.914,z,.128,.071,.165,.021,tire)
+      bar(dark,.365,.903,z,x,y,z,.044)
+      round(steel,x,y,z,.055,.05,'y',metal)
       round(red,.493,.959,-.396,.036,.051,'y',lens)
       round(amber,.493,.932,-.396,.05,.024,'y')
       for(const s of S) {
@@ -307,8 +318,10 @@ function createFleetVisuals() {
         for(const s of S) bar(steel,.794,1.079,s*.318,.794,1.499,s*.318,.018)
       }
     } else {
-      box(edge,.437,.834,0,.386,.292,1.095,.041)
+      box(steel,.546,.592,0,.488,.244,.61,.032,metal)
+      box(edge,.437,.844,0,.386,.272,1.095,.041)
       box(dark,.43,.981,0,.394,.037,1.092,.014)
+      box(rubber,.561,.937,cabFit.wheel.z,.228,.164,.206,.032,tire)
       box(rubber,.25,.861,0,.055,.073,1.04,.024,tire)
       for(const s of S) {
         const z=s*(big?.569:reach?.51:.529)
@@ -586,13 +599,14 @@ function createFleetVisuals() {
     // A tiller replaces the wheel on both compact power trucks.
     let tiller
     if(small) {
-      tiller=group(model,.214,.98,-.154)
+      const {x,y,z,height}=cabFit.tiller
+      tiller=group(model,x,y,z)
       part(tiller,'Timon électrique',({box,bar,round})=>{
-        bar(dark,.069,-.261,0,0,.063,0,.046)
+        round(dark,0,.033,0,.046,.048,'y')
         box(rubber,-.014,.096,0,.14,.121,.19,.037)
         box(red,-.088,.101,0,.043,.082,.14,.014,lens)
         for(const s of S) {
-          bar(black,0,.092,.073*s,0,.092,.226*s,.026,tire)
+          bar(black,0,height,.073*s,0,height,.226*s,.026,tire)
           bar(dark,0,.092,.217*s,.082,.034,.216*s,.017)
           bar(dark,.082,.034,.216*s,.044,.027,.039*s,.017)
           round(amber,0,.116,.103*s,.031,.04,'z',paint)
@@ -622,10 +636,11 @@ function createFleetVisuals() {
       round(amber,-.59,2.224,.44,.089,.171,'y',lens)
       round(black,-.59,2.149,.44,.099,.034,'y',tire)
       if(!small) {
-        bar(steel,.363,.856,-.205,.222,1.046,-.205,.041,metal)
-        const g=new THREE.TorusGeometry(.164,.019,6,24)
-        g.rotateX(pi/2-.73).rotateY(-pi/2)
-        add(g,black,.222,1.046,-.205,tire)
+        const {x,y,z,angle,radius}=cabFit.wheel
+        bar(steel,x+.39*Math.cos(angle),y+.39*Math.sin(angle),z,x,y,z,.041,metal)
+        const g=new THREE.TorusGeometry(radius,.019,6,24)
+        g.rotateX(angle).rotateY(-pi/2)
+        add(g,black,x,y,z,tire)
         box(black,.351,1.048,.205,.179,.147,.303,.024)
       }
     })

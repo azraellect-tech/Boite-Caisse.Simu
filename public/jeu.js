@@ -1167,18 +1167,25 @@ function animateWheels(dt,turn,travel,yaw) {
 }
 const body=(...args)=>box(truck,...args)
 const shell=(...args)=>panelBox(truck,...args)
-shell(-.12,.41,0,2.12,.42,.71,.075,framePaint)
-shell(-.09,.69,0,2.18,.102,1.22,.041,bodyPaint)
+// Recess the tread between the seat pedestal and the dashboard. The
+// driver's soles sit at 520 mm, as on the other six chassis.
+shell(-.12,.346,0,2.12,.30,.71,.065,framePaint)
+shell(-.09,.454,0,2.18,.102,1.22,.041,bodyPaint)
+shell(.091,cabFit.floor-.011,0,.44,.022,.84,.009,rubber)
+shell(-.646,.604,0,1.068,.26,.866,.048,framePaint)
+shell(.546,.592,0,.488,.244,.61,.032,framePaint)
+// A raised steering boss covers the shaft in both cabin views.
+shell(.561,.937,cabFit.wheel.z,.228,.164,.206,.032,rubber)
 shell(-.86,.914,0,.71,.472,1.22,.115,bodyPaint)
 const rearBumper=yard.runningGear('base').bumper
 shell(rearBumper.x,rearBumper.y,0,rearBumper.depth,.22,1.16,.06,rubber)
-shell(-.36,.812,0,.54,.205,.68,.076,rubber)
+shell(-.36,.812,0,.51,.205,.68,.076,rubber)
 shell(-.58,1.129,0,.15,.65,.66,.07,rubber).rotation.z=.085
 shell(-.611,1.444,0,.14,.17,.43,.045,rubber)
 for(let i=0;i<5;i++) body(-1.216,.882+i*.038,0,.015,.022,.508,rubber)
 const standardLift=[],standardSlides=[]
-const outerCab=[shell(.39,.84,0,.37,.295,1.068,.052,framePaint),
-  shell(.32,1.033,.224,.19,.205,.355,.028,rubber)]
+const outerCab=[shell(.404,.849,0,.342,.277,1.068,.052,framePaint),
+  shell(.34,1.033,.224,.17,.205,.355,.028,rubber)]
 outerCab[1].rotation.z=-.35
 const decal=new THREE.MeshPhongMaterial({map:finish.badge})
 for(const s of [-1,1]) {
@@ -1202,7 +1209,8 @@ for(const s of [-1,1]) {
   outerCab.push(shell(.65,1.87,s*.44,.15,.17,.226,.045,rubber),
     shell(.73,1.87,s*.44,.035,.117,.166,.017,0xffffdc))
 }
-outerCab.push(shell(0,2,0,1.54,.14,1.24,.065,trimPaint))
+// Keep the exterior roof line at 2.07 m and clear tall headgear inside.
+outerCab.push(shell(0,2.016,0,1.54,.108,1.24,.05,trimPaint))
 for(let i=-2;i<=2;i++) outerCab.push(shell(0,2.075,i*.19,.98,.025,.094,.012,steel))
 part(truck,-.59,2.105,.44,rubber,new THREE.CylinderGeometry(.107,.114,.071,20))
 const beacon=new THREE.Group()
@@ -1269,11 +1277,11 @@ function instrument(x,y,z,angle,parent=interior) {
   parent.add(group)
   return group
 }
-const column=instrument(.222,1.046,-.205,-.73,truck)
-box(column,0,0,-.17,.102,.107,.32,steel)
+const column=instrument(cabFit.wheel.x,cabFit.wheel.y,cabFit.wheel.z,cabFit.wheel.angle,truck)
+box(column,0,0,-.1975,.102,.107,.385,steel)
 const wheel=new THREE.Group()
 column.add(wheel)
-part(wheel,0,0,0,0x101b23,new THREE.TorusGeometry(.164,.019,10,48))
+part(wheel,0,0,0,0x101b23,new THREE.TorusGeometry(cabFit.wheel.radius,.019,10,48))
 for(let i=0;i<3;i++) {
   const a=i*2*Math.PI/3
   box(wheel,.082*Math.sin(a),-.082*Math.cos(a),0,.037,.155,.018,steel).rotation.z=a
@@ -3514,14 +3522,14 @@ for(const s of [-1,1]) {
   for(let i=0;i<4;i++) cockpit(.476,1.29+i*.038,s*.485,.016,.018,.036,rubber)
 }
 for(const u of [-.68,-.46,-.24]) cockpit(u,2,0,.047,.062,1.1,steel)
-panelBox(interior,.39,.796,0,.36,.25,1.06,.051,yellowTrim)
-panelBox(interior,.38,.93,0,.355,.034,1.05,.016,panel)
-cockpit(.37,.84,0,.36,.034,1.09,rubber)
+panelBox(interior,.402,.814,0,.336,.214,1.06,.051,yellowTrim)
+panelBox(interior,.393,.93,0,.329,.034,1.05,.016,panel)
+cockpit(.389,.84,0,.322,.034,1.09,rubber)
 for(const side of [-1,1]) {
   cockpit(.42,.94,side*.457,.38,.085,.134,yellowTrim)
   cockpit(.48,.99,side*.45,.27,.02,.1,panel)
 }
-const cluster=instrument(.278,1.083,.223,-.68)
+const cluster=instrument(.394,1.133,.263,-.78)
 panelBox(cluster,0,0,0,.347,.184,.044,.02,rubber)
 box(cluster,0,0,.023,.321,.162,.008,steel)
 for(const s of [-1,1]) {
@@ -3625,6 +3633,7 @@ function updateDial() {
 // Separate rear-facing cameras, horizontally reversed like optical mirrors.
 const mirrors=[-1,1].map(side=>{
   const lens=new THREE.PerspectiveCamera(57,1.53,.1,65)
+  lens.layers.enable(outsideLayer)
   lens.position.set(.13,1.68,side*.73)
   lens.rotation.set(-.26,Math.PI/2+side*.24,0,'YXZ')
   truck.add(lens)
@@ -3644,12 +3653,15 @@ const mirrors=[-1,1].map(side=>{
 cabinHardware(basicLevers,cluster,mirrors)
 const forkCameraScreen=document.querySelector('#fork-camera-screen')
 const forkCamera=new THREE.PerspectiveCamera(76,1,.04,35)
+forkCamera.layers.enable(outsideLayer)
 forkCamera.position.set(.16,.235,0)
 forkCamera.rotation.set(-.19,-Math.PI/2,0,'YXZ')
 forks.add(forkCamera)
 // Standalone builds of the original game can run without the GLB catalogue.
 const workshop=typeof createModelKit==='function' && typeof GLTFLoader==='function' &&
   location.protocol!=='about:' && location.search!=='?sondes' ? createModelKit():null
+// This foot belongs to both display shells and follows the tiller offset.
+panelBox(cluster,0,-.076,-.084,.13,.184,.070,.013,rubber).rotation.x=-cluster.rotation.x
 const forkViewport=new THREE.Vector4(),forkScissor=new THREE.Vector4()
 function renderForkCamera(shared) {
   const stats=renderer.info.render
@@ -3876,7 +3888,14 @@ function hideBehindFacade() {
 const renderShadowMap=renderer.shadowMap.render.bind(renderer.shadowMap)
 renderer.shadowMap.render=(lights,world,eye)=>{
   const map=renderer.shadowMap
-  const pass=()=>renderShadowMap(lights,world,eye)
+  const pass=()=>{
+    if(eye!==walking.camera && eye!==driver) return renderShadowMap(lights,world,eye)
+    // Three filters shadow casters with the eye's layers. Restore the
+    // whole cariste for shadows, even when looking through their eyes.
+    const mask=eye.layers.mask
+    eye.layers.enable(outsideLayer)
+    try {return renderShadowMap(lights,world,eye)} finally {eye.layers.mask=mask}
+  }
   if(world!==scene || !map.enabled || !map.needsUpdate) return pass()
   const before=renderer.info.render.calls
   const previous=renderProbe.active && renderProbe.enter('shadows')
@@ -3925,9 +3944,16 @@ function renderRearViews() {
 }
 function renderDriver(aspect) {
   driver.aspect=aspect
-  driver.fov=Math.max(72,THREE.MathUtils.radToDeg(2*Math.atan(1.18/Math.max(.63,aspect))))
+  driver.fov=Math.max(80,THREE.MathUtils.radToDeg(2*Math.atan(1.32/Math.max(.63,aspect))))
   driver.updateProjectionMatrix()
-  driver.position.set(-.31+head.surge,1.67,head.side+head.sway)
+  // Orbit the base of the helmet, including when checking over a shoulder.
+  const reach=.103+.089*THREE.MathUtils.smoothstep(-head.tilt,.42,1.23)
+  const facing=Math.sin(head.turn),side=head.side+head.sway
+  // Straighten before looking across the opposite shoulder. The eye
+  // must never travel back through the neck or outside the cab.
+  const lean=side*(1-THREE.MathUtils.smoothstep(-side*facing,0,.14))
+  driver.position.set(-.166+head.surge+reach*Math.cos(head.turn),1.705,
+    clamp(lean+reach*facing,-.395,.395))
   driver.rotation.set(head.tilt,-Math.PI/2-head.turn,head.sway*.3,'YXZ')
   for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
   const pressed=yard.current()==='tracteur'?yard.coupled:fork.carry

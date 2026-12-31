@@ -1,5 +1,7 @@
 # Quai 07 — De cariste à patron
 
+**Essai en cours · [Corps en vue subjective 17.7.32](#corps-en-vue-subjective-17732)** · `correction-visuelle-personnage` · LAN 33
+
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
 **[Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)** · Vérifier que le tag correspond au [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/) après les [contrôles LAN et Windows](#publication-windows-et-test-lan).
@@ -618,6 +620,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Aligner les contrôles de carrière sur les [16 produits](tests/produits.py), les [commandes avec retrait en hauteur](tests/commandes.py), le [calendrier classique](tests/reprise.py) et la [migration de l’ancienne annexe](tests/progression.py).
 - [ ] Confirmer les tests de jeu, les essais Electron solo et LAN et le démarrage du portable sous Windows dans [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain).
 - [ ] Appliquer les [contrôles de publication](CONCEPT.md#télécharger-lexécutable) au dernier commit de `main`. Vérifier le tag, le téléchargement, la taille, l’empreinte SHA-256 et la révision affichée.
+
+#### Corps en vue subjective 17.7.32
+
+- [x] Montrer la tenue choisie à pied et au volant, avec une seule paire de mains et un seul outil à l’écran. Garder le personnage complet pour le partenaire et les vues extérieures.
+- [x] Abaisser le plancher des sept engins, dégager les genoux et placer les mains sur le volant ou le timon. Conserver les volumes de collision.
+- [x] Contrôler les [38 combinaisons](tests/cariste.cjs), les [lignes de vue des deux modèles](tests/corps.py), les [changements de caméra](tests/pieton.py) et les [tenues des deux joueurs](tests/lan.cjs).
+- [ ] Valider [le cadrage en jeu sous Windows](README.md#corps-en-vue-subjective--essai-17732) avec une tenue personnalisée.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

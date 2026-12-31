@@ -547,6 +547,7 @@ function paintLanTruck(state,isGuest=lanRole==='host') {
   pivot.position.x=pivotX+yard.boost(state.vehicle)
   alignMast(pivot,top,mid,tines,state.lift,state.sideShift,state.mastTilt,state.bend)
   light.rotation.y=state.beaconAngle
+  lanModel.parts.get(wheel).rotation.z=-state.steeringInput*2.54
   const loaded=state.carryingTruck || !!state.cargo && !state.cargo.lost
   lens.material.emissiveIntensity=loaded?1.8:0
   beam.intensity=loaded?10:0

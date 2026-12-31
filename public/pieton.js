@@ -539,7 +539,7 @@ const walking=(()=>{
     }
     return figures[i]
   }
-  function show(guest,p,vehicle,look,visible) {
+  function show(guest,p,vehicle,look,visible,eyes=false) {
     if(!visible) return hide(figures[Number(guest)])
     const actor=figure(guest),{model,boots,shadows}=actor,now=performance.now()
     const dt=clamp((now-(actor.time??now-16))/1000,0,.1)
@@ -548,21 +548,25 @@ const walking=(()=>{
     model.visible=true
     // At rest the driver's frame follows the real chassis, including pitch,
     // a carried truck or an overturned truck. The bones stay in local space.
-    model.position.set(-.325,0,0).applyQuaternion(vehicle.quaternion).add(vehicle.position)
+    model.position.set(cabFit.seat,0,0).applyQuaternion(vehicle.quaternion).add(vehicle.position)
     model.quaternion.copy(vehicle.quaternion)
     if(p) {
       const s=THREE.MathUtils.smoothstep
       const rel=new THREE.Vector3(p.x-vehicle.position.x,ground,p.z-vehicle.position.z)
       const yaw=-vehicle.rotation.y
       rel.applyAxisAngle(THREE.Object3D.DEFAULT_UP,yaw)
-      rel.x+=(-.325-rel.x)*s(seat,.38,.95)
+      rel.x+=(cabFit.seat-rel.x)*s(seat,.38,.95)
       rel.z*=1-s(seat,.22,.9)
       rel.y*=1-s(seat,0,1)
       model.position.copy(rel.applyQuaternion(vehicle.quaternion)).add(vehicle.position)
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
+    actor.viewpoint(eyes,eyes && !!p)
+    const id=yard.current(guest)
+    const tiller=seat && (id==='elec'||id==='gerbeur')?
+      (guest===guestHere()?tyres:lanModel.wheels)[0].knuckle.rotation.y:null
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
-      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall)
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller)
     for(const [i,patch] of shadows.entries()) {
       patch.visible=seat<.5
       if(!patch.visible) continue
@@ -579,7 +583,10 @@ const walking=(()=>{
     const guest=guestHere()
     const partner=lanRole && lanOther && lanModel
     show(!guest,guest?lanOther?.pedestrian:remote,lanModel?.truck,guest?lanOther?.gaze:remoteGaze,!!partner)
-    if(!state) return show(guest,null,truck,null,wide!==driverView && !placement.progress)
+    if(!state) {
+      const cab=wide===driverView
+      return show(guest,null,truck,cab?[head.turn,head.pitch]:null,cab || !placement.progress,cab)
+    }
     const p=body||state,c=Math.cos(state.yaw),s=Math.sin(state.yaw)
     if(p.fall) {
       // Cut away from first person instead of rolling the viewer's head.
@@ -600,7 +607,8 @@ const walking=(()=>{
     }
     if(!state.first) back=Math.min(back,passages.cameraDistance(p.x,p.z,-c,-s,reach,guest))
     const eyes=state.first || back<.79
-    show(guest,p,truck,null,!eyes)
+    const onFoot=eyes && !p.seat && !p.board
+    show(guest,p,truck,null,!eyes || onFoot,onFoot)
     const pitch=eyes?state.pitch:clamp(state.pitch,-.95,.25)
     const d=eyes?0:back*Math.cos(pitch)
     const h=ground+(eyes?1.63:1.18)
@@ -618,11 +626,19 @@ const walking=(()=>{
         camera.position.y+=side*.24
       }
     }
-    camera.lookAt(p.x+c,h+Math.tan(pitch),p.z+s)
+    if(onFoot) {
+      // When looking down the eyes move in front of the collar. Keep
+      // the saved look range and sweep the lens even beside a wall.
+      const down=THREE.MathUtils.smoothstep(-pitch,.46,1.24)
+      const reach=.145+.206*down
+      const forward=passages.cameraDistance(p.x,p.z,c,s,reach,guest)
+      camera.position.x+=c*forward
+      camera.position.z+=s*forward
+      camera.lookAt(camera.position.x+c,h+Math.tan(pitch-.19*down),camera.position.z+s)
+    } else camera.lookAt(p.x+c,h+Math.tan(pitch),p.z+s)
     camera.aspect=aspect
     camera.fov=eyes?68:58
     camera.updateProjectionMatrix()
-    const onFoot=eyes && !p.seat && !p.board
     operatorHands(camera,onFoot,guest,onFoot?floorWork.pose(guest) || emptyHands:null)
   }
   function label() {

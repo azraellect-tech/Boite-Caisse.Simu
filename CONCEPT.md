@@ -2,6 +2,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai 17.7.32 · Corps en vue subjective** — Branche `correction-visuelle-personnage` issue de `main` à `29b8005`. [Protocole de vérification](README.md#corps-en-vue-subjective--essai-17732) · [Avancement](ROADMAP.md#corps-en-vue-subjective-17732).
+
 **[Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)** · Comparez le tag `windows-<révision>` au [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/). GitHub peut afficher une publication antérieure pendant les [contrôles](#télécharger-lexécutable).
 
 **[Archive d’essai 17.7.31 · Voix du cariste · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
@@ -20,7 +22,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Reprendre sur `main`, qui inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Pour poursuivre la 17.7.32, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -360,6 +362,8 @@ Les rayons sont ceux du pivot en manœuvre lente à vide avec **Maj**. Les vites
 Le créateur a validé la marche en solo, première des [huit étapes du travail à pied](ROADMAP.md#étape-175--travail-à-pied). Les commandes du solo s’appliquent aussi au [jeu en LAN depuis la 17.5.2](#marche-en-lan--essai-1752).
 
 **Descendre.** Garez le chariot hors de la semi, à proximité de l’endroit à examiner. Déposez la charge, dégagez les lames, puis sélectionnez **Déposer** au niveau **Sol**. Attendez l’arrêt du chariot et la fin de la descente des fourches. Appuyez sur **X** depuis la cabine, la vue de suivi ou la vue générale. Le jeu cherche une place libre à côté de la cabine. Si les deux côtés sont bloqués, déplacez le chariot avant de réessayer.
+
+**Regarder sa tenue.** En première personne, baisser les yeux pour voir le haut, la ceinture, le pantalon et les chaussures choisis au vestiaire. Les jambes suivent la foulée, y compris en course. Le regard avance légèrement quand on baisse la tête. Près d’un obstacle, cette avancée se réduit pour rester du bon côté de la paroi. Les mains et les outils de proximité remplacent les bras du modèle complet pour cette seule vue.
 
 **Faire le tour d’une palette.** En quittant la cabine avec **X**, vous passez en première personne (FPS). Depuis les deux vues extérieures du chariot, vous passez en vue de suivi (TPS). Marchez avec **ZQSD** ou **WASD** et maintenez **Maj** pour presser le pas. La souris oriente le regard. Les flèches **← / →** permettent aussi de tourner. Depuis la vue de suivi, approchez de la travée par le côté puis appuyez sur **V** pour observer les appuis à hauteur des yeux. **C** rétablit l’inclinaison de départ de la caméra. Une seconde pression sur **V** retrouve la vue de suivi.
 
@@ -1039,7 +1043,11 @@ La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant l
 
 ### Poste de conduite à la première personne
 
-Une partie libre et une nouvelle carrière commencent en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, chaque joueur choisit sa vue indépendamment du partenaire, en cabine comme à pied.
+Une partie libre et une nouvelle carrière commencent à pied à l’accueil. **X** près de l’engin au garage fait monter en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, chaque joueur choisit sa vue indépendamment du partenaire, en cabine comme à pied.
+
+**Corps en cabine · 17.7.32.** Le personnage assis porte la même tenue qu’à pied. Les semelles reposent sur le plancher à 52 cm dans le repère du véhicule. Les deux mains se posent sur la jante ou suivent les poignées du timon pendant le braquage des deux engins compacts. Le combiné est relevé pour garder la jauge lisible. Le champ vertical de base passe de 72° à 80°. La caméra pivote autour du col et réduit le déport latéral quand le regard revient vers l’épaule opposée. La physique du chariot et la portée des commandes restent inchangées.
+
+Le casque, la tête et les éléments remplacés par des prises de proximité gardent un calque distinct pour les ombres, les rétroviseurs et le reflet du sol. Le modèle complet revient en vue extérieure et pendant la chute. En LAN le partenaire conserve sa tenue indépendante. Aucun nouveau champ dans les sauvegardes ni dans le protocole 33.
 
 En cabine, le siège, le volant, les montants, la grille de toit, le mât et les lames donnent des repères de conduite. Le volant suit les virages. L’écran de bord affiche la vitesse, le sens de marche, le mode et le niveau des fourches. Chaque rétroviseur montre en direct son côté de l’allée derrière le chariot.
 
@@ -1307,6 +1315,8 @@ Pour la pompe 17.7.26, lancer `python3 scripts/test_game.py pompe atelier interv
 Pour les encadrements 17.7.24, lancer `python3 scripts/test_game.py garage accueil cour hitbox_cour parc pieton porte_mobile ressources_cour`. Dans [garage.py](tests/garage.py), chaque rayon lancé depuis le passage doit toucher une seule face à la largeur attendue. Le test vise 98 points du garage, 84 de la porte du personnel et 40 de la porte est. Il vérifie aussi le linteau, le garde-corps et les deux faces de la cloison à l’ouverture et à la fermeture.
 
 Pour les silhouettes 17.7.23, lancer `node tests/cariste.cjs`. Le test vérifie les articulations des 38 combinaisons de base. Avec l’ensemble Plage, il mesure aussi le profil du bassin, la jonction des deux jambes, le raccord de l’élastique et la position du bas du buste au repos, en course, à la montée en cabine, assis, avec la scanette et pendant une chute. Un second passage contrôle la continuité du bassin, des genoux et des coudes sur 25 positions par mouvement et par modèle. Comparer les [trois angles au vestiaire](README.md#silhouettes--essai-17723) et observer les transitions en vue extérieure. Contrôler les gestes en solo avec `python3 scripts/test_game.py vestiaire accueil chutes atelier controle pieton` et l’apparence du partenaire avec `node tests/lan.cjs --walk`.
+
+Pour la 17.7.32, lancer `node tests/cariste.cjs` pour contrôler les semelles des 38 combinaisons au sol et en cabine. Lancer `python3 scripts/test_game.py corps pieton cabine gabarits retros_cour` pour contrôler les lignes de vue, les instruments, les transitions et les rétroviseurs. Avec `node tests/lan.cjs . --walk`, vérifier les deux tenues et le modèle complet du partenaire.
 
 Pour la plage 17.7.22, lancer `node tests/cariste.cjs`, `python3 scripts/test_game.py vestiaire accueil` et `node tests/lan.cjs --walk`. Vérifier les 38 combinaisons de base, les six teints, le passage des gants aux mains nues, les prises en vue subjective, le vernis noir et la restauration des anciens favoris. Sur deux postes, équiper un joueur de gants et l’autre du seau avec des mains nues vernies. Contrôler le retour à la ceinture, la conduite, la marche et la reconnexion.
 
@@ -2015,3 +2025,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 Le [test de synchronisation](tests/synchro.py) suit deux conducteurs dans le hall. Pour chacun des stocks de 2, 72 et 144 palettes, il contrôle 180 messages consécutifs, sans renvoi du stock immobile et sous 1 600 octets en moyenne. Le [scénario en tandem](tests/marchandises.py) embarque l’invité avant l’approche de la palette double. Le [contrôle de la cour](tests/effets_cour.py) vérifie le retour au nombre de vérins actifs du Side Loader après chaque passe de rendu.
 
 Les contrôles de carrière couvrent les 16 références de la boutique, les retards du calendrier classique et la migration d’une ancienne annexe avec son piéton, son véhicule et son stock. Les essais de levage en hauteur utilisent l’E25. Le départ d’une nouvelle carrière reste à l’accueil avec le T18 au garage.
+
+**Après `29b8005` · Corps en vue subjective 17.7.32** — Réutilisation du personnage du vestiaire à pied et en cabine. Adaptation de l’assise, des puits de jambes, de la colonne, des timons et du support d’écran sur sept véhicules. Ajout des [tests de visibilité](tests/corps.py) et des contrôles de tenue en LAN. Essai isolé sur `correction-visuelle-personnage`.

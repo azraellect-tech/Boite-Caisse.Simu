@@ -509,7 +509,7 @@ const workGloves=(()=>{
     const rotation=new THREE.Quaternion(),frame=new THREE.Matrix4()
     const offset=new THREE.Vector3(),limit=new THREE.Quaternion(),rest=new THREE.Quaternion()
     const x=new THREE.Vector3(),y=new THREE.Vector3(),z=new THREE.Vector3()
-    function fit(style,chest,arm,tool) {
+    function fit(style,chest,arm,tool,angle=0) {
       // The FPS hand is reused across outfit and player changes.
       hand.geometry=pattern(side,style,hand.material.userData.hand)
       if(style==='free') {
@@ -520,7 +520,8 @@ const workGloves=(()=>{
       if(arm) rotation.premultiply(arm.quaternion).premultiply(chest.quaternion)
       x.set(0,-1,0).applyQuaternion(rotation)
       // Rotate the fingers around the shaft, never with the spinning reel.
-      if(style==='bar') y.set(0,0,-side)
+      if(style==='bar') y.set(-side*Math.sin(angle),0,-side*Math.cos(angle))
+      else if(style==='wheel') y.set(-Math.sin(angle),Math.cos(angle),0)
       else {
         if(style==='plug') y.set(.53,.848,0).normalize()
         else y.set(0,1,0)

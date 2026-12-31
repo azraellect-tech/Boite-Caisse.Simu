@@ -12,6 +12,13 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive d’essai affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Corps en vue subjective · Essai 17.7.32
+
+1. À l’accueil, choisissez une tenue au vestiaire. Baissez les yeux, marchez puis courez. Vérifiez le haut, la ceinture, le pantalon et les chaussures.
+2. Sortez la scanette puis le film. Alternez les vues avec **V**. Chaque outil doit apparaître une seule fois.
+3. Montez avec **X**. En cabine, baissez les yeux, braquez puis regardez de côté avec **←** ou **→**. Vérifiez les mains, les genoux et les pieds sur le plancher. **C** recentre le regard.
+4. Dans **Y**, comparez les deux engins à timon aux cinq postes à volant. En LAN, utilisez le même portable sur les deux PC et vérifiez que le partenaire reste visible en entier.
+
 ### Voix du cariste · Essai 17.7.31
 
 Au vestiaire de l’accueil, choisissez **Masculin** ou **Féminin** sous l’aperçu et enregistrez la tenue. Le modèle sélectionné détermine le gémissement, le prout et l’essoufflement. Un changement de couleur ou de vêtement conserve la voix du modèle.

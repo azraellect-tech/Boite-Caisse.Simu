@@ -5,11 +5,11 @@ const { join } = require('node:path')
 const vm = require('node:vm')
 const THREE = require('../public/three.min.js')
 const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0, pallets: [],
-  walking: { state: { x: 0, z: 0, face: 0 } } })
+  innerWidth: 1280, innerHeight: 720, walking: { state: { x: 0, z: 0, face: 0 } } })
 for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js', 'borne.js', 'controle.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
-const { createOperator, operatorHands, jack, uniforms } = vm.runInContext('({createOperator, operatorHands, jack, uniforms})', world)
+const { createOperator, operatorHands, jack, uniforms, cabFit } = vm.runInContext('({createOperator, operatorHands, jack, uniforms, cabFit})', world)
 const camera = new THREE.PerspectiveCamera(68, 16 / 9, .04, 110)
 const palm = glove => glove.localToWorld(new THREE.Vector3(0, -.331, 0))
 function floorGap(model) {
@@ -240,6 +240,15 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   ]) {
     preview.pose(...args)
     verifySeams(preview.model)
+    if (args[6] === 1) {
+      preview.model.updateMatrixWorld(true)
+      for (const boot of preview.boots) {
+        const bounds = new THREE.Box3().setFromObject(boot, true)
+        assert.ok(Math.abs(bounds.min.y - cabFit.floor) < .005, 'Appui de la semelle en cabine')
+        assert.ok(bounds.min.x + cabFit.seat > -.105 && bounds.max.x + cabFit.seat < .302,
+          'Chaussure entre le siège et le capot')
+      }
+    }
     if (i === 18) verifyPelvis(preview.model, body)
   }
   assert.ok(Math.abs(floorGap(preview.model)) < .005, uniforms.names.set[i])

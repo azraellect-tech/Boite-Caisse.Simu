@@ -1089,13 +1089,33 @@ async function testLan() {
     await checkOutfits()
     for(const page of both) assert.ok(await page.evaluate(()=>{
       walking.prepare(1.7)
-      const own=lanRole==='guest'?createOperator.visitor:createOperator.uniform
+      const guest=lanRole==='guest',own=guest?createOperator.visitor:createOperator.uniform
+      // Both players chose first person. Only the local head and world
+      // hands leave that camera, and both avatars stay whole in mirrors.
+      const actors=scene.children.filter(m=>m.name==='Cariste 07')
+      if(actors.length!==2) throw Error(lanRole+' · Deux caristes attendus')
+      for(const role of [false,true]) {
+        const actor=actors.find(m=>m.userData.guest===role)
+        const seen=new Set(),reflected=new Set()
+        actor?.traverseVisible(m=>{
+          if(!m.isMesh) return
+          if(walking.camera.layers.test(m.layers)) seen.add(m.name)
+          if(mirrors.every(({lens})=>lens.layers.test(m.layers))) reflected.add(m.name)
+        })
+        for(const part of ['veste','bassin','cuisse-1','cuisse1','casque','Main gauche','Main droite']) {
+          const hidden=guest===role && (part==='casque' || part.startsWith('Main '))
+          if(seen.has(part)===hidden || !reflected.has(part))
+            throw Error(lanRole+' · Visibilité FPS et rétros du cariste '+(role?'invité':'hôte')+' · '+part)
+        }
+      }
       return createOperator.uniform.look===uniforms.current(false) &&
         createOperator.visitor.look===uniforms.current(true) &&
         createOperator.visitor.mitts.material.userData.hand==='fine' &&
         !createOperator.uniform.mitts.material.userData.hand &&
+        operatorHands.view.root.visible && operatorHands.view.guest===guest &&
         operatorHands.view.root.getObjectByName('Main droite').material===own.mitts.material
     }))
+    console.log('FPS LAN, corps local sans la tête, partenaire complet et masques des deux rétros OK')
     console.log('Vestiaire LAN, deux modèles, tenues indépendantes, seau, gants et mains nues vernies dans les deux vues OK')
     const poses=()=>[walking.state.x,walking.state.z,walking.remote.x,walking.remote.z]
     const parked=await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z])

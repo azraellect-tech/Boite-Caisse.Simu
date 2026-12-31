@@ -89,6 +89,7 @@ function warehouseEffects(renderer,scene,floor,westWall,slabs) {
   const mirrorY=new THREE.Matrix4().makeScale(1,-1,1)
   const plane=new THREE.Matrix4().copy(mirrorY).setPosition(0,2*.004,0)
   const perspective=new THREE.PerspectiveCamera(),ortho=new THREE.OrthographicCamera()
+  perspective.layers.enable(outsideLayer)
   const tint=new THREE.Color(),emission=new THREE.Color()
   // Low-resolution silhouettes use the live paint and emission of each
   // object without shading the entire warehouse in PBR a second time.

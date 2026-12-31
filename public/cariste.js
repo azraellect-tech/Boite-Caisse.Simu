@@ -2,6 +2,14 @@
 // floor level. Only the skeleton moves, never the player's collision volume.
 const operatorStride=fast=>1.30+.54*fast
 const operatorRun=speed=>THREE.MathUtils.smoothstep(speed,1.66,3.04)
+// Le siège, les poignées et le volant sont définis dans le repère du
+// châssis. Garder les prises au même endroit sur les deux postes LAN.
+const cabFit={
+  seat:-.325, floor:.520,
+  wheel:{x:.330,y:1.206,z:-.180,angle:-.73,radius:.164},
+  tiller:{x:.245,y:1.155,z:-.154,height:.092,grip:.147}
+}
+const outsideLayer=2
 function heldTool(action) {
   if(!action || action.hands) return ''
   const task=action.id.split('-')[0]
@@ -285,6 +293,7 @@ function createOperator(guest=false,preview=null) {
   const {parts,material,mitts,dispose}=preview?tailor():createOperator[key]
   const model=new THREE.Group(),pelvis=new THREE.Group()
   model.name='Cariste 07'
+  model.userData.guest=guest
   model.add(pelvis)
   function joint(parent,key,x,y,z) {
     const mesh=new THREE.Mesh(parts[key],material)
@@ -328,8 +337,21 @@ function createOperator(guest=false,preview=null) {
   tool.castShadow=tool.receiveShadow=true
   model.add(tool)
   const left=new THREE.Vector3()
+  // Only the local eye omits the helmet. On foot the close-up grips take
+  // over from the world arms, which still belong in shadows and mirrors.
+  let closeHands=false
+  function viewpoint(eyes,handRig) {
+    head.layers.set(eyes?outsideLayer:0)
+    if(closeHands===handRig) return
+    closeHands=handRig
+    const set=node=>node.layers.set(handRig?outsideLayer:0)
+    for(const {arm} of sides) arm.traverse(set)
+    set(tool)
+    if(feed) set(feed.mesh)
+    if(plug) plug.grip.traverse(set)
+  }
   let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag,plug
-  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null) {
+  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null,tiller=null) {
     time+=dt
     if(plug) plug.grip.visible=false
     if(fall && fall.t<4.2) {
@@ -356,7 +378,7 @@ function createOperator(guest=false,preview=null) {
     const pocket=!seat && pocketJack(action)
     const active=job && job!=='idle' && job!=='plug' && !pocket
     const implement=!seat && heldTool(action)
-    showScannerScreen(tool,action,0)
+    if(!closeHands) showScannerScreen(tool,action,0)
     const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
     const stroke=sin(PI*progress*4),pull=ratchetPull(progress)
     const placing=job==='wrap',binding=job==='strap'
@@ -375,12 +397,13 @@ function createOperator(guest=false,preview=null) {
     gaze+=response*(clamp(look,-1.69,1.69)-gaze)
     nod+=response*(clamp(pitch,-1.03,.86)-nod)
     bank+=response*(clamp(turn/4,-1,1)-bank)
-    // Sample the host's gait even when this body was hidden in first person.
+    // Both views sample the same gait, including an interpolated LAN step.
     const stride=operatorStride(fast),cycle=steps%1
     const moving=walk*free
     const swing=cos(2*PI*(cycle+.07*fast))*moving
     if(job==='plug' && !plug) {
       plug=plugRig(model)
+      if(closeHands) plug.grip.traverse(node=>node.layers.set(outsideLayer))
       ;(operatorPlug.models??=[])[+guest]=plug
     }
     const cable=job==='plug'?plug.pose(action,swing):null
@@ -399,7 +422,7 @@ function createOperator(guest=false,preview=null) {
     scanner.visible=implement!=='scan'
     reel.visible=implement!=='wrap'
     reel.rotation.set(PI+.129+.034*swing,0,-.077+.095*swing-.16*(pocket?.pop || 0),'ZXY')
-    const tilt=(.05+.14*fast)*moving+.2*seated+.184*climb+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
+    const tilt=(.05+.14*fast)*moving+.29*seated+.184*climb+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
       (pocket?pocket.tilt:hands?.12:0)
     const glance=pocket?pocket.rear:0,jerk=pocket?pocket.pop:0
     const twistBody=.273*gaze*(1-.83*seated)*(1-glance)*(1-bendToSocket)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
@@ -423,8 +446,8 @@ function createOperator(guest=false,preview=null) {
       const inside=s===-side
       const phase=inside?smoothstep(seat,.14,.475):smoothstep(seat,.39,.66)
       const over=sin(PI*phase)
-      const raise=phase*.741+.122*over
-      const reach=moving*step+phase*(.128+.187*smoothstep(seat,.4,.95))-pelvis.position.x+(s<0?.29*lean*lean:0)
+      const raise=phase*cabFit.floor+.122*over
+      const reach=moving*step+phase*(.128+.237*smoothstep(seat,.4,.95))-pelvis.position.x+(s<0?.29*lean*lean:0)
       const vertical=hipHeight-ankle-raise-(.086+.088*fast)*lift+Math.min(0,.15*sole)
       const across=shift+side*(inside?.24:-.088)*sin(PI*phase)
       const height=Math.hypot(vertical,across)
@@ -434,7 +457,7 @@ function createOperator(guest=false,preview=null) {
       if(seat>0 || pocket) {
         // Turn the knee out around the hip-ankle axis without moving the boot.
         axis.set(reach,-vertical,-across).normalize()
-        twist.setFromAxisAngle(axis,s*(.415*phase+.16*over+2.72*(pocket?.crouch || 0)))
+        twist.setFromAxisAngle(axis,s*(.25*phase+.16*over+2.72*(pocket?.crouch || 0)))
         thigh.quaternion.premultiply(twist)
       }
       shin.rotation.z=-2*bend
@@ -452,9 +475,17 @@ function createOperator(guest=false,preview=null) {
         const wheel=smoothstep(seat,inside?.423:.51,.91)
         const doorX=-.055-.27*smoothstep(seat,.38,.95)
         const doorZ=1.202*side*(1-smoothstep(seat,.22,.9))
-        target.set(lerp((inside?-.643:.525)-doorX,.511,wheel),
-          lerp(inside?1.179:1.381,1.086,wheel)-hipHeight,
-          lerp(.51*side-doorZ,-.205+s*.14,wheel))
+        const rim=cabFit.wheel,bar=cabFit.tiller
+        if(tiller!==null) {
+          target.set(bar.x+s*bar.grip*sin(tiller),bar.y+bar.height,bar.z+s*bar.grip*cos(tiller))
+        } else {
+          // A little below the horizontal diameter, on the inclined rim.
+          const v=-.036
+          target.set(rim.x-v*sin(rim.angle),rim.y+v*cos(rim.angle),rim.z+s*Math.sqrt(rim.radius**2-v*v))
+        }
+        target.set(lerp((inside?-.643:.525)-doorX,target.x-cabFit.seat,wheel),
+          lerp(inside?1.179:1.381,target.y,wheel)-hipHeight,
+          lerp(.51*side-doorZ,target.z,wheel))
       } else if(pocket) {
         const palm=s<0?pocket.left:pocket.right
         grasp=pocket.take
@@ -491,7 +522,7 @@ function createOperator(guest=false,preview=null) {
         // driver changes grip and the hands cross shoulder height.
         axis.copy(target).normalize()
         const back=pocket?.grabbing || 0
-        guide.set(-.31*back,-1+.42*back,s*(.6+.64*back))
+        guide.set(-.31*back,-1+.42*back,s*((tiller===null?.6:1.55)+.64*back))
         guide.addScaledVector(axis,-guide.dot(axis)).normalize()
         guide.multiplyScalar(sin(shoulder)).addScaledVector(axis,cos(shoulder))
         upper.setFromUnitVectors(down,guide)
@@ -516,13 +547,14 @@ function createOperator(guest=false,preview=null) {
           const angle=implement==='wrap'?-.055:binding?-.28+.53*pull:lerp(.104,-.18+.09*stroke,use)
           tool.rotation.set(0,implement==='wrap'?progress*PI*32:chest.rotation.y+.18,angle,'ZXY')
           if(tension) {
-            feed??=controlDesk.ribbon(model)
+            feed??=controlDesk.ribbon(model,closeHands?outsideLayer:0)
             feed.stretch(left,tool,placing,pull)
           }
         }
       }
       const onBar=hands || pocket && pocket.t>=(s>0?.36:.70)
-      if(onBar) fit('bar',chest,arm)
+      if(seated>.5) fit(tiller===null?'wheel':'bar',chest,arm,null,tiller??cabFit.wheel.angle)
+      else if(onBar) fit('bar',chest,arm)
       else if(cable?.grasp>.5) fit(s>0?'plug':'free',chest,arm,plug.grip)
       else if(s>0 && implement && grasp) fit(implement==='scan'?'scan':'grip',chest,arm,tool)
       else if(!(s<0 && tension)) fit('free')
@@ -530,7 +562,7 @@ function createOperator(guest=false,preview=null) {
     for(const fabric of drapes) fabric.pose()
   }
   pose(0,0,0)
-  return {model,pose,look,boots:sides.map(side=>side.boot),dispose() {
+  return {model,pose,look,viewpoint,boots:sides.map(side=>side.boot),dispose() {
     for(const fabric of drapes) fabric.dispose()
     feed?.mesh.geometry.dispose()
     if(plug && operatorPlug.models?.[+guest]===plug) operatorPlug.models[+guest]=null
