@@ -439,6 +439,8 @@ const fittingRoom=(()=>{
   $('cancel').onclick=close
   room.oncancel=e=>{e.preventDefault();close()}
   room.onkeydown=e=>{
+    // Focus can remain on the last fitting-room button until the next paint.
+    if(!room.open) return
     e.stopPropagation()
     if(e.key==='Escape') { e.preventDefault();close() }
     if(!e.target.matches('input') && (e.key==='ArrowLeft' || e.key==='ArrowRight')) {

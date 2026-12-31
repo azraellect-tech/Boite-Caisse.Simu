@@ -6,6 +6,13 @@
 
 L’essai `essai-17.7` affiche `3e48633` dans le menu. Le commit `e7c3901` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version affine les articulations des caristes, permet de choisir le modèle au vestiaire et place le véhicule dans le garage au départ de l’accueil. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Silhouette · 17.7.21
+
+- [x] Dessiner un profil féminin pour le front, les pommettes, le nez et le bas du visage. Replacer les paupières, les sourcils, les lèvres et les mèches sur ce relief.
+- [x] Ajuster le gilet à la poitrine et à la taille. Assurer la continuité du pantalon entre le bassin et les cuisses. Dégager les poignets de la ceinture.
+- [x] Ajuster les décors textiles sur la même surface et conserver la forme des pièces rigides. Construire les nouveaux volumes lors de l’habillage, dans les maillages existants.
+- [ ] Sur Windows, vérifier en rotation les raccords du gilet, la silhouette de dos et le rendu du visage sous les couvre-chefs.
+
 ### Accueil et caristes · 17.7.20
 
 - [x] Reprendre les volumes du visage, les paupières, les coiffures et le raccord du cou. Proposer deux silhouettes dans le même studio.

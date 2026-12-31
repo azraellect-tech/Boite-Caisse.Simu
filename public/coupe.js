@@ -237,18 +237,21 @@ function makeOutfitCut(kit,look) {
 
   // Fit all layers together, including embroidery, piping and pockets.
   // Axes, ankle openings and glove cuffs stay at the same grip coordinates.
-  let trouserVertices=0
+  // The cut is baked only when the outfit is constructed, never per frame.
+  const bell=(y,centre,radius)=>Math.exp(-(((y-centre)/radius)**2))
+  let trouserVertices=0,rigidStart=Infinity
   function fit(part,points) {
     const jacket=part==='veste',arm=part==='manche',sleeve=part.startsWith('gant')
     const thigh=part.startsWith('cuisse'),leg=part==='pantalon'
-    if(!jacket && !arm && !sleeve && !thigh && !leg) return
+    const hips=part==='bassin'
+    if(!jacket && !arm && !sleeve && !thigh && !leg && !hips) return
+    const side=thigh?(part==='cuisse1'?1:-1):0
     const {smoothstep}=THREE.MathUtils
     for(let i=0;i<points.length;i+=3) {
       const x=points[i],y=points[i+1]
       if(thigh && y>-.199 && i/3<trouserVertices) {
         // Ease the round thigh into half the waistband. Both halves
         // meet at the front and back centreline under the belt.
-        const side=part==='cuisse1'?1:-1
         const around=(4+(i/3%16)*side+16)%16
         const j=Math.min(around,16-around)
         const w=smoothstep(y,-.199,-.082)
@@ -260,14 +263,38 @@ function makeOutfitCut(kit,look) {
       }
       if(!look.body) continue
       if(jacket) {
-        const waist=Math.exp(-((y-.155)**2)/.012)
-        const chest=Math.exp(-((y-.338)**2)/.009)
-        const shoulder=smoothstep(y,.16,.41)
-        points[i]*=1-.108*waist+.097*chest*smoothstep(x,-.01,.12)-.065*shoulder
-        points[i+2]*=1-.14*waist-.118*shoulder
+        // Keep the cardboard costume and the spacesuit console rigid.
+        if(i/3>=rigidStart) {
+          if(look.top[0]===10 && x>0) points[i]+=.058
+          continue
+        }
+        // Fit the whole front panel as a single piece of cloth. The centre
+        // zip bridges the two darts and the reflective tape follows the cut.
+        const neck=smoothstep(y,.452,.557)
+        const waist=bell(y,.154,.102)
+        const upper=smoothstep(y,.2,.365)
+        const shoulder=smoothstep(y,.346,.465)
+        const bust=bell(y,.338,y<.338?.084:.104)
+        const front=smoothstep(x,.005,.116)
+        const dart=bell(Math.abs(points[i+2]),.072,.066)
+        const depth=1-.19*waist-.075*upper-.128*neck
+        const width=1-.221*waist-.068*upper-.108*shoulder-.051*neck
+        points[i]*=depth
+        points[i+2]*=width
+        if(look.top[0]!==16) points[i]+=front*bust*(.051+.018*dart)
+      } else if(hips || (thigh && y>-.32)) {
+        // The two trouser panels and the seat share one contour in
+        // pelvis space, while knees keep their own independent axes.
+        const offset=side*.101
+        const hip=bell(y,-.133,.092)*smoothstep(y,-.32,-.21)
+        const belt=smoothstep(y,-.083,-.021)
+        const scale=1-.081*(1-smoothstep(y,-.32,-.208))
+        const px=points[i],pz=points[i+2]
+        points[i]=px*(scale-.042*belt)+hip*(.082*px-.013)
+        points[i+2]=pz*scale+(pz+offset)*(.199*hip-.054*belt)
       } else {
-        const scale=arm?.886:sleeve?1-.114*smoothstep(y,-.206,-.116):
-          thigh?.919+.081*smoothstep(y,-.33,-.1):1-.081*smoothstep(y,-.198,-.09)
+        const scale=arm?.837:sleeve?1-.163*smoothstep(y,-.206,-.116):
+          thigh?.919:1-.081*smoothstep(y,-.198,-.09)
         points[i]*=scale
         points[i+2]*=scale
       }
@@ -277,12 +304,20 @@ function makeOutfitCut(kit,look) {
   function jacket() {
     const [id,c,b]=look.top
     const base=[0,6,8,17].includes(id)?b:c
+    // More sections at the waist, darts and upper chest keep curved
+    // seams smooth. Trims and zipper use exactly these same profiles.
     const body=[[-34,0,0],[-26,130,174],[19,140,183],[49,139,185],[78,134,176],
-      [143,124,170],[181,125,166],[230,125,168],[326,132,181],[398,128,191],
+      [143,124,170],[181,125,166],
+      ...(look.body?[[209,125,166],[230,125,168],[253,126,171],[273,128,175],
+        [297,131,178],[318,132,180],[340,132,183],[361,131,186],[382,130,189],[405,127,192],[429,123,194]]
+        :[[230,125,168],[326,132,181],[398,128,191]]),
       [458,116,194],[478,107,187],[504,90,153],[524,78,112],[536,62,70]]
     const vest=[[16,144,191],[41,148,193],[84,143,188],[146,138,183],[185,134,178],
-      [237,135,182],[316,145,199],[364,149,205],[432,147,210],[472,129,201],
-      [496,113,179],[513,94,142],[522,74,111],[524,56,64]]
+      ...(look.body?[[210,134,179],[237,135,182],[259,137,186],[279,140,190],
+        [298,143,195],[316,145,199],[338,148,202],[356,149,204],[378,149,206],
+        [398,149,208],[415,149,209],[432,147,210],[452,140,208]]
+        :[[237,135,182],[316,145,199],[364,149,205],[432,147,210]]),
+      [472,129,201],[496,113,179],[513,94,142],[522,74,111],[524,56,64]]
     shape(base,cloth,body,24)
     const vestCut=[0,1,2,3,6,7,8,9,10,11,12,13,17].includes(id)
     const outer=vestCut?vest:body
@@ -304,9 +339,10 @@ function makeOutfitCut(kit,look) {
       pad(alloy,tape,151,453,0,7,15,7)
     }
     function pocket(s,color,flap) {
-      casing(color,cloth,144,363,s*79,22,93,97,10)
-      casing(flap,cloth,154,395,s*79,17,28,101,7)
-      dot(alloy,tape,163,391,s*79,6)
+      const lift=look.body?12:0
+      casing(color,cloth,144+lift,363,s*79,22,93,97,10)
+      casing(flap,cloth,154+lift,395,s*79,17,28,101,7)
+      dot(alloy,tape,163+lift,391,s*79,6)
     }
     function piping(color,offset,lift) {
       for(const s of sides) for(const centre of [s*offset,PI+s*offset])
@@ -326,6 +362,16 @@ function makeOutfitCut(kit,look) {
         const front=(x+f*(u-x))*Math.sqrt(Math.max(0,1-d*d))
         return [y,8,w,front+lift,z]
       }),12)
+    }
+    // Sew the oval bib to the jumpsuit so its edges stay above the fabric.
+    function bib(color,centre,height,width) {
+      kit.patch(24,18,cloth,(u,v)=>{
+        const y=centre-height*cos(PI*v)
+        const i=body.findIndex(r=>r[0]>=y)
+        const [h,x,r]=body[i-1],[t,a,b]=body[i],f=(y-h)/(t-h)
+        const angle=(2*u-1)*width*sin(PI*v)
+        return [(x+f*(a-x)+5)*cos(angle),y,(r+f*(b-r)+5)*sin(angle),color]
+      })
     }
     function lapels(color) {
       for(const s of sides) sash(color,[[236,0,0],[347,36*s,18],[409,68*s,38],
@@ -377,7 +423,10 @@ function makeOutfitCut(kit,look) {
       case 4:
         for(let j=0;j<8;j++) strip(b,cloth,61+j*47,80+j*47)
         strip(b,cloth,427,501)
-        for(const s of sides) shape(b,cloth,[[291,8,8,136,18*s],[415,15,24,128,59*s],[516,10,38,72,81*s]],10)
+        if(look.body) {
+          for(const s of sides) sash(b,[[314,0,9],[355,21*s,16],[403,46*s,24],
+            [437,60*s,29],[471,71*s,33],[497,80*s,36],[516,81*s,38]],9)
+        } else for(const s of sides) shape(b,cloth,[[291,8,8,136,18*s],[415,15,24,128,59*s],[516,10,38,72,81*s]],10)
         dot(scarlet,cloth,149,340,0,21)
         shape(scarlet,cloth,[[234,8,22,140,12],[329,14,14,149]],8)
         break
@@ -430,6 +479,7 @@ function makeOutfitCut(kit,look) {
         shape(b,plastic,[[462,128,166],[482,169,184],[511,168,181],[524,141,163]],24)
         band(alloy,tape,492,11,170,186,0,24)
         strip(b,leather,73,137)
+        rigidStart=kit.vertexCount()
         casing(b,plastic,136,333,0,45,163,189,13)
         casing(ink,plastic,161,357,0,10,72,158,9)
         badge(172,360,62,1)
@@ -465,7 +515,8 @@ function makeOutfitCut(kit,look) {
         band(ink,cloth,500,49,94,113)
         break
       case 14:
-        oval(b,cloth,85,243,0,77,220,147,18)
+        if(look.body) bib(b,243,182,.805)
+        else oval(b,cloth,85,243,0,77,220,147,18)
         for(const s of sides) {
           oval(b,cloth,-103,328,107*s,22,39,27,9)
           oval(b,cloth,-131,227,37*s,15,25,20,9)
@@ -473,7 +524,8 @@ function makeOutfitCut(kit,look) {
         }
         break
       case 15:
-        oval(foam,cloth,70,234,0,91,208,157,18)
+        if(look.body) bib(foam,234,174,.85)
+        else oval(foam,cloth,70,234,0,91,208,157,18)
         for(const s of sides) {
           oval(b,cloth,122,442,41*s,27,34,53)
           oval(c,cloth,-106,201,57*s,52,115,74)
@@ -482,6 +534,7 @@ function makeOutfitCut(kit,look) {
         oval(c,cloth,-145,175,0,63,62,67)
         break
       case 16:
+        rigidStart=kit.vertexCount()
         casing(c,cloth,0,268,0,311,438,389,14)
         casing(b,leather,0,488,0,303,7,72,3)
         for(const s of sides) {

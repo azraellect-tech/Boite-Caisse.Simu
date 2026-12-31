@@ -8,6 +8,12 @@
 
 **Repère dans le menu** · `v0.2.11 · 3e48633` sur les deux postes en LAN (protocole 30). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Silhouette · Essai 17.7.21
+
+À l’accueil, appuyez sur **E** devant la penderie. Gardez l’ensemble **Quai 07**, passez de **Masculin** à **Féminin** et faites pivoter l’aperçu avec **←** et **→**. De profil, le gilet suit la poitrine. De dos, la taille et la courbe des hanches se distinguent sous la ceinture. Sélectionnez **Tête** pour voir les pommettes, le menton et le regard de plus près.
+
+Cliquez sur **Porter cette tenue** pour garder votre choix. Si vous aviez déjà choisi le modèle féminin, votre tenue et vos favoris profitent automatiquement du nouveau dessin.
+
 ### Accueil et caristes · Essai 17.7.20
 
 Une nouvelle carrière ou un service libre commence **à pied face au casier de l’accueil**. Appuyez sur **E** pour essayer le modèle **Masculin** ou **Féminin**. Le choix se trouve sous l’aperçu. Faites tourner le personnage, composez sa tenue puis cliquez sur **Porter cette tenue**. Les deux modèles acceptent les 108 pièces du vestiaire et les favoris conservent le modèle choisi.

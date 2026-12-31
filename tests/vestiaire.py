@@ -63,6 +63,12 @@ with sync_playwright() as pw:
     assert not ev('fittingRoom.open') and code() == original
     press('e')
     assert ev('fittingRoom.open && !driving()'), errors
+    press('Escape')
+    assert not ev('fittingRoom.open')
+    # A key may still target the old button until the next paint.
+    ev('''document.querySelector('#wardrobe [data-body="1"]').dispatchEvent(
+        new KeyboardEvent('keydown', {key:'e', bubbles:true, cancelable:true}))''')
+    assert ev('fittingRoom.open && !driving()'), errors
     assert body() == 'Masculin', (body(), errors)
     click('[data-id="15"]')
     click('[data-body="1"]')

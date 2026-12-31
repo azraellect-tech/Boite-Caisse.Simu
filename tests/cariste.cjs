@@ -9,7 +9,7 @@ const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), g
 for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
-const { createOperator, operatorHands, jack } = vm.runInContext('({createOperator, operatorHands, jack})', world)
+const { createOperator, operatorHands, jack, uniforms } = vm.runInContext('({createOperator, operatorHands, jack, uniforms})', world)
 const camera = new THREE.PerspectiveCamera(68, 16 / 9, .04, 110)
 const palm = glove => glove.localToWorld(new THREE.Vector3(0, -.331, 0))
 function floorGap(model) {
@@ -23,6 +23,9 @@ function floorGap(model) {
   })
   return low
 }
+// Exercise the guest rig with the other shoulder width and the same tools.
+const visitor = { ...uniforms.outfit(0, true), body: 1 }
+assert.equal(uniforms.receive(uniforms.pack(visitor)), true)
 for (const guest of [false, true]) {
   const { model, pose } = createOperator(guest)
   const belt = model.getObjectByName('ceinture')
@@ -128,7 +131,7 @@ for (const guest of [true, false]) {
 console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vérifiés.')
 
 // A preview must not evict a live suit or change what goes out over LAN.
-const uniforms = vm.runInContext('uniforms', world)
+uniforms.reset()
 const live = createOperator.uniform
 // Elbows and knees share a closed ring, even though each half is animated
 // in a different local frame. Both coordinates and lighting must agree.
@@ -153,6 +156,26 @@ function verifySeams(model) {
   })
   assert.equal(joints, 4)
 }
+// Sample the same reflective jacket, trousers and helmet in joint space.
+function silhouette(model) {
+  function radius(name, low, high, axis, minX = -Infinity) {
+    const p = model.getObjectByName(name).geometry.attributes.position
+    let extent = 0
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < low || p.getY(i) > high || p.getX(i) < minX) continue
+      extent = Math.max(extent, axis === 'x' ? p.getX(i) : Math.abs(p.getZ(i)))
+    }
+    assert.ok(extent > 0, name)
+    return extent
+  }
+  return {
+    chest: radius('veste', .30, .36, 'x'),
+    waist: radius('veste', .14, .185, 'z'),
+    hips: radius('bassin', -.09, -.08, 'z'),
+    chin: radius('casque', 0, .019, 'z', .072) // exclude the hair behind the jaw
+  }
+}
+const profiles = []
 const encoded = new Set()
 for (const labels of Object.values(uniforms.names)) assert.equal(new Set(labels).size, 18)
 for (const body of [0, 1]) for (let i = 0; i < 18; i++) {
@@ -169,6 +192,7 @@ for (const body of [0, 1]) for (let i = 0; i < 18; i++) {
   assert.equal(uniforms.unpack(code.slice(0, -1) + '4'), null)
   const preview = createOperator(false, look)
   preview.pose(0, 0, 0)
+  if (i === 0) profiles[body] = silhouette(preview.model)
   assert.ok(Math.abs(floorGap(preview.model)) < .005, uniforms.names.set[i])
   preview.model.traverseVisible(node => {
     if (!node.isMesh) return
@@ -190,6 +214,10 @@ for (const body of [0, 1]) for (let i = 0; i < 18; i++) {
   assert.equal(createOperator.uniform, live)
   assert.equal(uniforms.current(false), live.look)
 }
+const [man, woman] = profiles
+assert.ok(woman.chest > man.chest + .035 && woman.waist < man.waist - .025, 'Coupe du gilet')
+assert.ok(woman.hips > man.hips + .018, 'Contour des hanches')
+assert.ok(woman.chin < man.chin - .012, 'Profil du menton')
 assert.equal(encoded.size, 36)
 assert.equal(uniforms.delta(), '')
 assert.equal(uniforms.delta(), undefined)

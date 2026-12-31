@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et caristes 17.7.20 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et silhouette 17.7.21 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -489,6 +489,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `3e48633`](CONCEPT.md#télécharger-lexécutable), la correspondance avec les sources, les raccords des 36 combinaisons et la synchronisation des deux caristes sur le contenu extrait.
 - [ ] Sur deux PC Windows, [choisir deux modèles](README.md#accueil-et-caristes--essai-17720), rejoindre les deux T18, contrôler les tenues en mouvement puis reprendre la carrière après fermeture du jeu.
 
+#### Silhouette 17.7.21
+
+- [x] Redessiner le buste et les hanches de la cariste sous les vêtements de travail. Adapter les épaules, les manches, les bandes réfléchissantes et les poches.
+- [x] Affiner le visage de face et de profil. Contrôler les 18 couvre-chefs et les quatre finitions de chaque modèle.
+- [x] Comparer les dimensions des silhouettes dans la même tenue et vérifier les prises, les coudes, les genoux et les appuis au sol. Conserver la géométrie des 18 ensembles masculins.
+- [ ] Sur Windows, [comparer les modèles au vestiaire](README.md#silhouette--essai-17721), reprendre un favori féminin, puis contrôler la marche, la conduite et la vue du partenaire.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
@@ -606,6 +613,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 17.7.18 | [Gants de travail](#gants-de-travail-17718) · en essai | Vérifier les prises en vue subjective et extérieure dans l’atelier à pied. |
 | 17.7.19 | [Vestiaire](#vestiaire-17719) · en essai | Vérifier les couleurs, les favoris et les apparences des deux joueurs sur Windows. |
 | 17.7.20 | [Accueil et caristes](#accueil-et-caristes-17720) · en essai | Vérifier les deux modèles, le départ à pied et les places des deux joueurs. |
+| 17.7.21 | [Silhouette](#silhouette-17721) · en essai | Comparer le visage et la coupe de la tenue de quai de face, de dos et de profil. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.

@@ -239,7 +239,9 @@ function createOperator(guest=false,preview=null) {
   const scanner=joint(belt,'scan',-.173,-.025,.183)
   scanner.rotation.set(-.04,-.26,.105,'YXZ')
   const reel=joint(belt,'wrap',-.167,-.013,-.179)
-  const shoulderWidth=look.body===1?.193:.211
+  const shoulderWidth=look.body===1?.181:.211
+  // Leave room for the tool belt when the hands swing past the hips.
+  const armRest=look.body===1?.225:.175
   const drapes=[]
   const sides=[-1,1].map(s=>{
     const thigh=joint(pelvis,'cuisse'+s,0,0,s*.101)
@@ -374,7 +376,7 @@ function createOperator(guest=false,preview=null) {
       boot.rotateZ(sole)
       boot.rotateY(-s*.065+side*.52*over)
 
-      arm.rotation.set(-s*(.175+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast,'XYZ')
+      arm.rotation.set(-s*(armRest+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast,'XYZ')
       glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
       let grasp=0
       if(seat>0) {
@@ -677,7 +679,8 @@ function createOperator(guest=false,preview=null) {
     const orange=0xff7617,white=0xe6f5f1,alloy=0xb6c8cf
     const skin=uniforms.skin[look.face[0]]
     const material=createOperator.fabric??=operatorFabric()
-    const kit={patch,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,ink,sole,white,skin,alloy}
+    const kit={patch,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,ink,sole,white,skin,alloy,
+      vertexCount:()=>vertices.length/3}
     const cut=makeOutfitCut(kit,look)
     const color=new THREE.Color()
     const vertices=[],uv=[],colors=[],faces=[]
