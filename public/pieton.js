@@ -13,6 +13,13 @@ const walking=(()=>{
   let reply=null,lastReply=0,shoulder=0
   const guestHere=()=>lanRole==='guest'
   const other=guest=>guest===guestHere()?remote:state
+  // Le modèle validé au vestiaire appartient au cariste, même si on
+  // l’écoute depuis l’autre poste. Une ancienne tenue utilise le modèle 0.
+  const voices=[
+    {effort:'jackEffort',puff:'jackPuff',breath:'pant'},
+    {effort:'jackEffortF',puff:'jackPuffF',breath:'pantF'}
+  ]
+  const voice=guest=>voices[uniforms.current(guest).body]
   // Le cycle de marche est déjà interpolé en LAN. Un demi-cycle correspond
   // à un appui, même en vue subjective, sans envoyer de message par pas.
   const gait=[null,null]
@@ -23,7 +30,8 @@ const walking=(()=>{
         gait[i]=null
         continue
       }
-      const run=floorWork.motion(i===0?guestHere():!guestHere())
+      const guest=i===0?guestHere():!guestHere()
+      const run=floorWork.motion(guest)
       const film=run?.id.startsWith('wrap-')?run:null
       if(!gait[i] || p.steps<gait[i].steps || p.steps-gait[i].steps>1)
         gait[i]={steps:p.steps,seconds:0,breath:0,film:null,tension:0}
@@ -40,7 +48,12 @@ const walking=(()=>{
       else g.seconds=0
       if(g.seconds>10+1e-6) g.breath=Math.min(1,.52+(g.seconds-10)*.24)
       else g.breath=Math.max(0,g.breath-dt*.42)
-      if(g.breath>0) channels.push(['pant'+i,'pant',.22*level*g.breath,.90+.12*g.breath,point])
+      if(g.breath>0) {
+        // Inclure la prise dans la clé pour que le mixeur referme l’ancienne
+        // boucle si le joueur change de modèle pendant la récupération.
+        const take=voice(guest).breath
+        channels.push([take+i,take,.22*level*g.breath,.90+.12*g.breath,point])
+      }
       // Seul le déplacement autour de la charge déroule la bobine. Garder
       // le frottement entre deux paquets distants, sans l'entretenir à l'arrêt.
       if(!film || !p.speed) g.tension=0
@@ -659,5 +672,5 @@ const walking=(()=>{
     get parked(){return !!(drivingGuestTruck?remote:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(remoteKeys || moving(remote))},
     expire(){remoteKeys=0},other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
-    camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit,sound}
+    camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit,sound,voice}
 })()

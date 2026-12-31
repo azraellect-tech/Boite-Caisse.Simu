@@ -1103,6 +1103,35 @@ async function testLan() {
     const strides=()=>[walking.state.steps,walking.remote.steps]
     assert.deepEqual(await guest.evaluate(strides),(await host.evaluate(strides)).reverse())
     assert.deepEqual(await host.evaluate(()=>[x,z,lanPeer.x,lanPeer.z]),parked)
+    // Sample the two synced outfits with a sustained run. Restore the gait
+    // before the next frame, without moving either player or sending a pose.
+    for(const page of both) {
+      const heard=await page.evaluate(()=>{
+        const pair=[walking.state,walking.remote],play=effects.play
+        const saved=pair.map(({steps,speed})=>({steps,speed}))
+        const channels=[]
+        try {
+          effects.play=()=>{}
+          for(let i=0;i<120;i++) {
+            for(const p of pair) {
+              p.speed=3.1
+              p.steps+=p.speed*.1/operatorStride(operatorRun(p.speed))
+            }
+            channels.length=0
+            walking.sound(channels,.1)
+          }
+          return channels.filter(([,name,level])=>name.startsWith('pant') && level>0)
+            .map(([key,name,,,point])=>[key,name,point===null?'local':point===walking.remote?'remote':'?'])
+        } finally {
+          effects.play=play
+          pair.forEach((p,i)=>Object.assign(p,saved[i]))
+          walking.sound([],0)
+        }
+      })
+      const [own,peer]=page===host?['pant','pantF']:['pantF','pant']
+      assert.deepEqual(heard,[[own+'0',own,'local'],[peer+'1',peer,'remote']])
+    }
+    console.log('Souffles homme et femme, voix locale et partenaire à distance sur chaque poste OK')
     await guest.keyboard.press('v')
     await guest.evaluate(()=>walking.look(.4,.1))
     const yaw=await guest.evaluate(()=>walking.state.yaw)
@@ -1197,6 +1226,8 @@ async function testLan() {
     await host.locator('[data-field="0"]').click()
     await host.locator('#job-start').click()
     await together(()=>floorWork.training?.n===0 && activeEvent('outage'))
+    // Resetting the exercise respawns the peer without a new connection.
+    await checkOutfits()
     await guest.keyboard.press('x')
     await together(arriving)
     // Both clients use real keyboard commands. Bring the guest to the
@@ -1260,7 +1291,7 @@ async function testLan() {
     await guest.evaluate(()=>{walking.state.yaw=0})
     await scroll(guest,-100)
     await together(()=>floorWork.pose(true)?.tool==='jack')
-    const gag=['jackEffort','jackPuff'],expected=[]
+    const hostGag=['jackEffort','jackPuff'],guestGag=['jackEffortF','jackPuffF'],expected=[]
     async function checkJackSounds(...names) {
       expected.push(...names)
       const [local,remote]=await Promise.all(both.map(page=>page.evaluate(()=>cues)))
@@ -1270,13 +1301,13 @@ async function testLan() {
     }
     await guest.keyboard.press('e')
     await together(()=>jack.held(true))
-    await checkJackSounds(...gag,'jackLand')
+    await checkJackSounds(...guestGag,'jackLand')
     // The host can deploy a second unit without taking the guest's.
     await host.evaluate(()=>Object.assign(walking.state,{x:2,z:5,yaw:0,face:0}))
     await scroll(host,100)
     await host.keyboard.press('e')
     await together(()=>jack.held(false) && jack.held(true))
-    await checkJackSounds(...gag,'jackLand')
+    await checkJackSounds(...hostGag,'jackLand')
     await guest.keyboard.press('Space')
     await together(()=>jack.carries(pallets[0]))
     await checkJackSounds('jackPump0','jackPump1','jackPump2')
@@ -1290,16 +1321,16 @@ async function testLan() {
     await checkJackSounds('jackValve')
     await guest.keyboard.press('e')
     await together(()=>!jack.held(true) && jack.held(false))
-    await checkJackSounds(...gag)
+    await checkJackSounds(...guestGag)
     await host.keyboard.down('z')
     try { await together(()=>jack.state(false).x>2.65) }
     finally { await host.keyboard.up('z') }
     await together(()=>jackRolls.has('jackRoll0') && !jack.actions(lanRole==='host'?walking.state:walking.remote,false)[1].disabled)
     await host.keyboard.press('e')
     await together(()=>!jack.save())
-    await checkJackSounds(...gag)
+    await checkJackSounds(...hostGag)
     console.log('F2, outils au clic droit, relevé privé et deux tours de film OK')
-    console.log('Deux transpalettes, gags, pose au sol, trois coups de pompe, soupape et roulements synchronisés OK')
+    console.log('Deux transpalettes, gags homme et femme à la sortie et au rangement, pose au sol, pompes, soupape et roulements synchronisés OK')
     await leave()
     await join(true)
     await together(atReception)

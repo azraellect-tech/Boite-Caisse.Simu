@@ -328,8 +328,8 @@ const floorWork=(()=>{
         if(run.id.startsWith('jack-')) jack.cues(guest,run,before)
         if(tucking(guest)) {
           const out=run.id==='jack-grab',effort=out?.23:.52,puff=out?.36:.64
-          if(before<effort && run.progress>=effort) playSharedSound('jackEffort',.52,p)
-          if(before<puff && run.progress>=puff) playSharedSound('jackPuff',.53,p)
+          if(before<effort && run.progress>=effort) playSharedSound(walking.voice(guest).effort,.52,p)
+          if(before<puff && run.progress>=puff) playSharedSound(walking.voice(guest).puff,.53,p)
         }
         if(run.progress===1) {
           pending[+guest]=null

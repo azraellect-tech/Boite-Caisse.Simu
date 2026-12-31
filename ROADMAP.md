@@ -597,6 +597,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `c9095b9`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, les icônes et les fichiers extraits. Tester les sons du transpalette manuel et du cariste à pied depuis cette extraction.
 - [ ] Confirmer l’écoute sous Windows avec [l’exercice 03](README.md#transpalette-manuel--essai-17730).
 
+#### Voix du cariste 17.7.31
+
+- [x] Associer au modèle enregistré trois sons à 48 kHz pour le gémissement, le prout et le souffle. Conserver les gestes et le seuil de dix secondes de course.
+- [x] Tester [le choix au vestiaire, l’annulation et les anciennes tenues](tests/sons_voix.py). Changer la boucle de souffle si le modèle change pendant la récupération.
+- [x] Conserver la tenue de l’invité au lancement d’un exercice F2. Vérifier [les deux voix en LAN](tests/lan.cjs) à la sortie et au rangement du transpalette.
+- [ ] Comparer [les deux versions du gag et de l’essoufflement](README.md#voix-du-cariste--essai-17731) sous Windows.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

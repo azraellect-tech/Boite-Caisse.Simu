@@ -6,6 +6,10 @@
 
 L’essai `essai-17.7` affiche `c9095b9` dans le menu. Le commit `cb1f9ed` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la synchronisation des bruitages avec les mouvements du timon. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Voix du cariste · 17.7.31
+
+Au vestiaire, l’aperçu seul ne modifie aucun son. Après enregistrement, la voix suit le modèle visible. En LAN, lancer [l’exercice du transpalette](README.md#voix-du-cariste--essai-17731) et vérifier que chaque joueur conserve son apparence et son gag à la sortie comme au rangement.
+
 ### Transpalette manuel · 17.7.30
 
 Dans [l’exercice 03](README.md#transpalette-manuel--essai-17730), observez la sortie de profil. Les roues doivent toucher le sol au moment du premier choc. À la levée, les trois mouvements du timon donnent le rythme des trois coups de pompe. À la descente, le souffle du vérin précède le contact de la palette avec le sol.

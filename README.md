@@ -8,6 +8,15 @@
 
 **Repère dans le menu** · `v0.2.11 · c9095b9` sur les deux postes en LAN (protocole 33). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Voix du cariste · Essai 17.7.31
+
+Au vestiaire de l’accueil, choisissez **Masculin** ou **Féminin** sous l’aperçu et enregistrez la tenue. Le modèle sélectionné détermine le gémissement, le prout et l’essoufflement. Un changement de couleur ou de vêtement conserve la voix du modèle.
+
+- **Transpalette manuel.** Lancez **F2 → Travail à pied → 03**. Appuyez sur **E** pour sortir l’engin puis, à vide et à l’arrêt, sur **E** pour le ranger. Le gag accompagne les deux gestes.
+- **Course.** À pied sans transpalette, maintenez **Maj + Z** plus de dix secondes dans une allée dégagée. Le souffle s’atténue quand vous ralentissez.
+
+En LAN, chaque poste entend les voix des deux personnages. Utilisez le même portable sur les deux PC.
+
 ### Transpalette manuel · Essai 17.7.30
 
 Lancez **F2 → Travail à pied → 03 · Manœuvrer le transpalette**. L’exercice commence face à L001.

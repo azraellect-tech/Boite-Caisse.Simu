@@ -368,7 +368,7 @@ with sync_playwright() as pw:
       return names.join()==='jackEffort,jackPuff,jackLand,jackEffort,jackPuff' && attacks.length===5 &&
         new Set(attacks).size===3 && attacks.every((buffer,i)=>{
           const data=buffer.getChannelData(0), peak=data.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
-          return buffer.sampleRate===(i===2?48000:24000) && buffer===attacks[i%3] && peak>.35 && peak<.95 && !data.at(-1)
+          return buffer.sampleRate===48000 && buffer===attacks[i%3] && peak>.35 && peak<.95 && !data.at(-1)
         })
     }""")
     assert ev("""()=>{

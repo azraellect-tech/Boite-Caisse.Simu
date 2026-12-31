@@ -7,7 +7,7 @@ import wave
 
 bank = Path(__file__).resolve().parents[1] / 'public' / 'sons.js'
 names = ['engine', 'rolling', 'lift', 'dieselIdle', 'dieselPull', 'floor', 'rack', 'drop',
-         'jackEffort', 'jackPuff', 'pain',
+         'pain',
          *(kind + str(i) for kind in ('steel', 'wood') for i in range(6))]
 prefix = '// PCM mono 24 kHz · scripts/sons.py\nconst warehousePCM='
 rate = 24000
@@ -43,7 +43,8 @@ if __name__ == '__main__':
         bank = bank.with_name('sons-pieton.js')
         names = [*(kind + str(i) for kind, count in [('walk', 4), ('run', 6), ('ratchet', 4)]
                    for i in range(count)), 'stretch', 'filmSnap', 'pant',
-                 'jackLand', 'jackRoll', 'jackPump0', 'jackPump1', 'jackPump2', 'jackValve']
+                 'jackLand', 'jackRoll', 'jackPump0', 'jackPump1', 'jackPump2', 'jackValve',
+                 'jackEffort', 'jackPuff', 'jackEffortF', 'jackPuffF', 'pantF']
         prefix = '// PCM mono 48 kHz · scripts/sons.py --pieton\nconst pedestrianPCM='
         rate = 48000
     (unpack if args.action == 'extraire' else pack)(args.dossier)
