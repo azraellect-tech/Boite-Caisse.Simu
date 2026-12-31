@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.28 · v0.2.11** · [Vitesses et leviers](ROADMAP.md#vitesses-17728)
+**Suivi de l’essai 17.7.29 · v0.2.11** · [Bruitages à pied et scanette](ROADMAP.md#à-pied-17729)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · [Contrôles des leviers](ROADMAP.md#vitesses-17728)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · [Contrôle de la scanette](ROADMAP.md#à-pied-17729)
 
-L’essai `essai-17.7` affiche `019958c` dans le menu. Le commit `b044710` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la grille de vitesses, les leviers et le bouton rouge en cabine. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `7d3b828` dans le menu. Le commit `e8bac7d` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la lisibilité du mode et la confirmation de lecture au dos de la scanette. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Écran de la scanette · 17.7.29
 

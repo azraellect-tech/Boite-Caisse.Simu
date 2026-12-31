@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Vitesses 17.7.28 · v0.2.11** · [Vitesses et contrôles](#vitesses-17728) · LAN 33
+**Essai en cours · À pied 17.7.29 · v0.2.11** · [Sons et scanette](#à-pied-17729) · LAN 33
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · 150,9 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe)** · 152,1 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `019958c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/019958c0be07a7bd1524e6802bc1460cb4ea3ec1) · [exécutable archivé par `b044710`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b0447101b7532409df063a751a65da4aaa1fe6c7) |
-| À vérifier dans le menu | `v0.2.11 · 019958c` sur les deux postes · LAN 33 |
-| Prochaine validation | [Vitesses et leviers](#vitesses-17728) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `7d3b828`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7d3b8287551427c713e1f5541a0a2b36e4cc3bf4) · [exécutable archivé par `e8bac7d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e8bac7d5ea4d0abe09e9fa24474904adfa34c906) |
+| À vérifier dans le menu | `v0.2.11 · 7d3b828` sur les deux postes · LAN 33 |
+| Prochaine validation | [Bruitages à pied et scanette](#à-pied-17729) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et vitesses 17.7.28 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et jeu à pied 17.7.29 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Vitesses 17.7.28 · 019958c](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · v0.2.11 · non signé · 150,9 Mo · Dans le menu, vérifier la révision `019958c`.
+**[Télécharger le portable Windows x64 · À pied 17.7.29 · 7d3b828](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe)** · v0.2.11 · non signé · 152,1 Mo · Dans le menu, vérifier la révision `7d3b828`.
+
+**[Portable précédent · Vitesses 17.7.28 · 019958c](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · v0.2.11 · non signé · 150,9 Mo · Dans le menu, vérifier la révision `019958c`.
 
 **[Portable précédent · Pompe 17.7.26 · 014f38b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · Dans le menu, vérifier la révision `014f38b`.
 
@@ -581,6 +583,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Synchroniser le cliquet avec les quatre tractions et l’étirement du plastique avec les deux tours. Vérifier [les interruptions, le mixage et les 48 kHz](tests/sons_pieton.py).
 - [x] Afficher [le mode, la progression et le colis validé](tests/scanette.py) sur la scanette. Conserver la lecture finale de l’inventaire et éviter une ancienne confirmation lors du remplacement d’un colis.
 - [x] Vérifier dans deux sessions Electron la lecture personnelle de l’invité, les bips, les crans et la fin du filmage sur les deux postes.
+- [x] Vérifier le [portable `7d3b828`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, les icônes et les fichiers extraits. Tester les sons et la scanette depuis cette extraction.
 - [ ] Confirmer l’écoute et la lisibilité sous Windows avec les [exercices à pied](README.md#à-pied--essai-17729).
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
