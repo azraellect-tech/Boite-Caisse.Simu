@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.20 · v0.2.11** · [Accueil et caristes](ROADMAP.md#accueil-et-caristes-17720)
+**Suivi de l’essai 17.7.21 · v0.2.11** · [Silhouette de la cariste](ROADMAP.md#silhouette-17721)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe) · [Suivi des caristes](ROADMAP.md#accueil-et-caristes-17720)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe) · [Contrôles du modèle féminin](ROADMAP.md#silhouette-17721)
 
-L’essai `essai-17.7` affiche `3e48633` dans le menu. Le commit `e7c3901` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version affine les articulations des caristes, permet de choisir le modèle au vestiaire et place le véhicule dans le garage au départ de l’accueil. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `d4ea095` dans le menu. Le commit `37a17a9` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le modèle féminin a désormais un visage plus fin et une silhouette plus marquée sous les vêtements de travail. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Silhouette · 17.7.21
 

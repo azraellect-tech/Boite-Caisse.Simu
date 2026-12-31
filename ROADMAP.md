@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Accueil 17.7.20 · v0.2.11** · [Accès au casier et contrôles](#accueil-et-caristes-17720) · LAN 30
+**Essai en cours · Silhouette 17.7.21 · v0.2.11** · [Modèle féminin et contrôles](#silhouette-17721) · LAN 30
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `3e48633`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3e486330bf5bbc94c7c2e1b03ed77ba9acdedccc) · [exécutable archivé par `e7c3901`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e7c3901eadf15d914a719dae1c07590b3deac9e1) |
-| À vérifier dans le menu | `v0.2.11 · 3e48633` sur les deux postes · LAN 30 |
-| Prochaine validation | [Accueil et caristes](#accueil-et-caristes-17720) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `d4ea095`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/d4ea0956015b7920aacb040da7e41a700107fb4f) · [exécutable archivé par `37a17a9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/37a17a9e02ce21b8124f7dbfaf212e0eed73aac2) |
+| À vérifier dans le menu | `v0.2.11 · d4ea095` sur les deux postes · LAN 30 |
+| Prochaine validation | [Silhouette de la cariste](#silhouette-17721) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Accueil 17.7.20 · 3e48633](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `3e48633`.
+**[Télécharger le portable Windows x64 · Silhouette 17.7.21 · d4ea095](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `d4ea095`.
+
+**[Portable précédent · Accueil 17.7.20 · 3e48633](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `3e48633`.
 
 **[Portable précédent · Vestiaire 17.7.19 · 11abc51](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `11abc51`.
 
@@ -494,6 +496,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Redessiner le buste et les hanches de la cariste sous les vêtements de travail. Adapter les épaules, les manches, les bandes réfléchissantes et les poches.
 - [x] Affiner le visage de face et de profil. Contrôler les 18 couvre-chefs et les quatre finitions de chaque modèle.
 - [x] Comparer les dimensions des silhouettes dans la même tenue et vérifier les prises, les coudes, les genoux et les appuis au sol. Conserver la géométrie des 18 ensembles masculins.
+- [x] Vérifier le [portable `d4ea095`](CONCEPT.md#télécharger-lexécutable), la correspondance avec les sources, les raccords des 36 combinaisons et le parcours à deux sur le contenu extrait.
 - [ ] Sur Windows, [comparer les modèles au vestiaire](README.md#silhouette--essai-17721), reprendre un favori féminin, puis contrôler la marche, la conduite et la vue du partenaire.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

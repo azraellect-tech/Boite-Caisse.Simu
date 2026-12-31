@@ -2,11 +2,11 @@
 
 ## Essai 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Accueil 17.7.20 · 3e48633](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo
+**[Télécharger le portable Windows x64 · Silhouette 17.7.21 · d4ea095](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo
 
-[Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe) · [Code du jeu `3e48633`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3e486330bf5bbc94c7c2e1b03ed77ba9acdedccc) · [Archivage `e7c3901`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e7c3901eadf15d914a719dae1c07590b3deac9e1) · [Suivi des essais](ROADMAP.md#accueil-et-caristes-17720)
+[Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe) · [Code du jeu `d4ea095`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/d4ea0956015b7920aacb040da7e41a700107fb4f) · [Archivage `37a17a9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/37a17a9e02ce21b8124f7dbfaf212e0eed73aac2) · [Suivi des essais](ROADMAP.md#silhouette-17721)
 
-**Repère dans le menu** · `v0.2.11 · 3e48633` sur les deux postes en LAN (protocole 30). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Repère dans le menu** · `v0.2.11 · d4ea095` sur les deux postes en LAN (protocole 30). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
 ### Silhouette · Essai 17.7.21
 
@@ -329,7 +329,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Dernier portable publié · Accueil 17.7.20 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Accueil-17.7.20-3e48633-Windows-x64.exe)
+- [Dernier portable publié · Silhouette 17.7.21 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouette-17.7.21-d4ea095-Windows-x64.exe)
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS
