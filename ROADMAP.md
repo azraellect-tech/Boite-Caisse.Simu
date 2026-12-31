@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Pompe 17.7.26 · v0.2.11** · [Pompe et contrôles](#pompe-17726) · LAN 31
+**Essai en cours · Vitesses 17.7.28 · v0.2.11** · [Vitesses et contrôles](#vitesses-17728) · LAN 33
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · 158,9 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · 150,9 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `014f38b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/014f38b20ec819404431cb2fab6834612afc2636) · [exécutable archivé par `0b6b088`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6b088518e7c086e208a507cb8036e8af752d33) |
-| À vérifier dans le menu | `v0.2.11 · 014f38b` sur les deux postes · LAN 31 |
-| Prochaine validation | [Boîtier de pompe](#pompe-17726) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `019958c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/019958c0be07a7bd1524e6802bc1460cb4ea3ec1) · [exécutable archivé par `b044710`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b0447101b7532409df063a751a65da4aaa1fe6c7) |
+| À vérifier dans le menu | `v0.2.11 · 019958c` sur les deux postes · LAN 33 |
+| Prochaine validation | [Vitesses et leviers](#vitesses-17728) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et pompe 17.7.26 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et vitesses 17.7.28 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Pompe 17.7.26 · 014f38b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · Dans le menu, vérifier la révision `014f38b`.
+**[Télécharger le portable Windows x64 · Vitesses 17.7.28 · 019958c](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · v0.2.11 · non signé · 150,9 Mo · Dans le menu, vérifier la révision `019958c`.
+
+**[Portable précédent · Pompe 17.7.26 · 014f38b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · Dans le menu, vérifier la révision `014f38b`.
 
 **[Portable précédent · Icône 17.7.25 · 21c4df8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · Dans le menu, vérifier la révision `21c4df8`.
 
@@ -570,6 +572,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Regrouper les raccourcis de conduite dans le menu Pause. Vérifier les dix formats, y compris 1 024 × 600, avec les commandes du mât.
 - [x] Enregistrer le rapport avant de chaque pilote et reprendre les anciens profils en première. Distinguer les deux commandes en LAN 33.
 - [x] Mesurer [les sept vitesses en 1re et en 2e](tests/vitesses.py), le recul et la précision. Sur le T18 avec la palette de 740 kg de l’exercice Y, vérifier le passage de 6,19 à 9,28 km/h et le retour à vitesse lente sur batterie vide.
+- [x] Vérifier le [portable `019958c`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, les fichiers extraits, les tests des vitesses et des écrans, puis le parc en LAN.
 - [ ] Valider sous Windows le confort du passage en deuxième sur un trajet du T18 chargé et la lisibilité des leviers sur les sept engins.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

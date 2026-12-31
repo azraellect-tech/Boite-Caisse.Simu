@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger l’essai 17.7.26 · Pompe · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
+**[Télécharger l’essai 17.7.28 · Vitesses · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
 
-Le menu de l’essai affiche **v0.2.11 · 014f38b**. L’exécutable a été ajouté dans `windows/` au [commit `0b6b088`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6b088518e7c086e208a507cb8036e8af752d33). En LAN, utilisez le même fichier sur les deux PC, protocole 31.
+Le menu de l’essai affiche **v0.2.11 · 019958c**. L’exécutable a été ajouté dans `windows/` au [commit `b044710`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b0447101b7532409df063a751a65da4aaa1fe6c7). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -1435,7 +1435,9 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
-**[Télécharger le portable Windows x64 · Pompe 17.7.26 · 014f38b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · 158 907 921 octets. SHA-256 `47aa888a1da03c9608cd4d1fa11e667de5c9bd8ef1e0b3cdba8f021c14bcfdde`. Dans le menu, vérifiez `v0.2.11 · 014f38b`. [Contrôler le boîtier de pompe](README.md#pompe--essai-17726).
+**[Télécharger le portable Windows x64 · Vitesses 17.7.28 · 019958c](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · v0.2.11 · non signé · 150,9 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · 150 893 982 octets. SHA-256 `ddba1a5b1c906d4092be3d41fa8bb4c0188843c871114545e596f5c60643c0e8`. Dans le menu, vérifiez `v0.2.11 · 019958c`. [Essayer les vitesses et les leviers](README.md#vitesses--essai-17728).
+
+**[Portable précédent · Pompe 17.7.26 · 014f38b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · 158 907 921 octets. SHA-256 `47aa888a1da03c9608cd4d1fa11e667de5c9bd8ef1e0b3cdba8f021c14bcfdde`. Dans le menu, vérifiez `v0.2.11 · 014f38b`. [Contrôler le boîtier de pompe](README.md#pompe--essai-17726).
 
 **[Portable précédent · Icône 17.7.25 · 21c4df8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe)** · v0.2.11 · non signé · 158,9 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Icone-17.7.25-21c4df8-Windows-x64.exe) · 158 907 451 octets. SHA-256 `46f175eb3d34cdef5638e57d601a12bd97f2c5e505ade13630daf3932b7ce028`. Dans le menu, vérifiez `v0.2.11 · 21c4df8`. [Contrôler l’icône sous Windows](README.md#icône--essai-17725).
 
@@ -1531,14 +1533,14 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
-Pour récupérer le portable **Pompe 17.7.26**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
+Pour récupérer le portable **Vitesses 17.7.28**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
 
 ```powershell
-git lfs pull --include="windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe"
-Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe"
+git lfs pull --include="windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe"
 ```
 
-Comparez le résultat à `47aa888a1da03c9608cd4d1fa11e667de5c9bd8ef1e0b3cdba8f021c14bcfdde`. Le workflow de publication ne se déclenche pas sur cette branche.
+Comparez le résultat à `ddba1a5b1c906d4092be3d41fa8bb4c0188843c871114545e596f5c60643c0e8`. Le workflow de publication ne se déclenche pas sur cette branche.
 
 Pour une publication sur `main`, après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -1963,3 +1965,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `ee1dc0c` · Énergie 17.7.27** — La réserve se lit sur les sept écrans de cabine. Le D50 et le tracteur TR7 partagent la pompe à gazole située à droite de la borne de recharge. Le plein à pied, les interruptions et la facturation sont gérés par l’hôte en LAN 32. La révision complète reste disponible.
 
 **Après `b90211c` · Vitesses 17.7.28** — Les sept engins gagnent une deuxième vitesse sélectionnable à la molette. S conserve la marche arrière directe. Le sélecteur, la commande de hauteur et le bouton rouge s’animent sur le pupitre. Les poignées fixes ont été retirées du modèle Blender. Les deux rapports figurent dans le garage et le protocole LAN 33 transmet les choix des deux pilotes. Le menu Pause regroupe les raccourcis de conduite pour garder la molette et les commandes du mât visibles sur les petits écrans.
+
+**Portable 17.7.28 · `019958c`** — Le commit `b044710` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests des vitesses et des écrans ont réussi sur les fichiers extraits sous Chromium. Deux sessions Electron ont également vérifié le parc en LAN sous Linux. Le protocole LAN passe à 33. Le lancement du portable et le contrôle visuel sous Windows restent à confirmer.

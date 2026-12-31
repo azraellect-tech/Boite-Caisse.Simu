@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.26 · v0.2.11** · [Boîtier de pompe](ROADMAP.md#pompe-17726)
+**Suivi de l’essai 17.7.28 · v0.2.11** · [Vitesses et leviers](ROADMAP.md#vitesses-17728)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pompe-17.7.26-014f38b-Windows-x64.exe) · [Contrôles du boîtier](ROADMAP.md#pompe-17726)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · [Contrôles des leviers](ROADMAP.md#vitesses-17728)
 
-L’essai `essai-17.7` affiche `014f38b` dans le menu. Le commit `0b6b088` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la fixation du boîtier de pompe à l’arrière des engins. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `019958c` dans le menu. Le commit `b044710` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la grille de vitesses, les leviers et le bouton rouge en cabine. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Leviers de cabine · 17.7.28
 
