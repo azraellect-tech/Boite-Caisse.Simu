@@ -1,14 +1,14 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Silhouettes 17.7.23 · v0.2.11** · [Silhouettes et contrôles](#silhouettes-17723) · LAN 31
+**Essai en cours · Portes 17.7.24 · v0.2.11** · [Portes et contrôles](#portes-17724) · LAN 31
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `457b168`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/457b168133bccc796bf5f0134d947258b09dda8c) · [exécutable archivé par `97abbc9`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/97abbc990214c56a59d4740a7aa717cde3adfabe) |
-| À vérifier dans le menu | `v0.2.11 · 457b168` sur les deux postes · LAN 31 |
-| Prochaine validation | [Silhouettes des deux caristes](#silhouettes-17723) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `9d35874`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9d358748d7e07880711894411f21c8761d79a87f) · [exécutable archivé par `60e79a7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/60e79a7ab5c7b1e8df09c5f20ec5121cd87f8558) |
+| À vérifier dans le menu | `v0.2.11 · 9d35874` sur les deux postes · LAN 31 |
+| Prochaine validation | [Passages du garage et du personnel](#portes-17724) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et silhouettes 17.7.23 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et portes 17.7.24 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -289,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Silhouettes 17.7.23 · 457b168](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `457b168`.
+**[Télécharger le portable Windows x64 · Portes 17.7.24 · 9d35874](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `9d35874`.
+
+**[Portable précédent · Silhouettes 17.7.23 · 457b168](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `457b168`.
 
 **[Portable précédent · Plage 17.7.22 · d04064b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Plage-17.7.22-d04064b-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `d04064b`.
 
@@ -526,6 +528,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Reproduire les hachures en vue subjective au seuil du personnel et près de la place 05. Encastrer les chants du bardage et des plinthes dans les quatre montants.
 - [x] Raccorder le garde-corps aux protections jaunes et loger le vantail et ses poignées dans la cloison. Conserver les passages de 1,41 m et de 6,40 m.
 - [x] [Contrôler les encadrements](tests/garage.py). Sur la 17.7.23, 132 des 182 nouveaux points signalaient une superposition ou un écart de largeur. Sur la 17.7.24, les 182 points et les 40 de la porte est sont conformes.
+- [x] Vérifier le [portable `9d35874`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et le passage de l’accueil au garage.
 - [ ] Sur Windows, [refaire le trajet à pied](README.md#portes--essai-17724) en regardant chaque montant de biais, depuis le garage puis dans l’autre sens.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

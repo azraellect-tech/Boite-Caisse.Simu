@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.23 · v0.2.11** · [Silhouettes des deux caristes](ROADMAP.md#silhouettes-17723)
+**Suivi de l’essai 17.7.24 · v0.2.11** · [Passages du garage et du personnel](ROADMAP.md#portes-17724)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Silhouettes-17.7.23-457b168-Windows-x64.exe) · [Contrôles des silhouettes](ROADMAP.md#silhouettes-17723)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Portes-17.7.24-9d35874-Windows-x64.exe) · [Contrôles des encadrements](ROADMAP.md#portes-17724)
 
-L’essai `essai-17.7` affiche `457b168` dans le menu. Le commit `97abbc9` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Les deux modèles ont été ajustés à partir des vues de face, de trois quarts et de profil. Les contrôles portent en particulier sur la jonction du bassin et des cuisses. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `9d35874` dans le menu. Le commit `60e79a7` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur les encadrements des passages du garage et du personnel, dans chaque sens de circulation. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Encadrements du garage et du passage du personnel · 17.7.24
 
