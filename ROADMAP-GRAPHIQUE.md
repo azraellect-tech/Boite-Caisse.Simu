@@ -1,10 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.29 · v0.2.11** · [Bruitages à pied et scanette](ROADMAP.md#à-pied-17729)
+**Suivi de l’essai 17.7.30 · v0.2.11** · [Transpalette manuel](ROADMAP.md#transpalette-manuel-17730)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · [Contrôle de la scanette](ROADMAP.md#à-pied-17729)
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe) · [Synchronisation du timon](ROADMAP.md#transpalette-manuel-17730)
 
-L’essai `essai-17.7` affiche `7d3b828` dans le menu. Le commit `e8bac7d` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la lisibilité du mode et la confirmation de lecture au dos de la scanette. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `c9095b9` dans le menu. Le commit `cb1f9ed` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la synchronisation des bruitages avec les mouvements du timon. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Transpalette manuel · 17.7.30
 

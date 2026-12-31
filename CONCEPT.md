@@ -2,9 +2,9 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger l’essai 17.7.29 · À pied · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
+**[Télécharger l’essai 17.7.30 · Transpalette manuel · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
 
-Le menu de l’essai affiche **v0.2.11 · 7d3b828**. L’exécutable a été ajouté dans `windows/` au [commit `e8bac7d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e8bac7d5ea4d0abe09e9fa24474904adfa34c906). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
+Le menu de l’essai affiche **v0.2.11 · c9095b9**. L’exécutable a été ajouté dans `windows/` au [commit `cb1f9ed`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/cb1f9edcab9cfe255958a39a57235668502ce737). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
@@ -719,7 +719,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**L’essai 17.7.29 conserve le protocole LAN 33.** Installez cette version sur les deux postes. L’hôte traite les changements de rapport de l’invité indépendamment de ses propres commandes. Les sauvegardes antérieures restent lisibles.
+**L’essai 17.7.30 conserve le protocole LAN 33.** Installez cette version sur les deux postes. L’hôte traite les changements de rapport de l’invité indépendamment de ses propres commandes. Les sauvegardes antérieures restent lisibles.
 
 **L’essai 17.7.27 utilise le protocole LAN 32.** Installez le même portable sur les deux postes. Le pistolet et la fiche électrique ont chacun leur propriétaire. Les anciennes sauvegardes sans pistolet restent lisibles.
 
@@ -1445,7 +1445,9 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
-**[Télécharger le portable Windows x64 · À pied 17.7.29 · 7d3b828](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe)** · v0.2.11 · non signé · 152,1 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · 152 092 162 octets. SHA-256 `eb11ce3c99e7667c8f0465385e8f29e5fc1a38a3016a130a9a7b6ef1bde79898`. Dans le menu, vérifiez `v0.2.11 · 7d3b828`. [Essayer les bruitages et la scanette](README.md#à-pied--essai-17729).
+**[Télécharger le portable Windows x64 · Transpalette manuel 17.7.30 · c9095b9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe)** · v0.2.11 · non signé · 152,6 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe) · 152 631 174 octets. SHA-256 `c60e2bc2495bd08d14c567ede5fa2e928696d7e9c4c600c443cbb050c88a710a`. Dans le menu, vérifiez `v0.2.11 · c9095b9`. [Essayer le transpalette manuel](README.md#transpalette-manuel--essai-17730).
+
+**[Portable précédent · À pied 17.7.29 · 7d3b828](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe)** · v0.2.11 · non signé · 152,1 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) · 152 092 162 octets. SHA-256 `eb11ce3c99e7667c8f0465385e8f29e5fc1a38a3016a130a9a7b6ef1bde79898`. Dans le menu, vérifiez `v0.2.11 · 7d3b828`. [Essayer les bruitages et la scanette](README.md#à-pied--essai-17729).
 
 **[Portable précédent · Vitesses 17.7.28 · 019958c](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe)** · v0.2.11 · non signé · 150,9 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vitesses-17.7.28-019958c-Windows-x64.exe) · 150 893 982 octets. SHA-256 `ddba1a5b1c906d4092be3d41fa8bb4c0188843c871114545e596f5c60643c0e8`. Dans le menu, vérifiez `v0.2.11 · 019958c`. [Essayer les vitesses et les leviers](README.md#vitesses--essai-17728).
 
@@ -1545,14 +1547,14 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
-Pour récupérer le portable **À pied 17.7.29**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
+Pour récupérer le portable **Transpalette manuel 17.7.30**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
 
 ```powershell
-git lfs pull --include="windows/Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe"
-Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Pieton-17.7.29-7d3b828-Windows-x64.exe"
+git lfs pull --include="windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe"
 ```
 
-Comparez le résultat à `eb11ce3c99e7667c8f0465385e8f29e5fc1a38a3016a130a9a7b6ef1bde79898`. Le workflow de publication ne se déclenche pas sur cette branche.
+Comparez le résultat à `c60e2bc2495bd08d14c567ede5fa2e928696d7e9c4c600c443cbb050c88a710a`. Le workflow de publication ne se déclenche pas sur cette branche.
 
 Pour une publication sur `main`, après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
@@ -1985,3 +1987,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Portable 17.7.29 · `7d3b828`** — Le commit `e8bac7d` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests des bruitages à pied et de la scanette ont réussi sur les fichiers extraits sous Linux. Le protocole LAN reste à 33. Le lancement du portable, l’écoute et la lisibilité de l’écran sous Windows restent à confirmer.
 
 **Après `8396f2c` · Transpalette manuel 17.7.30** — Ajout de six bruitages à 48 kHz pour le déploiement, le roulement, les trois coups de pompe et la soupape. Les gestes conservent leur durée et leurs commandes. Les essais couvrent les manœuvres à vide et en charge, les interruptions, la coupure du volume et la position des sons sur les deux postes en LAN.
+
+**Portable 17.7.30 · `c9095b9`** — Le commit `cb1f9ed` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests des bruitages du transpalette manuel et du cariste à pied ont réussi sur les fichiers extraits sous Linux. Le protocole LAN reste à 33. Le lancement du portable et la synchronisation des sons avec les mouvements du timon restent à confirmer sous Windows.
