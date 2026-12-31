@@ -1,6 +1,6 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**[Télécharger le portable Windows x64 · Mains nues 17.7.36 · 401faa5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Gants de travail 17.7.37 · 947caa2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
@@ -1491,13 +1491,26 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**[Télécharger le portable Windows x64 · Gants de travail 17.7.37 · 947caa2](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe)**
+
+v0.2.11 · non signé · 153 299 323 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe) · [Sources `947caa2`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/947caa2022158757302215a120b0310d31764180)
+
+SHA-256 `265c1613c079dc902b52f1f372123ebd4bba873ed2dfadaf232df9301a7e5e80`
+
+Le menu de cet essai doit afficher **v0.2.11 · 947caa2**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe"
+```
+
 **[Télécharger le portable Windows x64 · Mains nues 17.7.36 · 401faa5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe)**
 
 v0.2.11 · non signé · 153 299 066 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) · [Sources `401faa5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/401faa57d14f27798089395ef02c308d523000f5)
 
 SHA-256 `e5a1f7a1ab04ed9e546fbe807c66a4a59d12fd31eb265f30aea820a96868c8cd`
 
-Le menu de cet essai doit afficher **v0.2.11 · 401faa5**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+Le menu de l’essai 17.7.36 affiche **v0.2.11 · 401faa5**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
 
 ```powershell
 git lfs pull --include="windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe"
@@ -2144,3 +2157,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Portable 17.7.36 · `401faa5`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais des deux caristes, des mains nues et gantées, des véhicules et des déplacements à pied passent sur les fichiers extraits.
 
 **Après `1f14126` · Gants de travail 17.7.37** — Les gants utilisent la même construction que les mains nues. Le pouce rejoint la paume sur seize points. Le tissu suit sa courbure et les renforts restent orientés vers la prise. Les 18 versions partagent les formes en mémoire. Aucun changement de sauvegarde ou de protocole LAN.
+
+**Portable 17.7.37 · `947caa2`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Gants-17.7.37-947caa2-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais des deux caristes, des mains nues et gantées, des véhicules et des déplacements à pied passent sur les fichiers extraits.
