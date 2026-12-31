@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**[Télécharger le portable Windows x64 · Mains au volant et aux leviers 17.7.35 · 6fd0cc7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Mains nues 17.7.36 · 401faa5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
 **Essai en cours · [Mains nues 17.7.36](#mains-nues-17736)** · `correction-visuelle-personnage` · LAN 33
 
@@ -660,6 +660,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Relier les pouces aux paumes des deux caristes, adapter leur ouverture selon la prise et arrondir les ongles.
 - [x] Vérifier la jonction et la symétrie des mains dans neuf positions, y compris au volant, au guidon et aux leviers.
 - [x] Conserver les teints, le vernis, les gants et le budget de moins de 2 000 triangles par main.
+- [x] Compiler et contrôler le [portable `401faa5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [les mains nues sous Windows](README.md#mains-nues--essai-17736), à pied puis en cabine.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN

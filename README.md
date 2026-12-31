@@ -1,12 +1,12 @@
 # Quai 07
 
-**[Télécharger le portable Windows x64 · Mains au volant et aux leviers 17.7.35 · 6fd0cc7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe)**
+**[Télécharger le portable Windows x64 · Mains nues 17.7.36 · 401faa5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe)**
 
-v0.2.11 · non signé · 153 297 128 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) · [Sources `6fd0cc7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6fd0cc74ea53eddcb2c22132c2dc77e4782b21d3)
+v0.2.11 · non signé · 153 299 066 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) · [Sources `401faa5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/401faa57d14f27798089395ef02c308d523000f5)
 
-SHA-256 `49630e6b98ae85762e01e8ec59f401afad55cd1d453cec599a7dc644b9f4a33c`
+SHA-256 `e5a1f7a1ab04ed9e546fbe807c66a4a59d12fd31eb265f30aea820a96868c8cd`
 
-Au menu, vérifiez **v0.2.11 · 6fd0cc7**. Installez cette même révision sur les deux postes en LAN. [Essayer les commandes](#mains-au-volant-et-aux-leviers--essai-17735).
+Au menu, vérifiez **v0.2.11 · 401faa5**. Installez cette même révision sur les deux postes en LAN. [Essayer les mains nues](#mains-nues--essai-17736).
 
 ## Quai 07 pour Windows · v0.2.11
 
