@@ -487,12 +487,14 @@ function setLanTruck(state) {
   beacon.rotation.y=state.beaconAngle
   animateWheels(0,0,0,0)
 }
+// Réutiliser le second pupitre et sa texture à chaque reconnexion.
+let peerControls
 function makeLanTruck() {
   const materials=new Map(),parts=new Map()
   function copy(source) {
     // La doublure sans couleur suit uniquement l'effacement de la cabine
     // locale en vue de dépose. Le véhicule distant reste opaque.
-    if(source.userData.glb || source.userData.depthPass || source===interior || source===cabMast ||
+    if(source.userData.glb || source.userData.depthPass || source===interior || source===cabMast || source===cabControls.node ||
        source===beam.target || source.isCamera || source.isLight) return null
     const node=source.clone(false)
     parts.set(source,node)
@@ -510,11 +512,15 @@ function makeLanTruck() {
     return node
   }
   const model=copy(truck)
+  peerControls??=createCabControls(model)
+  model.add(peerControls.node)
+  peerControls.reset()
+  graphics.apply(peerControls.node)
   scene.add(model)
   const colliders=lanRole==='host'?createTruckColliders():null
   if(colliders) for(const body of Object.values(colliders)) world.addBody(body)
   const rotor=parts.get(beacon)
-  return {truck:model,colliders,materials,parts,
+  return {truck:model,colliders,materials,parts,controls:peerControls,
     mastPivot:parts.get(mastPivot),mast:parts.get(mast),middleMast:parts.get(middleMast),forks:parts.get(forks),
     beacon:rotor,lens:parts.get(beaconLens),...makeBeaconEffects(rotor),
     paintSurfaces:truckPaintSurfaces.map(m=>graphics.active(materials.get(graphics.original(m)))),
@@ -522,6 +528,7 @@ function makeLanTruck() {
 }
 function removeLanTruck() {
   if(!lanModel) return
+  lanModel.controls.node.removeFromParent()
   scene.remove(lanModel.truck,lanModel.halo)
   if(lanModel.colliders) for(const body of Object.values(lanModel.colliders)) world.removeBody(body)
   for(const material of lanModel.materials.values()) graphics.disposeCopy(material)

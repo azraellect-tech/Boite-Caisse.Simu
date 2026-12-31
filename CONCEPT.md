@@ -4,6 +4,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai 17.7.35 · Mains au volant et aux leviers** — Le cariste garde la direction de la main gauche et utilise la droite pour changer de rapport ou manœuvrer la charge. [Essayer en cabine](README.md#mains-au-volant-et-aux-leviers--essai-17735) · [Suivi](ROADMAP.md#mains-au-volant-et-aux-leviers-17735).
+
 **Essai 17.7.34 · Guidons du T18 et du G16** — En cabine comme en vue extérieure, les mains tournent le guidon dans le sens demandé. [Essayer les guidons](README.md#guidons-du-t18-et-du-g16--essai-17734) · [Avancement](ROADMAP.md#guidons-du-t18-et-du-g16-17734)
 
 **Essai 17.7.33 · Descente des véhicules** — Sur `correction-visuelle-personnage`, les sept véhicules disposent d’une animation de sortie visible en solo et en LAN. [Essayer la descente](README.md#descente-des-véhicules--essai-17733) · [Avancement](ROADMAP.md#descente-des-véhicules-17733).
@@ -28,7 +30,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Pour poursuivre la 17.7.34, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Pour poursuivre la 17.7.35, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -883,6 +885,8 @@ En mode **Déposer**, les lames descendent de 19,5 cm par rapport à la position
 
 ### Tableau de bord
 
+En cabine comme en vue extérieure, la main gauche suit la boule du volant jusqu’en butée. La droite accompagne la jante puis la laisse glisser pour éviter de croiser les bras. Sur le T18 et le G16, chaque main suit sa poignée de guidon. Pour changer de rapport, reculer, lever ou déposer, la droite rejoint la commande, accompagne son mouvement puis reprend la direction. Le T18 et le tracteur ont un poussoir fixe à la place du levier de hauteur. Si le conducteur change de rapport pendant une levée, sa main passe d’une commande à l’autre sans interrompre la levée. L’animation est calculée séparément pour chaque conducteur à partir des états de conduite existants, sans retarder les commandes ni ajouter de messages LAN.
+
 Sur le pupitre de droite, le sélecteur noir comporte une grille verticale **2 / 1 / R**. Il est droit en première, poussé vers l’avant en deuxième et tiré en arrière pour reculer. À sa gauche, le levier hydraulique suit la montée et la descente réelles des fourches, puis se recentre. Son bouton rouge s’enfonce en mode **Porter**. Le transpalette T18 et le tracteur TR7 ont un poussoir fixe à la place du levier de hauteur. Il indique la prise courte pour le premier et le verrouillage de l’attelage pour le second.
 
 Sur les sept engins, le bas de l’écran de conduite affiche le pictogramme de batterie ou de pompe, la réserve en segments et le pourcentage restant. La réserve passe à l’orange sous 20 % puis au rouge sous 10 %. Le symbole **∞** indique l’autonomie illimitée. La charge en cours, une coupure ou une fiche coincée se lisent sur le même écran. La jauge du bandeau supérieur est supprimée.
@@ -1325,6 +1329,8 @@ Pour la pompe 17.7.26, lancer `python3 scripts/test_game.py pompe atelier interv
 Pour les encadrements 17.7.24, lancer `python3 scripts/test_game.py garage accueil cour hitbox_cour parc pieton porte_mobile ressources_cour`. Dans [garage.py](tests/garage.py), chaque rayon lancé depuis le passage doit toucher une seule face à la largeur attendue. Le test vise 98 points du garage, 84 de la porte du personnel et 40 de la porte est. Il vérifie aussi le linteau, le garde-corps et les deux faces de la cloison à l’ouverture et à la fermeture.
 
 Pour les silhouettes 17.7.23, lancer `node tests/cariste.cjs`. Le test vérifie les articulations des 38 combinaisons de base. Avec l’ensemble Plage, il mesure aussi le profil du bassin, la jonction des deux jambes, le raccord de l’élastique et la position du bas du buste au repos, en course, à la montée en cabine, assis, avec la scanette et pendant une chute. Un second passage contrôle la continuité du bassin, des genoux et des coudes sur 25 positions par mouvement et par modèle. Comparer les [trois angles au vestiaire](README.md#silhouettes--essai-17723) et observer les transitions en vue extérieure. Contrôler les gestes en solo avec `python3 scripts/test_game.py vestiaire accueil chutes atelier controle pieton` et l’apparence du partenaire avec `node tests/lan.cjs --walk`.
+
+Pour la 17.7.35, lancer `python3 scripts/test_game.py vitesses gabarits corps roues descente`. [Le scénario des vitesses](tests/vitesses.py) contrôle les points de contact des deux caristes sur les sept véhicules pendant les mouvements, y compris le passage d’un levier à l’autre et le retour à la direction. En LAN, faire braquer les deux joueurs en sens opposés, changer de rapport pendant une levée et vérifier la reprise du volant depuis l’autre poste.
 
 Pour la 17.7.34, lancer `python3 scripts/test_game.py gabarits roues`. [Le test des gabarits](tests/gabarits.py) vérifie les deux mains sur le guidon, les deux vues, cinq positions de braquage et un partenaire simulé qui tourne en sens inverse. Il contrôle aussi les cinq volants et le sens des roues arrière.
 
@@ -2090,3 +2096,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `4ccc79c` · Guidons du T18 et du G16 17.7.34** — Le guidon et les mains suivent désormais la commande de direction du conducteur local ou distant. L’angle de la roue arrière gauche inversait le geste et donnait deux butées différentes. La course visuelle de ±25° garde les poignées à portée des deux mains. Les trajectoires, les roues et les autres engins restent inchangés.
 
 **Portable 17.7.34 · `951922f`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les contrôles des roues, des guidons, des gabarits et des deux modèles de cariste passent sur les fichiers extraits. Le test du parc et l’essai de braquage simultané sur deux instances LAN ont également réussi sur les sources.
+
+**Après `45a111a` · Mains au volant et aux leviers 17.7.35** — Raccord des mains à la rotation du volant et aux commandes mobiles du pupitre. La pose suit le rapport, la hauteur et le bouton de prise en solo et en LAN. Alignement de la boule des deux rendus et ajout du support des commandes sur les deux postes à guidon. Conduite et protocole LAN 33 inchangés.

@@ -41,11 +41,15 @@ with sync_playwright() as pw:
       }
       const updateControls=cabControls.update
       let clock=0
-      cabControls.update=(...args)=>updateControls(...args,clock+=50)
+      cabControls.update=(...args)=>{
+        args[4]=clock+=50
+        updateControls(...args)
+      }
       window.showControls=()=>{
         update()
         draw()
-        for(let i=0;dirty && i<6;i++) draw()
+        // Inclure l'aller de la main, la manoeuvre et le retour à la direction.
+        for(let i=0;dirty && i<22;i++) draw()
         check(!dirty && !cabControls.moving,'Fin des animations')
       }
       window.partNamed=name=>cabControls.node.getObjectByName(name)
@@ -131,6 +135,83 @@ with sync_playwright() as pw:
       check(driveGear===1,'Première par défaut')
     }""")
     print('Hydraulique, poussoir, vues, pause, rapport sauvegardé et anciennes carrières OK')
+    page.evaluate("""()=>{
+      launch(false)
+      const lever=partNamed('Sélecteur de marche'),hydraulic=partNamed('Commande de hauteur')
+      const button=partNamed('Bouton rouge')
+      const world=(m,h)=>m.localToWorld(new THREE.Vector3(0,h,0))
+      const same=(a,b,what)=>check(a.distanceTo(b)<.005,what+' · '+Math.round(a.distanceTo(b)*1000)+' mm')
+      for(const sex of [0,1]) {
+        uniforms.apply(uniforms.outfit(sex?18:0,false,sex))
+        for(const {id} of yard.catalog) {
+          selectVehicle(id)
+          startLine()
+          driveGear=1
+          if(id==='tracteur') yard.displayTrailer.attached=false
+          heading=.67
+          alignForks()
+          wide=sex?0:driverView
+          animateWheels(1,0,0,0)
+          animateControls()
+          walking.prepare(16/9)
+          const actor=scene.getObjectByName('Cariste 07')
+          const hand=s=>world(actor.getObjectByName('gant'+s),-.331)
+          const neutral=hand(1)
+          const fixed=id==='elec' || id==='tracteur'
+          let shifts=0,strokes=0,clicks=0
+          function sample(turn) {
+            const prev=[lever.rotation.z,hydraulic.rotation.z,button.position.y]
+            animateWheels(1,turn,0,0)
+            animateControls()
+            walking.prepare(16/9)
+            yard.draw(wide===driverView)
+            const bar=scene.getObjectByName('Parc de véhicules')?.children
+              .find(m=>m.visible && m.position.distanceTo(truck.position)<.001)?.getObjectByName('Timon électrique')?.parent
+            const right=hand(1)
+            const grip=s=>bar.localToWorld(new THREE.Vector3(0,.092,s*.147))
+            same(hand(-1),bar?grip(-1):wheel.localToWorld(new THREE.Vector3(-.132,.097,.060)),'Main gauche')
+            check(cabControls.node.visible && hand(-1).distanceTo(right)>.10,'Poste ou mains superposées')
+            if(!cabControls.hand.reach) {
+              if(bar) same(right,grip(1),'Retour au guidon')
+              else {
+                const p=wheel.worldToLocal(right.clone())
+                check(Math.abs(p.z)<.005 && Math.abs(Math.hypot(p.x,p.y)-.164)<.005,'Retour sur la jante')
+              }
+              if(Math.abs(turn)===1) check(right.distanceTo(neutral)>.035,'Main droite immobile')
+            }
+            if(prev[0]!==lever.rotation.z) {
+              same(right,world(lever,.15),'Passage de vitesse')
+              shifts++
+            }
+            if(prev[1]!==hydraulic.rotation.z) {
+              check(!fixed,'Levier de hauteur absent')
+              same(right,world(hydraulic,.129),'Course hydraulique')
+              strokes++
+            }
+            if(prev[2]!==button.position.y) {
+              same(right,fixed?world(button,.076):world(hydraulic,.129),'Poussoir')
+              clicks++
+            }
+            fleetVisuals.end()
+          }
+          for(let t=-10;t<=10;t++) sample(t/10)
+          scrollGear(-100)
+          for(let i=0;i<20;i++) sample(1)
+          check(shifts && !cabControls.hand.reach,'Retour après passage en deuxième')
+          shifts=0
+          if(id==='tracteur') yard.displayTrailer.attached=true
+          else handle(0)
+          for(let i=0;i<36;i++) {
+            if(i===7) scrollGear(100)
+            if(!fixed) liftSpeed=i<18?1:i<21?-1:0
+            sample(-1)
+          }
+          check(shifts && clicks && (fixed || strokes) && !cabControls.moving && !cabControls.hand.reach,
+            'Enchaînement et retour, modèle '+sex+' · mouvements '+[shifts,clicks,strokes,cabControls.hand.reach])
+        }
+      }
+    }""")
+    print('Deux caristes, sept engins · boule, jante, guidons, leviers et poussoirs pendant les mouvements OK')
     page.evaluate("""()=>{
       launch(false)
       check(exercices.start('elec'),'Démarrage du T18 dans Y')

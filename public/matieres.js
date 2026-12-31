@@ -941,8 +941,9 @@ function truckHardware(truck,mastFrame,forks,wheel) {
       bar(.014,s*.005,.054,.002,.006,.001,aluminium,0,0,s*.36)
     }
     bar(.006,0,.054,.0025,.024,.001,aluminium)
-    pin(-.132,.097,.055,.022,.021,rail,'z',24)
-    pin(-.132,.097,.067,.017,.004,graphite,'z',24)
+    const spin=cabFit.wheel.spinner
+    pin(spin.x,spin.y,spin.z+.022,.022,.021,rail,'z',24)
+    pin(spin.x,spin.y,spin.z+.034,.017,.004,graphite,'z',24)
   })
 }
 
@@ -952,8 +953,10 @@ function createCabControls(parent,base) {
   const black=material(0x121c25,'rubber'),resin=material(0x273945,'resin')
   const chrome=material(0xb5c4cc,'chrome'),amber=material(0xffae19,'resin')
   const red=material(0xfd291b,'resin')
-  panelBox(base,.238,.995,.509,.201,.176,.206,.014,resin)
-  panelBox(base,.216,1.082,.509,.144,.015,.193,.006,steel)
+  if(base) {
+    panelBox(base,.238,.995,.509,.201,.176,.206,.014,resin)
+    panelBox(base,.216,1.082,.509,.144,.015,.193,.006,steel)
+  }
   function group(parent,name,x,y,z) {
     const g=new THREE.Group()
     g.name=name
@@ -962,6 +965,10 @@ function createCabControls(parent,base) {
     return g
   }
   const node=group(parent,'Commandes de conduite',0,1.0895,0)
+  // Hors cabine, l'intérieur détaillé (et donc son socle) est masqué.
+  const support=box(node,.238,-.092,.509,.201,.184,.206,resin)
+  // Sur les postes debout, raccorder le pupitre au montant du garde-corps.
+  const bracket=box(node,.091,-.090,.488,.183,.055,.086,resin)
   // Profils de révolution en millimètres, du bas vers le haut.
   function turned(parent,finish,profile) {
     return part(parent,0,0,0,finish,new THREE.LatheGeometry(
@@ -1028,15 +1035,46 @@ function createCabControls(parent,base) {
     }
     texture.needsUpdate=true
   }
-  let vehicle,marked,last,moving=false
-  function update(gear,axis,pressed,id,now=performance.now()) {
+  // La pose est propre à chaque poste. Les cibles sont exprimées en mètres
+  // dans le repère du châssis, en partant des pièces réellement animées.
+  const hand={reach:0,selector:0,point:new THREE.Vector3(),axis:new THREE.Vector3()}
+  const grip=new THREE.Vector3()
+  function locate(out,part,height) {
+    out.set(0,height,0)
+    for(let p=part;p!==node;p=p.parent) out.applyQuaternion(p.quaternion).add(p.position)
+    out.add(node.position)
+  }
+  function contact() {
+    const fixed=pushOnly.visible
+    locate(hand.point,selector,knob.position.y)
+    locate(grip,fixed?button:handle,fixed?.076:.030)
+    hand.point.lerp(grip,1-hand.selector)
+    hand.point.y+=.045*Math.sin(Math.PI*hand.selector)
+    hand.axis.set(0,1,0).applyQuaternion(selector.quaternion)
+    if(fixed) grip.set(0,0,-1)
+    else grip.set(0,1,0).applyQuaternion(hydraulic.quaternion)
+    hand.axis.lerp(grip,1-hand.selector).normalize()
+  }
+  let vehicle,marked,last,moving=false,reach=0,across=0,hold=0
+  let selected=0,stroke=0
+  const smooth=t=>t*t*(3-2*t)
+  function release() {
+    moving=false
+    hand.reach=reach=hold=stroke=across=selected=0
+  }
+  function reset() {
+    vehicle=null
+    release()
+  }
+  function update(gear,axis,pressed,id,now=performance.now(),occupied=true) {
     const change=vehicle!==id
-    // Un changement de poste initialise immédiatement les deux commandes.
-    const dt=change?1:clamp((now-last)/1000,0,.06)
+    const dt=change?0:clamp((now-last)/1000,0,.06)
     last=now
+    support.visible=!base || !interior.visible
     if(change) {
       vehicle=id
       const only=id==='elec' || id==='tracteur'
+      bracket.visible=id==='elec' || id==='gerbeur'
       hydraulic.parent.visible=!only
       pushOnly.visible=only
       const mount=only?pushOnly:hydraulic
@@ -1047,14 +1085,48 @@ function createCabControls(parent,base) {
       marked=gear
       drawGrid(gear)
     }
-    const shift=gear===2?-.31:gear===-1?.31:0
-    const height=-.305*axis,travel=-.014*pressed
-    selector.rotation.z=approach(selector.rotation.z,shift,dt*2.7)
-    hydraulic.rotation.z=approach(hydraulic.rotation.z,height,dt*2.8)
-    button.position.y=approach(button.position.y,travel,dt*.16)
-    moving=selector.rotation.z!==shift || hydraulic.rotation.z!==height || button.position.y!==travel
+    if(pushOnly.visible) axis=0
+    const shift=gear===2?-.31:gear===-1?.31:0,travel=-.014*pressed
+    if(change || !occupied) {
+      release()
+      selector.rotation.z=shift
+      hydraulic.rotation.z=-.305*axis
+      button.position.y=travel
+      return
+    }
+
+    // On rejoint la poignée avant de la déplacer. Une course courte peut
+    // déjà être terminée à l'arrivée de la main. Conserver son impulsion.
+    if(axis) stroke=axis
+    const height=-.305*stroke
+    const shifting=selector.rotation.z!==shift
+    const lifting=hydraulic.rotation.z!==height || button.position.y!==travel
+    const busy=selected?shifting:lifting
+    if(!busy) {
+      if(lifting) selected=0
+      else if(shifting) selected=1
+      else if(axis) selected=0
+    }
+    if(shifting || lifting || axis) hold=.16
+    else hold=Math.max(0,hold-dt)
+    if(!reach) across=selected
+    across=approach(across,selected,dt/.14)
+    reach=approach(reach,hold?1:0,dt/.21)
+    hand.reach=smooth(reach)
+    hand.selector=smooth(across)
+    if(reach===1 && across===selected) {
+      if(selected) selector.rotation.z=approach(selector.rotation.z,shift,dt*3.1)
+      else {
+        hydraulic.rotation.z=approach(hydraulic.rotation.z,height,dt*2.8)
+        button.position.y=approach(button.position.y,travel,dt*.16)
+        if(hydraulic.rotation.z===height) stroke=axis
+      }
+    }
+    if(reach) contact()
+    // Une main immobile sur le levier n'exige plus de rendu supplémentaire.
+    moving=shifting || lifting || across!==selected || reach!==(hold?1:0) || (!axis && hold>0)
   }
-  return {node,update,get moving(){return moving}}
+  return {node,update,reset,hand,get moving(){return moving}}
 }
 
 function cabinHardware(parent,cluster,mirrors) {

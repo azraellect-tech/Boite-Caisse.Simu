@@ -10,6 +10,10 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Mains au volant et aux leviers · 17.7.35
+
+La boule du volant classique et celle du modèle GLB partagent le même point de prise. La main droite suit la jante, rejoint le sélecteur, le levier de hauteur ou le poussoir, puis reprend la direction. Chaque poste de conduite utilise ses propres commandes animées, visibles aussi depuis l’extérieur. [Parcours de vérification](README.md#mains-au-volant-et-aux-leviers--essai-17735).
+
 ### Guidons du T18 et du G16 · 17.7.34
 
 La rotation des deux guidons suit la commande de direction avec un débattement de 25° à gauche comme à droite. Les mains du cariste utilisent le même angle en cabine, en vue extérieure et sur le poste du partenaire. [Contrôle visuel](README.md#guidons-du-t18-et-du-g16--essai-17734)

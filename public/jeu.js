@@ -1289,7 +1289,9 @@ for(let i=0;i<3;i++) {
 for(const [r,h,c] of [[.056,.012,rubber],[.039,.028,yellowTrim],[.03,.036,steel]])
   part(wheel,0,0,h,c,new THREE.CylinderGeometry(r,r,.021,24)).rotation.x=Math.PI/2
 box(wheel,0,.164,0,.024,.042,.042,yellowTrim)
-part(wheel,-.132,.097,.03,rubber,new THREE.SphereGeometry(.029,16,12))
+const wheelGrip=cabFit.wheel.spinner
+part(wheel,wheelGrip.x,wheelGrip.y,.023,steel,new THREE.CylinderGeometry(.013,.013,.046,10)).rotation.x=Math.PI/2
+part(wheel,wheelGrip.x,wheelGrip.y,wheelGrip.z,rubber,new THREE.SphereGeometry(.029,16,12))
 // Sliding inner mast and fork carriage.
 const mast=new THREE.Group(), middleMast=new THREE.Group()
 mastFrame.add(middleMast,mast)
@@ -1369,6 +1371,7 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   fittingRoom.close()
   fleetUI.reset()
   walking.reset()
+  cabControls.reset()
   recharge.reset()
   floorWork.reset()
   tandem.reset()
@@ -3551,7 +3554,17 @@ lcd.position.z=.029
 cluster.add(lcd)
 const basicLevers=new THREE.Group()
 interior.add(basicLevers)
-const cabControls=createCabControls(interior,basicLevers)
+const cabControls=createCabControls(truck,basicLevers)
+function animateControls() {
+  const id=yard.current(),pressed=id==='tracteur'?yard.coupled:fork.carry
+  const now=performance.now()
+  cabControls.update(leverGear(),Math.sign(liftSpeed),Number(pressed),id,now,!walking.active)
+  if(!lanModel || !lanOther) return
+  const peer=lanModel.controls,other=lanOther.vehicle
+  const button=other==='tracteur'?yard.displayTrailer?.attached:lanOther.carry
+  peer.update(lanOther.velocity<-.01?-1:lanOther.driveGear,Math.sign(lanOther.liftSpeed),Number(!!button),
+    other,now,!(lanOther.pedestrian || walking.remote))
+}
 // Le combiné utilise la réserve de l'engin conduit, même en cas d'échange
 // au garage avec la vitesse, le rapport et le niveau des fourches inchangés.
 function dialEnergy() {
@@ -3956,8 +3969,6 @@ function renderDriver(aspect) {
     clamp(lean+reach*facing,-.395,.395))
   driver.rotation.set(head.tilt,-Math.PI/2-head.turn,head.sway*.3,'YXZ')
   for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
-  const pressed=yard.current()==='tracteur'?yard.coupled:fork.carry
-  cabControls.update(leverGear(),Math.sign(liftSpeed),Number(pressed),yard.current())
   updateDial()
   interior.visible=cabMast.visible=false
   try {
@@ -4736,6 +4747,7 @@ function draw(pedestrian=walking.state) {
   secondaryStats.rear=secondaryStats.shadows=0
   secondaryStats.forkCalls=secondaryStats.forkTriangles=secondaryStats.forkMs=0
   floorWork.draw(pedestrian)
+  animateControls()
   walking.prepare(aspect,pedestrian)
   chargeVisual.draw()
   yard.draw(seated)
@@ -4755,7 +4767,7 @@ function draw(pedestrian=walking.state) {
   drawGuide()
   updateInspection()
   indicators()
-  dirty=seated && !walking.active && cabControls.moving
+  dirty=cabControls.moving || !!(lanOther && lanModel?.controls.moving)
   if(renderProbe.active) renderProbe.enter('scene')
 }
 function renderExterior(aspect,halfHeight,cx,cz) {

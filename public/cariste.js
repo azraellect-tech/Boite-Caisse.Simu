@@ -6,7 +6,9 @@ const operatorRun=speed=>THREE.MathUtils.smoothstep(speed,1.66,3.04)
 // châssis. Garder les prises au même endroit sur les deux postes LAN.
 const cabFit={
   seat:-.325, floor:.520,
-  wheel:{x:.330,y:1.206,z:-.180,angle:-.73,radius:.164},
+  wheel:{x:.330,y:1.206,z:-.180,angle:-.73,radius:.164,
+    // Boule de direction commune au volant classique et au GLB.
+    spinner:{x:-.132,y:.097,z:.060}},
   tiller:{
     x:.245,y:1.155,z:-.154,height:.092,grip:.147,
     // Les deux roues arrière braquent à l'opposé du virage et à des
@@ -345,7 +347,7 @@ function createOperator(guest=false,preview=null) {
   const tool=new THREE.Mesh(parts.scan,material)
   tool.castShadow=tool.receiveShadow=true
   model.add(tool)
-  const left=new THREE.Vector3()
+  const left=new THREE.Vector3(),gripAxis=new THREE.Vector3()
   // Only the local eye omits the helmet. On foot the close-up grips take
   // over from the world arms, which still belong in shadows and mirrors.
   let closeHands=false
@@ -360,7 +362,7 @@ function createOperator(guest=false,preview=null) {
     if(plug) plug.grip.traverse(set)
   }
   let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag,plug
-  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null,tiller=null,descent=null) {
+  function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null,tiller=null,descent=null,steering=0,command=null) {
     time+=dt
     if(plug) plug.grip.visible=false
     if(fall && fall.t<4.2) {
@@ -444,7 +446,11 @@ function createOperator(guest=false,preview=null) {
     scanner.visible=implement!=='scan'
     reel.visible=implement!=='wrap'
     reel.rotation.set(PI+.129+.034*swing,0,-.077+.095*swing-.16*(pocket?.pop || 0),'ZXY')
-    const tilt=(.05+.14*fast)*moving+.29*seated+.184*climb+.09*landing+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
+    // Avancer les épaules pour atteindre le haut du cercle ou la seconde
+    // sans allonger les avant-bras ni faire glisser les pieds.
+    const operating=command?.reach || 0
+    const driving=tiller===null?.405+.055*smoothstep(Math.abs(steering),0,1.4):.29+.12*operating
+    const tilt=(.05+.14*fast)*moving+driving*seated+.184*climb+.09*landing+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
       (pocket?pocket.tilt:hands?.12:0)
     const glance=pocket?pocket.rear:0,jerk=pocket?pocket.pop:0
     const twistBody=.273*gaze*(1-.83*seated)*(1-glance)*(1-bendToSocket)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
@@ -505,7 +511,7 @@ function createOperator(guest=false,preview=null) {
 
       arm.rotation.set(-s*(armRest+.014*breath+.108*Math.max(0,s*swing)),0,-.121-.341*s*swing-.28*fast*moving-.24*s*swing*fast,'XYZ')
       glove.rotation.set(0,0,.208+(.117+.67*fast)*moving-.053*s*swing)
-      let grasp=0
+      let grasp=0,style='wheel'
       if(seat>0) {
         // Reach for the two door posts, then the steering rim. Solve in
         // chest space so breathing or looking aside never drags the hands.
@@ -518,10 +524,41 @@ function createOperator(guest=false,preview=null) {
         const rim=cabFit.wheel,bar=cabFit.tiller
         if(tiller!==null) {
           target.set(bar.x+s*bar.grip*sin(tiller),bar.y+bar.height,bar.z+s*bar.grip*cos(tiller))
+          gripAxis.set(-s*sin(tiller),0,-s*cos(tiller))
+          style='bar'
         } else {
-          // A little below the horizontal diameter, on the inclined rim.
-          const v=-.036
-          target.set(rim.x-v*sin(rim.angle),rim.y+v*cos(rim.angle),rim.z+s*Math.sqrt(rim.radius**2-v*v))
+          // X du volant vers la droite, Y vers le haut de la colonne.
+          const c=cos(rim.angle),d=sin(rim.angle)
+          let u,v,h=0
+          if(s<0) {
+            // La boule tourne librement sur son axe. La paume suit son
+            // centre tout au long des 145° sans tordre le poignet.
+            const spin=rim.spinner
+            u=spin.x*cos(steering)-spin.y*sin(steering)
+            v=spin.x*sin(steering)+spin.y*cos(steering)
+            h=spin.z
+            gripAxis.set(-d,c,0)
+            style='knob'
+          } else {
+            // Relayer la prise en laissant filer la jante à grand angle.
+            // Les mains restent séparées, même lors d'un contre-braquage.
+            const travel=Math.abs(steering)
+            const arc=travel<.4?travel:.4+.28*Math.tanh((travel-.4)/.28)
+            const a=-.32+Math.sign(steering)*arc
+            u=rim.radius*cos(a)
+            v=rim.radius*sin(a)
+            gripAxis.set(-d*cos(a),c*cos(a),-sin(a))
+          }
+          target.set(rim.x-d*v-c*h,rim.y+c*v-d*h,rim.z+u)
+        }
+        if(s>0 && operating) {
+          // Dégager les doigts au-dessus du pupitre pendant le trajet.
+          const arc=Math.sin(operating*PI)
+          target.lerp(command.point,operating)
+          target.x-=.066*arc
+          target.y+=.112*arc
+          gripAxis.lerp(command.axis,operating).normalize()
+          if(operating>.55) style=command.axis.z<-.9?'press':'knob'
         }
         const rail=descent?.gear.compact
         const rear=descent?!inside:inside
@@ -598,7 +635,7 @@ function createOperator(guest=false,preview=null) {
         }
       }
       const onBar=hands || pocket && pocket.t>=(s>0?.36:.70)
-      if(seated>.5) fit(tiller===null?'wheel':'bar',chest,arm,null,tiller??cabFit.wheel.angle)
+      if(seated>.5) fit(style,chest,arm,null,gripAxis)
       else if(onBar) fit('bar',chest,arm)
       else if(cable?.grasp>.5) fit(s>0?'plug':'free',chest,arm,plug.grip)
       else if(s>0 && implement && grasp) fit(implement==='scan'?'scan':'grip',chest,arm,tool)

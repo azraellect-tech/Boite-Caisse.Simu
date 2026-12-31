@@ -750,13 +750,14 @@ function createFleetVisuals() {
     // Keep the original wheel column, live instruments, lenses, lighting
     // and camera anchors. Never reparent the physics joints or the driver.
     const steering=remote?lanModel.parts.get(column):column
+    const controls=remote?lanModel.controls:cabControls
     for(const n of source.truck.children) {
-      if(n.isCamera || n===source.beacon || n===interior || (n===steering && !unit.tiller)) continue
+      if(n.isCamera || n===source.beacon || n===interior || n===controls.node || (n===steering && !unit.tiller)) continue
       hide(n)
     }
     if(!seated) return
     for(const n of interior.children) {
-      if(n===cluster || mirrors.some(m=>m.mount===n) || n===basicLevers || n===cabControls.node || n.userData.glb) continue
+      if(n===cluster || mirrors.some(m=>m.mount===n) || n===basicLevers || n.userData.glb) continue
       hide(n)
     }
     if(unit.tiller) {

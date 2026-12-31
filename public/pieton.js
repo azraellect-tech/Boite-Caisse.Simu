@@ -573,10 +573,12 @@ const walking=(()=>{
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
     actor.viewpoint(eyes,eyes && !!p)
-    const tiller=seat && (id==='elec'||id==='gerbeur')?
-      cabFit.tiller.angle(guest!==guestHere()):null
+    const distant=guest!==guestHere()
+    const tiller=seat && (id==='elec'||id==='gerbeur')?cabFit.tiller.angle(distant):null
+    const steering=seat && tiller===null?(distant?lanModel.parts.get(wheel):wheel).rotation.z:0
+    const command=seat && !p?(distant?lanModel.controls:cabControls).hand:null
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
-      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller,descent)
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller,descent,steering,command)
     for(const [i,patch] of shadows.entries()) {
       patch.visible=seat<.5
       if(!patch.visible) continue

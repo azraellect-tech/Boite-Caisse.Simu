@@ -2,7 +2,7 @@
 
 **[Télécharger le portable Windows x64 · Guidons du T18 et du G16 17.7.34 · 951922f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Guidons du T18 et du G16 17.7.34](#guidons-du-t18-et-du-g16-17734)** · `correction-visuelle-personnage` · LAN 33
+**Essai en cours · [Mains au volant et aux leviers 17.7.35](#mains-au-volant-et-aux-leviers-17735)** · `correction-visuelle-personnage` · LAN 33
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -646,6 +646,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier sur deux instances LAN les braquages opposés Q/D puis D/Q, le retour au centre et les quatre mains sur les poignées, avec l’hôte sur le T18 et l’invité sur le G16.
 - [x] Compiler et contrôler le [portable `951922f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [les guidons sous Windows](README.md#guidons-du-t18-et-du-g16--essai-17734) sur le transpalette électrique et le gerbeur.
+
+#### Mains au volant et aux leviers 17.7.35
+
+- [x] Suivre la boule et la jante des cinq volants et conserver les prises sur les deux guidons.
+- [x] Animer le passage de la main droite au sélecteur, à la commande des fourches ou au poussoir et son retour à la direction.
+- [x] Contrôler les deux modèles de cariste sur les sept véhicules, puis essayer les braquages et les commandes simultanées sur deux instances LAN.
+- [ ] Valider [les gestes sous Windows](README.md#mains-au-volant-et-aux-leviers--essai-17735) en cabine et en vue extérieure.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

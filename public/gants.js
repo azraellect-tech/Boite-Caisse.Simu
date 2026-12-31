@@ -435,8 +435,8 @@ const workGloves=(()=>{
       }
       if(type && hand) nail(path,lengths,turn,type===2)
     }
-    const open=style==='free',pinch=style==='pinch',bar=style==='bar'
-    const lift=open?0:pinch?14:bar?33:style==='plug'?55:39
+    const open=style==='free',pinch=style==='pinch',bar=style==='bar',knob=style==='knob',press=style==='press'
+    const lift=open?0:pinch?14:bar?33:press?19:knob?49:style==='plug'?55:39
     loft([[-87,0,lift*.30,0,0],[-81,0,lift*.33,23,17],[-65,1,lift*.59,37,23],
       [-43,3,lift*.92,45,24],[-20,2,lift,49,21],[-2,1,lift,50,19],
       [10,1,lift,48,17],[16,3,lift-1,43,12],[18,4,lift-3,0,0]],0,24)
@@ -444,7 +444,7 @@ const workGloves=(()=>{
       const y=36-24*i,w=[12.3,12.6,11.8,10.6][i]
       const x=[1,4,0,-8][i],len=[.97,1.04,.96,.8][i],fan=[5,1,-2,-7][i]
       const trigger=style==='scan' && i===0
-      const arc=open || pinch && i<2
+      const arc=open || press || pinch && i<2
       let path
       if(arc) {
         const curl=pinch?.46:.47+.19*i
@@ -452,7 +452,7 @@ const workGloves=(()=>{
           [57,-16*curl,.88],[62,-20*curl,.92],[70,-29*curl,.84],[74,-35*curl,.64],[76,-38*curl,.36],[77,-40*curl,0]]
         path=path.map(([dx,dz,r],k)=>[x+dx*len,y+fan*k/10,lift+dz*len,w*r,w*r*1.07])
       } else {
-        const m=bar?.82:pinch?.72:style==='plug'?1.34:1
+        const m=bar?.82:pinch?.72:knob?1.26:style==='plug'?1.34:1
         path=[[-11,39,1.2],[11,39,1.14],[24,35,1.05],[32,26,1],[35,18,1.03],
           [35,7,.96],[34,-9,.93],[31,-19,.97],[25,-26,.91],[17,-31,.87],
           [9,-32,.75],[4,-32,.52],[1,-32,0]]
@@ -469,7 +469,7 @@ const workGloves=(()=>{
         [15,39,-24,14],[33,40,-18,13],[46,39,-13,11],[51,38,-11,6],[54,37,-10,0]]:
       [[-65,12,24,0],[-56,18,17,20],[-44,24,7,21],[-38,30,-9,17],[-34,36,-23,15],
         [-26,40,-32,14],[-14,41,-38,14],[-2,36,-42,13],[6,33,-43,11],[12,31,-43,7],[15,30,-43,0]]
-    if(style==='plug') for(const p of thumb) {p[0]*=1.1;p[1]-=10;p[2]*=1.22}
+    if(style==='plug' || knob) for(const p of thumb) {p[0]*=1.1;p[1]-=10;p[2]*=1.22}
     loft(thumb,2,16)
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3))
@@ -509,7 +509,7 @@ const workGloves=(()=>{
     const rotation=new THREE.Quaternion(),frame=new THREE.Matrix4()
     const offset=new THREE.Vector3(),limit=new THREE.Quaternion(),rest=new THREE.Quaternion()
     const x=new THREE.Vector3(),y=new THREE.Vector3(),z=new THREE.Vector3()
-    function fit(style,chest,arm,tool,angle=0) {
+    function fit(style,chest,arm,tool,gripAxis) {
       // The FPS hand is reused across outfit and player changes.
       hand.geometry=pattern(side,style,hand.material.userData.hand)
       if(style==='free') {
@@ -520,8 +520,8 @@ const workGloves=(()=>{
       if(arm) rotation.premultiply(arm.quaternion).premultiply(chest.quaternion)
       x.set(0,-1,0).applyQuaternion(rotation)
       // Rotate the fingers around the shaft, never with the spinning reel.
-      if(style==='bar') y.set(-side*Math.sin(angle),0,-side*Math.cos(angle))
-      else if(style==='wheel') y.set(-Math.sin(angle),Math.cos(angle),0)
+      if(gripAxis) y.copy(gripAxis)
+      else if(style==='bar') y.set(0,0,-side)
       else {
         if(style==='plug') y.set(.53,.848,0).normalize()
         else y.set(0,1,0)

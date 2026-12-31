@@ -20,6 +20,13 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Mains au volant et aux leviers · Essai 17.7.35
+
+1. Dans le chariot classique, baissez les yeux et braquez avec **Q** et **D**. La main gauche suit la boule. En fin de braquage, la jante glisse dans la main droite.
+2. En tournant, changez de rapport à la **molette**. Arrêtez-vous puis reculez avec **S**. La droite accompagne le sélecteur sur **2**, **1** ou **R**, puis revient au volant.
+3. Montez et descendez les fourches avec **↑** et **↓**. Changez de rapport pendant la levée et testez la prise avec **Espace**. La main gauche conserve la direction pendant tout le geste.
+4. Essayez **Espace** sur le transpalette électrique ou à l’attelage du tracteur pour voir la main appuyer sur le bouton fixe. Vérifiez le retour sur la poignée ou le volant depuis la vue extérieure.
+
 ### Guidons du T18 et du G16 · Essai 17.7.34
 
 Dans le menu **Y**, essayez le transpalette électrique T18 puis le gerbeur G16. En cabine, baissez les yeux vers les poignées. Maintenez **Q** pour tourner le guidon à gauche, relâchez pour le recentrer, puis essayez **D** à droite. Les mains restent sur les poignées. Vérifiez aussi le geste en vue extérieure ou depuis le poste du partenaire en LAN.
