@@ -2,7 +2,7 @@
 
 **[Télécharger le portable Windows x64 · Descente des véhicules 17.7.33 · 9a02560](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Descente-17.7.33-9a02560-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Descente-17.7.33-9a02560-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Descente des véhicules 17.7.33](#descente-des-véhicules-17733)** · `correction-visuelle-personnage` · LAN 33
+**Essai en cours · [Guidons du T18 et du G16 17.7.34](#guidons-du-t18-et-du-g16-17734)** · `correction-visuelle-personnage` · LAN 33
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -638,6 +638,12 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier les [42 configurations et le recul en allée](tests/descente.py) ainsi que la [descente de chaque joueur sur les deux postes LAN](tests/lan.cjs).
 - [x] Compiler et contrôler le [portable `9a02560`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Descente-17.7.33-9a02560-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [la descente en jeu sous Windows](README.md#descente-des-véhicules--essai-17733), en cabine puis en vue extérieure.
+
+#### Guidons du T18 et du G16 17.7.34
+
+- [x] Orienter les deux guidons et les mains du conducteur selon la commande de direction en solo et en LAN.
+- [x] Contrôler le centrage, les demi-braquages et les butées dans les deux vues, ainsi que les roues arrière et les cinq volants.
+- [ ] Valider [les guidons sous Windows](README.md#guidons-du-t18-et-du-g16--essai-17734) sur le transpalette électrique et le gerbeur.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

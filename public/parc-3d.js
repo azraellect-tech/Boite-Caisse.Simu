@@ -817,7 +817,7 @@ function createFleetVisuals() {
       pivot.rotation.y=drive?.knuckle.rotation.y || 0
       rim.rotation.z=(drive?.rim.rotation.z || 0)*.33/r
     }
-    if(tiller) tiller.rotation.y=source?.wheels[0].knuckle.rotation.y || 0
+    if(tiller) tiller.rotation.y=source?cabFit.tiller.angle(remote):0
     if(!gear) return
     const {pivot,mid,high,extra,slide,carriage,jaws}=gear
     const travel=slide && source?yard.boost(id):0,rail=Math.min(.65,travel)

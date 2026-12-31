@@ -104,5 +104,54 @@ with sync_playwright() as pw:
       }
     }""")
     print('R20 au troisième étage · trois glissières, tablier et pointes des lames au déploiement et au retour OK')
+    ev("""()=>{
+      launch(false)
+      walking.reset()
+      x=z=heading=0
+      alignForks()
+      lanRole='host'
+      const state=yard.wire()
+      state.parked=[]
+      for(const {id} of yard.catalog) {
+        const compact=id==='elec' || id==='gerbeur'
+        const other=id==='elec'?'gerbeur':'elec'
+        state.active=[id,other]
+        yard.sync(state)
+        for(const view of [driverView,0]) for(const turn of [-1,-.5,0,.5,1]) {
+          wide=view
+          animateWheels(1,turn,0,0)
+          lanOther={...readLanTruck(),vehicle:other,x:5,heading:1.13,steeringInput:-turn}
+          paintLanTruck(lanOther)
+          yard.draw(view===driverView)
+          walking.prepare(16/9)
+          for(const guest of [false,true]) {
+            const code=guest?other:id,input=guest?-turn:turn
+            const steering=guest?lanModel.parts.get(wheel):wheel
+            const wheels=guest?lanModel.wheels:tyres
+            check(wheels.filter(w=>w.rear).every(w=>Math.sign(w.knuckle.rotation.y)===Math.sign(input)),
+              code+' · direction arrière modifiée')
+            const unit=park3D().children.find(m=>m.visible && Math.abs(m.position.x-(guest?5:0))<.001)
+            const bar=unit?.getObjectByName('Timon électrique')?.parent
+            if(!guest && !compact) {
+              check(!bar && steering.rotation.z===-input*2.54,code+' · volant modifié')
+              continue
+            }
+            check(bar && Math.abs(THREE.MathUtils.radToDeg(bar.rotation.y)+input*25)<1e-6,
+              code+' · sens du guidon')
+            const actor=scene.children.find(m=>m.name==='Cariste 07' && m.userData.guest===guest)
+            for(const side of [-1,1]) {
+              const {height,grip}=cabFit.tiller
+              const handle=bar.localToWorld(vec3().set(0,height,side*grip))
+              const hand=actor.getObjectByName('gant'+side).localToWorld(vec3().set(0,-.331,0))
+              check(handle.distanceTo(hand)<.005,code+' · main détachée de la poignée '+side)
+            }
+          }
+          fleetVisuals.end()
+        }
+      }
+      removeLanTruck()
+      lanRole=lanOther=null
+    }""")
+    print('Guidons T18 et G16, deux mains en cabine et en extérieur, partenaire à contre-braquage et cinq volants OK')
     assert not errors, errors
     browser.close()

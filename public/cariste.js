@@ -7,7 +7,16 @@ const operatorRun=speed=>THREE.MathUtils.smoothstep(speed,1.66,3.04)
 const cabFit={
   seat:-.325, floor:.520,
   wheel:{x:.330,y:1.206,z:-.180,angle:-.73,radius:.164},
-  tiller:{x:.245,y:1.155,z:-.154,height:.092,grip:.147}
+  tiller:{
+    x:.245,y:1.155,z:-.154,height:.092,grip:.147,
+    // Les deux roues arrière braquent à l'opposé du virage et à des
+    // angles différents. À 25° les deux poignées restent à portée
+    // même lorsque le cariste se retourne en butée.
+    angle(remote) {
+      const input=remote?lanOther.steeringInput:steeringInput
+      return -input*THREE.MathUtils.degToRad(25)
+    }
+  }
 }
 const outsideLayer=2
 function heldTool(action) {

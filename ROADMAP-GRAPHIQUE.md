@@ -10,6 +10,10 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Guidons du T18 et du G16 · 17.7.34
+
+La rotation des deux guidons suit la commande de direction avec un débattement de 25° à gauche comme à droite. Les mains du cariste utilisent le même angle en cabine, en vue extérieure et sur le poste du partenaire. [Contrôle visuel](README.md#guidons-du-t18-et-du-g16--essai-17734)
+
 ### Descente des véhicules · 17.7.33
 
 Le cadrage latéral temporaire montre le personnage entier avec sa tenue. Le mouvement des mains, des jambes et du bassin suit le temps de descente transmis en LAN. La caméra utilise le dégagement disponible du côté choisi et les mains de la vue subjective reviennent une fois au sol. [Comparer les sorties](README.md#descente-des-véhicules--essai-17733) à gauche et à droite, près d’un obstacle puis dans une allée libre.

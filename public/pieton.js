@@ -574,7 +574,7 @@ const walking=(()=>{
     }
     actor.viewpoint(eyes,eyes && !!p)
     const tiller=seat && (id==='elec'||id==='gerbeur')?
-      (guest===guestHere()?tyres:lanModel.wheels)[0].knuckle.rotation.y:null
+      cabFit.tiller.angle(guest!==guestHere()):null
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
       p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller,descent)
     for(const [i,patch] of shadows.entries()) {
