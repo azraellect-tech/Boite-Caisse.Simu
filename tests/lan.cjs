@@ -660,6 +660,39 @@ async function testLan() {
     await order('diesel','service')
     await wait(guest,()=>shift.energy===100 && yard.cost('diesel')===0)
     console.log('Gerbeur limité au premier étage, pinces et plein du diesel par l’invité OK')
+    // L'invité fait lui-même le plein. Les clics suivent le canal normal
+    // et l'hôte vérifie la portée, la durée et le véhicule destinataire.
+    await host.evaluate(()=>{
+      trialBattery=charger.visible=true
+      shift.energy=67
+      Object.assign(lanPeer,{x:chargeX-.55,z:chargeZ,heading:Math.PI/2,velocity:0,omega:0,energy:32})
+      paintLanTruck(lanPeer)
+      update();sendLanState()
+    })
+    await wait(guest,()=>trialBattery && shift.energy===32 && yard.current()==='diesel')
+    await guest.keyboard.press('x')
+    await wait(host,()=>walking.remote && !walking.remote.seat)
+    async function usePump(tank) {
+      const point=await host.evaluate(tank=>{
+        const p=tank?{x:lanPeer.x+1.5,z:lanPeer.z+recharge.port(true).x}:{x:sideWall-1.42,z:fuelZ-.55}
+        if(!passages.free(p.x,p.z,true)) throw Error('Accès à la pompe')
+        Object.assign(walking.remote,p,{tool:'hands'})
+        update();sendLanState()
+        return p
+      },tank)
+      await wait(guest,p=>walking.state?.x===p.x && walking.state.z===p.z && !walking.state.seat,point)
+      await guest.evaluate(()=>
+        viewport.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true,cancelable:true})))
+    }
+    await usePump(false)
+    await both(()=>recharge.fueling(true) && !recharge.held(false))
+    await usePump(true)
+    await both(()=>recharge.fuelStatus().state==='filling')
+    await both(()=>yard.position('diesel',true).energy===100 && recharge.fuelStatus().state==='held')
+    await usePump(false)
+    await both(()=>!recharge.held(true))
+    assert.ok(await host.evaluate(()=>lanPeer.energy===100 && shift.energy===67))
+    console.log('Pistolet, débit, plein du seul D50 et raccrochage synchronisés OK')
     await leave()
     await classicCalendar(host)
     await join(true)
@@ -810,7 +843,8 @@ async function testLan() {
     await host.locator('#field-tab').click()
     await host.locator('[data-field="8"]').click()
     await host.locator('#job-start').click()
-    await both(()=>floorWork.training?.n===8 && trialBattery && charger.visible && !batteryMeter.hidden)
+    await both(()=>floorWork.training?.n===8 && trialBattery && charger.visible &&
+      !document.querySelector('#battery-meter') && dialEnergy().value.endsWith('%'))
     await closeService()
     await enterCareer()
     await host.evaluate(()=>{

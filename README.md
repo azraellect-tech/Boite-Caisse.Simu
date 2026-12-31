@@ -8,6 +8,18 @@
 
 **Repère dans le menu** · `v0.2.11 · 014f38b` sur les deux postes en LAN (protocole 31). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Énergie · Essai 17.7.27
+
+En cabine, regardez la ligne du bas sur l’écran de conduite. Elle affiche la **batterie** des cinq électriques ou le **gazole** du D50 et du tracteur TR7. La jauge passe à l’orange sous 20 % puis au rouge sous 10 %. La jauge du haut de l’écran a été retirée.
+
+Pour faire le plein, garez-vous dans la zone **RECHARGE / GAZOLE** en laissant un passage sur le côté gauche. Abaissez les fourches ou dételez la remorque. Descendez avec **X** et choisissez les **mains libres** à la molette.
+
+1. Faites un **clic droit** près du pistolet de la pompe orange, à droite de la borne électrique.
+2. Allez à la trappe arrière gauche. Vérifiez le prix puis faites un **clic droit**. Restez sur place jusqu’à la fin du remplissage.
+3. Raccrochez le pistolet à la pompe avec un **clic droit** avant de remonter.
+
+En carrière, le plein seul laisse l’usure intacte. En mode libre solo, **∞** indique une autonomie illimitée. Pour essayer les deux bornes, activez **Échap → Équipement → Simuler la batterie et le gazole**. En LAN, utilisez la même version sur les deux postes.
+
 ### Pompe · Essai 17.7.26
 
 Descendez du T18 et faites le tour du transpalette. Le boîtier **POMPE** est fixé au milieu du pare-chocs arrière, sous le dossier. Placez-vous face au manomètre, mains libres, puis faites un **clic droit** pour lancer le diagnostic. **F2 → Travail à pied → 04 · Dépanner la pompe** permet de répéter le diagnostic, la purge et le contrôle de pression.

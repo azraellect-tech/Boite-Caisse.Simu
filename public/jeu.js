@@ -1041,11 +1041,14 @@ box(extendedBattery,-.8,.95,0,.36,.04,.16,0x72ebad)
 const recoveryUnit=fitting('regen',truck)
 panelBox(recoveryUnit,-.57,.96,.46,.24,.13,.23,.023,0x287067)
 for(const z of [.41,.46,.51]) box(recoveryUnit,-.57,1.035,z,.17,.028,.021,0x9fe0bb)
-const charger=new THREE.Group(),chargeX=sideWall-3,chargeZ=5.1
+const charger=new THREE.Group(),chargeX=sideWall-3,chargeZ=5.1,fuelZ=chargeZ+1.65
 const chargerBase=rect(sideWall-.51,chargeZ-.07,0,.32,.61)
+const stationBases=[chargerBase,rect(sideWall-.51,fuelZ-.05,0,.32,.61)]
 scene.add(charger)
 charger.add(floor(chargeX,chargeZ,3.8,3.0,0x205d57,.025))
-charger.add(sign('RECHARGE',chargeX,.039,chargeZ+1.34,2.38,'#a1fadb',true))
+charger.add(floor(chargeX+.93,chargeZ+1.295,1.82,.38,0x573b1d,.032))
+charger.add(sign('RECHARGE',chargeX-.93,.042,chargeZ+1.295,1.84,'#a1fadb',true))
+charger.add(sign('GAZOLE',chargeX+.93,.042,chargeZ+1.295,1.84,'#ffd174',true))
 chargeVisual.install()
 charger.visible=false
 function batteryCapacity(guest) {
@@ -1604,7 +1607,7 @@ const upperStops=[
 // La butée du fond et les rives du nouveau plateau restent solides.
 function rackContact(b,previous,h=0) {
   if(h>=tiers[3]-.04) return upperStops.some(s=>obstructs(b,s,previous))
-  return charger.visible && obstructs(b,chargerBase,previous) || rackSolids.some(s=>obstructs(b,s,previous))
+  return charger.visible && stationBases.some(s=>obstructs(b,s,previous)) || rackSolids.some(s=>obstructs(b,s,previous))
 }
 function rackBlocks(parts,previous,canHit=false) {
   const towing=yard.current()==='tracteur' && yard.coupled
@@ -3068,7 +3071,6 @@ function update() {
   manualDock.site.visible=!reliefDock.portal.visible
   manualDock.update()
   westDock.update()
-  if(trialBattery) updateBatteryMeter()
   alignForks()
   const parts=shapes(rect(x,z,heading))
   for(const p of pallets) {
@@ -3530,38 +3532,82 @@ for(let i=0;i<2;i++) {
   box(basicLevers,.225,1.165,z,.018,.17,.018,silver)
   part(basicLevers,.225,1.244,z,material(i?rubber:yellowTrim,'resin'),new THREE.SphereGeometry(.034,16,12))
 }
+// Le combiné utilise la réserve de l'engin conduit, même en cas d'échange
+// au garage avec la vitesse, le rapport et le niveau des fourches inchangés.
+function dialEnergy() {
+  const fuel=yard.spec().fuel,source=fuel?'GAZOLE':'BATTERIE'
+  if(!batteryActive()) return {fuel,status:source,percent:100,value:'∞'}
+  const capacity=batteryCapacity(),digits=trialBattery?1:0
+  // Réserver 100 % à la fin effective de la charge, même sur la batterie 150.
+  const rounded=Math.min(100*shift.energy/capacity,shift.energy<capacity?100-10**(-digits):100).toFixed(digits)
+  let status=source
+  if(!fuel) {
+    const phase=recharge.phase()
+    if(phase==='broken') status='FICHE COINCÉE'
+    else if(phase==='connected') status=charging() && shift.energy<capacity?
+      (activeEvent('outage')?'CHARGE SUSPENDUE':'EN CHARGE'):'BRANCHÉ'
+  }
+  return {fuel,status,percent:Number(rounded),value:rounded.replace('.',',')+' %'}
+}
+const energySymbols={
+  battery:new Path2D('M0 6H49V40H0Z M6 12V34H43V12Z M51 15H57V31H51Z M26 13L16 25H23L21 33L33 21H26Z'),
+  fuel:new Path2D('M0 39H4V5Q4 1 9 1H28Q33 1 33 5V21H36Q43 21 43 29V34Q43 39 47 39Q50 39 50 34V19L44 14V9L39 4L43 0L55 12V34Q55 45 47 45Q37 45 37 34V29Q37 26 33 26V39H37V45H0Z M10 7V18H27V7Z')
+}
 let dialState=''
 function updateDial() {
   const speed=Math.abs(velocity)*3.6
   const label=speed.toFixed(1).replace('.',',')
   const gear=velocity<-.01?'R':velocity>.01?'D':'N'
   const towing=yard.current()==='tracteur'
-  const state=[yard.current(),yard.coupled,gear,label,fork.carry,heightLabel.textContent,travelLabel.textContent].join()
+  const {fuel,status,percent,value}=dialEnergy()
+  const state=[yard.current(),yard.coupled,gear,label,fork.carry,heightLabel.textContent,travelLabel.textContent,status,value].join()
   if(dialState===state) return
   dialState=state
   const ctx=dial.getContext('2d')
   ctx.fillStyle='#0c1920'
   ctx.fillRect(0,0,640,300)
-  function write(txt,x,y,size,color) {
+  function write(txt,x,y,size,color,width=640) {
     ctx.fillStyle=color
     ctx.font='bold '+size+'px sans-serif'
-    ctx.fillText(txt,x,y)
+    ctx.fillText(txt,x,y,width)
   }
   const amber='#ffbc46',cyan='#79ecf7'
-  write('QUAI  07',26,48,35,amber)
-  write(gear,255,48,36,cyan)
-  write(label,17,172,105,'#f1ffff')
-  write('km/h',184,230,31,'#afc8cf')
+  write('QUAI  07',23,43,33,amber)
+  write(gear,251,44,37,cyan)
+  write(label,18,134,96,'#f1ffff',262)
+  write('km/h',207,159,29,'#c7dee5')
   for(let i=0;i<16;i++) {
     ctx.fillStyle=i<Math.round(speed/18.1*16)?cyan:'#29414c'
-    ctx.fillRect(24+17*i,252,13,22)
+    ctx.fillRect(23+17*i,171,13,19)
   }
   ctx.fillStyle='#37505c'
-  ctx.fillRect(309,26,4,248)
-  write(towing?'ATTELAGE':'MODE',339,55,30,'#afc8cf')
-  write(towing?modeLabel.textContent.toUpperCase():fork.carry?'PORTER':'DÉPOSER',337,125,54,amber)
-  write(towing?'ESPACE':'NIVEAU '+travelLabel.textContent,339,194,30,'#afc8cf')
-  write(heightLabel.textContent.toUpperCase(),337,262,46,cyan)
+  ctx.fillRect(309,19,4,171)
+  write(towing?'ATTELAGE':'MODE',339,41,30,'#c7dee5')
+  write(towing?modeLabel.textContent.toUpperCase():fork.carry?'PORTER':'DÉPOSER',337,92,54,amber,286)
+  write(towing?'ESPACE':'NIVEAU '+travelLabel.textContent,339,137,30,'#c7dee5')
+  write(heightLabel.textContent.toUpperCase(),337,188,47,cyan,286)
+  // Les alertes longues remplacent les segments, en gardant la valeur à droite.
+  const fault=status==='FICHE COINCÉE' || status==='CHARGE SUSPENDUE'
+  const low=percent<20
+  const color=fault || percent<10?'#ff775f':low?amber:fuel?'#ffda79':'#67ffca'
+  ctx.fillStyle=fault || low?'#371e18':'#112b36'
+  ctx.fillRect(0,207,640,93)
+  ctx.save()
+  ctx.translate(22,231)
+  ctx.fillStyle=color
+  ctx.fill(fuel?energySymbols.fuel:energySymbols.battery,'evenodd')
+  ctx.restore()
+  write(status,95,266,36,color,fault?349:172)
+  if(!fault) {
+    const bars=percent===100?10:percent===0?0:clamp(Math.round(percent/10),1,9)
+    for(let i=0;i<10;i++) {
+      ctx.fillStyle=i<bars?color:'#45606b'
+      ctx.fillRect(282+17*i,234,13,38)
+    }
+  }
+  ctx.textAlign='right'
+  write(value,620,273,58,low || fault?color:'#f1ffff',157)
+  ctx.textAlign='left'
   screen.needsUpdate=true
 }
 // Separate rear-facing cameras, horizontally reversed like optical mirrors.
@@ -5323,7 +5369,7 @@ const operatingEvents=[
   {id:'pumpFault',title:'Pression hydraulique réduite',at:195,until:255,
     description:'La pompe lève plus lentement pendant l’intervention de maintenance.'},
   {id:'outage',title:'Coupure électrique',at:270,until:315,
-    description:'Les portes, les tapis et la station de charge sont suspendus. Le chariot peut rouler sur sa batterie.'},
+    description:'Les portes, les tapis, la recharge et la pompe à gazole sont à l’arrêt. Les véhicules peuvent rouler sur leur réserve.'},
   {id:'damaged',title:'Arrivage endommagé',at:0,until:600,
     description:'Les sangles du premier colis réceptionné sont fragilisées. Manœuvrez avec précaution.'},
   {id:'inspection',title:'Contrôle de sécurité',at:65,until:125,dock:'E01',
@@ -5593,19 +5639,6 @@ const clockPanel=document.querySelector('#shift')
 const clockTime=document.querySelector('#clock')
 const skip=document.querySelector('#skip')
 const skipLabel=document.querySelector('#skip-label')
-const batteryMeter=document.querySelector('#battery-meter')
-function updateBatteryMeter() {
-  batteryMeter.hidden=!batteryActive()
-  if(!batteryActive()) return
-  const digits=trialBattery?1:0
-  const capacity=batteryCapacity()
-  const rounded=Math.min(100*shift.energy/capacity,shift.energy<capacity?100-10**(-digits):100).toFixed(digits)
-  const status=yard.spec().fuel?'Gazole':recharge.phase()==='broken'?'Fiche coincée ·':charging() && Number(rounded)<100?
-    (activeEvent('outage')?'Charge suspendue':'Charge'):'Batterie'
-  const label=status+' '+rounded.replace('.',',')+' %'
-  if(batteryMeter.textContent!==label) batteryMeter.textContent=label
-  batteryMeter.classList.toggle('low',Number(rounded)<20)
-}
 function nextEvent() {
   const plan=dayPlan(shift.day)
   return (plan.events || plan.times).find(at=>at>shift.elapsed) ?? closing
@@ -5625,7 +5658,6 @@ function canSkip() {
     !pallets.some(p=>p.fall || p.vx || p.vz || (p.loose && (p.loose.broken || p.loose.stackRest<=.45)))
 }
 function updateClock() {
-  updateBatteryMeter()
   if(clockPanel.hidden===careerMode) clockPanel.hidden=!careerMode
   if(!careerMode) return
   const label=clockLabel(shift.elapsed)
@@ -8686,7 +8718,8 @@ function refreshTrialEquipment() {
     note.hidden=!hint
   }
   trialBatteryOption.checked=trialBattery
-  document.querySelector('#trial-battery-data').textContent=trialBattery?
+  document.querySelector('#trial-battery-data').textContent=trialBattery && yard.spec().fuel?
+    'Gazole · Plein à la pompe, près de la borne électrique.':trialBattery?
     `Réserve maximale ${batteryCapacity()} unités · Récupérées au freinage ${trialRecovered.toFixed(2).replace('.',',')}`:''
 }
 function showTrialEquipment(open) {
@@ -8719,7 +8752,6 @@ trialList.onchange=event=>{
     if(input.checked && !trialBattery && ['battery','regen'].includes(item.id)) setTrialBattery(true)
   }
   syncEquipment()
-  updateBatteryMeter()
   refreshTrialEquipment()
   update()
 }

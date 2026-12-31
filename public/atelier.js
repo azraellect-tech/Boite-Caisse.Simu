@@ -10,7 +10,7 @@ const floorWork=(()=>{
   const icons=[...belt.querySelectorAll('[data-tool]')]
   const toolFor=id=>/^(scan|inspect)-/.test(id)?'scanner':id.startsWith('wrap-')?'film':id.startsWith('jack-')?'jack':'hands'
   const winding=run=>!!run?.id.startsWith('wrap-')
-  const plugging=run=>!!run?.id.startsWith('plug-')
+  const plugging=run=>!!run && /^(plug|fuel)-/.test(run.id)
   const equipped=p=>p?.tool || 'hands'
   const actor=guest=>guest===(lanRole==='guest')?walking.state:walking.remote
   const motion=guest=>pending[+guest]
@@ -158,7 +158,7 @@ const floorWork=(()=>{
       return 'Prime d’équipe · +'+rounds[k][2]+' € et +'+rounds[k][3]+' XP'
     }
   }
-  const target=id=>id.startsWith('plug-')?'plug':id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
+  const target=id=>id.startsWith('fuel-')?'fuel':id.startsWith('plug-')?'plug':id.startsWith('jack')?'jack':/^(scan|inspect|strap|wrap)-/.test(id)?'load'+id.split('-')[1]:
     id.startsWith('door-quay')?'E04':'cabinet'
   function options(p,guest) {
     if(!p || p.board || p.seat || p.fall) return []
@@ -303,7 +303,10 @@ const floorWork=(()=>{
         wind(guest,run,p,dt)
         continue
       }
-      if(!p || p.board || p.seat || Math.hypot(run.x-p.x,run.z-p.z)>.17) {
+      if(run.id==='fuel-fill' && !recharge.fuelReady(guest)) {
+        pending[+guest]=null
+        notify(guest,'Plein interrompu · Aucun frais.')
+      } else if(!p || p.board || p.seat || Math.hypot(run.x-p.x,run.z-p.z)>.17) {
         pending[+guest]=null
         if(p) notify(guest,'Action interrompue en mouvement.')
       } else {
@@ -517,7 +520,8 @@ const floorWork=(()=>{
     const a=held?items.find(a=>a.id===(k==='e'?'jack-release':jack.raised(guest)?'jack-drop':'jack-lift')):choose(items)
     if(!a) {
       if(recharge.held(guest)) {
-        walking.inform('Rejoignez votre chariot ou rapportez la fiche à la borne.')
+        walking.inform(recharge.fueling(guest)?'Rejoignez la trappe arrière gauche ou raccrochez le pistolet.':
+          'Rejoignez votre chariot ou rapportez la fiche à la borne.')
         return true
       }
       const alt=choose(all.filter(a=>toolFor(a.id)!=='jack'))
@@ -580,9 +584,11 @@ const floorWork=(()=>{
       const film=winding(run),lift=a?.id==='jack-lift'||a?.id==='jack-drop'
       actions.classList.toggle('wrapping',film)
       text('field-key',run || !a?'':lift?'Espace':tool==='jack'?'E':'Clic droit')
-      text('field-title',run?.label || a?.label || 'Fiche en main')
+      const fuel=recharge.fueling(guest)
+      text('field-title',run?.label || a?.label || (fuel?'Pistolet en main':'Fiche en main'))
       text('field-details',film?'Tournez autour du colis · Clic droit pour annuler':
-        run?'Restez en place pendant le geste.':!a?'Rejoignez votre chariot ou rapportez la fiche à la borne.':
+        run?.id==='fuel-fill'?'Réservoir à '+recharge.fuelStatus().percent+' % · Restez en place.':
+        run?'Restez en place pendant le geste.':!a?fuel?'Trappe arrière gauche ou retour à la pompe.':'Rejoignez votre chariot ou rapportez la fiche à la borne.':
         a.disabled || (a.id==='plug-disconnect'?chargeHint(recharge.status()):a.hint))
       text('field-number',film?'Tour '+(run.progress<.5?'1':'2')+' / 2':
         run?Math.floor(run.progress*100)+' %':items.length>1 && !held?(items.indexOf(a)+1)+' / '+items.length:'')
@@ -638,8 +644,13 @@ const floorWork=(()=>{
     if(jack.held(guest) && !tucking(guest)) return {id:'jack',tool:'jack',progress:1,hands:jack.hands(guest)}
     const p=actor(guest),tool=equipped(p),run=motion(guest)
     if(!p || p.board || p.seat || p.fall) return null
-    if(plugging(run)) return {...run,tool:'hands',socket:recharge.target(run.id,guest)}
-    if(recharge.held(guest)) return {id:'plug-carry',tool:'hands',progress:1}
+    if(plugging(run)) {
+      const fuel=run.id.startsWith('fuel-'),fill=run.id==='fuel-fill'
+      const id=fill?'plug-connect':run.id.replace('fuel-','plug-')
+      const progress=fill?Math.min(1,run.progress/.15,(1-run.progress)/.15):run.progress
+      return {...run,id,progress,fuel,tool:'hands',socket:recharge.target(run.id,guest)}
+    }
+    if(recharge.held(guest)) return {id:'plug-carry',tool:'hands',fuel:recharge.fueling(guest),progress:1}
     if(!run && tool==='hands') return null
     return run?{...run,tool}:{id:'idle',tool,progress:0}
   }

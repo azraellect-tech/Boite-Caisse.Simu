@@ -1,12 +1,12 @@
-// Motor charger. Coordinates in metres. Only the screen is redrawn when its
+// Charger and diesel pump. Coordinates in metres. Each screen is redrawn when its
 // displayed values change. Chassis, socket and connector each use one mesh.
 const chargeVisual=(()=>{
   const V=THREE.Vector3,pi=Math.PI
   const navy=0x203747,dark=0x101e29,black=0x12191e,grey=0x536e7b,alloy=0xadbec3
   const ivory=0xe7eeea,teal=0x087470,green=0x32d4b8,gold=0xffac20,copper=0xd68237
   const shapes=new Map()
-  let surface,station,screen,lamp,connector,lead,brokenEnd
-  let litKey='',elapsed=1,portals=[],bursts=[]
+  let surface,station,electric,diesel,brokenEnd
+  let elapsed=1,bursts=[]
   // Powder-coated steel and moulded grip. A fine, shared grain avoids seams
   // between the bent panels, unlike the large warehouse sheet-metal texture.
   function coating() {
@@ -92,36 +92,75 @@ const chargeVisual=(()=>{
   }
   // Pivot in the palm. +X enters the socket. The rear boot leads into the
   // cable at (-.077,-.106,0), including on the first-person hand rig.
-  function plug(parent) {
+  function plug(parent,fuel=false) {
     const grip=new THREE.Group()
-    grip.name='Fiche de recharge'
     parent.add(grip)
-    part(grip,'Poignée isolée',geometry('plug',(box,round,bar)=>{
-      round(navy,.089,.046,0,.061,.137,'x')
-      round(teal,.077,.046,0,.063,.078,'x')
-      round(black,.155,.046,0,.067,.039,'x')
-      round(alloy,.178,.046,0,.051,.022,'x')
-      round(black,.194,.046,0,.045,.026,'x')
-      round(gold,.129,.046,0,.066,.016,'x')
-      round(grey,.017,.046,0,.055,.022,'x')
-      box(teal,.012,.057,0,.119,.095,.102,.017)
-      bar(dark,.02,.055,0,-.055,-.065,0,.041)
-      bar(black,-.029,-.021,0,-.062,-.075,0,.036)
-      for(let i=0;i<4;i++) bar(grey,-.052-i*.006,-.056-i*.01,0,-.055-i*.006,-.061-i*.01,0,.032-i*.002)
-      bar(black,-.05,-.055,0,-.077,-.106,0,.022)
-      box(dark,.075,.111,0,.141,.02,.045,.005)
-      box(gold,.032,.126,0,.059,.014,.036,.004)
-      for(const s of [-1,1]) {
-        round(alloy,.021,.063,s*.052,.009,.006,'z',8)
-        box(ivory,.093,.047,s*.062,.03,.015,.006)
-      }
-      for(const [y,z] of [[.023,.013],[.069,.013],[.046,-.024]]) {
-        round(brass,.206,y,z,.011,.003,'x',12)
-        round(black,.208,y,z,.007,.003,'x',10)
-      }
-    }))
+    setGrip(grip,fuel)
     return grip
   }
+  function setGrip(grip,fuel) {
+    if(grip.userData.fuel===fuel) return
+    grip.userData.fuel=fuel
+    grip.name=fuel?'Pistolet à gazole':'Fiche de recharge'
+    const shape=fuel?geometry('nozzle',nozzle):geometry('plug',contacts)
+    const head=grip.children[0] || part(grip,'',shape)
+    head.name=fuel?'Pistolet B7':'Poignée isolée'
+    head.geometry=shape
+  }
+  function contacts(box,round,bar) {
+    round(navy,.089,.046,0,.061,.137,'x')
+    round(teal,.077,.046,0,.063,.078,'x')
+    round(black,.155,.046,0,.067,.039,'x')
+    round(alloy,.178,.046,0,.051,.022,'x')
+    round(black,.194,.046,0,.045,.026,'x')
+    round(gold,.129,.046,0,.066,.016,'x')
+    round(grey,.017,.046,0,.055,.022,'x')
+    box(teal,.012,.057,0,.119,.095,.102,.017)
+    bar(dark,.02,.055,0,-.055,-.065,0,.041)
+    bar(black,-.029,-.021,0,-.062,-.075,0,.036)
+    for(let i=0;i<4;i++) bar(grey,-.052-i*.006,-.056-i*.01,0,-.055-i*.006,-.061-i*.01,0,.032-i*.002)
+    bar(black,-.05,-.055,0,-.077,-.106,0,.022)
+    box(dark,.075,.111,0,.141,.02,.045,.005)
+    box(gold,.032,.126,0,.059,.014,.036,.004)
+    for(const s of [-1,1]) {
+      round(alloy,.021,.063,s*.052,.009,.006,'z',8)
+      box(ivory,.093,.047,s*.062,.03,.015,.006)
+    }
+    for(const [y,z] of [[.023,.013],[.069,.013],[.046,-.024]]) {
+      round(brass,.206,y,z,.011,.003,'x',12)
+      round(black,.208,y,z,.007,.003,'x',10)
+    }
+  }
+  // The fuel spout uses the same palm, hose swivel and docking axis as the plug.
+  function nozzle(box,round,bar) {
+    const orange=0xf08a16
+    bar(black,-.072,-.106,0,.002,.048,0,.029)
+    bar(grey,-.063,-.086,0,-.045,-.05,0,.03)
+    bar(black,-.077,-.106,0,-.095,-.153,0,.023)
+    bar(alloy,-.073,-.097,0,-.082,-.121,0,.03,8)
+    for(let i=0;i<4;i++) bar(dark,.003-i*.006,.043-i*.012,0,-.001-i*.006,.035-i*.012,0,.032)
+    // Cast trigger guard, lever and latch.
+    bar(orange,-.058,-.064,0,.052,-.064,0,.009)
+    bar(orange,.05,-.065,0,.082,.021,0,.009)
+    bar(alloy,.049,.022,0,.011,-.038,0,.009)
+    bar(alloy,.01,-.037,0,-.013,-.042,0,.009)
+    box(black,.024,-.055,0,.031,.013,.024,.004)
+    box(orange,.031,.046,0,.148,.085,.081,.024)
+    box(gold,.013,.083,0,.094,.017,.067,.006)
+    round(black,.098,.046,0,.055,.036,'x')
+    round(gold,.112,.046,0,.056,.011,'x')
+    round(alloy,.133,.046,0,.032,.037,'x',12)
+    round(steelPipe,.185,.046,0,.018,.112,'x')
+    for(let j=0;j<5;j++) round(grey,.155+j*.008,.046,0,.021,.003,'x')
+    round(dark,.241,.046,0,.014,.002,'x')
+    for(const s of [-1,1]) {
+      box(navy,.035,.046,s*.041,.076,.036,.005,.002)
+      for(let j=0;j<3;j++) bar(gold,.009+.019*j,.036,s*.044,.018+.019*j,.056,s*.044,.003,6)
+      round(dark,-.023,.047,s*.041,.009,.006,'z',8)
+      round(alloy,-.023,.047,s*.044,.005,.003,'z',6)
+    }
+  }
+  const steelPipe=0xcad3d6
   const brass=0xe0b05a
   // All coordinates on the cabinet are measured from the front, facing
   // the warehouse. The holster is on the operator's left, clear of the LCD.
@@ -176,7 +215,48 @@ const chargeVisual=(()=>{
       round(grey,s*.505,.193,.29,.045,.034,'y')
     }
   }
-  function display(parent,w,h,x,y,z,width,height,lit) {
+  // A separate mechanical dispenser, with a shorter orange body and a steel
+  // spill tray. Its hose emerges through the swivel below the left holster.
+  function dispenser(box,round,bar) {
+    const orange=0xf28b16
+    box(dark,0,.1,0,1.052,.126,.632,.026)
+    box(alloy,0,.189,0,.99,.063,.583,.016)
+    box(navy,0,.686,0,.844,.987,.482,.04)
+    box(orange,0,.669,.208,.795,.846,.106,.022)
+    box(gold,0,1.367,0,.974,.692,.555,.057)
+    box(orange,0,1.706,0,.974,.12,.554,.044)
+    box(black,0,1.754,0,1.021,.067,.593,.018)
+    box(grey,0,1.4,.267,.877,.523,.05,.024)
+    box(black,0,1.4,.29,.843,.487,.034,.012)
+    box(navy,0,.892,.259,.788,.146,.048,.014)
+    for(const s of [-1,1]) {
+      box(grey,s*.447,.604,0,.073,.808,.53,.024)
+      box(dark,s*.449,.624,.261,.052,.795,.034,.016)
+      for(const z of [-.22,.22]) round(grey,s*.469,.225,z,.023,.013,'y',6)
+      for(const y of [.394,.789]) round(dark,s*.354,y,.263,.013,.012,'z',6)
+      for(let i=0;i<6;i++) box(black,s*.486,1.248+i*.048,0,.008,.019,.34)
+    }
+    for(let i=0;i<16;i++) bar(dark,-.407+.053*i,.282,.264,-.36+.053*i,.341,.264,.017,6)
+    // Raised emergency stop and a barcode reader below the display.
+    round(dark,.275,.897,.286,.06,.021)
+    round(gold,.275,.897,.3,.052,.017)
+    round(0xd52f1a,.275,.897,.322,.036,.035)
+    box(black,-.138,.893,.288,.316,.079,.032,.012)
+    box(grey,-.138,.893,.307,.248,.041,.016,.005)
+    box(dark,-.138,.893,.317,.234,.019,.006)
+    // Front socket and drip cradle, aligned with the two motion endpoints.
+    box(dark,-.497,1.078,.13,.196,.347,.31,.022)
+    box(orange,-.512,1.075,.282,.165,.29,.026,.008)
+    box(black,-.531,1.082,.297,.128,.213,.023,.01)
+    round(grey,-.55,1.08,.309,.041,.013)
+    round(black,-.55,1.08,.318,.028,.008)
+    box(grey,-.525,.96,.29,.143,.031,.067,.008)
+    box(gold,-.504,1.257,.16,.19,.04,.32,.01)
+    box(navy,-.502,.64,.088,.153,.207,.147,.023)
+    round(alloy,-.51,.64,.165,.058,.048,'z',8)
+    round(black,-.51,.64,.211,.041,.055)
+  }
+  function display(parent,w,h,x,y,z,width,height,lit,name) {
     const paper=document.createElement('canvas')
     paper.width=w
     paper.height=h
@@ -185,7 +265,7 @@ const chargeVisual=(()=>{
     map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
     const paint=lit?new THREE.MeshBasicMaterial({map,toneMapped:false}):
       new THREE.MeshStandardMaterial({map,roughness:.58,metalness:.1})
-    const plane=part(parent,lit?'Afficheur de charge':'Plaque de sécurité',new THREE.PlaneGeometry(width,height),paint)
+    const plane=part(parent,name || (lit?'Afficheur de charge':'Plaque de sécurité'),new THREE.PlaneGeometry(width,height),paint)
     plane.position.set(x,y,z)
     return {map,ctx:paper.getContext('2d')}
   }
@@ -204,6 +284,29 @@ const chargeVisual=(()=>{
     ctx.lineTo(.38,-1)
     ctx.fill()
     ctx.restore()
+  }
+  function fuelLabel(pump) {
+    const {ctx}=display(pump,600,300,0,.585,.264,.496,.248,false,'Plaque B7')
+    ctx.fillStyle='#182a34'
+    ctx.fillRect(0,0,600,300)
+    ctx.fillStyle='#f8edd3'
+    ctx.fillRect(13,13,574,274)
+    ctx.fillStyle='#ffae1c'
+    ctx.fillRect(13,13,574,66)
+    ctx.fillStyle='#132530'
+    ctx.font='900 48px system-ui'
+    ctx.fillText('QUAI 07',30,63)
+    ctx.font='800 38px monospace'
+    ctx.fillText('D-07',478,59)
+    ctx.lineWidth=7
+    ctx.strokeStyle='#132530'
+    ctx.strokeRect(40,109,142,142)
+    ctx.font='900 72px system-ui'
+    ctx.fillText('B7',59,205)
+    ctx.font='900 71px system-ui'
+    ctx.fillText('GAZOLE',208,184)
+    ctx.font='bold 34px system-ui'
+    ctx.fillText('MOTEUR COUPÉ',211,236)
   }
   function signPlate() {
     const {ctx}=display(station,600,194,-.106,.917,.306,.409,.132,false)
@@ -225,13 +328,14 @@ const chargeVisual=(()=>{
     ctx.font='bold 29px monospace'
     ctx.fillText('DC   /   B-07   /   01',188,162)
   }
-  function updateDisplay({state,guest,percent,seconds,outage}) {
-    const linked=state==='connected',fault=state==='broken'
+  function updateDisplay({screen,lamp,fuel},{state,guest,percent,seconds,outage}) {
+    const linked=fuel?state!=='free' && !outage:state==='connected',fault=state==='broken'
+    const filling=state==='filling'
     const key=[state,guest,linked?percent:0,linked?seconds:0,outage].join('/')
-    if(litKey===key) return
-    litKey=key
+    if(screen.key===key) return
+    screen.key=key
     const c=screen.ctx
-    const accent=outage?'#819099':fault?'#ff504b':state==='held'?'#ffbb46':linked?'#62f2b4':'#52e9e1'
+    const accent=outage?'#819099':fault?'#ff504b':fuel?'#ffbf43':state==='held'?'#ffbb46':linked?'#62f2b4':'#52e9e1'
     lamp.color.set(accent).multiplyScalar(outage?.08:1.55)
     c.fillStyle=outage?'#0c161d':'#081e2b'
     c.fillRect(0,0,720,400)
@@ -241,31 +345,69 @@ const chargeVisual=(()=>{
       c.font=weight+' '+size+'px system-ui'
       c.fillText(label,x,y)
     }
-    icon(c,44,47,26,accent)
-    text('QUAI 07',34,78,59,accent,'left',900)
-    text(state==='free'?'RECHARGE':'CHARIOT '+(guest?'02':'01'),30,684,58,outage?accent:'#d0e3e7','right')
+    if(fuel) {
+      c.fillStyle=accent
+      c.beginPath()
+      c.moveTo(44,17)
+      c.bezierCurveTo(35,32,24,43,24,51)
+      c.arc(44,51,20,pi,0,true)
+      c.bezierCurveTo(64,43,53,32,44,17)
+      c.fill()
+    } else icon(c,44,47,26,accent)
+    text(fuel?'GAZOLE':'QUAI 07',34,78,59,accent,'left',900)
+    const source=fuel?'D50   /   TR7':'RECHARGE'
+    text(state==='free'?source:'CHARIOT '+(guest?'02':'01'),30,684,58,outage?accent:'#d0e3e7','right')
     c.fillStyle='#30505e'
     c.fillRect(30,83,660,3)
     if(linked) {
       text(percent+' %',127,32,231,'#f3fcff','left',850)
-      text(percent===100?'PRÊT':outage?'EN PAUSE':'EN CHARGE',34,684,160,accent,'right')
-      text(percent===100?'Charge finie':seconds+' s',42,684,219,'#d4e5e9','right')
+      const stage=fuel?(filling?'EN COURS':'RÉSERVOIR'):outage?'EN PAUSE':'EN CHARGE'
+      text(percent===100?'PRÊT':stage,34,684,160,accent,'right')
+      const detail=percent===100?(fuel?'Plein fait':'Charge finie'):fuel && !filling?'B7':seconds+' s'
+      text(detail,42,684,219,'#d4e5e9','right')
       for(let i=0;i<20;i++) {
         c.fillStyle='#294855'
         c.fillRect(30+33*i,263,27,42)
         c.fillStyle=accent
         c.fillRect(30+33*i,263,27*THREE.MathUtils.clamp(percent/5-i,0,1),42)
       }
-      text(percent===100?'Débranchez la fiche':outage?'Hors tension · Temps de charge restant':'Chariot connecté',33,360,367,accent,'center')
+      const action=fuel?(percent===100?'Raccrochez le pistolet':filling?'Remplissage':'Trappe arrière gauche'):
+        percent===100?'Débranchez la fiche':outage?'Hors tension · Temps de charge restant':'Chariot connecté'
+      text(action,33,360,367,accent,'center')
     } else {
       const title=outage?'HORS TENSION':fault?'ERREUR':state==='held'?'EN MAIN':'DISPONIBLE'
-      const hint=outage?'Recharge suspendue':fault?'Câble arraché':state==='held'?'Branchez la fiche':'Aucun chariot connecté'
+      const hint=fuel?(outage?'Pompe indisponible':'Gazole B7'):
+        outage?'Recharge suspendue':fault?'Câble arraché':state==='held'?'Branchez la fiche':'Aucun chariot connecté'
       text(title,68,360,222,accent,'center',850)
       text(hint,39,360,305,outage?accent:'#d8ebef','center',620)
       c.fillStyle=accent
       c.fillRect(308,350,104,7)
     }
     screen.map.needsUpdate=true
+  }
+  function fuelBody(box,round) {
+    box(navy,0,0,-.045,.529,.25,.096,.018)
+    box(grey,0,0,.002,.49,.225,.026,.012)
+    box(dark,0,0,.011,.451,.201,.015,.006)
+    round(gold,0,0,.021,.089,.015)
+    round(alloy,0,0,.036,.068,.025,'z',12)
+    round(black,0,0,.046,.048,.011)
+    round(0x040a10,0,0,.053,.031,.004)
+    for(const s of [-1,1]) {
+      round(alloy,s*.112,.104,.04,.017,.089,'x')
+      for(const t of [-1,1]) round(alloy,.214*s,.078*t,.023,.009,.012,'z',6)
+      box(gold,s*.191,.002,.023,.012,.083,.012)
+    }
+  }
+  function fuelLid(box,round) {
+    round(dark,0,-.104,.006,.104,.044)
+    round(gold,0,-.104,.026,.093,.017)
+    round(black,0,-.104,.04,.074,.019)
+    box(grey,0,-.104,.057,.118,.028,.023,.008)
+    box(alloy,0,-.104,.068,.092,.008,.006)
+    box(dark,0,-.03,.004,.087,.059,.024,.004)
+    round(dark,0,0,0,.02,.133,'x')
+    round(grey,0,-.104,-.018,.047,.024)
   }
   function portBody(box,round) {
     // Bridge the body panel and the optional H30 side cover.
@@ -307,22 +449,21 @@ const chargeVisual=(()=>{
   }
   // Both vehicles use independent mounts. A copied LAN truck must never
   // inherit the local player's live connector or the state of their flap.
-  function portal() {
+  function portal(fuel=false) {
     const mount=new THREE.Group(),face=new THREE.Group()
-    mount.name='Trappe arrière gauche'
+    mount.name=fuel?'Trappe de gazole':'Trappe arrière gauche'
     mount.visible=false
     scene.add(mount)
     mount.add(face)
     face.rotation.y=pi
-    part(face,'Socle',geometry('socket',portBody))
-    const lid=part(face,'Volet',geometry('flap',portLid))
-    lid.position.set(0,.111,.045)
-    return {mount,face,lid}
+    part(face,'Socle',fuel?geometry('tank',fuelBody):geometry('socket',portBody))
+    const lid=part(face,fuel?'Bouchon':'Volet',fuel?geometry('tankCap',fuelLid):geometry('flap',portLid))
+    lid.position.set(0,fuel?.104:.111,fuel?.04:.045)
+    return {mount,face,lid,fuel}
   }
   const openLid=-165*pi/180
-  function updatePort(guest,vehicle,held,occupied) {
-    const port=portals[Number(guest)]
-    port.mount.visible=!!vehicle?.visible && charger.visible && !yard.spec(yard.current(guest)).fuel
+  function updatePort(port,guest,vehicle,held,occupied) {
+    port.mount.visible=!!vehicle?.visible && yard.spec(yard.current(guest)).fuel===port.fuel
     if(!port.mount.visible) return
     port.face.position.copy(recharge.port(guest))
     port.mount.position.copy(vehicle.position)
@@ -344,7 +485,8 @@ const chargeVisual=(()=>{
   }
   // Flexible lead. The same indexed tube and its parallel-transport frame
   // are reused through the transfer, hanging loop and taut positions.
-  function cable() {
+  function cable(fuel) {
+    const originZ=fuel?fuelZ:chargeZ
     const count=38,sides=10,vertices=(count+1)*sides
     const path=Array.from({length:8},()=>new V())
     const spine=new THREE.CatmullRomCurve3(path)
@@ -365,11 +507,11 @@ const chargeVisual=(()=>{
     shape.setAttribute('normal',normals.setUsage(THREE.DynamicDrawUsage))
     shape.setAttribute('color',new THREE.Float32BufferAttribute(color,3))
     shape.setIndex(index)
-    const mesh=part(charger,'Câble gainé',shape,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52}))
+    const mesh=part(charger,fuel?'Flexible de gazole':'Câble gainé',shape,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52}))
     mesh.frustumCulled=false
     const [exit,neck,bend,middle,low,sweep,tail,end]=path
-    exit.set(sideWall-.68,.64,chargeZ-.51)
-    neck.set(sideWall-.78,.588,chargeZ-.55)
+    exit.set(sideWall-.68,.64,originZ-.51)
+    neck.set(sideWall-.78,.588,originZ-.55)
     const fractions=[.22,.47,.68,.87]
     const last=new V(Infinity,0,0),lastTail=last.clone(),anchor=new V()
     let lastVehicle
@@ -394,7 +536,7 @@ const chargeVisual=(()=>{
     function route(grip,vehicle,cut,guest) {
       if(cut) {
         const retract=Math.max(0,1-elapsed/.48)
-        end.copy(cut).lerp(anchor.set(sideWall-1.10,.198,chargeZ-.725),1-retract*retract)
+        end.copy(cut).lerp(anchor.set(sideWall-1.10,.198,originZ-.725),1-retract*retract)
         end.y+=Math.sin(retract*pi)*.33
         tail.copy(end)
         tail.y+=.115
@@ -418,10 +560,12 @@ const chargeVisual=(()=>{
       // fingers and for the strain-relief sleeve at each end.
       if(length<1.04) {
         const loop=1-THREE.MathUtils.smoothstep(length,.67,1.04)
-        bend.lerp(anchor.set(sideWall-.84,.328,chargeZ-.696),loop)
-        middle.lerp(anchor.set(sideWall-.935,.167,chargeZ-.866),loop)
-        low.lerp(anchor.set(sideWall-1.06,.212,chargeZ-.9),loop)
-        sweep.lerp(anchor.lerp(tail,.57),loop)
+        // The hose drops beside the plinth then returns on the outside
+        // of a broad U. Keep the two legs apart as seen from the aisle.
+        bend.lerp(anchor.set(sideWall-.844,.312,originZ-.55),loop)
+        middle.lerp(anchor.set(sideWall-.877,.169,originZ-.628),loop)
+        low.lerp(anchor.set(sideWall-.963,.17,originZ-.797),loop)
+        sweep.lerp(anchor.set(sideWall-1.045,.337,originZ-.863),loop)
       }
       // The outlet can be on the opposite side of a parked truck. Guide
       // the cable around the rear bumper rather than through the engine.
@@ -517,8 +661,12 @@ const chargeVisual=(()=>{
   }
   function reset() {
     elapsed=1
-    litKey=''
     for(const emit of bursts) emit(null,elapsed)
+  }
+  function unit(screen,lamp,fuel) {
+    const connector=plug(charger,fuel)
+    const ports=[portal(fuel),portal(fuel)]
+    return {fuel,screen,lamp,connector,ports,lead:cable(fuel)}
   }
   function install() {
     if(station) return
@@ -530,50 +678,69 @@ const chargeVisual=(()=>{
     const base=part(station,'Caisson',geometry('station',cabinet))
     base.userData.noShadow=false
     base.castShadow=true
-    screen=display(station,720,400,0,1.415,.331,.775,.43,true)
+    const screen=display(station,720,400,0,1.415,.331,.775,.43,true)
     signPlate()
-    lamp=new THREE.MeshBasicMaterial()
+    const lamp=new THREE.MeshBasicMaterial()
     part(station,'État de la borne',new THREE.BoxGeometry(.764,.03,.012),lamp).position.set(0,1.724,.345)
-    connector=plug(charger)
-    stub=part(connector,'Câble arraché',geometry('rip',ripped))
+    electric=unit(screen,lamp,false)
+    stub=part(electric.connector,'Câble arraché',geometry('rip',ripped))
     stub.position.set(-.077,-.106,0)
     brokenEnd=part(charger,'Conducteurs coupés',geometry('rip',ripped))
-    lead=cable()
-    portals=[portal(),portal()]
+    const pump=new THREE.Group()
+    pump.name='Pompe à gazole'
+    pump.position.set(sideWall-.47,0,fuelZ)
+    pump.rotation.y=-pi/2
+    charger.add(pump)
+    const casework=part(pump,'Distributeur B7',geometry('dispenser',dispenser))
+    casework.userData.noShadow=false
+    casework.castShadow=true
+    fuelLabel(pump)
+    const meter=display(pump,720,400,0,1.4,.309,.804,.447,true,'Afficheur de gazole')
+    const stripe=new THREE.MeshBasicMaterial()
+    part(pump,'État de la pompe',new THREE.BoxGeometry(.758,.025,.014),stripe).position.set(0,1.694,.281)
+    diesel=unit(meter,stripe,true)
     reset()
   }
-  function draw() {
-    if(!station) return
-    if(!charger.visible) {
-      for(const p of portals) p.mount.visible=false
-      return
-    }
-    const info=recharge.status(),{state,guest}=info
+  function show(unit,info) {
+    const {fuel,ports,connector,lead}=unit
+    const {state,guest}=info
     const here=lanRole==='guest',broken=state==='broken'
-    const hand=operatorPlug(guest),partner=operatorPlug(!guest)
+    const hand=operatorPlug(guest,fuel),partner=operatorPlug(!guest,fuel)
     const grip=hand || partner
     const vehicle=guest===here?truck:lanModel?.truck
     const jammed=broken && recharge.phase(guest)==='broken'
-    const connecting=state==='held' && floorWork.motion(guest)?.id==='plug-connect'
-    const mounted=(state==='connected' || connecting || jammed) && vehicle
-    updatePort(guest,vehicle,hand,mounted)
-    updatePort(!guest,guest===here?lanModel?.truck:truck,partner,false)
+    const connecting=!fuel && state==='held' && floorWork.motion(guest)?.id==='plug-connect'
+    const mounted=(state==='connected' || state==='filling' || connecting || jammed) && vehicle
+    updatePort(ports[+guest],guest,vehicle,hand,mounted)
+    updatePort(ports[+!guest],!guest,guest===here?lanModel?.truck:truck,partner,false)
     connector.visible=!grip && (!broken || !!mounted)
-    stub.visible=broken
-    brokenEnd.visible=broken
+    if(!fuel) {
+      stub.visible=broken
+      brokenEnd.visible=broken
+    }
     if(connector.visible) {
       if(mounted) {
-        const a=portals[Number(guest)].face.position
+        const a=ports[+guest].face.position
         vehicle.localToWorld(connector.position.set(a.x,a.y-.046,a.z-.205))
         connector.quaternion.copy(vehicle.quaternion)
         connector.rotateY(-pi/2)
       } else {
-        connector.position.set(sideWall-.985,1.034,chargeZ-.57)
+        const holster=recharge.target(fuel?'fuel-take':'plug-take',guest)
+        connector.position.set(holster.x-.205,holster.y-.046,holster.z)
         connector.rotation.set(0,0,0)
       }
     }
-    lead.route(grip || connector,grip?null:mounted,broken?cutPoint:null,guest)
-    updateDisplay(info)
+    lead.route(grip || connector,grip && !fuel?null:mounted,broken?cutPoint:null,guest)
+    updateDisplay(unit,info)
   }
-  return {install,plug,draw,step,burst,reset}
+  function draw() {
+    if(!station) return
+    if(!charger.visible) {
+      for(const unit of [electric,diesel]) for(const port of unit.ports) port.mount.visible=false
+      return
+    }
+    show(electric,recharge.status())
+    show(diesel,recharge.fuelStatus())
+  }
+  return {install,plug,setGrip,draw,step,burst,reset}
 })()

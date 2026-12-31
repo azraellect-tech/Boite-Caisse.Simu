@@ -337,7 +337,7 @@ Les rayons sont ceux du pivot en manœuvre lente à vide avec **Maj**. Les vites
 
 **Tracteur** — La première livraison place la flèche de la remorque derrière le crochet. À l’arrêt, **Espace** attelle ou dételle. Pour reprendre la remorque, alignez le crochet à moins de 72 cm de la flèche. L’essieu suit le virage et la remorque peut se mettre en travers en marche arrière. Avancez pour la réaligner. Le repère de dépose vise le centre de la remorque. Cette remorque de parc est distincte des semi-remorques des missions E03 et E04.
 
-**Défis et frais** — Lancez le défi avant la prise. La distance correspond à l’écart entre prise et dépose. Le colis doit être stable et n’avoir subi aucun nouveau dégât. On peut abandonner sans frais. Une seule mission de parc est active pour l’équipe. En carrière chaque défi paie une seule fois par journée, même si les deux joueurs interviennent. Les achats, les révisions et les primes figurent dans les finances. Les engins spécialisés s’usent en roulant et en levant, plus vite en charge. La perte de performance commence au-delà de 60 % d’usure. La révision rétablit les performances et fait le plein des deux diesels. Les électriques utilisent la borne et retrouvent leur autonomie le lendemain.
+**Défis et frais** — Lancez le défi avant la prise. La distance correspond à l’écart entre prise et dépose. Le colis doit être stable et n’avoir subi aucun nouveau dégât. On peut abandonner sans frais. Une seule mission de parc est active pour l’équipe. En carrière chaque défi paie une seule fois par journée, même si les deux joueurs interviennent. Les achats, les révisions, les pleins de gazole et les primes figurent dans les finances. Les engins spécialisés s’usent en roulant et en levant, plus vite en charge. La perte de performance commence au-delà de 60 % d’usure. La révision rétablit les performances et, pour le D50 et le TR7, comprend le plein du véhicule révisé. À la pompe, le plein seul coûte 0,62 € par point de réserve manquant, avec un arrondi du total à l’euro supérieur. Il laisse l’usure intacte. Les électriques utilisent la borne et retrouvent leur autonomie le lendemain.
 
 **Sauvegarde et LAN** — Les anciennes carrières conservent le classique, les achats et les frais historiques. Le T18 y reste partagé. Les nouvelles portent le marqueur `yard.progression = 1`. Une sauvegarde antérieure avec le mât sorti de 65 cm reprend à cette distance. Le champ facultatif `yard` conserve les achats, les frais et primes, les véhicules garés, l’affectation des engins, l’état des accessoires et le défi. L’hôte décide des opérations et envoie les mouvements intermédiaires séparément. Si un invité part avec un engin partagé, celui-ci retourne en réserve. L’hôte peut le rappeler. Le véhicule personnel reste lié au poste.
 
@@ -645,7 +645,7 @@ Les pneus agissent sur les accélérations dans le modèle de conduite existant.
 
 L’inventaire assisté recherche les colis par référence, produit, client, travée ou niveau. Le filtre permet d’isoler les colis réservés ou disponibles. Un compteur indique le nombre de colis rangés et la capacité du dépôt. Les règles de réservation sont communes à toutes les commandes.
 
-En carrière, la conduite, la rotation et le levage consomment de la batterie. À 0 %, le chariot roule au pas et peut encore descendre les fourches. Si la batterie se vide pendant une montée, utilisez **↓** et revenez au mode **Déposer** pour redescendre. Le chariot commence chaque nouvelle journée chargé. En mode libre solo, l’autonomie est illimitée par défaut.
+En carrière, la conduite, la rotation et le levage consomment de la batterie ou, pour le D50 et le TR7, du gazole. À 0 %, le chariot roule au pas et peut encore descendre les fourches. Si la batterie se vide pendant une montée, utilisez **↓** et revenez au mode **Déposer** pour redescendre. Les électriques commencent chaque nouvelle journée chargés. Les diesels conservent le niveau de la veille. En mode libre solo, l’autonomie est illimitée par défaut.
 
 Le déport et le mât se règlent en maintenant les touches. Leur mouvement tient compte des montants et des palettes voisines. Le mode **Déposer** remet le mât à plat avant de faire descendre les fourches. La caméra suit le tablier pendant le déport, le levage et l’inclinaison. Le freinage régénératif calcule l’énergie récupérée avec la décélération commandée, avant les collisions.
 
@@ -657,6 +657,17 @@ Le déport et le mât se règlent en maintenant les touches. Leur mouvement tien
 4. Vous pouvez interrompre la charge. Faites un **clic droit** près de la trappe pour débrancher puis un autre sur le support pour raccrocher la fiche avant de remonter. **R** change le geste si plusieurs commandes sont à portée.
 
 Remonter à bord laisse le câble intact. **Repartir encore branché**, même à 100 %, provoque un claquement électrique et une petite explosion. La borne affiche **ERREUR** en rouge. Une partie du câble reste sur la fiche coincée dans le chariot. Le conducteur conserve sa réserve, sans récupération au freinage. La borne commune reste inutilisable jusqu’au lendemain. La nouvelle journée remet la fiche et le câble en état. En service libre, relancez le service pour les rétablir.
+
+#### Faire le plein du D50 ou du tracteur TR7
+
+La pompe orange **GAZOLE B7** se trouve à droite de la borne électrique. Les deux utilisent la même zone de stationnement.
+
+1. Garez le véhicule en laissant le flanc gauche accessible. Déposez la charge et abaissez les fourches du D50, ou dételez la remorque du TR7. Descendez avec **X** et sélectionnez les **mains libres** à la molette.
+2. Faites un **clic droit** près du pistolet. Le flexible a une portée de six mètres. Rejoignez la trappe arrière gauche du véhicule, vérifiez le prix puis faites un **clic droit**.
+3. Restez sur place pendant le remplissage. La pompe indique le niveau et le temps restant. Comptez jusqu’à sept secondes à vide. Le jeu valide le plein et le paiement ensemble à la fin. Un déplacement ou une coupure de courant interrompt le geste sans frais.
+4. Rapportez le pistolet à son support et faites un **clic droit** pour le raccrocher avant de remonter. Si plusieurs actions sont possibles, **R** change le geste.
+
+En LAN, l’hôte contrôle la disponibilité du pistolet, la position du véhicule et le solde de l’équipe. Le plein concerne uniquement l’engin du joueur à la pompe. Une chute ou une déconnexion libère le pistolet. Une sauvegarde avec le pistolet en main restitue cette prise. Un remplissage interrompu doit être relancé.
 
 ### Sauvegarde automatique de la carrière
 
@@ -681,7 +692,7 @@ L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D0
 
 En mode libre solo, **Échap → Équipement** permet d’installer ou de retirer gratuitement toutes les pièces du chariot dès le début. Reprendre l’essai permet de comparer la conduite sur le même service. Recentrer les fourches avec **H** avant de retirer le déport, ou redresser le mât avec **O** avant de le retirer. **Recommencer** relance le service avec les mêmes pièces. Revenir au menu termine l’essai. La carrière conserve ses propres achats.
 
-**Simuler la batterie** active la jauge et la station de recharge près du mur droit. Équiper la batterie haute capacité ou le freinage régénératif active automatiquement la simulation si elle est désactivée. Le menu indique la réserve maximale et l’énergie récupérée. Relancer le service remet la batterie à plein et remet le compteur de récupération à zéro.
+**Simuler la batterie et le gazole** active la consommation et les deux bornes près du mur droit. Le plein est gratuit en mode libre. Équiper la batterie haute capacité ou le freinage régénératif active automatiquement la simulation si elle est désactivée. Le menu indique la réserve maximale et l’énergie récupérée. Relancer le service remet la batterie à plein et remet le compteur de récupération à zéro.
 
 1. **Réceptionner.** Les quais D01 et D02, l’un sous l’autre à gauche, fonctionnent indépendamment. La porte se lève, un convoyeur avance, apporte une palette, se rétracte et la porte se referme. Le cycle dure environ 4,9 secondes. Le quai attend que sa zone soit libre et qu’une charge soit disponible pour recommencer.
 2. **Prendre.** Approcher à faible vitesse. Glisser les deux fourches dans les ouvertures de la palette. Appuyer sur **Espace** pour décoller les pieds du sol d’environ 10 cm.
@@ -694,6 +705,8 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 **Après une dépose en rayon**, si les fourches sont encore sous la palette, **S** seul les retire à vide. Pour ressortir avec la palette, appuyer une fois sur **Espace** pour la reprendre, puis reculer avec **S**. Le jeu indique alors « Palette soulevée. Reculez avec S pour la sortir. » Une pression prématurée sur **↓** laisse la charge levée. Réappuyer sur **↓** une fois dégagé. **Espace** permet de la reposer volontairement sur la tablette.
 
 ### Multijoueur LAN
+
+**L’essai 17.7.27 utilise le protocole LAN 32.** Installez le même portable sur les deux postes. Le pistolet et la fiche électrique ont chacun leur propriétaire. Les anciennes sauvegardes sans pistolet restent lisibles.
 
 **Les essais 17.7.22 à 17.7.26 utilisent le protocole LAN 31** pour le nouvel ensemble, les mains nues et le vernis. Les essais 17.7.20 et 17.7.21 utilisent le protocole LAN 30 pour le second modèle, les positions de départ et la place 03B. Le vestiaire 17.7.19 utilisait le protocole LAN 29 pour partager les apparences avec les mêmes collisions dans le hall. Les essais 17.7.17 et 17.7.18 utilisaient le protocole 28. Les conteneurs 17.7.16 utilisaient le 27. Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
 
@@ -838,6 +851,8 @@ La partie commence en **Déposer** au **Sol**. **Espace** bascule le mode à vid
 En mode **Déposer**, les lames descendent de 19,5 cm par rapport à la position **Porter** du même niveau. La palette se libère lorsqu’elle trouve un appui. En hauteur dans une allée vide, elle reste sur les lames. Pour rejoindre le sol, utiliser ↓ une ou deux fois. Pour l’engager à nouveau au-dessus de la tablette, repasser en **Porter**. Il faut dégager les fourches avant de changer d’étage dans un rayonnage.
 
 ### Tableau de bord
+
+Sur les sept engins, le bas de l’écran de conduite affiche le pictogramme de batterie ou de pompe, la réserve en segments et le pourcentage restant. La réserve passe à l’orange sous 20 % puis au rouge sous 10 %. Le symbole **∞** indique l’autonomie illimitée. La charge en cours, une coupure ou une fiche coincée se lisent sur le même écran. La jauge du bandeau supérieur est supprimée.
 
 Deux petits écrans restent visibles en bas à gauche. **Mode** affiche en ambre la position choisie avec Espace. **Niveau** indique en bleu le niveau visé avec ↑ et ↓. Une flèche signale le mouvement jusqu’à l’arrêt. Sur les écrans assez larges, un pictogramme montre la position des lames et trois barres suivent le niveau le plus proche de la hauteur réelle. Lors d’un empilement, la mention **Sur colis** signale un appui intermédiaire.
 
@@ -1261,6 +1276,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+Pour l’énergie 17.7.27, lancer `python3 scripts/test_game.py energie gazole recharge gabarits atelier parc`. Contrôler [les sept écrans](tests/energie.py) et [le plein à pied des deux diesels](tests/gazole.py). Vérifier le pistolet avec `node tests/lan.cjs . --parc` et la borne électrique avec `node tests/lan.cjs . --recharge`.
 
 Pour la pompe 17.7.26, lancer `python3 scripts/test_game.py pompe atelier interventions chariots exercices_vehicules gabarits garage parc pieton recharge roues reflets`. Le test [pompe.py](tests/pompe.py) mesure le contact avec les triangles des pare-chocs et compare les empreintes des roues à leurs centres. Il simule également les deux rôles LAN. Pour contrôler le parc sur deux instances, lancer `node tests/lan.cjs . --parc`.
 
@@ -1929,3 +1946,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `ba3cf18` · Pompe 17.7.26** — Le boîtier de contrôle et l’action de dépannage suivent le pare-chocs propre à chaque engin de levage. La fixation tient compte de l’inclinaison du véhicule. L’exercice guide le cariste jusqu’au boîtier. Le TR7 ne propose plus d’entretien hydraulique. Les ombres sous le châssis et les roues respectent le gabarit du modèle actif. Le [scénario de contrôle](tests/pompe.py) vérifie les contacts avec les surfaces 3D des six pare-chocs, les empreintes des sept engins et les deux rôles LAN. Les sauvegardes et le protocole 31 restent inchangés.
 
 **Portable 17.7.26 · `014f38b`** — Le commit `0b6b088` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests de la pompe et du parc ont réussi sur les fichiers extraits sous Chromium. Deux sessions Electron ont également vérifié le parc en LAN sous Linux. Le protocole reste à 31. Le lancement du portable et le contrôle visuel sous Windows restent à confirmer.
+
+**Après `ee1dc0c` · Énergie 17.7.27** — La réserve se lit sur les sept écrans de cabine. Le D50 et le tracteur TR7 partagent la pompe à gazole située à droite de la borne de recharge. Le plein à pied, les interruptions et la facturation sont gérés par l’hôte en LAN 32. La révision complète reste disponible.

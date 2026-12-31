@@ -270,9 +270,6 @@ main[inert]{visibility:hidden}
  #shortcuts{font-size:10px}
  .sheet label{font-size:13px}
 }
-#battery-meter{align-self:center;border:1px solid #44695e;border-radius:4px;padding:.30em .50em;
- color:#a1f0cc;font:700 11px system-ui;white-space:nowrap}
-#battery-meter.low{color:#ffd27b;border-color:#97683b}
 #shift{display:flex;align-items:center;gap:12px;white-space:nowrap}
 #timepiece{display:flex;align-items:center;gap:10px;padding:4px 0 6px;position:relative}
 #timepiece::after{content:"";position:absolute;inset:auto 0 0;height:3px;border-radius:4px;
@@ -1636,7 +1633,6 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <div id="timepiece"><span id="day"></span><time id="clock"></time></div>
   <button id="skip" aria-keyshortcuts="T" title="T · Avancer le temps à l’arrêt, à vide et sans manœuvre en cours"><span id="skip-label"></span><kbd aria-hidden="true">T</kbd></button>
 </div>
-<span id="battery-meter" hidden>Batterie 100 %</span>
 <output></output>
 <div id="lan-status" hidden role="status"></div>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue</span><kbd>V</kbd><span id="walk-shortcut">Descendre<kbd>X</kbd></span></div>
@@ -1878,7 +1874,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <div id="trial-list">
     <label class="trial-option">
       <input type="checkbox" id="trial-battery">
-      <span><strong>Simuler la batterie</strong><small>X pour descendre, puis clic droit avec les mains libres pour brancher la fiche.</small>
+      <span><strong>Simuler la batterie et le gazole</strong><small>X pour descendre, puis clic droit avec les mains libres pour prendre la fiche ou le pistolet.</small>
         <small id="trial-battery-data"></small></span>
     </label>
   </div>

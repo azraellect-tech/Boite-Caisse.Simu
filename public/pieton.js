@@ -163,6 +163,7 @@ const walking=(()=>{
       first,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
+    if(recharge.fueling(guest)) return 'Raccrochez le pistolet à la pompe avant de remonter.'
     if(recharge.held(guest)) return 'Branchez ou rangez la fiche avant de remonter.'
     if(jack.held(guest)) return 'Rangez le transpalette avec E avant de remonter.'
     if(floorWork.motion(guest)) return 'Terminez le geste en cours avant de remonter.'
@@ -338,7 +339,7 @@ const walking=(()=>{
     if(length) {
       const a=p.yaw+Math.atan2(side,forward),d=p.pace*dt
       const next=passages.move(p.x,p.z,d*Math.cos(a),d*Math.sin(a),guest)
-      if(recharge.held(guest) && !recharge.inRange(next.x,next.z)) {
+      if(recharge.held(guest) && !recharge.inRange(next.x,next.z,0,guest)) {
         next.x=p.x
         next.z=p.z
       }
@@ -596,6 +597,8 @@ const walking=(()=>{
     meter.classList.toggle('near',close)
     const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
+      recharge.fueling(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Flexible tendu · Revenez vers la pompe.':
+        'ZQSD marcher · Clic droit sur la trappe arrière gauche ou sur le support du pistolet'):
       recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
       fittingRoom.available()?'E · Vestiaire   /   '+location+' · Suivez la flèche':

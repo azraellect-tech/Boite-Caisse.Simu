@@ -18,13 +18,13 @@ const yard=(()=>{
       'Troisième étage et déport de 1,60 m. Rentrez le mât avant de rouler.',
       'M · Déployer ou rentrer le mât   ↑ ↓ · Étage','Posez une palette en rayon à l’étage avec le mât sorti.',85],
     ['diesel','Gros chariot diesel',530,2500,2,21,2.85,1.68,2.65,.79,1.15,.85,
-      'Forte capacité pour charges lourdes. Prévoyez des virages larges et le plein lors de l’entretien.',
+      'Charges lourdes et virages larges. Plein de gazole à la pompe ou lors de la révision.',
       'Espace · Prise   ↑ ↓ · Étage','Transportez au moins 1 000 kg sur 4 m puis déposez la charge.',95],
     ['pince','Chariot à pinces',385,1350,2,13,2.42,1.46,2.15,.88,.86,.9,
       'Mâchoires latérales pour les palettes simples. Centrez le colis avant de serrer.',
       'Espace · Serrer et lever ou desserrer','Déplacez une palette simple de 4 m entre les pinces sans nouveau dégât.',70],
     ['tracteur','Tracteur de remorques',610,0,0,16,2.35,1.42,2.40,.77,0,.78,
-      'Remorque chargée de 1 900 kg. Alignez le crochet avec la flèche à l’arrêt.',
+      'Remorque chargée de 1 900 kg. Alignez le crochet avec la flèche à l’arrêt. Dételez avant le plein.',
       'Espace · Atteler ou dételer','Amenez la remorque chargée sur la cible puis dételez à l’arrêt.',110]
   ].map(([id,name,price,capacity,tier,speed,length,width,radius,accel,pump,tone,desc,controls,mission,reward])=>({
     id,name,price,capacity,tier,lift:[.2,2.1,4,5.9][tier]*(id==='tracteur'?0:1),
@@ -112,7 +112,7 @@ const yard=(()=>{
   }
   function clear(b,drivers=true) {
     if(outside(b) || inRack(b) || rackContact(b) || inlets.some(i=>overlaps(b,i.area)) ||
-      semi.enters(b) || jack.intersects(b) || overlaps(chargerBase,b) ||
+      semi.enters(b) || jack.intersects(b) || stationBases.some(base=>overlaps(base,b)) ||
       pallets.some(p=>(p.active||p.inbound) && (drivers || !p.tier) && overlaps(b,footprint(p)))) return false
     for(const guest of [false,true]) {
       const t=driver(guest),p=guest===local()?walking.state:walking.remote
@@ -194,10 +194,32 @@ const yard=(()=>{
     if(careerMode && statement(shift.day).cash<cost(id,guest)) return 'Trésorerie insuffisante.'
     return ''
   }
+  const fuelCost=energy=>(100-energy)*.62
   function cost(id,guest=local()) {
     const p=position(id,guest)
     const wear=data.wear[slot(id,guest)]||0
-    return Math.ceil(wear*.46+(spec(id).fuel?(100-(p?.energy??data.reserve[id]??100))*.62:0))
+    return Math.ceil(wear*.46+(spec(id).fuel?fuelCost(p?.energy??data.reserve[id]??100):0))
+  }
+  // Le plein à la station ne remet pas l'usure à zéro. Débit et paiement
+  // sont validés ensemble par l'hôte à la fin du geste.
+  function fuelQuote(guest) {
+    const t=driver(guest)
+    if(!t || !spec(current(guest)).fuel) return null
+    const price=careerMode?Math.ceil(fuelCost(t.energy)):0
+    const disabled=t.energy>=100?'Réservoir plein.':
+      careerMode && statement(shift.day).cash<price?'Trésorerie insuffisante.':null
+    return {price,disabled}
+  }
+  function refuel(guest) {
+    if(lanRole==='guest') return false
+    const offer=fuelQuote(guest)
+    if(!offer || offer.disabled) return false
+    log(current(guest),'fuel',offer.price)
+    if(guest===local()) shift.energy=100
+    else lanPeer.energy=100
+    change()
+    if(careerMode) updateCash()
+    return 'Réservoir plein'+(offer.price?' · '+offer.price+' €':'')+' · Raccrochez le pistolet.'
   }
   function pay(account,day) {
     for(const e of [...data.purchases,...data.ledger]) {
@@ -208,7 +230,7 @@ const yard=(()=>{
       if(day!==e.day) continue
       if(purchase) account.spent-=amount
       else account.net+=amount
-      account.entries.push({time:clockLabel(e.time),label:(bonus?'Défi · ':purchase?'Garage · ':'Entretien · ')+spec(e.id).name,
+      account.entries.push({time:clockLabel(e.time),label:(bonus?'Défi · ':purchase?'Garage · ':e.type==='fuel'?'Gazole · ':'Entretien · ')+spec(e.id).name,
         amount,change:0,xp:0,category:bonus?'bonus':purchase?'equipment':'expense'})
     }
   }
@@ -528,6 +550,8 @@ const yard=(()=>{
         const key=e.day+'/'+e.id
         if(paidDays.has(key) || e.price!==0) return false
         paidDays.add(key)
+      } else if(e.type==='fuel') {
+        if(!spec(e.id).fuel || !Number.isInteger(e.price) || !finite(e.price,1,62)) return false
       } else if(e.type!=='service' || !Number.isInteger(e.price) || !finite(e.price,1,108)) return false
     }
     if(!add(s.active[0],false) || !add(s.active[1],true)) return false
@@ -646,7 +670,7 @@ const yard=(()=>{
   return {catalog,current,spec,starter,nextPurchase,runningGear,syncObstacles,position,home,place,stockGarage,owned,cost,reason,action,reset,chargeBase,
     valid,validMotion,restore,sync,syncMotion,interpolate,motion,wire:()=>structuredClone(data),
     save:()=>data.progression || data.purchases.length || data.ledger.length || data.parked.length || data.job?{...structuredClone(data),day:shift.day}:undefined,
-    pay,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,trailerTop,
+    pay,fuelQuote,refuel,command,refuse,adjustment,condition,boost,health,follow,followCommit,blocks,trailerTop,
     draw,pick,deposit,switchSeat,disconnect,
     get displayTrailer(){return (interpolated || data).trailer},
     get solids(){return solids},get job(){return data.job},get version(){return version},

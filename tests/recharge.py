@@ -110,7 +110,7 @@ with sync_playwright() as pw:
     assert ev('run(60); charging() && !sparks && !arcs')
     ev('keys.add("z");run(70);keys.clear();run(150)')
     assert ev('sparks===1 && arcs===1 && recharge.phase()==="broken" && !charging()')
-    assert ev('recharge.status().state==="broken" && batteryMeter.textContent.includes("coincée")')
+    assert ev('recharge.status().state==="broken" && dialEnergy().status==="FICHE COINCÉE"')
     ev('restorePlugTest()')
     assert ev('sparks===1 && arcs===1 && recharge.phase()==="broken"')
     assert ev("""()=>{

@@ -841,6 +841,7 @@ function sendLanState(periodic=false,time=performance.now()) {
     c.gate!==lastWorld?.cour?.gate || c.job.phase!==lastCourJob?.phase || c.owner!==lastWorld?.cour?.owner
   if(periodic && !onSite && !sendYard && !moved && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
      trialBattery===lastWorld.trialBattery && station.state===lastWorld.station.state && station.guest===lastWorld.station.guest &&
+     station.nozzle===lastWorld.station.nozzle &&
      !floorWork.sending && !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && stationaryTruck(guest,lastWorld.guest) &&
      inlets.every((d,i)=>!d.moving && !lastWorld.inlets[i].moving && d.time===lastWorld.inlets[i].time) &&
@@ -1115,7 +1116,6 @@ function applyLanWorld(state) {
   if(trialBattery!==state.trialBattery) {
     trialBattery=state.trialBattery
     charger.visible=batteryActive()
-    updateBatteryMeter()
   }
   recharge.sync(state.station)
   floorWork.sync(state.field,!state.base)

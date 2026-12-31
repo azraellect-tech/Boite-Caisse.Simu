@@ -554,6 +554,14 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `014f38b`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et les tests du parc en solo et en LAN sur les fichiers extraits.
 - [ ] Confirmer sur Windows le résultat du [tour du véhicule](README.md#pompe--essai-17726), puis l’entretien à deux avec des engins de longueurs différentes.
 
+#### Énergie 17.7.27
+
+- [x] Porter le niveau de réserve sur [les sept écrans de conduite](tests/energie.py) et retirer la jauge du bandeau supérieur. Conserver la vitesse, le rapport, les commandes du mât et l’attelage du TR7.
+- [x] Placer la pompe B7 à droite de la borne, avec marquage au sol, obstacles, flexible, pistolet et trappes du D50 et du TR7.
+- [x] Vérifier [les deux pleins à pied](tests/gazole.py), les interruptions, la reprise de carrière et la séparation des frais de carburant et de révision.
+- [x] Distinguer le propriétaire du pistolet de celui de la fiche en LAN et transmettre les gestes au second poste. Passer au protocole 32.
+- [ ] Confirmer sous Windows la lisibilité des sept écrans et le [ravitaillement](README.md#énergie--essai-17727) à pied, seul et en duo.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

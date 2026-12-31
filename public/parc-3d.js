@@ -263,7 +263,7 @@ function createFleetVisuals() {
         box(color,centre,.856,s*(slab+.34)/2,span,.44,slab-.34,.041)
       }
       const labelW=Math.min(.474,span-.071)
-      if(s>0 || big || tug) decal(label,centre,.931,s*(slab+.002),labelW,.19,s<0?pi:0)
+      if(s>0 || big || tug) decal(label,centre,big && s<0?1.005:.931,s*(slab+.002),labelW,.19,s<0?pi:0)
       const side=s*(slab-.123)
       box(dark,face-.006,height-.158,side,.058,.137,.197,.025)
       box(red,face-.04,height-.136,side,.018,.064,.148,.007,lens)

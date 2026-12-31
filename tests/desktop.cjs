@@ -141,7 +141,8 @@ async function testDesktop() {
     await page.keyboard.press('x')
     await page.waitForFunction(()=>!walking.active,null,{timeout:60000})
     assert.ok(await page.evaluate(()=>wide===driverView && driving()))
-    assert.ok(await page.locator('#battery-meter').isHidden())
+    assert.equal(await page.locator('#battery-meter').count(),0)
+    assert.ok(await page.evaluate(()=>lcd.visible && dialEnergy().value==='∞'))
     await page.keyboard.press('Escape')
     await page.locator('#pause-trial-equipment').click()
     assert.equal(await page.locator('[data-trial-part]').count(),await page.evaluate(()=>personalEquipment.size))
@@ -150,7 +151,7 @@ async function testDesktop() {
     assert.ok(await page.locator('#trial-battery').isChecked())
     assert.ok(await page.evaluate(()=>batteryCapacity()===150 && charger.visible && multiplier('traction')===1.25))
     await page.locator('#trial-equipment-play').click()
-    assert.ok(await page.locator('#battery-meter').isVisible())
+    await page.waitForFunction(()=>dialState.includes('BATTERIE') && dialState.includes('100,0 %'))
     const result=await page.evaluate(()=>{
       x=0;z=4;heading=0;shift.energy=80;velocity=0
       keys.add('k')

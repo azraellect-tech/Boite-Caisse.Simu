@@ -6,6 +6,13 @@
 
 L’essai `essai-17.7` affiche `014f38b` dans le menu. Le commit `0b6b088` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la fixation du boîtier de pompe à l’arrière des engins. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Autonomie et gazole · 17.7.27
+
+- [x] Réserver la ligne basse de l’écran 3D de chaque véhicule à la réserve, avec pictogramme, libellé, segments et pourcentage. Conserver la valeur en cas de coupure ou de fiche coincée. Réutiliser la texture tant que les valeurs restent identiques.
+- [x] Vérifier les sept cabines, les couleurs de réserve et le retrait de l’ancienne jauge du bandeau supérieur.
+- [x] Distinguer la borne électrique verte de la pompe orange B7. Accrocher le flexible au pistolet et suivre les mains pendant la prise, le remplissage et le retour. Contrôler la trappe et le geste du D50 à la première et à la troisième personne.
+- [ ] Vérifier sur PC Windows le plein du D50 et du TR7 vu par un autre joueur.
+
 ### Pompe et ombres des véhicules · 17.7.26
 
 Le T18 affichait le boîtier à la distance prévue pour l’E25. Sur le diesel, le même décalage le cachait dans le contrepoids. Les six engins de levage utilisent désormais la face de leur pare-chocs pour placer le manomètre et le voyant. Le boîtier suit le roulis et le tangage du châssis. Le TR7 conserve uniquement son attelage à cet emplacement.

@@ -49,10 +49,10 @@ function pocketJack(action) {
 }
 // The cable follows the visible grip, including through a camera switch.
 // When neither rig has the plug, it belongs to its stationary socket.
-function operatorPlug(guest=false) {
+function operatorPlug(guest=false,fuel=false) {
   const view=operatorHands.view
   const rig=view?.guest===guest && view.root.visible?view.plug:operatorPlug.models?.[+guest]
-  return rig?.grip.visible && rig.grip.parent.visible?rig.grip:null
+  return rig?.grip.visible && rig.grip.parent.visible && rig.grip.userData.fuel===fuel?rig.grip:null
 }
 function plugRig(parent,eyes=false) {
   const grip=chargeVisual.plug(parent)
@@ -64,8 +64,11 @@ function plugRig(parent,eyes=false) {
   // A single reversible path. Withdraw straight along the pins before
   // bringing the plug across the body and cradling it in the left hand.
   function pose(action,swing) {
+    chargeVisual.setGrip(grip,!!action.fuel)
     const take=action.id==='plug-take' || action.id==='plug-disconnect'
-    const t=!action.socket?1:take?action.progress:1-action.progress
+    // Hold the trigger during filling. A charging plug stays in the socket instead.
+    const filling=action.fuel && action.id==='plug-connect'
+    const t=!action.socket?1:take?action.progress:1-action.progress*(filling?.6:1)
     const grasp=smoothstep(t,0,.32)
     const work=smoothstep(t,.04,.35)*(1-smoothstep(t,.52,.94))
     grip.visible=t>=.4
@@ -876,18 +879,28 @@ function createOperator(guest=false,preview=null) {
     }
     cut.sleeve()
     finish('manche')
+    function forearm(name,extended=false) {
+      const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
+      const bare=look.top[0]===18
+      const rows=bare?[[-263,31,29],[-225,33,30],[-180,38,34],
+        ...(look.body?[[-136,44,40],[-99,49,44],[-65,51,46],[-32,49,44]]:
+          [[-136,47,41],[-99,53,47],[-65,55,49],[-32,51,45]]),[-15,47,43],[0,46,43]]:
+        [[-263,31,31],[-217,47,44],[-199,52,47],
+        [-189,51,46],[-169,57,51,-1],[-105,65,57,-3],[-76,67,59,-3],[-49,66,59,-2],
+        [-33,65,59,-1],[-21,63,57],[-13,64,58],[0,64,58]]
+      // Only the camera rig can reach a world socket without an upper
+      // arm. Continue the fabric out of frame even at full extension.
+      if(extended) rows.push(...(bare?[[102,55,49],[1400,62,55]]:[[36,67,61],[100,72,65],[1400,83,76]]))
+      const edge=shape(bare?skin:lower,bare?dermis:cloth,rows,16)
+      workGloves.cuff(kit,look.gloves)
+      finish(name,edge)
+    }
     for(const s of [-1,1]) {
       cut.thigh(s)
       finish('cuisse'+s)
-      const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
-      const edge=look.top[0]===18?shape(skin,dermis,[[-263,31,29],[-225,33,30],[-180,38,34],
-        ...(look.body?[[-136,44,40],[-99,49,44],[-65,51,46],[-32,49,44]]:
-          [[-136,47,41],[-99,53,47],[-65,55,49],[-32,51,45]]),[-15,47,43],[0,46,43]],16):shape(lower,cloth,[[-263,31,31],[-217,47,44],[-199,52,47],
-        [-189,51,46],[-169,57,51,-1],[-105,65,57,-3],[-76,67,59,-3],[-49,66,59,-2],
-        [-33,65,59,-1],[-21,63,57],[-13,64,58],[0,64,58]],16)
-      workGloves.cuff(kit,look.gloves)
-      finish('gant'+s,edge)
+      forearm('gant'+s)
     }
+    if(!preview) forearm('gantBranchement',true)
     // Rounded casings have flat faces for the screen, scan window and ribs.
     function casing(c,k,x,y,z,w,h,d,r) {
       color.setHex(c)
@@ -1071,7 +1084,8 @@ function operatorHands(camera,eyes,guest,action) {
     for(let i=0;i<2;i++) {
       const hand=hands[i]
       hand.visible=cable.grasp>0
-      aim.set(.86,i?.259:.457,i?-.29:.47).normalize()
+      hand.geometry=parts.gantBranchement
+      aim.set(.86,(i?.259:.457)+.6*cable.work,i?-.29:.47).normalize()
       hand.quaternion.setFromUnitVectors(down,aim)
       fits[i](i?'plug':'free',null,null,view.plug.grip)
       hand.position.copy(i?cable.right:cable.left).addScaledVector(aim,-.331)
