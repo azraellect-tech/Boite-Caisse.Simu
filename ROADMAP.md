@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**[Télécharger le portable Windows x64 · Maillot masculin 17.7.38 · c9acbc5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Plage-17.7.38-c9acbc5-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Cariste masculin 17.7.39 · 5d23a6e](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
 **Essai en cours · [Cariste masculin 17.7.39](#cariste-masculin-17739)** · `correction-visuelle-personnage` · LAN 33
 
@@ -683,6 +683,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Reprendre le visage, les épaules, les bras, le torse, le dos et les cuisses à partir des trois vues de référence.
 - [x] Texturer la peau, la barbe et la pilosité et ajuster la lumière de l’aperçu masculin au vestiaire.
 - [x] Garder le maillot Plage personnalisable et ses coutures. Comparer les 38 tenues et les 918 poses à la 17.7.38.
+- [x] Compiler et contrôler le [portable `5d23a6e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Cariste-17.7.39-5d23a6e-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [le cariste sous Windows](README.md#cariste-masculin--essai-17739) au vestiaire, à pied et en cabine.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
