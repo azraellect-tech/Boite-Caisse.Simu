@@ -6,6 +6,13 @@
 
 L’essai `essai-17.7` affiche `457b168` dans le menu. Le commit `97abbc9` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Les deux modèles ont été ajustés à partir des vues de face, de trois quarts et de profil. Les contrôles portent en particulier sur la jonction du bassin et des cuisses. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Encadrements du garage et du passage du personnel · 17.7.24
+
+- [x] Faire terminer le bardage et les bandeaux à l’axe des montants. Remplacer les faces superposées des protections par des bandes jointives.
+- [x] Appliquer la finition acier peint aux profilés bleus pour éviter les reflets de verre. Raccorder les lisses au cadre et vérifier le coulissement depuis les deux côtés du mur.
+- [x] Vérifier les [222 points des trois ouvertures](tests/garage.py) et comparer les vues obliques avant et après correction.
+- [ ] Confirmer sur le PC Windows de référence la stabilité des deux cadres pendant le déplacement latéral. [Trajet de contrôle](README.md#portes--essai-17724).
+
 ### Silhouettes · 17.7.23
 
 - [x] Remplacer le volume central du maillot par deux pans qui suivent les cuisses. Leur couture partage la même courbe et reste liée au bassin en mouvement.

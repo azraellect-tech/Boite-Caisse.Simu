@@ -521,6 +521,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `457b168`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et la synchronisation des tenues dans deux sessions Electron sous Linux.
 - [ ] Sur Windows, [essayer les deux silhouettes](README.md#silhouettes--essai-17723) avec Plage et Quai 07. Vérifier la course, la montée en cabine et le rendu chez le partenaire.
 
+#### Portes 17.7.24
+
+- [x] Reproduire les hachures en vue subjective au seuil du personnel et près de la place 05. Encastrer les chants du bardage et des plinthes dans les quatre montants.
+- [x] Raccorder le garde-corps aux protections jaunes et loger le vantail et ses poignées dans la cloison. Conserver les passages de 1,41 m et de 6,40 m.
+- [x] [Contrôler les encadrements](tests/garage.py). Sur la 17.7.23, 132 des 182 nouveaux points signalaient une superposition ou un écart de largeur. Sur la 17.7.24, les 182 points et les 40 de la porte est sont conformes.
+- [ ] Sur Windows, [refaire le trajet à pied](README.md#portes--essai-17724) en regardant chaque montant de biais, depuis le garage puis dans l’autre sens.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

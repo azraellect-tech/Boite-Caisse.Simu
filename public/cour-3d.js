@@ -671,9 +671,9 @@ const courVisuel=(()=>{
     }
   }
 
-  function rail(x,z,u,v) {
+  function rail(x,z,u,v,betweenPosts=false) {
     const d=Math.hypot(u-x,v-z),n=Math.ceil(d/2),a=Math.atan2(z-v,u-x)
-    for(let i=0;i<=n;i++) {
+    for(let i=betweenPosts?1:0;i<=(betweenPosts?n-1:n);i++) {
       const px=x+(u-x)*i/n,pz=z+(v-z)*i/n
       block(root,px,.535,pz,.064,1.07,.064,navy)
       block(root,px,.121,pz,.121,.242,.121,edge,hard)
@@ -732,8 +732,13 @@ const courVisuel=(()=>{
       line(c,-18.8,18.75,-12.3,18.75,.076,white,[.42,.56])
     },256,64)
     for(const z of [3,26]) rail(-48,z,-19,z)
-    rail(-19,3,-19,18.045);rail(-19,19.455,-19,26)
-    for(const z of [18.045,19.455]) rail(-19,z,-12.2,z)
+    // Placer les pieds de 121 mm hors du passage. Les lisses se terminent
+    // dans les poteaux d'angle et les sabots jaunes, sans poteau en double.
+    const {staffZ,staffHalf,left}=depotPlan
+    const offset=staffHalf+.121/2
+    rail(-19,3,-19,staffZ-offset)
+    rail(-19,staffZ+offset,-19,26)
+    for(const z of [staffZ-offset,staffZ+offset]) rail(-19,z,left-.24,z,true)
     rail(-48,3,-48,9.7);rail(-48,15.7,-48,26)
     for(const z of [9.7,15.7]) block(root,-48,.593,z,.33,1.186,.321,navy)
     block(root,-48,.91,12.7,.062,.157,6,ivory)

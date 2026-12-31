@@ -4,6 +4,9 @@ function northFor(count) {
 }
 const depotPlan=(()=>{
   const left=-12.2,right=2.6,axis=-4.8,entryL=-8,entryR=-1.6,bottom=28
+  // Les passages se mesurent entre faces libres, le bardage finit à l'axe des poteaux.
+  const entryPostWidth=.23,entryPostL=entryL-entryPostWidth/2,entryPostR=entryR+entryPostWidth/2
+  const staffZ=18.75,staffHalf=.705,staffPostWidth=.096,staffPostAxis=staffHalf+staffPostWidth/2
   const gateZ=-12.6,gateWidth=6.4,gateHeight=4.5
   const gatePostWidth=.232,gatePostAxis=(gateWidth+gatePostWidth)/2
   // Le premier panneau emporte le joint, y compris dans le coude du rail.
@@ -40,7 +43,7 @@ const depotPlan=(()=>{
   // reste plein pour les engins, les colis et le transpalette manuel.
   function staff(x,z) {
     return Number.isFinite(x) && Number.isFinite(z) && (x>=-48 && x<=-19 && z>=3 && z<=26 ||
-      x>=-19 && x<=left && Math.abs(z-18.75)<=.705)
+      x>=-19 && x<=left && Math.abs(z-staffZ)<=staffHalf)
   }
   function validPoint(x,z,back=annexNorth) {
     if(!Number.isFinite(x) || !Number.isFinite(z)) return false
@@ -56,6 +59,7 @@ const depotPlan=(()=>{
       rect(axis,bottom,0,(right-left)/2,.2)]
   }
   return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,gatePostWidth,gatePostAxis,
+    entryPostL,entryPostR,entryPostWidth,staffZ,staffHalf,staffPostAxis,staffPostWidth,
     seal,gateSection,gateClearance,approach,slot,inside,staff,validPoint,walls}
 })()
 

@@ -3386,7 +3386,7 @@ const hallLamps=[]
 function buildHall() {
   const wall=0x9caeb6, beam=0x395469
   const ceiling=material(0x71899a,'ceiling')
-  const {entryL,entryR,gateZ,gatePostAxis,gateHeight}=depotPlan
+  const {entryPostL,entryPostR,gateZ,gatePostAxis,gateHeight}=depotPlan
   hallWindows(backHall,0,0,0,2*sideWall)
   for(const s of [-1,1]) {
     const sx=s*(sideWall+.10),angle=-s*Math.PI/2
@@ -3449,8 +3449,8 @@ function buildHall() {
     for(const s of [-1,1]) sideSpan(parent,s,start,end)
     for(let z=start+2;z<end;z+=5) crossbeam(parent,z)
   }
-  // Leave the central aisle open all the way up to the garage lintel.
-  for(const [a,b] of [[-sideWall,entryL],[entryR,sideWall]]) {
+  // Encastrer les chants du mur et des deux bandeaux dans les poteaux du garage.
+  for(const [a,b] of [[-sideWall,entryPostL],[entryPostR,sideWall]]) {
     const x=(a+b)/2
     hallWindows(southWall,x,0,Math.PI,b-a)
     box(southWall,x,4,.09,b-a,8,.18,wall)

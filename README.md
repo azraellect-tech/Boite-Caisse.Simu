@@ -8,6 +8,12 @@
 
 **Repère dans le menu** · `v0.2.11 · 457b168` sur les deux postes en LAN (protocole 31). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Portes · Essai 17.7.24
+
+En **service libre**, suivez le chemin violet jusqu’au garage. Laissez la porte coulisser, puis faites un pas de côté en regardant le montant bleu. Le garde-corps rejoint la protection jaune et la poignée disparaît entièrement dans la cloison.
+
+Continuez vers **DÉPÔT**. Depuis la place **05**, regardez le long du montant en levant la tête, puis franchissez le seuil et retournez-vous. La peinture doit rester continue, sans hachures qui changent avec la caméra. [Voir les contrôles](ROADMAP.md#portes-17724).
+
 ### Silhouettes · Essai 17.7.23
 
 À l’accueil, appuyez sur **E** devant la penderie. Choisissez **Plage**, puis alternez entre **Féminin** et **Masculin**. Utilisez **←** et **→** pour comparer la vue de face, de trois quarts et de profil. La taille suit la courbe des hanches et la couture passe sous le bassin. Vérifiez aussi le haut des cuisses avec le pantalon **Quai 07**.

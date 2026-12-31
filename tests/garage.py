@@ -35,18 +35,68 @@ with sync_playwright() as pw:
         !passages.path({x:sideWall-1,z:gateZ},{x:sideWall+.2,z:gateZ}),'Cour fermée')
       // Depuis le passage, une seule face doit border chaque côté de la baie,
       // même à la hauteur des bandeaux et dans l'épaisseur du bardage.
-      garageVisuals.opening({...cour.state,gate:gateHeight},0)
-      hall.updateMatrixWorld(true)
-      for(const sign of [-1,1]) {
-        const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,0,sign),0,gateWidth/2+.001)
-        for(const y of [.64,1.26,2.61,4.23]) for(const dx of [-.109,-.013,.044,.186,.309]) {
-          ray.ray.origin.set(sideWall+dx,y,gateZ)
-          const hits=ray.intersectObject(hall)
-          check(hits.length===1 && hits[0].object.parent===frame &&
-            Math.abs(hits[0].distance-gateWidth/2)<.0001,'Montant est '+[sign,y,dx,hits.length])
+      function posts(name,parent,cx,cz,alongX,half,heights,depths) {
+        for(const sign of [-1,1]) {
+          const dir=alongX?new THREE.Vector3(sign,0,0):new THREE.Vector3(0,0,sign)
+          const ray=new THREE.Raycaster(new THREE.Vector3(),dir,0,half+.001)
+          for(const y of heights) for(const d of depths) {
+            ray.ray.origin.set(cx+(alongX?0:d),y,cz+(alongX?d:0))
+            const hits=ray.intersectObject(hall)
+            check(hits.length===1 && hits[0].object.parent===parent &&
+              Math.abs(hits[0].distance-half)<.0001,'Montant '+name+' '+[sign,y,d,hits.length])
+          }
         }
       }
-      garageVisuals.opening(cour.state,0)
+      draw() // Positionne le mur sud comme dans le jeu.
+      garageVisuals.opening({...cour.state,gate:gateHeight},0)
+      hall.updateMatrixWorld(true)
+      posts('est',frame,sideWall,gateZ,false,gateWidth/2,[.64,1.26,2.61,4.23],[-.109,-.013,.044,.186,.309])
+      const room=hall.getObjectByName('Garage sud'),passage=18.75
+      posts('garage',room,axis,south+.09,true,3.2,
+        [.14,.59,1.21,1.28,1.77,4.65,6.58],[-.156,-.121,-.044,.027,.093,.117,.157])
+      // Vantail fermé, à mi-course, puis escamoté dans le mur, dans les deux sens.
+      function staff(dt,blocked) {
+        garageVisuals.opening(cour.state,dt)
+        hall.updateMatrixWorld(true)
+        for(const s of [-1,1]) {
+          const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(-s,0,0),0,.8)
+          function across(d,y) {
+            ray.ray.origin.set(left-.1+s*.4,y,passage+d)
+            return ray.intersectObject(room)[0]
+          }
+          for(const side of [-1,1]) {
+            check(!!across(.41*side,1.55)===blocked.includes(side),'Porte du personnel '+[s,side,dt])
+            check(across(.728*side,2.54),'Jour au-dessus du montant '+side)
+          }
+          for(const d of [1.01,1.65]) for(const y of [.9,1.55]) {
+            const wallFace=s>0 && y<1.1?.267:.30 // Plinthe intérieure de 33 mm.
+            check(Math.abs(across(d,y)?.distance-wallFace)<.0001,'Vantail en saillie '+[s,d,y])
+          }
+        }
+      }
+      staff(0,[-1,1])
+      walking.restore({x:left+1,z:passage,yaw:0,face:0,pitch:0,first:true,view:driverView})
+      staff(.135,[1])
+      staff(1,[])
+      posts('personnel',room,left-.1,passage,false,.705,
+        [.14,.58,1.08,1.25,1.72,2.39],[-.145,-.081,-.02,.047,.108,.124,.147])
+      // Les trois lisses de la passerelle arrivent au sabot sans ressortir
+      // dans le passage ni traverser le montant jusqu'au côté garage.
+      const park=scene.getObjectByName('Cour extérieure')
+      park.updateMatrixWorld(true)
+      for(const sign of [-1,1]) {
+        const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,0,sign),0,.81)
+        for(const y of [.137,.572,1.068]) {
+          ray.ray.origin.set(left-.265,y,passage)
+          const end=ray.intersectObject(park)[0]
+          check(end && end.distance>=.705,'Raccord de la lisse '+[sign,y])
+          ray.ray.origin.x=left-.1
+          check(!ray.intersectObject(park).length,'Lisse dans le montant '+[sign,y])
+        }
+      }
+      walking.reset()
+      staff(.135,[1])
+      staff(1,[-1,1])
       for(const px of [left-2,right+2,-9.5,0]) {
         check(outside(rect(px,south,Math.PI/4,.3,.2)),'Mur sud à '+px)
         check(!passages.path({x:px,z:south-1},{x:px,z:south+1}),'Traversée du mur à pied')
@@ -100,5 +150,5 @@ with sync_playwright() as pw:
         sample.yard.trailer.z< -32,'Ancienne annexe et positions LAN')
     }""")
     assert not errors, errors
-    print('Garage · plan, franchissements, porte est, caméra, extensions et reprise OK')
+    print('Garage · plan, franchissements, montants est/garage/personnel, vantail, caméra, extensions et reprise OK')
     browser.close()

@@ -165,22 +165,37 @@ const garageVisuals=(()=>{
 
   let staffDoor
   function garage() {
-    const {left,right,entryL,entryR,axis,bottom}=depotPlan
+    const {left,right,entryL,entryR,axis,bottom,entryPostL,entryPostR,entryPostWidth,
+      staffZ:passage,staffPostAxis,staffPostWidth}=depotPlan
     const width=right-left,length=bottom-south
     const room=new THREE.Group()
     room.name='Garage sud'
     hall.add(room)
     const {bar,finish}=fittings(room)
-    // Keep each side of the clear opening flush, even at bumper height.
-    bar(axis,7.4,south+.09,entryR-entryL,1.2,.34,beam)
+    // Ce bleu sert aussi aux vitrages. Les profilés sont en acier peint.
+    const painted=material(navy,'enamel'),centre=south+.09
+    bar(axis,7.4,centre,entryR-entryL,1.2,.34,beam)
     for(const s of [-1,1]) {
-      const x=s>0?entryR:entryL
-      bar(x+s*.115,4,south+.09,.23,8,.35,navy)
-      bar(x+s*.13,.68,south+.09,.26,1.36,.44,rubber)
-      for(let j=0;j<5;j++) bar(x+s*.13,.145+j*.253,south+.09,.268,.119,.45,yellow)
-      bar((x+(s>0?right:left))/2,.55,south+.2,4.2,1.1,.04,beam)
-      bar((x+(s>0?right:left))/2,1.25,south+.2,4.2,.12,.04,yellow)
-      plaque(room,s>0?'DÉPÔT':'GARAGE SUD',axis,7.4,south+.09+s*.216,s>0?0:halfTurn,4.52,.83)
+      const post=s>0?entryPostR:entryPostL,edge=s>0?right:left
+      const face=s>0?entryR:entryL
+      // Une seule face à chaque hauteur, y compris sur les bandes de protection.
+      // Les pièces restent instanciées par matériau avec les autres profilés.
+      const guardHeight=1.36
+      bar(post,(8+guardHeight)/2,centre,entryPostWidth,8-guardHeight,.35,painted)
+      function band(low,high,colour) {
+        bar(face+s*.13,(low+high)/2,centre,.26,high-low,.44,colour)
+      }
+      let low=0
+      for(let j=0;j<5;j++) {
+        const start=.0855+j*.253
+        band(low,start,rubber)
+        band(start,start+.119,yellow)
+        low=start+.119
+      }
+      band(low,guardHeight,rubber)
+      bar((post+edge)/2,.55,south+.2,Math.abs(edge-post),1.1,.04,beam)
+      bar((post+edge)/2,1.25,south+.2,Math.abs(edge-post),.12,.04,yellow)
+      plaque(room,s>0?'DÉPÔT':'GARAGE SUD',axis,7.4,centre+s*.2125,s>0?0:halfTurn,4.52,.83)
     }
     function wall(x,z,yaw,w,count,first) {
       const face=new THREE.Group()
@@ -204,28 +219,30 @@ const garageVisuals=(()=>{
     // The existing south cladding already occupies the first 18 cm. Terminate
     // the two side panels against its back face, not on its visible front.
     const mid=(south+bottom)/2
-    const passage=bayZ(3),gap=.705
-    wall(left,(south+.18+passage-gap)/2,quarter,passage-gap-south-.18,3,5)
-    wall(left,(bottom+passage+gap)/2,quarter,bottom-passage-gap,0,0)
-    bar(left-.1,5.25,passage,.2,5.5,2*gap,beam)
-    bar(left-.04,.012,passage,.48,.024,1.42,navy)
+    const near=passage-staffPostAxis,far=passage+staffPostAxis,track=left-.1
+    wall(left,(south+.18+near)/2,quarter,near-south-.18,3,5)
+    wall(left,(bottom+far)/2,quarter,bottom-far,0,0)
+    bar(track,5.25,passage,.2,5.5,far-near,beam)
+    bar(left-.04,.012,passage,.48,.024,1.42,painted)
     for(const s of [-1,1]) {
-      bar(left-.1,1.25,passage+s*.753,.31,2.5,.096,navy)
-      bar(left-.1,.58,passage+s*.753,.32,1.16,.104,yellow)
+      const z=passage+s*staffPostAxis
+      bar(track,1.83,z,.31,1.34,staffPostWidth,painted)
+      bar(track,.58,z,.32,1.16,staffPostWidth,yellow)
+      plaque(room,s>0?'PERSONNEL':'GARAGE',track+s*.1425,2.82,passage,s*quarter,1.85,.46)
     }
     staffDoor=new THREE.Group()
     room.add(staffDoor)
-    staffDoor.position.set(left-.105,0,passage)
-    box(staffDoor,0,1.24,0,.09,2.48,1.4,beam)
+    staffDoor.position.set(track,0,passage)
+    // Le vantail ferme derrière les montants. Poignées et vitrage doivent
+    // tenir dans les 20 cm du mur, même à mi-course.
+    box(staffDoor,0,1.255,0,.09,2.51,1.44,beam)
     for(const s of [-1,1]) {
-      box(staffDoor,.054*s,1.58,0,.02,1.05,1.15,navy)
+      box(staffDoor,.054*s,1.58,0,.02,1.05,1.15,painted)
       box(staffDoor,.068*s,1.58,0,.017,.95,1.05,0x83a6b0)
-      box(staffDoor,.068*s,.9,0,.079,.065,1.04,yellow)
+      box(staffDoor,.068*s,.9,0,.046,.065,1.04,yellow)
     }
-    plaque(room,'GARAGE',left-.265,2.82,passage,-quarter,1.85,.46)
     wall(right,mid+.09,-quarter,length-.18,5,1)
     wall(axis,bottom,halfTurn,width,1,8)
-    plaque(room,'PERSONNEL',left+.062,2.82,bayZ(3),quarter,1.85,.46)
     for(const x of [left+.054,right-.054]) {
       for(const z of [8.6,11.5,14.4,17.3,20.2,24,27.8]) bar(x,4,z,.087,8,.125,beam)
     }
@@ -325,8 +342,8 @@ const garageVisuals=(()=>{
   function opening(c,dt) {
     if(!overhead) return
     const nearby=[walking.state,walking.remote].some(p=>p && Math.abs(p.x-depotPlan.left)<2.1 &&
-      Math.abs(p.z-bayZ(3))<1.46)
-    const dest=bayZ(3)+(nearby?1.48:0)
+      Math.abs(p.z-depotPlan.staffZ)<1.46)
+    const dest=depotPlan.staffZ+(nearby?1.48:0)
     staffDoor.position.z=approach(staffDoor.position.z,dest,dt*5.5)
     if(staffDoor.position.z!==dest) dirty=true
     const clear=depotPlan.gateClearance(c.gate)>=cour.required(c)
