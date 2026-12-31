@@ -2,11 +2,9 @@
 
 **Suivi de l’essai 17.7.19 · v0.2.11** · [Vestiaire](ROADMAP.md#vestiaire-17719)
 
-**Dernier portable publié · 17.7.18**
+[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe) · [Suivi du vestiaire](ROADMAP.md#vestiaire-17719)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe) · [Suivi des gants](ROADMAP.md#gants-de-travail-17718)
-
-L’essai `essai-17.7` affiche `1ccabfd` dans le menu. Le commit `f63e55e` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version ajoute les gants de travail aux sept paliers de carrière. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
+L’essai `essai-17.7` affiche `11abc51` dans le menu. Le commit `f2f3f92` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Cette version ouvre le hall d’accueil et ajoute le vestiaire, ses 108 pièces et les favoris. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
 ### Vestiaire du personnel · 17.7.19
 

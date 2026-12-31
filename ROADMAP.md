@@ -2,15 +2,13 @@
 
 **Essai en cours · Vestiaire 17.7.19 · v0.2.11** · [Accès au casier et contrôles](#vestiaire-17719) · LAN 29
 
-**Dernier portable publié · Gants de travail 17.7.18 · v0.2.11**
-
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · 158,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)
+**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)** · 158,4 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `1ccabfd`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/1ccabfd0b185a22132dc38dcf834032e567065a0) · [exécutable archivé par `f63e55e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f63e55e7c7b88260693623db84bd69709b70c7e8) |
-| À vérifier dans le menu | `v0.2.11 · 1ccabfd` sur les deux postes · LAN 28 |
-| Prochaine validation | [Gants et outils](#gants-de-travail-17718) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
+| Branche d’essai | `essai-17.7` · [code `11abc51`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/11abc5126a2cee581781a5bada23418e77025a01) · [exécutable archivé par `f2f3f92`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f2f3f925dcff35ac9c14e30668e1aae8fb0f6821) |
+| À vérifier dans le menu | `v0.2.11 · 11abc51` sur les deux postes · LAN 29 |
+| Prochaine validation | [Vestiaire et outils](#vestiaire-17719) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
 | Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
 Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
@@ -291,7 +289,9 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 ### Étape 17.7 · Cour extérieure
 
-**[Télécharger le portable Windows x64 · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1ccabfd`.
+**[Télécharger le portable Windows x64 · Vestiaire 17.7.19 · 11abc51](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Vestiaire-17.7.19-11abc51-Windows-x64.exe)** · v0.2.11 · non signé · 158,4 Mo · Dans le menu, vérifier la révision `11abc51`.
+
+**[Portable précédent · Gants 17.7.18 · 1ccabfd](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Gants-17.7.18-1ccabfd-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `1ccabfd`.
 
 **[Portable précédent · Paliers 17.7.17 · 693de04](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Paliers-17.7.17-693de04-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Dans le menu, vérifier la révision `693de04`.
 
@@ -475,6 +475,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Proposer 18 ensembles et 108 pièces combinables. Ajouter le visage, les teintes et finitions indépendantes, les couleurs sur mesure, le tirage aléatoire et 18 favoris locaux.
 - [x] Conserver les gestes et les prises des deux caméras. Vérifier les 324 associations pantalon et chaussures et les contacts au sol pendant les chutes.
 - [x] Vérifier les tenues indépendantes, la reconnexion et la reprise de carrière sur deux instances Electron. Passer au protocole LAN 29 en raison des nouveaux passages et collisions du pavillon.
+- [x] Vérifier le [portable `11abc51`](CONCEPT.md#télécharger-lexécutable), la correspondance avec les sources, les 18 ensembles et la synchronisation des deux caristes sur le contenu extrait.
 - [ ] Sur deux PC Windows, [rejoindre le casier](README.md#vestiaire--essai-17719), assortir une tenue, l’ajouter aux favoris, la porter puis scanner un colis. Comparer les gants et la scanette de chacun en vue subjective et extérieure. Contrôler le retour après fermeture du jeu.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
