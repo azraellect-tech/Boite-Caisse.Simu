@@ -10,6 +10,12 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Mains nues · 17.7.36
+
+Seize sommets communs relient la paume au pouce. Le relief de la base du pouce s’adoucit vers le poignet. Les ongles suivent les sections des doigts et conservent le matériau partagé de la main. Les neuf prises sont mises en cache à leur première utilisation. [Essai en jeu](README.md#mains-nues--essai-17736).
+
+Références visuelles consultées pour le dessin des volumes et des prises, sans intégrer les photos au jeu — [dos des mains, TensorFlow.js](https://github.com/tensorflow/tfjs-models/blob/master/hand-pose-detection/test_data/hands.jpg), [base du pouce, MediaPipe](https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/gesture_recognizer/android/app/src/androidTest/assets/hand_thumb_up.jpg) et [pince, FreiHAND via Mesh Transformer](https://github.com/microsoft/MeshTransformer/blob/main/samples/hand/freihand_sample1.jpg).
+
 ### Mains au volant et aux leviers · 17.7.35
 
 La boule du volant classique et celle du modèle GLB partagent le même point de prise. La main droite suit la jante, rejoint le sélecteur, le levier de hauteur ou le poussoir, puis reprend la direction. Chaque poste de conduite utilise ses propres commandes animées, visibles aussi depuis l’extérieur. [Parcours de vérification](README.md#mains-au-volant-et-aux-leviers--essai-17735).

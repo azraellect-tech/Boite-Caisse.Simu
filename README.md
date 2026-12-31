@@ -20,6 +20,12 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Mains nues · Essai 17.7.36
+
+Au vestiaire de l’accueil, choisissez **Gants → Mains nues** avec la tenue de votre choix. Sur la cariste, ouvrez **Vernis** pour voir la main ouverte et comparer les ongles naturels avec une couleur.
+
+À pied, regardez vos mains et passez de la scanette au rouleau de film avec la **molette**. En cabine, braquez puis changez de rapport. Observez le pli entre le pouce et l’index et le raccord avec la paume quand les doigts se referment.
+
 ### Mains au volant et aux leviers · Essai 17.7.35
 
 1. Dans le chariot classique, baissez les yeux et braquez avec **Q** et **D**. La main gauche suit la boule. En fin de braquage, la jante glisse dans la main droite.

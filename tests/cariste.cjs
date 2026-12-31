@@ -9,7 +9,7 @@ const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), g
 for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js', 'borne.js', 'controle.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
 }
-const { createOperator, operatorHands, jack, uniforms, cabFit } = vm.runInContext('({createOperator, operatorHands, jack, uniforms, cabFit})', world)
+const { createOperator, operatorHands, jack, uniforms, cabFit, workGloves } = vm.runInContext('({createOperator, operatorHands, jack, uniforms, cabFit, workGloves})', world)
 const camera = new THREE.PerspectiveCamera(68, 16 / 9, .04, 110)
 const palm = glove => glove.localToWorld(new THREE.Vector3(0, -.331, 0))
 function floorGap(model) {
@@ -129,6 +129,59 @@ for (const guest of [true, false]) {
   assert.equal(operatorHands.view.root.visible, false)
 }
 console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vérifiés.')
+
+function verifyBareHand(g) {
+  const { position, normal, uv } = g.attributes, indices = g.index.array
+  assert.ok(indices.length / 3 < 2000, g.name)
+  // Only a shared edge joins two triangles. Overlapping the palm with a
+  // second closed shape, or welding a single vertex, leaves a seam.
+  const parent = Array.from({ length: indices.length / 3 }, (_, i) => i)
+  const root = i => parent[i] === i ? i : (parent[i] = root(parent[i]))
+  const edges = new Map(), skin = [], nails = new Set()
+  for (let i = 0; i < indices.length; i += 3) {
+    const face = indices.subarray(i, i + 3)
+    if (uv.getY(face[0]) > .75) nails.add(i / 3)
+    else skin.push(...face)
+    for (let j = 0; j < 3; j++) {
+      const a = face[j], b = face[(j + 1) % 3]
+      const edge = Math.min(a, b) * position.count + Math.max(a, b)
+      if (edges.has(edge)) parent[root(i / 3)] = root(edges.get(edge))
+      else edges.set(edge, i / 3)
+    }
+  }
+  const sections = new Set(parent.map((_, i) => root(i)))
+  const tips = new Set([...nails].map(root))
+  assert.equal(tips.size, 5, g.name + ' · cinq ongles')
+  assert.equal(sections.size - tips.size, 5, g.name + ' · quatre doigts et pouce solidaire de la paume')
+
+  // Front faces only. A nail underneath the skin cannot hit the underlying
+  // finger by casting inward. Check its sides and free edge as well.
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', position).setIndex(skin))
+  const ray = new THREE.Raycaster(undefined, undefined, .000001, .002)
+  const vertices = new Set()
+  for (const i of nails) for (const j of indices.subarray(3 * i, 3 * i + 3)) vertices.add(j)
+  for (const i of vertices) {
+    ray.ray.origin.fromBufferAttribute(position, i)
+    ray.ray.direction.fromBufferAttribute(normal, i).negate()
+    assert.ok(ray.intersectObject(mesh).length, g.name + ' · ongle extérieur à moins de 2 mm de la peau')
+  }
+}
+for (const body of [0, 1]) {
+  const look = uniforms.outfit(18, false, body), kit = workGloves.dress(look.gloves, look)
+  const hands = [-1, 1].map(side => {
+    const sleeve = new THREE.Group(), fit = workGloves.sew(sleeve, side)
+    const hand = sleeve.children[0]
+    hand.material = kit.material
+    return style => { fit(style); verifyBareHand(hand.geometry); return hand.geometry.attributes.position }
+  })
+  for (const style of ['free', 'press', 'pinch', 'wheel', 'bar', 'scan', 'grip', 'knob', 'plug']) {
+    const [a, b] = hands.map(hand => hand(style))
+    assert.equal(a.count, b.count)
+    assert.ok(a.array.every((v, i) => Math.abs(v - (i % 3 === 2 ? -1 : 1) * b.array[i]) < 1e-6), style + ' · symétrie')
+  }
+  kit.dispose()
+}
+console.log('Mains nues, raccord des pouces, cinq ongles et symétrie sur neuf prises et deux morphologies vérifiés.')
 
 // A preview must not evict a live suit or change what goes out over LAN.
 uniforms.reset()
