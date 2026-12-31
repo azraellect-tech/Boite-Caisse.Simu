@@ -10,6 +10,10 @@
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Gants de travail · 17.7.37
+
+Le pouce et la paume partagent leur contour et leur éclairage. Une bande distincte de la texture suit le pouce pour garder les motifs sur le dos et le revêtement antidérapant du côté de la prise. Les 18 paires partagent une géométrie par morphologie, côté et geste. De 1 506 à 1 666 triangles par gant, avec un seul matériau PBR. [Contrôle visuel en jeu](README.md#gants-de-travail--essai-17737).
+
 ### Mains nues · 17.7.36
 
 Seize sommets communs relient la paume au pouce. Le relief de la base du pouce s’adoucit vers le poignet. Les ongles suivent les sections des doigts et conservent le matériau partagé de la main. Les neuf prises sont mises en cache à leur première utilisation. [Essai en jeu](README.md#mains-nues--essai-17736).

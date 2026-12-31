@@ -80,9 +80,10 @@ for (const guest of [false, true]) {
 
 // Both views use the same material and the same cut for each gesture.
 // Keep the socket on the tool axis when changing operator or camera.
-const cache = new Map()
+const gloveCuts = [new Map(), new Map()]
 let textile
 for (const guest of [true, false]) {
+  const cache = gloveCuts[uniforms.current(guest).body]
   const { model, pose } = createOperator(guest)
   const right = model.getObjectByName('Main droite')
   const left = model.getObjectByName('Main gauche')
@@ -128,11 +129,21 @@ for (const guest of [true, false]) {
   operatorHands(camera, false, guest, null)
   assert.equal(operatorHands.view.root.visible, false)
 }
+const [broad, slim] = gloveCuts.map(cache => cache.get('free').attributes.position.array)
+assert.ok(broad.some((x, i) => Math.abs(x - slim[i]) > .001), 'Deux coupes de gants distinctes')
 console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vérifiés.')
 
-function verifyBareHand(g) {
+function verifyHand(g, bare) {
   const { position, normal, uv } = g.attributes, indices = g.index.array
   assert.ok(indices.length / 3 < 2000, g.name)
+  // UV cuts duplicate vertices. Weld positions to one micron before
+  // counting connected surfaces, without modifying the game geometry.
+  const points = new Map()
+  const vertex = Array.from({ length: position.count }, (_, i) => {
+    const key = [position.getX(i), position.getY(i), position.getZ(i)].map(x => Math.round(x * 1e6)).join()
+    if (!points.has(key)) points.set(key, i)
+    return points.get(key)
+  })
   // Only a shared edge joins two triangles. Overlapping the palm with a
   // second closed shape, or welding a single vertex, leaves a seam.
   const parent = Array.from({ length: indices.length / 3 }, (_, i) => i)
@@ -140,10 +151,11 @@ function verifyBareHand(g) {
   const edges = new Map(), skin = [], nails = new Set()
   for (let i = 0; i < indices.length; i += 3) {
     const face = indices.subarray(i, i + 3)
-    if (uv.getY(face[0]) > .75) nails.add(i / 3)
+    if (bare && uv.getY(face[0]) > .75) nails.add(i / 3)
     else skin.push(...face)
     for (let j = 0; j < 3; j++) {
-      const a = face[j], b = face[(j + 1) % 3]
+      const a = vertex[face[j]], b = vertex[face[(j + 1) % 3]]
+      if (a === b) continue
       const edge = Math.min(a, b) * position.count + Math.max(a, b)
       if (edges.has(edge)) parent[root(i / 3)] = root(edges.get(edge))
       else edges.set(edge, i / 3)
@@ -151,11 +163,27 @@ function verifyBareHand(g) {
   }
   const sections = new Set(parent.map((_, i) => root(i)))
   const tips = new Set([...nails].map(root))
-  assert.equal(tips.size, 5, g.name + ' · cinq ongles')
   assert.equal(sections.size - tips.size, 5, g.name + ' · quatre doigts et pouce solidaire de la paume')
+  if (!bare) {
+    // On the knitted atlas, the last quarter is the thumb, not nails.
+    const palm = indices.findIndex(i => uv.getY(i) < .5)
+    const thumb = indices.findIndex(i => uv.getY(i) > .75)
+    assert.ok(palm >= 0 && thumb >= 0 && root(Math.floor(palm / 3)) === root(Math.floor(thumb / 3)),
+      g.name + ' · raccord entre les zones de tissu du pouce et de la paume')
+    const rim = new Set()
+    for (const i of indices) {
+      const j = vertex[i]
+      if (uv.getY(i) <= .75 || uv.getY(j) >= .5) continue
+      rim.add(j)
+      for (let d = 0; d < 3; d++) assert.equal(normal.array[3 * i + d], normal.array[3 * j + d])
+    }
+    assert.equal(rim.size, 16, g.name + ' · éclairage continu sur le pourtour du pouce')
+    return
+  }
 
   // Front faces only. A nail underneath the skin cannot hit the underlying
   // finger by casting inward. Check its sides and free edge as well.
+  assert.equal(tips.size, 5, g.name + ' · cinq ongles')
   const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', position).setIndex(skin))
   const ray = new THREE.Raycaster(undefined, undefined, .000001, .002)
   const vertices = new Set()
@@ -167,21 +195,39 @@ function verifyBareHand(g) {
   }
 }
 for (const body of [0, 1]) {
-  const look = uniforms.outfit(18, false, body), kit = workGloves.dress(look.gloves, look)
+  const shared = new Map()
   const hands = [-1, 1].map(side => {
-    const sleeve = new THREE.Group(), fit = workGloves.sew(sleeve, side)
-    const hand = sleeve.children[0]
-    hand.material = kit.material
-    return style => { fit(style); verifyBareHand(hand.geometry); return hand.geometry.attributes.position }
+    const sleeve = new THREE.Group()
+    sleeve.geometry = { userData: { slim: body === 1 } }
+    const fit = workGloves.sew(sleeve, side)
+    return { fit, hand: sleeve.children[0] }
   })
-  for (const style of ['free', 'press', 'pinch', 'wheel', 'bar', 'scan', 'grip', 'knob', 'plug']) {
-    const [a, b] = hands.map(hand => hand(style))
-    assert.equal(a.count, b.count)
-    assert.ok(a.array.every((v, i) => Math.abs(v - (i % 3 === 2 ? -1 : 1) * b.array[i]) < 1e-6), style + ' · symétrie')
+  for (let id = 0; id < uniforms.names.gloves.length; id++) {
+    const look = uniforms.outfit(id, false, body), kit = workGloves.dress(look.gloves, look)
+    for (const style of ['free', 'press', 'pinch', 'wheel', 'bar', 'scan', 'grip', 'knob', 'plug']) {
+      const pair = hands.map(({ fit, hand }) => {
+        hand.material = kit.material
+        fit(style)
+        return hand.geometry
+      })
+      if (id > 0 && id < 18) {
+        assert.ok(pair.every((g, i) => g === shared.get(style)[i]), style + ' · coupe commune aux gants')
+        continue
+      }
+      if (!id) {
+        shared.set(style, pair)
+        const equipped = gloveCuts[body].get(style)
+        if (equipped) assert.ok(pair[1] === equipped, style + ' · coupe portée en jeu')
+      }
+      for (const g of pair) verifyHand(g, id === 18)
+      const [a, b] = pair.map(g => g.attributes.position)
+      assert.equal(a.count, b.count)
+      assert.ok(a.array.every((v, i) => Math.abs(v - (i % 3 === 2 ? -1 : 1) * b.array[i]) < 1e-6), style + ' · symétrie')
+    }
+    kit.dispose()
   }
-  kit.dispose()
 }
-console.log('Mains nues, raccord des pouces, cinq ongles et symétrie sur neuf prises et deux morphologies vérifiés.')
+console.log('18 gants et mains nues, raccord des pouces et symétrie sur neuf prises et deux morphologies vérifiés.')
 
 // A preview must not evict a live suit or change what goes out over LAN.
 uniforms.reset()
@@ -397,7 +443,7 @@ for (const body of [0, 1]) for (let tone = 0; tone < uniforms.skin.length; tone+
   actor.dispose()
 }
 operatorHands(camera, true, false, { id: 'idle', tool: 'hands' })
-assert.equal(operatorHands.view.root.getObjectByName('Main droite').geometry, cache.get('free'))
+assert.equal(operatorHands.view.root.getObjectByName('Main droite').geometry, gloveCuts[0].get('free'))
 assert.equal(operatorHands.view.root.getObjectByName('Main droite').material, textile)
 uniforms.reset()
 console.log('Mains nues, six teints, ongles naturels ou vernis, six prises FPS/TPS et retour aux gants vérifiés.')

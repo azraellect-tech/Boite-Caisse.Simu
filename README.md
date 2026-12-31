@@ -20,6 +20,14 @@ La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https:
 
 **Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive des voix 17.7.31 affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Gants de travail · Essai 17.7.37
+
+Au vestiaire de l’accueil, ouvrez **Gants**. Les 18 paires reprennent la forme des mains nues, avec une coupe adaptée à chaque cariste. Les couleurs choisies et les motifs restent en place.
+
+1. Essayez **Pare-feu** à pied. Baissez les yeux, puis passez de la scanette au rouleau de film avec la **molette**. Suivez le pli entre le pouce et l’index.
+2. En cabine, essayez **Nénuphar**. Braquez, changez de rapport puis levez les fourches. Le pouce doit épouser la poignée et laisser le poussoir rouge dégagé.
+3. Revenez au vestiaire et alternez entre **Mains nues** et les gants. Vérifiez le poignet et les couleurs sur les deux modèles.
+
 ### Mains nues · Essai 17.7.36
 
 Au vestiaire de l’accueil, choisissez **Gants → Mains nues** avec la tenue de votre choix. Sur la cariste, ouvrez **Vernis** pour voir la main ouverte et comparer les ongles naturels avec une couleur.

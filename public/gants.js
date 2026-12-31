@@ -1,4 +1,4 @@
-// One pair of patterns for the two operators, in both cameras. The cuff
+// One pair of patterns per build and gesture, shared by both cameras. The cuff
 // belongs to the sleeve. The palm pivots about the actual grip, in metres.
 const workGloves=(()=>{
   const {PI,sin,cos,abs,min,max}=Math
@@ -349,11 +349,15 @@ const workGloves=(()=>{
   // Local +X follows the metacarpals, +Y points to the index finger
   // and +Z to the back of the right hand. Mirror the whole last, including
   // its winding. The paths in mm describe joints, not separate capsules.
-  function pattern(side,style,hand='') {
-    const key=hand+style+side
+  function pattern(side,style,hand='',fitted=false) {
+    const key=(hand || (fitted?'fitted':''))+style+side
     if(patterns.has(key)) return patterns.get(key)
     const xyz=[],uv=[],faces=[],joins=[],roots=[]
-    const slim=hand==='fine',squeeze=slim?.83:.91
+    const slim=hand==='fine' || (!hand && fitted),squeeze=slim?.83:.91
+    // Keep the joint paths under the fabric. Allow for the thickness of
+    // the knit on both sides of the grip, tapering to a rounded tip.
+    const lining=hand?0:1,stitches=new Map()
+    const padded=r=>r*squeeze+lining*min(1,r/8)
     const open=style==='free',pinch=style==='pinch',bar=style==='bar',knob=style==='knob',press=style==='press'
     const lift=open?0:pinch?14:bar?33:press?19:knob?49:style==='plug'?55:39
     function quad(a,b,c,d) {
@@ -390,7 +394,7 @@ const workGloves=(()=>{
     // The opening spans three rows on the radial side of the palm.
     // Its sixteen boundary vertices are also the first ring of the thumb.
     const palmRings=[]
-    function bareThumb() {
+    function thumb() {
       const thumbStart=faces.length,rim=[]
       for(let i=1;i<=6;i++) rim.push(palmRings[2][i])
       for(let r=3;r<=5;r++) rim.push(palmRings[r][6])
@@ -424,9 +428,9 @@ const workGloves=(()=>{
           y+=10*(i/12)**1.6
           if(large) y-=2
           z-=2*(i/12)**2
-          x-=(style==='scan'?4:12)*(i/12)**1.45
+          x-=((style==='scan'?4:12)+2*lining)*(i/12)**1.45
         }
-        if(pinch) z-=2.2*(i/12)**2
+        if(pinch) z-=(2.2+2*lining)*(i/12)**2
         return new THREE.Vector3(x,y*squeeze,z)
       })
       const rings=[],lengths=[0],axis=new THREE.Vector3(),width=new THREE.Vector3(-1,0,0),depth=new THREE.Vector3()
@@ -442,8 +446,8 @@ const workGloves=(()=>{
         const section=max(2,r)
         for(let i=0;i<16;i++) {
           const angle=(i-2.5)*PI/8
-          const v=centres[section].clone().addScaledVector(width,cos(angle)*path[section][3]*squeeze)
-            .addScaledVector(depth,sin(angle)*path[section][4]*squeeze)
+          const v=centres[section].clone().addScaledVector(width,cos(angle)*padded(path[section][3]))
+            .addScaledVector(depth,sin(angle)*padded(path[section][4]))
           if(r<2) {
             const base=new THREE.Vector3().fromArray(xyz,3*rim[i]).multiplyScalar(1000)
             base.z*=side
@@ -453,7 +457,9 @@ const workGloves=(()=>{
           xyz.push(v.x*.001,v.y*.001,side*v.z*.001)
           uv.push(.5+.47*sin(angle),.144+.2*r/(path.length-1))
         }
-        for(let i=0;i<16;i++) {
+        // The gloved cut needs only the first four rings for smoothing.
+        // Its final triangles are built below with a separate UV seam.
+        if(hand || r<4) for(let i=0;i<16;i++) {
           const j=(i+1)%16
           quad(prev[i],prev[j],ring[i],ring[j])
         }
@@ -478,32 +484,56 @@ const workGloves=(()=>{
           xyz[3*i+d]+=.51*(sum/near.size-rest[3*i+d])
         }
       }
-      nail(rings,lengths,relaxed?6:4.3,true)
-    }
-    function loft(path,type,count) {
       if(hand) {
-        path=path.map(([x,y,z,w,h=w],i)=>{
-          const thickness=!type?(i<3?.93:squeeze):squeeze
+        nail(rings,lengths,relaxed?6:4.3,true)
+        return
+      }
+      // Unroll the thumb into its own strip of the textile atlas. Start
+      // the seam on the pad so that the reinforcement follows the nail.
+      // Split only UVs along the palm opening and the inside of the thumb.
+      faces.length=thumbStart
+      let previous
+      const rows=[rim,...rings],seam=relaxed?14:12
+      for(let r=0;r<rows.length;r++) {
+        const row=[]
+        for(let i=0;i<=16;i++) {
+          const src=rows[r][(seam+i)%16]
+          let k=src
+          if(!r || i===16) {
+            k=xyz.length/3
+            stitches.set(k,src)
+            xyz.push(xyz[3*src],xyz[3*src+1],xyz[3*src+2])
+          }
+          uv[2*k]=.012+.976*i/16
+          uv[2*k+1]=.76+.23*r/rings.length
+          row.push(k)
+          if(r && i) quad(previous[i-1],previous[i],row[i-1],row[i])
+        }
+        previous=row
+      }
+    }
+    function loft(path,type) {
+      const count=type?10:20
+      path=path.map(([x,y,z,w,h=w],i)=>{
+        if(type) {
           // Tuck the finger bases under the palm, relaxing the
           // fingertips only when no tool needs a precise grip.
-          if(type===1 && !i) y*=.79
-          if(type===1 && open && z<0) z*=.67
-          if(type===1 && style==='plug' && i===0) x+=15
-          if(type===1 && pinch && z>25 && i<3) z-=14-i*5
-          // Match the oval of the bare wrist before widening into the palm.
-          if(!type && i===1) return [x,0,lift*.52,27,22]
-          if(!type && open && i===2) return [x,0,0,31,24]
-          if(!type && open && i===3) return [x,1,0,34,23]
-          return [x,y*squeeze,z,w*thickness,h*thickness]
-        })
-        count=type?10:20
-      }
+          if(!i) y*=.79
+          if(open && z<0) z*=.67
+          if(style==='plug' && i===0) x+=15
+          if(pinch && z>25 && i<3) z-=14-i*5
+          return [x,y*squeeze,z,padded(w),padded(h)]
+        }
+        // Match the wrist inside the cuff before widening into the palm.
+        if(i===1) return [x,0,lift*.52,27+4*lining,22+4*lining]
+        if(open && i===2) return [x,0,0,31+3*lining,24+3*lining]
+        if(open && i===3) return [x,1,0,34+2*lining,23+2*lining]
+        const thickness=i<3?.93:squeeze,cloth=w?2*lining:0
+        return [x,y*squeeze,z,w*thickness+cloth,h*thickness+cloth]
+      })
       const start=xyz.length/3,step=count+1
-      // The thumb opposes the other fingers. The rubber belongs on
-      // its inside face, even when it is folded across the handle.
-      const turn=type===2?(open?-PI/2:PI):0
       const shape=f=>type?f:Math.sign(f)*abs(f)**.8
-      const lengths=[0],rings=[]
+      const lengths=[0],rings=type?[]:palmRings
       for(let i=1;i<path.length;i++) {
         const p=path[i],a=path[i-1]
         lengths.push(lengths[i-1]+Math.hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2]))
@@ -515,20 +545,16 @@ const workGloves=(()=>{
         // each finger curls through more than 180 degrees.
         const tilt=type?Math.atan2(b[2]-a[2],b[0]-a[0]):0
         const v=lengths[r]/lengths.at(-1),base=start+r*step
-        if(hand) {
-          const ring=Array.from({length:count},(_,i)=>base+i)
-          rings.push(ring)
-          if(!type) palmRings.push(ring)
-        }
+        if(!type || hand) rings.push(Array.from({length:count},(_,i)=>base+i))
         joins.push([base,base+count])
-        if(hand && (type?r<3:r>=6)) roots.push([base,count,type,r])
+        if(type?r<3:r>=6) roots.push([base,count,type,r])
         for(let i=0;i<=count;i++) {
-          const t=i/count,angle=t*2*PI+turn
+          const t=i/count,angle=t*2*PI
           const u=w*shape(sin(angle)),depth=-h*shape(cos(angle))
           xyz.push((x-sin(tilt)*depth)*.001,(y+u)*.001,side*(z+cos(tilt)*depth)*.001)
-          uv.push(.012+.976*t,(hand?.72:1)*(type?(type===1?.51:.76)+.23*v:.015+.47*v))
+          uv.push(.012+.976*t,(hand?.72:1)*(type?.51+.23*v:.015+.47*v))
           if(!i || !r) continue
-          if(hand && !type && r>2 && r<=5 && i>1 && i<=6) continue
+          if(!type && r>2 && r<=5 && i>1 && i<=6) continue
           const q=base+i,p=q-step
           quad(p-1,p,q-1,q)
         }
@@ -537,7 +563,7 @@ const workGloves=(()=>{
     }
     loft([[-87,0,lift*.30,0,0],[-81,0,lift*.33,23,17],[-65,1,lift*.59,37,23],
       [-43,3,lift*.92,45,24],[-20,2,lift,49,21],[-2,1,lift,50,19],
-      [10,1,lift,48,17],[16,3,lift-1,43,12],[18,4,lift-3,0,0]],0,24)
+      [10,1,lift,48,17],[16,3,lift-1,43,12],[18,4,lift-3,0,0]],0)
     const palmEnd=faces.length
     for(let i=0;i<4;i++) {
       const y=36-24*i,w=[12.3,12.6,11.8,10.6][i]
@@ -558,28 +584,17 @@ const workGloves=(()=>{
         path=path.map(([dx,dz,r],k)=>[dx*m+(trigger?6:0)-max(0,k-8)*(len-1)*11-(i===3?4:0),
           y+(trigger?3:-k*.23),dz*m,w*r,w*r])
       }
-      loft(path,1,12)
+      loft(path,1)
     }
-    if(hand) bareThumb()
-    else {
-      // Broad thenar pad tapering to an opposable thumb. It crosses the
-      // near side of a handle or meets the index to feed the webbing.
-      const thumb=open?[[-76,6,0,0],[-61,16,-11,22],[-47,25,-20,22],[-33,34,-32,18],
-        [-22,42,-38,15],[-6,47,-44,14],[6,47,-47,13],[14,46,-48,10],[18,44,-48,5],[19,43,-48,0]]:
-        pinch?[[-74,6,5,0],[-57,14,-4,21],[-42,20,-21,20],[-23,27,-29,16],[-6,34,-29,14],
-          [15,39,-24,14],[33,40,-18,13],[46,39,-13,11],[51,38,-11,6],[54,37,-10,0]]:
-        [[-65,12,24,0],[-56,18,17,20],[-44,24,7,21],[-38,30,-9,17],[-34,36,-23,15],
-          [-26,40,-32,14],[-14,41,-38,14],[-2,36,-42,13],[6,33,-43,11],[12,31,-43,7],[15,30,-43,0]]
-      if(style==='plug' || knob) for(const p of thumb) {p[0]*=1.1;p[1]-=10;p[2]*=1.22}
-      loft(thumb,2,16)
-    }
+    thumb()
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3))
     g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
-    g.setIndex(faces)
+    // Use welded indices for lighting, split indices for the fabric.
+    g.setIndex(stitches.size?faces.map(i=>stitches.get(i)??i):faces)
     g.computeVertexNormals()
     const normal=g.attributes.normal,v=new THREE.Vector3(),w=new THREE.Vector3()
-    // Give each bare knuckle the palm's broader curvature where the
+    // Give each knuckle the palm's broader curvature where the
     // finger emerges. The thumb uses the shared normals of the palm.
     for(const [base,count,type,r] of roots) {
       const blend=type?[.86,.75,.22][r]:.82
@@ -595,13 +610,17 @@ const workGloves=(()=>{
       v.fromBufferAttribute(normal,a).add(w.fromBufferAttribute(normal,b)).normalize()
       for(const i of [a,b]) normal.setXYZ(i,v.x,v.y,v.z)
     }
+    if(stitches.size) {
+      g.setIndex(faces)
+      for(const [copy,src] of stitches) normal.copyAt(copy,normal,src)
+    }
     g.name=(hand?'Main ':'Gant ')+key
     patterns.set(key,g)
     return g
   }
   function sew(sleeve,side) {
     material??=knit()
-    const hand=new THREE.Mesh(pattern(side,'free'),material)
+    const hand=new THREE.Mesh(pattern(side,'free','',sleeve.geometry?.userData.slim),material)
     hand.name='Main '+(side>0?'droite':'gauche')
     hand.layers.mask=sleeve.layers.mask
     hand.castShadow=sleeve.castShadow
@@ -613,7 +632,7 @@ const workGloves=(()=>{
     const x=new THREE.Vector3(),y=new THREE.Vector3(),z=new THREE.Vector3()
     function fit(style,chest,arm,tool,gripAxis) {
       // The FPS hand is reused across outfit and player changes.
-      hand.geometry=pattern(side,style,hand.material.userData.hand)
+      hand.geometry=pattern(side,style,hand.material.userData.hand,sleeve.geometry?.userData.slim)
       if(style==='free') {
         hand.rotation.set(0,0,-PI/2)
         return
@@ -638,12 +657,11 @@ const workGloves=(()=>{
       hand.rotateY(-side*.24)
       // During a long reach the forearm can become almost parallel to
       // the tool. Limit wrist flexion so the heel stays inside the cuff.
-      const bare=!!hand.material.userData.hand
       const large=style==='knob' || style==='plug'
-      const heel=style==='pinch'?.009:bare?(large?.030:.021):.022
+      const heel=style==='pinch'?.009:large?.030:.021
       offset.set(-.067,0,side*heel).normalize().applyQuaternion(hand.quaternion)
       const flex=Math.acos(THREE.MathUtils.clamp(offset.y,-1,1))
-      const bend=bare?.05:.34
+      const bend=.05
       if(flex>bend) {
         limit.setFromUnitVectors(offset,THREE.Object3D.DEFAULT_UP)
         limit.rotateTowards(rest,bend)

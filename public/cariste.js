@@ -1012,6 +1012,7 @@ function createOperator(guest=false,preview=null) {
       const edge=shape(bare?skin:lower,bare?dermis:cloth,rows,16)
       workGloves.cuff(kit,look.gloves)
       finish(name,edge)
+      parts[name].userData.slim=look.body===1
     }
     for(const s of [-1,1]) {
       cut.thigh(s)

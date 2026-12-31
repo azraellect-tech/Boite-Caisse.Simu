@@ -2,7 +2,7 @@
 
 **[Télécharger le portable Windows x64 · Mains nues 17.7.36 · 401faa5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
-**Essai en cours · [Mains nues 17.7.36](#mains-nues-17736)** · `correction-visuelle-personnage` · LAN 33
+**Essai en cours · [Gants de travail 17.7.37](#gants-de-travail-17737)** · `correction-visuelle-personnage` · LAN 33
 
 **17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
@@ -662,6 +662,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Conserver les teints, le vernis, les gants et le budget de moins de 2 000 triangles par main.
 - [x] Compiler et contrôler le [portable `401faa5`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [les mains nues sous Windows](README.md#mains-nues--essai-17736), à pied puis en cabine.
+
+#### Gants de travail 17.7.37
+
+- [x] Reprendre les pouces, les paumes et les doigts des mains nues sur les 18 paires de gants, avec deux coupes adaptées aux caristes.
+- [x] Préserver les manchettes, la maille, les renforts et les couleurs personnalisées.
+- [x] Contrôler les neuf prises des deux mains, les deux morphologies et le retour aux mains nues. Comparer les vues à pied et en cabine.
+- [ ] Valider [les gants sous Windows](README.md#gants-de-travail--essai-17737) au vestiaire, au volant et aux leviers.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
 

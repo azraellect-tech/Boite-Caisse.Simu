@@ -4,6 +4,8 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
+**Essai 17.7.37 · Gants de travail** — Les 18 paires reprennent le dessin des mains nues, avec une coupe ajustée à chaque cariste. [Essayer les gants](README.md#gants-de-travail--essai-17737) · [Suivi](ROADMAP.md#gants-de-travail-17737).
+
 **Essai 17.7.36 · Mains nues** — Le pouce se prolonge dans la paume et les ongles suivent la courbure des doigts. [Essayer les prises](README.md#mains-nues--essai-17736) · [Suivi](ROADMAP.md#mains-nues-17736).
 
 **Essai 17.7.35 · Mains au volant et aux leviers** — Le cariste garde la direction de la main gauche et utilise la droite pour changer de rapport ou manœuvrer la charge. [Essayer en cabine](README.md#mains-au-volant-et-aux-leviers--essai-17735) · [Suivi](ROADMAP.md#mains-au-volant-et-aux-leviers-17735).
@@ -32,7 +34,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Pour poursuivre la 17.7.36, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Pour poursuivre la 17.7.37, reprendre sur `correction-visuelle-personnage`. La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -432,6 +434,8 @@ Le nuancier contient 48 teintes et accepte les valeurs RVB et les codes hexadéc
 Le cœur mémorise immédiatement jusqu’à 18 favoris sur ce poste, visage compris. On les retrouve dans **Tenues → Favoris**. **Porter cette tenue** enregistre l’apparence locale. **Annuler** ou **Échap** laisse la tenue portée inchangée. Les favoris et la tenue sont indépendants des sauvegardes de carrière. Une valeur illisible rétablit une tenue de travail. Aucun achat ni avantage en jeu n’est associé à ces choix.
 
 En solo, le service est suspendu pendant l’essayage. En LAN, la partie continue. Chaque poste communique son apparence validée à la connexion et aux changements. L’hôte la renvoie également lors d’une synchronisation complète. Le message contient six identifiants, douze champs de personnalisation, trois indices de visage et le modèle sur 88 caractères contrôlés. Pour les mains nues, les deux champs des gants codent la couleur du vernis et son activation (0 ou 1). Les essais et favoris restent privés. Une déconnexion efface l’apparence distante.
+
+**Gants de travail · 17.7.37.** Le pouce prolonge la paume et suit l’ouverture des doigts selon l’objet saisi. Le tissu ajoute de l’épaisseur sur les phalanges et au poignet. Les deux coupes utilisent les mêmes motifs, couleurs, manchettes et matériaux PBR qu’auparavant. Les mains nues conservent leurs ongles naturels ou vernis. La vue à pied, la cabine, le vestiaire et le partenaire en LAN utilisent les mêmes formes pour une morphologie et une prise données.
 
 **Mains nues · 17.7.36.** Dans le vestiaire, **Gants → Mains nues** convient à toutes les tenues. Le pouce partage son contour de base avec la paume. L’ouverture entre le pouce et l’index s’adapte à la pince, au diamètre des poignées et à la main au repos. Chaque ongle suit la dernière phalange, avec ou sans vernis. Les deux caristes conservent leurs teints et leurs réglages. La vue subjective et le personnage vu de l’extérieur réutilisent les mêmes formes.
 
@@ -1334,6 +1338,8 @@ Pour les encadrements 17.7.24, lancer `python3 scripts/test_game.py garage accue
 
 Pour les silhouettes 17.7.23, lancer `node tests/cariste.cjs`. Le test vérifie les articulations des 38 combinaisons de base. Avec l’ensemble Plage, il mesure aussi le profil du bassin, la jonction des deux jambes, le raccord de l’élastique et la position du bas du buste au repos, en course, à la montée en cabine, assis, avec la scanette et pendant une chute. Un second passage contrôle la continuité du bassin, des genoux et des coudes sur 25 positions par mouvement et par modèle. Comparer les [trois angles au vestiaire](README.md#silhouettes--essai-17723) et observer les transitions en vue extérieure. Contrôler les gestes en solo avec `python3 scripts/test_game.py vestiaire accueil chutes atelier controle pieton` et l’apparence du partenaire avec `node tests/lan.cjs --walk`.
 
+Pour la 17.7.37, lancer `node tests/cariste.cjs`. Vérifier les 18 tissus, les deux coupes, la continuité de la base du pouce et de son éclairage, la symétrie des neuf prises et le retour aux mains nues. Compléter avec `python3 scripts/test_game.py vestiaire descente vitesses corps gabarits` et les [contrôles en jeu](README.md#gants-de-travail--essai-17737).
+
 Pour la 17.7.36, lancer `node tests/cariste.cjs` pour contrôler la continuité du pouce, la position des cinq ongles, la symétrie et le budget de triangles dans neuf positions et sur les deux modèles. Compléter avec `python3 scripts/test_game.py vestiaire corps vitesses gabarits descente`. Vérifier visuellement les deux côtés du poignet au repos, sur la scanette, le film et le volant.
 
 Pour la 17.7.35, lancer `python3 scripts/test_game.py vitesses gabarits corps roues descente`. [Le scénario des vitesses](tests/vitesses.py) contrôle les points de contact des deux caristes sur les sept véhicules pendant les mouvements, y compris le passage d’un levier à l’autre et le retour à la direction. En LAN, faire braquer les deux joueurs en sens opposés, changer de rapport pendant une levée et vérifier la reprise du volant depuis l’autre poste.
@@ -2136,3 +2142,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `b6e9943` · Mains nues 17.7.36** — Raccord du pouce à la paume par un contour commun, adaptation des prises au volume de l’objet et de la pince à la sangle. Les ongles suivent les doigts et la manche se replie autour du poignet nu. Gants, commandes, sauvegardes et protocole LAN 33 conservés.
 
 **Portable 17.7.36 · `401faa5`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Pouces-17.7.36-401faa5-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les essais des deux caristes, des mains nues et gantées, des véhicules et des déplacements à pied passent sur les fichiers extraits.
+
+**Après `1f14126` · Gants de travail 17.7.37** — Les gants utilisent la même construction que les mains nues. Le pouce rejoint la paume sur seize points. Le tissu suit sa courbure et les renforts restent orientés vers la prise. Les 18 versions partagent les formes en mémoire. Aucun changement de sauvegarde ou de protocole LAN.
