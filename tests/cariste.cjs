@@ -156,6 +156,29 @@ function verifySeams(model) {
   })
   assert.equal(joints, 4)
 }
+// Compare both leg panels and the elastic in pelvis coordinates. A
+// silhouette can look correct at rest but split as one knee comes up.
+function verifyPelvis(model, body) {
+  function sample(name) {
+    const mesh = model.getObjectByName(name)
+    mesh.updateMatrix()
+    const p = mesh.geometry.attributes.position
+    return Array.from({ length: p.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrix))
+  }
+  const right = sample('cuisse1'), left = sample('cuisse-1')
+  const seam = right.filter(p => Math.abs(p.z) < 1e-6)
+  const touches = (panel, p) => panel.some(q => q.distanceToSquared(p) < 1e-10)
+  assert.ok(seam.length > 20 && seam.every(p => touches(left, p)), 'Raccord des deux jambes')
+  const low = Math.min(...seam.map(p => p.y))
+  assert.ok(body ? low > -.06 && low < -.04 : low > -.09 && low < -.07, 'Profondeur du bassin')
+  assert.ok(seam.every(p => p.x < (body ? .10 : .12)), 'Profil du bas-ventre')
+  assert.ok(seam.filter(p => p.y < low + .01).every(p => p.x < .06), 'Couture sous le bassin')
+  const edge = sample('bassin').slice(0, 65)
+  assert.ok(edge.every(p => touches(left, p) || touches(right, p)), 'Bord inférieur de l’élastique')
+  const base = Math.min(...sample('veste').map(p => p.y))
+  assert.ok(Math.abs(base - (body ? .015 : -.015)) < 1e-5, 'Ancrage du buste en flexion')
+}
 // Sample the same reflective jacket, trousers and helmet in joint space.
 function silhouette(model) {
   function radius(name, low, high, axis, minX = -Infinity) {
@@ -195,6 +218,7 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   preview.pose(0, 0, 0)
   if (i === 0) profiles[body] = silhouette(preview.model)
   if (i === 18) {
+    verifyPelvis(preview.model, body)
     for (const part of uniforms.parts) assert.equal(look[part][0], 18)
     assert.equal(look.gloves[2], body)
     assert.equal(preview.boots[0].name, 'chaussure-1')
@@ -210,12 +234,13 @@ for (const body of [0, 1]) for (let i = 0; i < 19; i++) {
   })
   verifySeams(preview.model)
   for (const args of [
-    [.001, 3, .5, 0, 0, .08], [0, 0, .5, 0, 0, 0, 1],
+    [.001, 3, .5, 0, 0, .08], [0, 0, .5, 0, 0, 0, .5], [0, 0, .5, 0, 0, 0, 1],
     [0, 0, .3, 0, -.04, 0, 0, 1, { id: 'idle', tool: 'scanner' }],
     [0, 0, .2, 0, 0, 0, 0, 1, null, { t: 1.5, force: 1, side: i % 2 ? 1 : -1 }]
   ]) {
     preview.pose(...args)
     verifySeams(preview.model)
+    if (i === 18) verifyPelvis(preview.model, body)
   }
   assert.ok(Math.abs(floorGap(preview.model)) < .005, uniforms.names.set[i])
   preview.dispose()

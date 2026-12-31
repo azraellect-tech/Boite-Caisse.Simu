@@ -6,6 +6,14 @@
 
 L’essai `essai-17.7` affiche `d04064b` dans le menu. Le commit `373190b` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le vestiaire propose une tenue de plage pour chaque modèle, des tongs, une scanette en forme de seau et des mains nues avec un vernis facultatif pour la cariste. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Silhouettes · 17.7.23
+
+- [x] Remplacer le volume central du maillot par deux pans qui suivent les cuisses. Leur couture partage la même courbe et reste liée au bassin en mouvement.
+- [x] Redessiner les hanches, la taille et les jambes des deux caristes. Conserver un raccord commun au genou et ajuster la coupe avant des pantalons.
+- [x] Modeler le relief du buste et des bras, adoucir le raccord des épaules et donner à la peau un grain mat dans la texture PBR commune.
+- [x] Comparer les deux versions de face, de trois quarts et de profil à la même échelle, puis observer la course et la position assise.
+- [ ] Valider [les deux modèles sous Windows](README.md#silhouettes--essai-17723), y compris avec des pièces dépareillées et en LAN.
+
 ### Plage · 17.7.22
 
 - [x] Affiner la silhouette féminine sur le squelette commun et ajuster les vêtements, les holsters et les prises.

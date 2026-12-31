@@ -313,10 +313,10 @@ const workGloves=(()=>{
 
   // Rings continue under the sleeve and over the pivot, never across the
   // hand itself. Snowsuits and spacesuits have thicker insulated gauntlets.
-  function cuff({shape,skin,ink,cloth,tape,leather,white},[id,main,accent]) {
+  function cuff({shape,skin,dermis,ink,cloth,tape,leather,white},[id,main,accent]) {
     if(id===18) {
       // The wrist bridges both a short sleeve and the end of a work coat.
-      shape(skin,leather,[[-295,0,0],[-285,23,19],[-276,30,24],
+      shape(skin,dermis,[[-295,0,0],[-285,23,19],[-276,30,24],
         [-264,32,26],[-256,32,27],[-245,29,25]],16)
       return
     }

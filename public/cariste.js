@@ -91,21 +91,22 @@ function plugRig(parent,eyes=false) {
   }
   return {grip,pose}
 }
-// Shared atlas. Green encodes roughness, blue the metal fraction, and
-// red the height of the weave, hide, moulded ABS or reflective trim.
+// Keep the four 256 × 64 garment strips intact. The second half of the
+// shared texture is matte skin, with finer grain on the torso and neck.
+// Green encodes roughness, blue the metal fraction, red the bump height.
 function operatorFabric() {
-  const size=256,data=new Uint8Array(size*size*4)
-  const roughness=[203,164,92,76]
-  for(let i=0;i<size*size;i++) {
-    const x=i%size,y=Math.floor(i/size),m=Math.floor(y/64)
+  const size=256,height=2*size,data=new Uint8Array(size*height*4)
+  const roughness=[203,164,92,76,191]
+  for(let i=0;i<size*height;i++) {
+    const x=i%size,y=Math.floor(i/size),m=Math.min(4,Math.floor(y/64))
     const thread=m===0?36*Math.sin((x+y)*Math.PI/2)+16*Math.cos((x-y)*Math.PI/3):0
-    const grain=(m===1?38:14)*Math.sin(i*31.7+Math.sin(i*2.35)*37)
+    const grain=(m===1?38:m===4?6:14)*Math.sin(i*31.7+Math.sin(i*2.35)*37)
     data[4*i]=128+thread+grain
     data[4*i+1]=roughness[m]+grain+thread*.25
     data[4*i+2]=m===3?55:0
     data[4*i+3]=255
   }
-  const atlas=new THREE.DataTexture(data,size,size)
+  const atlas=new THREE.DataTexture(data,size,height)
   atlas.magFilter=THREE.LinearFilter
   atlas.minFilter=THREE.LinearMipmapLinearFilter
   atlas.generateMipmaps=atlas.needsUpdate=true
@@ -149,8 +150,17 @@ function drapeJoint(parent,child,width,shoulder=false) {
         // Fix the trouser waistband to the pelvis. A more gradual mix
         // across the shoulder lets the sleeve roll under the jacket.
         const h=position.getY(i)
-        const weight=shoulder?.76*THREE.MathUtils.smoothstep(h,-.105,.056):
+        let weight=shoulder?.76*THREE.MathUtils.smoothstep(h,-.105,.056):
           THREE.MathUtils.smoothstep(h,-.233,-.082)
+        const z=Math.abs(parent.position.z+position.getZ(i))
+        if(!shoulder && z<1e-6) weight=1
+        else if(!shoulder && a.userData.swim) {
+          // Pin the centre seam and feather into the free leg. The same
+          // weights apply on both sides of the binding, even when seated.
+          const hip=THREE.MathUtils.smoothstep(h,-.227,.012)
+          const seam=THREE.MathUtils.smoothstep(h,-.16,-.091)*(1-THREE.MathUtils.smoothstep(z,0,.087))
+          weight=Math.round(64*Math.max(hip,seam))/64
+        }
         if(weight>0) add(socket,weight,i)
       }
     }
@@ -210,10 +220,57 @@ function drapeJoint(parent,child,width,shoulder=false) {
 }
 
 
+// The root of the trunk shares the waist with the pelvis. Blend out
+// that constraint over the abdomen so a lean cannot push the skin
+// through the waistband. Only the rows below the ribcage need updates.
+function drapeWaist(chest,woman) {
+  const rest=chest.geometry.attributes
+  const g=chest.geometry=chest.geometry.clone()
+  g.computeBoundingSphere()
+  g.boundingSphere.radius+=.1
+  const {position,normal}=g.attributes
+  position.setUsage(THREE.DynamicDrawUsage)
+  normal.setUsage(THREE.DynamicDrawUsage)
+  const rows=new Map(),start=woman?.104:.066
+  for(let i=0;i<position.count;i++) {
+    const t=1-THREE.MathUtils.smoothstep(position.getY(i),start,.245)
+    if(!t) continue
+    if(!rows.has(t)) rows.set(t,[])
+    rows.get(t).push(i)
+  }
+  const weights=[...rows],vector=new THREE.Vector3()
+  const turn=new THREE.Quaternion(),inverse=new THREE.Quaternion()
+  const last=new THREE.Quaternion()
+  let lastY
+  return {
+    pose() {
+      if(lastY===chest.position.y && last.equals(chest.quaternion)) return
+      lastY=chest.position.y
+      last.copy(chest.quaternion)
+      inverse.copy(chest.quaternion).invert()
+      for(const [w,indices] of weights) {
+        turn.identity().slerp(inverse,w)
+        for(const i of indices) {
+          vector.fromBufferAttribute(rest.position,i)
+          vector.y-=w*chest.position.y
+          vector.applyQuaternion(turn)
+          position.setXYZ(i,vector.x,vector.y,vector.z)
+          vector.fromBufferAttribute(rest.normal,i).applyQuaternion(turn)
+          normal.setXYZ(i,vector.x,vector.y,vector.z)
+        }
+      }
+      position.needsUpdate=normal.needsUpdate=true
+    },
+    dispose(){g.dispose()}
+  }
+}
+
+
 function createOperator(guest=false,preview=null) {
   const {sin,cos,PI}=Math
   const link=.415,ankle=.084,hip=.907
   const key=guest?'visitor':'uniform',look=preview || uniforms.current(guest)
+  const profile=operatorBuild(look)
   // The studio never overwrites either live operator's suit. A change of
   // clothing replaces one cached set, including the first person sleeves.
   if(!preview && createOperator[key]?.look!==look) {
@@ -234,7 +291,6 @@ function createOperator(guest=false,preview=null) {
   }
   // The waistline and the trouser cut can move independently of the
   // steering, seat and ankle sockets. The same offsets fit the holsters.
-  const profile=operatorBuild(look)
   const chest=joint(pelvis,'veste',0,0,0)
   joint(pelvis,'bassin',0,0,0)
   const head=joint(chest,'casque',0,.586,0)
@@ -244,8 +300,9 @@ function createOperator(guest=false,preview=null) {
   const reel=joint(belt,'wrap',-.167*profile.beltX,-.013,-.179*profile.beltZ)
   const shoulderWidth=profile.shoulders
   // Leave room for the tool belt when the hands swing past the hips.
-  const armRest=profile.armRest
-  const drapes=[]
+  const swim=look.top[0]===18
+  const armRest=swim?(look.body?.254:.22):profile.armRest
+  const drapes=swim?[drapeWaist(chest,look.body)]:[]
   const sides=[-1,1].map(s=>{
     const thigh=joint(pelvis,'cuisse'+s,0,0,s*profile.leg)
     const shin=joint(thigh,'pantalon',0,-link,0)
@@ -677,12 +734,12 @@ function createOperator(guest=false,preview=null) {
   // indexed mesh with vertex colours. Units here are millimetres.
   function tailor() {
     const parts={}
-    const cloth=0,leather=1,plastic=2,tape=3
+    const cloth=0,leather=1,plastic=2,tape=3,dermis=4
     const navy=0x20384f,seam=0x345570,ink=0x102030,sole=0x141820
     const orange=0xff7617,white=0xe6f5f1,alloy=0xb6c8cf
     const skin=uniforms.skin[look.face[0]]
     const material=createOperator.fabric??=operatorFabric()
-    const kit={patch,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,ink,sole,white,skin,alloy,
+    const kit={patch,expandRing,shape,oval,pad,badge,casing,cloth,leather,plastic,tape,dermis,ink,sole,white,skin,alloy,
       vertexCount:()=>vertices.length/3}
     const cut=makeOutfitCut(kit,look)
     const color=new THREE.Color()
@@ -690,7 +747,7 @@ function createOperator(guest=false,preview=null) {
     function point(x,y,z,k,u,v) {
       vertices.push(x*.001,y*.001,z*.001)
       colors.push(color.r,color.g,color.b)
-      uv.push(u,(k+.08+.84*v)/4)
+      uv.push(u,k===dermis?.52+.46*v:(k+.08+.84*v)/8)
     }
     function finish(key,edge) {
       cut.fit(key,vertices)
@@ -701,6 +758,23 @@ function createOperator(guest=false,preview=null) {
       g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
       g.setIndex(faces)
       g.computeVertexNormals()
+      cut.smoothShoulders(key,g)
+      if(key.startsWith('cuisse')) {
+        g.userData.swim=look.legs[0]===18
+        const n=g.attributes.normal,p=g.attributes.position
+        const axis=profile.leg*(key==='cuisse1'?1:-1)
+        const v=new THREE.Vector3()
+        for(let i=0;i<p.count;i++) {
+          if(Math.abs(p.getZ(i)+axis)>1e-6) continue
+          // The folded seam inside work trousers has hidden vertices.
+          // Only smooth the outside, where the fabric turns the corner.
+          if(!g.userData.swim && Math.abs(p.getX(i))<.07) continue
+          v.fromBufferAttribute(n,i)
+          v.z=0
+          v.normalize()
+          n.setXYZ(i,v.x,v.y,0)
+        }
+      }
       parts[key]=g
       vertices.length=colors.length=uv.length=faces.length=0
     }
@@ -717,6 +791,16 @@ function createOperator(guest=false,preview=null) {
           if(flip) faces.push(b-1,b,a-1,b,a,a-1)
           else faces.push(b-1,a-1,b,b,a-1,a)
         }
+      }
+    }
+    // Join the sixteen knee edges to the denser upper-leg panel.
+    // Shared vertices keep the lighting continuous through a bend.
+    function expandRing(start,side) {
+      for(let i=0;i<16;i++) {
+        const a=start+((side*(i-4)+16)%16),b=start+((side*(i-3)+16)%16)
+        const u=start+16+2*i
+        if(side>0) faces.push(a,u,u+1, a,u+1,b, b,u+1,u+2)
+        else faces.push(a,u+1,u, a,b,u+1, b,u+2,u+1)
       }
     }
     // A cross section is [height, fore-aft radius, lateral radius, x, z].
@@ -794,8 +878,9 @@ function createOperator(guest=false,preview=null) {
       cut.thigh(s)
       finish('cuisse'+s)
       const lower=look.top[[0,6,8,17].includes(look.top[0])?2:1]
-      const edge=look.top[0]===18?shape(skin,leather,[[-263,31,29],[-225,33,30],[-180,38,34],
-        [-136,44,40],[-99,49,44],[-65,51,46],[-32,49,44],[-15,47,43],[0,46,43]],16):shape(lower,cloth,[[-263,31,31],[-217,47,44],[-199,52,47],
+      const edge=look.top[0]===18?shape(skin,dermis,[[-263,31,29],[-225,33,30],[-180,38,34],
+        ...(look.body?[[-136,44,40],[-99,49,44],[-65,51,46],[-32,49,44]]:
+          [[-136,47,41],[-99,53,47],[-65,55,49],[-32,51,45]]),[-15,47,43],[0,46,43]],16):shape(lower,cloth,[[-263,31,31],[-217,47,44],[-199,52,47],
         [-189,51,46],[-169,57,51,-1],[-105,65,57,-3],[-76,67,59,-3],[-49,66,59,-2],
         [-33,65,59,-1],[-21,63,57],[-13,64,58],[0,64,58]],16)
       workGloves.cuff(kit,look.gloves)
@@ -826,7 +911,7 @@ function createOperator(guest=false,preview=null) {
     // rings. Both empty sockets stay visible when the tools are in use.
     if(look.top[0]===18 && look.legs[0]===18) {
       // The swim waistband carries the holsters on a short rear strap.
-      shape(ink,cloth,[[-10,135,182],[-6,153,196],[13,153,196],[17,135,182]],20,.54*PI,1.46*PI)
+      shape(ink,cloth,[[-10,153,190],[-6,166,205],[13,166,205],[17,153,190]],20,.64*PI,1.36*PI)
     } else {
       shape(ink,cloth,[[-42,143,194],[-36,154,203],[22,154,203],[27,148,197]],32)
       for(const y of [-32,15]) shape(seam,cloth,[[y,155,204],[y+5,155,204]],32)

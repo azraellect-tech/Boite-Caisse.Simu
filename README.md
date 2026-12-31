@@ -8,6 +8,12 @@
 
 **Repère dans le menu** · `v0.2.11 · d04064b` sur les deux postes en LAN (protocole 31). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Silhouettes · Essai 17.7.23
+
+À l’accueil, appuyez sur **E** devant la penderie. Choisissez **Plage**, puis alternez entre **Féminin** et **Masculin**. Utilisez **←** et **→** pour comparer la vue de face, de trois quarts et de profil. La taille suit la courbe des hanches et la couture passe sous le bassin. Vérifiez aussi le haut des cuisses avec le pantalon **Quai 07**.
+
+Pour voir la coupe en mouvement, validez la tenue et courez jusqu’au garage en vue extérieure. Montez dans un véhicule puis redescendez. [Voir les contrôles de l’essai](ROADMAP.md#silhouettes-17723).
+
 ### Plage · Essai 17.7.22
 
 À l’accueil, appuyez sur **E** devant la penderie. Dans **Tenues**, choisissez **Plage**, la vignette **19** à côté de la tenue de quai.

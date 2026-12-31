@@ -29,7 +29,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et tenues de plage 17.7.22 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et silhouettes 17.7.23 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -510,6 +510,13 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `d04064b`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, ses sources et la synchronisation des tenues dans deux sessions Electron sous Linux.
 - [ ] Sur deux PC Windows, comparer les deux modèles en marche et en cabine. Scanner avec le seau, le ranger puis vérifier le vernis chez le partenaire.
 
+#### Silhouettes 17.7.23
+
+- [x] Redessiner le bassin et le haut des cuisses sur les deux modèles. Raccorder le maillot sous le bassin et adoucir le devant du pantalon.
+- [x] Revoir les volumes du buste, des épaules, des hanches et des jambes à partir des trois vues. Conserver les tenues, les prises et les favoris.
+- [x] Comparer les silhouettes à échelle égale dans le moteur 3D. Contrôler les articulations des 38 combinaisons de base et mesurer les raccords du maillot dans six poses.
+- [ ] Sur Windows, [essayer les deux silhouettes](README.md#silhouettes--essai-17723) avec Plage et Quai 07. Vérifier la course, la montée en cabine et le rendu chez le partenaire.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
@@ -629,6 +636,7 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 17.7.20 | [Accueil et caristes](#accueil-et-caristes-17720) · en essai | Vérifier les deux modèles, le départ à pied et les places des deux joueurs. |
 | 17.7.21 | [Silhouette](#silhouette-17721) · en essai | Comparer le visage et la coupe de la tenue de quai de face, de dos et de profil. |
 | 17.7.22 | [Plage](#plage-17722) · en essai | Essayer les maillots, les tongs, le seau et les mains nues avec ou sans vernis. |
+| 17.7.23 | [Silhouettes](#silhouettes-17723) · en essai | Vérifier le profil du bassin et les raccords des deux modèles au vestiaire et en mouvement. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.

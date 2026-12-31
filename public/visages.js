@@ -1,7 +1,7 @@
 // Coordinates in mm, facing +X. The nose, cheeks, chin and eye sockets
 // belong to a continuous surface. Its projection also anchors the details.
 function drawOperatorFace(kit,look) {
-  const {patch,shape,oval,pad,skin,ink,white,cloth,leather,plastic,tape}=kit
+  const {patch,shape,oval,pad,skin,ink,white,cloth,leather,dermis,plastic,tape}=kit
   const {PI,abs,sin,cos,sqrt,max,min,exp}=Math
   const woman=look.body===1,hat=look.head[0],hair=uniforms.hair[look.face[1]],style=look.face[2]
   const makeup=woman && style===2
@@ -66,7 +66,7 @@ function drawOperatorFace(kit,look) {
   // Denser samples at the bridge, the nostrils, the lids and the lips.
   const levels=[-12,-9,-3,6,12,17,23,27,34,40,47,55,59,62,65,68,71,74,78,82,
     86,90,95,99,103,107,111,115,119,124,130,139,149,160,185,203,217]
-  if(!sealed) patch(levels.length-1,52,leather,(u,v,i,j)=>{
+  if(!sealed) patch(levels.length-1,52,dermis,(u,v,i,j)=>{
     const y=levels[j],d=abs(u*2-1),t=d/.76
     const a=(u<.5?-1:1)*(t<1?.49*t+.82*t*t:mix(1.31,PI,(d-.76)/.24))
     const [x,rx,rz]=section(y),z=rz*sin(a),c=cos(a)
@@ -83,7 +83,7 @@ function drawOperatorFace(kit,look) {
   })
   // Sealed helmets conceal the face but leave the underside of the neck.
   if(sealed) {
-    oval(skin,leather,8,16,0,83,26,78,14)
+    oval(skin,dermis,8,16,0,83,26,78,14)
     return
   }
   for(const s of sides) {
@@ -171,19 +171,19 @@ function drawOperatorFace(kit,look) {
   // Ear shells and two little curves of soft tissue inside each helix.
   for(const s of sides) {
     if(woman) {
-      shape(skin,leather,[[56,0,0,0,81*s],[60,8,7,-1,82*s],[70,13,13,-4,83*s],
+      shape(skin,dermis,[[56,0,0,0,81*s],[60,8,7,-1,82*s],[70,13,13,-4,83*s],
         [90,15,12,-9,84*s],[105,11,9,-11,84*s],[110,0,0,-12,84*s]],14)
-      oval(warm,leather,-10,86,93*s,10,17,5,12)
-      oval(shadow,leather,-6,80,97*s,5,6,3,8)
-      oval(skin,leather,0,77,95*s,4,5,4,8)
+      oval(warm,dermis,-10,86,93*s,10,17,5,12)
+      oval(shadow,dermis,-6,80,97*s,5,6,3,8)
+      oval(skin,dermis,0,77,95*s,4,5,4,8)
       continue
     }
-    shape(skin,leather,[[51,0,0,0,93*s],[55,9,10,-1,93*s],[68,14,14,-4,94*s],
+    shape(skin,dermis,[[51,0,0,0,93*s],[55,9,10,-1,93*s],[68,14,14,-4,94*s],
       [89,17,15,-9,95*s],[102,16,13,-12,94*s],[111,10,7,-13,94*s],[113,0,0,-13,94*s]],14)
-    oval(warm,leather,-10,86,106*s,11,20,5,12)
-    oval(shadow,leather,-6,80,108*s,6,8,4,8)
-    shape(skin,leather,[[72,0,0,-12,110*s],[84,3,2,-13,111*s],[95,5,3,-12,110*s],[98,0,0,-9,107*s]],8)
-    oval(skin,leather,0,77,107*s,4,6,5,8)
+    oval(warm,dermis,-10,86,106*s,11,20,5,12)
+    oval(shadow,dermis,-6,80,108*s,6,8,4,8)
+    shape(skin,dermis,[[72,0,0,-12,110*s],[84,3,2,-13,111*s],[95,5,3,-12,110*s],[98,0,0,-9,107*s]],8)
+    oval(skin,dermis,0,77,107*s,4,6,5,8)
   }
   // Hair is gathered at the nape under an open brim. The knot stays
   // inside the collision envelope and is tucked away under closed hoods.
