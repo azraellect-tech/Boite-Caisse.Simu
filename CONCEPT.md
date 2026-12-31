@@ -1,6 +1,6 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**[Télécharger le portable Windows x64 · Guidons du T18 et du G16 17.7.34 · 951922f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Mains au volant et aux leviers 17.7.35 · 6fd0cc7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe)** · [Fichier de la branche](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) · [Vérifier la révision et le SHA-256](#télécharger-lexécutable)
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
@@ -1479,13 +1479,26 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**[Télécharger le portable Windows x64 · Mains au volant et aux leviers 17.7.35 · 6fd0cc7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe)**
+
+v0.2.11 · non signé · 153 297 128 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) · [Sources `6fd0cc7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6fd0cc74ea53eddcb2c22132c2dc77e4782b21d3)
+
+SHA-256 `49630e6b98ae85762e01e8ec59f401afad55cd1d453cec599a7dc644b9f4a33c`
+
+Le menu de cet essai doit afficher **v0.2.11 · 6fd0cc7**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe"
+```
+
 **[Télécharger le portable Windows x64 · Guidons du T18 et du G16 17.7.34 · 951922f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe)**
 
 v0.2.11 · non signé · 153 295 119 octets · [Fichier sur `correction-visuelle-personnage`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) · [Sources `951922f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/951922f0f8be0484ad6f4feb3aff36d09d22e2c0)
 
 SHA-256 `f1a024159f05bd7446ed61ce2c7ce5914a46f3316d21a54a5f36d9edc776e316`
 
-Le menu de cet essai doit afficher **v0.2.11 · 951922f**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
+Le menu de l’essai 17.7.34 affiche **v0.2.11 · 951922f**. Si le téléchargement direct demande une connexion, ouvrez le [fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) et choisissez **Download raw file**. Dans un clone de `correction-visuelle-personnage`, utilisez Git LFS.
 
 ```powershell
 git lfs pull --include="windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe"
@@ -2098,3 +2111,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Portable 17.7.34 · `951922f`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les contrôles des roues, des guidons, des gabarits et des deux modèles de cariste passent sur les fichiers extraits. Le test du parc et l’essai de braquage simultané sur deux instances LAN ont également réussi sur les sources.
 
 **Après `45a111a` · Mains au volant et aux leviers 17.7.35** — Raccord des mains à la rotation du volant et aux commandes mobiles du pupitre. La pose suit le rapport, la hauteur et le bouton de prise en solo et en LAN. Alignement de la boule des deux rendus et ajout du support des commandes sur les deux postes à guidon. Conduite et protocole LAN 33 inchangés.
+
+**Portable 17.7.35 · `6fd0cc7`** — [Exécutable x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) archivé avec Git LFS sur `correction-visuelle-personnage`. Code, révision, icônes et intégrité du paquet vérifiés. Les contrôles des mains, des vitesses, des roues, des gabarits, du corps et des déplacements à pied passent sur les fichiers extraits.

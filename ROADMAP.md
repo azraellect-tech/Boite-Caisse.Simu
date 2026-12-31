@@ -1,6 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**[Télécharger le portable Windows x64 · Guidons du T18 et du G16 17.7.34 · 951922f](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Guidons-17.7.34-951922f-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+**[Télécharger le portable Windows x64 · Mains au volant et aux leviers 17.7.35 · 6fd0cc7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
 
 **Essai en cours · [Mains au volant et aux leviers 17.7.35](#mains-au-volant-et-aux-leviers-17735)** · `correction-visuelle-personnage` · LAN 33
 
@@ -652,6 +652,7 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Suivre la boule et la jante des cinq volants et conserver les prises sur les deux guidons.
 - [x] Animer le passage de la main droite au sélecteur, à la commande des fourches ou au poussoir et son retour à la direction.
 - [x] Contrôler les deux modèles de cariste sur les sept véhicules, puis essayer les braquages et les commandes simultanées sur deux instances LAN.
+- [x] Compiler et contrôler le [portable `6fd0cc7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Mains-17.7.35-6fd0cc7-Windows-x64.exe) et lancer les tests sur les fichiers extraits.
 - [ ] Valider [les gestes sous Windows](README.md#mains-au-volant-et-aux-leviers--essai-17735) en cabine et en vue extérieure.
 
 ## Étape 16 · Carrière partagée et synchronisation LAN
