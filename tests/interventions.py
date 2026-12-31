@@ -19,7 +19,10 @@ with sync_playwright() as pw:
       window.run=n=>{for(let i=0;i<n;++i) simulate(physicsStep);update();interventions.draw()}
       window.testGate={x:-sideWall+1.4,z:-10.26,yaw:Math.PI}
       window.testBox={x:4,z:warehouseSouth()-1.6,yaw:Math.PI/2}
-      window.testRear=()=>({x:x-2.2*Math.cos(heading),z:z-2.2*Math.sin(heading),yaw:heading})
+      window.testRear=()=>{
+        const behind=yard.runningGear().rear-.9
+        return {x:x+behind*Math.cos(heading),z:z+behind*Math.sin(heading),yaw:heading}
+      }
       window.actHere=(id,p)=>{
         if(!interventions.perform(id,p)) throw Error(id+' '+JSON.stringify(interventions.actions(p)))
       }

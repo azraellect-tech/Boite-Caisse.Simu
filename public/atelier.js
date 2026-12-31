@@ -52,7 +52,7 @@ const floorWork=(()=>{
         return {x:jackStart[0],z:jackStart[1]}
       return pallets[0]
     }
-    if(k===4) return {x:x-1.6*Math.cos(heading),z:z-1.6*Math.sin(heading)}
+    if(k===4) return interventions.pumpTarget() || {x,z}
     if(k===5) return {x:4,z:warehouseSouth()-.35}
     if(k===8) return recharge.target(id,lanRole==='guest')
     return {x:-sideWall+.3,z:-10.26}
@@ -68,7 +68,12 @@ const floorWork=(()=>{
       if(n===3) { [px,pz]=jackStart; yaw=0 }
     }
     if(!n || n===4 || n===5) interventions.exercise(!n?'all':n===4?'pumpFault':'outage')
-    if(n===4) {px=2.2;pz=3;yaw=Math.PI}
+    if(n===4) {
+      const rear=interventions.pumpTarget()
+      px=rear.x-.9*rear.c
+      pz=rear.z-.9*rear.s
+      yaw=heading
+    }
     if(n===5) {px=4;pz=warehouseSouth()-1.6}
     if(n===6) {px=-sideWall+1.4;pz=-10.26;yaw=Math.PI}
     if(n===7) {px=inlets[0].x;pz=inlets[0].z;yaw=Math.PI}

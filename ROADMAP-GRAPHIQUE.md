@@ -6,6 +6,12 @@
 
 L’essai `essai-17.7` affiche `21c4df8` dans le menu. Le commit `e98fa7b` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur l’icône du chariot électrique dans l’Explorateur et la barre des tâches de Windows. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Pompe et ombres des véhicules · 17.7.26
+
+Le T18 affichait le boîtier à la distance prévue pour l’E25. Sur le diesel, le même décalage le cachait dans le contrepoids. Les six engins de levage utilisent désormais la face de leur pare-chocs pour placer le manomètre et le voyant. Le boîtier suit le roulis et le tangage du châssis. Le TR7 conserve uniquement son attelage à cet emplacement.
+
+Les quatre empreintes suivent les pivots, le rayon et la largeur des roues visibles. Le lot d’ombres existant couvre les deux véhicules actifs en LAN, y compris les galets avant du R20. L’ombre sous le châssis s’adapte à sa longueur et à sa largeur. [Contrôles du parc](ROADMAP.md#pompe-17726)
+
 ### E25 · Icône Windows 17.7.25
 
 - [x] Créer une [illustration originale](docs/Quai-07-E25.png) du chariot électrique sur fond transparent avec un contour clair et une silhouette contrastée.

@@ -8,6 +8,12 @@
 
 **Repère dans le menu** · `v0.2.11 · 21c4df8` sur les deux postes en LAN (protocole 31). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Pompe · Essai 17.7.26
+
+Descendez du T18 et faites le tour du transpalette. Le boîtier **POMPE** est fixé au milieu du pare-chocs arrière, sous le dossier. Placez-vous face au manomètre, mains libres, puis faites un **clic droit** pour lancer le diagnostic. **F2 → Travail à pied → 04 · Dépanner la pompe** permet de répéter le diagnostic, la purge et le contrôle de pression.
+
+Le gerbeur, l’électrique classique, le mât rétractable, le diesel et le chariot à pinces ont chacun leur point de fixation. Le tracteur TR7 garde son attelage dégagé. Les ombres de contact suivent les roues de chaque modèle. [Suivi du correctif](ROADMAP.md#pompe-17726)
+
 ### Icône · Essai 17.7.25
 
 <img src="docs/Quai-07-E25.png" width="112" height="112" alt="Chariot électrique E25 jaune avec gyrophare orange et numéro 07">

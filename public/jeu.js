@@ -1167,7 +1167,8 @@ const shell=(...args)=>panelBox(truck,...args)
 shell(-.12,.41,0,2.12,.42,.71,.075,framePaint)
 shell(-.09,.69,0,2.18,.102,1.22,.041,bodyPaint)
 shell(-.86,.914,0,.71,.472,1.22,.115,bodyPaint)
-shell(-1.192,.735,0,.126,.22,1.16,.06,rubber)
+const rearBumper=yard.runningGear('base').bumper
+shell(rearBumper.x,rearBumper.y,0,rearBumper.depth,.22,1.16,.06,rubber)
 shell(-.36,.812,0,.54,.205,.68,.076,rubber)
 shell(-.58,1.129,0,.15,.65,.66,.07,rubber).rotation.z=.085
 shell(-.611,1.444,0,.14,.17,.43,.045,rubber)
@@ -4450,12 +4451,12 @@ const contactBatch=(()=>{
   }
   const scale=new THREE.Vector3()
   function vehicle(list) {
-    for(const {knuckle} of list) {
-      knuckle.updateWorldMatrix(true,false)
-      const m=knuckle.matrixWorld.elements
-      const fade=1-THREE.MathUtils.smoothstep(m[13]-tyreRadius,.02,.15)
+    for(const {knuckle,pivot=knuckle,r=tyreRadius,width=treadWidth} of list) {
+      pivot.updateWorldMatrix(true,false)
+      const m=pivot.matrixWorld.elements
+      const fade=1-THREE.MathUtils.smoothstep(m[13]-r,.02,.15)
       if(!fade) continue
-      stamp(m[12],.039,m[14],Math.atan2(-m[2],m[0]),.51,.39,.82*fade,null)
+      stamp(m[12],.039,m[14],Math.atan2(-m[2],m[0]),.51*r/tyreRadius,.39*width/treadWidth,.82*fade,null)
       wheels++
     }
   }
@@ -4464,8 +4465,9 @@ const contactBatch=(()=>{
     mesh.count=feet=wheels=0
     truckShadow.material.opacity=enabled?.57:.95
     if(!enabled) return
-    vehicle(tyres)
-    if(lanModel?.truck.visible) vehicle(lanModel.wheels)
+    const guest=lanRole==='guest'
+    vehicle(fleetVisuals.activeWheels(guest))
+    if(lanModel?.truck.visible && lanOther) vehicle(fleetVisuals.activeWheels(!guest))
     for(const p of pallets) {
       p.shade.visible=false
       if(!p.active || !p.model.visible || p.outbound || p.loose || p.lanLoose || p.lost) continue
@@ -4567,7 +4569,10 @@ function draw(pedestrian=walking.state) {
   ledFill.intensity=outage || indirect.enabled?0:.65
   renderer.shadowMap.needsUpdate=true
   truckShadow.visible=!truckPose
-  truckShadow.position.set(x,.037,z)
+  const chassis=yard.spec(),standard=yard.spec('base')
+  const center=(standard.length-chassis.length)/2
+  truckShadow.position.set(x+center*Math.cos(heading),.037,z+center*Math.sin(heading))
+  truckShadow.scale.set(chassis.length/standard.length,chassis.width/standard.width,1)
   truckShadow.rotation.z=-heading
   const aspect=canvas.width/canvas.height
   const eastRoad=manualDock.vehicle.visible,westRoad=westDock.vehicle.visible
@@ -4603,7 +4608,6 @@ function draw(pedestrian=walking.state) {
     const row=p.bay?.row || (p.tier && rows.find(r=>overlaps(r.bounds,footprint(p))))
     if(row) p.model.visible=row.alpha>.5
   }
-  contactBatch.update(film.contacts)
   if(!film.contacts) for(const p of pallets) {
     const {position}=p.model
     const base=ground+(p!==cargo?tiers[p.tier]:0)
@@ -4649,6 +4653,8 @@ function draw(pedestrian=walking.state) {
   walking.prepare(aspect,pedestrian)
   chargeVisual.draw()
   yard.draw(seated)
+  // Les roues visibles et leur braquage ne sont en place qu'après le choix du modèle.
+  contactBatch.update(film.contacts)
   if(renderProbe.active) renderProbe.enter('weather')
   cour.draw()
   if(renderProbe.active) renderProbe.enter('stock')

@@ -222,7 +222,7 @@ function createFleetVisuals() {
   function chassis(id,p,running) {
     const {box,round,bar,decal}=p
     const [color]=models[id],label=emblem+names.indexOf(id)
-    const {rear,half,axle,step,compact,big}=running
+    const {rear,half,axle,step,compact,big,bumper}=running
     const tug=id==='tracteur',reach=id==='retract'
     const height=big?1.245:compact?1.076:1.15
     const edge=tug?frost:color
@@ -251,7 +251,7 @@ function createFleetVisuals() {
     const face=rear+.049,front=compact?.027:-.547
     const span=front-face,centre=(front+face)/2
     box(color,centre,compact?.698:(height+top)/2,0,span,compact?.149:height-top,compact?.72:slab*2,.062)
-    box(rubber,face+.047,top-.017,0,.105,.174,slab*2+.01,.038,tire)
+    box(rubber,bumper.x,bumper.y,0,bumper.depth,.174,slab*2+.01,.038,tire)
     box(steel,centre,top-.053,0,span,.129,2*slab,.034)
     for(const s of S) {
       if(compact) {
@@ -579,8 +579,9 @@ function createFleetVisuals() {
       const tiny=reach && !rear
       const r=tiny?.113:radius
       const pivot=group(model,tiny?1.829:rear?axle:.66,r+.012,s*(tiny?.53:track))
-      const rim=wheelParts(pivot,r,tiny?.076:tireWidth,s,color)
-      wheels.push({s,rear,pivot,rim,r})
+      const width=tiny?.076:tireWidth
+      const rim=wheelParts(pivot,r,width,s,color)
+      wheels.push({s,rear,pivot,rim,r,width})
     }
     // A tiller replaces the wheel on both compact power trucks.
     let tiller
@@ -754,10 +755,11 @@ function createFleetVisuals() {
       m.material=finish(style)
     })
   }
+  const slotKey=(id,guest)=>(id==='base'||id==='elec')?id+!!guest:id
   function show(state,source,remote,seated,style) {
     if(!state || !models[state.id] || source && state.id==='base') return
     const {id}=state
-    const key=(id==='base'||id==='elec')?id+!!state.guest:id
+    const key=slotKey(id,state.guest)
     let unit=slots.get(key)
     if(!unit) {
       unit=vehicle(id)
@@ -890,5 +892,10 @@ function createFleetVisuals() {
       if(z>south && depotPlan.inside(x,z)) visit(trailer.model)
     }
   }
-  return {draw,end,releasePBR,parkedInGarage,preview(id){return vehicle(models[id]?id:'base').model}}
+  function activeWheels(guest) {
+    const id=yard.current(guest)
+    if(id==='base') return guest===(lanRole==='guest')?tyres:lanModel.wheels
+    return slots.get(slotKey(id,guest)).wheels
+  }
+  return {draw,end,releasePBR,parkedInGarage,activeWheels,preview(id){return vehicle(models[id]?id:'base').model}}
 }

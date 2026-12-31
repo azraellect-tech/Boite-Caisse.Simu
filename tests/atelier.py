@@ -215,7 +215,8 @@ with sync_playwright() as pw:
       tomorrow()
       if(shift.day!==2) return false
       const second=statement(2)
-      stand(x-2.2*Math.cos(heading),z-2.2*Math.sin(heading),heading)
+      const behind=yard.runningGear().rear-.9
+      stand(x+behind*Math.cos(heading),z+behind*Math.sin(heading),heading)
       act('service-check')
       act('service-maintain')
       if(statement(2).cash!==second.cash+25 || statement(2).xp!==second.xp+4) return false

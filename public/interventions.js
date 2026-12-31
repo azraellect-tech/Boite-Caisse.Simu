@@ -86,6 +86,21 @@ const interventions=(()=>{
     if(job.gate!==Number(job.raised) && !reserved() && !activeEvent('outage'))
       channels.push(['west-shutter','door',.15,.84,semi.west])
   }
+  // Le dos du boîtier s'encastre de 16 mm dans la face du pare-chocs.
+  const caseDepth=.12
+  function pumpMount(guest) {
+    const id=yard.current(guest)
+    if(!yard.spec(id).pump) return null
+    const b=yard.runningGear(id).bumper
+    return {u:b.x-b.depth/2-caseDepth/2+.016,y:b.y}
+  }
+  function pumpTarget(guest=own()) {
+    const t=guest===own()?{x,z,heading,truckPose}:lanOther
+    const mount=pumpMount(guest)
+    if(!mount || !t || t.truckPose) return null
+    const c=Math.cos(t.heading),s=Math.sin(t.heading)
+    return {x:t.x+mount.u*c,z:t.z+mount.u*s,c,s}
+  }
   function actions(p,guest=false) {
     const list=[]
     if(!p || p.board || p.seat) return list
@@ -120,12 +135,9 @@ const interventions=(()=>{
       offer(gateX,gateZ,job.raised?'door-quay-close':'door-quay-open',
         job.raised?'Fermer le rideau E04':'Ouvrir le rideau E04','Barrière de quai verrouillée',.6,lock)
     }
-    const t=guest===(lanRole==='guest')?{x,z,heading}:lanOther
-    if(!t) return list
-    const c=Math.cos(t.heading),s=Math.sin(t.heading)
-    const rearX=t.x-1.28*c,rearZ=t.z-1.28*s
-    if(!near(rearX,rearZ,1.45) || (p.x-t.x)*c+(p.z-t.z)*s> -1.2) return list
-    const service=(...args)=>offer(rearX,rearZ,...args)
+    const rear=pumpTarget(guest)
+    if(!rear || !near(rear.x,rear.z,1.45) || (p.x-rear.x)*rear.c+(p.z-rear.z)*rear.s>0) return list
+    const service=(...args)=>offer(rear.x,rear.z,...args)
     const stage=job.day===day()?job[key(guest)]:UNCHECKED
     if(fault(guest)) {
       if(stage===LEAK)
@@ -433,7 +445,7 @@ const interventions=(()=>{
     // the local driver's parked truck and never becomes part of the rig.
     const node=group(scene)
     node.name='Contrôle hydraulique'
-    panelBox(node,0,0,0,.514,.196,.12,.026,midnight)
+    panelBox(node,0,0,0,.514,.196,caseDepth,.026,midnight)
     panelBox(node,0,0,.053,.48,.164,.035,.014,alloy)
     const pressure=dial(node,-.146,0,.074,.076,'bar')
     plate(node,.072,.022,.072,.241,.077,'#132f3f',text=>text('POMPE',.5,.52,.79,'#ffc248'),true)
@@ -441,12 +453,14 @@ const interventions=(()=>{
     for(let i=0;i<6;i++) box(node,-.026+.028*i,-.039,.073,.014,.025,.007,midnight)
     graphics.apply(node)
     return ()=>{
-      node.visible=walking.active && !truckPose && !benchmarkScene
-      if(!node.visible) return
       const guest=lanRole==='guest'
+      const mount=walking.active && !truckPose && !benchmarkScene && pumpMount(guest)
+      node.visible=!!mount
+      if(!mount) return
       const low=fault(guest),stage=job.day===day()?job[key(guest)]:UNCHECKED
-      node.position.set(x-1.25*Math.cos(heading),.753,z-1.25*Math.sin(heading))
-      node.rotation.y=-Math.PI/2-heading
+      node.position.set(mount.u,mount.y,0).applyQuaternion(truck.quaternion).add(truck.position)
+      node.quaternion.copy(truck.quaternion)
+      node.rotateY(-Math.PI/2)
       pilot(low?(stage>=LEAK?'test':'fault'):'ready')
       pressure(low?(stage===PURGED?.57:.12):.803)
     }
@@ -464,6 +478,6 @@ const interventions=(()=>{
     updateGate(off)
     updatePump()
   }
-  return {actions,perform,step,reset,save,valid,restore,sync:restore,
+  return {actions,perform,pumpTarget,step,reset,save,valid,restore,sync:restore,
     get busy(){return moving()},exercise,event,repaired,pumpBoost,draw,sound}
 })()

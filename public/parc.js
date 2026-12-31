@@ -53,7 +53,10 @@ const yard=(()=>{
     const tireWidth=compact?.148:big?.259:.21
     const axle=rear+(compact?.29:big?.55:id==='retract'?.375:.49)
     const track=id==='base'?.57:half-tireWidth/2-.062
-    return [id,{rear,half,axle,radius,tireWidth,track,compact,big,step:compact?.198:-.064}]
+    // Centre et épaisseur du pare-chocs arrière, communs au modèle et à l'atelier.
+    const bumper=id==='base'?{x:-1.192,y:.735,depth:.126}:
+      {x:rear+.096,y:compact?.600:big?.764:.703,depth:.105}
+    return [id,{rear,half,axle,radius,tireWidth,track,bumper,compact,big,step:compact?.198:-.064}]
   }))
   const runningGear=(id=current())=>trains.get(id)||trains.get('base')
   const boost=id=>id==='retract'?stroke*(interpolated?.reach??data.reach):0

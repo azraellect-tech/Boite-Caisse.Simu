@@ -542,6 +542,14 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Comparer les dix tailles dans les ressources des deux exécutables. Vérifier le retour à pied devant le casier et la position de l’E25 après redémarrage en service libre.
 - [ ] Sur Windows, comparer le fichier et la barre des tâches, réduire la fenêtre et relancer le jeu depuis une nouvelle épingle.
 
+#### Pompe 17.7.26
+
+- [x] Reproduire sur le T18 le boîtier suspendu et les ombres derrière les pneus. Comparer les sept engins de trois quarts et de profil.
+- [x] Utiliser le pare-chocs de chaque engin de levage pour le manomètre, les actions à pied et la flèche de l’exercice. Supprimer le boîtier et l’action sur le TR7 sans levage.
+- [x] Vérifier [la fixation et les ombres](tests/pompe.py) sur les sept modèles, y compris les petites roues du R20. Contrôler les deux rôles LAN avec un T18 et un D50.
+- [x] Vérifier [le dépannage](tests/interventions.py) au clic droit et [la prime de l’atelier](tests/atelier.py) en carrière.
+- [ ] Confirmer sur Windows le résultat du [tour du véhicule](README.md#pompe--essai-17726), puis l’entretien à deux avec des engins de longueurs différentes.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
