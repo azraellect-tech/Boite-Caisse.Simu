@@ -6,6 +6,13 @@
 
 L’essai `essai-17.7` affiche `014f38b` dans le menu. Le commit `0b6b088` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Le contrôle visuel porte sur la fixation du boîtier de pompe à l’arrière des engins. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
+### Leviers de cabine · 17.7.28
+
+- [x] Retirer les poignées fixes du pupitre Blender. Utiliser les mêmes commandes mobiles en rendu classique et avec les modèles GLB.
+- [x] Placer la grille verticale 2, 1, R sur le sélecteur noir de droite. Afficher le rapport actif sur le pommeau et sur l’écran de conduite, en préservant la jauge d’énergie.
+- [x] Animer les leviers sur leurs embases et enfoncer le bouton rouge dans sa couronne. Sur le T18 et le TR7, fixer le bouton directement sur le pupitre.
+- [ ] Vérifier en conditions de jeu sous Windows le contraste du marquage en première, en deuxième et en recul.
+
 ### Autonomie et gazole · 17.7.27
 
 - [x] Réserver la ligne basse de l’écran 3D de chaque véhicule à la réserve, avec pictogramme, libellé, segments et pourcentage. Conserver la valeur en cas de coupure ou de fiche coincée. Réutiliser la texture tant que les valeurs restent identiques.

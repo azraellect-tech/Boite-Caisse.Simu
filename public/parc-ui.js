@@ -225,7 +225,7 @@ function createFleetUI() {
         <dl id="fleet-numbers">
           <div><dt>Capacité</dt><dd id="fleet-capacity"></dd></div>
           <div><dt>Levée</dt><dd id="fleet-lift"></dd></div>
-          <div><dt>Vitesse</dt><dd id="fleet-speed"></dd></div>
+          <div><dt>1re / 2e · km/h</dt><dd id="fleet-speed"></dd></div>
           <div><dt id="fleet-source"></dt><dd id="fleet-energy"></dd></div>
         </dl>
         <div id="fleet-task">
@@ -384,7 +384,7 @@ function createFleetUI() {
     set('controls',item.controls)
     set('capacity',item.capacity?item.capacity.toLocaleString('fr-FR')+' kg':'—')
     set('lift',item.lift?distance(item.lift):'—')
-    set('speed',item.speed.toLocaleString('fr-FR')+' km/h')
+    set('speed',item.speed.toLocaleString('fr-FR')+' / '+item.secondSpeed)
     set('source',v?(item.fuel?'Réservoir':'Batterie'):'Motorisation')
     set('energy',v?Math.round(v.energy)+' %':item.fuel?'Diesel':'Électrique')
     $('fleet-task').hidden=!item.mission

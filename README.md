@@ -8,6 +8,25 @@
 
 **Repère dans le menu** · `v0.2.11 · 014f38b` sur les deux postes en LAN (protocole 31). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
+### Vitesses · Essai 17.7.28
+
+Chaque engin démarre en **1re**, à la vitesse de la version précédente. Au volant, faites rouler la **molette vers le haut** pour passer en **2e** sur une ligne droite. Tournez-la **vers le bas** pour revenir en **1re** avant de manœuvrer. En vue extérieure, le rapport apparaît à côté de la vitesse. À pied, la molette change toujours d’outil.
+
+| Engin | 1re à vide | 2e à vide |
+|---|---:|---:|
+| Transpalette électrique T18 | 10 km/h | 15 km/h |
+| Gerbeur G16 | 11 km/h | 16 km/h |
+| Électrique classique E25 | 18,09 km/h | 24 km/h |
+| Mât rétractable R20 | 14 km/h | 19 km/h |
+| Gros diesel D50 | 21 km/h | 27 km/h |
+| Chariot à pinces P24 | 13 km/h | 18 km/h |
+| Tracteur TR7 | 16 km/h | 22 km/h |
+
+- **Maintenez S** pour reculer. Le levier noir se tire vers **R** puis reprend le rapport avant choisi quand le recul s’arrête. Le deuxième rapport ne rend pas la marche arrière plus rapide.
+- **Maj** reste disponible pour les manœuvres lentes. La charge et l’usure continuent de limiter la vitesse.
+- **Espace** actionne le bouton rouge. Il reste enfoncé en mode Porter. Le levier de gauche accompagne la montée et la descente réelles des fourches, puis se recentre. Le T18 et le TR7 ont un poussoir fixe pour la levée courte et l’attelage respectivement.
+- **P** indique les deux vitesses de chaque engin. En réseau, utilisez cette version sur les deux postes.
+
 ### Énergie · Essai 17.7.27
 
 En cabine, regardez la ligne du bas sur l’écran de conduite. Elle affiche la **batterie** des cinq électriques ou le **gazole** du D50 et du tracteur TR7. La jauge passe à l’orange sous 20 % puis au rouge sous 10 %. La jauge du haut de l’écran a été retirée.

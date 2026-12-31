@@ -319,17 +319,23 @@ Le relais reprend la position de L001 entre les quatre premières étapes. À ch
 
 **Changer d’engin.** Choisissez l’engin dans **P** et suivez la flèche. Descendez avec **X** à l’arrêt, fourches basses, à vide et hors de la semi. Débranchez le câble avant de changer de véhicule. La fiche arrachée bloque le changement jusqu’au lendemain. À pied, approchez d’un flanc libre et appuyez à nouveau sur **X**. Chaque engin reste là où vous le laissez. Si sa place de livraison est occupée, dégagez-la et sélectionnez-le à nouveau pour le recevoir sans frais.
 
-| Ordre et véhicule | Achat | Charge | Vitesse à vide | Châssis L × l | Levée maxi | Rayon lent | Défi du garage et prime |
+| Ordre et véhicule | Achat | Charge | 1re / 2e à vide | Châssis L × l | Levée maxi | Rayon lent | Défi du garage et prime |
 |---|---:|---:|---:|---:|---:|---:|---|
-| 1 · T18 Transpalette électrique | Offert | 1 600 kg | 10 km/h | 1,65 × 1,02 m | 0,20 m | 1,05 m | Déplacer une palette de 5 m au sol · 35 € |
-| 2 · G16 Gerbeur | 235 € | 1 150 kg | 11 km/h | 1,90 × 1,12 m | 2,10 m | 1,25 m | Ranger au premier étage · 55 € |
-| 3 · E25 Électrique classique | 350 € | 1 350 kg | 18,09 km/h | 2,32 × 1,42 m | 4 m | 1,79 m | Desservir deux étages, sans défi rémunéré |
-| 4 · R20 Mât rétractable | 460 € | 1 350 kg | 14 km/h | 2,04 × 1,26 m | 5,90 m | 1,35 m | Ranger en hauteur mât sorti · 85 € |
-| 5 · D50 Gros diesel | 530 € | 2 500 kg | 21 km/h | 2,85 × 1,68 m | 4 m | 2,65 m | Déplacer au moins 1 000 kg sur 4 m · 95 € |
-| 6 · P24 Chariot à pinces | 385 € | 1 350 kg | 13 km/h | 2,42 × 1,46 m | 4 m | 2,15 m | Déplacer une palette simple de 4 m entre les mâchoires · 70 € |
-| 7 · TR7 Tracteur | 610 € | Remorque chargée de 1 900 kg | 16 km/h | 2,35 × 1,42 m | Aucune | 2,40 m | Dételer dans les 2 m du centre de la cible · 110 € |
+| 1 · T18 Transpalette électrique | Offert | 1 600 kg | 10 / 15 km/h | 1,65 × 1,02 m | 0,20 m | 1,05 m | Déplacer une palette de 5 m au sol · 35 € |
+| 2 · G16 Gerbeur | 235 € | 1 150 kg | 11 / 16 km/h | 1,90 × 1,12 m | 2,10 m | 1,25 m | Ranger au premier étage · 55 € |
+| 3 · E25 Électrique classique | 350 € | 1 350 kg | 18,09 / 24 km/h | 2,32 × 1,42 m | 4 m | 1,79 m | Desservir deux étages, sans défi rémunéré |
+| 4 · R20 Mât rétractable | 460 € | 1 350 kg | 14 / 19 km/h | 2,04 × 1,26 m | 5,90 m | 1,35 m | Ranger en hauteur mât sorti · 85 € |
+| 5 · D50 Gros diesel | 530 € | 2 500 kg | 21 / 27 km/h | 2,85 × 1,68 m | 4 m | 2,65 m | Déplacer au moins 1 000 kg sur 4 m · 95 € |
+| 6 · P24 Chariot à pinces | 385 € | 1 350 kg | 13 / 18 km/h | 2,42 × 1,46 m | 4 m | 2,15 m | Déplacer une palette simple de 4 m entre les mâchoires · 70 € |
+| 7 · TR7 Tracteur | 610 € | Remorque chargée de 1 900 kg | 16 / 22 km/h | 2,35 × 1,42 m | Aucune | 2,40 m | Dételer dans les 2 m du centre de la cible · 110 € |
 
 Les rayons sont ceux du pivot en manœuvre lente à vide avec **Maj**. Les vitesses correspondent aux engins en bon état avant améliorations. La longueur du châssis exclut les fourches et la remorque. Les numéros des places du garage sud restent indépendants des rangs d’achat. Les places 01 et 02 accueillent les classiques, la 03 le transpalette, la 03B le second T18 en carrière, la 04 le gerbeur, la 05 le rétractable, la 06 le diesel, la 07 les pinces et la 08 le tracteur aligné avec sa remorque.
+
+**Rapports de marche avant · 17.7.28.** Chaque engin démarre en première. Tournez la molette vers le haut pour la deuxième, vers le bas pour la première. Un cran supplémentaire ne change rien au rapport en butée. La seconde augmente la vitesse de pointe sur les trajets dégagés. La masse de la charge, les améliorations, l’usure et les limites de manœuvre continuent à s’appliquer. Rétrograder fait ralentir l’engin progressivement. Avec **Maj**, les deux rapports conservent la même vitesse de précision.
+
+**Marche arrière.** Maintenez **S** pour reculer sur le rapport court. Le sélecteur indique **R**, puis revient au rapport avant choisi quand le recul prend fin. En cabine, le pommeau et le tableau de bord indiquent le rapport. En vue extérieure, il apparaît à côté de la vitesse. Changer d’engin ramène en première. Reprendre une carrière restaure le rapport de conduite de chaque joueur, avec la première par défaut pour les anciennes sauvegardes.
+
+**Essai sur le T18.** À vide, les deux rapports atteignent 10 et 15 km/h. Avec les 740 kg de L001 dans l’exercice du menu **Y**, les vitesses de pointe en ligne droite sont de 6,19 et 9,28 km/h.
 
 **Levée et stockage.** **Espace** lève ou pose. Les flèches changent de niveau dans les limites du mât. Seul le R20 dessert le troisième étage de A01 à A06. Chaque travée offre deux places de front et deux en profondeur à cet étage. Remplissez le fond en premier. À l’arrêt, **M** déploie le mât sur 65 cm puis avance le tablier de 95 cm. Une obstruction arrête le mouvement. Une nouvelle pression inverse la course. Rentrez le mât avant de repartir. L’inventaire distingue l’avant et le fond.
 
@@ -706,6 +712,8 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
+**L’essai 17.7.28 utilise le protocole LAN 33.** Installez cette version sur les deux postes. L’hôte traite les changements de rapport de l’invité indépendamment de ses propres commandes. Les sauvegardes antérieures restent lisibles.
+
 **L’essai 17.7.27 utilise le protocole LAN 32.** Installez le même portable sur les deux postes. Le pistolet et la fiche électrique ont chacun leur propriétaire. Les anciennes sauvegardes sans pistolet restent lisibles.
 
 **Les essais 17.7.22 à 17.7.26 utilisent le protocole LAN 31** pour le nouvel ensemble, les mains nues et le vernis. Les essais 17.7.20 et 17.7.21 utilisent le protocole LAN 30 pour le second modèle, les positions de départ et la place 03B. Le vestiaire 17.7.19 utilisait le protocole LAN 29 pour partager les apparences avec les mêmes collisions dans le hall. Les essais 17.7.17 et 17.7.18 utilisaient le protocole 28. Les conteneurs 17.7.16 utilisaient le 27. Le parc 17.7.15 utilisait le 26. Les essais précédents de la cour utilisaient le 25. Le garage sud seul utilisait le 24. Le premier essai du parc utilisait le 23 et la recharge manuelle le 22. Sur les deux PC du même réseau, lancez la même révision de **Quai 07**. Comparez les sept caractères affichés après la version. L’hôte calcule les dégâts, les paiements et la charge. Les caristes partagent une borne et une seule fiche. Chacun branche son propre chariot et garde sa batterie. Au départ de l’invité, une fiche intacte qu’il utilisait retourne sur son support. Après une rupture, l’erreur persiste. La fiche coincée suit le profil concerné à son retour, y compris si un autre invité joue entre-temps.
@@ -816,7 +824,8 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **R** et **I** à pied | Choisir le geste suivant et fermer le relevé du scanner |
 | **F2** à l’accueil ou en mode libre | Choisir une mission ou ouvrir le [parcours à pied](#atelier-à-pied--essai-groupé-175). En LAN, l’hôte lance la scène |
 | **X** | En solo et en LAN, [descendre à l’arrêt ou remonter à côté de sa propre cabine](#travail-à-pied--essai-1751) |
-| **Z / S** | Avancer / reculer |
+| **Z / S** | Avancer / reculer. S commande automatiquement R |
+| **Molette ↑ / ↓** au volant | Passer en deuxième / revenir en première, en cabine ou en vue extérieure |
 | **Q / D** | Braquer au volant ou se déplacer latéralement à pied |
 | **Maj maintenue** | Au volant, ralentir pour manœuvrer avec précision. À pied, accélérer le pas |
 | **Espace** | Au volant, basculer entre **Porter** et **Déposer** au niveau sélectionné. Au transpalette, lever ou baisser les bras |
@@ -851,6 +860,8 @@ La partie commence en **Déposer** au **Sol**. **Espace** bascule le mode à vid
 En mode **Déposer**, les lames descendent de 19,5 cm par rapport à la position **Porter** du même niveau. La palette se libère lorsqu’elle trouve un appui. En hauteur dans une allée vide, elle reste sur les lames. Pour rejoindre le sol, utiliser ↓ une ou deux fois. Pour l’engager à nouveau au-dessus de la tablette, repasser en **Porter**. Il faut dégager les fourches avant de changer d’étage dans un rayonnage.
 
 ### Tableau de bord
+
+Sur le pupitre de droite, le sélecteur noir comporte une grille verticale **2 / 1 / R**. Il est droit en première, poussé vers l’avant en deuxième et tiré en arrière pour reculer. À sa gauche, le levier hydraulique suit la montée et la descente réelles des fourches, puis se recentre. Son bouton rouge s’enfonce en mode **Porter**. Le transpalette T18 et le tracteur TR7 ont un poussoir fixe à la place du levier de hauteur. Il indique la prise courte pour le premier et le verrouillage de l’attelage pour le second.
 
 Sur les sept engins, le bas de l’écran de conduite affiche le pictogramme de batterie ou de pompe, la réserve en segments et le pourcentage restant. La réserve passe à l’orange sous 20 % puis au rouge sous 10 %. Le symbole **∞** indique l’autonomie illimitée. La charge en cours, une coupure ou une fiche coincée se lisent sur le même écran. La jauge du bandeau supérieur est supprimée.
 
@@ -1276,6 +1287,8 @@ npm start
 Sous Windows, compiler avec `npm run build:windows`. Le résultat est `dist/Quai-07-v0.2.11-Windows-x64.exe`. Le nom et le numéro affiché dans Electron viennent de la version de `package.json`. Avant une nouvelle diffusion, incrémenter cette version et mettre à jour le verrou npm, la balise `quai-version` de `public/index.html`, le README, la feuille de route et ce guide. Double-cliquer sur ce fichier pour jouer. Les ressources et la fenêtre de jeu sont embarquées. Le fichier est portable et la compilation actuelle ne signe pas l’exécutable.
 
 ### Vérifier une modification
+
+Pour les vitesses 17.7.28, lancer `python3 scripts/test_game.py vitesses energie roues atelier parc_ui pause fourches`. [Le test de conduite](tests/vitesses.py) mesure les sept vitesses de pointe en première et en seconde, le recul, la précision, les butées et les animations. Avec `node tests/lan.cjs . --parc`, contrôler l’indépendance des rapports, la vitesse de l’invité et le retour au rapport avant après le recul.
 
 Pour l’énergie 17.7.27, lancer `python3 scripts/test_game.py energie gazole recharge gabarits atelier parc`. Contrôler [les sept écrans](tests/energie.py) et [le plein à pied des deux diesels](tests/gazole.py). Vérifier le pistolet avec `node tests/lan.cjs . --parc` et la borne électrique avec `node tests/lan.cjs . --recharge`.
 
@@ -1948,3 +1961,5 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Portable 17.7.26 · `014f38b`** — Le commit `0b6b088` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests de la pompe et du parc ont réussi sur les fichiers extraits sous Chromium. Deux sessions Electron ont également vérifié le parc en LAN sous Linux. Le protocole reste à 31. Le lancement du portable et le contrôle visuel sous Windows restent à confirmer.
 
 **Après `ee1dc0c` · Énergie 17.7.27** — La réserve se lit sur les sept écrans de cabine. Le D50 et le tracteur TR7 partagent la pompe à gazole située à droite de la borne de recharge. Le plein à pied, les interruptions et la facturation sont gérés par l’hôte en LAN 32. La révision complète reste disponible.
+
+**Après `b90211c` · Vitesses 17.7.28** — Les sept engins gagnent une deuxième vitesse sélectionnable à la molette. S conserve la marche arrière directe. Le sélecteur, la commande de hauteur et le bouton rouge s’animent sur le pupitre. Les poignées fixes ont été retirées du modèle Blender. Les deux rapports figurent dans le garage et le protocole LAN 33 transmet les choix des deux pilotes. Le menu Pause regroupe les raccourcis de conduite pour garder la molette et les commandes du mât visibles sur les petits écrans.

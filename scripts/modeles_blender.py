@@ -131,27 +131,11 @@ def controls():
             box('cluster_rubber',s*(.084+i*.016),-.088,.025,.01,.006,.005,.0015)
     box('cluster_steel',0,.089,.04,.339,.017,.066,.005)
     box('cluster_amber',0,-.09,.025,.075,.004,.003,.001)
-    # Pupitre de levage à embase moulée et soufflets à cinq plis.
-    prism('levers_resin',[(.155,.91),(.341,.91),(.341,1.033),(.288,1.083),(.156,1.083)],
-          .488,.17,.016)
-    box('levers_steel',.229,1.082,.488,.118,.015,.159,.006)
-    for i,z in enumerate([.45,.526]):
-        pin('levers_rubber',.225,1.09,z,.035,.009,1,16)
-        heights = [1.093+j*.006 for j in range(11)]
-        tube('levers_rubber',[(.225,y,z) for y in heights],
-             [.031-j*.0016+.004*(j%2) for j in range(11)],16)
-        pin('levers_chrome',.225,1.19,z,.011,.086,1,12)
-        pin('levers_metal',.225,1.155,z,.017,.013,1,12)
-        tube('levers_rubber',[(.225,y,z) for y in (1.197,1.212,1.234,1.263,1.271)],
-             [.016,.024,.035,.034,.027],20)
-        pin('levers_amber' if not i else 'levers_metal',.225,1.257,z,.035,.011,1,20)
-        pin('levers_amber' if not i else 'levers_resin',.225,1.272,z,.027,.006,1,20)
-        for y in (1.227,1.235,1.243):
-            pin('levers_resin',.225,y,z,.035,.003,1,20)
-        # Gravure de commande sur le dessus.
-        for s in sides:
-            prism('levers_rubber',[(.225-.006,z+s*.003),(.225+.006,z+s*.003),
-                                   (.225,z+s*.015)],1.2754,.001,axis=1)
+    # Socle commun. La tringlerie et les poussoirs mobiles sont articulés
+    # par le jeu, également sur les véhicules sans commande de hauteur.
+    prism('levers_resin',[(.137,.91),(.341,.91),(.341,1.033),(.288,1.083),(.137,1.083)],
+          .509,.206,.014)
+    box('levers_steel',.216,1.082,.509,.144,.015,.193,.006)
     for s in sides:
         # Sorties d'air, encastrées dans la face supérieure du tableau.
         z=s*.205

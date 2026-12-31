@@ -562,6 +562,16 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Distinguer le propriétaire du pistolet de celui de la fiche en LAN et transmettre les gestes au second poste. Passer au protocole 32.
 - [ ] Confirmer sous Windows la lisibilité des sept écrans et le [ravitaillement](README.md#énergie--essai-17727) à pied, seul et en duo.
 
+#### Vitesses 17.7.28
+
+- [x] Conserver les sept vitesses actuelles en première et ajouter [une deuxième propre à chaque engin](README.md#vitesses--essai-17728). Afficher les deux valeurs dans le garage.
+- [x] Au volant, choisir la deuxième à la molette vers le haut et la première vers le bas. Conserver le recul automatique avec S, le mode précision et le choix d’outil à pied.
+- [x] Animer le sélecteur noir et la grille verticale 2, 1, R. Lier le levier de gauche au mouvement des fourches. Prévoir un poussoir rouge fixe sur le T18 et le TR7.
+- [x] Regrouper les raccourcis de conduite dans le menu Pause. Vérifier les dix formats, y compris 1 024 × 600, avec les commandes du mât.
+- [x] Enregistrer le rapport avant de chaque pilote et reprendre les anciens profils en première. Distinguer les deux commandes en LAN 33.
+- [x] Mesurer [les sept vitesses en 1re et en 2e](tests/vitesses.py), le recul et la précision. Sur le T18 avec la palette de 740 kg de l’exercice Y, vérifier le passage de 6,19 à 9,28 km/h et le retour à vitesse lente sur batterie vide.
+- [ ] Valider sous Windows le confort du passage en deuxième sur un trajet du T18 chargé et la lisibilité des leviers sur les sept engins.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.

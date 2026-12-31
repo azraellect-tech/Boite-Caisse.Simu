@@ -1199,6 +1199,25 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
   border-radius:9px;font-weight:650;text-align:center;font-size:clamp(12px,1.3vw,16px)}
 #walk-meter,.on-foot #forks,.on-foot #view :is(#inspection,#task,#job-hud,#reticle),
 .on-foot #truck-controls,body:not(.on-foot) #foot-controls{display:none}
+/* Keep the driving shortcuts together, including the optional mast controls. */
+@media(max-height:840px),(max-width:470px){
+ #pause-main #truck-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2px,calc(3dvh - 16px),10px) 10px}
+ #truck-controls span{gap:6px}
+ #pause-main #truck-controls kbd{flex:none;min-width:32px;padding:1px 5px}
+}
+@media(max-height:680px),(max-width:470px){
+ #truck-controls{font-size:12px}
+ #pause-main #truck-controls kbd{padding:0 4px;font-size:12px}
+}
+@media(max-height:500px),(max-width:470px){
+ #pause-main #truck-controls{gap:1px 6px;font-size:11px;line-height:1.15}
+ #truck-controls span{gap:4px}
+ #pause-main #truck-controls kbd{padding:1px 3px;font:600 11px/1.1 system-ui;min-width:26px;border-bottom-width:1px}
+}
+@media(max-height:380px),(max-width:370px){
+ body:not(.on-foot) #pause-main h3{display:none}
+ #pause-main #truck-controls{margin-top:5px}
+}
 .on-foot #walk-meter{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 12px;
   font-variant-numeric:tabular-nums;background:#142731;border:1px solid #456270;border-radius:8px;
   padding:7px 16px;color:#ffbf52;min-width:144px}
@@ -1848,9 +1867,9 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <span data-career><kbd>Tab</kbd>Tablette</span><span data-career><kbd>L</kbd>Rappel des livraisons</span>
 </div>
 <div class="controls" id="truck-controls">
-<span><kbd>Y</kbd>Cour et exercices véhicules</span><span><kbd>P</kbd>Garage</span>
+<span><kbd>Y</kbd>Cour et exercices</span><span><kbd>P</kbd>Garage</span>
 <span><kbd>Z</kbd>Avancer</span><span><kbd>S</kbd>Reculer</span>
-<span><kbd>Q</kbd>Tourner à gauche</span><span><kbd>D</kbd>Tourner à droite</span>
+<span><kbd>Q / D</kbd>Gauche / droite</span><span><kbd>Molette ↑ ↓</kbd>2e / 1re</span>
 <span><kbd>Espace</kbd>Porter / Déposer</span><span><kbd>Maj</kbd>Mode précision</span>
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
 <span><kbd>↑ ↓</kbd>Changer de niveau</span>
@@ -1859,11 +1878,11 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <span id="delivery-hint" hidden><kbd>L</kbd>Rappel des livraisons</span>
 <span id="skip-hint" hidden><kbd>T</kbd>Avancer le temps</span>
 <span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
-<span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher en cabine</span>
-<span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / molette</kbd>Recentrer</span>
-<span id="sideshift-hint" hidden><kbd>J / K · H</kbd>Déporter / centrer les fourches</span>
-<span id="tilt-hint" hidden><kbd>U / O</kbd>Incliner / redresser le mât</span>
-<span id="forkcam-hint" hidden><kbd>B</kbd>Caméra des fourches en cabine</span>
+<span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher</span>
+<span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / milieu</kbd>Recentrer</span>
+<span id="sideshift-hint" hidden><kbd>J / K · H</kbd>Déport · centrage</span>
+<span id="tilt-hint" hidden><kbd>U / O</kbd>Inclinaison du mât</span>
+<span id="forkcam-hint" hidden><kbd>B</kbd>Caméra fourches</span>
 <span id="walk-hint"><kbd>X</kbd>Descendre à l’arrêt</span>
 </div>
 </div>

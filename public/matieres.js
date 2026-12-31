@@ -946,19 +946,121 @@ function truckHardware(truck,mastFrame,forks,wheel) {
   })
 }
 
+// Les modèles classique et GLB partagent les mêmes axes mécaniques. Seul
+// le socle est fourni par le GLB, afin qu'aucune poignée fixe ne subsiste.
+function createCabControls(parent,base) {
+  const black=material(0x121c25,'rubber'),resin=material(0x273945,'resin')
+  const chrome=material(0xb5c4cc,'chrome'),amber=material(0xffae19,'resin')
+  const red=material(0xfd291b,'resin')
+  panelBox(base,.238,.995,.509,.201,.176,.206,.014,resin)
+  panelBox(base,.216,1.082,.509,.144,.015,.193,.006,steel)
+  function group(parent,name,x,y,z) {
+    const g=new THREE.Group()
+    g.name=name
+    g.position.set(x,y,z)
+    parent.add(g)
+    return g
+  }
+  const node=group(parent,'Commandes de conduite',0,1.0895,0)
+  // Profils de révolution en millimètres, du bas vers le haut.
+  function turned(parent,finish,profile) {
+    return part(parent,0,0,0,finish,new THREE.LatheGeometry(
+      profile.map(([h,r])=>new THREE.Vector2(r/1000,h/1000)),24))
+  }
+  function stem(name,x,z) {
+    const ring=group(node,'Embase '+name,x,0,z)
+    turned(ring,black,[[0,38],[5,38],[9,36],[11,29],[12,0]])
+    const pivot=group(ring,name,0,.011,0)
+    const folds=[[-8,28]]
+    for(let i=0;i<5;i++) {
+      const y=i*9,r=34-i*3.7
+      folds.push([y,r],[y+3,r],[y+7,r-6])
+    }
+    turned(pivot,black,folds)
+    turned(pivot,chrome,[[41,13],[44,17],[53,17],[56,11],[114,11]])
+    return pivot
+  }
+  const selector=stem('Sélecteur de marche',.193,.557)
+  const hydraulic=stem('Commande de hauteur',.236,.451)
+  const pushOnly=group(node,'Poussoir fixe',.236,0,.451)
+  turned(pushOnly,resin,[[0,38],[29,38],[34,36],[38,31],[38,0]])
+  turned(pushOnly,chrome,[[24,38],[25,39],[28,39],[29,38]])
+  // Le bouton coulisse dans la couronne ambre, sur le manche ou le pupitre.
+  const handle=group(node,'Poignée de prise',0,0,0)
+  turned(handle,black,[[0,13],[9,23],[16,34],[20,35],[22,33],[24,35],
+    [27,35],[29,33],[31,35],[35,35],[39,32],[44,32]])
+  turned(handle,amber,[[37,34],[41,37],[56,37],[60,33],[60,25],[57,24],[47,24]])
+  const button=turned(handle,red,[[44,23],[69,23],[73,21],[75,17],[76,0]])
+  button.name='Bouton rouge'
+  // La grille est incrustée dans la face du pommeau, inclinée vers le siège.
+  const knob=instrument(0,.15,0,-.55,selector)
+  knob.rotation.y-=.28
+  panelBox(knob,0,0,-.005,.074,.105,.065,.016,black)
+  panelBox(knob,0,0,.026,.067,.098,.009,.004,chrome)
+  panelBox(knob,0,0,.031,.064,.095,.008,.004,resin)
+  const plate=document.createElement('canvas')
+  plate.width=192
+  plate.height=324
+  const ctx=plate.getContext('2d'),texture=new THREE.CanvasTexture(plate)
+  texture.colorSpace=THREE.SRGBColorSpace
+  texture.anisotropy=4
+  const grid=part(knob,0,0,.0356,new THREE.MeshBasicMaterial({map:texture}),new THREE.PlaneGeometry(.057,.088))
+  grid.name='Grille 2 · 1 · R'
+  function drawGrid(gear) {
+    ctx.fillStyle='#0a1116'
+    ctx.fillRect(0,0,192,324)
+    ctx.font='900 96px sans-serif'
+    ctx.textAlign='center'
+    ctx.fillStyle='#8ca1af'
+    ctx.fillRect(28,58,9,208)
+    for(const [g,y,label] of [[2,58,'2'],[1,162,'1'],[-1,266,'R']]) {
+      ctx.fillStyle=g===gear?(g===-1?'#ff7852':'#ffb82e'):'#acbcc3'
+      ctx.beginPath()
+      ctx.arc(32,y,g===gear?18:12,0,Math.PI*2)
+      ctx.fill()
+      if(g===gear) {
+        ctx.beginPath()
+        ctx.roundRect(58,y-49,123,98,17)
+        ctx.fill()
+      }
+      ctx.fillStyle=g===gear?'#11191d':'#effaff'
+      ctx.fillText(label,119,y+35)
+    }
+    texture.needsUpdate=true
+  }
+  let vehicle,marked,last,moving=false
+  function update(gear,axis,pressed,id,now=performance.now()) {
+    const change=vehicle!==id
+    // Un changement de poste initialise immédiatement les deux commandes.
+    const dt=change?1:clamp((now-last)/1000,0,.06)
+    last=now
+    if(change) {
+      vehicle=id
+      const only=id==='elec' || id==='tracteur'
+      hydraulic.parent.visible=!only
+      pushOnly.visible=only
+      const mount=only?pushOnly:hydraulic
+      mount.add(handle)
+      handle.position.y=only?.031:.099
+    }
+    if(marked!==gear) {
+      marked=gear
+      drawGrid(gear)
+    }
+    const shift=gear===2?-.31:gear===-1?.31:0
+    const height=-.305*axis,travel=-.014*pressed
+    selector.rotation.z=approach(selector.rotation.z,shift,dt*2.7)
+    hydraulic.rotation.z=approach(hydraulic.rotation.z,height,dt*2.8)
+    button.position.y=approach(button.position.y,travel,dt*.16)
+    moving=selector.rotation.z!==shift || hydraulic.rotation.z!==height || button.position.y!==travel
+  }
+  return {node,update,get moving(){return moving}}
+}
+
 function cabinHardware(parent,cluster,mirrors) {
   const black=material(0x101921,'rubber'),resin=material(0x263542,'resin')
   const silver=material(0xb7c4c6,'metal')
-  detailParts(parent,'console',(bar,pin,add)=>{
-    // Pleated rubber gaiters, polished collars and stems on both levers.
-    for(const z of [.454,.519]) {
-      for(let i=0;i<5;i++) pin(.225,1.114+i*.011,z,.034-i*.004,.009,black,'y',16)
-      pin(.225,1.173,z,.016,.021,silver,'y',16)
-      pin(.225,1.205,z,.018,.024,black,'y',16)
-      pin(.225,1.219,z,.021,.007,silver,'y',16)
-      for(const y of [1.238,1.244,1.25])
-        add(new THREE.TorusGeometry(.0338,.0015,5,24),.225,y,z,1,1,1,resin,Math.PI/2)
-    }
+  detailParts(parent,'console',(bar,pin)=>{
     // Recessed defroster vents and a bank of rocker switches.
     for(const side of [-1,1]) {
       bar(.479,.957,side*.204,.087,.019,.341,black)

@@ -1323,6 +1323,7 @@ let careerMode=false,freeSerial=0
 let trialBattery=false,trialRecovered=0
 const deliveryGoal=()=>careerMode?requested(ordersOn(shift.day)):freight.trial?1:freeLoads+importStock.received()
 let x,z,heading,cargo,delivered,wide,dirty,lift,velocity,omega,broken
+let driveGear=1
 let sideShift=0,mastTilt=0,forkCameraEnabled=false
 const sideShiftLimit=.15,mastTiltLimit=THREE.MathUtils.degToRad(5)
 const slack=ground+.24-.19
@@ -1407,6 +1408,7 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   heading=Math.PI
   for(const {rim} of tyres) rim.rotation.z=0
   steeringInput=0
+  driveGear=1
   animateWheels(0,0,0,0)
   fork.base=0
   fork.carry=false
@@ -2077,6 +2079,10 @@ function slide(dt) {
     }
   }
 }
+// S tire le sélecteur en arrière sans effacer le rapport avant choisi.
+function leverGear() {
+  return (keys.has('s') && !keys.has('z')) || velocity<-.01 ? -1 : driveGear
+}
 function drive(dt,worldStep=true) {
   const startX=x,startZ=z,startAngle=heading
   const turn=Number(keys.has('d'))-Number(keys.has('q'))
@@ -2085,7 +2091,10 @@ function drive(dt,worldStep=true) {
   const v=yard.spec(),base=v.id==='base',towing=v.id==='tracteur' && yard.coupled
   const mass=v.id==='diesel'?4400:v.id==='elec'?1200:truckMass
   const ratio=mass/(mass+loadMass()+(towing?1900:0)+(carryingTruck?lanPhysics.mass(lanOther):0))
-  const topSpeed=(base?5.025:v.speed/3.6)*ratio*(base && partInventory('truck').has('truck')?1.12:1)*yard.health()
+  // La seconde modifie la vitesse de pointe, jamais le couple ni les
+  // limites d'approche. Le recul garde la démultiplication d'origine.
+  const ratedSpeed=driveGear===2 && speed>0?v.secondSpeed/3.6:base?5.025:v.speed/3.6
+  const topSpeed=ratedSpeed*ratio*(base && partInventory('truck').has('truck')?1.12:1)*yard.health()
   const limit=batteryEmpty()?.65:slow || yard.boost(v.id)>.03 ? .75 : topSpeed*(speed>0 && base?multiplier('traction'):1)
   const steering=(slow?.42:1.75*ratio)*v.steer
   const braking=!speed || speed*velocity<0 || Math.abs(velocity)>limit
@@ -2484,6 +2493,13 @@ function support(tier,base=tiers[tier]) {
 function handle(step=0,render=true) {
   if(walking.parked) return
   if(lanRole==='guest' && render) return queueLanFork(step)
+  if(Math.abs(step)===3) {
+    const next=step>0?2:1
+    if(next===driveGear) return
+    driveGear=next
+    if(render) update()
+    return
+  }
   if(yard.command(step)) {if(render) update();return}
   if(tandem.active) {
     if(!step) tandem.release()
@@ -3082,7 +3098,8 @@ function update() {
   const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
   const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
   const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
-  const status=kmh+' km/h    ·    '+(exercices.active?'Atelier · '+yard.spec().name:floorWork.training?'Atelier 17.5':shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
+  const gearMark=walking.active || wide===driverView?'':(leverGear()<0?'R':leverGear())+' · '
+  const status=gearMark+kmh+' km/h    ·    '+(exercices.active?'Atelier · '+yard.spec().name:floorWork.training?'Atelier 17.5':shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
     '    ·    Cassés '+broken+'    ·    '+(walking.active?'À pied':carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
   const output=document.querySelector('output')
   if(output.textContent!==status) output.textContent=status
@@ -3526,12 +3543,7 @@ lcd.position.z=.029
 cluster.add(lcd)
 const basicLevers=new THREE.Group()
 interior.add(basicLevers)
-for(let i=0;i<2;i++) {
-  const z=.454+i*.065
-  box(basicLevers,.225,1.025,z,.085,.17,.055,steel).userData.bevel=.008
-  box(basicLevers,.225,1.165,z,.018,.17,.018,silver)
-  part(basicLevers,.225,1.244,z,material(i?rubber:yellowTrim,'resin'),new THREE.SphereGeometry(.034,16,12))
-}
+const cabControls=createCabControls(interior,basicLevers)
 // Le combiné utilise la réserve de l'engin conduit, même en cas d'échange
 // au garage avec la vitesse, le rapport et le niveau des fourches inchangés.
 function dialEnergy() {
@@ -3557,7 +3569,7 @@ let dialState=''
 function updateDial() {
   const speed=Math.abs(velocity)*3.6
   const label=speed.toFixed(1).replace('.',',')
-  const gear=velocity<-.01?'R':velocity>.01?'D':'N'
+  const gear=leverGear()<0?'R':String(leverGear())
   const towing=yard.current()==='tracteur'
   const {fuel,status,percent,value}=dialEnergy()
   const state=[yard.current(),yard.coupled,gear,label,fork.carry,heightLabel.textContent,travelLabel.textContent,status,value].join()
@@ -3573,11 +3585,11 @@ function updateDial() {
   }
   const amber='#ffbc46',cyan='#79ecf7'
   write('QUAI  07',23,43,33,amber)
-  write(gear,251,44,37,cyan)
+  write(gear,248,44,40,gear==='R'?amber:cyan)
   write(label,18,134,96,'#f1ffff',262)
   write('km/h',207,159,29,'#c7dee5')
   for(let i=0;i<16;i++) {
-    ctx.fillStyle=i<Math.round(speed/18.1*16)?cyan:'#29414c'
+    ctx.fillStyle=i<Math.round(speed/yard.spec().secondSpeed*16)?cyan:'#29414c'
     ctx.fillRect(23+17*i,171,13,19)
   }
   ctx.fillStyle='#37505c'
@@ -3918,6 +3930,8 @@ function renderDriver(aspect) {
   driver.position.set(-.31+head.surge,1.67,head.side+head.sway)
   driver.rotation.set(head.tilt,-Math.PI/2-head.turn,head.sway*.3,'YXZ')
   for(const {rail,stage} of slidingRails) rail.position.y=1.14+stage.position.y
+  const pressed=yard.current()==='tracteur'?yard.coupled:fork.carry
+  cabControls.update(leverGear(),Math.sign(liftSpeed),Number(pressed),yard.current())
   updateDial()
   interior.visible=cabMast.visible=false
   try {
@@ -4715,7 +4729,7 @@ function draw(pedestrian=walking.state) {
   drawGuide()
   updateInspection()
   indicators()
-  dirty=false
+  dirty=seated && !walking.active && cabControls.moving
   if(renderProbe.active) renderProbe.enter('scene')
 }
 function renderExterior(aspect,halfHeight,cx,cz) {
@@ -7389,7 +7403,7 @@ function captureCareer() {
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
     ...(walking.active?{pedestrian:walking.save()}:{}),
     ...(field?{field}:{}),...(connection?{recharge:connection}:{}),
-    x,z,heading,wide,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
+    x,z,heading,wide,driveGear,velocity,omega,steeringInput,lift,liftSpeed,bend,sideShift,mastTilt,
     yawTransfer,broken,delivered,instruction,base:fork.base,carry:fork.carry,
     cargo:cargo && {id:cargo.id,...pick(cargo,contacts),withdrawing:cargo.withdrawing},
     axes:axes.map(a=>[a.q,a.v]),head:{...head},spins:tyres.map(t=>t.rim.rotation.z),
@@ -7508,6 +7522,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
     !Number.isSafeInteger(s.delivered) || s.delivered<0 || !validForkAdjustments(s) || !numbers(s,['x','z','heading','velocity','omega','steeringInput','lift',
     'liftSpeed','bend','yawTransfer','angle']) || !viewCycle.includes(s.wide) ||
     ![...tiers,palletHeight].includes(s.base) || typeof s.carry!=='boolean' ||
+    s.driveGear!==undefined && ![1,2].includes(s.driveGear) ||
     typeof s.instruction!=='string' || !Number.isInteger(s.broken) || s.broken<0 ||
     !numbers(s.head,Object.keys(head)) || !vector(s.spins,tyres.length) ||
     !list(s.axes,axes.length) || !s.axes.every(a=>vector(a,2)) ||
@@ -7780,7 +7795,7 @@ function restoreCareer(s,view=s.wide) {
   while(pallets.length<s.pallets.length) {
     recycle(addPallet())
   }
-  ({x,z,heading,velocity,omega,steeringInput,lift,liftSpeed,bend,
+  ({x,z,heading,driveGear=1,velocity,omega,steeringInput,lift,liftSpeed,bend,
     sideShift=0,mastTilt=0,yawTransfer,broken,delivered,instruction}=s)
   fork.base=s.base
   fork.carry=s.carry
@@ -8487,7 +8502,8 @@ function addTraction(channels,id,speed,point=null,powered=false) {
   if(v.fuel) {
     const t=point || {x,z,velocity,heading}
     const source={x:t.x,z:t.z,vx:t.velocity*Math.cos(t.heading),vz:t.velocity*Math.sin(t.heading)}
-    const effort=Math.min(1,speed*3.6/v.speed+.09*Number(powered))
+    const max=(point?point.driveGear:driveGear)===2 && t.velocity>0?v.secondSpeed:v.speed
+    const effort=Math.min(1,speed*3.6/max+.09*Number(powered))
     const rate=v.tone*(1+.86*effort)
     channels.push([id+'-idle','dieselIdle',.107-.024*effort,rate,source],
       [id+'-diesel','dieselPull',.21*effort,rate/1.74,source],
@@ -9154,10 +9170,17 @@ viewport.addEventListener('mousemove',event=>{
   dirty=true
 })
 window.addEventListener('wheel',event=>{
-  if(!walking.active || !driving() || benchmarkScene || event.ctrlKey || event.altKey || event.metaKey ||
-    !event.deltaY || document.querySelector('dialog[open]')) return
+  if(!front.hidden || benchmarkScene || event.ctrlKey || event.altKey || event.metaKey ||
+    !event.deltaY || event.defaultPrevented || document.querySelector('dialog[open]')) return
+  if(walking.active) {
+    if(!driving()) return
+    event.preventDefault()
+    return floorWork.wheel(event)
+  }
+  if(!info.hidden || menu.open || tablet.open || fittingRoom.open || fleetUI.open || contratsCour.opened ||
+    handlingView.open || freightUi.open || (event.target instanceof Element && event.target.closest('input,select,textarea'))) return
   event.preventDefault()
-  floorWork.wheel(event)
+  handle(event.deltaY<0?3:-3)
 },{passive:false})
 const controls={arrowleft:'q',arrowright:'d',a:'q',w:'z'}
 const forkAdjustKeys={j:'sideshift',k:'sideshift',h:'sideshift',u:'tilt',o:'tilt'}
@@ -9321,11 +9344,15 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{
   if(walking.active) return walking.keyUp(e)
+  if(key(e)==='s' && keys.has('s')) dirty=true
   if(e.key==='ArrowLeft' && keys.delete('leanLeft')) return
   if(e.key==='ArrowRight' && keys.delete('leanRight')) return
   keys.delete(key(e))
 })
-window.addEventListener('blur',()=>keys.clear())
+window.addEventListener('blur',()=>{
+  if(keys.has('s')) dirty=true
+  keys.clear()
+})
 // Keep the contact solver on a fixed time step at every display refresh rate.
 const physicsStep=1/120
 let last=performance.now(),remainder=0

@@ -497,14 +497,13 @@ async function testLan() {
       await host.locator(career?'#lan-host-career':'#lan-host').click()
       await wait(host,()=>lanRole==='host' && front.hidden)
       if(!career) {
-        // A v30 client cannot decode the new beach outfit. Refuse it
-        // during the handshake, before either player sends a look.
+        // A v32 client cannot send gear changes. Refuse it before play.
         const response=await new Promise((resolve,reject)=>{
           const socket=createConnection({host:'127.0.0.1',port:47007})
           socket.setTimeout(3000,()=>socket.destroy(Error('Ancien protocole sans réponse')))
           socket.on('error',reject)
           socket.on('connect',()=>socket.write(JSON.stringify({
-            kind:'hello',revision:30,playerId:'a356ab90-be23-4321-8000-772d951a0111'
+            kind:'hello',revision:32,playerId:'a356ab90-be23-4321-8000-772d951a0111'
           })+'\n'))
           let line=''
           socket.on('data',data=>{line+=data})
@@ -582,18 +581,36 @@ async function testLan() {
       return p?.active && p.x===b.x && p.z===24.75 && p.heading===b.heading
     })
     await boardOperators(host,guest)
-    // Cross the threshold with real guest input and observe the same
-    // position on both computers before leaving the aisle clear for towing.
+    // Let the guest accelerate on a clear approach to the garage. Both
+    // machines should see second gear even before the truck starts moving.
     await host.evaluate(()=>{
       x=inlets[0].x+4;z=0;heading=Math.PI
-      Object.assign(lanPeer,{x:-4.8,z:5,heading:Math.PI/2})
+      Object.assign(lanPeer,{x:-4.8,z:1,heading:Math.PI/2})
       update();sendLanState()
     })
-    await wait(guest,()=>x===-4.8 && z===5)
+    await wait(guest,()=>x===-4.8 && z===1 && driveGear===1)
+    const selectGear=async(deltaY,value)=>{
+      await guest.evaluate(deltaY=>viewport.dispatchEvent(new WheelEvent('wheel',{deltaY,bubbles:true,cancelable:true})),deltaY)
+      await both(g=>lanRole==='host'?driveGear===1 && lanPeer.driveGear===g:driveGear===g && lanOther.driveGear===1,value)
+    }
+    await selectGear(-100,2)
     await guest.keyboard.down('z')
-    try { await both(()=>yard.position('base',true).z>south+.5) }
+    try {
+      await both(()=>{
+        const t=lanRole==='host'?lanPeer:readLanTruck()
+        return t.z>south+.5 && t.driveGear===2 && Math.abs(t.velocity*3.6-yard.spec('base').secondSpeed)<.01
+      })
+    }
     finally { await guest.keyboard.up('z') }
     await both(()=>lanRole==='host'?!lanPeer.velocity && !lanHeld.length:!velocity && z>south)
+    await guest.keyboard.down('s')
+    try {
+      await wait(guest,()=>velocity<-.25 && leverGear()===-1 && driveGear===2)
+      await wait(host,()=>lanPeer.velocity<-.25 && lanPeer.driveGear===2 && driveGear===1)
+    } finally { await guest.keyboard.up('s') }
+    await both(()=>lanRole==='host'?!lanPeer.velocity && !lanHeld.length:!velocity && leverGear()===2)
+    await selectGear(100,1)
+    console.log('Rapport invité indépendant, vitesse de pointe en 2 et recul avec S sur les deux postes OK')
     await host.evaluate(()=>{
       const {x,z,heading}=depotPlan.slot('base',true)
       Object.assign(lanPeer,{x,z,heading})
@@ -601,8 +618,10 @@ async function testLan() {
     })
     await wait(guest,()=>z===depotPlan.slot('base',true).z)
     console.log('Garage sud partagé, six places équipées, arrivée de secours et passage du seuil OK')
+    await selectGear(-100,2)
     await order('retract','select')
     await board('retract')
+    await both(()=>driveGear===1 && lanOther.driveGear===1)
     assert.ok(await host.evaluate(()=>!yard.action('retract','select').ok && lanPeer.vehicle==='retract'))
     await guest.evaluate(()=>{
       window.mastPackets=[]
@@ -759,6 +778,9 @@ async function testLan() {
       const copy=parseCareer(savedText)
       if(!copy || copy.fleet.guest.vehicle!=='gerbeur' || copy.yard.active[1]!=='gerbeur' ||
          copy.fleet.guest.z!==depotPlan.slot('gerbeur').z) return false
+      if(copy.fleet.guest.driveGear!==1 || [-1,0,3].some(g=>validLanTruck({...copy.fleet.guest,driveGear:g},pallets.length))) return false
+      delete copy.fleet.guest.driveGear
+      if(!validCareer(copy) || decodeLanTruck(copy.fleet.guest).driveGear!==1) return false
       if(validCareer({...copy,fleet:{...copy.fleet,guest:{...copy.fleet.guest,x:10,z:16}}})) return false
       copy.fleet.guest.vehicle='diesel'
       return !validCareer(copy)

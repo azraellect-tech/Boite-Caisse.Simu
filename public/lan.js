@@ -468,12 +468,13 @@ lanUpgradePanel.onclick=e=>{
 }
 
 function readLanTruck() {
-  return {vehicle:yard.current(),x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,truckPose,carryingTruck,
+  return {vehicle:yard.current(),x,z,heading,velocity,driveGear,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,truckPose,carryingTruck,
     base:fork.base,carry:fork.carry,cargo,axes:axes.map(a=>[a.q,a.v]),
     spins:tyres.map(({rim})=>rim.rotation.z),beaconAngle:beacon.rotation.y,energy:shift.energy,instruction}
 }
 function setLanTruck(state) {
   ({x,z,heading,velocity,omega,lift,liftSpeed,bend,sideShift,mastTilt,yawTransfer,steeringInput,cargo,instruction}=state)
+  driveGear=state.driveGear??1
   truckPose=state.truckPose??null
   carryingTruck=!!state.carryingTruck
   if(state.energy!==undefined) shift.energy=state.energy
@@ -683,7 +684,7 @@ function spawnLanPeer() {
     return !occupied(spawn) && !spawn.all.some(inRack)
   }) || [0,4]
   lanPeer={vehicle:yard.current(true),x:sx,z:sz,heading:angle,velocity:0,omega:0,lift:0,liftSpeed:0,bend:0,sideShift:0,mastTilt:0,yawTransfer:0,
-    steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
+    driveGear:1,steeringInput:0,base:0,carry:false,cargo:null,axes:axes.map(()=>[0,0]),spins:tyres.map(()=>0),
     beaconAngle:0,energy:Math.min(energy??150,batteryCapacity(true)),instruction:''}
   // F1 starts both drivers on the two marked approaches. Never reposition
   // a truck when joining an ongoing service or restoring a career.
@@ -808,7 +809,7 @@ function sameYardMotion(a,b) {
 function stationaryTruck(a,b) {
   return a.vehicle===b.vehicle && !a.truckPose && !b.truckPose && !a.load && !b.load && walking.same(a,b) &&
     vehicleNumbers.every(key=>a[key]===b[key]) && a.sideShift===b.sideShift && a.mastTilt===b.mastTilt &&
-    a.carry===b.carry && a.instruction===b.instruction && a.paint===b.paint &&
+    a.driveGear===b.driveGear && a.carry===b.carry && a.instruction===b.instruction && a.paint===b.paint &&
     a.spins.every((spin,i)=>spin===b.spins[i]) && a.axes.every(([q],i)=>q===b.axes[i][0])
 }
 function sendLanState(periodic=false,time=performance.now()) {
@@ -888,6 +889,8 @@ const vehicleNumbers=['x','z','heading','velocity','omega','lift','liftSpeed','b
 const lanId=(id,count)=>id===null || (Number.isInteger(id) && id>=1 && id<=count)
 function validLanTruck(state,count,back=northFor(storageRows.length)) {
   return state && vehicleNumbers.every(key=>Number.isFinite(state[key])) &&
+    // Les carrières antérieures au protocole 33 reprennent en première.
+    (state.driveGear===undefined || state.driveGear===1 || state.driveGear===2) &&
     // A falling or righting truck can briefly project beyond its footprint.
     (state.truckPose || depotPlan.validPoint(state.x,state.z,back)) &&
     (!state.pedestrian || depotPlan.validPoint(state.pedestrian.x,state.pedestrian.z,back) ||
@@ -910,7 +913,7 @@ function decodeLanTruck(state) {
   const p=byId(pallets,load?.id)
   if(p) Object.assign(p,pick(load,contacts),{withdrawing:!!load.withdrawing})
   return {...pick(state,vehicleNumbers),vehicle:state.vehicle??'base',sideShift:state.sideShift ?? 0,mastTilt:state.mastTilt ?? 0,
-    axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
+    driveGear:state.driveGear??1,axes:state.axes,spins:state.spins,carry:state.carry,paint:state.paint,
     pedestrian:state.pedestrian,gaze:state.gaze,
     truckPose:state.truckPose??null,carryingTruck:!!state.carryingTruck,
     instruction:typeof state.instruction==='string'?state.instruction.slice(0,180):'',cargo:p}

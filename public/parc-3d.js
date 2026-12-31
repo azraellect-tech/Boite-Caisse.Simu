@@ -738,7 +738,7 @@ function createFleetVisuals() {
     }
     if(!seated) return
     for(const n of interior.children) {
-      if(n===cluster || mirrors.some(m=>m.mount===n) || n===basicLevers || n.userData.glb) continue
+      if(n===cluster || mirrors.some(m=>m.mount===n) || n===basicLevers || n===cabControls.node || n.userData.glb) continue
       hide(n)
     }
     if(unit.tiller) {

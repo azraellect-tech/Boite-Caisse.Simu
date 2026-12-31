@@ -5,30 +5,30 @@ const yard=(()=>{
   // Ordre d’acquisition, indépendant des places physiques du garage.
   // Les rayons sont ceux du pivot en mode lent à vide (Maj, 0,75 m/s).
   const catalog=[
-    ['elec','Transpalette électrique',0,1600,0,10,1.65,1.02,1.05,.86,.92,1.17,
+    ['elec','Transpalette électrique',0,1600,0,10,15,1.65,1.02,1.05,.86,.92,1.17,
       'Compact et maniable pour les trajets au sol. Livraison directe ou rangement au pied des rayons.',
       'Espace · Lever ou poser au sol','Déplacez une palette de 5 m et posez-la intacte au sol.',35],
-    ['gerbeur','Gerbeur',235,1150,1,11,1.90,1.12,1.25,.85,1.28,1.11,
+    ['gerbeur','Gerbeur',235,1150,1,11,16,1.90,1.12,1.25,.85,1.28,1.11,
       'Levage rapide et gabarit étroit pour desservir le premier étage.',
       'Espace · Prise   ↑ ↓ · Étage','Rangez une palette au premier étage d’un rayon.',55],
-    ['base','Électrique classique',350,1350,2,18.09,2.32,1.42,.75/.42,1,1,1,
+    ['base','Électrique classique',350,1350,2,18.09,24,2.32,1.42,.75/.42,1,1,1,
       'Chariot personnel rapide pour les deux étages. Une acquisition équipe les deux conducteurs.',
       'Espace · Prise   ↑ ↓ · Étage','',0],
-    ['retract','Chariot à mât rétractable',460,1350,3,14,2.04,1.26,1.35,.94,1.12,.93,
+    ['retract','Chariot à mât rétractable',460,1350,3,14,19,2.04,1.26,1.35,.94,1.12,.93,
       'Troisième étage et déport de 1,60 m. Rentrez le mât avant de rouler.',
       'M · Déployer ou rentrer le mât   ↑ ↓ · Étage','Posez une palette en rayon à l’étage avec le mât sorti.',85],
-    ['diesel','Gros chariot diesel',530,2500,2,21,2.85,1.68,2.65,.79,1.15,.85,
+    ['diesel','Gros chariot diesel',530,2500,2,21,27,2.85,1.68,2.65,.79,1.15,.85,
       'Charges lourdes et virages larges. Plein de gazole à la pompe ou lors de la révision.',
       'Espace · Prise   ↑ ↓ · Étage','Transportez au moins 1 000 kg sur 4 m puis déposez la charge.',95],
-    ['pince','Chariot à pinces',385,1350,2,13,2.42,1.46,2.15,.88,.86,.9,
+    ['pince','Chariot à pinces',385,1350,2,13,18,2.42,1.46,2.15,.88,.86,.9,
       'Mâchoires latérales pour les palettes simples. Centrez le colis avant de serrer.',
       'Espace · Serrer et lever ou desserrer','Déplacez une palette simple de 4 m entre les pinces sans nouveau dégât.',70],
-    ['tracteur','Tracteur de remorques',610,0,0,16,2.35,1.42,2.40,.77,0,.78,
+    ['tracteur','Tracteur de remorques',610,0,0,16,22,2.35,1.42,2.40,.77,0,.78,
       'Remorque chargée de 1 900 kg. Alignez le crochet avec la flèche à l’arrêt. Dételez avant le plein.',
       'Espace · Atteler ou dételer','Amenez la remorque chargée sur la cible puis dételez à l’arrêt.',110]
-  ].map(([id,name,price,capacity,tier,speed,length,width,radius,accel,pump,tone,desc,controls,mission,reward])=>({
+  ].map(([id,name,price,capacity,tier,speed,secondSpeed,length,width,radius,accel,pump,tone,desc,controls,mission,reward])=>({
     id,name,price,capacity,tier,lift:[.2,2.1,4,5.9][tier]*(id==='tracteur'?0:1),
-    speed,length,width,radius,steer:.75/(.42*radius),accel,pump,tone,desc,controls,mission,reward,fuel:id==='diesel'||id==='tracteur'
+    speed,secondSpeed,length,width,radius,steer:.75/(.42*radius),accel,pump,tone,desc,controls,mission,reward,fuel:id==='diesel'||id==='tracteur'
   }))
   const specs=new Map(catalog.map(v=>[v.id,v]))
   const local=()=>drivingGuestTruck || lanRole==='guest'
@@ -315,7 +315,7 @@ const yard=(()=>{
     const old={id,guest,x:t.x,z:t.z,heading:t.heading,energy:t.energy}
     data.parked.splice(data.parked.indexOf(next),1,old)
     data.active[+guest]=next.id
-    Object.assign(t,{vehicle:next.id,x:next.x,z:next.z,heading:next.heading,energy:next.energy,
+    Object.assign(t,{vehicle:next.id,x:next.x,z:next.z,heading:next.heading,energy:next.energy,driveGear:1,
       base:0,carry:false,sideShift:0,mastTilt:0,bend:0,steeringInput:0,yawTransfer:0,instruction:'',
       axes:t.axes.map(()=>[0,0]),spins:t.spins.map(()=>0)})
     if(id==='pince') data.clamp=0
@@ -334,7 +334,7 @@ const yard=(()=>{
     if(id==='pince') data.clamp=0
     data.active[+guest]=starter()
     data.parked.splice(data.parked.indexOf(base),1)
-    x=base.x;z=base.z;heading=base.heading;shift.energy=base.energy
+    x=base.x;z=base.z;heading=base.heading;shift.energy=base.energy;driveGear=1
     sideShift=mastTilt=lift=fork.base=bend=steeringInput=0
     fork.carry=false
     change()
