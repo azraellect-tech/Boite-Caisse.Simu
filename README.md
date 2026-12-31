@@ -1,5 +1,15 @@
 # Quai 07
 
+Quai 07 · v0.2.11 · [Sources `25d4270`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614) · Portables Windows x64 non signés
+
+**[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** · 153 349 379 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)
+
+SHA-256 `4bf2c173487f9b9627ca89872ada3cb1eac76cddb6daea8bfda27423a3bf7171`
+
+**[Serveur Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)** · 131 687 913 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)
+
+SHA-256 `ea876d084e37523fb8e4004ebc81973411ed5498d9042dbf129a16fc8adf06ff`
+
 **Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.

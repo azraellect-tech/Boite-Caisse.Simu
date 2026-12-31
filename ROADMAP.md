@@ -1,5 +1,7 @@
 # Quai 07 — De cariste à patron
 
+**[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** · **[Serveur Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614)
+
 **Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
@@ -55,6 +57,8 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 5. [x] Administrer les sessions depuis la console Windows. Afficher l’adresse, la latence, les joueurs, la charge processeur, la mémoire et le journal. Prévoir mot de passe, exclusion, réduction et arrêt avec sauvegarde.
 6. [x] Intégrer le [comparatif F10 et le scénario automatisé](docs/BENCH-SERVEUR.md) avec quatre conducteurs et 144 palettes. Mesurer séparément la simulation, les états reçus et le rendu sur le PC de jeu.
 7. [x] Préparer deux cibles Windows x64 autonomes, une icône commune et des profils de données distincts.
+
+**Contrôle des deux portables `25d4270`** — Contenu extrait comparé aux sources, lanceurs, icônes et protocoles vérifiés.
 
 **Validation matérielle à faire** — Reprendre le même parcours sur quatre PC Windows, d’abord en hébergement classique puis en dédié. Vérifier la réduction de la console, le pare-feu privé, une coupure Wi-Fi et le passage au jour suivant.
 
