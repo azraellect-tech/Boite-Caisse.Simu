@@ -106,6 +106,13 @@ with sync_playwright() as pw:
         const save=test==='save'
         launch(save,null,driverView,save?null:'PD')
         if(save) {
+          // En carrière, le second pilote rejoint la partie à pied à l’accueil.
+          // Le faire monter dans son T18 avant d’aligner les deux véhicules.
+          check(staffHall.near(walking.remote),'Accueil de l’invité')
+          Object.assign(walking.remote,passages.exit(true))
+          walking.receive({request:'board',view:driverView})
+          for(let i=0;i<180;i++) walking.step(physicsStep)
+          check(!walking.remote && !walking.active,'Deux pilotes au volant')
           check(buySupplies(products.map(p=>Number(p.sku==='PD'))),'Achat double')
           advanceClock(transit)
           z=-.79;lanPeer.z=.79;lanPeer.heading=heading
@@ -113,10 +120,10 @@ with sync_playwright() as pw:
         unload(5)
         const p=pallets[0]
         check(p.special.sku==='PD' && z===-.79 && lanPeer.z===.79 && lanPeer.heading===heading,'Alignement')
-          x=lanPeer.x=p.x+4
-          lanHeld=['z','shift'];keys.add('z');keys.add('shift');run(355)
-          lanHeld=[];keys.clear();run(40)
-          check(Math.abs(x-p.x-1.84)<.08 && Math.abs(x-lanPeer.x)<.01,'Approche en parallèle')
+        x=lanPeer.x=p.x+4
+        lanHeld=['z','shift'];keys.add('z');keys.add('shift');run(355)
+        lanHeld=[];keys.clear();run(40)
+        check(Math.abs(x-p.x-1.84)<.08 && Math.abs(x-lanPeer.x)<.01,'Approche en parallèle')
         handle();run(100)
         check(!cargo && !lanPeer.cargo && !tandem.active && fork.carry,'Attente partenaire')
         lanActions.push(0);run(180)

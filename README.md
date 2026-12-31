@@ -1,12 +1,16 @@
 # Quai 07
 
-## Essai 17.7 · Cour extérieure
+## Quai 07 pour Windows · v0.2.11
 
-**[Télécharger le portable Windows x64 · Voix du cariste 17.7.31 · 53e4f26](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · v0.2.11 · non signé · 153,3 Mo
+La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)). Elle comprend la cour, les sept paliers de carrière et les voix du cariste.
+
+**[Télécharger la dernière publication Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)** · Vérifiez que le numéro après `windows-` correspond aux sept premiers caractères du [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/). Jusqu’à la fin des [contrôles de publication](CONCEPT.md#télécharger-lexécutable), GitHub peut encore proposer une version antérieure.
+
+**[Télécharger l’archive d’essai Windows x64 · Voix du cariste 17.7.31 · 53e4f26](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · v0.2.11 · non signé · 153,3 Mo
 
 [Voir le fichier dans le dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Code du jeu `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [Archivage `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) · [Suivi des essais](ROADMAP.md#voix-du-cariste-17731)
 
-**Repère dans le menu** · `v0.2.11 · 53e4f26` sur les deux postes en LAN (protocole 33). Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
+**Pour jouer en LAN**, installez le même portable sur les deux PC (protocole 33). L’archive d’essai affiche `v0.2.11 · 53e4f26` dans le menu. Le portable de GitHub Releases affiche la révision de sa publication. Si le téléchargement direct ne démarre pas, ouvrez la page du fichier ci-dessus et choisissez **Download raw file**. Le [guide de téléchargement](CONCEPT.md#télécharger-lexécutable) indique aussi la commande Git LFS et l’empreinte du fichier.
 
 ### Voix du cariste · Essai 17.7.31
 
@@ -214,7 +218,9 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Branche main et publications officielles
 
-Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. La cour et les sept paliers sont en essai sur `essai-17.7`.
+Pour la version courante, ouvrez [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) après la réussite de [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) sur `main`. Dans la publication correspondante, choisissez `Quai-07-v0.2.11-Windows-x64.exe`. Comparez sa révision à celle du menu avant de rejoindre votre partenaire.
+
+Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. Conservez cette archive pour les essais de la 17.6.
 
 **[Dernière publication GitHub Releases · Windows x64 · v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)** · Portable non signé · [Publications précédentes](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases)
 
@@ -424,7 +430,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Dernier portable publié · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
+- [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS

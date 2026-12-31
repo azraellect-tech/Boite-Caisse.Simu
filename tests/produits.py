@@ -31,13 +31,22 @@ with sync_playwright() as pw:
         assert not ev('checkout.disabled')
         click('buy-products')
 
+    # Saved purchases keep their product indices, including the optional D50 load.
+    skus = 'FO PA IN IM TE EL VE TU BO FU CI VI MA PD SA BL'.split()
+
+    def check_counts(selector, *units):
+        expected = [str(n) for n in units] + ['0'] * (len(skus)-len(units))
+        actual = page.locator(selector).all_text_contents()
+        assert actual == expected, (selector, actual)
+
     click('career')
     click('begin')
     board_vehicle(page)
     assert ev('!dayPlan(1).times.length && nextEvent()===95*minuteMs')
     shop()
-    assert page.locator('.shortage').all_text_contents()==['1','1','2','1','0','0','0']+['0']*8
-    assert ev('new Set(products.map(p=>p.color)).size===15')
+    assert ev('products.map(p=>p.sku)') == skus
+    assert ev('new Set(products.map(p=>p.color)).size') == len(skus)
+    check_counts('.shortage',1,1,2,1)
     for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
         page.set_viewport_size({'width':w,'height':h})
         assert ev("""[tablet,document.querySelector('#order-content'),...productRows,
@@ -59,8 +68,8 @@ with sync_playwright() as pw:
     click('buy-products')
     assert ev("""statement(1).cash===20 && statement(1).net===-180 &&
         shift.supply.lots.length===4 && dayPlan(1).times.length===5 && nextEvent()===11*minuteMs""")
-    assert page.locator('.transit').all_text_contents()==['1','1','2','1','0','0','0']+['0']*8
-    assert page.locator('.shortage').all_text_contents()==['0']*15
+    check_counts('.transit',1,1,2,1)
+    check_counts('.shortage')
     click('show-finance')
     assert 'Achat · 2 × Informatique' in page.locator('#finance').inner_text()
     assert ev("""() => {
@@ -76,15 +85,15 @@ with sync_playwright() as pw:
     assert ev("""shift.pending===3 && stockItems().length===2 && !assigned.size &&
       stockItems().every(p=>p.box.children[1].material.color.getHexString()===productFor(p.bill).color.slice(1))""")
     shop()
-    assert page.locator('.free').all_text_contents()==['1','1','0','0','0','0','0']+['0']*8
-    assert page.locator('.transit').all_text_contents()==['0','0','2','1','0','0','0']+['0']*8
+    check_counts('.free',1,1)
+    check_counts('.transit',0,0,2,1)
     ev("""() => {
       const p=pallets[0],bay=bays.at(-1)
       Object.assign(p,{bay,x:bay.x,z:bay.z,stored:true})
       advanceClock(95*minuteMs-shift.elapsed)
     }""")
     assert ev("assigned.get(1)===0 && pallets[0].sorted && pallets[0].bill.dock==='E01'")
-    assert page.locator('.shortage').all_text_contents()==['0']*15
+    check_counts('.shortage')
     ev('replenish();unload(5);advanceClock(214*minuteMs-shift.elapsed)')
     assert ev("assigned.get(3)===2 && assigned.get(2)===1 && statement(1).cash===20")
     ev('advanceClock(595*minuteMs-shift.elapsed)')
@@ -144,8 +153,8 @@ with sync_playwright() as pw:
     assert ev("""screenId==='complete' && shift.freightDay===6 &&
       ordersOn(5)[0].goods==='Fournitures' && ordersOn(6)[0].goods==='Électroménager'""")
 
-    # Dispatch physical units bought through the normal checkout.
-    ev('launch(true)')
+    # Use the original E25 for the first-tier lift and braking comparison.
+    ev('launch(true);yard.restore()')
     shop()
     page.locator('#qty-EL').fill('1')
     page.locator('#qty-VE').fill('1')
@@ -154,7 +163,7 @@ with sync_playwright() as pw:
     ev('advanceClock(transit);unload(5)')
     page.reload()
     click('continue')
-    assert ev("""pallets[0].mass===1300 && pallets[1].mass===740 &&
+    assert ev("""yard.current()==='base' && pallets[0].mass===1300 && pallets[1].mass===740 &&
       pallets[1].bill.fragility==='Très élevée' && statement(1).cash===65""")
     assert ev("""() => {
       const [heavy,glass]=pallets

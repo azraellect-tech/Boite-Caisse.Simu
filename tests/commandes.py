@@ -51,8 +51,10 @@ with sync_playwright() as pw:
     choose('career')
     choose('begin')
     board_vehicle(page)
-    # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
+    # This two-wave career uses an E25 to retrieve stock from the second
+    # level. The starting T18 can only pick up pallets at ground level.
+    evaluate('yard.restore();shift.stockDay=shift.flowDay=2;updateClock()')
+    assert evaluate('yard.current()') == 'base'
     press('Tab')
     assert evaluate('tablet.open && !menu.open')
     assert page.locator('.order').count() == 2

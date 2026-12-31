@@ -27,6 +27,10 @@ with sync_playwright() as pw:
       lanConnectionId='a356ab90-be23-4321-8000-772d951a0222'
       lanConnected=true
       spawnLanPeer()
+      // The guest starts on foot with the T18 parked in 03B. This trace
+      // needs two drivers and a 9 m run along X, beyond the garage wall.
+      walking.disconnect()
+      lanPeer.z=3
       // rAF is disabled. A delayed GPU callback must neither block the host
       // nor charge the same physics time again on the next displayed frame.
       clearTimeout(lanFrameTimer)
@@ -53,14 +57,18 @@ with sync_playwright() as pw:
           p.tier=0
         }
         sendLanState()
-        let bytes=0
+        const baseline=packet.sequence
+        let bytes=0,rows=0
         for(let n=0;n<180;n++) {
           x=n/60
           lanPeer.x=-x
           sendLanState()
+          if(packet.base!==baseline+n || packet.sequence!==baseline+n+1) throw Error('Delta de conduite manquant')
+          if(packet.host.pedestrian || packet.guest.pedestrian) throw Error('Deux pilotes attendus')
+          rows+=packet.loads.length
           bytes+=encoder.encode(JSON.stringify({kind:'state',state:packet})+'\\n').length
         }
-        results.push([count,Math.round(bytes/180),packet.loads.length])
+        results.push([count,Math.round(bytes/180),rows])
       }
       return results
     }""")

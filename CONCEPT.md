@@ -2,13 +2,15 @@
 
 **Quai 07** est un jeu PC de gestion d’entrepôt en français, jouable au clavier sous Windows. Le joueur conduit un chariot élévateur en 3D, achète et réceptionne des colis, choisit de les stocker ou de les expédier directement et assure le transfert vers le traitement ou les semi-remorques. Une bonne manœuvre se juge au résultat physique. Une palette peut dépasser et tenir, ou basculer au moment précis où les fourches se retirent.
 
-**[Télécharger l’essai 17.7.31 · Voix du cariste · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
+**[Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)** · Comparez le tag `windows-<révision>` au [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/). GitHub peut afficher une publication antérieure pendant les [contrôles](#télécharger-lexécutable).
+
+**[Archive d’essai 17.7.31 · Voix du cariste · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · [Fichier du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Contrôle du fichier et archives](#télécharger-lexécutable)
 
 Le menu de l’essai affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
 **Version du jeu · v0.2.11** — Les deux pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
-**Avancement** — Les étapes 01 à 17.6 sont sur `main` avec le [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La branche `essai-17.7` réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
+**Avancement** — Le 31 décembre 2026, `main` a intégré la 17.7 jusqu’à la révision [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846). Elle fait suite au [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La 17.7 réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
 **Édition graphique** — Martin a validé le correctif 8.1 après contrôle visuel et demandé son intégration sur `main` avec tous les outils de test. Ultra reste le profil initial. Le [bilan Windows](ROADMAP-GRAPHIQUE.md#12-phase-8--validation-finale) distingue les performances mesurées des vérifications en conditions réelles encore ouvertes.
 
@@ -18,7 +20,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Pour les paliers, reprendre sur `essai-17.7`. La publication officielle part de `main`. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Reprendre sur `main`, qui inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -1447,6 +1449,14 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**Version courante de `main`.** La version `v0.2.11` est commune à plusieurs révisions. Pour identifier celle du jeu publié, vérifiez ces trois points.
+
+1. Relevez le SHA du [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/). Dans [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain), attendez le succès de `gameplay`, `build` et `release` pour ce SHA.
+2. Sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest), vérifiez que le tag `windows-<révision>` reprend les sept premiers caractères de ce SHA et que le tag cible bien le commit complet. Si le tag diffère, la page présente encore une autre version.
+3. Téléchargez `Quai-07-v0.2.11-Windows-x64.exe`. Vérifiez la taille et l’empreinte SHA-256 de la pièce jointe GitHub, puis la révision affichée au menu. Dans une extraction, `package.json` doit indiquer cette même révision dans `quaiRevision`. Utilisez le même fichier pour les deux joueurs.
+
+**Archive d’essai.** Le fichier ci-dessous conserve la révision du jeu testée sur `essai-17.7`. Son empreinte ne s’applique qu’à cette archive.
+
 **[Télécharger le portable Windows x64 · Voix du cariste 17.7.31 · 53e4f26](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · v0.2.11 · non signé · 153,3 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · 153 291 078 octets. SHA-256 `139080cf9c84f307118744e12c58c5e0ea21381ce514dae08777ec51e935cd7b`. Dans le menu, vérifiez `v0.2.11 · 53e4f26`. [Comparer les deux voix](README.md#voix-du-cariste--essai-17731).
 
 **[Portable précédent · Transpalette manuel 17.7.30 · c9095b9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe)** · v0.2.11 · non signé · 152,6 Mo · [Fichier de la branche `essai-17.7`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Transpalette-17.7.30-c9095b9-Windows-x64.exe) · 152 631 174 octets. SHA-256 `c60e2bc2495bd08d14c567ede5fa2e928696d7e9c4c600c443cbb050c88a710a`. Dans le menu, vérifiez `v0.2.11 · c9095b9`. [Essayer le transpalette manuel](README.md#transpalette-manuel--essai-17730).
@@ -1537,7 +1547,7 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 **Essai 17.1.** [Télécharger le portable Windows x64 des journées variées](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe). Vérifiez la mention `v0.2.11 · 2a284b2`. Le [fichier conservé sur `essai-journees-17-1`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-journees-17-1/windows/Quai-07-v0.2.11-Journees-17-1-2a284b2-Windows-x64.exe) pèse 135 694 814 octets. Son empreinte SHA-256 est `fdbd07b6020b24d3c01477c34f0492389b66a12e9502eb02d65718bad2d204b3`. Ce portable est non signé.
 
-**Version officielle.** [Télécharger le portable Windows x64 de la v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe). Vérifier que le menu affiche `v0.2.11 · e86aa35` sur les deux PC. Les sept caractères correspondent à la révision utilisée pour la [publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35).
+**Publication historique.** [Télécharger le portable Windows x64 de la v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-e86aa35/Quai-07-v0.2.11-Windows-x64.exe). Vérifier que le menu affiche `v0.2.11 · e86aa35` sur les deux PC. Les sept caractères correspondent à la révision utilisée pour la [publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/tag/windows-e86aa35).
 
 **Version précédente.** [Télécharger la v0.2.10 · 4247569](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-4247569/Quai-07-v0.2.10-Windows-x64.exe).
 
@@ -1551,16 +1561,16 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 Sur `essai-reflets-1.1`, ouvrir l’exécution [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Aessai-reflets-1.1) correspondant à la révision, puis télécharger **Quai-07-Windows-x64** dans les artefacts et extraire le portable. Le second artefact **Quai-07-Fourches-8.1** contient six paires de captures 1080p à 144 palettes sans rampes, le menu F10 et le détail des compteurs dans `comparaison.csv`. Vérifier la révision et les deux téléchargements. La publication officielle reste réservée à `main`.
 
-Pour récupérer le portable **Voix du cariste 17.7.31**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone déjà positionné sur `essai-17.7`, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
+Pour récupérer le portable **Voix du cariste 17.7.31**, ouvrez le [fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) et cliquez sur **Download raw file**. Dans un clone positionné sur `main` ou `essai-17.7` depuis l’intégration, vous pouvez aussi exécuter ces commandes PowerShell à la racine du dépôt.
 
 ```powershell
 git lfs pull --include="windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe"
 Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe"
 ```
 
-Comparez le résultat à `139080cf9c84f307118744e12c58c5e0ea21381ce514dae08777ec51e935cd7b`. Le workflow de publication ne se déclenche pas sur cette branche.
+Comparez le résultat à `139080cf9c84f307118744e12c58c5e0ea21381ce514dae08777ec51e935cd7b`. L’archive est conservée dans Git LFS sur les deux branches.
 
-Pour une publication sur `main`, après un push validé, attendre la réussite de la publication et vérifier le nom, le téléchargement et la révision sur [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Pour partager une édition précise, utiliser l’adresse de son fichier joint sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
+Pour partager une édition précise après contrôle, utilisez le lien de sa pièce jointe sous `releases/download/windows-<révision>/Quai-07-v<version>-Windows-x64.exe`.
 
 Le dossier [`windows`](windows) conserve les archives avec Git LFS. Le [portable historique v0.2.11, révision e86aa35](windows/Quai-07-v0.2.11-Windows-x64.exe) est identique au fichier publié par GitHub Actions. Son empreinte SHA-256 est `af54dccddf93378d7f9e9abe82029c2acd91c2e279d6606af1b53dd65a58ed60`.
 
@@ -1997,3 +2007,11 @@ Les tests Electron solo et LAN attendent la fin du chargement des scripts du jeu
 **Après `fb7809d` · Voix du cariste 17.7.31** — Le modèle enregistré détermine le gag du transpalette et le souffle de course en solo et en duo. L’hôte conserve la tenue de l’invité lorsque F2 recharge un exercice. Les anciennes tenues sans modèle gardent les sons masculins.
 
 **Portable 17.7.31 · `53e4f26`** — Le commit `b8cc4bc` archive le [portable Windows x64 non signé](#télécharger-lexécutable) dans `windows/`. La taille et l’empreinte SHA-256 correspondent au pointeur Git LFS. Les dix images de chaque exécutable et le fichier de fenêtre `resources/quai-07.ico` ont été comparés octet par octet à la source. Les fichiers du jeu correspondent au dépôt. Les tests des voix, du transpalette manuel et des sons à pied ont réussi sur les fichiers extraits sous Linux. Le protocole LAN reste à 33. Le lancement du portable et la comparaison à l’oreille du gag et du souffle pour les modèles masculin et féminin restent à confirmer sous Windows.
+
+**31 décembre 2026 · Intégration de la 17.7** — `main` a avancé de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) par avance rapide (*fast-forward*) depuis `essai-17.7`. Le portable d’essai archivé par `b8cc4bc` conserve la révision de jeu `53e4f26`.
+
+**Après `12cc596` · Contrôles de publication** — Le [scénario LAN classique](tests/lan.cjs) prépare les deux E25 nécessaires aux essais des pneus, du déport et de la levée sur trois niveaux. Quand un invité réapparaît à l’accueil, le test le fait remonter avant de conduire. Le [test physique](tests/chariots.py) vérifie séparément le transfert de vitesse entre deux T18 de début de carrière. Le scénario `--parc` conserve le contrôle des déblocages.
+
+Le [test de synchronisation](tests/synchro.py) suit deux conducteurs dans le hall. Pour chacun des stocks de 2, 72 et 144 palettes, il contrôle 180 messages consécutifs, sans renvoi du stock immobile et sous 1 600 octets en moyenne. Le [scénario en tandem](tests/marchandises.py) embarque l’invité avant l’approche de la palette double. Le [contrôle de la cour](tests/effets_cour.py) vérifie le retour au nombre de vérins actifs du Side Loader après chaque passe de rendu.
+
+Les contrôles de carrière couvrent les 16 références de la boutique, les retards du calendrier classique et la migration d’une ancienne annexe avec son piéton, son véhicule et son stock. Les essais de levage en hauteur utilisent l’E25. Le départ d’une nouvelle carrière reste à l’accueil avec le T18 au garage.

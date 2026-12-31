@@ -95,6 +95,15 @@ async function testLan() {
       if(option.checked) option.click()
     })
   }
+  // These legacy careers exercise E25 tyre purchases, collisions and lifting
+  // to three levels. Only seed a new company, never overwrite a resumed one.
+  async function joinClassicFleet(host,guest) {
+    await host.evaluate(()=>{yard.restore();saveCareer()})
+    await joinGame(guest)
+    await boardOperators(host,guest)
+    await wait(guest,()=>careerMode && shift.day===1)
+    for(const page of [host,guest]) assert.equal(await page.evaluate(()=>yard.current()),'base')
+  }
   async function checkCareerSteps(host,guest) {
     const snapshot=()=>({
       calendar:shift.paliers, today:paliers.day(shift.day),
@@ -1756,9 +1765,7 @@ async function testLan() {
     await classicCalendar(host)
     await host.locator('#lan-host-career').click()
     await wait(host,()=>careerMode && front.hidden && lanRole==='host')
-    await joinGame(guest)
-    await boardOperators(host,guest)
-    await wait(guest,()=>careerMode && shift.day===1)
+    await joinClassicFleet(host,guest)
     for(const page of [host,guest]) {
       assert.ok(await page.evaluate(()=>wide===driverView && driving()))
       assert.ok(await page.evaluate(()=>{
@@ -1855,6 +1862,9 @@ async function testLan() {
     assert.ok(pushed,'Le choc doit déplacer le second chariot et ralentir le premier')
     await wait(guest,()=>window.heardLanImpact)
     await host.evaluate(()=>{
+      // Separate the trucks after the impact before saving the end of day.
+      x=-2
+      velocity=lanPeer.velocity=0
       advanceClock(nextEvent()-shift.elapsed)
       unload(5)
       notifyLanBusiness()
@@ -1990,6 +2000,7 @@ async function testLan() {
     await wait(host,()=>!lanPeer)
     await shutdown(visitor)
     await joinGame(guest)
+    await boardOperators(host,guest)
     await wait(guest,()=>partInventory('tires').has('tires') && multiplier('tires')===1.2)
     await verifyPaint(host,hostPaint,guestPaint)
     assert.equal(await guest.evaluate(()=>statement(shift.day).cash),sharedCash)
@@ -2032,8 +2043,7 @@ async function testLan() {
     assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey+'.archive')).shift.day===2 &&
       !localStorage.getItem(lanSaveKey+'.closing') && !localStorage.getItem(lanSaveKey+'.yesterday') &&
       !localStorage.getItem(saveKey) && !purchases.size))
-    await joinGame(guest)
-    await wait(guest,()=>careerMode && shift.day===1)
+    await joinClassicFleet(host,guest)
     await Promise.all([host,guest].map(page=>page.evaluate(()=>{
       window.auditSounds=[]
       const play=effects.play
@@ -2080,8 +2090,7 @@ async function testLan() {
     await host.locator('#lan-saves').click()
     await host.locator('#new-lan').click()
     await wait(host,()=>lanRole==='host' && front.hidden)
-    await joinGame(guest)
-    await wait(guest,()=>careerMode && shift.day===1)
+    await joinClassicFleet(host,guest)
     await guest.keyboard.press('Space')
     await wait(host,()=>lanPeer.carry && lanPeer.lift===clearance && canSkip())
     await host.keyboard.press('t')
@@ -2170,6 +2179,7 @@ async function testLan() {
     await wait(host,()=>!!lanPeer && !lanPeer.cargo && !overlaps(opposingTruck().chassis,shapes(rect(x,z,heading)).chassis))
     assert.ok(await host.evaluate(()=>cargo?.bill.ref==='Q001' && stockItems().length===1 && !broken))
     console.log('Sortie de l’hôte en premier, reprise avec charge aux trois niveaux et retour de l’invité OK')
+    await boardOperators(host,guest)
     await host.keyboard.press('Space')
     await wait(host,()=>!cargo && !lift)
     await host.evaluate(()=>{
@@ -2216,6 +2226,7 @@ async function testLan() {
     await wait(guest,()=>outcomes.size===1 && outcomes.get(1).dock==='E01' && !exits[0].load && delivered===1)
     console.log('Déconnexion pendant le chargement autorisé, expédition et recette uniques après reconnexion OK')
     console.log('Coupure au-dessus de E02 dans les deux sens, aucune pénalité, reprise et dépose volontaire à E01 OK')
+    await boardOperators(host,guest)
     // Keep the existing fleet and real purchases. Open the intervening
     // unserved calls to exercise the first optional handling job at J5.
     await host.evaluate(()=>{

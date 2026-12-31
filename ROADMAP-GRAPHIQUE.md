@@ -1,8 +1,10 @@
 # QUAI 07 — Roadmap graphique
 
-**Suivi de l’essai 17.7.31 · v0.2.11** · [Voix du cariste](ROADMAP.md#voix-du-cariste-17731)
+**17.7 sur `main` · v0.2.11** · Intégration du 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)) · [Voix du cariste](ROADMAP.md#voix-du-cariste-17731)
 
-[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Contrôle des voix](#voix-du-cariste--17731)
+[Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · Avant de comparer les rendus, [vérifier le tag et la révision du menu](CONCEPT.md#télécharger-lexécutable). Si le tag ne correspond pas au dernier commit de `main`, relever la révision réellement testée.
+
+[Archive d’essai Windows x64 · 53e4f26](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Contrôle des voix](#voix-du-cariste--17731)
 
 L’essai `essai-17.7` affiche `53e4f26` dans le menu. Le commit `b8cc4bc` contient le portable. Le profil initial reste **Ultra** et les préférences enregistrées sont conservées. Avec les modèles **Masculin** puis **Féminin**, comparer la voix du gag du transpalette et le souffle après plus de dix secondes de course. Les mesures ci-dessous restent attachées à leurs révisions d’origine.
 
@@ -434,7 +436,7 @@ SSR, TAA avancé, WebGPU, ray tracing et migration de moteur ne sont pas priorit
 
 ## 15. Instruction de reprise immédiate
 
-> Pour contrôler la cour et les paliers, reprendre sur `essai-17.7`. La branche `main` conserve le garage sud 17.6. Vérifier la révision du menu avant toute comparaison. Conserver tous les outils de test à la demande de Martin, y compris les comparateurs, le benchmark F10, la référence de phase 0 et les exports CSV. Le bilan 1080p et le contrôle visuel des fourches sont acquis. Les essais sur deux PC et la stabilité en jeu prolongé restent à documenter.
+> Pour contrôler la cour et les paliers, reprendre sur `main`. Utiliser l’archive `53e4f26` pour reproduire les essais de la 17.7.31. Vérifier la révision du menu avant toute comparaison. Conserver tous les outils de test à la demande de Martin, y compris les comparateurs, le benchmark F10, la référence de phase 0 et les exports CSV. Le bilan 1080p et le contrôle visuel des fourches sont acquis. Les essais sur deux PC et la stabilité en jeu prolongé restent à documenter.
 
 
 

@@ -1,21 +1,24 @@
 # Quai 07 — De cariste à patron
 
-**Essai en cours · Voix du cariste 17.7.31 · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
+**17.7 intégrée à `main` · v0.2.11** · [Gag et essoufflement](#voix-du-cariste-17731) · LAN 33
 
-**[Télécharger le portable Windows x64 du dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · 153,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
+**[Publication Windows de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)** · Vérifier que le tag correspond au [dernier commit de `main`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commits/main/) après les [contrôles LAN et Windows](#publication-windows-et-test-lan).
+
+**[Archive d’essai Windows x64 · 53e4f26](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)** · 153,3 Mo · non signé · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 
 | Repère | État vérifié |
 |---|---|
-| Branche d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| À vérifier dans le menu | `v0.2.11 · 53e4f26` sur les deux postes · LAN 33 |
+| Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
+| Menu en LAN | Même révision sur les deux PC, `53e4f26` pour l’archive ou celle du tag pour la publication de `main` · LAN 33 |
 | Prochaine validation | [Voix du cariste](#voix-du-cariste-17731) · [Sept paliers sur Windows, en solo puis en LAN](#carrière-17717--sept-paliers-de-progression) |
-| Branche `main` | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
+| Intégration sur `main` | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
+| Archive précédente | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
 
-Les étapes **01 à 17.6** sont intégrées à `main`. Le créateur a validé le plan du site industriel. Les huit parties de la [17.7](#étape-177--cour-extérieure) sont regroupées sur `essai-17.7` pour les essais. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
+Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--cour-extérieure) regroupe les huit parties de la cour et les améliorations jusqu’aux voix du cariste. La [feuille de route d’origine](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/48a69e8e05a250b43e19b616e1e9f0440a3c338c/ROADMAP.md) couvre les treize premières étapes.
 
 [Guide du jeu](CONCEPT.md) · [Publication Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) · [Feuille de route graphique](ROADMAP-GRAPHIQUE.md)
 
-**Publication GitHub Releases de référence** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
+**Publication historique** · [Windows x64 650c756](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/download/windows-650c756/Quai-07-v0.2.11-Windows-x64.exe) · [65 scénarios réussis et tests Windows solo, LAN et démarrage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/52612121402).
 
 ## Étape 17 · Diversifier la carrière
 
@@ -29,7 +32,7 @@ L’ordre de travail est validé. Les nouveautés entrent en jeu avant le rachat
 | **17.4** | **Semi-remorques · validée** | Envoyer les commandes E01 et E02 au traitement. Charger et décharger les camions à E03 et E04 au chariot ou par tapis embarqué. Préparer deux tournées en respectant les arrêts et la répartition des masses. |
 | **17.5** | **[Travail à pied](#étape-175--travail-à-pied) · validée jusqu’à 17.5.8** | Descendre du chariot pour inspecter, scanner, sangler, filmer les palettes, manœuvrer une porte, utiliser un transpalette et intervenir sur une panne. |
 | **17.6** | **Parc de véhicules · intégré** | Choisir entre transpalette électrique, gerbeur, chariot à mât rétractable, gros thermique, engins à pinces et tracteur de remorques selon le travail. |
-| **17.7** | **Cour extérieure · sept paliers, accueil et voix du cariste 17.7.31 en essai** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
+| **17.7** | **Cour extérieure · sept paliers, accueil et voix du cariste 17.7.31 sur `main`** | Gérer le trafic, les conteneurs, les chargements latéraux et les transferts entre bâtiments, y compris de nuit et sous la pluie avec une adhérence réduite. |
 
 ### Étape 17.1 · Journées variées
 
@@ -337,7 +340,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 **[Portable initial de la cour · avant correctifs · cf6011b](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Cour-17.7-cf6011b-Windows-x64.exe)** · v0.2.11 · non signé · 158,3 Mo · Sur les deux postes, vérifier la révision `cf6011b`.
 
-**Essai groupé sur `essai-17.7`** · [Plan validé du site de 160 × 120 m](docs/Quai-07-Site-17.7.pdf) · [Guide des contrats et commandes](CONCEPT.md#cour-extérieure--essai-177)
+**Fonctions intégrées à `main`** · [Plan validé du site de 160 × 120 m](docs/Quai-07-Site-17.7.pdf) · [Guide des contrats et commandes](CONCEPT.md#cour-extérieure--essai-177)
 
 | Étape | Fonction intégrée | Contrôle en jeu |
 |---|---|---|
@@ -352,7 +355,7 @@ Le créateur a validé les huit parties de la 17.5, y compris les ajouts de game
 
 - [x] Conserver les quais E03 et E04 indépendants, les extensions au nord, le garage, les anciennes parties et les outils d’essai.
 - [x] Ajouter les contrôles de [franchissement](tests/cour.py), de [trafic](tests/trafic.cjs), des [contrats](tests/contrats_cour.py), du [LAN](tests/lan.cjs) avec `--cour` et du [CSV F10](tests/benchmark_cour.py).
-- [ ] Sur deux PC Windows, valider le croisement avec l’attelage, la lisibilité de nuit et les manœuvres en charge. Recueillir le CSV F10 et l’avis du créateur avant toute intégration sur `main`.
+- [ ] Sur deux PC Windows, valider le croisement avec l’attelage, la lisibilité de nuit et les manœuvres en charge. Recueillir le CSV F10 et l’avis du créateur.
 
 #### Correctifs 17.7.1 à 17.7.8 · Fluidité de la cour
 
@@ -393,7 +396,7 @@ Le créateur a validé le plan de correction après l’audit de `cf6011b`. La n
 - [x] Enrichir le détail F10 par action, avec durées JS, créations WebGL et compteurs de la première image et du pic. Conserver le trajet de 45 s et les anciennes colonnes.
 - [x] Comparer les [compteurs WebGL](tests/ressources_cour.py) à `8315772` sur des images repères du trajet Ultra 1080p de nuit en duo simulé, avec 144 palettes et LED. Au hall, les nouveaux programmes passent de 1 à 0. À l’ouverture, les rétros passent de 1 286 à 868 appels. Au panorama, les créations de tampons passent de 220 à 0, les configurations de sommets de 64 à 4. Ce contrôle sans rasterisation finale ne mesure pas les durées sur le PC Windows.
 - [ ] Relancer **F10 → Cour · Transitions et saccades · 45 s** en Ultra 1080p, nuit pluvieuse, 144 palettes, LED et duo simulé. Surveiller le hall, le seuil, les deux activations et le panorama. À 60 Hz, viser P95 ≤ 17 ms, P99 ≤ 33,3 ms et aucune image au-dessus de 50 ms.
-- [ ] Vérifier les lignes à distance, la conduite réelle et le LAN sur deux PC avant la décision d’intégration sur `main`.
+- [ ] Vérifier les lignes à distance, la conduite réelle et le LAN sur deux PC.
 
 #### Correctif 17.7.11 · Montants de la porte est
 
@@ -607,6 +610,15 @@ La simulation couvre **280 combinaisons** de programme et de rythme. À 45 s, el
 - [x] Vérifier le [portable `53e4f26`](CONCEPT.md#télécharger-lexécutable), son empreinte SHA-256 dans Git LFS, les icônes et les fichiers extraits. Tester les voix masculine et féminine pour le gag et le souffle, les sons du transpalette et les bruitages à pied depuis cette extraction.
 - [ ] Comparer [les deux versions du gag et de l’essoufflement](README.md#voix-du-cariste--essai-17731) sous Windows.
 
+#### Publication Windows et test LAN
+
+- [x] Intégrer la 17.7 sur `main` par avance rapide le 31 décembre 2026 (`12cc596`). Conserver l’archive d’essai `53e4f26`.
+- [x] Préparer les deux E25 du [test LAN classique](tests/lan.cjs), faire remonter les pilotes revenus à l’accueil et contrôler séparément [le choc entre deux T18](tests/chariots.py). Conserver le départ en T18 et les déblocages dans `--parc`.
+- [x] Vérifier le [transport en tandem](tests/marchandises.py), les [21 600 paquets du trajet simulé](tests/synchro.py) et le [nombre de vérins actifs du Side Loader](tests/effets_cour.py) après les passes de rendu et d’ombres.
+- [x] Aligner les contrôles de carrière sur les [16 produits](tests/produits.py), les [commandes avec retrait en hauteur](tests/commandes.py), le [calendrier classique](tests/reprise.py) et la [migration de l’ancienne annexe](tests/progression.py).
+- [ ] Confirmer les tests de jeu, les essais Electron solo et LAN et le démarrage du portable sous Windows dans [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain).
+- [ ] Appliquer les [contrôles de publication](CONCEPT.md#télécharger-lexécutable) au dernier commit de `main`. Vérifier le tag, le téléchargement, la taille, l’empreinte SHA-256 et la révision affichée.
+
 ## Étape 16 · Carrière partagée et synchronisation LAN
 
 **Intégrée à `main` en v0.2.10.** La synchronisation de `86cb357` et le correctif de portage de `1a223b3` utilisent le protocole LAN 10. Les deux pilotes doivent passer à la même version. Les sauvegardes restent compatibles. Le contrôle sur deux PC distincts reste à réaliser.
@@ -720,13 +732,13 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 14 | Premiers investissements · v0.2.11 | Essayer l’achat des pneus au jour 1 et vérifier l’utilité de la suggestion au jour 2. |
 | 15 | Progression de la carrière · v0.2.11 | Exporter les quatre temps en solo et en LAN. Repérer les étapes où l’attente est excessive. |
 | 16 | Carrière partagée · publiée | Sur deux PC Windows, effectuer deux achats au même moment, interrompre la connexion pendant une manœuvre au quai puis reprendre. Vérifier la caisse, les palettes, les équipements de chacun et l’absence de départ involontaire. |
-| 17.7.17 | [Carrière progressive](#carrière-17717--sept-paliers-de-progression) · en essai | Vérifier la marge réelle en solo et la reprise sur deux PC avant de décider de l’intégration à `main`. |
-| 17.7.18 | [Gants de travail](#gants-de-travail-17718) · en essai | Vérifier les prises en vue subjective et extérieure dans l’atelier à pied. |
-| 17.7.19 | [Vestiaire](#vestiaire-17719) · en essai | Vérifier les couleurs, les favoris et les apparences des deux joueurs sur Windows. |
-| 17.7.20 | [Accueil et caristes](#accueil-et-caristes-17720) · en essai | Vérifier les deux modèles, le départ à pied et les places des deux joueurs. |
-| 17.7.21 | [Silhouette](#silhouette-17721) · en essai | Comparer le visage et la coupe de la tenue de quai de face, de dos et de profil. |
-| 17.7.22 | [Plage](#plage-17722) · en essai | Essayer les maillots, les tongs, le seau et les mains nues avec ou sans vernis. |
-| 17.7.23 | [Silhouettes](#silhouettes-17723) · en essai | Vérifier le profil du bassin et les raccords des deux modèles au vestiaire et en mouvement. |
+| 17.7.17 | [Carrière progressive](#carrière-17717--sept-paliers-de-progression) | Vérifier la marge réelle en solo et la reprise sur deux PC. |
+| 17.7.18 | [Gants de travail](#gants-de-travail-17718) | Vérifier les prises en vue subjective et extérieure dans l’atelier à pied. |
+| 17.7.19 | [Vestiaire](#vestiaire-17719) | Vérifier les couleurs, les favoris et les apparences des deux joueurs sur Windows. |
+| 17.7.20 | [Accueil et caristes](#accueil-et-caristes-17720) | Vérifier les deux modèles, le départ à pied et les places des deux joueurs. |
+| 17.7.21 | [Silhouette](#silhouette-17721) | Comparer le visage et la coupe de la tenue de quai de face, de dos et de profil. |
+| 17.7.22 | [Plage](#plage-17722) | Essayer les maillots, les tongs, le seau et les mains nues avec ou sans vernis. |
+| 17.7.23 | [Silhouettes](#silhouettes-17723) | Vérifier le profil du bassin et les raccords des deux modèles au vestiaire et en mouvement. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
 Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle
+from standalone import board_vehicle, classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     page.on('dialog', lambda d: d.accept())
     page.route(url+'**', lambda r: r.fulfill(path=root/(r.request.url[len(url):] or 'index.html')))
     page.add_init_script('window.requestAnimationFrame=()=>0')
+    classic_calendar(page)
     page.goto(url)
     ev = page.evaluate
     press = page.keyboard.press

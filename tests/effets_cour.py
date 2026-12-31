@@ -113,10 +113,16 @@ with sync_playwright() as pw:
         let total=0,kept=0
         root.traverse(o=>{
           if(!o.isInstancedMesh || shadow && !o.castShadow) return
-          const n=o.instanceMatrix.count,geo=o.geometry
+          // Les vérins du Side Loader réservent de la place pour les deux
+          // longueurs de remorque. Seules les instances actives sont rendues.
+          const n=o.count,capacity=o.instanceMatrix.count,geo=o.geometry
+          if(!Number.isInteger(n) || n<0 || n>capacity ||
+             (o.instanceMatrix.usage===THREE.StaticDrawUsage && n!==capacity))
+            throw Error('Taille initiale du lot '+o.name+' '+n+'/'+capacity)
           if(!geo.boundingBox) geo.computeBoundingBox()
           if(shadow) o.onBeforeShadow(renderer,o,eye,view)
           else o.onBeforeRender(renderer,scene,view)
+          if(!Number.isInteger(o.count) || o.count<0 || o.count>n) throw Error('Sélection du lot '+o.name)
           total+=n
           kept+=o.count
           for(let i=o.count;i<n;i++) {

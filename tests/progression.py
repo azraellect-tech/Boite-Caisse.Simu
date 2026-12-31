@@ -153,10 +153,13 @@ with sync_playwright() as pw:
       p.z=14
       old.x=7
       old.z=17
+      // The old annex predates the reception hall. Put the pedestrian beside the truck.
+      Object.assign(old.pedestrian,{x:5,z:17})
       const migrated=parseCareer(JSON.stringify(old))
       if(!migrated || migrated.z!==17-56.6 || migrated.pallets[p.id-1].z!==-42.6) return false
       const again=parseCareer(JSON.stringify(migrated))
-      return again?.z===migrated.z && again.pallets[p.id-1].bay==='D06'
+      return again?.z===migrated.z && again.pallets[p.id-1].bay==='D06' &&
+        migrated.pedestrian.z===migrated.z && again.pedestrian.z===migrated.z && again.pedestrian.x===5
     })()""")
     resume()
     assert evaluate("stockItems()[0].bay?.id==='D06' && shift.energy===42")
@@ -182,7 +185,8 @@ with sync_playwright() as pw:
     print('Inventaire acheté, annexe et palette restaurées, recherche et recharge OK')
 
     # A separate career lets the clock run through every event without prior stock.
-    evaluate('launch(true);shift.planning.from=15')  # Fixed historical weekly event order.
+    # Keep the E25 for the raised-fork pump fault and the historical weekly event order.
+    evaluate('launch(true);yard.restore();shift.planning.from=15')
     for day in range(1, 14):
         assert evaluate('shift.day') == day
         if day == 7:

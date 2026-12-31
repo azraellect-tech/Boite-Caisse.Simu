@@ -248,12 +248,23 @@ with sync_playwright() as pw:
       check(!lanPeer && !truckPose && !carryingTruck && !lanPhysics.busy() &&
         world.bodies.length===count-2,'nettoyage déconnexion')
 
-      // Saving parks only the copy. A real disconnect must put the same
-      // vehicle back on its wheels, no matter which player was on top.
       lanHostId='a356ab90-be23-4321-8000-772d951a0111'
       launch(true)
-      yard.restore() // Les deux E25 du parc historique permettent le portage en hauteur.
       lanGuestId='a356ab90-be23-4321-8000-772d951a0222'
+      // Start just clear of the second T18's rear wheels, then close the
+      // gap in one 120 Hz tick. The E25 placement starts inside a T18.
+      const t18Gap=2.91
+      start(t18Gap)
+      check(yard.current()==='elec' && lanPeer.vehicle==='elec','deux T18 au départ')
+      z=lanPeer.z=3
+      velocity=3.6
+      run(1)
+      check(velocity>0 && velocity<3.6 && lanPeer.velocity>0 && lanPeer.x>t18Gap &&
+        Math.abs(velocity+lanPeer.velocity-3.55)<.001,'transfert d’impulsion entre T18')
+
+      // Saving parks only the copy. A real disconnect must put the same
+      // vehicle back on its wheels, no matter which player was on top.
+      yard.restore() // Les deux E25 du parc historique permettent le portage en hauteur.
       for(const swap of [false,true]) {
         start(2,.05,Math.PI/2)
         if(swap) {
