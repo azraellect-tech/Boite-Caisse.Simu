@@ -1,5 +1,13 @@
 # Quai 07 · Jouer en réseau local
 
+**Jeu et serveur 0.9.4 · 1 à 4 joueurs · protocole LAN 37**
+
+[Télécharger les portables Windows](../README.md) · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
+
+Installez le **Client** sur chaque PC de jeu. Un joueur peut héberger depuis le client. Si la partie doit continuer quand ce joueur quitte le jeu, lancez le **Serveur** sur un seul PC. Tous les joueurs rejoignent alors ce serveur depuis leur client.
+
+Avant le premier essai, comparez **v0.9.4** et les sept caractères de révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. Le protocole 37 existait déjà dans l’essai du pointage `6ed8e16`, distribué sous le numéro 0.2.11. Le premier serveur dédié `25d4270` utilisait le protocole 36, incompatible avec le protocole 37. Utilisez la même révision sur tous les postes.
+
 ## Pointage quotidien en carrière
 
 Le bouton **Prêt** confirme votre participation au salon. À l’accueil, suivez la flèche vers le garage sud. Appuyez sur **E** près de la borne, à gauche de la porte piétonne. La borne affiche le nombre de pointages. Écartez-vous pour laisser la place aux autres.
@@ -10,7 +18,7 @@ Ouvrez **Tab → Commandes**. Expédiez dans l’ordre voulu les colis d’aujou
 
 ## Avec un serveur dédié
 
-Utilisez les deux portables de la même révision. Le serveur peut tourner sur un PC de jeu ou sur une autre machine du réseau. Une seule console par dépôt suffit. Le serveur utilise **TCP 47007**. Autorisez-le sur le réseau privé Windows. Gardez cette session sur un réseau de confiance, sans redirection de port sur Internet. Le mot de passe facultatif contrôle l’accès et reste en mémoire pendant la session. Le trafic de jeu n’est pas chiffré.
+Le serveur peut tourner sur un PC de jeu ou sur une autre machine du réseau. Une seule console par dépôt suffit. Le serveur utilise **TCP 47007**. Autorisez-le sur le réseau privé Windows. Gardez cette session sur un réseau de confiance, sans redirection de port sur Internet. Le mot de passe facultatif contrôle l’accès et reste en mémoire pendant la session. Le trafic de jeu n’est pas chiffré.
 
 1. Lancez **Quai 07 Serveur**. Choisissez **Carrière** et un des trois emplacements, ou **Libre** pour un essai sans sauvegarde. Le nom est un libellé. Renommer un emplacement conserve sa progression.
 2. Cliquez sur **Démarrer le serveur**. Si plusieurs adresses apparaissent, communiquez celle du réseau partagé avec les joueurs. Le bouton de copie prend la première.
@@ -26,13 +34,13 @@ Le [comparatif F10](BENCH-SERVEUR.md) fonctionne en partie. Pour développer, la
 
 ## Avec un joueur hôte
 
-Installez le portable de la branche `multi-3-4-joueurs` sur chaque PC. Comparez les sept caractères de révision au menu. Le protocole 37 est incompatible avec les anciennes versions.
+Dans cette configuration, le joueur qui ouvre le salon héberge le dépôt. Sa place compte parmi les quatre.
 
 1. Un joueur choisit **Multijoueur LAN → Héberger une carrière** ou **Héberger un service libre**. Sous Windows, autorisez le jeu sur le réseau privé (TCP 47007).
 2. Les autres renseignent l’adresse IPv4 affichée par l’hôte et choisissent **Rejoindre**. Utilisez des profils distincts. Un profil connecté ne peut pas occuper une deuxième place.
 3. Dans le salon, saisissez un pseudo unique de 1 à 16 caractères. Ouvrez **Mon personnage** pour retrouver le vestiaire solo, ses modèles et ses couleurs. Enregistrez votre tenue et vérifiez le portrait qui apparaît pour vos collègues.
 4. Cliquez sur **Prêt** pour verrouiller votre fiche ou **Annuler « Prêt »** pour la modifier. Dès que tout le groupe est prêt, hôte compris, l’hôte choisit **Lancer la partie**. Le service ne commence pas pendant la préparation.
-5. Depuis l’accueil, rejoignez le garage sud par la porte du personnel. Utilisez **X** au marchepied de votre véhicule. Chaque invité reçoit le premier numéro libre.
+5. Depuis l’accueil, rejoignez la porte du personnel du garage sud. En carrière, pointez chacun avec **E** avant de rejoindre les véhicules. Utilisez **X** au marchepied de votre véhicule. Chaque invité reçoit le premier numéro libre.
 
 | Garage | J1 · hôte | J2 | J3 | J4 | Modèle commun |
 |---|---|---|---|---|---|
@@ -49,13 +57,19 @@ Pour passer un engin commun à un collègue, arrêtez-le à vide, fourches basse
 
 **Repérage.** À pied en vue subjective et en cabine, le pseudo suit la tête du collègue. Il s’estompe entre 14 et 24 m. Les obstacles sont évalués avec des volumes simplifiés. Si deux étiquettes se superposent, celle du collègue le plus proche reste affichée.
 
-## Essais du salon · protocole 37
+## Vérifier le salon en 0.9.4 · protocole 37
 
-Quatre instances Electron sur la même machine ont rejoint le salon en TCP local. Le test vérifie les quatre pseudos, le refus des doublons, le changement de modèle, l’annulation de la préparation et le lancement. Il coupe la connexion de J4 avec le menu Y ouvert, puis avec Rendu + ouvert, et vérifie les deux retours automatiques. Un nouveau profil rejoint ensuite une place libre et ne reçoit les états du jeu qu’après sa validation. Les contrôles visuels des portraits et des pseudos utilisent le moteur 3D séparément.
+Le test `node tests/multi4.cjs --salon` connecte quatre instances Electron sur la même machine en TCP local. Il vérifie les quatre pseudos, le refus des doublons, le changement de modèle, l’annulation de la préparation et le lancement. En carrière, il vérifie que le serveur refuse un pointage à distance et attend le quatrième badge avant de démarrer l’horloge et de déverrouiller la tablette. Il coupe la connexion de J4 avec le menu Y ouvert, puis avec Rendu + ouvert, et vérifie les deux retours automatiques. Un nouveau profil rejoint ensuite une place libre et ne reçoit les états du jeu qu’après sa validation. Les contrôles visuels des portraits et des pseudos utilisent le moteur 3D séparément.
+
+## Mesures du salon · jalon 0.9.2 · protocole 36
+
+Relevés archivés le 31 décembre 2026 dans la révision `f02bf28`.
 
 Avec 144 palettes, un hôte Electron sans rendu 3D et trois clients TCP sur la même machine, les trois passages de deux secondes ont livré 24,51 à 28,96 états par seconde et par invité. Pendant un quatrième passage, J4 a cessé d’envoyer ses commandes et ses accusés de réception pendant deux secondes. Son chariot a freiné après 0,84 m de déplacement. J2 et J3 ont continué à recevoir 27,99 et 26,49 états par seconde. J4 a récupéré les deux lignes modifiées en 68,7 ms après reprise, puis a pu accélérer et s’arrêter de nouveau. Ces mesures courtes portent sur les échanges réseau. La fréquence d’affichage dépend de chaque PC.
 
-## Mesures de référence de la version précédente · protocole 35
+## Mesures du LAN à quatre · jalon 0.9.1 · protocole 35
+
+Relevés archivés le 31 décembre 2026 dans la révision `a294639`.
 
 Les essais tournent sous Linux sur une machine virtuelle à quatre processeurs virtuels. Le réseau utilise la boucle locale. Ces mesures ne couvrent ni le Wi-Fi ni le rendu 3D sur quatre PC Windows.
 
@@ -83,7 +97,7 @@ Le dernier scénario force le double de la cadence normale. Le P99 a atteint 124
 
 Les essais Electron désactivent le dessin et la préparation des shaders pour isoler la simulation et les échanges. Les quatre instances réunies montrent des à-coups marqués. L’objectif réseau de 30 Hz n’est pas garanti. Ces fréquences ne sont pas des images par seconde. Après regroupement des mouvements du parc pour les clients en retard, un nouveau passage avec **un hôte et trois clients TCP** a donné de 25,51 à 27,01 mises à jour/s, avec un P95 de 4,0 à 8,1 ms par pas physique. Les intervalles entre états ont atteint 204 ms au P99. Lors du retard imposé à J4, les deux autres clients ont reçu 30,00 et 29,50 mises à jour/s. J4 a récupéré les deux lignes en 20,8 ms. Les fenêtres sont courtes et la vérification s’effectue par sondage toutes les 20 ms. Ces variations ne suffisent pas à établir un gain de vitesse.
 
-### Reproduire les contrôles
+## Reproduire les contrôles en 0.9.4
 
 Depuis le dépôt avec les dépendances de développement installées, exécutez les commandes l’une après l’autre. Les essais réseau utilisent le même port TCP.
 
@@ -107,6 +121,6 @@ node tests/lan.cjs --parc
 
 ## Essai à faire sur quatre PC Windows
 
-1. Ouvrez le salon de carrière. Choisissez des tenues distinctes, annulez un « Prêt » et vérifiez que le départ est bloqué. Lancez une nouvelle carrière dès que tous sont prêts. Repérez un collègue à pied puis en cabine. Vérifiez les quatre T18 puis faites deux demandes simultanées pour le même gerbeur. Contrôlez le débit unique dans la trésorerie et l’absence de doublon au garage.
+1. Ouvrez le salon de carrière. Choisissez des tenues distinctes, annulez un « Prêt » et vérifiez que le départ est bloqué. Lancez une nouvelle carrière dès que tous sont prêts. Faites pointer trois joueurs au garage sud, vérifiez que **Tab** reste bloqué et que l’horloge attend. Faites pointer le quatrième, puis ouvrez le journal sur chaque poste. Repérez un collègue à pied puis en cabine. Vérifiez les quatre T18 puis faites deux demandes simultanées pour le même gerbeur. Contrôlez le débit unique dans la trésorerie et l’absence de doublon au garage.
 2. En libre, faites circuler les quatre joueurs à stock élevé, avec deux manœuvres en cabine et deux déplacements dans la cour. Relevez les temps d’image avec F9 sur chaque PC et surveillez les saccades des autres chariots.
 3. Déconnectez un invité au volant d’un engin commun. Vérifiez que les autres continuent de conduire, puis faites reprendre l’engin par un autre joueur. Reconnectez les invités dans un autre ordre et vérifiez les équipements personnels.

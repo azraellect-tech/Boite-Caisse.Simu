@@ -1,14 +1,24 @@
 # Quai 07 — De cariste à patron
 
-**[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · **[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244)
+**Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
-**Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
+[Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
+
+## Série 0.9 · Multijoueur à quatre
+
+| Version | Mise à jour | Protocole LAN |
+|---|---|---|
+| 0.9.1 | Quatre places, un engin personnel par joueur et un parc partagé | 35 |
+| 0.9.2 | Salon, tenue, pseudo et reconnexion | 36 |
+| 0.9.3 | Serveur dédié et comparaison F10 | 36 |
+| **0.9.4** | **Pointage quotidien et commandes du jour, avec préparation de J+1** | **37** |
+
+- [x] Aligner les versions du jeu, du serveur, de la page web et des exports. Contrôler leur cohérence avant compilation.
+- [x] Relier les séries 0.3 à 0.9 aux étapes de la feuille de route et aux révisions d’origine dans [l’historique](docs/VERSIONS.md).
 
 En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
 
 Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
-
-Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédié, installez aussi le portable Serveur sur la machine qui héberge. Utilisez la même révision sur tous les postes, en protocole LAN 37.
 
 ### Carrière · Organisation du service
 
@@ -23,7 +33,16 @@ Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédi�
 
 - [ ] **Essai sur les postes Windows** · Tester la portée de la borne à quatre et la lisibilité du tableau J+1 à la résolution de chaque joueur.
 
-**Archive précédente · Serveur dédié**
+<details>
+<summary>Archives des essais Windows et correspondance des versions</summary>
+
+Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.4 · Premier essai du pointage · LAN 37**
+
+**[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · **[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244)
+
+**0.9.3 · Premier serveur dédié · LAN 36**
 
 **[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** · **[Serveur Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614)
 
@@ -31,7 +50,7 @@ Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédi�
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
 
-**Archive précédente · Salon LAN**
+**0.9.2 · Salon LAN**
 
 **[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/f02bf28ece130bf7f899d8b89149f2c01114a38e)
 
@@ -39,7 +58,7 @@ Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**
 
 Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
 
-**Archive précédente · LAN à quatre**
+**0.9.1 · LAN à quatre**
 
 **[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)** · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe) · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/a294639c04ec7c04fb55c4c832716949e021c834)
 
@@ -47,9 +66,11 @@ Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à qu
 
 L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
 
-**Archive précédente · LAN 34**
+**0.8.10 · Tenues PBR · LAN 34**
 
 **[Télécharger le portable Windows x64 · Tenues PBR 17.7.41 · 16c2a36](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe)** · [Dépôt](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe) · [Taille et empreinte](CONCEPT.md#télécharger-lexécutable)
+
+</details>
 
 **Essai précédent · [Tenues PBR 17.7.41](#tenues-pbr-17741)** · `correction-visuelle-personnage` · LAN 34
 
@@ -62,7 +83,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Même révision du client et du serveur · LAN 36 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.4 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
 | Archive précédente | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
@@ -908,14 +929,14 @@ Les achats échelonnés permettent de livrer les onze palettes dans les deux cas
 | 17.7.23 | [Silhouettes](#silhouettes-17723) | Vérifier le profil du bassin et les raccords des deux modèles au vestiaire et en mouvement. |
 | Après 17.7 | Vie du propriétaire · à définir | Décider de la suite après le rachat à partir des activités introduites en carrière. Les marchandises de luxe restent une piste. |
 
-Les essais LAN automatisés utilisent deux instances sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.
+Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même poste. Les essais sur deux PC et la stabilité d’une partie prolongée restent ouverts et peuvent se faire en jouant.
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités présentes dans la v0.2.11 |
+| Étape | Fonctionnalités reprises dans la v0.9.4 |
 |---|---|
-| 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, horaires de 8 h à 18 h et avance du temps. |
-| 04 et 05 | Identification des colis, tablette des commandes, calendrier, échéances et signalement des incidents. |
+| 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
+| 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |
 | 06 à 08 | Trésorerie, réputation, expérience, primes, frais, bilan et première boutique. |
 | 09.1 à 09.4 | Réserve, achats, sept familles de produits, contraintes de manutention et cinq contrats récurrents. |
 | 10 | Chariot H30, accessoires, quais motorisés et agrandissements successifs de 72 à 108 puis 144 places. |
@@ -925,6 +946,11 @@ Les essais LAN automatisés utilisent deux instances sur le même poste. Les ess
 | 14 | Prévision des marchandises du lendemain et suggestion du premier lot abordable avant un investissement. |
 | 15 | Quatre jalons de carrière, comparaison solo et LAN, temps à deux et export CSV. |
 | 16 | Synchronisation LAN des chariots, des charges et du stock, reprise de la carrière partagée. |
+| 17.1 à 17.4 | Séries 0.3 et 0.4 · Journées, marchandises, missions, semi-remorques et convoyeurs. |
+| 17.5 et 17.6 | Séries 0.5 et 0.6 · Travail à pied, parc de véhicules et garage sud. |
+| 17.7 à 17.7.31 | Série 0.7 · Cour, conteneurs, carrière progressive, vestiaire et sons. |
+| 17.7.32 à 17.7.41 | Série 0.8 · Silhouettes, mains, commandes animées et tenues PBR. |
+| Multijoueur à quatre | Série 0.9 · Parc partagé, salon, serveur dédié et pointage. |
 
 Le [multijoueur LAN](CONCEPT.md#multijoueur-lan) permet de partager la carrière et la trésorerie. La sauvegarde de l’hôte est distincte de sa carrière solo. Les accessoires individuels suivent chaque pilote. Les améliorations du dépôt profitent aux deux.
 

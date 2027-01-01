@@ -8,6 +8,7 @@ const { setTimeout:sleep } = require('node:timers/promises')
 const { _electron } = require('playwright')
 
 const root = resolve(__dirname, '..')
+const version='v'+require('../package.json').version
 const applications = new Set(), faults=[]
 const team=['Clémence','Malo']
 const password='serveur de test'
@@ -50,10 +51,12 @@ async function launch(name) {
     admin=page
     await wait(admin,()=>!!document.getElementById('name').value)
     await status('closed')
+    assert.equal((await admin.locator('#version').textContent()).split('·')[0].trim(), version)
     return
   }
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(900,640))
   await click(page,'#lan-menu')
+  assert.equal((await page.locator('#lan-title .version').textContent()).split('·')[0].trim(), version)
   await page.evaluate(()=>{
     // Exclure la rastérisation logicielle. La physique, les menus, les
     // envois TCP et le traitement des états du jeu restent actifs.

@@ -4,6 +4,13 @@ const {execFileSync}=require('node:child_process')
 const {mkdirSync,writeFileSync,readFileSync}=require('node:fs')
 const {resolve,join}=require('node:path')
 const root=resolve(__dirname,'..')
+// Le jeu hors Electron, les deux portables et les exports partagent la même version.
+const {version}=require('../package.json')
+const lock=require('../package-lock.json')
+const page=readFileSync(join(root,'public','index.html'),'utf8')
+const webVersion=page.match(/<meta name="quai-version" content="([^"]+)"/)?.[1]
+if (!version || lock.version!==version || lock.packages[''].version!==version || webVersion!==version)
+  throw Error('Versions différentes dans package.json, package-lock.json ou public/index.html')
 const rev='9e774185861aa5a7749cd533733d77a020bc7a51'
 const dir=join(root,'public','phase0')
 const source=file=>execFileSync('git',['show',rev+':public/'+file],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n')

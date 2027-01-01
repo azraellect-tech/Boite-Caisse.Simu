@@ -1,5 +1,11 @@
 # QUAI 07 — Roadmap graphique
 
+**Jeu et serveur · v0.9.4** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
+
+Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.4 conserve les réglages graphiques et le profil Ultra par défaut.
+
+## Archives graphiques · Série 0.8 et essais antérieurs
+
 **[Télécharger le portable Windows x64 · Tenues PBR 17.7.41 · 16c2a36](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe)** · [Code](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/16c2a36a02ca12586ebfd7868002108353cb1bed) · [Contrôles du portable](CONCEPT.md#télécharger-lexécutable)
 
 **17.7 sur `main` · v0.2.11** · Intégration du 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)) · [Voix du cariste](ROADMAP.md#voix-du-cariste-17731)

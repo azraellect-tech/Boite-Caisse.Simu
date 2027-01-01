@@ -1,5 +1,31 @@
 # Quai 07
 
+**Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
+
+[Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
+
+## Jouer à Quai 07
+
+Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo ou en équipe, jusqu’à quatre joueurs sur le même réseau local.
+
+- **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
+- **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
+
+Vérifiez **v0.9.4** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+
+### Commencer la journée
+
+En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
+
+Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
+
+<details>
+<summary>Archives des essais Windows et correspondance des versions</summary>
+
+Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.4 · Premier essai du pointage · LAN 37**
+
 Quai 07 · v0.2.11 · [Sources `6ed8e16`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244) · Portables Windows x64 non signés
 
 **[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · 153 351 096 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)
@@ -10,15 +36,7 @@ SHA-256 `bf61971530e22299c8b17d4918197d994e3e29619564ace5ba168a7295f6a0ba`
 
 SHA-256 `412b5b87733673394d80fa4cb62aa3bef84a9ffd6149bd6ed60a9331830f8e2d`
 
-**Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
-
-En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
-
-Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
-
-Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédié, installez aussi le portable Serveur sur la machine qui héberge. Utilisez la même révision sur tous les postes, en protocole LAN 37.
-
-**Archive précédente · Serveur dédié**
+**0.9.3 · Premier serveur dédié · LAN 36**
 
 Quai 07 · v0.2.11 · [Sources `25d4270`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614) · Portables Windows x64 non signés
 
@@ -34,7 +52,7 @@ SHA-256 `ea876d084e37523fb8e4004ebc81973411ed5498d9042dbf129a16fc8adf06ff`
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
 
-**Archive précédente · Salon LAN**
+**0.9.2 · Salon LAN**
 
 **[Télécharger le portable Windows x64 · Salon LAN · f02bf28](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Salon-f02bf28-Windows-x64.exe)**
 
@@ -46,7 +64,7 @@ SHA-256 `ceab89d31bbe08cdc8c1c5c25809b939c684f4e4cc9b396282c3e5a9c8eae075`
 
 Choisissez votre pseudo et votre tenue dans **Mon personnage**. Quand deux à quatre joueurs ont tous cliqué sur **Prêt**, l’hôte peut lancer la partie. Les invités déconnectés peuvent revenir pendant que les autres continuent.
 
-**Archive précédente · LAN à quatre**
+**0.9.1 · LAN à quatre**
 
 **[Télécharger le portable Windows x64 · Multi 4 · a294639](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Multi-4-a294639-Windows-x64.exe)**
 
@@ -58,7 +76,7 @@ SHA-256 `d674ee9435cbedc26893f72c176c0ab0698e9742a4f5cab12e007bfbc48c7758`
 
 L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de départ. Tous les autres modèles sont disponibles à un exemplaire pour toute l’équipe une fois acquis. Utilisez la même révision sur chaque poste.
 
-**Archive précédente · LAN 34**
+**0.8.10 · Tenues PBR · LAN 34**
 
 **[Télécharger le portable Windows x64 · Tenues PBR 17.7.41 · 16c2a36](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/correction-visuelle-personnage/windows/Quai-07-v0.2.11-Tenues-17.7.41-16c2a36-Windows-x64.exe)**
 
@@ -68,7 +86,9 @@ SHA-256 `1bb583670d522d65e1c21359c4d0c07484de6c410fedacf8585a9b4fe5367074`
 
 Au menu, vérifiez **v0.2.11 · 16c2a36**. Installez cette même révision sur les deux postes en LAN. [Essayer les tenues](#tenues-pbr--essai-17741).
 
-## Quai 07 pour Windows · v0.2.11
+</details>
+
+## Archives de la version 0.2.11 sur Windows
 
 La 17.7 est intégrée à `main` depuis le 31 décembre 2026 ([`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846)). Elle comprend la cour, les sept paliers de carrière et les voix du cariste.
 
@@ -348,7 +368,7 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Branche main et publications officielles
 
-Pour la version courante, ouvrez [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) après la réussite de [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) sur `main`. Dans la publication correspondante, choisissez `Quai-07-v0.2.11-Windows-x64.exe`. Comparez sa révision à celle du menu avant de rejoindre votre partenaire.
+La 0.9.4 est distribuée sur `multi-3-4-joueurs`. Pour retrouver la version de `main`, ouvrez [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) après la réussite de [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) sur `main`. Dans la publication correspondante, choisissez `Quai-07-v0.2.11-Windows-x64.exe`. Comparez sa révision à celle du menu avant de rejoindre votre partenaire.
 
 Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. Conservez cette archive pour les essais de la 17.6.
 
@@ -560,8 +580,9 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
+- [Jeu et serveur 0.9.4](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
-- [Dernière publication disponible sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+- [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS
 - [Archive de la synchronisation LAN v0.2.10](windows/Quai-07-v0.2.10-Windows-x64.exe) · révision [`4247569`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/424756956e00e6d99f3ba5718ac426738582a47a) · Git LFS
 - [Archive des chariots en LAN v0.2.9](windows/Quai-07-v0.2.9-Windows-x64.exe) · révision [`0b6bd25`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/0b6bd252c83f992960caaa0930aff43b1d6acbce) · Git LFS
