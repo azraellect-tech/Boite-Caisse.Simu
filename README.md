@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** | 153,4 Mo | `d32b4bd938e38995e555a4ecc3154370703829f933ecf10bb4881cad56a00ba8` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** | 131,7 Mo | `020c5d59219de56fb66b6fe10c332be30c86cdc2484ac3d4730bf93844e379e2` |
-
-Portables non signés · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748) · Protocole LAN 37
+**Jeu et serveur · v0.9.5** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,11 +11,15 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.4** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.5** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
 
 ### Commencer la journée
 
 En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
+
+Le personnage sort son badge **Quai 07** de sa poche, le présente au lecteur et le range. Le pointage compte au contact. La borne affiche le pseudo et le portrait en tenue, une coche verte et « Au boulot Feignasse !!! ». Le message reste quatre secondes. Le joueur suivant peut pointer tout de suite et sa confirmation remplace la précédente.
+
+En solo, personnalisez le nom dans **Vestiaire → Tête → Visage et cheveux → Pseudo du badge**, puis choisissez **Porter cette tenue**. Par défaut, le badge reprend le dernier pseudo enregistré sur le poste, ou « Cariste 1 ». En réseau, chaque joueur choisit son pseudo dans le salon.
 
 Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
 
@@ -30,6 +27,15 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.4 · Pointage quotidien · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** | 153,4 Mo | `d32b4bd938e38995e555a4ecc3154370703829f933ecf10bb4881cad56a00ba8` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** | 131,7 Mo | `020c5d59219de56fb66b6fe10c332be30c86cdc2484ac3d4730bf93844e379e2` |
+
+Portables non signés · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748) · Protocole LAN 37
 
 **0.9.4 · Premier essai du pointage · LAN 37**
 
@@ -375,7 +381,7 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Branche main et publications officielles
 
-La 0.9.4 est distribuée sur `multi-3-4-joueurs`. Pour retrouver la version de `main`, ouvrez [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) après la réussite de [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) sur `main`. Dans la publication correspondante, choisissez `Quai-07-v0.2.11-Windows-x64.exe`. Comparez sa révision à celle du menu avant de rejoindre votre partenaire.
+La 0.9.5 est distribuée sur `multi-3-4-joueurs`. Pour retrouver la version de `main`, ouvrez [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) après la réussite de [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) sur `main`. Dans la publication correspondante, choisissez `Quai-07-v0.2.11-Windows-x64.exe`. Comparez sa révision à celle du menu avant de rejoindre votre partenaire.
 
 Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. Conservez cette archive pour les essais de la 17.6.
 
@@ -587,7 +593,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.4](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.5](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

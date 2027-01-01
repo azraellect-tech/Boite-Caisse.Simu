@@ -383,7 +383,7 @@ function doLanCommand(message,pilot=false) {
   else if(message.action!=='clock' && !mayWork(selectedLanSlot)) text='Pointage requis au garage sud.'
   else switch(message.action) {
     case 'clock':
-      ({ok,text}=registerClock(selectedLanSlot))
+      ({ok,text}=badgeSwipe.start(selectedLanSlot))
       break
     case 'import':
       ({ok,text}=importsYard.control(cour.state,message,!pilot))
@@ -454,12 +454,12 @@ function showLanReceipt(message) {
   const pending=lanPendingOrder
   lanPendingOrder=null
   if(message.ok) {
-    effects.play('confirm',.63)
+    if(pending.action!=='clock') effects.play('confirm',.63)
     if(pending.action==='supplies') clearBasket()
     if(pending.action==='upgrade') lanUpgrade=null
   }
   lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
-  if(pending.action==='clock') walking.inform(lanMarketNote.textContent)
+  if(pending.action==='clock' && !message.ok) walking.inform(lanMarketNote.textContent)
   if(pending.action==='cour' && pending.item!=='manuel') contratsCour.result({ok:message.ok,text:lanMarketNote.textContent})
   if(pending.action==='import') {
     if(pending.type==='door') instruction=lanMarketNote.textContent
@@ -1017,6 +1017,7 @@ function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
   if(periodic && !onSite && !sendYard && !moved && !sendMarket && !loads.length && !impactEvents.length && !soundEvents.length &&
      trialBattery===lastWorld.trialBattery && station.state===lastWorld.station.state && station.guest===lastWorld.station.guest &&
      station.nozzle===lastWorld.station.nozzle &&
+     !badgeSwipe.moving && !lastWorld.badge?.motions.length &&
      !floorWork.sending && !semi.moving() && time-lastWorld.time<180 && delivered===lastWorld.delivered && broken===lastWorld.broken &&
      stationaryTruck(host,lastWorld.host) && drivers.every(({slot,truck},i)=>slot===lastDrivers[i]?.slot && stationaryTruck(truck,lastDrivers[i].truck)) &&
      inlets.every((d,i)=>!d.moving && !lastWorld.inlets[i].moving && d.time===lastWorld.inlets[i].time) &&
@@ -1045,7 +1046,7 @@ function sendLanState(periodic=false,time=performance.now(),routine=periodic) {
   lastWorld={importsStamp:stamp,freeImports:full || stamp!==lastWorld?.importsStamp?freeImports:undefined,sequence:++sentFrame,base,total,time,host,guest,
     cour:{...c,imports:imports.seq?structuredClone(imports):undefined,traffic,paid:ledger.length,job:sendJob?{...job,ledger:sendLedger?ledger:undefined}:undefined},
     yardVersion,yard:sendYard?{...yard.wire(),day:shift.day}:undefined,yardMotion:moved?motion:undefined,
-    field:floorWork.wire(full),station,trialBattery,outfit:uniforms.delta(full),
+    badge:badgeSwipe.wire(),field:floorWork.wire(full),station,trialBattery,outfit:uniforms.delta(full),
     walkReply:walking.reply||undefined,
     exercise:shift.exercise,ramp:careerMode?handling.latest()?.ramp:undefined,
     ramp2:careerMode?handling.latest()?.ramp2:undefined,
@@ -1143,7 +1144,7 @@ function validLanLoad(p,job) {
     (p.carton===null || p.carton && finiteVector(p.carton.position,3) && finiteVector(p.carton.quaternion,4))
 }
 function validLanWorld(state) {
-  if(!floorWork.acceptable(state?.field)) return false
+  if(!badgeSwipe.valid(state?.badge) || !floorWork.acceptable(state?.field)) return false
   if(typeof state?.trialBattery!=='boolean' || (state.trialBattery && state.career) ||
      !state.station || !recharge.valid(state.station)) return false
   if(state?.exercise!=null && (state.career || state.trial || !handling.validJob(state.exercise))) return false
@@ -1345,6 +1346,7 @@ function applyLanWorld(state) {
     paintLanTruck(lanOther)
     uniforms.receive(state.outfit)
   }
+  badgeSwipe.receive(state.badge)
   walking.sync(guest,lanOther,state.walkReply)
   for(let i=1;i<=3;i++) if(i!==lanSelf()) lanWithPeer(i,slot=>{
     const incoming=state.others?.find(d=>d.slot===slot)

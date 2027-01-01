@@ -15,7 +15,7 @@ const lanLobby=(()=>{
   let players=[],ids=[],debounce,preview,copyTimer
   const returning=new Map(),previews=new Map()
   const clean=value=>typeof value==='string'?value.normalize('NFC').trim().replace(/ +/g,' '):''
-  const valid=value=>value.length>0 && value.length<=16 && /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._’'-]*$/u.test(value)
+  const valid=value=>typeof value==='string' && value.length>0 && value.length<=16 && /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._’'-]*$/u.test(value)
   const suit=value=>value==='' || uniforms.valid(value)
   const key=name=>name.normalize('NFKC').toLowerCase()
   function problem(name,i) {
@@ -28,11 +28,17 @@ const lanLobby=(()=>{
     while(problem('Cariste '+n,i)) n++
     return 'Cariste '+n
   }
+  let temporaryName=''
   function savedName() {
+    if(temporaryName) return temporaryName
     try {return clean(localStorage.getItem(store))} catch {return ''}
   }
+  function personalName() {
+    const name=savedName()
+    return valid(name)?name:'Cariste 1'
+  }
   function saveName(name) {
-    try {localStorage.setItem(store,name)} catch {}
+    try {localStorage.setItem(store,name);temporaryName=''} catch {temporaryName=name}
   }
   function nextPreview() {
     if(preview || !previews.size || fittingRoom.open || lanRole) return
@@ -300,6 +306,7 @@ const lanLobby=(()=>{
     copyTimer=setTimeout(()=>{el('invite').textContent=lanDedicated?'Adresse du serveur':'Adresse de l’hôte'},2000)
   }
   return {begin,reset,message,back,leader,leadSlot,launchGroup,publish,get running(){return running},
+    personalName,validName:valid,cleanName:clean,saveName,
     get players(){return players},get ids(){return ids},name:i=>players[i]?.name || '',get starting(){return starting},
     get guest(){return role==='guest'},install(){
       players.forEach((p,i)=>{if(p && (serverOnly || i!==me)) uniforms.receive(p.outfit,i)})

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.4">
+<meta name="quai-version" content="0.9.5">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -1676,6 +1676,11 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 #wd-hex,#wd-hair-hex {width:7.6em;border:0;font:650 1em monospace;text-align:center;text-transform:uppercase;background:#0b1c26;color:white;border-radius:5px;padding:.32em}
 #wd-hex:invalid,#wd-hair-hex:invalid {color:#ff9797}
 #wd-face .wd-row {flex-wrap:wrap;gap:1em}
+#wd-badge {display:flex;align-items:center;gap:.55em 1em;flex-wrap:wrap;padding-bottom:.9em;border-bottom:1px solid var(--line)}
+#wd-badge .wd-label {margin:0}
+#wd-pseudo {background:#0b1c26;color:white;border:1px solid #617986;border-radius:6px;padding:.52em .7em;font:600 1em system-ui;width:14em}
+#wd-pseudo:focus {outline:2px solid var(--mint);outline-offset:1px}
+#wd-pseudo[aria-invalid=true],#wd-pseudo[aria-invalid=true] + #wd-name-note {color:#ff9797;border-color:currentColor}
 #wardrobe #wd-face .wd-color {width:3.1em;border-radius:50%}
 #wardrobe #wd-face .wd-outline[aria-pressed=true] {background:var(--amber);color:var(--ink)}
 #wardrobe #wd-cut button[data-cut] {flex:1}

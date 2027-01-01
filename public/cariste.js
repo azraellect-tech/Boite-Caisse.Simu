@@ -65,6 +65,48 @@ function pocketJack(action) {
   return {left,right,rear,pop,crouch,roll,tilt,twist,t,
     take:ease(0,.086),grabbing:ease(.035,.22)*(1-ease(.42,.64))}
 }
+// Une seule carte rigide pour les deux caméras et les observateurs LAN.
+// Départ vertical dans la poche, lecture en main, puis approche du capteur.
+function operatorBadge(model,profile) {
+  const {smoothstep,lerp}=THREE.MathUtils
+  const {x,y,z,yaw}=badgeArt.anchor
+  const anchor=new THREE.Vector3(),wrist=new THREE.Vector3(),offset=new THREE.Vector3()
+  const rotation=new THREE.Quaternion(),hand=new THREE.Quaternion(),angles=new THREE.Euler()
+  let card
+  function pose(action) {
+    if(card) card.visible=false
+    if(!action) return null
+    card=badgeArt.card(action.identity)
+    if(card.parent!==model) model.add(card)
+    const t=Math.min(action.progress,1-action.progress)
+    const take=smoothstep(t,0,.116),lift=smoothstep(t,.106,.217)
+    const raise=smoothstep(t,.157,.338),tap=smoothstep(t,.326,.466)
+    const turn=smoothstep(t,.14,.342)
+    // La carte coulisse dans l'étui avant que le poignet ne la retourne.
+    const pocketY=.907+profile.rise
+    card.visible=t>.103
+    card.position.set(.181*profile.beltX+.074*lift+.134*raise,
+      lerp(pocketY-.048+.155*lift,1.31,raise),.124*profile.beltZ+.039*lift-.112*raise)
+    const arc=.96*Math.sin(Math.PI*smoothstep(t,.125,.325))
+    card.rotation.set(-.756*raise,-Math.PI/2-.155*raise-arc,.078*raise,'YXZ')
+    if(tap) {
+      model.worldToLocal(anchor.set(x,y,z))
+      model.getWorldQuaternion(rotation).invert()
+      rotation.multiply(hand.setFromAxisAngle(THREE.Object3D.DEFAULT_UP,yaw))
+      card.position.lerp(anchor,tap)
+      card.position.y+=.015*Math.sin(tap*Math.PI)
+      card.quaternion.slerp(rotation,tap)
+    }
+    // Pincer le bord droit entre le pouce et l'index. Remonter du
+    // point de contact au poignet pour résoudre le coude et l'épaule.
+    hand.setFromEuler(angles.set(0,Math.PI,lerp(-1.025,.61,turn),'YXZ'))
+      .premultiply(card.quaternion)
+    wrist.set(.066,.022,0).applyQuaternion(card.quaternion).add(card.position)
+      .sub(offset.set(.116,.036,-.009).applyQuaternion(hand))
+    return {hand,wrist,card,take,tap}
+  }
+  return {pose,dispose(){card?.removeFromParent()}}
+}
 // The cable follows the visible grip, including through a camera switch.
 // When neither rig has the plug, it belongs to its stationary socket.
 function operatorKey(slot) { return slot>1?'visitor'+slot:slot?'visitor':'uniform' }
@@ -655,10 +697,13 @@ function createOperator(guest=false,preview=null) {
     if(feed) set(feed.mesh)
     if(plug) plug.grip.traverse(set)
   }
-  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag,plug
+  let time=0,walk=0,fast=0,gaze=0,nod=0,bank=0,feed,rag,plug,badgeRig
   function pose(steps,speed,dt,look=0,pitch=0,turn=0,seat=0,side=1,action=null,fall=null,tiller=null,descent=null,steering=0,command=null) {
     time+=dt
     if(plug) plug.grip.visible=false
+    const showing=action?.id==='badge' && !seat && !fall
+    if(showing && !badgeRig) badgeRig=operatorBadge(model,profile)
+    const badge=badgeRig?.pose(showing?action:null)
     if(fall && fall.t<4.2) {
       if(!rag || fall.t<rag.t || fall.force!==rag.force || fall.side!==rag.side)
         rag=knockdown(fall.force,fall.side)
@@ -681,7 +726,7 @@ function createOperator(guest=false,preview=null) {
     const job=action && !seat && !hands? action.id.split('-')[0]:''
     const progress=action?.progress || 0
     const pocket=!seat && pocketJack(action)
-    const active=job && job!=='idle' && job!=='plug' && !pocket
+    const active=job && job!=='idle' && job!=='plug' && !pocket && !badge
     const implement=!seat && heldTool(action)
     if(!closeHands) showScannerScreen(tool,action,0)
     const use=active?smoothstep(progress,0,.16)*(1-smoothstep(progress,.86,1)):0
@@ -717,7 +762,10 @@ function createOperator(guest=false,preview=null) {
       ;(operatorPlug.models??=[])[owner]=plug
     }
     const cable=job==='plug'?plug.pose(action,swing):null
-    const bendToSocket=cable?.work || 0,lean=cable?.lean || 0
+    const bendToSocket=cable?.work || 0
+    // Garder le cou en arrière de la caméra. Ne se pencher davantage
+    // que si l'accès au lecteur est encombré.
+    const lean=cable?.lean || (badge?badge.tap*(.078+.18*smoothstep(badge.wrist.x,.54,.67)):0)
     const breath=.5-.5*cos((2.94+.34*fast)*time)
     const shift=.018*sin(2*PI*cycle)*moving-.028*side*climb+(pocket?.roll || 0)+
       (cable?clamp(.19*(cable.right.z+cable.left.z),-.085,.085)*bendToSocket:0)
@@ -747,13 +795,14 @@ function createOperator(guest=false,preview=null) {
     const tilt=(.05+.14*fast)*moving+driving*seated+.184*climb+.09*landing+(low?.282:.091)*use+.17*bendToSocket+.52*lean+
       (pocket?pocket.tilt:hands?.12:0)
     const glance=pocket?pocket.rear:0,jerk=pocket?pocket.pop:0
+    const checkCard=badge?badge.take*(1-badge.tap):0
     const twistBody=.273*gaze*(1-.83*seated)*(1-glance)*(1-bendToSocket)+(low?.14*stroke*use:0)+(pocket?.twist || 0)
     chest.position.y=-.004*breath
     chest.rotation.set(-.6*shift+.107*bank*moving-.23*side*climb,
       -.112*swing-twistBody+.46*side*climb,-tilt+.157*nod*free,'YXZ')
     head.rotation.set(.013*sin(time*1.6)+.07*side*climb+.23*glance-.347*jerk,
       .07*swing+.03*sin(time*.8)-clamp(gaze-twistBody,-1.19,1.19)*(1-glance)-1.12*glance+.32*side*climb-1.08*side*checkStep,
-      .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk-.36*bendToSocket,'YXZ')
+      .88*tilt-.014*breath+.76*nod*(1-glance)-.427*climb-(low?.49:.27)*use-.334*glance+.593*jerk-.36*bendToSocket-.29*checkCard,'YXZ')
     inverse.copy(chest.quaternion).invert()
     for(const {s,thigh,shin,boot,arm,glove,fit} of sides) {
       const t=(cycle+(s<0?.5:0))%1
@@ -862,6 +911,10 @@ function createOperator(guest=false,preview=null) {
         target.set(lerp(handleX-doorX,target.x-cabFit.seat,wheel),
           lerp(handleY,target.y,wheel)-hipHeight-(descent?.root.y || 0),
           lerp(handleZ*side-doorZ,target.z,wheel))
+      } else if(badge && s>0) {
+        grasp=badge.take
+        target.copy(badge.wrist).sub(pelvis.position)
+        target.z+=shift
       } else if(pocket) {
         const palm=s<0?pocket.left:pocket.right
         grasp=pocket.take
@@ -892,7 +945,13 @@ function createOperator(guest=false,preview=null) {
       if(grasp) {
         target.z-=shift
         target.sub(chest.position).applyQuaternion(inverse).sub(arm.position)
-        const a=.282,b=.331,r=clamp(target.length(),b-a+.001,a+b-.001)
+        const a=.282,b=badge && s>0?.258:.331,r=clamp(target.length(),Math.abs(b-a)+.001,a+b-.001)
+        if(badge && s>0 && target.length()>r) {
+          // Si un autre cariste coupe l'approche, garder le badge en main
+          // à la limite du champ sans jamais étirer le bras.
+          axis.copy(target).setLength(r).sub(target).applyQuaternion(chest.quaternion)
+          badge.card.position.add(axis)
+        }
         const shoulder=Math.acos(clamp((r*r+a*a-b*b)/(2*r*a),-1,1))
         // Keep the elbows below and outside the wrists, even as the
         // driver changes grip and the hands cross shoulder height.
@@ -929,7 +988,8 @@ function createOperator(guest=false,preview=null) {
         }
       }
       const onBar=hands || pocket && pocket.t>=(s>0?.36:.70)
-      if(seated>.5) fit(style,chest,arm,null,gripAxis)
+      if(badge && s>0) fit('badge',chest,arm,badge)
+      else if(seated>.5) fit(style,chest,arm,null,gripAxis)
       else if(onBar) fit('bar',chest,arm)
       else if(cable?.grasp>.5) fit(s>0?'plug':'free',chest,arm,plug.grip)
       else if(s>0 && implement && grasp) fit(implement==='scan'?'scan':'grip',chest,arm,tool)
@@ -939,6 +999,7 @@ function createOperator(guest=false,preview=null) {
   }
   pose(0,0,0)
   return {model,pose,look,viewpoint,boots:sides.map(side=>side.boot),dispose() {
+    badgeRig?.dispose()
     for(const fabric of drapes) fabric.dispose()
     feed?.mesh.geometry.dispose()
     if(plug && operatorPlug.models?.[owner]===plug) operatorPlug.models[owner]=null
@@ -1404,6 +1465,16 @@ function createOperator(guest=false,preview=null) {
         ring.dispose()
       }
     }
+    // Poche du badge cousue sous le passant droit. Les deux lèvres
+    // laissent coulisser la carte de 2 mm sans la masquer artificiellement.
+    const pocketWidth=157/profile.beltZ
+    casing(ink,leather,142,-50,124,64,108,pocketWidth,7)
+    casing(sole,canvas,181,-101,124,12,8,pocketWidth,3)
+    casing(navy,leather,190,-51,124,9,108,pocketWidth,4)
+    casing(seam,canvas,194,-4,124,8,12,pocketWidth,3)
+    for(const s of [-1,1])
+      oval(alloy,metal,198,-6,124+s*(pocketWidth/2-9),2,3,3,8)
+    casing(orange,tape,195,-26,124,2,7,44,1)
     for(const s of [-1,1]) {
       // Reinforced loops link the two tool carriers to the side webbing.
       casing(ink,leather,-107,-15,s*160,108,66,59,12)

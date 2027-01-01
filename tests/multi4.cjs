@@ -280,10 +280,18 @@ async function clockInTeam() {
     await wait(pages[slot],()=>depotPlan.nearClock(walking.state))
     await pages[slot].keyboard.press('e')
     await wait(pages[slot],()=>!lanPendingOrder && clockInStatus().mine)
+    const card=await pages[slot].evaluate(()=>({
+      slot:lanSelf(),name:lanLobby.players[lanSelf()].name,outfit:uniforms.pack(uniforms.current(lanSelf()))
+    }))
+    await all(expected=>{
+      const c=badgeSwipe.confirmation()
+      return c?.slot===expected.slot && c.name===expected.name && c.outfit===expected.outfit
+    },card)
     if(slot!==2) assert.ok(await host.evaluate(()=>!mayWork() && shift.elapsed===0))
   }
   await all(()=>mayWork() && clockInStatus().count===4 && shift.elapsed>0 && !ordersToggle.hidden)
-  console.log('Pointage à distance refusé, départ à quatre au dernier badge OK')
+  await all(()=>!badgeSwipe.moving && !badgeSwipe.confirmation())
+  console.log('Pointage distant refusé, quatre portraits successifs, départ au dernier badge et retour en veille OK')
 }
 
 async function purchase() {

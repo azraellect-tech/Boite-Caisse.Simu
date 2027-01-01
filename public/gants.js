@@ -358,8 +358,9 @@ const workGloves=(()=>{
     // the knit on both sides of the grip, tapering to a rounded tip.
     const lining=hand?0:1,stitches=new Map()
     const padded=r=>r*squeeze+lining*min(1,r/8)
-    const open=style==='free',pinch=style==='pinch',bar=style==='bar',knob=style==='knob',press=style==='press'
-    const lift=open?0:pinch?14:bar?33:press?19:knob?49:style==='plug'?55:39
+    const card=style==='badge'
+    const open=style==='free',pinch=style==='pinch'||card,bar=style==='bar',knob=style==='knob',press=style==='press'
+    const lift=open?0:card?15:pinch?14:bar?33:press?19:knob?49:style==='plug'?55:39
     function quad(a,b,c,d) {
       if(side<0) faces.push(a,c,b,b,c,d)
       else faces.push(a,b,c,b,d,c)
@@ -569,10 +570,11 @@ const workGloves=(()=>{
       const y=36-24*i,w=[12.3,12.6,11.8,10.6][i]
       const x=[1,4,0,-8][i],len=[.97,1.04,.96,.8][i],fan=[5,1,-2,-7][i]
       const trigger=style==='scan' && i===0
-      const arc=open || press || pinch && i<2
+      const arc=open || press || card || pinch && i<2
       let path
       if(arc) {
-        const curl=pinch?.46:.47+.19*i
+        // Quatre doigts presque à plat au dos de la carte, le pouce devant.
+        const curl=card?.055:pinch?.46:.47+.19*i
         path=[[-10,1,1.16],[7,2,1.1],[23,0,1],[36,-4*curl,1.03],[41,-6*curl,.95],
           [57,-16*curl,.88],[62,-20*curl,.92],[70,-29*curl,.84],[74,-35*curl,.64],[76,-38*curl,.36],[77,-40*curl,0]]
         path=path.map(([dx,dz,r],k)=>[x+dx*len,y+fan*k/10,lift+dz*len,w*r,w*r*1.07])
@@ -633,12 +635,23 @@ const workGloves=(()=>{
     function fit(style,chest,arm,tool,gripAxis) {
       // The FPS hand is reused across outfit and player changes.
       hand.geometry=pattern(side,style,hand.material.userData.hand,sleeve.geometry?.userData.slim)
+      hand.position.set(0,-.331,0)
       if(style==='free') {
         hand.rotation.set(0,0,-PI/2)
         return
       }
       rotation.copy(sleeve.quaternion)
       if(arm) rotation.premultiply(arm.quaternion).premultiply(chest.quaternion)
+      if(style==='badge') {
+        // Le poignet, et non le centre de la paume, est la cible du bras.
+        // Garder le talon dans la manche lorsque la carte pivote.
+        hand.quaternion.setFromAxisAngle(z.set(0,0,1),-PI/2)
+          .slerp(rotation.invert().multiply(tool.hand),tool.take)
+        offset.set(.067,0,-.009).applyQuaternion(hand.quaternion)
+        offset.y-=.258
+        hand.position.lerp(offset,tool.take)
+        return
+      }
       x.set(0,-1,0).applyQuaternion(rotation)
       // Rotate the fingers around the shaft, never with the spinning reel.
       if(gripAxis) y.copy(gripAxis)

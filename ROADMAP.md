@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
-
-**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748)
+**Jeu et serveur · v0.9.5** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -13,7 +11,18 @@
 | 0.9.1 | Quatre places, un engin personnel par joueur et un parc partagé | 35 |
 | 0.9.2 | Salon, tenue, pseudo et reconnexion | 36 |
 | 0.9.3 | Serveur dédié et comparaison F10 | 36 |
-| **0.9.4** | **Pointage quotidien et commandes du jour, avec préparation de J+1** | **37** |
+| 0.9.4 | Pointage quotidien et commandes du jour, avec préparation de J+1 | 37 |
+| **0.9.5** | **Badge personnel, geste de pointage et portrait sur la borne** | **37** |
+
+### 0.9.5 · Le badge du cariste
+
+- [x] Présenter et ranger le badge en vues subjective et extérieure. Le pseudo se règle au vestiaire en solo et dans le salon en réseau.
+- [x] Enregistrer le pointage au contact, avec un portrait en tenue, une coche verte et « Au boulot Feignasse !!! » pendant quatre secondes.
+- [x] Laisser chaque collègue pointer immédiatement et remplacer la confirmation précédente. Générer les photos du côté des clients.
+- [x] Vérifier les quatre identités successives sur les quatre postes du [salon LAN](tests/multi4.cjs), puis la [carrière sur serveur dédié](tests/serveur.cjs) sur deux jours avec reconnexion et changement de place.
+- [ ] En conditions réelles sur Windows, vérifier la lisibilité du badge et de la borne en passant à quatre à la suite.
+
+### 0.9.4 · Numérotation et organisation du service
 
 - [x] Aligner les versions du jeu, du serveur, de la page web et des exports. Contrôler leur cohérence avant compilation.
 - [x] Relier les séries 0.3 à 0.9 aux étapes de la feuille de route et aux révisions d’origine dans [l’historique](docs/VERSIONS.md).
@@ -41,6 +50,10 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.4 · Pointage quotidien · LAN 37**
+
+**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748)
 
 **0.9.4 · Premier essai du pointage · LAN 37**
 
@@ -87,7 +100,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.4 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.5 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
 | Archive précédente | [Garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) · code `0509992` · archive `8e67411` · LAN 24 |
@@ -943,7 +956,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.4 |
+| Étape | Fonctionnalités reprises dans la v0.9.5 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

@@ -1,16 +1,18 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
-
-**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748)
+**Jeu et serveur · v0.9.5** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
-La **0.9.4** correspond à la quatrième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
+La **0.9.5** correspond à la cinquième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
 
 [Compilation](#lancer-et-compiler-depuis-le-dépôt) · [Téléchargement et vérification](#télécharger-lexécutable)
 
 En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
+
+Le personnage sort son badge **Quai 07** de sa poche, le présente au lecteur et le range. Le pointage compte au contact. La borne affiche le pseudo et le portrait en tenue, une coche verte et « Au boulot Feignasse !!! ». Le message reste quatre secondes. Le joueur suivant peut pointer tout de suite et sa confirmation remplace la précédente.
+
+En solo, personnalisez le nom dans **Vestiaire → Tête → Visage et cheveux → Pseudo du badge**, puis choisissez **Porter cette tenue**. Par défaut, le badge reprend le dernier pseudo enregistré sur le poste, ou « Cariste 1 ». En réseau, chaque joueur choisit son pseudo dans le salon.
 
 Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
 
@@ -18,6 +20,10 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.4 · Pointage quotidien · LAN 37**
+
+**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748)
 
 **0.9.4 · Premier essai du pointage · LAN 37**
 
@@ -81,7 +87,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 
 Le menu de l’essai 17.7.31 affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
-**Version du jeu · v0.9.4** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.9.5** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Avancement** — Le 31 décembre 2026, `main` a intégré la 17.7 jusqu’à la révision [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846). Elle fait suite au [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La 17.7 réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
@@ -93,7 +99,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Poursuivre la série 0.9 sur `multi-3-4-joueurs`, à partir de la 0.9.4. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Poursuivre la série 0.9 sur `multi-3-4-joueurs`, à partir de la 0.9.5. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -815,9 +821,9 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Version 0.9.4 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Version 0.9.5 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
 
-**Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Un seul badge vaut pour une journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Le réseau diffuse seulement quatre indicateurs de présence. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
+**Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Un seul badge vaut pour une journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Aux quatre indicateurs de présence s’ajoutent, pendant le geste et la confirmation, la place, le pseudo, la tenue et la progression. Chaque client produit le portrait en local. Une coupure avant lecture annule le geste. Après lecture, le pointage reste acquis au profil, y compris si le joueur change de place. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
 
 **Garage.** Une nouvelle carrière réserve un T18 par pilote. Le service libre et les anciennes carrières commencées sur E25 gardent le classique comme véhicule personnel. L’achat de chaque autre engin ajoute un seul exemplaire au parc. Pour le céder, arrêtez-le à vide, fourches basses, sans attelage ni branchement. Descendez avec **X**. Le collègue monte avec **X** au marchepied. L’hôte traite chaque prise à son tour. En cas de départ d’un invité, le véhicule commun est remis à disposition avec son énergie restante. [Places et vérifications](docs/MULTI-4.md).
 
@@ -1433,8 +1439,8 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 | Commande | Exécutable local |
 |---|---|
-| `npm run build:windows` | `dist/Quai-07-v0.9.4-Windows-x64.exe` |
-| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.4-Windows-x64.exe` |
+| `npm run build:windows` | `dist/Quai-07-v0.9.5-Windows-x64.exe` |
+| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.5-Windows-x64.exe` |
 
 Pour la prochaine publication, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide, les feuilles de route et les liens de téléchargement. Les portables publiés dans `windows/` précisent le rôle et la révision source.
 
@@ -1607,9 +1613,13 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
 
-Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.4-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.5-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
+
+Les portables 0.9.5 de la branche `multi-3-4-joueurs` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
+
+**Archive de la version 0.9.4 · LAN 37**
 
 Portables non signés · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748) · Protocole LAN 37
 
@@ -1627,8 +1637,6 @@ Avec Git LFS, récupérez les deux fichiers depuis la branche `multi-3-4-joueurs
 git lfs pull --include="windows/Quai-07-v0.9.4-*-9df5987-Windows-x64.exe"
 Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.4-*-9df5987-Windows-x64.exe"
 ```
-
-Les portables 0.9.4 de la branche `multi-3-4-joueurs` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive du premier essai du pointage · LAN 37**
 
@@ -2458,3 +2466,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.4 · Jeu et serveur** — Le pointage marque la quatrième mise à jour du multijoueur à quatre. Le jeu et la console affichent le même numéro. Le contrôle avant compilation compare les versions du manifeste npm, du verrou et de la page web. La [chronologie](docs/VERSIONS.md) conserve les références des essais publiés sous le numéro 0.2.11. Le protocole LAN 37 et les formats de sauvegarde sont inchangés.
 
 **1er janvier 2027 · Portables Windows v0.9.4** — [Révision commune `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748). Le client et le serveur dédiés à la branche `multi-3-4-joueurs` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
+
+**1er janvier 2027 · v0.9.5 · Badge personnel** — Le cariste sort sa carte, pointe et la range. L’hôte valide chaque passage au contact. La borne reprend le portrait du vestiaire et le pseudo. Une nouvelle lecture remplace immédiatement la confirmation pour quatre secondes. Le choix du pseudo solo est commun au salon. La carrière conserve le pointage du jour sans enregistrer le geste ni la photo.

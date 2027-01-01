@@ -228,6 +228,7 @@ const walking=(()=>{
       first,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
+    if(badgeSwipe.active(lanSlot(guest))) return 'Rangez votre badge.'
     if(!mayWork(lanSlot(guest))) return 'Pointage requis au garage sud.'
     if(recharge.fueling(guest)) return 'Raccrochez le pistolet à la pompe avant de remonter.'
     if(recharge.held(guest)) return 'Branchez ou rangez la fiche avant de remonter.'
@@ -315,14 +316,14 @@ const walking=(()=>{
     if(start) restore(start,guest)
   }
   function look(dx,dy) {
-    if(state.board || state.fall) return
+    if(state.board || state.fall || badgeSwipe.active(lanSelf())) return
     if(!floorWork.tucking(guestHere())) state.yaw=wrap(state.yaw+dx)
     state.pitch=clamp(state.pitch-dy,-1.24,1.24)
     settle=.7
     dirty=true
   }
   function centre() {
-    if(state.fall) return
+    if(state.fall || badgeSwipe.active(lanSelf())) return
     state.pitch=state.first?0:followPitch
     settle=.7
     dirty=true
@@ -333,7 +334,7 @@ const walking=(()=>{
     const k=symbol(e)
     if(!motion.includes(k) && !['v','c',' ','arrowup','arrowdown'].includes(k)) return
     e.preventDefault()
-    if(e.repeat || state.board || state.fall) return
+    if(e.repeat || state.board || state.fall || badgeSwipe.active(lanSelf()) && !motion.includes(k)) return
     if(motion.includes(k)) keys.add('walk:'+k)
     if(k==='v' && !state.seat) {
       state.first=!state.first
@@ -362,6 +363,7 @@ const walking=(()=>{
   }
   function advance(p,code,dt,guest) {
     if(p.fall) return getUp(p,guest,dt)
+    if(badgeSwipe.active(lanSlot(guest))) return
     if(floorWork.tucking(guest)) {
       p.speed=p.pace=p.turn=0
       p.face=p.yaw=floorWork.motion(guest).face
@@ -456,6 +458,7 @@ const walking=(()=>{
   // Sur serveur dédié la place 0 applique les mêmes intentions, sans
   // souris ni coordonnées fournies par le client dans la simulation.
   function pilot(data) {
+    if(badgeSwipe.active(0)) return
     if(data?.request && (data.request==='board')===!!state) {
       const reason=change(false,data.view)
       replies[0]={id:(replies[0]?.id||0)+1,reason}
@@ -476,7 +479,7 @@ const walking=(()=>{
     const i=lanRemoteSlot(),before=masks[i],previousGaze=gazes[i],beforeTool=bodies[i]?.tool
     masks[i]=0
     gazes[i]=null
-    if(!data) {
+    if(!data || badgeSwipe.active(i)) {
       if(previousGaze) settle=.7
       return before!==0
     }
@@ -535,7 +538,7 @@ const walking=(()=>{
       // Keep local mouse response independent of the network round trip.
       const {yaw,pitch,first,tool}=state
       if(next.board && !state.board) local({...next})
-      else Object.assign(state,next,next.board?{}:{yaw,pitch,first,tool})
+      else Object.assign(state,next,next.board || badgeSwipe.active(lanSelf())?{}:{yaw,pitch,first,tool})
     }
     if(result && result.id>lastReply) {
       lastReply=result.id
@@ -601,13 +604,15 @@ const walking=(()=>{
       model.position.copy(rel).applyQuaternion(vehicle.quaternion).add(vehicle.position)
       model.rotateY(wrap(yaw-p.face)*(1-s(seat,0,.2)))
     }
-    actor.viewpoint(eyes,eyes && !!p)
+    const swipe=p && !p.board && !p.seat && !p.fall && badgeSwipe.pose(lanSlot(guest))
+    const action=swipe?{id:'badge',progress:swipe.t,identity:swipe}:floorWork.pose(guest)
+    actor.viewpoint(eyes,eyes && !!p && !swipe)
     const distant=lanSlot(guest)!==lanSelf()
     const tiller=seat && (id==='elec'||id==='gerbeur')?cabFit.tiller.angle(distant):null
     const steering=seat && tiller===null?(distant?lanModel.parts.get(wheel):wheel).rotation.z:0
     const command=seat && !p?(distant?lanModel.controls:cabControls).hand:null
     actor.pose(p?.steps??0,p?.speed??0,dt,p?wrap(p.yaw-p.face):look?.[0]||0,
-      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,floorWork.pose(guest),p?.fall,tiller,descent,steering,command)
+      p?p.pitch:look?.[1]||0,p?.turn??0,seat,side,action,p?.fall,tiller,descent,steering,command)
     for(const [i,patch] of shadows.entries()) {
       patch.visible=seat<.5
       if(!patch.visible) continue
@@ -616,8 +621,32 @@ const walking=(()=>{
       patch.position.y=.038
       patch.rotation.z=-p.face
     }
+    return swipe
   }
   const emptyHands={id:'idle',tool:'hands',progress:0}
+  const normalView=new THREE.Quaternion(),lens=new THREE.Vector3()
+  function badgeView(p,guest,eyes,swipe,focus) {
+    // L'écran prend le relais de la carte après le bip. Le même cadrage
+    // reste lisible le temps de ranger la carte et de lire le message.
+    const {x,y,z}=badgeArt.anchor
+    const aim=Math.atan2(z-p.z,x-p.x),c=Math.cos(aim),s=Math.sin(aim)
+    const {smoothstep,lerp}=THREE.MathUtils
+    const review=swipe?1-smoothstep(swipe.t,.31,.52):0
+    const pocket=swipe?1-smoothstep(swipe.t,.14,.319):0
+    const framing=swipe?Math.max(focus,smoothstep(swipe.t,.028,.165)):focus
+    // Garder les yeux devant le col, même quand les épaules avancent
+    // à la lecture. Éviter de cadrer l'intérieur du cou en vue subjective.
+    const near=eyes?.151+.056*pocket:-.51,side=eyes?-.043+.093*pocket:.535
+    const dx=c*near-s*side,dz=s*near+c*side,d=Math.hypot(dx,dz)
+    const safe=passages.cameraDistance(p.x,p.z,dx/d,dz/d,d,guest)/d
+    lens.set(p.x+dx*safe,ground+(eyes?1.63:1.75),p.z+dz*safe)
+    camera.position.lerp(lens,framing)
+    normalView.copy(camera.quaternion)
+    camera.lookAt(lerp(x,p.x+.32*c-.07*s,pocket),
+      y+.19-.405*review-.12*pocket,lerp(z,p.z+.32*s+.07*c,pocket))
+    camera.quaternion.slerp(normalView,1-framing)
+    camera.fov=lerp(camera.fov,eyes?69+4*review:44+6*review+13*pocket,framing)
+  }
   // Cadrer depuis le côté libre. Si un rayonnage limite le recul,
   // chercher une diagonale puis un axe parallèle au chariot.
   function exitView(p,aspect,guest) {
@@ -677,7 +706,7 @@ const walking=(()=>{
     if(!state.first) back=Math.min(back,passages.cameraDistance(p.x,p.z,-c,-s,reach,guest))
     const eyes=state.first || back<.79
     const onFoot=eyes && !p.seat && !p.board
-    show(guest,p,truck,null,!eyes || onFoot,onFoot)
+    const swipe=show(guest,p,truck,null,!eyes || onFoot,onFoot)
     const pitch=eyes?state.pitch:clamp(state.pitch,-.95,.25)
     const d=eyes?0:back*Math.cos(pitch)
     const h=ground+(eyes?1.63:1.18)
@@ -707,8 +736,10 @@ const walking=(()=>{
     } else camera.lookAt(p.x+c,h+Math.tan(pitch),p.z+s)
     camera.aspect=aspect
     camera.fov=eyes?68:58
+    const focus=badgeSwipe.view(lanSelf())
+    if(focus && !p.seat) badgeView(p,guest,eyes,swipe,focus)
     camera.updateProjectionMatrix()
-    operatorHands(camera,onFoot,guest,onFoot?floorWork.pose(guest) || emptyHands:null)
+    operatorHands(camera,onFoot && !swipe,guest,onFoot && !swipe?floorWork.pose(guest) || emptyHands:null)
   }
   function label() {
     document.querySelector('#walk-hint').hidden=benchmarkScene
@@ -756,6 +787,7 @@ const walking=(()=>{
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',toClock?atClock:close)
     const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
+      badgeSwipe.active(lanSelf())?(clockInStatus().mine?'Rangement du badge…':'Présentation du badge…'):
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       recharge.fueling(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Flexible tendu · Revenez vers la pompe.':
@@ -773,7 +805,7 @@ const walking=(()=>{
   }
   return {pilot,vacate(){if(state) local(null)},get pilotReply(){return replies[0]},helmet:i=>figures[i]?.model.visible?figures[i].helmet:null,
     get active(){return !!state},get remote(){return bodies[lanRemoteSlot()]},get reply(){return replies[lanRemoteSlot()]},
-    get busy(){return !!(settle>0 || masks.some(Boolean) || moving(state) || bodies.some(moving))},
+    get busy(){return !!(settle>0 || badgeSwipe.moving || masks.some(Boolean) || moving(state) || bodies.some(moving))},
     get parked(){return !!(drivingGuestTruck?bodies[lanRemoteSlot()]:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(masks[lanRemoteSlot()] || moving(bodies[lanRemoteSlot()]))},
     expire(){masks[lanRemoteSlot()]=0},remoteAt,gazeAt,syncRemote,other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,

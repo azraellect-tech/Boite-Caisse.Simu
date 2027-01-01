@@ -165,6 +165,10 @@ async function clockIn(slot) {
   await wait(page,()=>depotPlan.nearClock(walking.state))
   await page.keyboard.press('e')
   await wait(page,()=>!lanPendingOrder && clockInStatus().mine)
+  await both(i=>{
+    const c=badgeSwipe.confirmation()
+    return c?.slot===i && c.name===lanLobby.players[i].name && c.outfit===uniforms.pack(uniforms.current(i))
+  },slot)
 }
 
 async function shopping(slot,sku) {

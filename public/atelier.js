@@ -218,7 +218,7 @@ const floorWork=(()=>{
     else feedback({msg,report})
   }
   function start(guest,id) {
-    if(!mayWork(lanSlot(guest))) return false
+    if(!mayWork(lanSlot(guest)) || badgeSwipe.active(lanSlot(guest))) return false
     const p=actor(guest)
     if(!p || p.board || p.seat || p.fall || motion(guest) || !permits.test(id)) return
     if(toolFor(id)!==equipped(p)) return notify(guest,'Molette · '+toolNames[toolFor(id)])
@@ -510,6 +510,7 @@ const floorWork=(()=>{
   }
   let scroll=0,lastScroll=0
   function wheel(event) {
+    if(badgeSwipe.active(lanSelf())) return
     const guest=lanRole==='guest'
     if(recharge.held(guest) || plugging(motion(guest))) return
     // Treat small touchpad deltas as one notch and normal wheels as a
@@ -531,7 +532,7 @@ const floorWork=(()=>{
   }
   function input(k) {
     if(!['r','e','i',' ','right'].includes(k)) return false
-    if(walking.state?.fall) return true
+    if(walking.state?.fall || badgeSwipe.active(lanSelf())) return true
     const guest=lanRole==='guest'
     if(k==='i') {record.hidden=true;dirty=true;return true}
     if((k==='e' || k==='right') && fittingRoom.available()) {

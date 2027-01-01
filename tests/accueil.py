@@ -145,7 +145,7 @@ with sync_playwright() as pw:
         && document.querySelector('#walk-meter').classList.contains('near')
         && !document.getElementById('time-clock-card').hidden""")
     press('e')
-    ev('stepFrame(120)')
+    ev('for(let i=0;i<115;i++)stepFrame(16)')
     assert ev("""clockInStatus().active && clockInStatus().mine && shift.elapsed>0
         && document.getElementById('time-clock-card').hidden"""), ev('[clockInStatus(), shift.elapsed, walking.state]')
     drive()

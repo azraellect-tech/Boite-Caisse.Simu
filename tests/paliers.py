@@ -76,6 +76,7 @@ with sync_playwright() as pw:
         if(mayWork()) return
         Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
         pressClock()
+        badgeSwipe.step(1.81)
         check(mayWork(),'Pointage')
       }
       punch()

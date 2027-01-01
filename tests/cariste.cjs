@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const vm = require('node:vm')
 const THREE = require('../public/three.min.js')
-const world = vm.createContext({ THREE, performance, scene: new THREE.Scene(), ground: 0, pallets: [],
+const world = vm.createContext({ THREE, performance, window: {}, scene: new THREE.Scene(), ground: 0, pallets: [],
   innerWidth: 1280, innerHeight: 720, walking: { state: { x: 0, z: 0, face: 0 } } })
 for (const name of ['tenues.js', 'coupe.js', 'visages.js', 'scanettes.js', 'gants.js', 'cariste.js', 'transpalette.js', 'borne.js', 'controle.js']) {
   vm.runInContext(readFileSync(join(__dirname, '../public', name), 'utf8'), world, { filename: name })
@@ -132,6 +132,41 @@ for (const guest of [true, false]) {
 const [broad, slim] = gloveCuts.map(cache => cache.get('free').attributes.position.array)
 assert.ok(broad.some((x, i) => Math.abs(x - slim[i]) > .001), 'Deux coupes de gants distinctes')
 console.log('Gants PBR, prises, caméras, timon et chutes des deux caristes vérifiés.')
+
+// Repère du lecteur du garage. Ici seule l'impression est remplacée.
+const anchor = { x: -12.75344, y: 1.33, z: 17.81531, yaw: -Math.PI / 2 + .61 }
+const tag = new THREE.Group()
+world.badgeArt = { anchor, card: () => tag }
+for (const guest of [false, true]) {
+  const { model, pose, viewpoint, dispose } = createOperator(guest)
+  model.position.set(-13.015, .045, 18.37)
+  model.rotation.y = 1.354
+  const hand = model.getObjectByName('Main droite')
+  const target = new THREE.Vector3().copy(anchor)
+  for (let i = 0; i <= 108; i++) {
+    const progress = i / 108
+    viewpoint(i < 54, false)
+    pose(0, 0, 1 / 60, .224, -.30, 0, 0, 1, { id: 'badge', progress })
+    assert.equal(tag.parent, model)
+    if (!i || i === 108) assert.equal(tag.visible, false)
+    if (i < 13 || i > 95) continue
+    assert.ok(tag.visible && hand.layers.test(camera.layers))
+    const grip = hand.localToWorld(new THREE.Vector3(.049, .036, 0))
+    const corner = tag.localToWorld(new THREE.Vector3(.066, .022, 0))
+    assert.ok(grip.distanceTo(corner) < .001, 'Le bord du badge reste entre les doigts')
+    if (Math.abs(i - 54) <= 3) {
+      assert.ok(tag.getWorldPosition(new THREE.Vector3()).distanceTo(target) < .001, 'Lecture sur le capteur')
+      assert.ok(tag.getWorldDirection(new THREE.Vector3()).dot(
+        new THREE.Vector3(Math.sin(anchor.yaw), 0, Math.cos(anchor.yaw))) > .999, 'Badge parallèle au capteur')
+    }
+  }
+  pose(0, 0, 1 / 60)
+  assert.equal(tag.visible, false)
+  assert.ok(hand.position.distanceTo(new THREE.Vector3(0, -.331, 0)) < 1e-6, 'Retour à la prise de repos')
+  dispose()
+  assert.equal(tag.parent, null)
+}
+console.log('Badge, passage au lecteur et retour en poche vérifiés sur les deux gabarits.')
 
 function verifyHand(g, bare) {
   const { position, normal, uv } = g.attributes, indices = g.index.array

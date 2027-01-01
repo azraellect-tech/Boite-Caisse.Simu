@@ -7582,6 +7582,12 @@ function captureCareer() {
       ...(d.gag!==undefined?{gag:d.gag}:{}),
       startX:d.load?d.startX:0,startZ:d.load?d.startZ:0}))
   }
+  // Une cabine réservée pour une charge de la veille reprend dès la
+  // restauration, même si la sauvegarde tombe pendant le rangement du badge.
+  if(shift.onDuty) {
+    for(const t of [data,data.fleet?.guest,...(data.fleet?.extra || []).map(e=>e.guest)])
+      if(t?.pedestrian?.resumeSeat) delete t.pedestrian
+  }
   const park=yard.save()
   if(park) data.yard=park
   if(lanPeer) {
@@ -8852,6 +8858,7 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   front.hidden=true
   game.inert=false
   if(career && shift.onDuty===false) refreshAttendance()
+  badgeSwipe.warm()
   updateClock()
   renderDeliveryHud()
   if(career && shift.elapsed===closing) return closeDay()
@@ -9577,10 +9584,10 @@ function frame(now,simulationOnly=false) {
   }
   const simStart=lanRole==='host'?performance.now():0
   const slices=Math.max(1,Math.ceil(duration/(1000/60)))
-  const until=shift.elapsed+duration
+  const until=shift.elapsed+duration,advancing=mayWorkDay()
   let refresh=false
   for(let i=0;i<slices;i++) {
-    const ms=careerMode && shift.onDuty!==false && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
+    const ms=careerMode && advancing && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
     if(stepFrame(ms,slices>1)) refresh=true
     if(!front.hidden) return
   }
@@ -9639,6 +9646,7 @@ function stepFrame(activeMs,deferUpdate=false) {
   if(careerMode && lanRole!=='guest' && activeMs>0) {
     advanceClock(activeMs)
   }
+  badgeSwipe.step(dt)
   return refresh
 }
 if(!benchmarkScene && !serverOnly) readCareer()

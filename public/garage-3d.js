@@ -1,3 +1,148 @@
+// Le badge utilise le buste du vestiaire, y compris les couleurs personnalisées.
+// Les deux faces lisibles partagent une impression, même quand la main pivote.
+const badgeArt=(()=>{
+  const yaw=-Math.PI/2+.61, readerY=1.52
+  const anchor={x:depotPlan.timeClock.x+.114*Math.sin(yaw),y:readerY-.19,
+    z:depotPlan.timeClock.z+.114*Math.cos(yaw),yaw}
+  const ink='#0b2130',cream='#f2faf7',gold='#ffbb36',green='#4df592'
+  const slots=[]
+  let shell,edge
+  function rounded(c,x,y,w,h,r,color) {
+    c.fillStyle=color
+    c.beginPath()
+    c.roundRect(x,y,w,h,r)
+    c.fill()
+  }
+  function text(c,value,x,y,size,color,limit) {
+    c.fillStyle=color
+    c.font='900 '+size+'px sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillText(value,x,y,limit)
+  }
+  function photo(c,image,x,y,w,h) {
+    const sky=c.createLinearGradient(x,y,x+w,y+h)
+    sky.addColorStop(0,'#e1f4ef')
+    sky.addColorStop(1,'#77adbd')
+    c.save()
+    rounded(c,x,y,w,h,16,sky)
+    c.clip()
+    c.drawImage(image,x,y,w,h)
+    c.restore()
+  }
+  function print(c,identity,image) {
+    const {name,slot}=identity
+    c.fillStyle=cream
+    c.fillRect(0,0,768,488)
+    c.fillStyle=ink
+    c.fillRect(0,0,768,118)
+    c.fillStyle=gold
+    c.fillRect(0,118,768,9)
+    c.save()
+    c.transform(1,0,-.3,1,0,0)
+    for(let i=0;i<3;i++) c.fillRect(62+25*i,30,16,60)
+    c.restore()
+    text(c,'QUAI',240,63,74,cream)
+    text(c,'07',405,63,74,gold)
+    // Logo du lecteur sans contact, répété au bas de la borne.
+    c.strokeStyle=gold
+    c.lineWidth=9
+    c.lineCap='round'
+    for(const r of [22,44,66]) {
+      c.beginPath()
+      c.arc(650,60,r,-.62,.62)
+      c.stroke()
+    }
+    photo(c,image,26,148,280,320)
+    text(c,'CARISTE',493,204,36,'#176366')
+    rounded(c,628,173,104,57,14,ink)
+    text(c,'J'+(slot+1),680,205,36,cream)
+    text(c,name,533,300,76,ink,404)
+    // Bande de lecture décorative, sans encoder de donnée personnelle.
+    c.fillStyle=ink
+    for(let x=350,i=0;x<723;i++){
+      const width=[6,3,9,4,3,12,4,6,9,3,3][i%11]
+      c.fillRect(x,388,width,52)
+      x+=width+4
+    }
+  }
+  function blank() {
+    const x=.0725,y=.046,r=.006
+    const s=new THREE.Shape()
+    s.moveTo(-x+r,-y)
+    s.lineTo(x-r,-y)
+    s.quadraticCurveTo(x,-y,x,-y+r)
+    s.lineTo(x,y-r)
+    s.quadraticCurveTo(x,y,x-r,y)
+    s.lineTo(-x+r,y)
+    s.quadraticCurveTo(-x,y,-x,y-r)
+    s.lineTo(-x,-y+r)
+    s.quadraticCurveTo(-x,-y,-x+r,-y)
+    // Imprimer directement sur les faces évite le scintillement à distance.
+    // Inverser le U du verso pour que le nom ne s'y lise pas en miroir.
+    shell=new THREE.ExtrudeGeometry(s,{depth:.002,curveSegments:5,bevelEnabled:false})
+    shell.translate(0,0,-.001)
+    const {uv,position}=shell.attributes
+    for(let i=0;i<shell.groups[0].count;i++) {
+      const side=position.getZ(i)<0?-1:1
+      uv.setXY(i,.5+side*position.getX(i)/(2*x),.5+position.getY(i)/(2*y))
+    }
+    edge=new THREE.MeshStandardMaterial({color:0xe9efe9,roughness:.36})
+  }
+  function makeCard() {
+    if(!shell) blank()
+    const model=new THREE.Group(),canvas=document.createElement('canvas')
+    canvas.width=768
+    canvas.height=488
+    const map=new THREE.CanvasTexture(canvas)
+    map.colorSpace=THREE.SRGBColorSpace
+    map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+    const laminate=new THREE.MeshStandardMaterial({map,roughness:.48,emissive:0x798795,emissiveMap:map})
+    model.name='Badge Quai 07'
+    model.add(new THREE.Mesh(shell,[laminate,edge]))
+    return {model,map,image:document.createElement('canvas')}
+  }
+  function prepare(identity) {
+    if(serverOnly) return
+    const {name,outfit,slot}=identity
+    const entry=slots[slot]??=makeCard()
+    if(entry.name===name && entry.outfit===outfit) return entry
+    if(entry.outfit!==outfit || !entry.name)
+      fittingRoom.portrait(entry.image,outfit,slot)
+    print(entry.map.image.getContext('2d'),identity,entry.image)
+    entry.map.needsUpdate=true
+    entry.outfit=outfit
+    entry.name=name
+    return entry
+  }
+  function confirm(c,identity) {
+    const {image}=prepare(identity)
+    c.save()
+    c.fillStyle=ink
+    c.fillRect(0,0,512,576)
+    photo(c,image,144,22,224,256)
+    // Une coche sur le coin du cadre laisse le visage entièrement découvert.
+    rounded(c,316,189,108,108,54,ink)
+    rounded(c,324,197,92,92,46,green)
+    c.beginPath()
+    c.moveTo(347,243)
+    c.lineTo(363,259)
+    c.lineTo(393,226)
+    c.lineCap=c.lineJoin='round'
+    c.lineWidth=13
+    c.strokeStyle=ink
+    c.stroke()
+    text(c,identity.name,256,342,72,cream,478)
+    c.fillStyle=green
+    c.fillRect(0,401,512,175)
+    text(c,'Au boulot',256,451,62,ink,462)
+    text(c,'Feignasse !!!',256,531,68,ink,480)
+    c.restore()
+    return green
+  }
+  return {anchor,readerY,prepare,card:identity=>prepare(identity)?.model,confirm}
+})()
+
 // Fixed signs and structure. The floor markings live outside the cutaway,
 // so empty bays stay identifiable from both exterior cameras.
 const garageVisuals=(()=>{
@@ -175,8 +320,8 @@ const garageVisuals=(()=>{
     box(room,x+.135,1.52,z,.19,.27,.15,shell)
     const reader=new THREE.Group()
     reader.name='Pointeuse · Garage sud'
-    reader.position.set(x,1.52,z)
-    reader.rotation.y=-quarter+.61
+    reader.position.set(x,badgeArt.readerY,z)
+    reader.rotation.y=badgeArt.anchor.yaw
     room.add(reader)
     box(reader,0,0,0,.512,.634,.112,shell).userData.bevel=.029
     box(reader,0,.01,.059,.468,.556,.042,rubber).userData.bevel=.016
@@ -202,8 +347,18 @@ const garageVisuals=(()=>{
       c.arc(a,b,r,0,2*halfTurn)
       c.fill()
     }
-    let previous
+    let previous,shown
     return ()=>{
+      const ticket=careerMode && badgeSwipe.confirmation()
+      if(ticket) {
+        if(shown && ticket.slot===shown.slot && ticket.name===shown.name && ticket.outfit===shown.outfit) return
+        shown=ticket
+        led.color.set(badgeArt.confirm(c,ticket))
+        previous=undefined
+        map.needsUpdate=true
+        return
+      }
+      shown=null
       const state=careerMode?clockInStatus():null
       if(previous===state || state && previous && state.day===previous.day &&
          state.active===previous.active && state.mine===previous.mine &&

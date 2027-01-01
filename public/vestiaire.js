@@ -318,6 +318,11 @@ const fittingRoom=(()=>{
       <div class="wd-sub" id="wd-tip"></div>
     </div>
     <div id="wd-face" hidden>
+      <div id="wd-badge">
+        <label for="wd-pseudo" class="wd-label">Pseudo du badge</label>
+        <input id="wd-pseudo" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="wd-name-note">
+        <small id="wd-name-note" class="wd-sub" role="status"></small>
+      </div>
       <div id="wd-cut" hidden>
         <span class="wd-label">Coiffure</span>
         <div class="wd-row">
@@ -360,7 +365,17 @@ const fittingRoom=(()=>{
   document.body.append(room)
   const $=key=>room.querySelector('#wd-'+key)
   const list=$('list')
-  let draft,slot,mode,channel,initial,studio,styles,lobby=null
+  let draft,slot,mode,channel,initial,initialName,studio,styles,lobby=null
+  const pseudo=$('pseudo')
+  const renamed=()=>!$('badge').hidden && pseudo.value!==initialName
+  function checkName() {
+    const ok=lanLobby.validName(lanLobby.cleanName(pseudo.value))
+    pseudo.setAttribute('aria-invalid',String(!ok))
+    $('name-note').textContent=ok?'Aussi utilisé dans le salon.':'1 à 16 caractères. Commencez par une lettre ou un chiffre.'
+    $('reset').disabled=pack(draft)===initial && !renamed()
+    return ok
+  }
+  pseudo.oninput=checkName
   const favKey='quai07.favoris.v1',limit=18
   let favorites=[]
   try {
@@ -416,7 +431,7 @@ const fittingRoom=(()=>{
     }
     $('status').querySelector('small').textContent=pack(draft)===initial?'Tenue portée':'En essayage'
     $('status').querySelector('strong').textContent=selected<0?'Tenue sur mesure':uniforms.label(slot,selected,draft.body)
-    $('reset').disabled=pack(draft)===initial
+    $('reset').disabled=pack(draft)===initial && !renamed()
     if(mode==='color') refreshDye()
     if(mode==='face') refreshFace()
     studio.update(draft)
@@ -538,6 +553,11 @@ const fittingRoom=(()=>{
   function open(code) {
     initial=code
     draft=unpack(initial)
+    $('badge').hidden=!!(lobby || lanRole)
+    if(!$('badge').hidden) {
+      pseudo.value=initialName=lanLobby.personalName()
+      checkName()
+    }
     styles=[]
     keys.clear()
     room.showModal()
@@ -568,14 +588,29 @@ const fittingRoom=(()=>{
   }
   $('save').onclick=()=>{
     if(!lobby && !available()) return close()
+    if(renamed()) {
+      if(!checkName()) {
+        select('head')
+        switchMode('face')
+        pseudo.focus()
+        return
+      }
+      lanLobby.saveName(lanLobby.cleanName(pseudo.value))
+    }
     const saved=uniforms.apply(draft)
     if(lobby) return finish(true)
     close()
+    badgeSwipe.warm()
     if(guest()) sendLanInput()
     else if(lanPeer) inputChanged=true
     walking.inform(saved?'Tenue enregistrée sur ce poste.':'Stockage indisponible. Tenue portée pour cette session.')
   }
-  $('reset').onclick=()=>{draft=unpack(initial);styles=[];select(slot)}
+  $('reset').onclick=()=>{
+    draft=unpack(initial)
+    styles=[]
+    if(renamed()) {pseudo.value=initialName;checkName()}
+    select(slot)
+  }
   $('cancel').onclick=()=>finish(false)
   room.oncancel=e=>{e.preventDefault();finish(false)}
   room.onkeydown=e=>{

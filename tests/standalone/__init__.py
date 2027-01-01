@@ -31,6 +31,7 @@ def clock_in(page):
       if(!careerMode || mayWork()) return
       Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
       pressClock()
+      badgeSwipe.step(1.81)
       if(!mayWork()) throw Error('Pointage refusé')
     }""")
 

@@ -54,7 +54,27 @@ with sync_playwright() as pw:
     ev('launch(true,parseCareer(savedText))')
     before()
     ev('Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})')
+    ev("lanLobby.saveName('Inès 07')")
     press('e')
+    ev('for(let i=0;i<44;i++)stepFrame(20)')
+    assert ev('!mayWork() && !shift.elapsed && !badgeSwipe.confirmation() && badgeSwipe.pose(0).name==="Inès 07"')
+    press('e')  # le second appui ne relance pas le geste
+    ev('stepFrame(20)')
+    assert ev('''() => {
+      const confirmed=badgeSwipe.confirmation(),w=badgeSwipe.wire()
+      return shift.elapsed===0 && confirmed.name==='Inès 07' &&
+        confirmed.outfit===uniforms.pack(uniforms.current(0)) && badgeSwipe.pose(0).t>=.5 &&
+        badgeSwipe.valid(w) && !badgeSwipe.valid({...w,left:Infinity}) &&
+        !badgeSwipe.valid({...w,motions:[...w.motions,...w.motions]}) &&
+        !badgeSwipe.valid({...w,shown:{...confirmed,outfit:'faux'}}) &&
+        !badgeSwipe.valid({...w,shown:{...confirmed,slot:4}}) && !!parseCareer(savedText)
+    }''')
+    ev('badgeSwipe.step(.90)')
+    assert ev('!badgeSwipe.pose(0) && !!badgeSwipe.confirmation()')
+    ev('badgeSwipe.step(3.09)')
+    assert ev('badgeSwipe.confirmation().name==="Inès 07"')
+    ev('badgeSwipe.step(.02)')
+    assert ev('!badgeSwipe.confirmation() && !badgeSwipe.wire()')
     after()
     ev('launch(true,parseCareer(savedText))')
     assert ev('mayWork() && shift.elapsed===16 && clockInStatus().mine')
@@ -78,7 +98,11 @@ with sync_playwright() as pw:
     assert ev('shift.day===3 && !!walking.state?.resumeSeat && lift>0'), ev('[shift.day,storageIssue,walking.state,lift]')
     assert ev('!!parseCareer(savedText)'), ev('storageIssue')
     ev('launch(true,parseCareer(savedText))')
-    clock_in(page)
+    ev('Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})')
+    press('e')
+    ev('badgeSwipe.step(.91)')
+    assert ev('walking.active && mayWork() && !!parseCareer(savedText)')
+    ev('badgeSwipe.step(.90)')
     assert ev('!walking.active && lift===clearance && mayWork() && cargo?.bill.number===overnight')
     ev("launch(false,null,'accueil')")
     assert ev("walking.active && mayWork() && document.getElementById('time-clock-card').hidden && ordersToggle.hidden")

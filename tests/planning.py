@@ -18,6 +18,7 @@ with sync_playwright() as pw:
         document.querySelector('#next-day').click()
         Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
         pressClock()
+        badgeSwipe.step(1.81)
         check(mayWork(),'Pointage')
       }
       window.opening=()=>planning.day(5).orders[2][0]*minuteMs
