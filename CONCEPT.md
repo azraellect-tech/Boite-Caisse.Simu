@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.6** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.6** correspond à la sixième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1626,6 +1628,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** · 153 358 861 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)
+
+SHA-256 `ee840e6880a680f9da5f2cf541932e6e3d924628d18e95cb672d0152a2774243`
+
+**[Serveur Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** · 131 697 682 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)
+
+SHA-256 `a11f66eeffb239c514f8b4d80eabfeaef4e60fb6f9add6bddd21416a96d3df58`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `main`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.6-*-4f212cf-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.6-*-4f212cf-Windows-x64.exe"
+```
+
 Les portables 0.9.6 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.5 · LAN 37**
@@ -2500,3 +2519,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.5** — [Révision commune `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4). Le client et le serveur dédiés à la branche `multi-3-4-joueurs` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.6 · Journal des commandes** — Après intégration de `multi-3-4-joueurs` sur `main` (`c1ada9a` à `de26177`), la tablette distingue le tarif initial et le montant net hors primes. Elle affiche la décote de chaque colis et tient compte du retard même si le colis est intact. Les écritures comptables et le protocole LAN 37 sont inchangés. Le scénario LAN contrôle le rangement des cinq colis avec les primes correspondantes, le pointage avant la conduite et l’ouverture des commandes du jour.
+
+**1er janvier 2027 · Portables Windows v0.9.6** — [Révision commune `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

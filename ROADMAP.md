@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.6** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -22,6 +24,7 @@
 - [x] Distinguer les versements partiels du total final dans les deux présentations du journal.
 - [x] Couvrir les 180 € de la commande 0045, les 9 € de décote et le versement de 171 € après reprise dans [le test du jour](tests/commandes_jour.py). Vérifier les [commandes groupées et les retards](tests/etat_prix.py).
 - [x] Actualiser le [scénario LAN](tests/lan.cjs) pour le pointage quotidien, les primes de rangement et les alertes sur les commandes du jour.
+- [x] Vérifier les deux portables Windows issus de `4f212cf`, les versions, les icônes et les contenus extraits.
 - [ ] Vérifier la lisibilité des montants en conditions réelles sur les postes Windows.
 
 ### 0.9.5 · Le badge du cariste

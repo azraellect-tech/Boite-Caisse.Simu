@@ -2,6 +2,8 @@
 
 **Jeu et serveur 0.9.6** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
+La version **0.9.6** du jeu et du serveur provient de [`4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
+
 La version **0.9.5** du jeu et du serveur provient de [`b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
 
 Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748). Ils reprennent le pointage de `6ed8e16` avec le même protocole et les mêmes formats de sauvegarde.
@@ -10,7 +12,7 @@ Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://g
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |
 |---|---|---|---|---|
-| 0.9.6 | 01/01/2027 | Intégration sur main, tarif initial, retenues et net versé dans les commandes | 37 | [Branche principale](https://github.com/azraellect-tech/Boite-Caisse.Simu/tree/main) |
+| 0.9.6 | 01/01/2027 | Intégration sur main, tarif initial, retenues et net versé dans les commandes | 37 | [`4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416) |
 | 0.9.5 | 01/01/2027 | Badge personnel, portrait en tenue et pointage animé | 37 | [`b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4) |
 | 0.9.4 | 01/01/2027 | Pointage quotidien, expéditions libres le jour J et préparation de J+1 | 37 | [`6ed8e16`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244) |
 | 0.9.3 | 01/01/2027 | Serveur dédié, console d’administration et comparatif F10 | 36 | [`25d4270`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614) |
