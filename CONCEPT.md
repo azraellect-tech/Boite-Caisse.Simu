@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
 
+**[Client Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.11** correspond à la onzième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1690,6 +1692,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** · 154 365 406 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)
+
+SHA-256 `d6075ed52856672e185fff6c535658080dee37ade5cdeb9123124d80ac870edf`
+
+**[Serveur Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** · 131 714 141 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)
+
+SHA-256 `da242b573eba823facfc3d60033fb2d77d4227f0e9936ce18e19a8fc87dc4e56`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `Opti-Interface`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.11-*-77edb4d-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.11-*-77edb4d-Windows-x64.exe"
+```
+
 Les portables 0.9.11 de la branche `Opti-Interface` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.10 · LAN 37**
@@ -2681,3 +2700,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.10** — [Révision commune `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda). Le jeu et le serveur de la branche `Opti-Interface` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.11 · Tutoriels du mode libre** — Sur `Opti-Interface`, les quatre boutons de droite quittent le menu principal. **Échap** donne accès aux tutoriels **F1 · Marchandises spéciales** et **F2 · Missions et travail à pied** en mode libre. L’hôte d’une partie LAN classique peut lancer l’exercice pour son équipe. Les touches **G** et **F10** restent disponibles à l’accueil. Le protocole LAN 37 et les sauvegardes sont conservés.
+
+**1er janvier 2027 · Portables Windows v0.9.11** — [Révision commune `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780). Le jeu et le serveur de la branche `Opti-Interface` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

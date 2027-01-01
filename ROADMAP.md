@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
 
+**[Client Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -27,6 +29,8 @@
 - [x] Réserver le lancement en réseau à l’hôte du service libre classique. Conserver les commandes de carrière sur la tablette et les exercices véhicules du mode libre solo dans **Y**.
 - [x] Actualiser les indications dans **Touches du jeu** et le **Manuel du Manutentionnaire**.
 - [x] Vérifier le retour avec Échap, la navigation au clavier et à la souris, le lancement réservé à l’hôte en LAN et l’affichage du menu sur quatorze formats.
+- [x] Sur deux clients Electron connectés en boucle locale, lancer la palette double puis l’inventaire et vérifier leur synchronisation. Confirmer que l’invité ne peut pas relancer le service.
+- [x] Vérifier les deux portables Windows issus de `77edb4d`, les versions, les icônes et les contenus extraits.
 - [ ] Vérifier les tutoriels sur les postes Windows, au clavier et à la souris, en solo puis avec un hôte LAN.
 
 ### 0.9.10 · Interface de conduite et aide en jeu

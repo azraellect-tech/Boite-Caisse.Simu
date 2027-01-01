@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** | 154,4 Mo | `d6075ed52856672e185fff6c535658080dee37ade5cdeb9123124d80ac870edf` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** | 131,7 Mo | `da242b573eba823facfc3d60033fb2d77d4227f0e9936ce18e19a8fc87dc4e56` |
+
+Portables non signés · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780) · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07
@@ -14,6 +21,8 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 Vérifiez **v0.9.11** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
 
 ### Apprendre en mode libre
+
+[Menu principal](docs/Quai-07-Accueil-0.9.11.png) · [Tutoriels de la pause](docs/Quai-07-Tutoriels-0.9.11.png) · [Marchandises spéciales](docs/Quai-07-Marchandises-0.9.11.png) · [Missions](docs/Quai-07-Missions-0.9.11.png) · [Travail à pied](docs/Quai-07-Pieton-0.9.11.png)
 
 Choisissez **Mode libre** au menu principal. Une fois dans l’entrepôt, appuyez sur **Échap**. Sous **Tutoriels**, deux boutons permettent de vous entraîner. Vous pouvez aussi utiliser les touches directement en jeu.
 
