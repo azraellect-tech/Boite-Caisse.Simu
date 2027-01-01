@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.14** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.14](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.14-Client-e92e66b-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.14](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.14-Serveur-e92e66b-Windows-x64.exe)** · [Sources `e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.14** correspond à la quatorzième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1715,6 +1717,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.14](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.14-Client-e92e66b-Windows-x64.exe)** · 154 441 412 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.14-Client-e92e66b-Windows-x64.exe)
+
+SHA-256 `ddee55932746b47dace58ae1ee262b8d775dd1632ef3b41331b3405ba2677e61`
+
+**[Serveur Windows x64 · 0.9.14](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.14-Serveur-e92e66b-Windows-x64.exe)** · 131 722 132 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.14-Serveur-e92e66b-Windows-x64.exe)
+
+SHA-256 `a9df99965aed22990c65314c48cf4c93eef23c9612bea2b3162784d7155d5b9d`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `main`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.14-*-e92e66b-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.14-*-e92e66b-Windows-x64.exe"
+```
+
 Les portables 0.9.14 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.13 · LAN 37**
@@ -2771,3 +2790,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.13** — Les deux exécutables de la révision `fc595d6` sont conservés dans le dossier `windows` avec leurs [empreintes SHA-256](#télécharger-lexécutable). Les exécutables précédents restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.14 · Voix du patron** — Le patron interpelle en français les joueurs qui ont oublié de pointer leur sortie. Le volume suit celui des bruitages. La validation arrête la réplique dès l’ouverture du bilan. Le texte reste affiché pendant tout l’appel. Les sauvegardes et le protocole LAN 37 sont inchangés.
+
+**1er janvier 2027 · Portables Windows v0.9.14** — [Révision commune `e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

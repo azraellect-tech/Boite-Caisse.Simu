@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.14** · Windows x64 · `main` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.14-Client-e92e66b-Windows-x64.exe)** | 154,4 Mo | `ddee55932746b47dace58ae1ee262b8d775dd1632ef3b41331b3405ba2677e61` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.14-Serveur-e92e66b-Windows-x64.exe)** | 131,7 Mo | `a9df99965aed22990c65314c48cf4c93eef23c9612bea2b3162784d7155d5b9d` |
+
+Portables non signés · [Sources `e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c) · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07
