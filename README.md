@@ -1,5 +1,15 @@
 # Quai 07
 
+Quai 07 · v0.2.11 · [Sources `6ed8e16`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244) · Portables Windows x64 non signés
+
+**[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · 153 351 096 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)
+
+SHA-256 `bf61971530e22299c8b17d4918197d994e3e29619564ace5ba168a7295f6a0ba`
+
+**[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)** · 131 692 758 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)
+
+SHA-256 `412b5b87733673394d80fa4cb62aa3bef84a9ffd6149bd6ed60a9331830f8e2d`
+
 **Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
 
 En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.

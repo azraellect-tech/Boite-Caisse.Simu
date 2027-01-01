@@ -13,6 +13,17 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
     page.add_init_script("""window.requestAnimationFrame=()=>0
+      // A v4 save predates both the daily roster and all-day reservations.
+      window.saveBeforeEconomy=()=>{
+        const data=captureCareer()
+        data.version=4
+        delete data.economyStart
+        delete data.attendance
+        delete data.shift.onDuty
+        delete data.shift.dailyOrdersFrom
+        delete data.shift.timedThrough
+        localStorage.setItem(saveKey,JSON.stringify(data))
+      }
       window.atMinute=n=>{advanceClock(n*minuteMs-shift.elapsed);unload(5)}
       window.sendLoad=(n,quay,seconds=12.4)=>{
         const d=exits[quay],p=resting().find(p=>p.bill.number===n)
@@ -128,12 +139,7 @@ with sync_playwright() as pw:
     evaluate('shift.stockDay=shift.flowDay=shift.day+1;reservations.clear()')
     check(250,270,65,0)
     # Older games start accounting today, with no backdated charges.
-    evaluate("""() => {
-      const data=captureCareer()
-      data.version=4
-      delete data.economyStart
-      localStorage.setItem(saveKey,JSON.stringify(data))
-    }""")
+    evaluate('saveBeforeEconomy()')
     page.reload()
     choose('continue')
     check(200,300,0,0)
@@ -158,10 +164,7 @@ with sync_playwright() as pw:
     # Closing a pre-economy save starts the ledger the following morning.
     evaluate("""() => {
       advanceClock(closing)
-      const data=captureCareer()
-      data.version=4
-      delete data.economyStart
-      localStorage.setItem(saveKey,JSON.stringify(data))
+      saveBeforeEconomy()
     }""")
     page.reload()
     choose('continue')

@@ -1,5 +1,7 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
+**[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · **[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244)
+
 **Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
 
 En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
@@ -1587,6 +1589,22 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Quai 07 · v0.2.11 · [Sources `6ed8e16`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244) · Portables Windows x64 non signés
+
+**[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · 153 351 096 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)
+
+SHA-256 `bf61971530e22299c8b17d4918197d994e3e29619564ace5ba168a7295f6a0ba`
+
+**[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)** · 131 692 758 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)
+
+SHA-256 `412b5b87733673394d80fa4cb62aa3bef84a9ffd6149bd6ed60a9331830f8e2d`
+
+Lancez un seul serveur pour tout le groupe. Chaque joueur a besoin du client, y compris sur le poste qui héberge. Les deux fichiers doivent porter la révision `6ed8e16`. Si GitHub demande une connexion, ouvrez le lien du fichier avec un compte qui accède au dépôt. Dans une copie locale de la branche, Git LFS permet aussi de récupérer les deux portables.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.2.11-*-6ed8e16-Windows-x64.exe"
+```
+
 **Archive du premier serveur dédié · protocole 36**
 
 Quai 07 · v0.2.11 · [Sources `25d4270`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614) · Portables Windows x64 non signés
@@ -2389,3 +2407,7 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 
 
 **Après `55cee25` · Pointage et expéditions à la journée** — Ouverture de toutes les commandes du jour au même moment, suppression des créneaux et de l’avance rapide. Prévisions et achats pour demain, protection des réserves, missions remplaçables tant que la ligne reste disponible. Pointeuse à gauche de la porte du personnel, attente de l’équipe, accès individuel des arrivants tardifs et reprise des badges. Protocole LAN 37. Le mode libre et les exercices restent accessibles sans pointage.
+
+**Portables pointage · `6ed8e16`** — **[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** et **[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)**. Sources, icônes et points d’entrée vérifiés sur les deux archives Windows.
+
+**Compatibilité des carrières** — Les essais de reprise v2 et v4 recréent les anciens journaux sans badge ni commandes à la journée. Ils contrôlent les références des colis et l’ouverture des comptes sans frais rétroactifs.

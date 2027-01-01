@@ -1,5 +1,7 @@
 # Quai 07 — De cariste à patron
 
+**[Client Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-6ed8e16-Windows-x64.exe)** · **[Serveur Windows x64 · 6ed8e16](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-6ed8e16-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244)
+
 **Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
 
 En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
@@ -15,6 +17,10 @@ Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédi�
 - [x] Remplacer l’avance rapide par le pointage quotidien au garage sud, avec flèche de guidage et témoin d’équipe. Conserver le vestiaire accessible.
 - [x] Synchroniser les badges par profil, fermer la tablette avant la prise de service et gérer les retours sur le serveur et chez un joueur hôte.
 - [x] Contrôler le [parcours à pied](tests/accueil.py), [trois journées](tests/pointage.py), les [départs et les reprises](tests/commandes_jour.py) et la [carrière sur serveur dédié](tests/serveur.cjs). Le [salon avec quatre postes](tests/multi4.cjs) refuse un badge à distance et attend les quatre pointages.
+- [x] Reconstituer les sauvegardes historiques sans champs de pointage dans les tests des [étiquettes](tests/colis.py) et de la [comptabilité](tests/economie.py).
+
+**Contrôle des deux portables `6ed8e16`** — Contenu extrait comparé aux sources, lanceurs, icônes et protocoles vérifiés.
+
 - [ ] **Essai sur les postes Windows** · Tester la portée de la borne à quatre et la lisibilité du tableau J+1 à la résolution de chaque joueur.
 
 **Archive précédente · Serveur dédié**

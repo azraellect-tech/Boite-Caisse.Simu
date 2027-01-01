@@ -113,7 +113,11 @@ with sync_playwright() as pw:
     evaluate("""() => {
       const old=captureCareer()
       old.version=2
+      delete old.shift.dailyOrdersFrom
+      delete old.shift.onDuty
+      delete old.attendance
       for(const p of old.pallets) delete p.bill
+      if(!parseCareer(JSON.stringify(old))) throw Error("Migration v2 refusée")
       localStorage.setItem(saveKey,JSON.stringify(old))
     }""")
     page.reload()
