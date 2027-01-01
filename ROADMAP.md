@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.12** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Client-df0161f-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Serveur-df0161f-Windows-x64.exe)** · [Sources `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -26,6 +28,8 @@
 - [x] Intégrer `Opti-Interface` sur `main` à la révision `0e3fd52`.
 - [x] Séparer la plinthe, le mur et les bandeaux sur leur hauteur. Raccorder les traverses à chaque profil et fermer les vitrages par un seul montant d’angle.
 - [x] Vérifier les quatre angles avec [252 rayons](tests/angles_accueil.py). Les 108 anomalies de la 0.9.11 ont disparu, dont 96 superpositions.
+- [x] Vérifier les deux portables Windows issus de `df0161f`, les versions, les icônes et les contenus extraits.
+- [x] [Comparer les rendus](docs/Quai-07-Angles-Accueil-0.9.12.png) avec le profil Ultra et vérifier le départ à pied, le vestiaire, le garage, la cour, les portes et les collisions. Huit scénarios réussis.
 - [ ] Confirmer le rendu sur le poste du joueur en longeant les façades de biais.
 
 ### 0.9.11 · Tutoriels du mode libre

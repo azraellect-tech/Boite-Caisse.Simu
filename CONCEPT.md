@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.12** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Client-df0161f-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Serveur-df0161f-Windows-x64.exe)** · [Sources `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.12** correspond à la douzième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1698,6 +1700,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Client-df0161f-Windows-x64.exe)** · 154 365 423 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.12-Client-df0161f-Windows-x64.exe)
+
+SHA-256 `40c0876040a4929eaf0cc044958979105b56a57afa2f562e04d1f845c925d0e2`
+
+**[Serveur Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Serveur-df0161f-Windows-x64.exe)** · 131 714 618 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.12-Serveur-df0161f-Windows-x64.exe)
+
+SHA-256 `e05c36130ea87d8139c505fdb304eba6cdff27ac5650524a5951f10d538f7a57`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `main`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.12-*-df0161f-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.12-*-df0161f-Windows-x64.exe"
+```
+
 Les portables 0.9.12 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.11 · LAN 37**
@@ -2712,3 +2731,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.11** — [Révision commune `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780). Le jeu et le serveur de la branche `Opti-Interface` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.12 · Angles du pavillon d’accueil** — Après la fusion de `Opti-Interface` dans `main` à `0e3fd52`, correction des faces superposées sur les quatre coins. Les plinthes et bandeaux prolongent la façade à leur épaisseur réelle. Sur 252 points contrôlés, 108 étaient en défaut, dont 96 avec superposition. Tous les contrôles géométriques passent après correction. Les collisions, les sauvegardes et le protocole LAN 37 sont inchangés.
+
+**1er janvier 2027 · Portables Windows v0.9.12** — [Révision commune `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

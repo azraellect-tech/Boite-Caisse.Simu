@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.12** · Windows x64 · `main` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Client-df0161f-Windows-x64.exe)** | 154,4 Mo | `40c0876040a4929eaf0cc044958979105b56a57afa2f562e04d1f845c925d0e2` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Serveur-df0161f-Windows-x64.exe)** | 131,7 Mo | `e05c36130ea87d8139c505fdb304eba6cdff27ac5650524a5951f10d538f7a57` |
+
+Portables non signés · [Sources `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b) · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07
@@ -13,7 +20,7 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 
 Vérifiez **v0.9.12** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
 
-La version **0.9.12** corrige le clignotement des plinthes et des bandeaux vitrés aux quatre angles de l’accueil. Les passages et les collisions restent inchangés.
+La version **0.9.12** corrige le clignotement des plinthes et des bandeaux vitrés aux quatre angles de l’accueil. Les passages et les collisions restent inchangés. [Voir le comparatif avant et après correction](docs/Quai-07-Angles-Accueil-0.9.12.png).
 
 ### Apprendre en mode libre
 
