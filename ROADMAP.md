@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.13** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.13](windows/Quai-07-v0.9.13-Client-fc595d6-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.13](windows/Quai-07-v0.9.13-Serveur-fc595d6-Windows-x64.exe)** · Révision `fc595d6`
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -28,6 +30,7 @@
 - [x] Afficher [le patron animé](docs/Quai-07-Patron-0.9.13.png) sur la tablette des joueurs qui ont oublié de pointer. Ouvrir le bilan à la validation, sans pénalité.
 - [x] Vérifier la dernière image à 18 h, les sept formats d’écran, la sauvegarde du bilan et la remise à zéro le lendemain dans [le scénario de fermeture](tests/patron.py).
 - [x] Tester les validations indépendantes en LAN et, sur serveur dédié, la sortie d’un seul joueur, la reconnexion et le passage au lendemain sans blocage.
+- [x] Vérifier les portables Windows issus de `fc595d6`, leurs versions, les icônes et les contenus extraits.
 - [ ] Confirmer le rappel du patron sur les postes Windows en fin de journée, avec un joueur sorti et un retardataire.
 
 ### 0.9.12 · Façades de l’accueil

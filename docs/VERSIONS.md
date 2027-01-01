@@ -2,6 +2,8 @@
 
 **Jeu et serveur 0.9.13** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
+Les deux portables **0.9.13** proviennent de la révision `fc595d6`. Le protocole LAN 37 et les formats de sauvegarde sont conservés. [Fichiers et empreintes SHA-256](../CONCEPT.md#télécharger-lexécutable).
+
 La version **0.9.12** du jeu et du serveur provient de [`df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
 
 La version **0.9.11** du jeu et du serveur provient de [`77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
@@ -24,7 +26,7 @@ Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://g
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |
 |---|---|---|---|---|
-| 0.9.13 | 01/01/2027 | Pointage individuel de sortie et appel du patron avant le bilan de 18 h | 37 | `main` |
+| 0.9.13 | 01/01/2027 | Pointage individuel de sortie et appel du patron avant le bilan de 18 h | 37 | `fc595d6` |
 | 0.9.12 | 01/01/2027 | Raccord des plinthes et des bandeaux aux quatre angles de l’accueil | 37 | [`df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b) |
 | 0.9.11 | 01/01/2027 | Accueil allégé, tutoriels F1 et F2 dans le mode libre | 37 | [`77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780) |
 | 0.9.10 | 01/01/2027 | Interface de conduite allégée, touches par catégorie, manuel interactif et musique de pause | 37 | [`7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda) |

@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.13** · Windows x64 · `main` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Client · v0.9.13](windows/Quai-07-v0.9.13-Client-fc595d6-Windows-x64.exe)** | 154,4 Mo | `f6736d1b5a2f5807c41a3f6bd88290eff1b3ab3d99689511b6018b224a416729` |
+| **[Serveur · v0.9.13](windows/Quai-07-v0.9.13-Serveur-fc595d6-Windows-x64.exe)** | 131,7 Mo | `59e8134d42fe571203cb99709ac1aa8e16df62ceacd97310853d42cb524dccfd` |
+
+Portables non signés · Révision `fc595d6` · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07

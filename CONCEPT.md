@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.13** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.13](windows/Quai-07-v0.9.13-Client-fc595d6-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.13](windows/Quai-07-v0.9.13-Serveur-fc595d6-Windows-x64.exe)** · Révision `fc595d6`
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.13** correspond à la treizième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1708,6 +1710,19 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Client · v0.9.13](windows/Quai-07-v0.9.13-Client-fc595d6-Windows-x64.exe)** | 154,4 Mo | `f6736d1b5a2f5807c41a3f6bd88290eff1b3ab3d99689511b6018b224a416729` |
+| **[Serveur · v0.9.13](windows/Quai-07-v0.9.13-Serveur-fc595d6-Windows-x64.exe)** | 131,7 Mo | `59e8134d42fe571203cb99709ac1aa8e16df62ceacd97310853d42cb524dccfd` |
+
+Portables non signés · Révision `fc595d6` · Protocole LAN 37
+
+Après récupération avec Git LFS, comparez les empreintes des fichiers avec celles du tableau. Sous PowerShell, utilisez la commande suivante.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.13-*-fc595d6-Windows-x64.exe"
+```
+
 Les portables 0.9.13 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.12 · LAN 37**
@@ -2745,3 +2760,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.12** — [Révision commune `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.13 · Pointage de sortie** — À partir de 17 h 30, même badge et même lecteur que le matin. Si la sortie manque à 18 h, [le patron](docs/Quai-07-Patron-0.9.13.png) intervient sur la tablette du joueur. La validation rend la main au bilan enregistré. Les sorties suivent le profil et repartent à zéro le lendemain. Compatibilité avec les sauvegardes antérieures et maintien du protocole LAN 37.
+
+**1er janvier 2027 · Portables Windows v0.9.13** — Les deux exécutables de la révision `fc595d6` sont conservés dans le dossier `windows` avec leurs [empreintes SHA-256](#télécharger-lexécutable). Les exécutables précédents restent disponibles sous leurs noms d’origine.
