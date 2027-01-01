@@ -18,6 +18,9 @@ with sync_playwright() as pw:
     """)
     p.goto(url)
     ev = p.evaluate
+    p.locator('#start').dispatch_event('click')
+    p.keyboard.press('Escape')
+    assert p.locator('#open-jobs').is_visible()
     p.locator('#open-jobs').dispatch_event('click')
     assert ev("handlingView.open && document.querySelectorAll('[data-job]').length===11")
     for w,h in [(320,568),(568,320),(800,450),(1280,720)]:

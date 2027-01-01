@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** | 154,4 Mo | `a9008a59eeae96257729cc88a0ba212cbffbf852c49dd9f1a527e59a6aa4c4d5` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** | 131,7 Mo | `aadea5cceb4059dd9b0f03b031dfa6ae07eff99a9192018964d58b2cfc8c36cf` |
-
-Portables non signés · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda) · Protocole LAN 37
+**Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,11 +11,20 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.10** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.11** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+
+### Apprendre en mode libre
+
+Choisissez **Mode libre** au menu principal. Une fois dans l’entrepôt, appuyez sur **Échap**. Sous **Tutoriels**, deux boutons permettent de vous entraîner. Vous pouvez aussi utiliser les touches directement en jeu.
+
+| Raccourci | Tutoriel | Pour commencer |
+|---|---|---|
+| **F1** | Marchandises spéciales | Choisissez une des huit charges, récupérez-la à D01 et consultez sa fiche avec **I**. |
+| **F2** | Missions et travail à pied | Choisissez une mission de manutention, une semi-remorque ou un exercice à pied. Pour apprendre à scanner un colis, ouvrez **Travail à pied → 01**. |
+
+Lancer un tutoriel remplace le service libre en cours et conserve votre carrière. En LAN classique, seul l’hôte peut le lancer pour toute l’équipe. Pour apprendre à conduire chaque véhicule en solo, ouvrez **Y → Exercices véhicules** en mode libre.
 
 ### Trouver une commande ou un conseil
-
-[En jeu](docs/Quai-07-Jeu-0.9.10.png) · [Pause solo](docs/Quai-07-Pause-0.9.10.png) · [Mode AFK](docs/Quai-07-AFK-0.9.10.png) · [Touches du jeu](docs/Quai-07-Touches-0.9.10.png) · [Manuel](docs/Quai-07-Manuel-0.9.10.png)
 
 Appuyez sur **Échap** en jeu. Dans le menu vertical, ouvrez **Touches du jeu** pour retrouver un raccourci par catégorie. Vous pouvez aussi saisir directement une touche, par exemple **Y**, ou une action comme « transpalette ». Pour apprendre à utiliser un outil, ouvrez le **Manuel du Manutentionnaire**. Saisissez un mot dans la recherche et sélectionnez une question pour lire la réponse.
 
@@ -33,6 +35,8 @@ En **LAN**, le menu passe votre poste en mode **AFK** et la journée continue po
 Le manuel contient 76 réponses classées en 12 rubriques. La recherche fonctionne aussi sans accents.
 
 Une musique d’ascenseur originale accompagne le menu. **Options → Volume de la musique** règle son niveau. **Couper la musique** la rend silencieuse.
+
+Les outils de test restent accessibles au clavier depuis le menu principal. **F10** ouvre le comparateur graphique et **G** la galerie des gags des tapis.
 
 ### Commencer la journée
 
@@ -68,6 +72,17 @@ Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le b
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.10 · Interface de conduite, pause et manuel · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** | 154,4 Mo | `a9008a59eeae96257729cc88a0ba212cbffbf852c49dd9f1a527e59a6aa4c4d5` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** | 131,7 Mo | `aadea5cceb4059dd9b0f03b031dfa6ae07eff99a9192018964d58b2cfc8c36cf` |
+
+Portables non signés · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda) · Protocole LAN 37
+
+[En jeu](docs/Quai-07-Jeu-0.9.10.png) · [Pause solo](docs/Quai-07-Pause-0.9.10.png) · [Mode AFK](docs/Quai-07-AFK-0.9.10.png) · [Touches du jeu](docs/Quai-07-Touches-0.9.10.png) · [Manuel](docs/Quai-07-Manuel-0.9.10.png)
 
 **0.9.9 · Tablette plein écran et panier modifiable · LAN 37**
 
@@ -471,7 +486,7 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Essai Opti-Interface et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.10 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `Opti-Interface`.
+Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.11 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `Opti-Interface`.
 
 Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose le portable de la branche principale. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
 
@@ -589,7 +604,7 @@ Au fond du hangar, **E01 et E02** envoient les colis vers le traitement. Dépose
 
 **Pour tester les dix gags**, appuyez sur **G à l’accueil**. Choisissez une scène, mettez-la en pause ou déplacez le curseur. **Lecture** reprend l’animation et **Rejouer** la relance du début. **Échap** revient à l’accueil. Ces essais se font hors partie. En jeu, chaque pilote peut décocher **Options → Gags des tapis** sur son PC. [Voir les probabilités et le déclenchement du duo](CONCEPT.md#gags-des-tapis).
 
-**E03 à l’est et E04 à l’ouest** accueillent les semi-remorques. Pour comparer les deux équipements depuis l’accueil ou le mode libre, ouvrez **F2 → 11 · Deux tournées** et choisissez **E03 chariot · E04 tapis**.
+**E03 à l’est et E04 à l’ouest** accueillent les semi-remorques. Pour comparer les deux équipements en mode libre, ouvrez **F2 → 11 · Deux tournées** et choisissez **E03 chariot · E04 tapis**.
 
 | Exercice F2 | Travail à réaliser |
 |---|---|
@@ -617,7 +632,7 @@ Dans le calendrier historique, **Tab → Commandes** indique l’équipement du 
 
 **Correctif du sauvetage.** Essayez **F2 → 03 · Sauver un chargement**. Vous pouvez tourner sur place et en roulant, y compris avec la verrerie au bout des lames. Gardez les fourches basses et évitez les chocs à pleine vitesse.
 
-**F2 → Choisir une mission → Démarrer la mission** permet de tester les sept activités à l’accueil ou en mode libre, sans importer de sauvegarde. En LAN, utilisez la même édition 17.3 sur les deux postes (protocole 13). L’hôte ouvre F2 après la connexion du partenaire.
+**F2 → Choisir une mission → Démarrer la mission** permet de tester les sept activités en mode libre, sans importer de sauvegarde. En LAN, utilisez la même édition 17.3 sur les deux postes (protocole 13). L’hôte ouvre F2 après la connexion du partenaire.
 
 - La flèche indique la prochaine prise ou dépose. Retirez les lames et appuyez sur **E** à l’arrêt et à vide pour valider. Cette touche sert aussi à relever les étiquettes et à reconstituer la palette.
 - En carrière, à partir de J5, ouvrez **Tab → Commandes → Prendre la mission** avant d’engager les colis de la commande concernée. Chaque mission remplace une commande et exclut le lot spécial du même créneau. Le client fournit les charges.
@@ -631,7 +646,7 @@ Dans le calendrier historique, **Tab → Commandes** indique l’équipement du 
 
 La branche `essai-journees-17-1` regroupe les nouveautés jusqu’à la fin de leur développement. Les étapes 17.1 et 17.2 sont validées. Leurs portables restent disponibles. Avant tout essai de carrière, exportez votre partie dans **Options → Sauvegardes**.
 
-- **F1** depuis l’accueil ou le mode libre donne accès aux huit charges, une par essai sur D01. **I** affiche la consigne de manutention.
+- En mode libre, **F1** donne accès aux huit charges, une par essai sur D01. **I** affiche la consigne de manutention.
 - **En LAN**, lancez la même révision 17.2 sur les deux postes (protocole 12). L’hôte choisit **F1 → Palette double** après la connexion du partenaire. Engagez les lames côte à côte et appuyez chacun sur **Espace**. L’hôte conduit. Chaque pilote peut déposer.
 - **En carrière**, ouvrez **Tab → Commandes → Jour 5** dès J2. Choisissez le lot de tuyaux avant son ouverture, puis prévoyez l’achat dans la boutique. Une autre marchandise est proposée chaque jour.
 
@@ -687,7 +702,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.10](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.11](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

@@ -13,6 +13,7 @@ with sync_playwright() as pw:
     p.add_init_script('window.requestAnimationFrame=()=>0')
     p.goto(url)
     ev = p.evaluate
+    p.locator('#start').dispatch_event('click')
     p.keyboard.press('F2')
     for selector in ['#field-tab', '[data-field="7"]', '#job-start']:
         p.locator(selector).dispatch_event('click')

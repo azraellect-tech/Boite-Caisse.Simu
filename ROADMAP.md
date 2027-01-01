@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
-
-**[Client Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda)
+**Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -19,7 +17,17 @@
 | 0.9.7 | Pictogrammes des 16 marchandises sur la tablette et les colis | 37 |
 | 0.9.8 | Filtres et tri en boutique, retour depuis les conteneurs | 37 |
 | 0.9.9 | Tablette plein écran et panier modifiable | 37 |
-| **0.9.10** | **Interface de conduite, pause et Manuel du Manutentionnaire** | **37** |
+| 0.9.10 | Interface de conduite, pause et Manuel du Manutentionnaire | 37 |
+| **0.9.11** | **Menu principal allégé et tutoriels du mode libre** | **37** |
+
+### 0.9.11 · Tutoriels du mode libre
+
+- [x] Retirer les quatre boutons de test à droite du menu principal. Conserver les accès clavier **F10** et **G** à l’accueil.
+- [x] Regrouper **Marchandises spéciales** et **Missions et travail à pied** sous **Tutoriels** dans la pause du mode libre. Conserver les raccourcis directs **F1** et **F2** en mode libre.
+- [x] Réserver le lancement en réseau à l’hôte du service libre classique. Conserver les commandes de carrière sur la tablette et les exercices véhicules du mode libre solo dans **Y**.
+- [x] Actualiser les indications dans **Touches du jeu** et le **Manuel du Manutentionnaire**.
+- [x] Vérifier le retour avec Échap, la navigation au clavier et à la souris, le lancement réservé à l’hôte en LAN et l’affichage du menu sur quatorze formats.
+- [ ] Vérifier les tutoriels sur les postes Windows, au clavier et à la souris, en solo puis avec un hôte LAN.
 
 ### 0.9.10 · Interface de conduite et aide en jeu
 
@@ -108,6 +116,10 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
 
+**0.9.10 · Interface de conduite, pause et manuel · LAN 37**
+
+**[Client Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda)
+
 **0.9.9 · Tablette plein écran et panier modifiable · LAN 37**
 
 **[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f)
@@ -177,7 +189,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.10 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.11 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -263,7 +275,7 @@ Les volumes ci-dessous décrivent le calendrier historique. Pour les nouvelles p
 
 **[Télécharger le portable Windows x64 · v0.2.11 · baa5ef6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Marchandises-17-2-baa5ef6-Windows-x64.exe)** · Utiliser la même révision sur les deux PC en LAN.
 
-[Guide des huit marchandises](CONCEPT.md#marchandises-spéciales--essai-172) · **F1** depuis l’accueil ou en mode libre. La carrière se joue aussi avec les seules commandes habituelles.
+[Guide des huit marchandises](CONCEPT.md#marchandises-spéciales--essai-172) · **F1** en mode libre. La carrière se joue aussi avec les seules commandes habituelles.
 
 - [x] Créer huit charges reconnaissables en 3D, avec leurs étiquettes, masses, consignes, dimensions et réactions aux manœuvres. Ajuster les collisions, le guide des lames, les impacts et les prises.
 - [x] Ajouter les huit produits à la boutique, à la réserve et aux livraisons. Proposer une substitution facultative chaque jour de la série 17.1. Conserver les missions, groupages, contrats et horaires existants.
@@ -1034,7 +1046,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.10 |
+| Étape | Fonctionnalités reprises dans la v0.9.11 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

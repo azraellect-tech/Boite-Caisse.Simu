@@ -18,6 +18,9 @@ with sync_playwright() as pw:
     """)
     p.goto(url)
     ev = p.evaluate
+    p.locator('#start').dispatch_event('click')
+    p.keyboard.press('Escape')
+    assert p.locator('#open-freight').is_visible()
     p.locator('#open-freight').dispatch_event('click')
     assert ev("freightUi.open && document.querySelectorAll('[data-load]').length===8")
     for w,h in [(320,568),(800,450),(1280,720)]:

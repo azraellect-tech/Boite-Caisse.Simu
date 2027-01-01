@@ -1649,7 +1649,6 @@ function startLanGame(role,address,career=false) {
   lanHeartbeat=setInterval(()=>{
     if(lanRole==='guest' || !front.hidden) pumpLan(performance.now())
   },50)
-  document.querySelector('#game-mode').textContent=career?'Carrière LAN':'Coop LAN'
   document.querySelector('#restart').hidden=true
   lanStatus.hidden=false
   updateLanStatus()

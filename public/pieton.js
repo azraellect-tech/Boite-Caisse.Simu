@@ -792,7 +792,8 @@ const walking=(()=>{
         'ZQSD marcher · Clic droit sur la trappe arrière gauche ou sur le support du pistolet'):
       recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
-      fittingRoom.available()?'E · Vestiaire   /   '+(toClock?'Suivez la flèche vers la pointeuse':location+' · Suivez la flèche'):
+      fittingRoom.available()?'E · Vestiaire   /   '+(toClock?'Suivez la flèche vers la pointeuse':
+        location+' · Suivez la flèche'+(canUseTutorials()?'   /   Tutoriels · F1 et F2':'')):
       waiting?(!toClock?'En attente des autres joueurs · Vous pouvez vous écarter de la porte.':
         atClock?'E · Pointer pour commencer la journée':'Suivez la flèche vers la pointeuse du garage sud.'):
       guide?'ZQSD · Suivez le passage violet vers le garage'+(parked?' · Place '+yard.place(yard.current()):''):

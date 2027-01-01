@@ -578,7 +578,6 @@ const tunnelGags=(()=>{
     dialog.showModal()
     select(index)
   }
-  document.getElementById('open-gags').onclick=open
   play.onclick=()=>playback(!playing)
   el('restart').onclick=()=>select(index)
   seek.oninput=()=>{

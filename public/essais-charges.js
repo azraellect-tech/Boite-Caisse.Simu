@@ -19,39 +19,16 @@ const freightUi=(()=>{
     </svg>
     <strong>${item.goods}</strong><small>${item.handling}</small>
   </button>`).join('')
-  function show() {
-    if(lanRole==='guest' || menu.open || tablet.open || document.querySelector('dialog[open]') ||
-      (front.hidden?careerMode:screenId!=='choices') || benchmarkScene) return
-    keys.clear()
-    document.querySelector('#freight-intro').textContent=front.hidden?
-      'Choisir une charge relance ce service libre'+(lanPeer?' pour toute l’équipe':'')+'. Arrivage sur D01. Échap pour revenir.':
-      'Choisissez une charge pour la recevoir sur D01. F1 permet de changer de lot. Votre carrière reste intacte.'
-    dialog.showModal()
-    syncDriverPointer()
-  }
-  document.querySelector('#open-freight').onclick=show
-  document.querySelector('#close-freight').onclick=()=>dialog.close()
-  dialog.onclose=()=>{last=performance.now();syncDriverPointer()}
+  bindTutorial('freight','F1',()=>{
+    document.querySelector('#freight-intro').textContent='Choisissez une charge à récupérer à D01. '+
+      'Ce choix relance le mode libre'+(lanRole==='host'?' pour toute l’équipe':'')+'.'
+  })
   window.addEventListener('keydown',e=>{
-    if(dialog.open) {
-      e.stopImmediatePropagation()
-      if(e.key==='F1' && !e.repeat) {e.preventDefault();dialog.close()}
-    } else if(e.key==='F1' && !e.repeat) {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      show()
-    }
+    if(dialog.open) e.stopImmediatePropagation()
   },true)
   grid.onclick=e=>{
     const sku=e.target.closest('button')?.dataset.load
-    if(!dialog.open || !freight.bySku(sku) || lanRole==='guest' || (front.hidden && careerMode)) return
-    dialog.close()
-    if(lanRole==='host') {
-      fullFrame=0
-      lanHeld=[]
-      lanActions.length=0
-    }
-    launch(false,null,driverView,sku)
+    if(freight.bySku(sku)) startTutorial(dialog,sku,null)
   }
   let previous=''
   function render() {

@@ -62,6 +62,7 @@ with sync_playwright() as pw:
         ev('run(235)')
         assert ev('!walking.active')
 
+    p.locator('#start').dispatch_event('click')
     press('F2')
     for selector in ('#field-tab', '[data-field="8"]', '#job-start'):
         p.locator(selector).dispatch_event('click')

@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     page.click('#bench-start')
     page.keyboard.press('Escape')
     page.wait_for_selector('#bench iframe',state='detached')
-    page.click('#open-bench')
+    page.keyboard.press('F10')
     page.select_option('#bench-size','720')
     page.select_option('#bench-test','models')
     page.select_option('#bench-stock','all')

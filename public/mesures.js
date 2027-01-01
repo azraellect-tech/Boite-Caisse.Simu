@@ -221,7 +221,6 @@ const essaiReflets=(()=>{
 if(!benchmarkScene) {
   const ui=document.querySelector('#bench')
   const get=id=>document.getElementById('bench-'+id)
-  const openButton=document.getElementById('open-bench')
   const stage=get('stage'),status=get('status'),progress=get('progress')
   const warmup=5000
   let duration,tasks,test,hardware={}
@@ -382,7 +381,6 @@ if(!benchmarkScene) {
     plan()
     ui.showModal()
   }
-  openButton.onclick=openBench
   get('close').onclick=()=>ui.close()
   get('back').onclick=()=>{
     ui.scrollTop=0

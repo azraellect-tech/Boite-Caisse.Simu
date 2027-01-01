@@ -38,6 +38,7 @@ with sync_playwright() as pw:
         walkTo(reverse?.03:-.03,-1.15)
       }
     }""")
+    p.locator('#start').dispatch_event('click')
     press('F2')
     p.locator('#field-tab').dispatch_event('click')
     assert p.locator('[data-field]').count() == 9

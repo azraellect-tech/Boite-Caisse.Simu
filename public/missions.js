@@ -74,7 +74,7 @@ const handlingView=(()=>{
         </g>`
       $('job-summary').innerHTML=`<small>4 GESTES · SOLO OU LAN</small><h3>${title}</h3>
         <p>${brief}</p><p class="job-keys"><span><kbd>Clic droit</kbd>Manipuler la fiche</span>
-        <span><kbd>X</kbd>Remonter à bord</span><span><kbd>F2</kbd>Relancer l’essai</span></p>`
+        <span><kbd>X</kbd>Remonter à bord</span><span><kbd>F2</kbd>Choisir un tutoriel</span></p>`
       return
     }
     if(n===7) {
@@ -89,8 +89,8 @@ const handlingView=(()=>{
           <path d="M266 9v20m-8-10 8-10 8 10m-8 104v-20m-8 10 8 10 8-10" stroke="#8bf1dc" stroke-width="3" fill="none"/>
           <text x="298" y="72" fill="#ffcf77" font-size="16" font-weight="700">VOUS</text>
         </g>`
-      $('job-summary').innerHTML=`<small>ESSAI LIBRE · SOLO OU LAN</small><h3>${title}</h3>
-        <p>${brief}</p><p class="job-keys"><span><kbd>Q / D</kbd>Se décaler</span><span><kbd>F2</kbd>Relancer l’essai</span></p>`
+      $('job-summary').innerHTML=`<small>TUTORIEL · SOLO OU LAN</small><h3>${title}</h3>
+        <p>${brief}</p><p class="job-keys"><span><kbd>Q / D</kbd>Se décaler</span><span><kbd>F2</kbd>Choisir un tutoriel</span></p>`
       return
     }
     const steps=floorWork.course(n)
@@ -191,50 +191,28 @@ const handlingView=(()=>{
     const button=e.target.closest('button')
     if(button) select(+(field?button.dataset.field:button.dataset.job))
   }
-  function show() {
-    if(lanRole==='guest' || menu.open || tablet.open || document.querySelector('dialog[open]') ||
-      (front.hidden?careerMode:screenId!=='choices') || benchmarkScene) return
-    keys.clear()
+  bindTutorial('jobs','F2',()=>{
     if(shift.exercise && !semi.double(shift.exercise)) bay=shift.exercise.dock
     selected=shift.exercise?.id ?? selected
     station=floorWork.training?.n ?? station
     tab(!shift.exercise && (field || !!floorWork.training))
-    $('job-note').textContent=front.hidden?'Démarrer relance le service libre'+(lanPeer?' pour toute l’équipe.':'.'):
-      'Votre carrière reste intacte. En LAN, l’hôte choisit la mission après la connexion du deuxième pilote.'
-    dialog.showModal()
-    syncDriverPointer()
-  }
-  $('open-jobs').onclick=show
-  $('close-jobs').onclick=()=>dialog.close()
-  dialog.onclose=()=>{last=performance.now();syncDriverPointer()}
+    $('job-note').textContent='Démarrer un tutoriel relance le mode libre'+(lanRole==='host'?' pour toute l’équipe':'')+'.'
+  })
   window.addEventListener('keydown',e=>{
-    if(dialog.open) {
-      e.stopImmediatePropagation()
-      if(e.key==='F2' && !e.repeat) {e.preventDefault();dialog.close()}
-      else if(['ArrowUp','ArrowDown'].includes(e.key)) {
-        e.preventDefault()
-        const n=list.children.length
-        const index=((field?station:selected)+(e.key==='ArrowDown'?1:n-1))%n
-        select(index)
-        list.children[index].focus()
-      }
-    } else if(e.key==='F2' && !e.shiftKey && !e.repeat) {
+    if(!dialog.open) return
+    e.stopImmediatePropagation()
+    if(['ArrowUp','ArrowDown'].includes(e.key) && e.target!==gear) {
       e.preventDefault()
-      e.stopImmediatePropagation()
-      show()
+      const n=list.children.length
+      const index=((field?station:selected)+(e.key==='ArrowDown'?1:n-1))%n
+      select(index)
+      list.children[index].focus()
     }
   },true)
   $('job-start').onclick=()=>{
-    if(!dialog.open || lanRole==='guest' || front.hidden && careerMode) return
-    dialog.close()
-    if(lanRole==='host') {
-      fullFrame=0
-      lanHeld=[]
-      lanActions.length=0
-    }
-    if(field) return launch(false,null,driverView,null,{field:station})
-    launch(false,null,driverView,null,semi.is({id:selected})?
-      {id:selected,dock:chooser.hidden?undefined:bay,drive:drive()}:selected)
+    const exercise=field?{field:station}:semi.is({id:selected})?
+      {id:selected,dock:chooser.hidden?undefined:bay,drive:drive()}:selected
+    startTutorial(dialog,null,exercise)
   }
   function card(day) {
     const j=handling.byDay(day) || (day===shift.day && handling.current())

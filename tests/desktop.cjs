@@ -57,7 +57,7 @@ async function testDesktop() {
       }
     }), [true, true, true, true])
 
-    await page.locator('#open-bench').click()
+    await page.keyboard.press('F10')
     await page.selectOption('#bench-size','720')
     await page.locator('#bench-start').click()
     await page.waitForFunction(()=>document.querySelector('#bench-status').textContent.startsWith('1/4 · Cabine · 144 palettes · 8.0 · Initiale'),null,{timeout:60000})

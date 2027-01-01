@@ -91,6 +91,7 @@ with sync_playwright() as pw:
         } else go(across-X())
       }
     }""")
+    p.locator('#start').dispatch_event('click')
     for n in (7,8,9):
         p.keyboard.press('F2')
         p.locator(f'[data-job="{n}"]').dispatch_event('click')

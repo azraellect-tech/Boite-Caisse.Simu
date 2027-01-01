@@ -1,8 +1,8 @@
 # QUAI 07 — Roadmap graphique
 
-**Jeu et serveur · v0.9.10** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
+**Jeu et serveur · v0.9.11** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
 
-Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.10 conserve les réglages graphiques et le profil Ultra par défaut. Les [pictogrammes des marchandises](CONCEPT.md#étiquettes-et-fiche-du-colis) sont intégrés aux textures des étiquettes, y compris lorsque les cartons d’une travée sont regroupés à distance.
+Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.11 conserve les réglages graphiques et le profil Ultra par défaut. Les [pictogrammes des marchandises](CONCEPT.md#étiquettes-et-fiche-du-colis) sont intégrés aux textures des étiquettes, y compris lorsque les cartons d’une travée sont regroupés à distance.
 
 ## Archives graphiques · Série 0.8 et essais antérieurs
 
@@ -155,7 +155,7 @@ Contrôler la silhouette de profil et de dos, le cadrage des chaussures et les m
 
 Les trois bandes orange du jeu figurent sur le dos du gant. Les articulations sont renforcées et la paume est recouverte d’un caoutchouc à grain fin. Le [modèle](public/gants.js) partage trois textures de 512 × 512 pixels entre les deux caristes et les deux caméras. La couleur, les normales et la rugosité distinguent la maille des surfaces antidérapantes. Les textures sont calculées une seule fois et les formes de prise sont réutilisées. Chaque main ajoute un maillage à l’avant-bras, avec moins de 2 000 triangles par gant hors manchette.
 
-**Contrôle visuel.** Dans **F2 → Travail à pied**, commencer devant L001. Comparer les mains libres et la scanette à la molette, puis sangler le colis. Vérifier la lisibilité du code-barres, le contact du pouce avec la bande et le raccord entre la manche et le gant. Passer en vue extérieure avec **V**. Pour le timon et la fiche de recharge, utiliser les exercices 04 et 08.
+**Contrôle visuel.** Dans **Mode libre → F2 → Travail à pied**, commencer devant L001. Comparer les mains libres et la scanette à la molette, puis sangler le colis. Vérifier la lisibilité du code-barres, le contact du pouce avec la bande et le raccord entre la manche et le gant. Passer en vue extérieure avec **V**. Pour le timon et la fiche de recharge, utiliser les exercices 04 et 08.
 
 **Contrôle court de la cour.** Dans **F10 → Cour · Transitions et saccades**, sélectionner 1 920 × 1 080, 144 palettes, nuit pluvieuse, LED allumées et duo simulé. Le parcours de 45 s permet de comparer le hall au repos, l’ouverture est et la vue générale avec le [suivi des correctifs de la cour](ROADMAP.md#correctif-17710--hall-panorama-et-passage-de-la-porte-en-charge). Conserver le CSV avec la révision du jeu. Le duo simulé fonctionne sur un seul PC. Le contrôle réseau entre deux PC reste ouvert.
 

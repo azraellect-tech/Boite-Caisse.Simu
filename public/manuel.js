@@ -206,8 +206,8 @@ window.quaiManuel = {
       questions: [
         ['Où apprendre à conduire chaque véhicule ?',
           'En mode libre solo, ouvrez Y → Exercices véhicules. Choisissez un engin ou lancez le relais. Suivez la flèche et les repères au sol. Le menu Y permet de recommencer l’exercice. Ces essais remplacent le service libre en cours et laissent votre carrière intacte.'],
-        ['Comment essayer les marchandises, les semi-remorques ou les outils ?',
-          'Au menu principal ou en mode libre, F1 propose les marchandises spéciales et F2 les missions de manutention, les semi-remorques et le travail à pied. En réseau, l’hôte choisit l’exercice. Le lancement relance le service libre pour l’équipe.'],
+        ['Où trouver les tutoriels de manutention et de travail à pied ?',
+          'Choisissez Mode libre puis appuyez sur Échap. Sous Tutoriels, ouvrez Marchandises spéciales (F1) ou Missions et travail à pied (F2), qui comprend aussi les semi-remorques. Les deux touches fonctionnent directement en jeu libre. Lancer un exercice remplace le service libre et préserve votre carrière. En LAN classique, seul l’hôte peut le lancer pour l’équipe.'],
         ['Comment améliorer la fluidité ?',
           'Dans Options → Profil, essayez Équilibré puis Économique. Rendu + permet d’ajuster les effets. Au menu principal, F10 ouvre le comparateur graphique. En partie réseau, F10 ouvre la mesure LAN. Comparez deux essais dans les mêmes conditions.'],
         ['Comment régler le son et la musique de pause ?',
@@ -317,8 +317,8 @@ window.quaiManuel = {
     {
       titre: 'Mode libre et essais',
       touches: [
-        ['F1', 'À l’accueil ou en mode libre, essayer une marchandise spéciale.'],
-        ['F2', 'À l’accueil ou en mode libre, choisir une mission ou un exercice à pied.'],
+        ['F1', 'Mode libre · Tutoriels → Marchandises spéciales. Choisir une charge à recevoir sur D01.'],
+        ['F2', 'Mode libre · Tutoriels → Missions et travail à pied. Choisir une mission, une semi-remorque ou un exercice à pied.'],
         ['↑ / ↓', 'Dans F2, parcourir les exercices. Dans la galerie, changer de gag.'],
         ['G', 'Au menu principal, ouvrir la galerie des gags des tapis.'],
         ['Espace', 'Dans la galerie, lancer ou suspendre la lecture.']

@@ -8977,6 +8977,7 @@ function showScreen(id,focusId) {
   film.compare(false)
   essaiReflets.stop()
   effects.mix()
+  for(const picker of document.querySelectorAll('#freight-dialog[open],#job-dialog[open]')) picker.close()
   if(menu.open) {
     closePausePanel()
     menu.close()
@@ -9048,7 +9049,8 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   if(!benchmarkScene) courPreparation.schedule()
 }
 function updateGameMode() {
-  document.querySelector('#game-mode').textContent=careerMode?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
+  document.querySelector('#game-mode').textContent=lanRole?(careerMode?'Carrière LAN':'Coop LAN'):
+    careerMode?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
 }
 // Un seul sous-menu à la fois. Échap revient au bouton qui l’a ouvert.
 let currentPanel=null
@@ -9154,6 +9156,49 @@ trialList.onchange=event=>{
   refreshTrialEquipment()
   update()
 }
+function canUseTutorials() {
+  return front.hidden && !careerMode && lanRole!=='guest' && !serverOnly && !benchmarkScene
+}
+// Le sélecteur s’ouvre par-dessus la pause ou directement en jeu libre.
+// Fermer sans choisir ramène au point de départ, sans relancer le service.
+function bindTutorial(name,keyName,prepare) {
+  const button=document.getElementById('open-'+name)
+  const dialog=document.getElementById(button.getAttribute('aria-controls'))
+  function show() {
+    if(!canUseTutorials() || currentPanel || document.querySelector('dialog[open]:not(#pause-menu)')) return
+    cancelRecovery()
+    keys.clear()
+    if(menu.open) button.focus()
+    prepare()
+    dialog.showModal()
+    syncDriverPointer()
+  }
+  button.onclick=show
+  document.getElementById('close-'+name).onclick=()=>dialog.close()
+  dialog.onclose=()=>{
+    if(!lanRole) last=performance.now()
+    syncDriverPointer()
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.key!==keyName || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if(e.repeat) return
+    if(dialog.open) dialog.close()
+    else show()
+  },true)
+}
+function startTutorial(dialog,trial,exercise) {
+  if(!dialog.open || !canUseTutorials()) return
+  dialog.close()
+  if(menu.open) menu.close()
+  if(lanRole==='host') {
+    fullFrame=0
+    lanHeld=[]
+    lanActions.length=0
+  }
+  launch(false,null,driverView,trial,exercise)
+}
 function pauseGame() {
   if(menu.open || !front.hidden) return
   cancelRecovery()
@@ -9168,6 +9213,7 @@ function pauseGame() {
   document.querySelector('#restart').hidden=!!lanRole
   pausePaint.hidden=!lanRole
   pauseTrial.hidden=careerMode || !!lanRole
+  document.querySelector('#tutorials').hidden=!canUseTutorials()
   menu.showModal()
   playMusic('pause')
   effects.mix()
@@ -9634,7 +9680,7 @@ window.addEventListener('keydown',e=>{
   if(menu.open) {
     if(!pauseMain.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
-      const buttons=[...pauseMain.querySelectorAll('button:not([hidden]):enabled')]
+      const buttons=[...pauseMain.querySelectorAll('button:enabled')].filter(b=>!b.closest('[hidden]'))
       const current=buttons.indexOf(document.activeElement)
       const direction=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
       buttons[current<0?0:(current+direction+buttons.length)%buttons.length].focus()

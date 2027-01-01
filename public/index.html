@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.10">
+<meta name="quai-version" content="0.9.11">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -1010,10 +1010,6 @@ header:has(#lan-status:not([hidden])){flex-wrap:wrap;row-gap:5px}
 #saves-note{font-size:14px;line-height:1.45}
 .crisis{border:1px solid #ea975f;background:#38271c}
 @media(max-height:760px){#front:has(#lan:not([hidden]),#settings:not([hidden])) .wordmark{display:none}}
-#open-bench{position:fixed;right:3vw;bottom:10vh;color:#ffca66;background:#0d202eee;border-color:#bc8b37;z-index:4}
-#open-freight{position:fixed;right:3vw;bottom:calc(10vh + 4em);color:#152831;background:#ffc04a;
- border:1px solid #ffc04a;z-index:4}
-body:has(#front[hidden],#choices[hidden]) #open-freight,.bench-scene #open-freight{display:none}
 #freight-dialog{width:min(94vw,960px);max-height:92dvh;background:#101e29;color:#e9f4f8;
  padding:clamp(14px,2.1vw,30px);border:1px solid #53707e;border-radius:16px;scrollbar-width:thin}
 #freight-dialog::backdrop{background:#04121bd4;backdrop-filter:blur(6px)}
@@ -1151,14 +1147,9 @@ body:has(#front[hidden],#choices[hidden]) #open-freight,.bench-scene #open-freig
  #cart-cost{padding-left:.5em}
 }
 @media(max-width:800px){#freight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #open-freight{font-size:13px;padding:8px;bottom:calc(10vh + 5em)}}
-@media(max-width:670px){#open-freight{top:2vh;left:calc(4vw + 10em);right:auto;bottom:auto;font-size:12px;padding:5px}
- #open-freight span{display:none}}
+}
 @media(max-width:460px){#freight-grid button{padding:9px}#freight-grid strong{font-size:14px}
  #freight-grid small{font-size:12px}#freight-grid span{font-size:11px}}
-body:has(#front[hidden],#choices[hidden]) #open-bench,.bench-scene #open-bench{display:none}
-#open-jobs{position:fixed;right:3vw;bottom:calc(10vh + 8em);color:#aff4e2;background:#102633f5;border-color:#56ac9f;z-index:4}
-body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{display:none}
 #job-dialog{width:min(94vw,940px);max-height:92dvh;background:#101e29;color:#e9f4f8;
  padding:clamp(14px,2.1vw,30px);border:1px solid #53707e;border-radius:16px;scrollbar-width:thin}
 #job-dialog::backdrop{background:#04121bd4;backdrop-filter:blur(6px)}
@@ -1215,13 +1206,11 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
  #view:has(#fork-camera-screen:not([hidden]),#guide.left:not([hidden]),#inspection.left #parcel-info:not([hidden])) #job-hud{left:28%}
 }
 @container (width < 550px){#job-hud{max-width:60%;left:34%}#view:has(#job-hud:not([hidden])) #delivery-rows{display:none}}
-@media(max-width:800px){#open-jobs{font-size:13px;padding:8px;bottom:calc(10vh + 9em)}}
-@media(max-width:670px){#open-jobs{top:2vh;left:calc(4vw + 13.6em);right:auto;bottom:auto;font-size:12px;padding:5px}
- #open-jobs span{display:none}.job-layout{grid-template-columns:1fr;margin-top:12px}
+@media(max-width:670px){
+ .job-layout{grid-template-columns:1fr;margin-top:12px}
  #job-list{display:grid;grid-template-columns:1fr 1fr}#job-list button{font-size:12px;padding:8px;gap:6px}
  #job-list svg{display:none}#job-list b{font-size:11px}#job-map{height:142px}
  #job-summary p{font-size:13px}}
-@media(max-width:670px){#open-bench{top:2vh;left:4vw;right:auto;bottom:auto;font-size:12px;padding:5px}}
 #bench{width:min(920px,96vw);padding:clamp(12px,2.4vh,24px);font:15px/1.45 system-ui;color:#e5f1f5;background:#102330}
 #bench h2{margin:.45em 0;font-size:clamp(20px,3vh,30px)}
 #bench strong,#bench-status,#bench td:nth-child(5){color:#ffc052}
@@ -1362,8 +1351,6 @@ body:has(#front[hidden],#choices[hidden]) #open-jobs,.bench-scene #open-jobs{dis
 #film-strip:not([hidden]){inset:0;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;align-items:end;padding-bottom:3%}
 #film-strip span,#film-hint{background:#071821ed;border:1px solid #ffc060;padding:6px 12px;border-radius:5px}
 #film-hint{bottom:8%;left:50%;transform:translateX(-50%);text-align:center}
-#open-gags{position:fixed;right:3vw;bottom:calc(10vh + 12em);z-index:4;color:#aff4e2;background:#102633f5;border-color:#56ac9f}
-body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{display:none}
 #gag-dialog{width:min(94vw,930px,128dvh);min-width:min(94vw,710px);padding:clamp(14px,2.7vh,26px);
  background:#101f2a;color:#ecf6f7;border-color:#49626b;font:500 14px system-ui}
 #gag-dialog::backdrop{background:#04121bd4;backdrop-filter:blur(6px)}
@@ -1390,10 +1377,8 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 .gag-actions button{background:#1c3544;border-color:#435e6c;padding:6px 13px}
 #gag-play{min-width:88px;color:#052631;background:#97ecd7;border-color:#97ecd7}
 .gag-actions small{color:#b6cdd6;margin-left:auto}
-@media(max-width:800px){#open-gags{font-size:13px;bottom:calc(10vh + 13.5em);padding:8px}}
 @media(max-width:670px){
- #open-gags{top:2vh;left:calc(4vw + 17.5em);right:auto;bottom:auto;font-size:12px;padding:5px}
- #open-gags span,.gag-actions small,#gag-list b{display:none}
+ .gag-actions small,#gag-list b{display:none}
  .gag-layout{grid-template-columns:1fr}
  #gag-list{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr)}
  #gag-list button{padding:5px;gap:3px;font-size:12px}
@@ -1418,7 +1403,6 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 #field-switch{display:flex;gap:7px;margin:12px 0 0}
 #field-switch button{border:1px solid #456270;background:#152b39;color:#cfdee3;padding:7px 12px;font-size:14px;white-space:normal}
 #field-switch button[aria-pressed=true]{color:#10202a;background:#ffbf47;border-color:#ffbf47}
-#field-switch b{margin-left:7px}
 #field-switch+.job-layout{margin-top:12px}
 #job-list button[data-field="0"] b{color:#ffbf47}
 /* Keep the left rail free for orders and deliveries. The report, short
@@ -1829,6 +1813,43 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
  #menu-title{font-size:26px}
  #pause-context{font-size:12px}
 }
+/* La pause reste ouverte sous le sélecteur pour retrouver sa place avec Échap. */
+body:has(:is(#freight-dialog,#job-dialog)[open]) #pause-menu{visibility:hidden}
+#tutorials{display:grid;gap:inherit}
+#tutorial-title{display:flex;align-items:center;gap:12px;margin:5px 0 1px;padding:0;border:0;
+ color:var(--mint);text-transform:uppercase;letter-spacing:1.6px;font-size:11px}
+#tutorial-title::after{content:"";flex:1;height:1px;background:var(--line)}
+#tutorials button{background:#18373d;color:#e3f7f3}
+#tutorials button::after{display:none}
+#tutorials button:is(:hover,:focus-visible){background:#214950;border-color:#63bca9}
+#tutorials svg{color:var(--mint)}
+#tutorials kbd{font-size:.82em;min-width:2.5em;margin-left:auto;border-color:#457870;background:#10292e;color:var(--mint)}
+@media(max-height:840px){
+ #pause-main:has(#tutorials:not([hidden])){
+   & .pause-banner{padding-block:clamp(8px,2dvh,14px)}
+   & .pause-list{padding-block:clamp(6px,1.7dvh,12px);gap:clamp(3px,.75dvh,5px)}
+   & .pause-list button{min-height:clamp(28px,6.65dvh,48px);padding-block:3px}
+   & #restart,& #resume{margin:0}
+ }
+}
+@media(max-height:520px){
+ #pause-main:has(#tutorials:not([hidden])){
+   & .pause-banner>div{display:flex;align-items:center;gap:1em}
+   & .pause-sketch,& .pause-logo{display:none}
+   & #menu-title{font-size:22px;margin:0}
+   & .pause-list button{min-height:7.8dvh;font-size:13px;padding-block:2px}
+ }
+ #tutorial-title{margin:1px 0}
+ #tutorials kbd{padding-block:1px}
+}
+@media(max-height:380px) and (min-width:500px){
+ #pause-menu:has(#tutorials:not([hidden])):has(#pause-main:not([hidden])){width:min(560px,96vw)}
+ #tutorials{grid-template-columns:1fr 1fr}
+ #tutorials svg{display:none}
+ #tutorial-title{grid-column:1/-1}
+ #pause-main:has(#tutorials:not([hidden])) .pause-list{gap:2px;padding-block:4px}
+ #pause-main:has(#tutorials:not([hidden])) .pause-list button{min-height:8.3dvh;padding-inline:10px}
+}
 /* Le sommaire et le contenu du manuel défilent indépendamment. */
 #pause-menu:has(.guide-panel:not([hidden])){
  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:min(88dvh,780px);width:min(980px,95vw);
@@ -2163,6 +2184,17 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     <button id="pause-options" aria-controls="pause-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Options</button>
     <button id="pause-paint" aria-controls="truck-paint" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="15" height="6" rx="1"/><path d="M18 6h3v7H11v3m-1 0h2v5h-2z"/></svg>Peinture</button>
     <button id="pause-trial-equipment" aria-controls="trial-equipment" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M8 11v3m8-3v3"/></svg>Équipement</button>
+    <section id="tutorials" aria-labelledby="tutorial-title" hidden>
+      <h3 id="tutorial-title">Tutoriels</h3>
+      <button id="open-freight" aria-keyshortcuts="F1" aria-haspopup="dialog" aria-controls="freight-dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4v4"/></svg>
+        Marchandises spéciales<kbd>F1</kbd>
+      </button>
+      <button id="open-jobs" aria-keyshortcuts="F2" aria-haspopup="dialog" aria-controls="job-dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8 13l3 3 5-6"/></svg>
+        Missions et travail à pied<kbd>F2</kbd>
+      </button>
+    </section>
     <button id="restart"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Recommencer</button>
     <button id="quit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg><span>Menu principal</span></button>
   </div>
@@ -2567,9 +2599,6 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
     <small>Réglages enregistrés sur ce PC</small>
   </form>
 </dialog>
-<button id="open-bench">Benchmark · F10</button>
-<button id="open-jobs" aria-label="Missions et travail à pied · F2"><span>Missions et travail à pied · </span>F2</button>
-<button id="open-gags" aria-label="Gags des tapis · G"><span>Gags des tapis · </span>G</button>
 <dialog id="gag-dialog" aria-labelledby="gag-title">
   <header><div><small>QUAI 07 &nbsp; / &nbsp; E01 + E02</small><h2 id="gag-title">Gags des tapis</h2></div>
     <button id="gag-close" aria-label="Fermer" title="Fermer (Échap)">×</button></header>
@@ -2585,12 +2614,12 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   </div>
 </dialog>
 <dialog id="job-dialog" aria-labelledby="job-heading">
-  <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
+  <div class="freight-heading"><div><small>MODE LIBRE  /  TUTORIELS</small>
     <h2 id="job-heading">Missions et semi-remorques</h2></div>
-    <button id="close-jobs" aria-label="Fermer">×</button></div>
+    <button id="close-jobs" aria-label="Fermer" title="Retour (Échap)">×</button></div>
   <div id="field-switch" role="group" aria-label="Famille d’exercices">
     <button id="job-tab" aria-pressed="true">Manutention et semi-remorques</button>
-    <button id="field-tab" aria-pressed="false">Travail à pied <b>17.5</b></button>
+    <button id="field-tab" aria-pressed="false">Travail à pied</button>
   </div>
   <div class="job-layout">
     <div id="job-list" role="group" aria-label="Choisir une mission"></div>
@@ -2609,11 +2638,10 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   </div>
   <p id="job-note"></p>
 </dialog>
-<button id="open-freight" aria-label="Marchandises spéciales · F1"><span>Marchandises spéciales · </span>F1</button>
 <dialog id="freight-dialog" aria-labelledby="freight-heading">
-  <div class="freight-heading"><div><small>QUAI 07  /  MODE LIBRE</small>
+  <div class="freight-heading"><div><small>MODE LIBRE  /  TUTORIELS</small>
     <h2 id="freight-heading">Marchandises spéciales</h2></div>
-    <button id="close-freight" aria-label="Fermer">×</button></div>
+    <button id="close-freight" aria-label="Fermer" title="Retour (Échap)">×</button></div>
   <p id="freight-intro"></p>
   <div id="freight-grid"></div>
   <p class="pair-note"><b>Palette double</b> · Seul, visez le centre. En LAN, placez les chariots côte à côte, un par repère jaune, puis appuyez chacun sur Espace. L’hôte conduit. Chaque pilote peut déposer.</p>
