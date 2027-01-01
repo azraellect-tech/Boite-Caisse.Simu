@@ -13,6 +13,8 @@ window.quaiManuel = {
           'Dans Tab → Commandes, repérez le produit et le quai demandé. Achetez le colis dans la boutique. À D01 ou D02, glissez les deux fourches sous la palette et appuyez sur Espace. Posez-la au centre de la zone verte du bon quai avec Espace, puis reculez avec S.'],
         ['Combien de temps dure une journée ?',
           'De 8 h à 18 h, comptez douze minutes de jeu effectif. La tablette laisse filer le temps. Échap suspend le service en solo. En réseau, le dépôt continue de fonctionner pendant votre absence.'],
+        ['Comment pointer en fin de journée ?',
+          'Dès 17 h 30, revenez à pied à la pointeuse du garage sud et appuyez sur E. Le lecteur confirme votre sortie au contact du badge. À 18 h, si vous avez oublié, le patron vous appelle sur la tablette. Validez pour voir le bilan. En réseau, chaque joueur pointe séparément.'],
         ['Comment alléger mon programme en solo ?',
           'À la création de la carrière en sept paliers, augmentez la durée du « Trajet simple ». Essayez 60 s au lieu de 45 s. Le jeu prévoit moins de livraisons pour les mêmes douze minutes, sans modifier la vitesse des véhicules.'],
         ['Où changer ma tenue et le nom de mon badge ?',
@@ -238,7 +240,7 @@ window.quaiManuel = {
         ['Souris', 'Orienter le regard.'],
         ['← / →', 'Tourner à gauche ou à droite.'],
         ['C / clic molette', 'Recentrer la vue.'],
-        ['E', 'Pointer, actionner le secours de la porte est ou manœuvrer un battant de conteneur.'],
+        ['E', 'Pointer à l’arrivée ou à la sortie dès 17 h 30, actionner le secours de la porte est ou manœuvrer un battant de conteneur.'],
         ['E / clic droit', 'Ouvrir le vestiaire devant le casier.']
       ]
     },

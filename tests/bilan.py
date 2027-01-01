@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar, clock_in
+from standalone import classic_calendar, clock_in, confirm_boss
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -65,6 +65,7 @@ with sync_playwright() as pw:
       send(1,0,12.4);advanceClock(hourlyPlan.times[2]-shift.elapsed);unload(1)
       send(2,0,6);advanceClock(closing-shift.elapsed)
     }""")
+    confirm_boss(page)
     assert value('#sent')=='1' and value('#carry')=='9'
     assert all(q in value('#report') for q in ('Q002','Q003')) and 'Historique' not in value('#report')
     assert value('#net')=='-60 €' and value('#end-cash')=='140 €'
@@ -81,6 +82,7 @@ with sync_playwright() as pw:
     choose('shop')
     choose('next-day')
     evaluate('dispatch(6.4);unload(5);send(3,1,12.4);advanceClock(closing)')
+    confirm_boss(page)
     assert value('#sent')=='2' and value('#issues')=='2'
     assert value('#carry')=='17' and '1 / 10 terminées' in value('#report'), (value('#report'), evaluate('closingOrders()'))
     assert value('#net')=='-30 €' and value('#end-cash')=='110 €'
@@ -92,6 +94,7 @@ with sync_playwright() as pw:
     for day in range(3,8):
         choose('next-day')
         evaluate('advanceClock(closing)')
+        confirm_boss(page)
         assert int(value('#carry'))==day*10-3
     layout()
     page.set_viewport_size({'width':568,'height':320})
@@ -108,6 +111,7 @@ with sync_playwright() as pw:
       advanceClock(hourlyPlan.times[0]);unload(5);send(1,1,12.4)
       replenish();unload(5);advanceClock(closing-shift.elapsed)
     }""")
+    confirm_boss(page)
     assert value('#issues')=='1' and value('#carry')=='9'
     assert 'Q001 mauvais quai' in value('#report') and 'Erreurs de quai · 1' in value('#report')
     assert value('#net')=='-310 €'

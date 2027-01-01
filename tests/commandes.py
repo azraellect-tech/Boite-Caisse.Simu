@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar, clock_in
+from standalone import board_vehicle, classic_calendar, clock_in, confirm_boss
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -182,6 +182,7 @@ with sync_playwright() as pw:
     assert page.locator('#incident-count').text_content() == '2'
     press('Tab')
     evaluate('advanceClock(closing-shift.elapsed)')
+    confirm_boss(page)
     # From the frozen end-of-day report, save an acknowledgement immediately.
     choose('review-day')
     choose('show-incidents')

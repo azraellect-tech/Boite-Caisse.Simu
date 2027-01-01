@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar, clock_in
+from standalone import board_vehicle, classic_calendar, clock_in, confirm_boss
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -103,6 +103,7 @@ with sync_playwright() as pw:
     evaluate('yard.restore()')
     stock = evaluate('measure()')
     evaluate('perfectDay()')
+    confirm_boss(page)
     choose('shop')
     layout()
     account(950)
@@ -134,6 +135,7 @@ with sync_playwright() as pw:
     assert stock['mass']==brakes['mass'] and .70<brakes['distance']/stock['distance']<.78
     assert brakes['speed']==stock['speed'] and brakes['seconds']==stock['seconds']
     evaluate('perfectDay()')
+    confirm_boss(page)
     choose('shop')
     choose('buy-tires')
     choose('confirm-purchase')
@@ -142,11 +144,13 @@ with sync_playwright() as pw:
     tires = evaluate('measure()')
     assert abs(tires['speed']/stock['speed']-1.2)<.001
     evaluate('perfectDay()')
+    confirm_boss(page)
     choose('shop')
     account(1150)
     assert evaluate('!canBuy(equipment[2])')
     choose('next-day')
     evaluate('perfectDay()')
+    confirm_boss(page)
     choose('shop')
     choose('buy-pump')
     choose('confirm-purchase')
@@ -173,8 +177,10 @@ with sync_playwright() as pw:
     account(700)
     original_speed = evaluate('measureTraction()')
     evaluate('perfectDay()')
+    confirm_boss(page)
     choose('next-day')
     evaluate('perfectDay()')
+    confirm_boss(page)
     choose('shop')
     account(2200)
     choose('buy-traction')

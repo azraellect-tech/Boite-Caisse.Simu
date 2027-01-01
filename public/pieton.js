@@ -785,7 +785,7 @@ const walking=(()=>{
     if(distance.textContent!==metres) distance.textContent=metres
     meter.classList.toggle('near',toClock?atClock:close)
     const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
-      badgeSwipe.active(lanSelf())?(clockInStatus().mine?'Rangement du badge…':'Présentation du badge…'):
+      badgeSwipe.active(lanSelf())?(badgeSwipe.pose(lanSelf()).t>=.5?'Rangement du badge…':'Présentation du badge…'):
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
       recharge.fueling(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Flexible tendu · Revenez vers la pompe.':
@@ -794,6 +794,7 @@ const walking=(()=>{
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
       fittingRoom.available()?'E · Vestiaire   /   '+(toClock?'Suivez la flèche vers la pointeuse':
         location+' · Suivez la flèche'+(canUseTutorials()?'   /   Tutoriels · F1 et F2':'')):
+      exitOpen() && depotPlan.nearClock(state)?(signedOut()?'Sortie pointée · Bilan à 18 h':'E · Pointer la fin de journée'):
       waiting?(!toClock?'En attente des autres joueurs · Vous pouvez vous écarter de la porte.':
         atClock?'E · Pointer pour commencer la journée':'Suivez la flèche vers la pointeuse du garage sud.'):
       guide?'ZQSD · Suivez le passage violet vers le garage'+(parked?' · Place '+yard.place(yard.current()):''):

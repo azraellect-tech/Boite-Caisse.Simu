@@ -1,7 +1,7 @@
 """Parcours carrière. L'ouverture du jour, les commandes et les reprises partagent le même pointage."""
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import root, clock_in
+from standalone import root, clock_in, confirm_boss
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'), args=['--enable-unsafe-swiftshader'])
@@ -80,7 +80,9 @@ with sync_playwright() as pw:
     assert ev('mayWork() && shift.elapsed===16 && clockInStatus().mine')
     ev("""if(!buySupplies(products.map(item=>item.sku==='FO'?1:0))) throw Error('Achat J1')
           advanceClock(transit);unload(5)
-          advanceClock(closing);document.getElementById('next-day').click()""")
+          advanceClock(closing)""")
+    confirm_boss(page)
+    press("Enter")
     assert ev('shift.day===2 && !clockInStatus().mine'), ev('[shift.day,screenId,storageIssue]')
     before()
     clock_in(page)
@@ -93,8 +95,9 @@ with sync_playwright() as pw:
           for(let i=0;i<130;i++) simulate(physicsStep)
           if(!cargo || !lift) throw Error('Levage J2')
           window.overnight=cargo.bill.number
-          update();advanceClock(closing);
-          document.getElementById('next-day').click()""")
+          update();advanceClock(closing)""")
+    confirm_boss(page)
+    press("Enter")
     assert ev('shift.day===3 && !!walking.state?.resumeSeat && lift>0'), ev('[shift.day,storageIssue,walking.state,lift]')
     assert ev('!!parseCareer(savedText)'), ev('storageIssue')
     ev('launch(true,parseCareer(savedText))')

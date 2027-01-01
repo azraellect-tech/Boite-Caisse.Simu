@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar, clock_in
+from standalone import classic_calendar, clock_in, confirm_boss
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -95,6 +95,7 @@ with sync_playwright() as pw:
     assert page.locator('.delivery-row .warning').count() == 0
     evaluate('at(600)')
     assert evaluate('campaign.chapter===2')
+    confirm_boss(page)
     choose('#open-campaign')
     assert page.locator('#campaign-content [aria-current="step"]').inner_text().find('L’indépendance') >= 0
     assert page.locator('#campaign-content [data-unlocked="true"]').get_by_text('Premier salaire').count() == 1
@@ -155,6 +156,7 @@ with sync_playwright() as pw:
     assert evaluate("outcomes.size===5 && [...outcomes.values()].at(-1).dock==='E03' && campaignMetrics().fragile===1")
     evaluate('fund(55000,500);at(600)')
     assert evaluate('campaign.chapter===5 && campaign.acquiredDay===0')
+    confirm_boss(page)
     choose('#shop')
     assert page.locator('#buy-annex').locator('..').inner_text().replace('\u202f',' ').find('2 200') >= 0
     choose('#buy-annex')

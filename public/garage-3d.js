@@ -135,8 +135,8 @@ const badgeArt=(()=>{
     text(c,identity.name,256,342,72,cream,478)
     c.fillStyle=green
     c.fillRect(0,401,512,175)
-    text(c,'Au boulot',256,451,62,ink,462)
-    text(c,'Feignasse !!!',256,531,68,ink,480)
+    text(c,identity.exit?'Sortie pointée':'Au boulot',256,451,62,ink,462)
+    text(c,identity.exit?'Bonne soirée !':'Feignasse !!!',256,531,68,ink,480)
     c.restore()
     return green
   }
@@ -351,7 +351,7 @@ const garageVisuals=(()=>{
     return ()=>{
       const ticket=careerMode && badgeSwipe.confirmation()
       if(ticket) {
-        if(shown && ticket.slot===shown.slot && ticket.name===shown.name && ticket.outfit===shown.outfit) return
+        if(shown && ticket.slot===shown.slot && ticket.exit===shown.exit && ticket.name===shown.name && ticket.outfit===shown.outfit) return
         shown=ticket
         led.color.set(badgeArt.confirm(c,ticket))
         previous=undefined
@@ -359,13 +359,14 @@ const garageVisuals=(()=>{
         return
       }
       shown=null
-      const state=careerMode?clockInStatus():null
+      const state=careerMode?clockInStatus(exitOpen()):null
       if(previous===state || state && previous && state.day===previous.day &&
-         state.active===previous.active && state.mine===previous.mine &&
+         state.exit===previous.exit && state.active===previous.active && state.mine===previous.mine &&
          state.count===previous.count && state.total===previous.total) return
       previous=state?{...state}:null
       const {day,active,mine,count,total}=state || {}
-      const tone=!state?'#9fb5bd':active || mine?mint:amber
+      const ready=mine || (active && !state.exit)
+      const tone=!state?'#9fb5bd':ready?mint:amber
       led.color.set(tone)
       c.fillStyle='#0a1a25'
       c.fillRect(0,0,512,576)
@@ -381,10 +382,10 @@ const garageVisuals=(()=>{
       c.lineTo(61,48)
       c.lineTo(75,55)
       c.stroke()
-      lettering(c,'POINTAGE',291,52,58,ink,355)
+      lettering(c,state?.exit?'SORTIE':'POINTAGE',291,52,58,ink,355)
       lettering(c,state?'JOUR '+day:'QUAI 07',256,166,68,ivory,446)
-      if(!state || active || mine) {
-        lettering(c,!state?'EN VEILLE':active?'EN SERVICE':'POINTÉ',256,269,68,tone,448)
+      if(!state || ready) {
+        lettering(c,!state?'EN VEILLE':state.exit?'À DEMAIN':active?'EN SERVICE':'POINTÉ',256,269,68,tone,448)
       } else {
         c.fillStyle=tone
         c.beginPath()

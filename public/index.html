@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.12">
+<meta name="quai-version" content="0.9.13">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -370,6 +370,54 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
 #orders-alert,#incident-count{border-radius:1em;font-size:.85em;padding:.1em .55em;background:#384854;color:#ecf0f3}
 #orders-alert:not(:empty),#incident-count.alert{background:#ff9775;color:#2c1710}
 #orders-alert:empty,#incident-count:empty{display:none}
+/* Appel du patron sur la tablette. La simulation a déjà arrêté la journée. */
+#clock-out-hint{font-size:12px;color:#ffbe47}
+#clock-out-hint:empty{display:none}
+#clock-out-hint.ready{color:#88e6c6}
+@media(max-width:740px){#clock-out-hint{display:none}}
+#boss-call{--pad:clamp(14px,2.4vw,48px);color:#eff7f8;padding:0;inset:0;margin:0;
+ width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;
+ font-size:clamp(12px,min(1.3vw,2.1vh),20px);
+ background:radial-gradient(ellipse at 32% 45%,#1d3946,transparent 65%),#0e1a24}
+#boss-call::backdrop{background:#101b25;backdrop-filter:none}
+#boss-call[open]{display:flex;flex-direction:column}
+#boss-call .tablet-head{border-bottom:1px solid #334956}
+#boss-day{margin-left:auto}
+#boss-call time{font-weight:750;color:#ffbf47;border-left:1px solid #425561;padding-left:1em}
+.boss-stage{display:grid;grid-template-columns:48fr 52fr;align-items:center;gap:6%;margin:auto;
+ width:min(91vw,144vh,1500px);padding-block:3vh}
+.boss-feed{position:relative;overflow:hidden;border:1px solid #668792;border-radius:1.35em;
+ box-shadow:0 1.6em 3.2em #0004,inset 0 0 0 .45em #0c202a;
+ background:repeating-conic-gradient(from 6deg at 50% 62%,#83dbd815 0deg 9deg,transparent 9deg 18deg),
+ radial-gradient(ellipse at 48% 60%,#4fa99b,#214555 80%)}
+.boss-feed span{position:absolute;top:1em;left:1em;border-radius:.45em;color:white;background:#091921ce;
+ font-size:.8em;font-weight:750;letter-spacing:.08em;text-transform:uppercase;padding:.55em .85em}
+.boss-feed i{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#ff675b;margin-right:.37em}
+.qboss-portrait{display:block;width:94%;margin:12% auto 0;overflow:visible}
+#boss-title{font-size:1.15em;letter-spacing:.12em;text-transform:uppercase;color:#ffbf47;margin:0 0 1.2em}
+#boss-line{position:relative;color:#132533;background:#fff9eb;margin:0 0 1em;
+ font-size:clamp(18px,min(2.6vw,4.2vh),44px);line-height:1.27;font-weight:650;
+ border-radius:.6em;padding:.95em 1.1em;box-shadow:0 .2em #d1d8ce}
+#boss-line::before{content:"";position:absolute;left:-.66em;top:33%;border-top:.25em solid #fff9eb;
+ border-right:.72em solid #fff9eb;border-bottom:.6em solid transparent}
+#boss-line strong{display:block;color:#a93222;font-size:1.14em;font-weight:850}
+#boss-confirm{display:flex;align-items:center;gap:1em;font-size:1.12em;font-weight:750;padding:.84em 1.25em}
+#boss-confirm svg{width:1.35em;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-aspect-ratio:1/1){
+ .boss-stage{grid-template-columns:100%;width:min(86vw,60vh);gap:2vh;justify-items:center}
+ .boss-feed{width:min(100%,36vh)}
+ .boss-reply{width:100%}
+ #boss-title{text-align:center;margin-bottom:.6em}
+ #boss-line{font-size:clamp(16px,min(4.5vw,3.2vh),32px);text-align:center}
+ #boss-line::before{display:none}
+ #boss-confirm{margin:auto}
+}
+@media(max-height:500px){
+ #boss-call .tablet-head{padding-block:.65em}
+ #boss-title{margin-bottom:.55em}
+ #boss-line{font-size:min(3.2vw,5.1vh);margin-bottom:.8em}
+ #boss-confirm{font-size:1em}
+}
 #tablet{--muted:#a9bdc9;--line:#354754;--pad:clamp(14px,2.4vw,48px);
  padding:0;background:#101b25;font-size:clamp(13px,1.1vw,17px);font-variant-numeric:tabular-nums;overflow:hidden}
 #tablet,#cour-dialog.from-tablet{
@@ -1971,6 +2019,7 @@ body:has(:is(#freight-dialog,#job-dialog)[open]) #pause-menu{visibility:hidden}
 <h1>QUAI <b>07</b> <small class="version"></small><span id="game-mode"></span></h1>
 <div id="shift" hidden>
   <div id="timepiece"><span id="day"></span><time id="clock"></time></div>
+  <span id="clock-out-hint" role="status"></span>
 </div>
 <div id="lan-status" hidden role="status"></div>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue</span><kbd>V</kbd><span id="walk-shortcut">Descendre<kbd>X</kbd></span></div>
@@ -2236,6 +2285,181 @@ body:has(:is(#freight-dialog,#job-dialog)[open]) #pause-menu{visibility:hidden}
     <button class="primary" id="truck-paint-back">Retour à la pause</button>
   </div>
 </section>
+</dialog>
+<dialog id="boss-call" aria-labelledby="boss-title" aria-describedby="boss-line">
+  <div class="tablet-head">
+    <div class="tablet-brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 16 3l13 6-13 6zM3 16l13 6 13-6M3 23l13 6 13-6"/></svg>
+      QUAI 07
+    </div>
+    <strong id="boss-day"></strong>
+    <time datetime="18:00">18:00</time>
+  </div>
+  <div class="boss-stage">
+    <div class="boss-feed">
+      <span><i></i> En direct</span>
+      <svg class="qboss-portrait" viewBox="0 0 540 520" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <style>
+    .qboss-head{transform-origin:231px 293px}
+    .qboss-arm{transform-origin:452px 503px}
+    .qboss-eyes{transform-origin:247px 145px}
+    .qboss-mouth{transform-origin:255px 222px;transform:scaleY(0)}
+    .qboss-whiskers{transform-origin:251px 197px}
+    .qboss-lines{transform-origin:449px 125px}
+    @media(prefers-reduced-motion:no-preference){
+      .boss-live .qboss-head{animation:qboss-grumble 4.6s ease-in-out,qboss-breathe 2.8s 4.6s ease-in-out infinite}
+      .boss-live .qboss-eyes{animation:qboss-blink 3.9s .5s linear infinite}
+      .boss-live .qboss-arm{animation:qboss-wag 4.6s ease-in-out,qboss-hold 3.5s 4.6s ease-in-out infinite}
+      .boss-live .qboss-lines{animation:qboss-flash 4.6s ease-out both}
+      .boss-live .qboss-mouth{animation:qboss-speak 4.6s ease-in-out both}
+      .boss-live .qboss-whiskers{animation:qboss-bristle .48s ease-in-out 9}
+    }
+    @keyframes qboss-grumble{
+      0%{transform:translateY(17px) rotate(-5deg)}
+      6%,33%,76%{transform:translateY(-5px) rotate(2deg)}
+      11%,39%,81%{transform:translateY(5px) rotate(1deg)}
+      20%,57%,91%{transform:translateY(-6px) rotate(-3deg)}
+      26%,63%{transform:translateY(6px) rotate(-2deg)}
+    }
+    @keyframes qboss-speak{
+      0%,17%,25%,32%,47%,60%,67%,74%,88%,97%{transform:scale(.94,.15)}
+      100%{transform:scale(.94,0)}
+      5%,22%,54%,78%,93%{transform:scale(1,1)}
+      8%,37%,43%,51%,56%,71%,80%,85%{transform:scale(.94,.36)}
+      12%,29%,40%,45%,65%,83%{transform:scale(.77,.85)}
+      34%,49%,58%,69%{transform:scale(1,.69)}
+    }
+    @keyframes qboss-bristle{40%{transform:translateY(-4px) rotate(-1deg)}75%{transform:rotate(1deg)}}
+    @keyframes qboss-wag{
+      0%{transform:translate(3px,122px) rotate(3deg)}
+      6%,24%,50%,78%{transform:rotate(-6deg)}
+      12%,32%,57%,85%{transform:translateY(12px) rotate(3deg)}
+      17%,45%,71%,97%{transform:rotate(-1deg)}
+    }
+    @keyframes qboss-flash{
+      0%,4%,15%,21%,33%,47%,58%,74%,86%,100%{opacity:0;transform:scale(.66)}
+      7%,25%,51%,79%{opacity:1;transform:scale(1.05)}
+    }
+    @keyframes qboss-blink{0%,32%,37%,91%,96%,100%{transform:scaleY(1)}34%,93%{transform:scaleY(.04)}}
+    @keyframes qboss-breathe{50%{transform:translateY(-5px) rotate(-1deg)}}
+    @keyframes qboss-hold{50%{transform:translateY(4px) rotate(-2deg)}}
+  </style>
+  <defs>
+    <linearGradient id="qboss-skin" x2=".28" y2="1">
+      <stop stop-color="#ffdfab"/><stop offset=".54" stop-color="#ffa877"/><stop offset="1" stop-color="#e1684e"/>
+    </linearGradient>
+    <radialGradient id="qboss-flush" cx=".49" cy=".46" r=".55">
+      <stop stop-color="#fa5b45" stop-opacity=".85"/><stop offset="1" stop-color="#fa5b45" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="qboss-nose" x2=".1" y2="1">
+      <stop stop-color="#ffc294"/><stop offset=".55" stop-color="#ff8b67"/><stop offset="1" stop-color="#df5445"/>
+    </linearGradient>
+    <linearGradient id="qboss-hair" x2=".24" y2="1">
+      <stop stop-color="#485265"/><stop offset=".55" stop-color="#2a2a3d"/><stop offset="1" stop-color="#191826"/>
+    </linearGradient>
+    <linearGradient id="qboss-cotton" x2=".19" y2="1">
+      <stop stop-color="#f8ffff"/><stop offset=".6" stop-color="#badcea"/><stop offset="1" stop-color="#74a3c4"/>
+    </linearGradient>
+    <linearGradient id="qboss-gold" x2=".8" y2=".6">
+      <stop stop-color="#fff5a2"/><stop offset=".44" stop-color="#ffbc36"/><stop offset=".52" stop-color="#e48427"/><stop offset="1" stop-color="#ffdb59"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#191d2c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Chemise, bretelles et cravate du directeur -->
+    <path fill="url(#qboss-cotton)" d="M5 544Q1 402 39 350Q63 317 146 290L180 269L303 266L361 291Q464 314 484 390L511 543Z"/>
+    <path fill="#6593b2" stroke="none" d="M9 533Q8 389 46 353Q20 436 39 458L67 419L53 463L75 452L61 480Q57 509 66 532ZM173 298L357 287L385 387L329 449L278 387L214 452L151 337Z"/>
+    <path fill="none" stroke="#487696" stroke-width="4" d="M60 412Q47 463 43 518M49 456Q43 443 34 439M154 432L128 450M84 497L55 506M231 450L226 524M271 450L277 528"/>
+    <path fill="#ef4740" d="M217 529L234 410L214 359L278 356L264 406L296 531Z"/>
+    <path fill="#a32432" stroke="none" d="M237 411L261 406L277 475L255 424L245 422L232 525L220 525Z"/>
+    <path fill="none" stroke="#ff9e61" stroke-width="8" d="M237 465L267 442M232 505L276 474"/>
+    <path fill="#fc5847" d="M217 370L256 347L281 366L267 405Q252 413 232 407Z"/>
+    <path fill="#a92837" stroke="none" d="M244 369L274 366L264 403L254 405L263 383Z"/>
+    <path fill="url(#qboss-cotton)" d="M140 283L169 265L335 261L369 293L303 418Q285 381 250 367Q222 381 201 419L131 303Z"/>
+    <path fill="#fff" stroke="none" d="M144 294L191 321L238 367L209 392ZM360 292L345 337L304 400L296 381Z"/>
+    <path fill="#b34e3d" d="M139 263L346 254Q342 334 249 367Q161 348 139 263Z"/>
+    <path fill="url(#qboss-hair)" d="M98 530Q80 392 115 301L157 278Q114 384 134 535ZM396 529Q404 355 337 279L382 299Q440 362 437 529Z"/>
+    <path fill="none" stroke="#56647a" stroke-width="5" d="M106 493Q96 391 123 310M402 443Q395 353 363 307"/>
+    <g transform="rotate(-4 111 459)">
+      <rect x="89" y="431" width="50" height="48" rx="8" fill="url(#qboss-gold)" stroke-width="4"/>
+      <rect x="100" y="442" width="28" height="26" rx="3" fill="#222437" stroke-width="3"/>
+      <path d="M114 470V455" stroke="#ffcd55" stroke-width="6"/>
+    </g>
+    <!-- Visage -->
+    <g class="qboss-head">
+      <path fill="url(#qboss-skin)" d="M112 154C79 109 53 130 65 168Q70 190 96 198L115 192ZM348 150Q391 111 393 147Q397 176 361 190Z"/>
+      <path fill="#cf5947" stroke="#983f39" stroke-width="3" d="M102 164Q74 130 76 156Q77 170 90 177Q81 163 102 164ZM357 160Q378 135 383 150Q383 161 370 171Q375 159 357 160Z"/>
+      <path fill="url(#qboss-hair)" d="M90 140Q54 112 74 67L90 82L85 55Q110 56 132 83L326 83Q349 59 374 54L367 76L383 68Q386 108 364 135L359 161L105 170Z"/>
+      <path fill="#687689" stroke="none" d="M83 100Q97 107 109 118L105 150Q95 124 83 119L95 120ZM369 93L360 114L367 110L352 138L348 115Z"/>
+      <path fill="url(#qboss-skin)" d="M107 154Q88 48 185 23C261 3 348 29 351 132Q352 154 369 176C405 224 376 292 326 307C300 350 186 365 149 322C86 317 46 250 80 192Q95 168 107 154Z"/>
+      <path fill="#c75446" stroke="none" opacity=".66" d="M97 175C59 268 149 289 174 294Q201 326 276 318Q334 310 355 272Q367 265 381 229C381 277 341 299 324 304C291 352 181 356 150 319Q105 317 81 270Q61 226 97 175Z"/>
+      <path fill="#ffeac1" stroke="none" d="M122 91Q149 14 255 23Q162 27 122 91ZM90 189Q69 220 81 244Q78 217 98 196Z"/>
+      <ellipse cx="176" cy="56" rx="18" ry="6" transform="rotate(-28 176 56)" fill="#fff4d8" stroke="none"/>
+      <ellipse cx="199" cy="45" rx="6" ry="4" fill="#fff4d8" stroke="none"/>
+      <path fill="none" stroke="#b65c46" stroke-width="3.5" d="M182 82Q202 70 241 76T308 79M211 91Q243 89 254 98Q260 88 277 88M202 284Q241 294 290 282M150 318Q129 299 126 282M324 304L331 292"/>
+      <ellipse fill="url(#qboss-flush)" stroke="none" cx="141" cy="196" rx="65" ry="56"/>
+      <ellipse fill="url(#qboss-flush)" stroke="none" cx="335" cy="193" rx="49" ry="48"/>
+      <!-- Regard courroucé -->
+      <path fill="#c66550" stroke="none" d="M165 119Q187 104 239 134L228 171Q174 184 165 119ZM267 132L329 111Q342 167 291 174Z"/>
+      <g class="qboss-eyes">
+        <path fill="#fff9eb" stroke-width="4" d="M172 117Q202 115 239 139Q230 173 198 162Q176 158 172 117ZM270 139L325 112Q337 149 311 160Q278 172 270 139Z"/>
+        <ellipse fill="#25263a" cx="214" cy="142" rx="11" ry="15" stroke="none"/>
+        <ellipse fill="#25263a" cx="291" cy="141" rx="10" ry="15" stroke="none"/>
+        <path stroke="#fff" stroke-width="6" d="M216 139H217M293 139H294"/>
+      </g>
+      <path fill="none" stroke="#8f413a" stroke-width="3" d="M160 148L146 144M163 155L151 160M185 165Q198 174 210 172M337 143L345 139M337 150L345 154M297 171Q312 171 318 163"/>
+      <path fill="url(#qboss-hair)" stroke-width="4.5" d="M242 140Q226 139 194 124Q164 110 151 126Q145 106 164 94L157 88Q180 80 203 94L223 107L220 100Q247 113 242 140ZM264 139Q259 118 284 99L284 106Q327 69 341 102L335 101L340 122Q329 107 302 123Q273 138 264 139Z"/>
+      <path fill="#768192" stroke="none" d="M162 101Q173 81 213 109Q175 94 162 101ZM284 118Q315 88 326 100Q315 96 284 118Z"/>
+      <!-- Lèvres, dents, langue -->
+      <path fill="#cf5946" stroke="none" d="M189 209Q226 201 303 212C301 238 195 255 189 209Z"/>
+      <path fill="#fff5da" d="M204 243Q248 186 293 240Q248 221 204 243Z"/>
+      <g class="qboss-mouth">
+        <path fill="#421b2a" stroke-width="4" d="M197 226Q246 181 299 219Q308 257 271 265Q222 273 201 247Z"/>
+        <path fill="#f35f66" stroke="none" d="M218 255Q224 237 250 248Q272 236 284 256Q252 272 218 255Z"/>
+        <path fill="#fff8e4" stroke-width="3" d="M202 220Q248 189 295 215L294 228Q250 218 204 232Z"/>
+      </g>
+      <g class="qboss-whiskers">
+        <path fill="#b83d37" stroke="none" d="M138 222Q156 268 247 215Q319 251 350 212Z"/>
+        <path fill="url(#qboss-hair)" stroke-width="5" d="M250 185C229 166 197 171 175 194C163 207 141 216 122 202Q124 223 149 231L139 234Q177 256 216 221L214 230Q235 226 249 205Q258 222 274 227L271 218Q316 250 340 226L330 225Q354 219 354 201C323 215 322 192 301 180Q273 164 250 185Z"/>
+        <path fill="#61687a" stroke="none" d="M140 216Q169 222 193 192L188 203Q216 178 234 189Q215 190 192 208Q158 230 140 216ZM275 187Q294 179 315 203L313 198Q327 213 342 210Q327 218 310 208Q290 186 275 187Z"/>
+      </g>
+      <path fill="url(#qboss-nose)" stroke="#742e2a" stroke-width="4" d="M232 149C218 149 202 165 209 180Q216 195 240 193C265 210 307 185 293 161Q287 151 273 148"/>
+      <path fill="#ffdfb5" stroke="none" d="M219 166Q224 149 249 154Q247 162 219 166Z"/>
+      <path fill="none" stroke="#a73b37" stroke-width="3" d="M277 182L283 179M232 183L225 180"/>
+      <path fill="none" stroke="#a54539" stroke-width="3.5" d="M157 191Q142 192 137 198M343 190L350 195M221 273Q242 266 263 273"/>
+    </g>
+    <!-- Main levée, l'index scande la réplique -->
+    <g class="qboss-arm">
+      <path fill="url(#qboss-skin)" d="M393 483L402 366C377 334 365 305 378 273Q384 257 399 256Q394 217 391 184C387 141 421 132 428 172L444 242Q462 232 472 251Q490 246 496 266Q519 266 520 293Q521 329 492 365L503 451Z"/>
+      <path fill="#db694e" stroke="none" d="M398 366C378 335 367 310 382 278Q372 333 405 336L439 317Q466 340 497 319Q489 348 478 367L481 401L403 384Z"/>
+      <path fill="#ffdbab" stroke="none" d="M399 220Q385 141 412 152Q403 158 404 193ZM485 363Q510 321 511 294Q516 332 485 363Z"/>
+      <path fill="none" stroke="#923b33" stroke-width="3.5" d="M402 222L414 218M399 189L407 188M445 242L429 272M474 251L453 291Q443 309 430 301M497 266L483 298Q474 317 453 304M482 304Q491 313 504 303M419 332Q436 343 447 340"/>
+      <path fill="url(#qboss-skin)" stroke-width="4.5" d="M381 307Q369 293 378 271Q387 249 415 246L448 244Q471 260 453 278Q448 284 418 286Q436 304 422 322"/>
+      <path fill="#ffd7a4" stroke="none" d="M387 272Q395 249 443 251Q406 258 387 272Z"/>
+      <path fill="none" stroke="#a7463e" stroke-width="3" d="M428 257Q423 267 430 275L446 273M410 285L418 286"/>
+      <!-- Montre en or à 18 heures -->
+      <path fill="url(#qboss-cotton)" d="M375 559L373 401Q436 427 513 393L530 550Z"/>
+      <path fill="none" stroke="#7ea2bc" stroke-width="4" d="M398 477L393 521M474 526L484 463M488 472L505 520"/>
+      <path fill="url(#qboss-gold)" stroke-width="4" d="M391 409L390 366Q429 374 496 359L502 405Q460 424 391 409Z"/>
+      <path fill="none" stroke="#97512c" stroke-width="3" d="M402 370L403 409M411 371L412 409M486 363L492 407M394 385L496 382"/>
+      <circle cx="451" cy="386" r="44" fill="url(#qboss-gold)" stroke-width="5"/>
+      <circle cx="451" cy="386" r="33" fill="#f7fcf6" stroke-width="4"/>
+      <path fill="none" stroke-width="3" d="M423 386H428M474 386H479M451 358V362M451 409V414"/>
+      <path fill="none" d="M451 365V403"/>
+      <path fill="none" stroke="#e23f2b" stroke-width="3" d="M451 386L435 374"/>
+      <circle cx="451" cy="386" r="5" fill="#e23f2b" stroke="none"/>
+    </g>
+    <path class="qboss-lines" fill="#ffce46" stroke-width="4" d="M411 118L387 77L402 72ZM429 106L431 45L453 50ZM449 117L485 73L498 89Z"/>
+  </g>
+</svg>
+    </div>
+    <div class="boss-reply">
+      <h2 id="boss-title">Le patron</h2>
+      <p id="boss-line"><strong>Eh oh, va pointer,</strong> je ne veux pas payer les heures supplémentaires</p>
+      <button id="boss-confirm" class="primary" autofocus>Valider et voir le bilan
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
 </dialog>
 <dialog id="tablet" aria-labelledby="tablet-title">
   <div class="tablet-head">
@@ -2832,6 +3056,7 @@ body:has(:is(#freight-dialog,#job-dialog)[open]) #pause-menu{visibility:hidden}
 <script src="paliers-ui.js"></script>
 <script src="vestiaire.js"></script>
 <script src="pointage.js"></script>
+<script src="patron.js"></script>
 <script src="manuel.js"></script>
 <script src="aide.js"></script>
 <script src="jeu.js"></script>

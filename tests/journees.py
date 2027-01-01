@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar, clock_in
+from standalone import board_vehicle, classic_calendar, clock_in, confirm_boss
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -143,7 +143,9 @@ with sync_playwright() as pw:
     assert evaluate("front.hidden && delivered===6 && !message.textContent.includes('Service terminé')")
     evaluate('advanceClock(closing-shift.elapsed)')
     assert evaluate("screenId==='complete' && shift.day===2")
+    confirm_boss(page)
     page.keyboard.press('Escape')
+    assert evaluate("screenId==='choices'")
     choose('start')
     assert evaluate("!careerMode && clockPanel.hidden && inlets.every(d=>d.load)")
     page.keyboard.press('Escape')

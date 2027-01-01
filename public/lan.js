@@ -287,7 +287,7 @@ function chargeGuestBattery() {
   else if(lanPeer || lanParked) (lanPeer || lanParked).energy=150
 }
 function businessSnapshot() {
-  const calendar={...shift,clockMask:clockedMask()}
+  const calendar={...shift,clockMask:clockedMask(),clockOutMask:clockedOutMask()}
   delete calendar.elapsed
   delete calendar.energy
   return {calendar,economyStart,legacyThrough,campaign,legacyRowC,
@@ -322,6 +322,9 @@ function applyLanBusiness(market,elapsed) {
   if(market.calendar.onDuty!==undefined && (typeof market.calendar.onDuty!=='boolean' ||
     !Number.isInteger(market.calendar.clockMask) || market.calendar.clockMask<0 ||
     market.calendar.clockMask>15 || !market.calendar.onDuty && elapsed!==0)) return false
+  const {clockOutMask=0,clockMask,onDuty}=market.calendar
+  if(!Number.isInteger(clockOutMask) || clockOutMask<0 || clockOutMask>15 ||
+     clockOutMask && (!onDuty || elapsed<clockOutStart || (clockOutMask & ~clockMask))) return false
   if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
      !planning.valid(market.calendar) || !freight.valid(market.calendar) ||
      !handling.valid(market.calendar,elapsed) || !floorWork.validRounds(market.calendar,elapsed)) return false
@@ -1258,6 +1261,7 @@ function applyLanWorld(state) {
   if((state?.base && (repairFrame || state.base!==seenFrame)) || !validLanWorld(state))
     return requestLanRepair(state)
   const previousMarket=marketView
+  const closingNow=careerMode && shift.day===state.day && shift.elapsed<closing && state.elapsed===closing
   if(state.career) {
     if((!state.base && (!state.market || state.market.deltaFrom!==undefined)) ||
        (state.market?.revision ?? marketView)!==state.marketRevision ||
@@ -1389,7 +1393,7 @@ function applyLanWorld(state) {
   if(state.yard && careerMode) updateCash()
   if(state.yard || marketView!==previousMarket) fleetUI.update()
   if(careerMode) {
-    if(shift.elapsed===closing && front.hidden) closeDay()
+    if(shift.elapsed===closing && front.hidden) closeDay(closingNow)
     else if(shift.elapsed<closing && !front.hidden) resumeLanPlay()
     updateClock()
     if(marketView!==previousMarket) renderDeliveryHud()
@@ -1512,6 +1516,7 @@ function drawLanFrame(now) {
   }
 }
 function resumeLanPlay() {
+  bossCall.dismiss()
   if(tablet.open) closeOrders()
   keys.clear()
   front.hidden=true

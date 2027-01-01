@@ -97,6 +97,19 @@ async function testLan() {
     })
     await wait(guest,()=>mayWork())
   }
+  async function confirmClosing(host,guest) {
+    // Aucun des deux conducteurs n'a badgé en sortie. Chacun doit pouvoir
+    // lire le message même après la validation de son collègue.
+    for(const page of [host,guest]) {
+      await wait(page,()=>screenId==='complete' && !front.hidden && shift.elapsed===closing)
+      const call=page.locator('#boss-call')
+      assert.ok(await call.isVisible())
+      if(page===host) await page.locator('#boss-confirm').click()
+      else await page.keyboard.press('Enter')
+      assert.ok(await call.isHidden())
+      assert.ok(await page.evaluate(()=>screenId==='complete' && !front.hidden && shift.elapsed===closing))
+    }
+  }
   // Only driving scenarios skip the walk from reception to the garage.
   // Leave saved drivers and operators already on the floor in place.
   async function boardOperators(host,guest) {
@@ -203,6 +216,7 @@ async function testLan() {
       advanceClock(closing-shift.elapsed)
     })
     await wait(guest,()=>screenId==='complete' && outcomes.has(1))
+    await confirmClosing(host,guest)
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
     await wait(guest,()=>front.hidden && shift.day===2)
@@ -857,7 +871,7 @@ async function testLan() {
     assert.equal(await guest.evaluate(()=>shift.energy),48)
     console.log('Duo T18, gerbeur acheté par l’invité, reprise à pied, retour des batteries et transfert du défi OK')
     await host.evaluate(()=>advanceClock(closing-shift.elapsed))
-    await both(()=>!front.hidden && shift.elapsed===closing)
+    await confirmClosing(host,guest)
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
     await both(()=>front.hidden && shift.day===2 && yard.current(true)==='elec')
@@ -876,7 +890,7 @@ async function testLan() {
       lanPeer.energy=37
       advanceClock(closing-shift.elapsed)
     })
-    await both(()=>!front.hidden && shift.elapsed===closing)
+    await confirmClosing(host,guest)
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
     await both(()=>front.hidden && shift.day===3 && yard.current(true)==='diesel' &&
@@ -1015,6 +1029,7 @@ async function testLan() {
     assert.equal(await guest.evaluate(()=>shift.energy),remaining)
     await host.evaluate(()=>advanceClock(closing-shift.elapsed))
     await both(()=>!front.hidden && shift.elapsed===closing && recharge.wire().state==='broken')
+    await confirmClosing(host,guest)
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
     await both(()=>front.hidden && shift.day===2 && recharge.wire().state==='free' && shift.energy===batteryCapacity())
@@ -2003,6 +2018,7 @@ async function testLan() {
     })
     assert.equal(closeCash,745)
     await wait(guest,()=>screenId==='complete' && !front.hidden && delivered===5)
+    await confirmClosing(host,guest)
     assert.ok(await guest.locator('#next-day').isHidden())
     await host.locator('#shop').click()
     await host.locator('#buy-tires').click()
@@ -2183,7 +2199,7 @@ async function testLan() {
     assert.ok(await guest.evaluate(()=>!window.auditSounds.includes('late') && !window.auditSounds.includes('confirm') &&
       incidentText(outcomes.get(1)).includes('Mauvais quai')))
     await host.evaluate(()=>advanceClock(closing))
-    await wait(guest,()=>screenId==='complete')
+    await confirmClosing(host,guest)
     await host.locator('#rescue').click()
     await wait(guest,()=>statement(1).cash===200 && campaign.rescue?.day===1)
     console.log('Nouvelle carrière LAN, archive, collisions, alertes et redressement partagé OK')
@@ -2407,7 +2423,7 @@ async function testLan() {
     // Let the game release the groupage, close reservations and carry its
     // remaining inventory forward before opening the two-dock offer.
     await host.evaluate(()=>advanceClock(closing-shift.elapsed,true))
-    await wait(guest,()=>screenId==='complete' && !front.hidden)
+    await confirmClosing(host,guest)
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
     await boardOperators(host,guest)

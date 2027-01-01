@@ -1470,6 +1470,7 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   companyId=newCompanyId()
   shift=newShift()
   dailyPunches.clear()
+  departures.clear()
   // Les scènes de conduite ouvertes directement sans accueil utilisent un service en cours.
   if(!reception) delete shift.onDuty
   if(careerMode) {
@@ -5482,6 +5483,7 @@ const playMusic=serverOnly?()=>{}:setupMusic()
 // keep their original code, references, deadlines and rates, even in the queue.
 const minuteMs=1200
 const closing=600*minuteMs
+const clockOutStart=closing-30*minuteMs
 const legacyPlan={
   size:3,perArrival:3,times:[60*minuteMs,300*minuteMs],
   orders:[{...destinations[0],rate:50},{...destinations[1],rate:180,priority:true}]
@@ -5915,7 +5917,7 @@ function refreshOpenTablet() {
   }
 }
 function advanceClock(ms) {
-  if(!mayWorkDay() || lanRole==='guest' || ms<=0) return
+  if(!mayWorkDay() || lanRole==='guest' || ms<=0 || shift.elapsed===closing) return
   const before=shift.elapsed
   shift.elapsed=Math.min(closing,before+ms)
   if(careerMode) careerPace.tick(shift.elapsed-before,lanRole==='host' && lanPeer)
@@ -5947,7 +5949,7 @@ function advanceClock(ms) {
     dispatch(0)
   }
   updateClock()
-  if(shift.elapsed===closing) closeDay()
+  if(shift.elapsed===closing) closeDay(true)
   else refreshOpenTablet()
 }
 // Include previous orders still in the warehouse, in the arrival queue,
@@ -6247,7 +6249,8 @@ function cancelPurchase() {
   document.querySelector('#buy-'+id)?.focus()
 }
 shopButton.onclick=()=>lanRole==='guest'?openLanEquipment():showCatalog(catalog.hidden)
-function closeDay() {
+function closeDay(closingNow=false) {
+  contratsCour.close()
   fittingRoom.close()
   fleetUI.close()
   if(lanRole!=='guest') advanceCampaign()
@@ -6261,6 +6264,7 @@ function closeDay() {
     finishLanShift()
     if(serverOnly) dedicatedServer.endDay()
   }
+  if(closingNow && !serverOnly && shift.onDuty && !signedOut()) bossCall.show()
 }
 document.querySelector('#next-day').onclick=()=>{
   if(lanDedicated && lanRole==='guest' && lanLobby.leader()) return lanBridge.sendLobby({next:true})
@@ -7022,9 +7026,9 @@ function showCareerEnding() {
     <div><small>Réputation</small><b>${stars(rating)} ★</b></div>`
   showScreen('career-ending','keep-driving')
 }
-document.querySelector('#back-campaign').onclick=closeDay
+document.querySelector('#back-campaign').onclick=()=>closeDay()
 document.querySelector('#ending-pace').onclick=showCampaignPage
-document.querySelector('#ending-report').onclick=closeDay
+document.querySelector('#ending-report').onclick=()=>closeDay()
 document.querySelector('#keep-driving').onclick=()=>{
   if(screenId!=='career-ending' || !campaign.acquiredDay) return
   closeDay()
@@ -8963,6 +8967,7 @@ function mixWarehouse(dt=0) {
 
 const desktopGame=location.protocol==='quai07:'
 function showScreen(id,focusId) {
+  bossCall.dismiss()
   exercices.reset()
   fittingRoom.close()
   fleetUI.close()
@@ -9007,6 +9012,7 @@ function showScreen(id,focusId) {
   target.focus()
 }
 function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
+  bossCall.dismiss()
   // The guest opens a free scene while waiting for the host's first snapshot.
   // Switching to the shared career must replace that loop, not start a second one.
   cancelAnimationFrame(animationFrame)
@@ -9627,6 +9633,11 @@ const forkAdjustKeys={j:'sideshift',k:'sideshift',h:'sideshift',u:'tilt',o:'tilt
 const key=e=>controls[e.key.toLowerCase()]||e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey || savesDialog.open || fittingRoom.open) return
+  if(bossCall.open) {
+    e.preventDefault()
+    if(!e.repeat && (e.key==='Enter' || e.key===' ')) bossCall.dismiss()
+    return
+  }
   if(contratsCour.opened) {
     if(e.key==='Escape' || key(e)==='y') {
       e.preventDefault()
@@ -9888,10 +9899,12 @@ function stepFrame(activeMs,deferUpdate=false) {
     // without waking the whole physics world while the threshold is busy.
     handling.advanceDock(dt)
   }
-  if(careerMode && lanRole!=='guest' && activeMs>0) {
-    advanceClock(activeMs)
-  }
-  badgeSwipe.step(dt)
+  // Sur la dernière image, enregistrer un contact à temps avant de figer le bilan.
+  // Le badge du matin continue à déclencher l'horloge à l'image suivante.
+  const finalFrame=careerMode && lanRole!=='guest' && shift.onDuty && shift.elapsed+activeMs>=closing
+  if(finalFrame) badgeSwipe.step(Math.max(0,closing-shift.elapsed)/1000)
+  if(careerMode && lanRole!=='guest' && activeMs>0) advanceClock(activeMs)
+  if(!finalFrame) badgeSwipe.step(dt)
   return refresh
 }
 if(!benchmarkScene && !serverOnly) readCareer()

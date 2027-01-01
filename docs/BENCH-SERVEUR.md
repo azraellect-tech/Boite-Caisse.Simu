@@ -1,6 +1,6 @@
 # Comparer le serveur dédié au mode classique
 
-**Quai 07 · Client et serveur 0.9.12 · protocole LAN 37**
+**Quai 07 · Client et serveur 0.9.13 · protocole LAN 37**
 
 [Configurer le réseau local](MULTI-4.md) · [Historique des versions](VERSIONS.md)
 
@@ -18,7 +18,7 @@ Le tableau affiche les FPS du client, les temps d’image, les images de plus de
 
 ## Mesures historiques du serveur dédié · jalon 0.9.3
 
-Le [relevé complet](serveur-144.csv) a été archivé le 1er janvier 2027 dans la révision `25d4270`, sous le protocole 36. À cette date, le jeu et le serveur affichaient encore 0.2.11. Pour évaluer la 0.9.12, relancez l’essai ci-dessous.
+Le [relevé complet](serveur-144.csv) a été archivé le 1er janvier 2027 dans la révision `25d4270`, sous le protocole 36. À cette date, le jeu et le serveur affichaient encore 0.2.11. Pour évaluer la 0.9.13, relancez l’essai ci-dessous.
 
 Mesures locales sous Linux, quatre conducteurs et 144 palettes. Les valeurs sont les médianes de trois passages par mode après chauffe.
 
@@ -33,7 +33,7 @@ Mesures locales sous Linux, quatre conducteurs et 144 palettes. Les valeurs sont
 
 La cadence physique est comparable. Le P95 des intervalles baisse de 37,7 % sur cet essai. Le serveur envoie davantage de données, avec un quatrième destinataire et des mises à jour plus fréquentes. Ces passages courts sur la boucle locale ne prédisent ni les FPS Windows ni la latence Wi-Fi. Le temps de physique exclut le rendu, l’encodage réseau et le coût total des applications.
 
-## Refaire l’essai automatisé en 0.9.12
+## Refaire l’essai automatisé en 0.9.13
 
 Depuis la racine du dépôt, avec les dépendances de développement installées, lancer cette commande en laissant le port TCP 47007 libre.
 

@@ -539,6 +539,11 @@ const floorWork=(()=>{
       fittingRoom.enter()
       return true
     }
+    if(k==='e' && exitOpen() && depotPlan.nearClock(walking.state) &&
+        !motion(guest) && !jack.held(guest) && !recharge.held(guest)) {
+      pressClock()
+      return true
+    }
     if(!mayWork()) {
       if(k==='e') pressClock()
       return true
@@ -622,6 +627,11 @@ const floorWork=(()=>{
       icon.classList.toggle('usable',run?on:all.some(a=>toolFor(a.id)===id && !a.disabled))
     }
     if(chosen && a?.id!==chosen) chosen=''
+    // La touche E est réservée à la borne tant que les mains sont libres.
+    if(exitOpen() && depotPlan.nearClock(p) && !held && !plug && !run && tool==='jack') {
+      actions.hidden=true
+      return
+    }
     const locker=fittingRoom.available()
     actions.hidden=!a && !run && !plug && !locker
     if(locker) {

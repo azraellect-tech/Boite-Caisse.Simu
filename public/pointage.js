@@ -1,6 +1,18 @@
 // Le serveur conserve les identités de la journée. Les clients ne reçoivent
 // que les voyants et les données publiques du badge, jamais les identifiants.
-let dailyPunches=new Set()
+let dailyPunches=new Set(),departures=new Set()
+function exitWindow() {
+  return shift.elapsed>=clockOutStart && shift.elapsed<closing
+}
+function exitOpen() {
+  return careerMode && shift.onDuty===true && exitWindow() && mayWork()
+}
+function clockedOutMask() {
+  return lanRole==='guest'?shift.clockOutMask || 0:profileMask(departures)
+}
+function signedOut() {
+  return !!(clockedOutMask() & (1<<lanSelf()))
+}
 function punchId(i) {
   return !lanRole?'solo':i===0 && !serverOnly?lanHostId:lanLobby.ids[i]
 }
@@ -12,9 +24,12 @@ function dutyRoster() {
 }
 function clockedMask() {
   if(lanRole==='guest') return shift.clockMask || 0
-  if(!lanRole) return dailyPunches.has('solo')?1:0
+  return profileMask(dailyPunches)
+}
+function profileMask(profiles) {
+  if(!lanRole) return profiles.has('solo')?1:0
   let mask=0
-  for(let i=0;i<4;i++) if(dailyPunches.has(punchId(i))) mask|=1<<i
+  for(let i=0;i<4;i++) if(profiles.has(punchId(i))) mask|=1<<i
   return mask
 }
 function mayWork(i=lanSelf()) {
@@ -22,19 +37,20 @@ function mayWork(i=lanSelf()) {
   return !careerMode || shift.onDuty===undefined || shift.elapsed===closing ||
     (shift.onDuty && !!(clockedMask() & (1<<i)))
 }
-function clockInStatus() {
+function clockInStatus(exit=false) {
   if(!careerMode) return {active:true}
-  const roster=dutyRoster(),mask=clockedMask()
+  const roster=dutyRoster(),mask=exit?clockedOutMask():clockedMask()
   let count=0,total=0
   for(let i=0;i<4;i++) if(roster & (1<<i)) {
     total++
     if(mask & (1<<i)) count++
   }
-  return {day:shift.day,active:mayWork(),mine:!!(mask & (1<<lanSelf())),count,total}
+  return {day:shift.day,exit,active:mayWork(),mine:!!(mask & (1<<lanSelf())),count,total}
 }
 function attendanceSave() {
   if(shift.onDuty===undefined) return {}
-  return {attendance:{day:shift.day,profiles:[...dailyPunches]}}
+  return {attendance:{day:shift.day,profiles:[...dailyPunches],
+    ...(departures.size?{departures:[...departures]}:{})}}
 }
 function validAttendance(s) {
   const {onDuty,day,elapsed}=s.shift
@@ -44,6 +60,10 @@ function validAttendance(s) {
   if(onDuty===undefined) return s.attendance===undefined
   if(typeof onDuty!=='boolean' || !onDuty && elapsed!==0) return false
   const ids=s.attendance?.profiles
+  const exits=s.attendance?.departures
+  if(exits!==undefined && (!onDuty || elapsed<clockOutStart || !Array.isArray(exits) ||
+      !Array.isArray(ids) || exits.length>ids.length || new Set(exits).size!==exits.length ||
+      !exits.every(id=>ids.includes(id)))) return false
   return s.attendance?.day===day && Array.isArray(ids) && new Set(ids).size===ids.length &&
     ids.every(id=>s.fleet?validPlayerId(id):id==='solo') &&
     (!onDuty || ids.length>0)
@@ -52,6 +72,7 @@ function prepareAttendance(save) {
   badgeSwipe.reset()
   const saved=save?.attendance
   const sameDay=saved?.day===shift.day && Array.isArray(saved.profiles)
+  departures=new Set(sameDay?saved.departures:[])
   dailyPunches=new Set(sameDay?saved.profiles.filter(id=>typeof id==='string'):[])
   if(!careerMode || lanRole==='guest' || shift.onDuty===undefined) return
   if(save && !shift.onDuty) {
@@ -117,7 +138,9 @@ const badgeSwipe=(()=>{
     if(actions.has(slot)) return {ok:false,text:'Lecture en cours…'}
     const body=walking.remoteAt(slot)
     body.pace=body.speed=body.turn=0
-    actions.set(slot,{card:identity(slot),body,id:punchId(slot),t:0})
+    const card=identity(slot)
+    if(dailyPunches.has(punchId(slot))) card.exit=true
+    actions.set(slot,{card,body,id:punchId(slot),t:0})
     if(slot===lanSelf() && !serverOnly) walking.hud()
     dirty=true
     return {ok:true,text:'Lecture du badge…'}
@@ -191,7 +214,7 @@ const badgeSwipe=(()=>{
     if(actions.size || shown) return {motions:Array.from(actions.keys(),pose),shown,left:shown?left:0}
   }
   const validCard=c=>c && Number.isInteger(c.slot) && c.slot>=0 && c.slot<4 &&
-    typeof c.name==='string' && lanLobby.validName(c.name) && uniforms.valid(c.outfit)
+    (c.exit===undefined || c.exit===true) && typeof c.name==='string' && lanLobby.validName(c.name) && uniforms.valid(c.outfit)
   function valid(data) {
     return data===undefined || !!data && Array.isArray(data.motions) && data.motions.length<=4 &&
       data.motions.every((m,i,all)=>validCard(m) && Number.isFinite(m.t) && m.t>=0 && m.t<=1 &&
@@ -225,20 +248,27 @@ function clockError(slot) {
   if(lanRole==='guest' || !id || !(dutyRoster() & (1<<slot)) || !careerMode || !front.hidden ||
       shift.elapsed===closing || !depotPlan.nearClock(p) || p.board || p.seat || p.fall)
     return {ok:false,text:'Approchez de la pointeuse du garage sud.'}
-  if(dailyPunches.has(id)) return {ok:false,text:'Déjà pointé pour cette journée.'}
+  if(dailyPunches.has(id)) {
+    if(departures.has(id)) return {ok:false,text:'Sortie déjà pointée.'}
+    if(!shift.onDuty || !exitWindow()) return {ok:false,text:'Sortie possible dès 17 h 30.'}
+    if(jack.held(slot) || recharge.held(slot) || floorWork.motion(slot))
+      return {ok:false,text:'Libérez vos mains avant de pointer.'}
+  }
 }
 function registerClock(slot) {
   const error=clockError(slot)
   if(error) return error
-  dailyPunches.add(punchId(slot))
+  const id=punchId(slot),exit=dailyPunches.has(id)
+  if(exit) departures.add(id)
+  else dailyPunches.add(id)
   refreshAttendance()
   update()
   saveCareer()
+  if(exit) return {ok:true,text:'Sortie pointée · Bonne soirée !'}
   return {ok:true,text:shift.onDuty?'Pointage validé · Bonne journée !':'Pointage validé · En attente de l’équipe.'}
 }
 function pressClock() {
-  const status=clockInStatus()
-  if(status.active || status.mine) return
+  if(!exitOpen() && (mayWork() || clockInStatus().mine)) return
   if(!depotPlan.nearClock(walking.state)) return walking.inform('Pointeuse · Porte piétonne du garage sud')
   if(lanRole==='guest') return requestLanOrder({action:'clock'})
   const result=badgeSwipe.start(0)
@@ -247,6 +277,12 @@ function pressClock() {
 }
 function attendanceHud() {
   const status=clockInStatus(),hidden=!careerMode || !status.active
+  const hint=document.getElementById('clock-out-hint')
+  const label=exitOpen()?(signedOut()?'Sortie pointée':'Sortie · Garage sud'):''
+  if(hint.textContent!==label) {
+    hint.textContent=label
+    hint.classList.toggle('ready',signedOut())
+  }
   const card=document.getElementById('time-clock-card')
   if(card.hidden!==status.active) card.hidden=status.active
   if(ordersToggle.hidden!==hidden) ordersToggle.hidden=hidden

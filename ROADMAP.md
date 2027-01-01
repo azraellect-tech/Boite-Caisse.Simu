@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.12** · Windows x64 · `main` · LAN 37
-
-**[Client Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Client-df0161f-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.12](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.12-Serveur-df0161f-Windows-x64.exe)** · [Sources `df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b)
+**Jeu et serveur · v0.9.13** · Windows x64 · `main` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -21,7 +19,16 @@
 | 0.9.9 | Tablette plein écran et panier modifiable | 37 |
 | 0.9.10 | Interface de conduite, pause et Manuel du Manutentionnaire | 37 |
 | 0.9.11 | Menu principal allégé et tutoriels du mode libre | 37 |
-| **0.9.12** | **Raccords des quatre angles du pavillon d’accueil** | **37** |
+| 0.9.12 | Raccords des quatre angles du pavillon d’accueil | 37 |
+| **0.9.13** | **Pointage de sortie et appel du patron à 18 h** | **37** |
+
+### 0.9.13 · Fin de service
+
+- [x] Proposer une sortie individuelle sur la pointeuse existante dès 17 h 30. Afficher la confirmation au contact du badge et conserver le départ à la reconnexion.
+- [x] Afficher [le patron animé](docs/Quai-07-Patron-0.9.13.png) sur la tablette des joueurs qui ont oublié de pointer. Ouvrir le bilan à la validation, sans pénalité.
+- [x] Vérifier la dernière image à 18 h, les sept formats d’écran, la sauvegarde du bilan et la remise à zéro le lendemain dans [le scénario de fermeture](tests/patron.py).
+- [x] Tester les validations indépendantes en LAN et, sur serveur dédié, la sortie d’un seul joueur, la reconnexion et le passage au lendemain sans blocage.
+- [ ] Confirmer le rappel du patron sur les postes Windows en fin de journée, avec un joueur sorti et un retardataire.
 
 ### 0.9.12 · Façades de l’accueil
 
@@ -203,7 +210,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.12 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.13 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -1060,7 +1067,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.12 |
+| Étape | Fonctionnalités reprises dans la v0.9.13 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

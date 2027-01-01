@@ -152,11 +152,8 @@ async function walk(slot) {
   await wait(page,([x,z])=>walking.state.x===x && walking.state.z===z,await read())
 }
 
-async function clockIn(slot) {
+async function swipeBadge(slot) {
   const page=players[slot]
-  await wait(page,()=>walking.active && !mayWork())
-  await page.keyboard.press('Tab')
-  assert.ok(await page.evaluate(()=>!tablet.open && ordersToggle.hidden))
   await simulation.evaluate(i=>{
     Object.assign(walking.remoteAt(i),{x:depotPlan.left-.6-i*.9,z:depotPlan.staffZ})
     dirty=true
@@ -164,6 +161,14 @@ async function clockIn(slot) {
   },slot)
   await wait(page,()=>depotPlan.nearClock(walking.state))
   await page.keyboard.press('e')
+}
+
+async function clockIn(slot) {
+  const page=players[slot]
+  await wait(page,()=>walking.active && !mayWork())
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(()=>!tablet.open && ordersToggle.hidden))
+  await swipeBadge(slot)
   await wait(page,()=>!lanPendingOrder && clockInStatus().mine)
   await both(i=>{
     const c=badgeSwipe.confirmation()
@@ -300,7 +305,15 @@ async function run() {
     console.log('Arrivée de J2 en cours de service, pseudos et tenue personnalisée de J1 OK')
     await orders()
     await interruptions()
+    // Seule Clémence passe son badge de sortie. Son poste correspond au
+    // pilote réseau de la place zéro sur le serveur sans interface de jeu.
+    await simulation.evaluate(()=>advanceClock(closing-30*minuteMs-shift.elapsed))
+    await both(()=>shift.elapsed>=closing-30*minuteMs && shift.clockOutMask===0)
+    await swipeBadge(0)
+    await both(()=>!lanPendingOrder && shift.clockOutMask===1 && clockedMask()===3)
+    assert.ok(await simulation.evaluate(()=>clockedOutMask()===1 && shift.elapsed<closing))
     const saved=await stop()
+    assert.deepEqual(saved.attendance.departures,[await identity(0)])
     await start(true)
     await joinLobby(1,true)
     await joinLobby(0,true)
@@ -311,15 +324,22 @@ async function run() {
     const resumed=await simulation.evaluate(()=>({companyId,elapsed:shift.elapsed}))
     assert.equal(resumed.companyId,saved.companyId)
     assert.ok(resumed.elapsed>=saved.shift.elapsed)
+    await both(()=>shift.clockOutMask===1 && clockedMask()===3 && !('departures' in shift))
     await simulation.evaluate(()=>advanceClock(closing-shift.elapsed,true))
     await both(()=>screenId==='complete' && shift.day===1)
+    assert.ok(await simulation.evaluate(()=>serverOnly && screenId==='complete' && !document.getElementById('boss-call').open))
+    assert.ok(await players[0].locator('#boss-call').isHidden())
+    assert.ok(await players[1].locator('#boss-call').isVisible())
     assert.ok(await players[1].locator('#next-day').isHidden())
     await players[1].evaluate(()=>lanBridge.sendLobby({next:true}))
     await sleep(350)
     assert.equal(await simulation.evaluate(()=>shift.day),1)
+    // Le chef peut démarrer J2 même si Malo lit encore le rappel.
+    assert.ok(await players[1].locator('#boss-call').isVisible())
     await click(players[0],'#next-day')
     await both(()=>shift.day===2 && front.hidden && marketView>0)
-    await both(()=>!mayWork() && !shift.elapsed)
+    await both(()=>!mayWork() && !shift.elapsed && shift.clockOutMask===0 && !document.getElementById('boss-call').open)
+    console.log('Sortie de Clémence conservée, rappel réservé à Malo et changement de jour sans attente OK')
     await clockIn(0)
     await sleep(350)
     await both(()=>!mayWork() && !shift.elapsed && clockInStatus().count===1)

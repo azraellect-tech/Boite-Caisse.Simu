@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar, clock_in
+from standalone import board_vehicle, classic_calendar, clock_in, confirm_boss
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -112,8 +112,9 @@ with sync_playwright() as pw:
     assert receipt.is_visible() and 'J2' in receipt.inner_text() and '08:05' in receipt.inner_text()
     ev('advanceClock(closing)')
     assert ev("statement(1).net===-455 && closingOrders().carry===6 && !tablet.open")
+    confirm_boss(page)
     shop()
-    assert ev('checkout.disabled && quantities.every(i=>i.disabled)')
+    assert ev('tablet.open && checkout.disabled && quantities.every(i=>i.disabled)')
     page.keyboard.press('Escape')
     click('next-day')
     clock_in(page)

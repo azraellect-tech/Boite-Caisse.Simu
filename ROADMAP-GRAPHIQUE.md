@@ -1,8 +1,12 @@
 # QUAI 07 — Roadmap graphique
 
-**Jeu et serveur · v0.9.12** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
+**Jeu et serveur · v0.9.13** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
 
-Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.12 conserve les réglages graphiques et le profil Ultra par défaut. Les [pictogrammes des marchandises](CONCEPT.md#étiquettes-et-fiche-du-colis) sont intégrés aux textures des étiquettes, y compris lorsque les cartons d’une travée sont regroupés à distance.
+Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.13 conserve les réglages graphiques et le profil Ultra par défaut. Les [pictogrammes des marchandises](CONCEPT.md#étiquettes-et-fiche-du-colis) sont intégrés aux textures des étiquettes, y compris lorsque les cartons d’une travée sont regroupés à distance.
+
+## 0.9.13 · Appel du patron
+
+Le [portrait du patron](docs/Quai-07-Patron-0.9.13.png) est animé sur la tablette après l’arrêt de la simulation. Les mouvements du visage et du bras respectent le réglage de réduction des animations du système.
 
 ## 0.9.12 · Pavillon d’accueil
 

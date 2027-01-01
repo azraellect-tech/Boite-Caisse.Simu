@@ -36,6 +36,14 @@ def clock_in(page):
     }""")
 
 
+def confirm_boss(page):
+    """Continue to the solo report after a shift without a departure swipe."""
+    assert page.evaluate("document.getElementById('boss-call').open")
+    page.keyboard.press('Enter')
+    assert page.evaluate("""!document.getElementById('boss-call').open && screenId==='complete' &&
+        document.activeElement.id==='next-day'""")
+
+
 def board_vehicle(page):
     """Driving fixtures start at receiving. The full walk is in accueil.py."""
     page.evaluate("""()=>{
