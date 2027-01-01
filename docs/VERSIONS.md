@@ -2,6 +2,8 @@
 
 **Jeu et serveur 0.9.4** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
+Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748). Ils reprennent le pointage de `6ed8e16` avec le même protocole et les mêmes formats de sauvegarde.
+
 ## 0.9 · Multijoueur à quatre
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |

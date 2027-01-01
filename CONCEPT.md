@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
+**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.4** correspond à la quatrième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1609,6 +1611,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · 153 351 095 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)
+
+SHA-256 `d32b4bd938e38995e555a4ecc3154370703829f933ecf10bb4881cad56a00ba8`
+
+**[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · 131 692 710 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)
+
+SHA-256 `020c5d59219de56fb66b6fe10c332be30c86cdc2484ac3d4730bf93844e379e2`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `multi-3-4-joueurs`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.4-*-9df5987-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.4-*-9df5987-Windows-x64.exe"
+```
+
 Les portables 0.9.4 de la branche `multi-3-4-joueurs` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive du premier essai du pointage · LAN 37**
@@ -2437,3 +2456,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Compatibilité des carrières** — Les essais de reprise v2 et v4 recréent les anciens journaux sans badge ni commandes à la journée. Ils contrôlent les références des colis et l’ouverture des comptes sans frais rétroactifs.
 
 **1er janvier 2027 · v0.9.4 · Jeu et serveur** — Le pointage marque la quatrième mise à jour du multijoueur à quatre. Le jeu et la console affichent le même numéro. Le contrôle avant compilation compare les versions du manifeste npm, du verrou et de la page web. La [chronologie](docs/VERSIONS.md) conserve les références des essais publiés sous le numéro 0.2.11. Le protocole LAN 37 et les formats de sauvegarde sont inchangés.
+
+**1er janvier 2027 · Portables Windows v0.9.4** — [Révision commune `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748). Le client et le serveur dédiés à la branche `multi-3-4-joueurs` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

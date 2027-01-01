@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.4** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
+**[Client Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Client-9df5987-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.4](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.4-Serveur-9df5987-Windows-x64.exe)** · [Sources `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -29,7 +31,9 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 - [x] Contrôler le [parcours à pied](tests/accueil.py), [trois journées](tests/pointage.py), les [départs et les reprises](tests/commandes_jour.py) et la [carrière sur serveur dédié](tests/serveur.cjs). Le [salon avec quatre postes](tests/multi4.cjs) refuse un badge à distance et attend les quatre pointages.
 - [x] Reconstituer les sauvegardes historiques sans champs de pointage dans les tests des [étiquettes](tests/colis.py) et de la [comptabilité](tests/economie.py).
 
-**Contrôle des deux portables `6ed8e16`** — Contenu extrait comparé aux sources, lanceurs, icônes et protocoles vérifiés.
+**Contrôle de la 0.9.4 · `9df5987`** — Version Windows des deux lanceurs et des deux applications, icônes, révision, sources extraites, pointage et commandes, console et liaisons LAN vérifiés.
+
+**Contrôle du premier essai `6ed8e16`** — Contenu extrait comparé aux sources, lanceurs, icônes et protocoles vérifiés.
 
 - [ ] **Essai sur les postes Windows** · Tester la portée de la borne à quatre et la lisibilité du tableau J+1 à la résolution de chaque joueur.
 
@@ -96,6 +100,8 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 
 ## Serveur dédié LAN · sept étapes
 
+**Première publication · 0.9.3** · [Versions et protocoles](docs/VERSIONS.md)
+
 1. [x] Séparer l’horloge du jeu de l’affichage. Conserver les règles de conduite, les collisions et les commandes du mode classique.
 2. [x] Exécuter le dépôt dans un processus sans rendu WebGL ni sortie audio. Garder les matrices nécessaires aux contacts et limiter les tests aux colis proches.
 3. [x] Ouvrir les quatre places réseau, dont J1. Reprendre le salon, le vestiaire, les pseudos et le contrôle de préparation. Transférer le rôle de chef si nécessaire.
@@ -110,6 +116,8 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 
 ## Salon LAN · protocole 36
 
+**Première publication · 0.9.2** · [Versions et protocoles](docs/VERSIONS.md)
+
 - [x] Préparer deux à quatre fiches avant toute simulation. Partager les pseudos uniques, les tenues du vestiaire solo et les portraits.
 - [x] Réserver le lancement à l’hôte une fois tous les joueurs prêts. Accepter une annulation avant le départ.
 - [x] Laisser le service en marche si un invité perd le réseau. Réessayer automatiquement et proposer la dernière adresse.
@@ -120,6 +128,8 @@ Les étapes **01 à 17.7** sont intégrées à `main`. La [17.7](#étape-177--co
 - [ ] Essayer le salon sur quatre PC Windows, couper le Wi-Fi d’un invité puis contrôler sa tenue, son pseudo et la continuité du service.
 
 ## LAN à quatre · protocole 35
+
+**Première publication · 0.9.1** · [Versions et protocoles](docs/VERSIONS.md)
 
 - [x] Accueillir trois invités, refuser le cinquième joueur et les doublons, réattribuer une place libérée.
 - [x] Réserver le véhicule initial de chacun et partager un exemplaire de chaque autre modèle. Conserver énergie, usure et progression.
