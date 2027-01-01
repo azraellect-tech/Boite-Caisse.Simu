@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.9** · Windows x64 · `UP-Tablette` · LAN 37
 
+**[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.9** correspond à la neuvième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1657,6 +1659,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · 153 364 740 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)
+
+SHA-256 `707a7cbd04665f178aac4828b04679dcc84b0516544016d1967bb6c403b9f587`
+
+**[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · 131 703 505 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)
+
+SHA-256 `34cd9294df162fc577fc6ff7f47fa7468b240e9f116383f02656da53d7d8a24a`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `UP-Tablette`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.9-*-2199e02-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.9-*-2199e02-Windows-x64.exe"
+```
+
 Les portables 0.9.9 de la branche `UP-Tablette` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.8 · LAN 37**
@@ -2602,3 +2621,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.8** — [Révision commune `6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff). Le jeu et le serveur de la branche `UP-Tablette` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.9 · Tablette plein écran et panier** — Sur `UP-Tablette`, la tablette garde les mêmes dimensions dans tous les onglets. La boutique sépare les cartons et les marchandises spéciales. Le panier commun permet de corriger les quantités, de comparer les montants par ligne et le total, puis de confirmer avec le jour et l’heure d’arrivée estimés. Les conteneurs conservent leur manifeste.
+
+**1er janvier 2027 · Portables Windows v0.9.9** — [Révision commune `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f). Le jeu et le serveur de la branche `UP-Tablette` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
