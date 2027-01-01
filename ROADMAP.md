@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
-
-**[Client Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780)
+**Jeu et serveur · v0.9.12** · Windows x64 · `main` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -20,7 +18,15 @@
 | 0.9.8 | Filtres et tri en boutique, retour depuis les conteneurs | 37 |
 | 0.9.9 | Tablette plein écran et panier modifiable | 37 |
 | 0.9.10 | Interface de conduite, pause et Manuel du Manutentionnaire | 37 |
-| **0.9.11** | **Menu principal allégé et tutoriels du mode libre** | **37** |
+| 0.9.11 | Menu principal allégé et tutoriels du mode libre | 37 |
+| **0.9.12** | **Raccords des quatre angles du pavillon d’accueil** | **37** |
+
+### 0.9.12 · Façades de l’accueil
+
+- [x] Intégrer `Opti-Interface` sur `main` à la révision `0e3fd52`.
+- [x] Séparer la plinthe, le mur et les bandeaux sur leur hauteur. Raccorder les traverses à chaque profil et fermer les vitrages par un seul montant d’angle.
+- [x] Vérifier les quatre angles avec [252 rayons](tests/angles_accueil.py). Les 108 anomalies de la 0.9.11 ont disparu, dont 96 superpositions.
+- [ ] Confirmer le rendu sur le poste du joueur en longeant les façades de biais.
 
 ### 0.9.11 · Tutoriels du mode libre
 
@@ -193,7 +199,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.11 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.12 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -1050,7 +1056,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.11 |
+| Étape | Fonctionnalités reprises dans la v0.9.12 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

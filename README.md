@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.11** · Windows x64 · `Opti-Interface` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** | 154,4 Mo | `d6075ed52856672e185fff6c535658080dee37ade5cdeb9123124d80ac870edf` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** | 131,7 Mo | `da242b573eba823facfc3d60033fb2d77d4227f0e9936ce18e19a8fc87dc4e56` |
-
-Portables non signés · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780) · Protocole LAN 37
+**Jeu et serveur · v0.9.12** · Windows x64 · `main` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,7 +11,9 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.11** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.12** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+
+La version **0.9.12** corrige le clignotement des plinthes et des bandeaux vitrés aux quatre angles de l’accueil. Les passages et les collisions restent inchangés.
 
 ### Apprendre en mode libre
 
@@ -81,6 +76,15 @@ Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le b
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.11 · Tutoriels du mode libre · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Client-77edb4d-Windows-x64.exe)** | 154,4 Mo | `d6075ed52856672e185fff6c535658080dee37ade5cdeb9123124d80ac870edf` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.11-Serveur-77edb4d-Windows-x64.exe)** | 131,7 Mo | `da242b573eba823facfc3d60033fb2d77d4227f0e9936ce18e19a8fc87dc4e56` |
+
+Portables non signés · [Sources `77edb4d`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/77edb4d32a7fe7b05f5ae6bd95b418449bad6780) · Protocole LAN 37
 
 **0.9.10 · Interface de conduite, pause et manuel · LAN 37**
 
@@ -493,9 +497,9 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 [Tarifs, défis et commandes](CONCEPT.md#parc-de-véhicules--progression-17715) · [Feuille de route](ROADMAP.md) · En LAN, utilisez la même révision sur les deux postes.
 
-## Essai Opti-Interface et publications officielles
+## Portables de main et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.11 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `Opti-Interface`.
+Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.12 de même révision [en tête de page](#quai-07). Les deux fichiers se trouvent dans le dossier `windows` de `main`.
 
 Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose le portable de la branche principale. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
 
@@ -711,7 +715,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.11](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.12](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

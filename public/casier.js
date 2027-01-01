@@ -117,22 +117,42 @@ const staffHall=(()=>{
     // la cour. La menuiserie intérieure reste groupée dans ce seul pavillon.
     const pane=new THREE.MeshStandardMaterial({color:0x9bd6db,metalness:.1,roughness:.25,transparent:true,
       opacity:.22,depthWrite:false,emissive:0x325263})
-    function facade(x,z,w,a,count) {
-      const beam=(y,h,d,c,m=shell)=>block(root,axis+x,y,z,w,h,d,c,m,a)
-      beam(.48,.96,.16,light);beam(.185,.37,.175,navy)
-      beam(.93,.101,.184,steel);beam(1.73,1.52,.035,0xaccada,pane)
-      beam(1.22,.042,.041,cream);beam(2.8,.66,.16,light)
-      beam(2.47,.085,.184,navy)
-      for(let j=0;j<=count;j++) {
-        const d=(j/count-.5)*w
-        block(root,axis+x+d*Math.cos(a),1.71,z-d*Math.sin(a),.067,1.55,.105,navy,shell,a)
+    const mid=(l+r)/2,depth=(n+s)/2,jamb=gate+.056
+    const west=l+.08,east=r-.08,north=n+.08,south=s-.08
+    const sill=.8795,glassBase=.9805,glassTop=2.4275,lintel=2.5125
+    // Les cotes vont d'axe à axe. À chaque hauteur, les côtés couvrent le
+    // coin entier et les traverses s'arrêtent au nu du profil correspondant.
+    function facade(start,end,fixed,count,side=false) {
+      function beam(bottom,top,d,color,m=shell) {
+        const half=d/2
+        const a=side?start-half:start===west?start+half:start
+        const b=side?end+half:end===east?end-half:end
+        const center=(a+b)/2
+        block(root,axis+(side?fixed:center),(bottom+top)/2,side?center:fixed,
+          b-a,top-bottom,d,color,m,side?q:0)
+      }
+      // Les chants du mur clair ne doivent jamais affleurer sous la plinthe
+      // ou dans les bandeaux. Chaque finition occupe sa propre hauteur.
+      beam(0,.37,.175,navy)
+      beam(.37,sill,.16,light)
+      beam(sill,glassBase,.184,steel)
+      beam(glassBase,glassTop,.035,0xaccada,pane)
+      beam(1.199,1.241,.041,cream)
+      beam(glassTop,lintel,.184,navy)
+      beam(lintel,3.13,.16,light)
+      for(let j=1;j<count;j++) {
+        const p=start+(end-start)*j/count
+        block(root,axis+(side?fixed:p),1.71,side?p:fixed,.067,1.55,.105,navy,shell,side?q:0)
       }
     }
-    const mid=(l+r)/2,depth=(n+s)/2,jamb=gate+.056
-    for(const x of [l+.08,r-.08]) facade(x,depth,s-n,q,6)
-    facade(mid,n+.08,r-l-.32,0,5)
-    facade((l+.16-jamb)/2,s-.08,-jamb-l-.16,0,2)
-    facade((r-.16+jamb)/2,s-.08,r-.16-jamb,0,2)
+    for(const x of [west,east]) {
+      facade(north,south,x,6,true)
+      // Un seul montant carré ferme les deux vitrages perpendiculaires.
+      for(const z of [north,south]) block(root,axis+x,1.71,z,.105,1.55,.105,navy)
+    }
+    facade(west,east,north,5)
+    facade(west,-jamb,south,2)
+    facade(jamb,east,south,2)
     for(const x of [-jamb,jamb]) {
       block(root,axis+x,1.28,s-.08,.112,2.56,.235,navy)
       block(root,axis+x,.56,s+.049,.084,.995,.018,amber)
