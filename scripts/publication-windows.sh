@@ -7,10 +7,13 @@ base="https://github.com/$GH_REPO/releases"
 tag="windows-${GITHUB_SHA:0:7}"
 version=$(jq -er .version package.json)
 cd portables
-client=Quai-07-Client-Windows-x64.exe
-server=Quai-07-Serveur-Windows-x64.exe
+client="Quai-07-Client-v${version}-Windows-x64.exe"
+server="Quai-07-Serveur-v${version}-Windows-x64.exe"
 files=(*.exe)
-[[ ${#files[@]} == 2 && -s "$client" && -s "$server" ]]
+if [[ ${#files[@]} != 2 || ! -s "$client" || ! -s "$server" ]]; then
+  echo "Publication refusée. Les deux fichiers attendus sont $client et $server." >&2
+  exit 1
+fi
 sha256sum "$client" "$server" > SHA256SUMS
 {
   echo "Windows x64 · v$version · $tag"
@@ -73,7 +76,7 @@ jq -e --argjson id "$id" '.id == $id and (.assets | length == 2)' latest.json >/
 for file in "$client" "$server"; do
   digest=$(jq -er --arg name "$file" '.assets[] | select(.name == $name) | .digest' latest.json)
   [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
-  url="$base/latest/download/$file"
+  url="$base/download/$tag/$file"
   echo "Contrôle du lien direct · $url"
   for delay in 0 5 10 20 40; do
     sleep "$delay"

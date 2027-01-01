@@ -2,7 +2,7 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -26,10 +26,15 @@
 | 0.9.14 | Doublage français du patron | 37 |
 | **0.9.15** | **Démarrage en plein écran et raccourci F11** | **37** |
 
+### 0.9.15 · Noms des portables du 2 janvier 2027
+
+- [x] Inscrire dans `AGENTS.md` la version obligatoire dans les noms des deux exécutables, y compris sur `main`.
+- [x] Conserver les noms versionnés pendant la compilation, les essais Windows et la publication. Vérifier les deux liens de la révision publiée.
+
 ### 0.9.15 · Publication Windows du 1er janvier 2027
 
 - [x] Compiler le client et le serveur dédié depuis le même commit de `main` et les publier ensemble sur GitHub Releases.
-- [x] Fournir deux [liens directs permanents](CONCEPT.md#télécharger-lexécutable) et indiquer les empreintes SHA-256 dans les notes de publication.
+- [x] Fournir deux [liens directs](CONCEPT.md#télécharger-lexécutable) et indiquer les empreintes SHA-256 dans les notes de publication.
 - [x] Éliminer la double copie de l’icône du serveur et contrôler sa présence dans les ressources des deux applications.
 
 ### 0.9.15 · Affichage du jeu de bureau

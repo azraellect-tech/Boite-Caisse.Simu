@@ -2,9 +2,9 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)**
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)**
 
-Ces liens donnent accès aux deux portables Windows non signés de la [dernière publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Ses notes indiquent la révision commune et les empreintes SHA-256.
+Pour retrouver les prochaines versions, ajoutez la page [Dernière publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) à vos favoris. Ses notes donnent les liens directs vers les deux portables Windows non signés, leur révision commune et leurs empreintes SHA-256.
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -547,7 +547,7 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Portables de main et publications officielles
 
-À chaque mise à jour de `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile le jeu et le serveur depuis le même commit. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) regroupe les deux exécutables sous le tag `windows-<révision>`. Les [liens directs](#quai-07) restent les mêmes à chaque publication.
+À chaque mise à jour de `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile le jeu et le serveur depuis le même commit. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) regroupe les deux exécutables sous le tag `windows-<révision>`. Les deux noms de fichiers et leurs [liens directs](#quai-07) incluent la version du jeu et changent avec elle.
 
 Pour retrouver une révision précise, téléchargez les deux fichiers depuis la même publication. Le dossier `windows/` conserve les archives Git LFS des essais.
 

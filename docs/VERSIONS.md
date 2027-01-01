@@ -2,6 +2,8 @@
 
 **Jeu et serveur 0.9.15** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
+Depuis le **2 janvier 2027**, tous les portables Windows portent la version du jeu dans leur nom, y compris sur `main`. Pour la **0.9.15**, les fichiers sont `Quai-07-Client-v0.9.15-Windows-x64.exe` et `Quai-07-Serveur-v0.9.15-Windows-x64.exe`. Le jeu et le protocole LAN 37 restent inchangés.
+
 Le 1er janvier 2027, la diffusion de la **0.9.15** évolue sans changement du jeu, des sauvegardes ni du protocole LAN 37. [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) réunit le jeu et le serveur sous le même tag `windows-<révision>`. La révision d’origine [`4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) reste disponible dans les archives Git LFS.
 
 La version **0.9.14** du jeu et du serveur provient de [`e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c). Le protocole LAN 37 et les formats de sauvegarde sont conservés.

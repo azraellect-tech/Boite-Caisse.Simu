@@ -2,7 +2,7 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -1526,10 +1526,10 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 | Commande | Exécutable local |
 |---|---|
-| `npm run build:windows` | `dist/Quai-07-v0.9.15-Windows-x64.exe` |
+| `npm run build:windows` | `dist/Quai-07-Client-v0.9.15-Windows-x64.exe` |
 | `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.15-Windows-x64.exe` |
 
-Pour la prochaine mise à jour jouable, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide et les feuilles de route. Les liens directs de GitHub Releases restent identiques d’une version à l’autre.
+Pour la prochaine mise à jour jouable, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide et les feuilles de route. Actualiser les liens directs et les exemples de noms de fichiers du client et du serveur dans le guide, le README et la feuille de route.
 
 Le serveur charge directement `scripts/build-serveur.cjs` comme fichier de configuration. Ce fichier reprend déjà les réglages du client. Une seconde fusion avec `package.json` demanderait deux copies simultanées de `quai-07.ico` sous Windows. Vérifiez la présence de cette icône à côté de `app.asar` dans les deux dossiers `win-unpacked/resources`.
 
@@ -1724,18 +1724,18 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
 
-Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.15-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-Client-v0.9.15-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)**
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)**
 
-Pour contrôler une publication de `main`, attendez le succès du [workflow Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain). Vérifiez que le tag de la [dernière publication](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) correspond à `windows-` suivi des sept premiers caractères du commit. Téléchargez les deux fichiers avec les liens directs ci-dessus.
+Pour contrôler une publication de `main`, attendez le succès du [workflow Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain). Vérifiez que le tag de la [dernière publication](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) correspond à `windows-` suivi des sept premiers caractères du commit. Conservez cette page en favori. Les noms des deux fichiers incluent le numéro complet du jeu. Pour retrouver une révision précise, utilisez les liens directs de ses notes de publication.
 
 Dans le dossier de téléchargement, exécutez cette commande PowerShell et comparez chaque empreinte SHA-256 à celle des notes de publication.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path ".\Quai-07-Client-Windows-x64.exe", ".\Quai-07-Serveur-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\Quai-07-Client-v0.9.15-Windows-x64.exe", ".\Quai-07-Serveur-v0.9.15-Windows-x64.exe"
 ```
 
 Avant de rejoindre une partie, comparez la version et la révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. En cas d’écart, reprenez les deux fichiers sous le même tag.
@@ -2846,3 +2846,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.15 · Publication Windows** — Le workflow de `main` publie désormais le jeu et le serveur dédié dans la même version sur GitHub Releases. Les deux liens directs restent stables. Cette correction de diffusion conserve le jeu, les sauvegardes et le protocole LAN 37.
 
 **1er janvier 2027 · v0.9.15 · Compilation du serveur** — Le premier essai Windows de publication conjointe a bloqué une version incomplète. Le chargement unique des paramètres du serveur évite le verrouillage de l’icône pendant la création du portable. Le contrôle de distribution compare aussi l’icône de chaque application à l’original.
+
+**2 janvier 2027 · v0.9.15 · Noms des portables Windows** — La règle de développement impose désormais le numéro du jeu dans les deux noms de fichiers sur toutes les branches, y compris `main`. Les contrôles de publication bloquent tout lot incomplet, sans version ou associé à une autre version. La page de la dernière publication reste le point d’accès permanent.

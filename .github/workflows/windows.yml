@@ -114,10 +114,10 @@ jobs:
             Write-Host "Lancement et fermeture OK · $file"
           }
           if ($env:GITHUB_REF -eq 'refs/heads/main') {
-            Test-Portable 'dist/publication/Quai-07-Client-Windows-x64.exe' 'Quai 07' "Quai 07 · v$version"
-            Test-Portable 'dist/publication/Quai-07-Serveur-Windows-x64.exe' 'Quai 07 Serveur' 'Quai 07 Serveur'
+            Test-Portable "dist/publication/Quai-07-Client-v$version-Windows-x64.exe" 'Quai 07' "Quai 07 · v$version"
+            Test-Portable "dist/publication/Quai-07-Serveur-v$version-Windows-x64.exe" 'Quai 07 Serveur' 'Quai 07 Serveur'
           } else {
-            Test-Portable "dist/Quai-07-v$version-Windows-x64.exe" 'Quai 07' "Quai 07 · v$version"
+            Test-Portable "dist/Quai-07-Client-v$version-Windows-x64.exe" 'Quai 07' "Quai 07 · v$version"
           }
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -131,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Quai-07-Windows-x64
-          path: ${{ github.ref == 'refs/heads/main' && 'dist/publication/*.exe' || 'dist/Quai-07-v*-Windows-x64.exe' }}
+          path: ${{ github.ref == 'refs/heads/main' && 'dist/publication/*.exe' || 'dist/Quai-07-Client-v*-Windows-x64.exe' }}
           if-no-files-found: error
           overwrite: true
           compression-level: 0

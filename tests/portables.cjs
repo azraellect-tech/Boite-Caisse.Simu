@@ -9,9 +9,9 @@ const revision = process.env.GITHUB_SHA?.slice(0, 7)
 assert.match(revision, /^[0-9a-f]{7}$/)
 const output = 'dist/publication'
 mkdirSync(output, { recursive: true })
-for (const [role, dir, prefix, entry] of [
-  ['Client', 'dist', 'Quai-07', main],
-  ['Serveur', 'dist/serveur', 'Quai-07-Serveur', 'desktop/server.cjs']
+for (const [role, dir, entry] of [
+  ['Client', 'dist', main],
+  ['Serveur', 'dist/serveur', 'desktop/server.cjs']
 ]) {
   const resources = join(dir, 'win-unpacked/resources')
   assert.deepEqual(readFileSync(join(resources, 'quai-07.ico')), readFileSync('desktop/quai-07.ico'), role)
@@ -21,8 +21,9 @@ for (const [role, dir, prefix, entry] of [
   assert.equal(pkg.quaiRevision, revision, role)
   assert.equal(pkg.main, entry, role)
   assert(extractFile(asar, entry).length > 0)
-  const exe = join(dir, prefix + '-v' + version + '-Windows-x64.exe')
+  const name = `Quai-07-${role}-v${version}-Windows-x64.exe`
+  const exe = join(dir, name)
   assert(statSync(exe).size > 0, exe)
-  copyFileSync(exe, join(output, 'Quai-07-' + role + '-Windows-x64.exe'))
+  copyFileSync(exe, join(output, name))
   console.log(role, version, revision, entry)
 }

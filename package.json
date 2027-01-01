@@ -39,7 +39,7 @@
       "extraResources": [
         { "from": "desktop/quai-07.ico", "to": "quai-07.ico" }
       ],
-      "artifactName": "Quai-07-v${version}-Windows-x64.exe",
+      "artifactName": "Quai-07-Client-v${version}-Windows-x64.exe",
       "signExecutable": false
     }
   }

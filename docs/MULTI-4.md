@@ -2,9 +2,9 @@
 
 **Jeu et serveur 0.9.15 · 1 à 4 joueurs · protocole LAN 37**
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)** · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)** · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
 
-Pour une partie sur serveur dédié, récupérez les deux fichiers de la [même publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Évitez de mélanger un exécutable d’archive et un téléchargement récent, même si les deux affichent le même numéro de version.
+Pour une partie sur serveur dédié, récupérez les deux fichiers de la [même publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Vérifiez que leurs noms portent le même numéro de version. Les notes de publication indiquent aussi la révision commune, utile pour distinguer deux compilations de la même version.
 
 Installez le **Client** sur chaque PC de jeu. Un joueur peut héberger depuis le client. Si la partie doit continuer quand ce joueur quitte le jeu, lancez le **Serveur** sur un seul PC. Tous les joueurs rejoignent alors ce serveur depuis leur client.
 
@@ -50,7 +50,7 @@ Le serveur peut tourner sur un PC de jeu ou sur une autre machine du réseau. Un
 
 Les fichiers `carriere-1.json` à `carriere-3.json` se trouvent dans `%APPDATA%\Quai 07 Serveur\carrieres` sur la machine du serveur. Chaque emplacement dispose d’une copie `.json.bak` après rotation. Les préférences sont dans `serveur.json` sans mot de passe. Les sauvegardes du client restent séparées.
 
-Le [comparatif F10](BENCH-SERVEUR.md) fonctionne en partie. Pour développer, lancez `npm start -- --server` et `npm start` dans deux terminaux. Les commandes `npm run build:windows` et `npm run build:server` produisent les deux portables. Exécutez `npm run test:server` et `npm run test:lan4` successivement, port 47007 libre.
+Le [comparatif F10](BENCH-SERVEUR.md) fonctionne en partie. Pour développer, lancez `npm start -- --server` et `npm start` dans deux terminaux. La commande `npm run build:windows` produit `dist/Quai-07-Client-v0.9.15-Windows-x64.exe` et `npm run build:server` produit `dist/serveur/Quai-07-Serveur-v0.9.15-Windows-x64.exe`. Exécutez `npm run test:server` et `npm run test:lan4` successivement, port 47007 libre.
 
 ## Avec un joueur hôte
 
