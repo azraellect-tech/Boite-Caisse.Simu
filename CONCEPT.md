@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.5** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
+**[Client Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Client-b07e81e-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Serveur-b07e81e-Windows-x64.exe)** · [Sources `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.5** correspond à la cinquième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1617,6 +1619,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Client-b07e81e-Windows-x64.exe)** · 153 358 878 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Client-b07e81e-Windows-x64.exe)
+
+SHA-256 `d71174bf323ffd38d9eaed4781d015a5017ee01a9c9e9b232bfff824059f6f6f`
+
+**[Serveur Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Serveur-b07e81e-Windows-x64.exe)** · 131 697 488 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Serveur-b07e81e-Windows-x64.exe)
+
+SHA-256 `7f5d1ea567d3e0c22953260e9f74a72e0d229b99853b46aed88df841f50c0989`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `multi-3-4-joueurs`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.5-*-b07e81e-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.5-*-b07e81e-Windows-x64.exe"
+```
+
 Les portables 0.9.5 de la branche `multi-3-4-joueurs` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.4 · LAN 37**
@@ -2468,3 +2487,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.4** — [Révision commune `9df5987`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/9df59871c8e4163535b184f86e6a1170290b1748). Le client et le serveur dédiés à la branche `multi-3-4-joueurs` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.5 · Badge personnel** — Le cariste sort sa carte, pointe et la range. L’hôte valide chaque passage au contact. La borne reprend le portrait du vestiaire et le pseudo. Une nouvelle lecture remplace immédiatement la confirmation pour quatre secondes. Le choix du pseudo solo est commun au salon. La carrière conserve le pointage du jour sans enregistrer le geste ni la photo.
+
+**1er janvier 2027 · Portables Windows v0.9.5** — [Révision commune `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4). Le client et le serveur dédiés à la branche `multi-3-4-joueurs` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

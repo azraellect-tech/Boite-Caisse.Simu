@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.5** · Windows x64 · `multi-3-4-joueurs` · LAN 37
 
+**[Client Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Client-b07e81e-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Serveur-b07e81e-Windows-x64.exe)** · [Sources `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -20,6 +22,7 @@
 - [x] Enregistrer le pointage au contact, avec un portrait en tenue, une coche verte et « Au boulot Feignasse !!! » pendant quatre secondes.
 - [x] Laisser chaque collègue pointer immédiatement et remplacer la confirmation précédente. Générer les photos du côté des clients.
 - [x] Vérifier les quatre identités successives sur les quatre postes du [salon LAN](tests/multi4.cjs), puis la [carrière sur serveur dédié](tests/serveur.cjs) sur deux jours avec reconnexion et changement de place.
+- [x] Vérifier les deux portables Windows issus de `b07e81e`, les versions, les icônes et les contenus extraits.
 - [ ] En conditions réelles sur Windows, vérifier la lisibilité du badge et de la borne en passant à quatre à la suite.
 
 ### 0.9.4 · Numérotation et organisation du service
