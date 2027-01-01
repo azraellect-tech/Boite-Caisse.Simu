@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.8** · Windows x64 · `UP-Tablette` · LAN 37
 
+**[Client Windows x64 · 0.9.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Client-6e40ee8-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Serveur-6e40ee8-Windows-x64.exe)** · [Sources `6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -23,6 +25,7 @@
 - [x] Conserver les quantités et le total de tout le panier pendant le filtrage. Réserver le bloc de fonte aux propriétaires du D50.
 - [x] Depuis **Boutique → Conteneurs**, retrouver le panier et la vue de départ avec **Retour**, **Y** ou **Échap**. Garder le retour au jeu quand la cour a été ouverte directement avec **Y**.
 - [x] Masquer et bloquer les exercices véhicules en carrière. Conserver l’atelier de conduite en mode libre solo.
+- [x] Vérifier les deux portables Windows issus de `6e40ee8`, les versions, les icônes et les contenus extraits.
 - [ ] Vérifier le retour à la boutique sur les postes Windows, au clavier et à la souris.
 
 ### 0.9.7 · Pictogrammes des marchandises

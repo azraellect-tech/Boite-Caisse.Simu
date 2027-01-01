@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.8** · Windows x64 · `UP-Tablette` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Client-6e40ee8-Windows-x64.exe)** | 153,4 Mo | `fd3b652e62577ad2ff4368f71748b2e7f5584c81cae73b95e1dd900af9dc92a6` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Serveur-6e40ee8-Windows-x64.exe)** | 131,7 Mo | `607d2bfb7471bc2c0fb3408e73435ad7eecbb5b6db061712632405d21226a9a5` |
+
+Portables non signés · [Sources `6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff) · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07
@@ -32,6 +39,8 @@ Dans **Tab → Boutique**, affichez **Tous les types**, les **Cartons**, les **M
 Vous pouvez par exemple ajouter deux cartons de papeterie, puis filtrer sur les bobines. Les deux cartons restent dans le panier et dans le total. Un rappel indique les articles masqués. Cliquez sur **Tout afficher** pour revoir les quantités avant de commander.
 
 Si vous ouvrez **Conteneurs** depuis la boutique, **Retour**, **Y** ou **Échap** vous ramènent au panier avec le filtre et le tri choisis. Si vous avez ouvert la cour directement avec **Y**, fermer le menu vous ramène au jeu.
+
+[Tri des marchandises spéciales](docs/Quai-07-Tri-0.9.8.png) · [Panier avec filtre actif](docs/Quai-07-Boutique-0.9.8.png) · [Retour à la boutique depuis C02](docs/Quai-07-Conteneurs-0.9.8.png)
 
 ### Retrouver un colis
 
