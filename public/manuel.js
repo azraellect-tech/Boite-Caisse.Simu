@@ -337,7 +337,8 @@ window.quaiManuel = {
         ['F7', 'Comparer les trois rendus côte à côte.'],
         ['F8', 'Passer au rendu suivant et le mémoriser.'],
         ['F9', 'En jeu avec éclairage immersif, mesurer les performances ou fermer le relevé.'],
-        ['F10', 'Au menu principal, ouvrir le comparateur graphique. En partie LAN, ouvrir la mesure réseau ou l’annuler.']
+        ['F10', 'Au menu principal, ouvrir le comparateur graphique. En partie LAN, ouvrir la mesure réseau ou l’annuler.'],
+        ['F11', 'Sur le jeu de bureau, passer du plein écran à la fenêtre et inversement. Le jeu démarre toujours en plein écran.']
       ]
     }
   ]

@@ -1,8 +1,12 @@
 # QUAI 07 — Roadmap graphique
 
-**Jeu et serveur · v0.9.14** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
+**Jeu et serveur · v0.9.15** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
 
-Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.14 conserve les réglages graphiques et le profil Ultra par défaut. Les [pictogrammes des marchandises](CONCEPT.md#étiquettes-et-fiche-du-colis) sont intégrés aux textures des étiquettes, y compris lorsque les cartons d’une travée sont regroupés à distance.
+Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.15 conserve les réglages graphiques et le profil Ultra par défaut. Les [pictogrammes des marchandises](CONCEPT.md#étiquettes-et-fiche-du-colis) sont intégrés aux textures des étiquettes, y compris lorsque les cartons d’une travée sont regroupés à distance.
+
+## 0.9.15 · Affichage au lancement
+
+Le jeu de bureau démarre en plein écran à chaque lancement. **F11** permet de passer en mode fenêtré et de revenir au plein écran. Gardez le même mode d’affichage pour les deux passages du comparatif F10.
 
 ## 0.9.13 et 0.9.14 · Appel du patron
 

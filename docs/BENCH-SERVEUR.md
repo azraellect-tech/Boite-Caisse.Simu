@@ -1,12 +1,14 @@
 # Comparer le serveur dédié au mode classique
 
-**Quai 07 · Client et serveur 0.9.14 · protocole LAN 37**
+**Quai 07 · Client et serveur 0.9.15 · protocole LAN 37**
 
 [Configurer le réseau local](MULTI-4.md) · [Historique des versions](VERSIONS.md)
 
 Utilisez la même révision sur tous les postes. Pour comparer les deux modes après la mise à jour, refaites les deux passages. F10 conserve les derniers résultats sur le PC, y compris ceux d’une révision antérieure.
 
 ## Sur le PC de jeu avec F10
+
+Le jeu de bureau s’ouvre en plein écran à chaque lancement. Si vous préférez mesurer en mode fenêtré, appuyez sur **F11** avant chaque essai et conservez les mêmes dimensions de fenêtre pour les deux passages.
 
 La mesure se lance dans le jeu sur **le même PC** pour les deux passages. Un invité d’un hôte classique peut consulter le tableau. Seul l’hôte classique ou un client connecté au serveur dédié peut lancer la mesure.
 
@@ -18,7 +20,7 @@ Le tableau affiche les FPS du client, les temps d’image, les images de plus de
 
 ## Mesures historiques du serveur dédié · jalon 0.9.3
 
-Le [relevé complet](serveur-144.csv) a été archivé le 1er janvier 2027 dans la révision `25d4270`, sous le protocole 36. À cette date, le jeu et le serveur affichaient encore 0.2.11. Pour évaluer la 0.9.14, relancez l’essai ci-dessous.
+Le [relevé complet](serveur-144.csv) a été archivé le 1er janvier 2027 dans la révision `25d4270`, sous le protocole 36. À cette date, le jeu et le serveur affichaient encore 0.2.11. Pour évaluer la 0.9.15, relancez l’essai ci-dessous.
 
 Mesures locales sous Linux, quatre conducteurs et 144 palettes. Les valeurs sont les médianes de trois passages par mode après chauffe.
 
@@ -33,7 +35,7 @@ Mesures locales sous Linux, quatre conducteurs et 144 palettes. Les valeurs sont
 
 La cadence physique est comparable. Le P95 des intervalles baisse de 37,7 % sur cet essai. Le serveur envoie davantage de données, avec un quatrième destinataire et des mises à jour plus fréquentes. Ces passages courts sur la boucle locale ne prédisent ni les FPS Windows ni la latence Wi-Fi. Le temps de physique exclut le rendu, l’encodage réseau et le coût total des applications.
 
-## Refaire l’essai automatisé en 0.9.14
+## Refaire l’essai automatisé en 0.9.15
 
 Depuis la racine du dépôt, avec les dépendances de développement installées, lancer cette commande en laissant le port TCP 47007 libre.
 

@@ -7,6 +7,7 @@ const { join, resolve } = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { setTimeout: sleep } = require('node:timers/promises')
 const { _electron } = require('playwright')
+const { windowed } = require('./fenetre.cjs')
 const { createLan } = require('../desktop/lan.cjs')
 
 const root = resolve(__dirname, '..')
@@ -31,7 +32,7 @@ async function session(profile) {
     if (!errors.length) console.error(e.stack)
     errors.push(e.message)
   })
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(680,460))
+  await windowed(app, 680, 460)
   await page.waitForURL('quai07://jeu/', { waitUntil:'domcontentloaded' })
   await page.locator('#lan-menu').click()
   await page.evaluate(() => {

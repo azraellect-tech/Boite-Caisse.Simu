@@ -6,6 +6,7 @@ const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { setTimeout:sleep } = require('node:timers/promises')
 const { _electron } = require('playwright')
+const { windowed } = require('./fenetre.cjs')
 
 const root = resolve(__dirname, '..')
 const version='v'+require('../package.json').version
@@ -49,12 +50,13 @@ async function launch(name) {
   if(name==='server') {
     server=app
     admin=page
+    assert.equal(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isFullScreen()),false)
     await wait(admin,()=>!!document.getElementById('name').value)
     await status('closed')
     assert.equal((await admin.locator('#version').textContent()).split('·')[0].trim(), version)
     return
   }
-  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(900,640))
+  await windowed(app, 900, 640)
   await click(page,'#lan-menu')
   assert.equal((await page.locator('#lan-title .version').textContent()).split('·')[0].trim(), version)
   await page.evaluate(()=>{

@@ -4,6 +4,7 @@ const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { createConnection } = require('node:net')
 const { _electron } = require('playwright')
+const { windowed } = require('./fenetre.cjs')
 
 async function testLan() {
   const root = resolve(__dirname, '..')
@@ -36,7 +37,7 @@ async function testLan() {
     const page = await app.firstWindow()
     sessions.set(page,{app,profile})
     page.on('pageerror', error => { errors.push(error.message); if (errors.length===1) console.error(error.stack) })
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(680,460))
+    await windowed(app, 680, 460)
     await page.waitForURL('quai07://jeu/', { waitUntil: 'domcontentloaded' })
     await page.locator('#lan-menu').click()
     // The test observes the simulation and scene objects directly. Avoid

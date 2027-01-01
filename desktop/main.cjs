@@ -119,6 +119,7 @@ if (!app.requestSingleInstanceLock()) {
     protocol.handle(scheme, serveGame)
     Menu.setApplicationMenu(null)
     game = new BrowserWindow({
+      fullscreen: true,
       width: 1280,
       height: 800,
       minWidth: 640,
@@ -144,6 +145,12 @@ if (!app.requestSingleInstanceLock()) {
     game.on('closed', () => { lan.leave(); game = null })
     game.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     game.webContents.on('will-navigate', event => event.preventDefault())
+    // Sans menu natif, la bascule F11 appartient uniquement à la fenêtre du jeu.
+    game.webContents.on('before-input-event', (event, input) => {
+      if (input.key !== 'F11' || input.control || input.alt || input.shift || input.meta) return
+      event.preventDefault()
+      if (input.type === 'keyDown' && !input.isAutoRepeat) game.setFullScreen(!game.isFullScreen())
+    })
     await game.loadURL(gameUrl)
   }).catch(error => {
     console.error('Quai 07 ne peut pas démarrer.', error)

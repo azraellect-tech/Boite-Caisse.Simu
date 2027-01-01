@@ -4,6 +4,32 @@ const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { _electron } = require('playwright')
 
+// Playwright envoie les touches de page au rendu. Pour tester F11, passer par
+// la fenêtre Electron, comme le fait le clavier physique avant la page.
+async function checkDisplay(desktop, firstLaunch) {
+  if (process.platform === 'linux' && !process.env.DISPLAY) return
+  const isFullScreen = () => desktop.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].isFullScreen())
+  assert.equal(await isFullScreen(), true, 'Plein écran attendu au lancement')
+  for (const expected of firstLaunch ? [false, true, false] : [false]) {
+    await desktop.evaluate(async ({ BrowserWindow }, entering) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      win.focus()
+      win.webContents.focus()
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error('F11 sans changement de mode')), 5000)
+        win.once(entering ? 'enter-full-screen' : 'leave-full-screen', () => {
+          clearTimeout(timer)
+          resolve()
+        })
+        for (const type of ['keyDown', 'keyUp']) win.webContents.sendInputEvent({type, keyCode:'F11'})
+      })
+    }, expected)
+    assert.equal(await isFullScreen(), expected)
+  }
+  console.log(firstLaunch ? 'Démarrage plein écran et bascule F11 OK' : 'Plein écran rétabli après relance OK')
+}
+
 async function testDesktop() {
   const profile = await mkdtemp(join(tmpdir(), 'quai07-test-'))
   const target = process.argv[2] && resolve(process.argv[2])
@@ -31,6 +57,7 @@ async function testDesktop() {
     // scripts that set the version and attach the controls.
     await page.waitForURL('quai07://jeu/', { waitUntil: 'domcontentloaded' })
     await page.locator('#career').waitFor()
+    await checkDisplay(desktop, true)
     assert.equal(page.url(), 'quai07://jeu/')
     const version='v'+require('../package.json').version
     const revision=await page.evaluate(()=>window.quaiLan.revision)
@@ -91,6 +118,7 @@ async function testDesktop() {
     page.on('pageerror', error => errors.push(error.message))
     await page.waitForURL('quai07://jeu/', { waitUntil: 'domcontentloaded' })
     await page.locator('#continue').waitFor()
+    await checkDisplay(desktop, false)
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.music')).muted), true)
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift), before)
     await page.locator('#continue').click()
