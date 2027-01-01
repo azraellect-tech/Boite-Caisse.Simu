@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     click('begin')
     board_vehicle(page)
     page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;renderBasket();checkout.click();closeOrders()")
-    click('skip')
+    page.evaluate('advanceClock(transit)')
     press('v')
     page.evaluate("""() => {
       unload(5)

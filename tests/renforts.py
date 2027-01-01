@@ -113,14 +113,14 @@ with sync_playwright() as pw:
       for(const name of ['web','film']) verifyBatch([b],'box',name)
       check(!a.model.getObjectByName('web'),'Aucun renfort hérité par le nouvel envoi')
       // A remote operator tightens a strap beyond the normal detail range.
-      const priorPose=floorWork.pose
+      const priorMotion=floorWork.motion
       try {
-        floorWork.pose=guest=>guest?{id:'strap-'+a.id+'-'+a.bill.number,progress:.4}:null
+        floorWork.motion=slot=>slot===1?{id:'strap-'+a.id+'-'+a.bill.number,progress:.4}:priorMotion(slot)
         controlDesk.draw()
         const web=a.model.getObjectByName('web')
         check(rigVisible(a,'web') && web.morphTargetInfluences.at(-1)>0 && !stableStock(a),'Sangle en cours')
         verifyBatch([b],'box','web')
-      } finally {floorWork.pose=priorPose}
+      } finally {floorWork.motion=priorMotion}
     }""")
     ev("""()=>{
       launch(false,null,driverView,'FU')

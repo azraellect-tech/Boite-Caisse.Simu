@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -28,7 +28,8 @@ with sync_playwright() as pw:
           unload(5)
           for(const [index,p] of stockItems().entries()) {
             const bay=sorted?bays[index]:null
-            Object.assign(p,{bay,x:bay?bay.x:2+index%4*2,z:bay?bay.z:4-Math.floor(index/4)*2})
+            Object.assign(p,{x:bay?bay.x-.85:2+index%4*2,z:bay?bay.z:4-Math.floor(index/4)*2,a:0,tier:0})
+            if(bay) locateStock(p)
           }
           replenish()
         }
@@ -54,6 +55,8 @@ with sync_playwright() as pw:
     def choose(selector):
         p.locator('#'+selector).dispatch_event('click')
         assert not errors, errors
+        if selector=='next-day':
+            clock_in(p)
 
     for sorted_goods, balance, gap in [(True, 245, 95), (False, 120, 220)]:
         ev("""sorted=>{
@@ -67,7 +70,7 @@ with sync_playwright() as pw:
         choose('buy-tires')
         text = p.locator('#catalog .tomorrow').inner_text().replace('\xa0',' ')
         assert all(t in text for t in (f'{balance} €', '11 palettes', '340 €', f'{gap} €',
-                                         '2 × Imprimés', '50 €', 'Studio Rivage', '0046', '08:23')), text
+                                         '2 × Imprimés', '50 €', 'Studio Rivage', '0046', 'J2')), text
         assert ev("""!tomorrowBudget(14).suggestion && tomorrowBudget(15).suggestion.cost===15 &&
           tomorrowBudget(25).suggestion.qty===1 && tomorrowBudget(25).suggestion.item.sku==='IM' &&
           tomorrowBudget(340).shortage===0""")
@@ -108,7 +111,9 @@ with sync_playwright() as pw:
       launch(true)
       buyMissing()
       serveUntil(closing,true)
-      document.querySelector('#next-day').click()
+    }""")
+    choose('next-day')
+    ev("""()=>{
       check(decideContract(0,true),'signature')
       check(buySupplies([0,0,0,5,0,0,0]),'achat')
       advanceClock(transit);receiveGoods()

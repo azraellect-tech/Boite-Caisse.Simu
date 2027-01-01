@@ -131,6 +131,7 @@ with sync_playwright() as pw:
       check(interventions.perform('service-check',q,true) &&
         service(q,true)?.id==='service-maintain' && service(p)?.id==='service-check','entretien distinct')
       lanRole='guest'
+      switchLanSlot(0)
       lanOther=lanPeer=host
       setLanTruck(guest)
       localBox(b)

@@ -34,6 +34,7 @@ with sync_playwright() as pw:
           launch(true,legacy)
           check(yard.current()==='base','Poste historique')
           shift.stockDay=shift.flowDay=2
+          reservations.clear()
           updateClock()
           for(const m of [60,82]) {advanceClock(m*minuteMs-shift.elapsed);unload(5)}
         } else unload(5)

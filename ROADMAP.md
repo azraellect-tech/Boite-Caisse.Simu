@@ -25,6 +25,7 @@
 - [x] Couvrir les 180 € de la commande 0045, les 9 € de décote et le versement de 171 € après reprise dans [le test du jour](tests/commandes_jour.py). Vérifier les [commandes groupées et les retards](tests/etat_prix.py).
 - [x] Actualiser le [scénario LAN](tests/lan.cjs) pour le pointage quotidien, les primes de rangement et les alertes sur les commandes du jour.
 - [x] Vérifier les deux portables Windows issus de `4f212cf`, les versions, les icônes et les contenus extraits.
+- [x] Actualiser les 17 scénarios de publication concernés par le pointage, le calendrier, le stock et la représentation des collègues en LAN. Conserver les vérifications de prix, de sauvegarde et de rendu.
 - [ ] Vérifier la lisibilité des montants en conditions réelles sur les postes Windows.
 
 ### 0.9.5 · Le badge du cariste

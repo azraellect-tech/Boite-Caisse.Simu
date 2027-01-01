@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -96,6 +97,7 @@ with sync_playwright() as pw:
     wait('tracks.length===2 && tracks[1].gain.value>.2')
     assert ev('tracks[0].gain.value>.1 && Math.abs(tracks[0].gain.value**2+tracks[1].gain.value**2-1)<.01')
     verify_loop('jeu')
+    clock_in(p)
     p.keyboard.press('Tab')
     p.keyboard.press('Escape')
     p.keyboard.press('Escape')

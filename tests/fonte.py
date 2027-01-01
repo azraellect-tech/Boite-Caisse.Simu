@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -24,7 +24,9 @@ with sync_playwright() as pw:
             unload(5)
             for(const [index,p] of stockItems().entries()) {
               const bay=bays[Math.floor(index/2)]
-              Object.assign(p,{x:bay.x+(index%2 ? .85 : -.85),z:bay.z,bay,tier:0,stored:true})
+              Object.assign(p,{x:bay.x+(index%2 ? .85 : -.85),z:bay.z,tier:0,a:0})
+              locateStock(p)
+              check(p.sorted,'Rangement '+p.bill.ref)
             }
             replenish()
           }
@@ -45,7 +47,11 @@ with sync_playwright() as pw:
     ev("""()=>{
       launch(true)
       renderer.render=()=>{}
-      for(let d=1;d<=4;d++) { work(); nextDay() }
+    }""")
+    for day in range(1,5):
+        ev('work(); nextDay()')
+        clock_in(p)
+    ev("""()=>{
       check(shift.day===5 && freight.available(5),'Offre J5')
       for(const id of ['gerbeur','base','retract']) check(yard.action(id,'buy').ok,'Achat '+id)
       const qty=products.map(item=>Number(item===freight.block))

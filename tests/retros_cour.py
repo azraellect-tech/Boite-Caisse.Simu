@@ -73,6 +73,7 @@ with sync_playwright() as pw:
       verify(.06,false)
 
       const peer={...readLanTruck(),x:8,z:-12,heading:Math.PI,carry:true,cargo:pallets[0]}
+      lanOther=peer
       paintLanTruck(peer,true)
       check(![...lanModel.parts.keys()].some(n=>n.userData.depthPass),'Pas de doublure de cabine distante')
       for(const px of [8,7.8]) {
@@ -94,6 +95,7 @@ with sync_playwright() as pw:
       renderer.render=()=>{}
       renderer.setRenderTarget(null)
       removeLanTruck()
+      lanOther=null
 
       const loads=pallets.slice(0,2)
       loads.forEach((p,i)=>{

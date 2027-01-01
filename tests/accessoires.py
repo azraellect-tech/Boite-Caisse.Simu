@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle
+from standalone import board_vehicle, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -24,6 +24,9 @@ with sync_playwright() as pw:
 
     def choose(button):
         page.locator('#'+button).dispatch_event('click')
+        if button == 'next-day':
+            clock_in(page)
+            evaluate('walking.vacate()')
         assert not errors, errors
 
     def hold(key, frames=125):

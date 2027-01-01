@@ -26,6 +26,10 @@ with sync_playwright() as pw:
         window.start=career=>{
             lanRole='host'
             lanHostId=ids[0]
+            ids.forEach((id,i)=>{
+                lanLobby.ids[i]=id
+                lanLobby.players[i]={name:'J'+(i+1),ready:true,outfit:''}
+            })
             forGuestSlots(slot=>{lanConnectionId=ids[slot]})
             launch(career,null,'accueil')
             const S=yard.starter()
@@ -40,6 +44,13 @@ with sync_playwright() as pw:
             }
             check(new Set(places).size===4,'places',places)
             if(career) {
+                for(let i=0;i<4;i++) {
+                    const p=walking.remoteAt(i),{x,z}=p
+                    Object.assign(p,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
+                    check(registerClock(i).ok,'Pointage J'+(i+1))
+                    Object.assign(p,{x,z})
+                }
+                check(shift.onDuty && clockedMask()===15,'Quatre pointages')
                 for(const v of yard.catalog.slice(1)) {
                     const result=lanWithPeer(3,()=>yard.action(v.id,'buy',true))
                     check(result.ok && !yard.action(v.id,'buy',2).ok,'achat '+v.id,result)

@@ -282,7 +282,10 @@ with sync_playwright() as pw:
     ev('playGame();mixWarehouse()')
     wait('peak()>.002')
     print('Tapis E01/E02, diesels E03/E04, attente, chargement, distance, effet Doppler, départ et pause OK')
-    ev('launch(true)')
+    ev("events.length=0;launch(true,null,'accueil')")
+    assert ev("!events.some(e=>e[0]==='order')")
+    board_vehicle(p)
+    assert ev("events.filter(e=>e[0]==='order').length===1 && mayWork()")
     assert ev("""() => {
       velocity=1
       return viewCycle.every(view=>{
@@ -293,10 +296,10 @@ with sync_playwright() as pw:
     }""")
     ev('velocity=0;wide=0;openOrders();selectOrderTab("shop");closeOrders()')
     assert ev("events.some(e=>e[0]==='open') && events.some(e=>e[0]==='click')")
-    ev('events.length=0;advanceClock(95*minuteMs)')
+    ev('advanceClock(95*minuteMs)')
     assert ev("events.filter(e=>e[0]==='order').length===1 && !events.some(e=>e[0]==='late')")
     ev('advanceClock(191*minuteMs);advanceClock(minuteMs)')
-    assert ev("events.filter(e=>e[0]==='order').length===2 && events.filter(e=>e[0]==='late').length===1")
+    assert ev("events.filter(e=>e[0]==='order').length===1 && !events.some(e=>e[0]==='late')")
     # Check the buffers actually submitted to Web Audio, even below the
     # particle threshold. One material per contact, one sound for two tines.
     ev("effects.mix();document.querySelector('#film-preset').value='base';document.querySelector('#film-preset').onchange()")

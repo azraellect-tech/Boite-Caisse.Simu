@@ -106,12 +106,13 @@ with sync_playwright() as pw:
     # Render a replica through the actual LAN paint path. Its beam follows
     # the partner's colour and disappears when the partner leaves.
     ev("""() => {
-      paintLanTruck({...readLanTruck(),x:x+2,z:z-2,cargo:pallets[1],
-        paint:['#14648c','#364356','#315692','#051444','#23acfc']},true)
+      lanOther={...readLanTruck(),x:x+2,z:z-2,cargo:pallets[1],
+        paint:['#14648c','#364356','#315692','#051444','#23acfc']}
+      paintLanTruck(lanOther,true)
       sample()
     }""")
     assert ev('volumetricPower') == [0, 0x23acfc]
-    ev('removeLanTruck();sample()')
+    ev('removeLanTruck();lanOther=null;sample()')
     assert ev('volumetricPower') == [0, 0]
     page.reload()
     assert option.is_checked()

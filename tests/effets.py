@@ -71,13 +71,15 @@ with sync_playwright() as pw:
       placement.progress=.7
       for(let i=0;i<50;i++) effects.contact('choc '+i,'metal',1.8,700,{x,z},()=>[
         {x,y:.16,z,nx:1,ny:0,nz:0,surface:'metal',part:1}])
-      paintLanTruck({...readLanTruck(),x:x+2,cargo:{lost:false}},true)
+      lanOther={...readLanTruck(),x:x+2,cargo:{lost:false}}
+      paintLanTruck(lanOther,true)
     }""")
     assert ev('capture()')[:2]==[None,[12,True,False,True]]
     ev('placement.progress=0')
     assert sorted(ev('capture()')[2])==[128,4608]
     ev("""()=>{
       removeLanTruck()
+      lanOther=null
       particles.advance(.8)
       if(JSON.stringify(state)!==JSON.stringify([world.bodies.length,x,z,lift])) throw Error('Physique')
     }""")

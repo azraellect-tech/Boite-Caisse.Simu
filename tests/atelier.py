@@ -210,6 +210,10 @@ with sync_playwright() as pw:
       const tomorrow=()=>{
         advanceClock(closing-shift.elapsed)
         document.querySelector('#next-day').click()
+        stand(depotPlan.left-1.10,depotPlan.staffZ,0)
+        pressClock()
+        badgeSwipe.step(1.81)
+        if(!mayWork()) throw Error('Pointage refusé au jour '+shift.day)
       }
       const act=id=>{floorWork.start(false,id);run(380)}
       tomorrow()

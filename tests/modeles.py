@@ -76,7 +76,8 @@ with sync_playwright() as pw:
       draw()
       if(frontPair.visible || !forks.getObjectByName('tinesFar').visible) throw Error('LOD générale')
       wide=0
-      paintLanTruck({...readLanTruck(),x:x+3,paint:guestTruckPaint},true)
+      lanOther={...readLanTruck(),x:x+3,paint:guestTruckPaint}
+      paintLanTruck(lanOther,true)
       draw()
       const g=lanModel.kit.groups
       if(!g.frame.visible || g.frameFar.visible || g.tines.parent!==lanModel.forks ||
@@ -88,10 +89,12 @@ with sync_playwright() as pw:
       if(!wheel.getObjectByName('wheel').children.every(m=>m.material.opacity===.44) ||
         frontPair.children[0].material.opacity!==1 || paint[2].opacity!==1) throw Error('Transparence')
       fade(cabSurfaces,1)
-      paintLanTruck({...readLanTruck(),x:x+12},true)
+      lanOther.x=x+12
+      paintLanTruck(lanOther,true)
       draw()
       if(g.frame.visible || !g.frameFar.visible) throw Error('LOD LAN')
       removeLanTruck()
+      lanOther=null
       reset()
       unload(5)
       x=z=heading=0

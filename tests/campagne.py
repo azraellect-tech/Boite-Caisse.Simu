@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -52,6 +52,8 @@ with sync_playwright() as pw:
     def choose(selector):
         page.locator(selector).dispatch_event('click')
         assert not errors, errors
+        if selector in ('#begin', '#next-day', '#keep-driving'):
+            clock_in(page)
 
     def reload_career():
         assert evaluate('validCareer(captureCareer())')
@@ -79,7 +81,7 @@ with sync_playwright() as pw:
           return hud.width>0 && hud.left>=view.left && hud.right<=view.right && hud.bottom<=view.bottom
         }""")
     evaluate("wide=0;viewLabel();orderItems({FO:1,PA:1});at(10);unload(5);at(286)")
-    assert page.locator('.delivery-row .warning').count() == 1
+    assert page.locator('.delivery-row .warning').count() == 0  # Échéance à la clôture
     evaluate("markImpact(stockItems().find(p=>p.bill.goods==='Papeterie'),1)")
     evaluate("""for(const p of stockItems()) {
       const bay=bays[0]
@@ -129,7 +131,7 @@ with sync_playwright() as pw:
       openOrders()""")
     choose('#show-contracts')
     assert evaluate("""campaign.chapter===4 && exits.length===3 && reliefDock.portal.visible &&
-      shift.campaignDockDay===4 && ordersOn(4).filter(o=>o.dock==='E03').map(o=>o.code).join()==='C5-4,C3-4'""")
+      shift.campaignDockDay===4 && ordersOn(4).filter(o=>o.dock==='E03').map(o=>o.code).join()==='C3-4,C5-4'""")
     assert 'Quai E03' in page.locator('.contract').filter(has_text='Galerie Vermeil').inner_text()
     assert 'Quai E03' in page.locator('.contract').filter(has_text='Maison Aubépine').inner_text()
     assert 'Camion avec tapis' in page.locator('.contract').filter(has_text='Maison Aubépine').inner_text()

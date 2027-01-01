@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -23,6 +23,8 @@ with sync_playwright() as pw:
     def click(selector):
         page.locator(selector).dispatch_event('click')
         assert not errors, errors
+        if selector=='#next-day':
+            clock_in(page)
 
     def import_copy(data, expected):
         page.locator('#import-file').set_input_files({
@@ -166,7 +168,7 @@ with sync_playwright() as pw:
     print('Fiche colis, guide, livraisons et commandes dans les deux vues extérieures sur douze formats OK')
 
     # Measure ledger work rather than elapsed milliseconds on CI machines.
-    assert ev("""()=>{
+    ev("""()=>{
       launch(true)
       const s=captureCareer()
       s.shift.elapsed=transit
@@ -178,7 +180,9 @@ with sync_playwright() as pw:
       launch(true,parseCareer(JSON.stringify(s)))
       advanceClock(closing)
       document.querySelector('#rescue').click()
-      document.querySelector('#next-day').click()
+    }""")
+    click('#next-day')
+    assert ev("""()=>{
       const check=checkJournal,resolve=orderFor
       let runs=0,lookups=0
       checkJournal=(...args)=>{runs++;return check(...args)}
