@@ -208,7 +208,7 @@ async function testDesktop() {
     }
     await closed
     desktop = null
-    console.log('Quai 07 · lancement, trois MP3, carrière, équipement d’essai, réglages et fermeture OK')
+    console.log('Quai 07 · lancement, quatre MP3, carrière, équipement d’essai, réglages et fermeture OK')
   } catch (error) {
     if (desktop && process.env.RUNNER_TEMP) await Promise.allSettled(desktop.windows().map((page,i)=>
       page.screenshot({path:join(process.env.RUNNER_TEMP,`quai-desktop-${i}.png`),timeout:5000})))

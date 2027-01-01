@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
 
+**[Client Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.10** correspond à la dixième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1674,6 +1676,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** · 154 365 167 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)
+
+SHA-256 `a9008a59eeae96257729cc88a0ba212cbffbf852c49dd9f1a527e59a6aa4c4d5`
+
+**[Serveur Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** · 131 713 836 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)
+
+SHA-256 `aadea5cceb4059dd9b0f03b031dfa6ae07eff99a9192018964d58b2cfc8c36cf`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `Opti-Interface`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.10-*-7ebd71c-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.10-*-7ebd71c-Windows-x64.exe"
+```
+
 Les portables 0.9.10 de la branche `Opti-Interface` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.9 · LAN 37**
@@ -2642,3 +2661,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.9** — [Révision commune `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f). Le jeu et le serveur de la branche `UP-Tablette` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.10 · Interface et aide en jeu** — Après fusion de `UP-Tablette` dans `main` à `be6cc5a`, la branche `Opti-Interface` retire les compteurs du haut au centre et déplace **Recommencer** dans la pause solo. Le menu vertical réunit les touches par catégorie et le Manuel du Manutentionnaire avec recherche et conseils sur les outils. Une musique d’ascenseur originale accompagne la pause solo et le mode AFK en réseau, où la simulation se poursuit.
+
+**1er janvier 2027 · Portables Windows v0.9.10** — [Révision commune `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda). Le jeu et le serveur de la branche `Opti-Interface` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

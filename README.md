@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** | 154,4 Mo | `a9008a59eeae96257729cc88a0ba212cbffbf852c49dd9f1a527e59a6aa4c4d5` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** | 131,7 Mo | `aadea5cceb4059dd9b0f03b031dfa6ae07eff99a9192018964d58b2cfc8c36cf` |
+
+Portables non signés · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda) · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07
@@ -14,6 +21,8 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 Vérifiez **v0.9.10** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
 
 ### Trouver une commande ou un conseil
+
+[En jeu](docs/Quai-07-Jeu-0.9.10.png) · [Pause solo](docs/Quai-07-Pause-0.9.10.png) · [Mode AFK](docs/Quai-07-AFK-0.9.10.png) · [Touches du jeu](docs/Quai-07-Touches-0.9.10.png) · [Manuel](docs/Quai-07-Manuel-0.9.10.png)
 
 Appuyez sur **Échap** en jeu. Dans le menu vertical, ouvrez **Touches du jeu** pour retrouver un raccourci par catégorie. Vous pouvez aussi saisir directement une touche, par exemple **Y**, ou une action comme « transpalette ». Pour apprendre à utiliser un outil, ouvrez le **Manuel du Manutentionnaire**. Saisissez un mot dans la recherche et sélectionnez une question pour lire la réponse.
 

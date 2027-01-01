@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
 
+**[Client Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Client-7ebd71c-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.10](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/Opti-Interface/windows/Quai-07-v0.9.10-Serveur-7ebd71c-Windows-x64.exe)** · [Sources `7ebd71c`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/7ebd71c601bc0eb09ba2dde18428509524f01dda)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -27,6 +29,7 @@
 - [x] Ajouter une recherche et des conseils sur les outils dans la FAQ du **Manuel du Manutentionnaire**.
 - [x] Accompagner la pause solo et le mode AFK en LAN d’une boucle originale de musique d’ascenseur. Respecter le volume et la sourdine du joueur. Maintenir la simulation en LAN.
 - [x] Vérifier les deux guides sur six formats, les fondus et la lecture hors ligne, le pointage et les achats avec deux clients pendant le mode AFK.
+- [x] Vérifier les deux portables Windows issus de `7ebd71c`, les versions, les icônes et les contenus extraits.
 - [ ] Vérifier la lisibilité du manuel et écouter la boucle sur les postes Windows.
 
 ### 0.9.9 · Tablette et commandes de marchandises
