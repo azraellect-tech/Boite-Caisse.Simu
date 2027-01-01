@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.8** · Windows x64 · `UP-Tablette` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Client-6e40ee8-Windows-x64.exe)** | 153,4 Mo | `fd3b652e62577ad2ff4368f71748b2e7f5584c81cae73b95e1dd900af9dc92a6` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Serveur-6e40ee8-Windows-x64.exe)** | 131,7 Mo | `607d2bfb7471bc2c0fb3408e73435ad7eecbb5b6db061712632405d21226a9a5` |
-
-Portables non signés · [Sources `6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff) · Protocole LAN 37
+**Jeu et serveur · v0.9.9** · Windows x64 · `UP-Tablette` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,7 +11,7 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.8** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.9** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
 
 ### Commencer la journée
 
@@ -34,13 +27,15 @@ Le journal distingue le tarif initial, les retenues par colis et le **net versé
 
 ### Préparer un panier
 
-Dans **Tab → Boutique**, affichez **Tous les types**, les **Cartons**, les **Marchandises spéciales** ou un seul produit. Triez les produits de **A à Z**, de **Z à A** ou rétablissez l’ordre du catalogue. Le bloc de fonte apparaît après l’acquisition du diesel D50.
+La tablette occupe tout l’écran et garde la même taille quand vous changez d’onglet. Appuyez sur **Tab**, puis ouvrez **Boutique**.
 
-Vous pouvez par exemple ajouter deux cartons de papeterie, puis filtrer sur les bobines. Les deux cartons restent dans le panier et dans le total. Un rappel indique les articles masqués. Cliquez sur **Tout afficher** pour revoir les quantités avant de commander.
+1. Dans **Cartons** ou **Marchandises spéciales**, choisissez les quantités. Filtrez par produit ou triez la liste de **A à Z** ou de **Z à A**. Le bloc de fonte nécessite le diesel D50.
+2. Ouvrez **Panier** pour retrouver les articles des deux catégories. Vous pouvez encore modifier les quantités. Vérifiez le montant de chaque ligne et le total de la commande.
+3. Consultez le jour et l’heure d’arrivée estimés, puis confirmez depuis le panier. Comptez dix minutes de jeu pour l’arrivée aux quais D01 et D02. Une commande validée à 17 h 55 est prévue le lendemain à 8 h 05.
 
-Si vous ouvrez **Conteneurs** depuis la boutique, **Retour**, **Y** ou **Échap** vous ramènent au panier avec le filtre et le tri choisis. Si vous avez ouvert la cour directement avec **Y**, fermer le menu vous ramène au jeu.
+**Conteneurs** ouvre le manifeste. Depuis la boutique, **Retour**, **Y** ou **Échap** vous ramènent à la boutique avec votre panier. Si vous avez ouvert la cour directement avec **Y**, fermer le menu vous ramène au jeu.
 
-[Tri des marchandises spéciales](docs/Quai-07-Tri-0.9.8.png) · [Panier avec filtre actif](docs/Quai-07-Boutique-0.9.8.png) · [Retour à la boutique depuis C02](docs/Quai-07-Conteneurs-0.9.8.png)
+[Marchandises spéciales](docs/Quai-07-Marchandises-0.9.9.png) · [Panier mixte](docs/Quai-07-Panier-0.9.9.png) · [Livraison le lendemain](docs/Quai-07-Livraison-0.9.9.png)
 
 ### Retrouver un colis
 
@@ -54,6 +49,17 @@ Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le b
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.8 · Boutique et menu de la cour · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Client-6e40ee8-Windows-x64.exe)** | 153,4 Mo | `fd3b652e62577ad2ff4368f71748b2e7f5584c81cae73b95e1dd900af9dc92a6` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Serveur-6e40ee8-Windows-x64.exe)** | 131,7 Mo | `607d2bfb7471bc2c0fb3408e73435ad7eecbb5b6db061712632405d21226a9a5` |
+
+Portables non signés · [Sources `6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff) · Protocole LAN 37
+
+[Tri des marchandises spéciales](docs/Quai-07-Tri-0.9.8.png) · [Panier avec filtre actif](docs/Quai-07-Boutique-0.9.8.png) · [Retour à la boutique depuis C02](docs/Quai-07-Conteneurs-0.9.8.png)
 
 **0.9.7 · Pictogrammes des marchandises · LAN 37**
 
@@ -435,7 +441,7 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Essai UP-Tablette et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.8 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `UP-Tablette`.
+Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.9 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `UP-Tablette`.
 
 Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose `Quai-07-v0.9.6-Windows-x64.exe`. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
 
@@ -649,7 +655,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.8](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.9](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

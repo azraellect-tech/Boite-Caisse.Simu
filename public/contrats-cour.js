@@ -624,6 +624,7 @@ const contratsCour=(()=>{
     keys.clear()
     requested=null
     onBack=returnTo
+    panel.classList.toggle('from-tablet',!!returnTo)
     set(panel.querySelector('#cour-close'),onBack?'Retour boutique · Y':'Retour · Y')
     message.textContent=''
     training.open()

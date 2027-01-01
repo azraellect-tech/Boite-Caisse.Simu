@@ -1446,10 +1446,7 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   truckPose=null
   carryingTruck=false
   particles.reset()
-  clearBasket()
-  productType.value='all'
-  productSort.value='catalog'
-  sortProducts()
+  resetShop()
   freeSerial=0
   freight.result=null
   if(!keepTrialEquipment) {
@@ -5888,6 +5885,16 @@ function updateClock() {
     renderDeliveryHud()
   }
 }
+function refreshOpenTablet() {
+  if(!tablet.open) return
+  if(tabletDirty || tabletTime.textContent!==clockTime.textContent) renderOrders(true)
+  // À 17 h 50 pile, l'arrivée tombe à 18 h. Une fraction de seconde plus
+  // tard elle passe au lendemain, avant le prochain changement de minute.
+  else if(orderTab==='shop' && !basketView.hidden && shift.elapsed>closing-transit &&
+          shift.elapsed<closing-transit+minuteMs && deliveryTime.dataset.day===String(shift.day)) {
+    renderArrival()
+  }
+}
 function advanceClock(ms) {
   if(!mayWorkDay() || lanRole==='guest' || ms<=0) return
   const before=shift.elapsed
@@ -5922,7 +5929,7 @@ function advanceClock(ms) {
   }
   updateClock()
   if(shift.elapsed===closing) closeDay()
-  else if(tablet.open && (tabletDirty || tabletTime.textContent!==clockTime.textContent)) renderOrders(true)
+  else refreshOpenTablet()
 }
 // Include previous orders still in the warehouse, in the arrival queue,
 // or settled today. Never count a destroyed or misrouted item as a carryover.
@@ -7121,7 +7128,7 @@ productList.innerHTML=products.map(({sku,color,goods,price,mass,handling})=>`
   <div class="product" style="--route:${color}">
     ${goodsIcon.badge({sku,color,goods})}
     <div class="product-name"><strong>${goods}</strong><small>${euros.format(price)} / colis${mass?` · ${mass} kg`:''}</small>
-      ${handling?`<small>${handling}</small>`:''}</div>
+      ${handling?`<small class="handling">${handling}</small>`:''}</div>
     <div class="product-stat"><small>En réserve</small><b class="free"></b></div>
     <div class="product-stat"><small>En route</small><b class="transit"></b></div>
     <div class="product-stat"><small>À acheter</small><b class="shortage"></b><small class="for-tomorrow" hidden></small></div>
@@ -7130,62 +7137,114 @@ productList.innerHTML=products.map(({sku,color,goods,price,mass,handling})=>`
       <input type="number" id="qty-${sku}" min="0" max="99" step="1" value="0" aria-label="Quantité de ${goods}">
       <button aria-label="Ajouter un colis de ${goods}" data-step="1">+</button>
     </div>
+    <strong class="line-price"></strong>
+    <button class="remove-product" aria-label="Retirer ${goods} du panier" title="Retirer du panier">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m-10 0 1.5 15h11L19 6M10 10v7m4-7v7"/></svg>
+    </button>
   </div>`).join('')
 const productRows=[...productList.children]
 const quantities=productRows.map(row=>row.querySelector('input'))
 const productType=document.querySelector('#product-type')
 const productSort=document.querySelector('#product-sort')
-const filteredCart=document.querySelector('#filtered-cart')
-// Changer l'ordre des nœuds, jamais les indices du catalogue, du panier ou du réseau.
+const shopTabs=[...supplyPanel.querySelectorAll('button[data-shelf]')]
+const shopFilters=document.querySelector('#supply-jump')
+const basketView=document.querySelector('#basket-view')
+const deliveryTime=document.querySelector('#delivery-time')
+const shopHead=document.querySelector('#basket-head')
+const lastFilter={cartons:'all',special:'all'}
+let shopShelf='cartons',lastShelf='cartons'
+const productShelf=item=>item.special?'special':'cartons'
+// Les indices du catalogue servent aussi aux lots sauvegardés et au réseau.
+// Déplacer les mêmes lignes conserve l'unique champ de quantité de chaque article.
 const alphabeticalProducts=products.map((item,i)=>i).sort((a,b)=>
   products[a].goods.localeCompare(products[b].goods,'fr'))
-for(const i of alphabeticalProducts) {
+const productOptions=alphabeticalProducts.map(i=>{
   const item=products[i]
-  productType.querySelector('optgroup').append(new Option(item.goods,item.sku))
-}
+  const opt=new Option(item.goods,item.sku)
+  productType.querySelector('optgroup').append(opt)
+  return {item,opt}
+})
 function sortProducts() {
   const rows=productSort.value==='catalog'?productRows:alphabeticalProducts.map(i=>productRows[i])
   productList.replaceChildren(...(productSort.value==='za'?rows.slice().reverse():rows))
 }
+function resetShop() {
+  clearBasket()
+  lastFilter.cartons=lastFilter.special='all'
+  shopShelf=lastShelf='cartons'
+  productType.value='all'
+  productSort.value='catalog'
+  sortProducts()
+}
 function filterProducts() {
   const diesel=yard.owned('diesel')
-  const block=productType.querySelector('option[value="BL"]')
-  if(!diesel && block.selected) productType.value='all'
-  block.disabled=block.hidden=!diesel
-  const type=productType.value
-  const current=products.find(item=>item.sku===type)
   const icon=document.querySelector('#type-icon')
+  for(const {item,opt} of productOptions) {
+    const hidden=productShelf(item)!==shopShelf || item===freight.block && !diesel
+    if(opt.hidden!==hidden) opt.disabled=opt.hidden=hidden
+    if(hidden && opt.selected) productType.value=lastFilter[shopShelf]='all'
+  }
+  const type=productType.value
   if(icon.dataset.type!==type) {
     icon.dataset.type=type
-    icon.innerHTML=current?goodsIcon.badge(current):
+    const item=products.find(item=>item.sku===type)
+    icon.innerHTML=item?goodsIcon.badge(item):
       '<svg viewBox="0 0 20 20"><path d="M2 2H8V8H2ZM12 2H18V8H12ZM2 12H8V18H2ZM12 12H18V18H12Z"/></svg>'
   }
+  let count=0
   productRows.forEach((row,i)=>{
     const item=products[i]
-    const matches=type==='all' || item===current || (item.special?type==='special':type==='cartons')
-    row.hidden=!matches || (item===freight.block && !diesel)
+    row.hidden=productShelf(item)!==shopShelf || type!=='all' && item.sku!==type || item===freight.block && !diesel
+    if(!row.hidden) count++
   })
+  document.querySelector('#supply-results').textContent=count+(count>1?' références':' référence')
 }
-function updateCatalogue() {
-  filterProducts()
+function renderShopView() {
+  const cart=shopShelf==='cart'
+  supplyPanel.dataset.shelf=shopShelf
+  for(const b of shopTabs) b.setAttribute('aria-pressed',String(b.dataset.shelf===shopShelf))
+  shopFilters.hidden=cart
+  shopHead.hidden=!cart
+  if(!cart) filterProducts()
   renderBasket()
+}
+function changeShelf(shelf) {
+  if(shelf!==shopShelf) effects.play('click',.48)
+  shopShelf=shelf
+  if(shelf!=='cart') {
+    lastShelf=shelf
+    productType.value=lastFilter[shelf]
+  }
+  renderShopView()
+  updateShopHint()
   document.querySelector('#order-content').scrollTop=0
 }
-productType.onchange=updateCatalogue
-productSort.onchange=()=>{sortProducts();updateCatalogue()}
-filteredCart.querySelector('button').onclick=()=>{
-  productType.value='all'
-  updateCatalogue()
-  productType.focus({preventScroll:true})
+for(const button of shopTabs) button.onclick=()=>changeShelf(button.dataset.shelf)
+document.querySelector('#continue-shopping').onclick=()=>{
+  changeShelf(lastShelf)
+  document.querySelector('#shop-'+lastShelf).focus({preventScroll:true})
 }
-document.querySelector('#see-cart').onclick=()=>checkout.scrollIntoView({block:'center'})
+productType.onchange=()=>{
+  lastFilter[shopShelf]=productType.value
+  changeShelf(shopShelf)
+}
+productSort.onchange=()=>{sortProducts();changeShelf(shopShelf)}
+function updateShopHint() {
+  document.querySelector('#tablet-hint').textContent=shopShelf==='cart'?
+    'L’heure prévue suit l’horloge du jeu jusqu’à la validation. Une arrivée après 18 h est reportée au lendemain.':
+    '« À acheter » couvre le jour et les reports. Le supplément pour demain tient compte du stock et des arrivages.'
+}
 function clearBasket() {
   for(const input of quantities) input.value='0'
   note.textContent=''
 }
-function arrivalLabel() {
+function arrivalLabel(eta=arrivalOf(shift)) {
+  return 'J'+eta.day+' à '+clockLabel(eta.arrival)
+}
+function renderArrival(closed=false) {
   const eta=arrivalOf(shift)
-  return (eta.day===shift.day?'':'J'+eta.day+' · ')+clockLabel(eta.arrival)
+  deliveryTime.dataset.day=eta.day
+  deliveryTime.textContent=closed?'Indisponible':arrivalLabel(eta)
 }
 function basketTotals() {
   const qty=quantities.map(input=>input.valueAsNumber)
@@ -7200,29 +7259,44 @@ function basketTotals() {
 }
 function renderBasket() {
   const {qty,count,cost,cash,error,valid,closed}=basketTotals()
+  const cart=shopShelf==='cart'
+  const pending=lanRole==='guest' && lanPendingOrder?.action==='supplies'
+  const locked=closed || pending
   document.querySelector('#budget').textContent=euros.format(cash)
-  document.querySelector('#basket').textContent=valid?
-    count+' colis · '+euros.format(cost)+(count?' · Solde après achat '+euros.format(cash-cost):''):'Panier invalide'
-  const eta=document.querySelector('#delivery-time')
-  eta.textContent=error || (count?'Arrivée prévue à '+arrivalLabel()+' · D01 / D02':'Livraison en 10 min de jeu · D01 / D02')
-  eta.classList.toggle('warning',!!error)
-  checkout.disabled=!!error || !count
-  const hidden=[]
+  document.querySelector('#cart-count').textContent=valid?count:'!'
+  document.querySelector('#cart-cost').textContent=valid?euros.format(cost):'—'
+  checkout.disabled=!!error || !count || lanRole==='guest' && !!lanPendingOrder
+  let lines=0
   productRows.forEach((row,i)=>{
-    if(row.hidden && qty[i]!==0) hidden.push(qty[i]+' × '+products[i].goods)
-    quantities[i].disabled=closed
-    row.querySelector('[data-step="-1"]').disabled=closed || qty[i]<=0
-    row.querySelector('[data-step="1"]').disabled=closed || qty[i]>=99
+    const input=quantities[i]
+    input.disabled=locked
+    row.classList.toggle('chosen',!cart && qty[i]>0)
+    row.querySelector('[data-step="-1"]').disabled=locked || qty[i]<=0
+    row.querySelector('[data-step="1"]').disabled=locked || qty[i]>=99
+    if(!cart) return
+    // Ne pas évincer la ligne pendant la saisie d'un nombre ou sa correction.
+    row.hidden=qty[i]===0 && input!==document.activeElement
+    if(row.hidden) return
+    lines++
+    row.querySelector('.remove-product').disabled=locked
+    row.querySelector('.line-price').textContent=input.validity.valid && input.value!==''?
+      euros.format(qty[i]*products[i].price):'—'
   })
-  filteredCart.hidden=!hidden.length
-  if(hidden.length) filteredCart.querySelector('span').textContent=valid?
-    'Aussi dans le panier · '+hidden.join(', '):
-    'Vérifiez aussi les quantités masquées par le filtre.'
+  document.querySelector('#basket-empty').hidden=!cart || !!lines || !!note.textContent
+  basketView.hidden=!cart || !lines
+  if(!cart || !lines) return
+  const balance=document.querySelector('#basket-balance')
+  balance.textContent=valid?euros.format(cash-cost):'—'
+  balance.classList.toggle('warning',valid && cash<cost)
+  document.querySelector('#basket-units').textContent=valid?count:'—'
+  document.querySelector('#basket').textContent=valid?euros.format(cost):'—'
+  renderArrival(closed)
+  document.querySelector('#basket-alert').textContent=error
+  checkout.textContent=pending?'Envoi en cours…':'Commander'
 }
 function renderSupply(orders) {
   const {rows}=supplyNeeds(orders)
   const extra=shift.day>=shift.stockDay?tomorrowShortages(orders,rows):[]
-  filterProducts()
   productRows.forEach((row,i)=>{
     const {free,pending,missing}=rows[i]
     row.querySelector('.free').textContent=free
@@ -7235,17 +7309,25 @@ function renderSupply(orders) {
     tomorrow.hidden=!amount
     tomorrow.textContent=amount?'+'+amount+' pour demain':''
   })
-  renderBasket()
+  renderShopView()
 }
-productList.oninput=()=>{note.textContent='';renderBasket()}
-productList.onclick=e=>{
-  const button=e.target.closest('button[data-step]')
-  if(!button || button.disabled) return
-  const input=button.parentElement.querySelector('input')
-  input.stepUp(Number(button.dataset.step))
-  effects.play('click',.44)
+function editBasket() {
+  if(lanMarketNote.hasAttribute('data-supplies') && !lanPendingOrder) lanMarketNote.textContent=''
   note.textContent=''
   renderBasket()
+}
+productList.oninput=editBasket
+productList.onfocusout=e=>{
+  if(shopShelf==='cart' && e.target.matches('input') && e.target.valueAsNumber===0) renderBasket()
+}
+productList.onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button || button.disabled) return
+  const input=button.closest('.product').querySelector('input')
+  if(button.classList.contains('remove-product')) input.value='0'
+  else input.stepUp(Number(button.dataset.step))
+  effects.play('click',.44)
+  editBasket()
 }
 function buySupplies(qty) {
   if(!careerMode || shift.onDuty===false || shift.elapsed>=closing || shift.day<shift.stockDay ||
@@ -7271,10 +7353,13 @@ function buySupplies(qty) {
   if(lanRole==='host') notifyLanBusiness()
   return {count,cost}
 }
-function supplyReceipt({count,cost}) {
+function supplyReceiptText({count,cost}) {
+  return `Commande confirmée · ${count} colis · ${euros.format(cost)} · Livraison prévue ${arrivalLabel()}`
+}
+function supplyReceipt(receipt) {
   effects.play('confirm',.63)
   clearBasket()
-  note.textContent=`Commande confirmée · ${count} colis · ${euros.format(cost)} · Arrivée à ${arrivalLabel()}`
+  note.textContent=supplyReceiptText(receipt)
 }
 checkout.onclick=()=>{
   if(!careerMode || !tablet.open || orderTab!=='shop') return
@@ -7282,6 +7367,7 @@ checkout.onclick=()=>{
   if(error || !count) return
   if(lanRole==='guest') {
     requestLanOrder({action:'supplies',qty})
+    renderBasket()
     return
   }
   const receipt=buySupplies(qty)
@@ -7483,9 +7569,9 @@ function renderOrders(live=false) {
       ${!e.dock && e.day>=economyStart?'<small>Aucun paiement · Pénalité de casse −100 €</small>':''}</div>${incidentAction(e.number,ref)}</div>`
   }).join('') || 'Aucun incident enregistré ce jour.'
   if(orderTab==='finance') renderFinance()
-  document.querySelector('#tablet-hint').textContent={
+  if(orderTab==='shop') updateShopHint()
+  else document.querySelector('#tablet-hint').textContent={
     contracts:'Cinq signatures débloquent les contrats à E03 au chapitre L’expansion.',
-    shop:'« À acheter » couvre le jour et les reports. Le supplément pour demain tient compte du stock et des arrivages.',
     stock:'Les réserves utiles demain restent au dépôt. Autre départ sans commande · −50 €.',
     orders:orderDay>shift.day?'Gardez les colis en réserve. Les expéditions de J'+orderDay+' commencent après le pointage de demain.':
       total?'Montants hors primes. Retrouvez les primes et les pénalités dans Finances.':
@@ -7549,6 +7635,10 @@ function selectOrderTab(name,contractCode=null) {
   if(name!==orderTab) effects.play('click',.52)
   if(name!=='equipment') lanUpgrade=null
   if(name==='campaign') careerPace.compare()
+  if(name==='shop' && shopShelf==='cart' && quantities.every(input=>input.valueAsNumber===0)) {
+    shopShelf=lastShelf='cartons'
+    productType.value=lastFilter.cartons
+  }
   orderTab=name
   contractOrderFocus=contractCode
   renderOrders()

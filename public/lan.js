@@ -338,6 +338,10 @@ function applyLanBusiness(market,elapsed) {
     handledIncidents.clear()
   }
   marketView=market.revision
+  if(shift.day!==market.calendar.day) {
+    resetShop()
+    if(lanMarketNote.hasAttribute('data-supplies')) lanMarketNote.textContent=''
+  }
   shift={...market.calendar,elapsed,energy:shift.energy}
   economyStart=market.economyStart
   legacyThrough=market.legacyThrough
@@ -368,6 +372,7 @@ function requestLanOrder(data) {
   if(lanPendingOrder || lanRole!=='guest') return
   const id=++lanSeq
   lanPendingOrder={id,...data}
+  lanMarketNote.toggleAttribute('data-supplies',data.action==='supplies')
   lanMarketNote.textContent='Envoi à l’hôte…'
   lanBridge.sendCommand({id,...data,day:shift.day})
 }
@@ -414,7 +419,7 @@ function doLanCommand(message,pilot=false) {
     case 'supplies': {
       const receipt=buySupplies(message.qty)
       ok=!!receipt
-      text=ok?`Commande confirmée · ${receipt.count} colis · ${euros.format(receipt.cost)}`:
+      text=ok?supplyReceiptText(receipt):
         'Achat refusé. Vérifiez le solde de l’entreprise et les horaires de la boutique.'
       break
     }
@@ -453,12 +458,15 @@ function showLanReceipt(message) {
   if(message.id!==lanPendingOrder?.id) return
   const pending=lanPendingOrder
   lanPendingOrder=null
+  lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
   if(message.ok) {
     if(pending.action!=='clock') effects.play('confirm',.63)
-    if(pending.action==='supplies') clearBasket()
+    if(pending.action==='supplies') {
+      clearBasket()
+      note.textContent=lanMarketNote.textContent
+    }
     if(pending.action==='upgrade') lanUpgrade=null
   }
-  lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
   if(pending.action==='clock' && !message.ok) walking.inform(lanMarketNote.textContent)
   if(pending.action==='cour' && pending.item!=='manuel') contratsCour.result({ok:message.ok,text:lanMarketNote.textContent})
   if(pending.action==='import') {
@@ -1385,7 +1393,7 @@ function applyLanWorld(state) {
     else if(shift.elapsed<closing && !front.hidden) resumeLanPlay()
     updateClock()
     if(marketView!==previousMarket) renderDeliveryHud()
-    if(tablet.open && (tabletDirty || tabletTime.textContent!==clockTime.textContent)) renderOrders(true)
+    refreshOpenTablet()
     if(!front.hidden && marketView!==previousMarket && !tablet.open) renderReport()
   }
   update()

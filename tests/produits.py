@@ -26,17 +26,24 @@ with sync_playwright() as pw:
         click('show-shop')
         assert ev("orderTab==='shop' && !supplyPanel.hidden")
 
+    def confirm_basket():
+        button = page.locator('#buy-products')
+        assert button.is_hidden()
+        page.locator('#see-cart').click()
+        assert button.is_visible() and button.is_enabled()
+        button.click()
+        assert not errors, errors
+
     def buy(sku,n):
         page.locator('#qty-'+sku).fill(str(n))
-        assert not ev('checkout.disabled')
-        click('buy-products')
+        confirm_basket()
 
     # Saved purchases keep their product indices, including the optional D50 load.
     skus = 'FO PA IN IM TE EL VE TU BO FU CI VI MA PD SA BL'.split()
 
     def check_counts(selector, *units):
         expected = [str(n) for n in units] + ['0'] * (len(skus)-len(units))
-        actual = page.locator(selector).all_text_contents()
+        actual = page.locator('#products .product '+selector).all_text_contents()
         assert actual == expected, (selector, actual)
 
     click('career')
@@ -54,9 +61,11 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width':1280,'height':800})
     for n in ('-1','1.5','4','100',''):
         page.locator('#qty-IN').fill(n)
+        click('see-cart')
         assert ev('checkout.disabled')
         click('buy-products')
         assert ev('!shift.supply.lots.length && statement(1).cash===200')
+        click('shop-cartons')
     page.locator('#qty-IN').fill('2')
     page.keyboard.press('ArrowDown')
     assert ev("orderTab==='shop' && quantities[2].value==='1'")
@@ -64,7 +73,8 @@ with sync_playwright() as pw:
         page.locator('#qty-'+sku+' + button').dispatch_event('click')
     ev("quantities[0].focus();advanceClock(minuteMs)")
     assert ev("document.activeElement===quantities[0] && basketTotals().cost===180")
-    click('buy-products')
+    confirm_basket()
+    # Un second clic sur le bouton désactivé ne doit pas encaisser deux fois.
     click('buy-products')
     assert ev("""statement(1).cash===20 && statement(1).net===-180 &&
         shift.supply.lots.length===4 && dayPlan(1).times.length===5 && nextEvent()===11*minuteMs""")
@@ -98,7 +108,8 @@ with sync_playwright() as pw:
     assert ev("assigned.get(3)===2 && assigned.get(2)===1 && statement(1).cash===20")
     ev('advanceClock(595*minuteMs-shift.elapsed)')
     buy('PA',1)
-    assert 'J2' in page.locator('#purchase-note').inner_text()
+    receipt = page.locator('#purchase-note')
+    assert receipt.is_visible() and 'J2' in receipt.inner_text() and '08:05' in receipt.inner_text()
     ev('advanceClock(closing)')
     assert ev("statement(1).net===-455 && closingOrders().carry===6 && !tablet.open")
     shop()
@@ -165,7 +176,7 @@ with sync_playwright() as pw:
     shop()
     page.locator('#qty-EL').fill('1')
     page.locator('#qty-VE').fill('1')
-    click('buy-products')
+    confirm_basket()
     page.keyboard.press('Escape')
     ev('advanceClock(transit);unload(5)')
     page.reload()

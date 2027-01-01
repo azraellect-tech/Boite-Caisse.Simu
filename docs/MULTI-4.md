@@ -1,18 +1,18 @@
 # Quai 07 · Jouer en réseau local
 
-**Jeu et serveur 0.9.8 · 1 à 4 joueurs · protocole LAN 37**
+**Jeu et serveur 0.9.9 · 1 à 4 joueurs · protocole LAN 37**
 
 [Télécharger les portables Windows](../README.md) · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
 
 Installez le **Client** sur chaque PC de jeu. Un joueur peut héberger depuis le client. Si la partie doit continuer quand ce joueur quitte le jeu, lancez le **Serveur** sur un seul PC. Tous les joueurs rejoignent alors ce serveur depuis leur client.
 
-Avant le premier essai, comparez **v0.9.8** et les sept caractères de révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. Le protocole 37 existait déjà dans l’essai du pointage `6ed8e16`, distribué sous le numéro 0.2.11. Le premier serveur dédié `25d4270` utilisait le protocole 36, incompatible avec le protocole 37. Utilisez la même révision sur tous les postes.
+Avant le premier essai, comparez **v0.9.9** et les sept caractères de révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. Le protocole 37 existait déjà dans l’essai du pointage `6ed8e16`, distribué sous le numéro 0.2.11. Le premier serveur dédié `25d4270` utilisait le protocole 36, incompatible avec le protocole 37. Utilisez la même révision sur tous les postes.
 
 ## Pointage quotidien en carrière
 
 Le bouton **Prêt** confirme votre participation au salon. À l’accueil, suivez la flèche vers le garage sud. Appuyez sur **E** près de la borne, à gauche de la porte piétonne. Votre personnage sort son badge et le range après lecture. La borne montre votre pseudo du salon et le portrait de votre tenue actuelle, avec une coche verte et « Au boulot Feignasse !!! ». Le collègue suivant peut pointer pendant les quatre secondes d’affichage. Sa photo prend aussitôt la place de la vôtre, puis la borne revient au compteur. Écartez-vous pour laisser la place aux autres.
 
-La simulation vérifie la présence au lecteur au moment du contact. Chaque client calcule localement le portrait à partir de la tenue. Utilisez la version 0.9.8 sur tous les postes pour voir le geste et la confirmation.
+La simulation vérifie la présence au lecteur au moment du contact. Chaque client calcule localement le portrait à partir de la tenue. Utilisez la version 0.9.9 sur tous les postes pour voir le geste et la confirmation.
 
 La journée commence quand tous les joueurs en jeu ont pointé. Un départ avant l’ouverture retire le joueur de l’effectif attendu. Un joueur qui rejoint le dépôt déjà ouvert doit pointer pour utiliser sa tablette. Une reconnexion du même profil dans la journée conserve son badge.
 
@@ -59,7 +59,7 @@ Pour passer un engin commun à un collègue, arrêtez-le à vide, fourches basse
 
 **Repérage.** À pied en vue subjective et en cabine, le pseudo suit la tête du collègue. Il s’estompe entre 14 et 24 m. Les obstacles sont évalués avec des volumes simplifiés. Si deux étiquettes se superposent, celle du collègue le plus proche reste affichée.
 
-## Vérifier le salon en 0.9.8 · protocole 37
+## Vérifier le salon en 0.9.9 · protocole 37
 
 Le test `node tests/multi4.cjs --salon` connecte quatre instances Electron sur la même machine en TCP local. Il vérifie les quatre pseudos, le refus des doublons, le changement de modèle, l’annulation de la préparation et le lancement. En carrière, il vérifie que le serveur refuse un pointage à distance et attend le quatrième badge avant de démarrer l’horloge et de déverrouiller la tablette. Les quatre postes comparent les pseudos et les tenues à chaque passage, puis contrôlent le retour au compteur. Le test coupe la connexion de J4 avec le menu Y ouvert, puis avec Rendu + ouvert, et vérifie les deux retours automatiques. Un nouveau profil rejoint ensuite une place libre et ne reçoit les états du jeu qu’après sa validation. Les contrôles visuels des portraits et des pseudos utilisent le moteur 3D séparément.
 
@@ -99,7 +99,7 @@ Le dernier scénario force le double de la cadence normale. Le P99 a atteint 124
 
 Les essais Electron désactivent le dessin et la préparation des shaders pour isoler la simulation et les échanges. Les quatre instances réunies montrent des à-coups marqués. L’objectif réseau de 30 Hz n’est pas garanti. Ces fréquences ne sont pas des images par seconde. Après regroupement des mouvements du parc pour les clients en retard, un nouveau passage avec **un hôte et trois clients TCP** a donné de 25,51 à 27,01 mises à jour/s, avec un P95 de 4,0 à 8,1 ms par pas physique. Les intervalles entre états ont atteint 204 ms au P99. Lors du retard imposé à J4, les deux autres clients ont reçu 30,00 et 29,50 mises à jour/s. J4 a récupéré les deux lignes en 20,8 ms. Les fenêtres sont courtes et la vérification s’effectue par sondage toutes les 20 ms. Ces variations ne suffisent pas à établir un gain de vitesse.
 
-## Reproduire les contrôles en 0.9.8
+## Reproduire les contrôles en 0.9.9
 
 Depuis le dépôt avec les dépendances de développement installées, exécutez les commandes l’une après l’autre. Les essais réseau utilisent le même port TCP.
 

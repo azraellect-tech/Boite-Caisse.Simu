@@ -1908,6 +1908,7 @@ async function testLan() {
         document.querySelector('#qty-FO').value=1
         document.querySelector('#qty-IN').value=2
         renderBasket()
+        document.querySelector('#see-cart').click()
         checkout.click()
       }),
       guest.evaluate(()=>requestLanOrder({action:'supplies',qty:[1,0,2,0,0,0,0]}))
@@ -1921,6 +1922,7 @@ async function testLan() {
       document.querySelector('#qty-PA').value=1
       document.querySelector('#qty-IM').value=1
       renderBasket()
+      document.querySelector('#see-cart').click()
       checkout.click()
     })
     await wait(host,()=>shift.supply.lots.length===4 && statement(shift.day).cash===20 &&

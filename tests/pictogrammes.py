@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       window.check=(ok,label)=>{if(!ok) throw Error(label)}
       window.skus='FO PA IN IM TE EL VE TU BO FU CI VI MA PD SA BL'.split(' ')
       window.badges=(selector,expected)=>{
-        const nodes=[...document.querySelectorAll(selector+' .rack')]
+        const nodes=[...document.querySelectorAll(selector+' .rack')].filter(b=>b.checkVisibility())
         check(nodes.length===expected.length && nodes.length,selector+' · nombre de pictogrammes')
         nodes.forEach((b,i)=>{
           const sku=expected[i],item=products.find(p=>p.sku===sku),svg=b.querySelector('svg')
@@ -55,9 +55,12 @@ with sync_playwright() as pw:
           tab('stock')
           badges('.stock-group',skus)
           tab('shop')
-          badges('#products .product',skus)
-          check([tablet,document.querySelector('#order-content'),...productRows].every(el=>
-            el.scrollWidth<=el.clientWidth+1),'Débordement de la boutique à '+innerWidth+' px')
+          for(const [family,expected] of [['cartons',skus.slice(0,7)],['special',skus.slice(7)]]) {
+            document.getElementById('shop-'+family).click()
+            badges('#products .product',expected)
+            check([tablet,document.querySelector('#order-content'),...productRows].every(el=>
+              el.scrollWidth<=el.clientWidth+1),'Débordement '+family+' à '+innerWidth+' px')
+          }
         }""")
 
     page.set_viewport_size({'width':1280,'height':720})

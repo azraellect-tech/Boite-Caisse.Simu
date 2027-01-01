@@ -176,6 +176,8 @@ async function shopping(slot,sku) {
   await p.keyboard.press('Tab')
   await click(p,'#show-shop')
   await p.locator('#qty-'+sku).fill('1')
+  assert.ok(await p.locator('#buy-products').isHidden())
+  await click(p,'#see-cart')
   await click(p,'#buy-products')
   await wait(p,()=>!lanPendingOrder && lanMarketNote.textContent.includes('Commande confirmée'))
   await click(p,'#close-tablet')
