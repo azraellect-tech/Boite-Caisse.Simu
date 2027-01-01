@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
+**[Client Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Serveur-4de0107-Windows-x64.exe)** · [Sources `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -28,6 +30,7 @@
 
 - [x] Ouvrir le jeu en plein écran à chaque lancement, y compris si la session précédente s’est terminée en mode fenêtré.
 - [x] Permettre le passage en fenêtre et le retour au plein écran avec **F11**. Conserver la console du serveur dédié en fenêtre.
+- [x] Vérifier les deux portables Windows issus de `4de0107`, les versions, les icônes et les contenus extraits.
 - [ ] Confirmer sur Windows le retour au plein écran après avoir fermé le jeu en mode fenêtré.
 
 ### 0.9.14 · Voix du patron

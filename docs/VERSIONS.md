@@ -2,6 +2,8 @@
 
 **Jeu et serveur 0.9.15** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
+La version **0.9.15** du jeu et du serveur provient de [`4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
+
 La version **0.9.14** du jeu et du serveur provient de [`e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
 
 La version **0.9.13** du jeu et du serveur provient de [`fc595d6`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/fc595d60a6f568cbb9de245d229fab88f29cc81b). Le protocole LAN 37 et les formats de sauvegarde sont conservés. [Fichiers et empreintes SHA-256](../CONCEPT.md#télécharger-lexécutable).
@@ -28,7 +30,7 @@ Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://g
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |
 |---|---|---|---|---|
-| 0.9.15 | 01/01/2027 | Jeu de bureau en plein écran au lancement, bascule avec F11, console du serveur en fenêtre | 37 | `main` |
+| 0.9.15 | 01/01/2027 | Jeu de bureau en plein écran au lancement, bascule avec F11, console du serveur en fenêtre | 37 | [`4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) |
 | 0.9.14 | 01/01/2027 | Doublage français du patron et arrêt de la voix dès la validation | 37 | [`e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c) |
 | 0.9.13 | 01/01/2027 | Pointage individuel de sortie et appel du patron avant le bilan de 18 h | 37 | [`fc595d6`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/fc595d60a6f568cbb9de245d229fab88f29cc81b) |
 | 0.9.12 | 01/01/2027 | Raccord des plinthes et des bandeaux aux quatre angles de l’accueil | 37 | [`df0161f`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/df0161f8429071e8a8cd7566caf91a42f4b2dc8b) |
