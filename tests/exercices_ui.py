@@ -80,8 +80,9 @@ with sync_playwright() as pw:
     assert ev("exercices.active && !exercices.series && exercices.id==='diesel' && !contratsCour.opened")
     ev("handle(0,false);for(let i=0;i<140;i++) simulate(physicsStep)")
     assert ev("exercices.guide().title.includes('refusée')")
+    press('Escape')
     page.click('#restart')
-    assert ev("exercices.id==='diesel' && !exercices.done && exercices.guide().title.includes('Bloc de fonte')")
+    assert ev("!menu.open && exercices.id==='diesel' && !exercices.done && exercices.guide().title.includes('Bloc de fonte')")
     leave()
     press('y')
     click('[data-task="conteneur"]')
@@ -101,8 +102,10 @@ with sync_playwright() as pw:
 
     # Le dialogue est réutilisé après le changement de mode, sans les cartes du libre.
     ev('lanRole=null;launch(true)')
-    help_labels = page.locator('[data-cour-help]')
-    assert help_labels.all_text_contents() == ['Cour et conteneurs'] * 2
+    help_labels = ev("""quaiManuel.raccourcis.flatMap(section=>section.touches)
+      .filter(([key])=>key==='Y').map(([,label])=>label.toLowerCase())""")
+    assert help_labels and all('conteneurs' in label and 'exercices' in label and
+                               'mode libre solo' in label for label in help_labels), help_labels
     assert 'exercice' not in page.locator('#cour-hud').get_attribute('title').lower()
     for role in (None, 'host', 'guest'):
         ev('role=>{lanRole=role}', role)
@@ -123,7 +126,7 @@ with sync_playwright() as pw:
         assert ev('careerMode && !contratsCour.opened && !exercices.active')
 
     ev('lanRole=null;launch(false)')
-    assert help_labels.all_text_contents() == ['Cour et exercices'] * 2
+    assert 'exercice' in page.locator('#cour-hud').get_attribute('title').lower()
     press('y')
     dialog.locator('#cour-tab-contrats').focus()
     press('ArrowRight')

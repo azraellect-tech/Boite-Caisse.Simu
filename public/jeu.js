@@ -1163,8 +1163,6 @@ function syncEquipment() {
   syncWarehouse(storageRowCount(legacyRowC,id=>purchases.has(id)))
   if(lanModel) lanEachPeer(i=>{if(lanModel) syncLanTruckEquipment(i!==0)})
   if(!benchmarkScene && front.hidden && partInventory('forkcam').has('forkcam')) courPreparation.schedule()
-  for(const id of ['sideshift','tilt','forkcam'])
-    document.getElementById(id+'-hint').hidden=!partInventory(id).has(id)
   dirty=true
 }
 function multiplier(slot) {
@@ -3216,17 +3214,8 @@ function update() {
     p.model.visible=p.active || p.inbound
     if(p.model.visible && lanRole!=='guest') pose(p)
   }
-  const count=stockCount()
-  recordOccupancy(count)
+  recordOccupancy(stockCount())
   if(serverOnly) return
-  const kmh=((walking.active?walking.speed:Math.abs(velocity))*3.6).toFixed(1).replace('.',',')
-  const sent=careerMode?delivered:delivered+'/'+deliveryGoal()
-  const queue=careerMode && shift.pending?'    ·    En attente '+shift.pending:''
-  const gearMark=walking.active || wide===driverView?'':(leverGear()<0?'R':leverGear())+' · '
-  const status=gearMark+kmh+' km/h    ·    '+(exercices.active?'Atelier · '+yard.spec().name:floorWork.training?'Atelier 17.5':shift.exercise?'Manutention':(careerMode?'Expédiés ':'Livrés ')+sent+queue+'    ·    En stock '+count)+
-    '    ·    Cassés '+broken+'    ·    '+(walking.active?'À pied':carryingTruck?'Chariot porté':truckPose?'Roues hors sol':cargo&&!cargo.lost?cargo.mass+' kg':'À vide')
-  const output=document.querySelector('output')
-  if(output.textContent!==status) output.textContent=status
   const target=fork.target
   const tier=tierFor(fork.base)
   updateForkMeters(tier,target)
@@ -5188,7 +5177,8 @@ let lastChoice='career'
 const musicLoops={
   menu:{period:143.68,overlap:1.85},
   jeu:{period:192.27,overlap:1.60},
-  bilan:{period:147.42,overlap:2.16}
+  bilan:{period:147.42,overlap:2.16},
+  pause:{period:40,overlap:1.9}
 }
 function prepareLoop(buffer,{period,overlap}) {
   const offset=Math.round(period*buffer.sampleRate)
@@ -5225,6 +5215,10 @@ async function musicBytes(url) {
   return bytes.buffer
 }
 
+function fadeDuration(current,next) {
+  if(current==='pause' || next==='pause') return .55
+  return current?2.8:1.2
+}
 // A native player also works for local MP3s when Web Audio cannot read them.
 // A second playback head overlaps the tail using the same musical beat marks.
 function nativeMusic(files,level,showAction) {
@@ -5246,7 +5240,14 @@ function nativeMusic(files,level,showAction) {
       if(name!==current && t===1) {
         track.audio.pause()
         track.next?.pause()
-        tracks.delete(name)
+        if(name==='jeu' && current==='pause') {
+          // Reprendre au même endroit, même pendant le raccord de deux boucles.
+          if(track.next?.currentTime>0) track.audio=track.next
+          track.next=null
+          track.starting=false
+          track.pending=true
+          track.parked=true
+        } else tracks.delete(name)
         continue
       }
       const {period,overlap}=musicLoops[name]
@@ -5273,6 +5274,11 @@ function nativeMusic(files,level,showAction) {
   }
   async function play(name) {
     target=name
+    const parked=tracks.get('jeu')
+    if(parked?.parked) {
+      if(name==='jeu') parked.pending=parked.parked=false
+      else if(name!=='pause') tracks.delete('jeu')
+    }
     if(!level() || tracks.get(name)?.pending) return
     if(current===name && !tracks.get(name)?.audio.paused) return showAction('')
     const track=tracks.get(name) || {audio:player(name),gain:0,from:0,time:0,duration:1}
@@ -5295,7 +5301,7 @@ function nativeMusic(files,level,showAction) {
     for(const voice of tracks.values()) {
       voice.from=voice.gain
       voice.time=now
-      voice.duration=current?2800:1200
+      voice.duration=1000*fadeDuration(current,name)
     }
     current=name
     showAction('')
@@ -5344,7 +5350,8 @@ function setupMusic() {
     const audio=await context.decodeAudioData(await musicBytes(files[name]))
     return prepareLoop(audio,musicLoops[name])
   }
-  function start(name,loop) {
+  let interrupted
+  function start(name,loop,offset=0) {
     const source=context.createBufferSource(),mix=context.createGain()
     source.buffer=loop.buffer
     source.loopStart=loop.start
@@ -5352,11 +5359,12 @@ function setupMusic() {
     source.loop=true
     mix.gain.value=0
     source.connect(mix).connect(master)
-    source.start()
-    voices.set(name,{source,mix})
+    const started=context.currentTime
+    source.start(started,offset)
+    voices.set(name,{source,mix,started:started-offset})
   }
   function fadeTo(name) {
-    const now=context.currentTime,seconds=playing?2.8:1.2
+    const now=context.currentTime,seconds=fadeDuration(playing,name)
     playing=name
     for(const [id,voice] of voices) {
       // Retarget a fade already in progress without jumping back to full volume.
@@ -5376,6 +5384,12 @@ function setupMusic() {
         if(remaining>0 && context.state!=='closed') {
           voice.release=setTimeout(release,remaining*1000+100)
           return
+        }
+        // La pause conserve la position et le morceau déjà décodé.
+        if(id==='jeu' && playing==='pause') {
+          const {buffer,loopStart:start,loopEnd:end}=voice.source
+          const at=context.currentTime-voice.started
+          interrupted={buffer,start,end,offset:at<end?at:start+(at-start)%(end-start)}
         }
         voice.source.stop()
         voice.mix.disconnect()
@@ -5402,6 +5416,7 @@ function setupMusic() {
   }
   async function select(name) {
     wanted=name
+    if(name!=='pause' && name!=='jeu') interrupted=null
     if(!level()) return
     if(fallback || !context || (location.protocol==='file:' && !files[name].startsWith('data:'))) return useNative()
     if(context.state!=='running') return showAction('Activer la musique')
@@ -5409,6 +5424,10 @@ function setupMusic() {
     retryTimer=null
     if(playing===name) return showAction('')
     if(loading.has(name)) return
+    if(name==='jeu' && interrupted) {
+      start(name,interrupted,interrupted.offset)
+      interrupted=null
+    }
     if(!voices.has(name)) {
       // Leave the current music playing while the next file decodes.
       loading.add(name)
@@ -8959,9 +8978,7 @@ function showScreen(id,focusId) {
   essaiReflets.stop()
   effects.mix()
   if(menu.open) {
-    if(!pauseSettings.hidden) showPauseOptions(false)
-    if(!truckPaintPanel.hidden) showTruckPaint(false)
-    if(!trialPanel.hidden) showTrialEquipment(false)
+    closePausePanel()
     menu.close()
   }
   if(tablet.open) tablet.close()
@@ -9008,14 +9025,10 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
     advanceCampaign(account)
     updateCash(account)
   }
-  for(const label of document.querySelectorAll('[data-cour-help]'))
-    label.textContent=career?'Cour et conteneurs':'Cour et exercices'
+  document.querySelector('#pause').textContent=lanRole?'AFK · Échap':'Pause · Échap'
   ordersToggle.hidden=!career
-  document.querySelector('#orders-hint').hidden=!career
   document.querySelector('#next-day').hidden=lanRole==='guest' && !lanLobby.leader()
   document.querySelector('#show-equipment').hidden=!career || !lanRole
-  document.querySelector('#delivery-hint').hidden=!career
-  document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
   guideEnabled=forkOption.checked
   updateGameMode()
@@ -9037,33 +9050,49 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
 function updateGameMode() {
   document.querySelector('#game-mode').textContent=careerMode?(campaign.acquiredDay?'Propriétaire':chapters[campaign.chapter-1].name):'Mode libre'
 }
-function showPauseOptions(open) {
+// Un seul sous-menu à la fois. Échap revient au bouton qui l’a ouvert.
+let currentPanel=null
+function pausePanel(button,panel,open,title) {
+  currentPanel=open?{button,panel}:null
   pauseMain.hidden=open
-  pauseSettings.hidden=!open
-  document.querySelector('#menu-title').textContent=open?'Options':'Pause'
-  // Move the existing inputs so both menus share the same listeners and preferences.
-  if(open) {
-    pauseSettings.prepend(settingsControls)
-    document.querySelector('#music-volume').focus()
-  } else {
-    mainSettings.insertBefore(settingsControls,mainSettings.querySelector('.settings-actions'))
-    pauseOptions.focus()
+  panel.hidden=!open
+  const subtitle=document.querySelector('#pause-subtitle')
+  subtitle.hidden=!open
+  subtitle.textContent=open?title:''
+  menu.setAttribute('aria-labelledby',open?'pause-subtitle':'menu-title')
+  menu.scrollTop=0
+  if(!open) button.focus({preventScroll:true})
+}
+function closePausePanel() {
+  if(!currentPanel) return
+  const {button,panel}=currentPanel
+  if(panel===pauseSettings) mainSettings.insertBefore(settingsControls,mainSettings.querySelector('.settings-actions'))
+  pausePanel(button,panel,false)
+}
+for(const name of ['keys','manual']) {
+  const button=document.querySelector('#pause-'+name)
+  const panel=document.querySelector('#pause-'+name+'-panel')
+  const manual=name==='manual'
+  const display=createGuide(panel,manual?quaiManuel.chapitres:quaiManuel.raccourcis,manual,closePausePanel)
+  button.onclick=()=>{
+    pausePanel(button,panel,true,button.textContent.trim())
+    display()
   }
 }
+function showPauseOptions() {
+  pausePanel(pauseOptions,pauseSettings,true,'Options')
+  // Move the existing inputs so both menus share the same listeners and preferences.
+  pauseSettings.prepend(settingsControls)
+  document.querySelector('#music-volume').focus()
+}
 function dismissPause() {
-  if(!pauseSettings.hidden) showPauseOptions(false)
-  else if(!truckPaintPanel.hidden) showTruckPaint(false)
-  else if(!trialPanel.hidden) showTrialEquipment(false)
+  if(currentPanel) closePausePanel()
   else playGame()
 }
-function showTruckPaint(open) {
-  pauseMain.hidden=open
-  truckPaintPanel.hidden=!open
-  document.querySelector('#menu-title').textContent=open?'Peinture du chariot':'Pause'
-  if(open) {
-    syncTruckPaintInputs()
-    truckPaintPanel.querySelector('input').focus()
-  } else pausePaint.focus()
+function showTruckPaint() {
+  pausePanel(pausePaint,truckPaintPanel,true,'Peinture du chariot')
+  syncTruckPaintInputs()
+  truckPaintPanel.querySelector('input').focus()
 }
 const trialPriority=['traction','sideshift','tilt','forkcam','regen']
 const trialParts=equipment.filter(item=>personalEquipment.has(item.id)).sort((a,b)=>
@@ -9096,15 +9125,11 @@ function refreshTrialEquipment() {
     'Gazole · Plein à la pompe, près de la borne électrique.':trialBattery?
     `Réserve maximale ${batteryCapacity()} unités · Récupérées au freinage ${trialRecovered.toFixed(2).replace('.',',')}`:''
 }
-function showTrialEquipment(open) {
-  pauseMain.hidden=open
-  trialPanel.hidden=!open
-  document.querySelector('#menu-title').textContent=open?'Équipement d’essai':'Pause'
-  if(open) {
-    refreshTrialEquipment()
-    trialList.scrollTop=0
-    trialList.querySelector('input:enabled').focus({preventScroll:true})
-  } else pauseTrial.focus()
+function showTrialEquipment() {
+  pausePanel(pauseTrial,trialPanel,true,'Équipement d’essai')
+  refreshTrialEquipment()
+  trialList.scrollTop=0
+  trialList.querySelector('input:enabled').focus({preventScroll:true})
 }
 function setTrialBattery(enabled) {
   if(!enabled) recharge.disconnect(false)
@@ -9130,30 +9155,40 @@ trialList.onchange=event=>{
   update()
 }
 function pauseGame() {
+  if(menu.open || !front.hidden) return
   cancelRecovery()
   saveCareer()
   keys.clear()
+  menu.classList.toggle('network',!!lanRole)
+  document.querySelector('#menu-title').textContent=lanRole?'Mode AFK':'Pause'
+  document.querySelector('#pause-context').textContent=lanRole?'La partie continue en réseau.':
+    careerMode?'Carrière · Jour '+shift.day+' · '+clockLabel(shift.elapsed):'Mode libre'
+  quit.querySelector('span').textContent=lanRole?'Quitter la partie':'Menu principal'
+  saveStatus.hidden=!careerMode || lanRole==='guest'
+  document.querySelector('#restart').hidden=!!lanRole
   pausePaint.hidden=!lanRole
   pauseTrial.hidden=careerMode || !!lanRole
   menu.showModal()
+  playMusic('pause')
   effects.mix()
   syncDriverPointer()
   resume.focus()
 }
 function playGame() {
   keys.clear()
-  if(!pauseSettings.hidden) showPauseOptions(false)
-  if(!truckPaintPanel.hidden) showTruckPaint(false)
-  if(!trialPanel.hidden) showTrialEquipment(false)
+  closePausePanel()
   menu.close()
+  playMusic('jeu')
   syncDriverPointer()
-  last=performance.now()
+  if(!lanRole) last=performance.now()
   document.activeElement.blur()
 }
 document.querySelector('#pause').onclick=pauseGame
 document.querySelector('#restart').onclick=()=>{
-  if(exercices.active) return exercices.retry()
+  if(lanRole || !menu.open) return
+  if(exercices.active) {playGame();return exercices.retry()}
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
+  playGame()
   reset(!careerMode && !lanRole,floorWork.training?{field:floorWork.training.n}:shift.exercise,true)
   if(careerMode) {openDailyOrders();updateCash()}
   updateGameMode()
@@ -9162,12 +9197,12 @@ document.querySelector('#restart').onclick=()=>{
   saveCareer()
 }
 resume.onclick=playGame
-pauseOptions.onclick=()=>showPauseOptions(true)
-document.querySelector('#pause-options-back').onclick=()=>showPauseOptions(false)
-pausePaint.onclick=()=>showTruckPaint(true)
-document.querySelector('#truck-paint-back').onclick=()=>showTruckPaint(false)
-pauseTrial.onclick=()=>showTrialEquipment(true)
-document.querySelector('#trial-equipment-back').onclick=()=>showTrialEquipment(false)
+pauseOptions.onclick=showPauseOptions
+document.querySelector('#pause-options-back').onclick=closePausePanel
+pausePaint.onclick=showTruckPaint
+document.querySelector('#truck-paint-back').onclick=closePausePanel
+pauseTrial.onclick=showTrialEquipment
+document.querySelector('#trial-equipment-back').onclick=closePausePanel
 document.querySelector('#trial-equipment-play').onclick=playGame
 quit.onclick=()=>{
   if(lanRole) return closeLanGame()
@@ -9599,7 +9634,7 @@ window.addEventListener('keydown',e=>{
   if(menu.open) {
     if(!pauseMain.hidden && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
       e.preventDefault()
-      const buttons=[resume,quit,pauseOptions,pausePaint,pauseTrial].filter(button=>!button.hidden)
+      const buttons=[...pauseMain.querySelectorAll('button:not([hidden]):enabled')]
       const current=buttons.indexOf(document.activeElement)
       const direction=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
       buttons[current<0?0:(current+direction+buttons.length)%buttons.length].focus()

@@ -1,12 +1,10 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Jeu et serveur · v0.9.9** · Windows x64 · `UP-Tablette` · LAN 37
-
-**[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f)
+**Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
-La **0.9.9** correspond à la neuvième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
+La **0.9.10** correspond à la dixième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
 
 [Compilation](#lancer-et-compiler-depuis-le-dépôt) · [Téléchargement et vérification](#télécharger-lexécutable)
 
@@ -24,6 +22,10 @@ Le journal distingue le tarif initial, les retenues par colis et le **net versé
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.9 · Tablette plein écran et panier modifiable · LAN 37**
+
+**[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f)
 
 **0.9.8 · Boutique et menu de la cour · LAN 37**
 
@@ -107,7 +109,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 
 Le menu de l’essai 17.7.31 affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
-**Version du jeu · v0.9.9** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.9.10** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu ou dans **Multijoueur LAN**. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Avancement** — Le 31 décembre 2026, `main` a intégré la 17.7 jusqu’à la révision [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846). Elle fait suite au [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La 17.7 réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
@@ -119,7 +121,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Poursuivre la 0.9.9 sur `UP-Tablette` à partir de `2c9fc23` (publication de la 0.9.8). Cette branche a été créée depuis `main` à la révision `c5f4607` (0.9.6). La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Poursuivre la 0.9.10 sur `Opti-Interface`. Cette branche part de `be6cc5a`, après fusion de `UP-Tablette` (0.9.9) dans `main`. La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -142,18 +144,28 @@ L’accueil affiche une illustration originale du chariot. Le jeu utilise ses mo
 | Continuer | Grisé au premier lancement. Si une carrière est disponible, affiche le jour et l’heure de reprise et permet de retrouver la partie, même après fermeture du jeu ou passage en mode libre. |
 | Mode libre | Lance le service de six livraisons. **Échap → Équipement** ouvre les essais de pièces. Revenir au menu termine cette partie libre et conserve la carrière suspendue. |
 | Options | Choisir le niveau de graphismes, la vue auxiliaire des fourches, les ombres dynamiques et la sensibilité du regard en cabine de 25 à 200 %. Le profil du jeu conserve le niveau de graphismes, les gags des tapis, le volume musical, la sourdine et le volume des bruitages. Les autres réglages restent actifs pendant la session. |
-| Quitter | Ferme la fenêtre depuis le menu principal. **Quitter** dans la pause sauvegarde la carrière et revient d’abord au menu principal. |
+| Quitter | Ferme la fenêtre depuis le menu principal. En solo, quitter la partie depuis la pause sauvegarde la carrière et ramène à l’accueil. |
 
 En partie, **Échap → Options** donne accès aux mêmes réglages. Les changements prennent effet sans redémarrage. **Retour à la pause** ou **Échap** revient aux commandes de la pause. **Continuer** reprend la partie et rend le contrôle de la caméra en cabine.
+
+### Pause et aide en jeu
+
+En solo, **Échap** suspend la simulation et ouvre un menu vertical. En LAN, **Échap** ouvre le même menu en mode **AFK**. La simulation et le temps de service continuent pour toute l’équipe. Avant de vous absenter, arrêtez le chariot à l’écart des autres joueurs et des zones de réception.
+
+- **Touches du jeu** regroupe les raccourcis par catégorie. Choisissez la rubrique qui correspond au geste recherché.
+- **Manuel du Manutentionnaire** propose une FAQ interactive. Recherchez le nom d’un outil, puis ouvrez une question pour consulter les conseils d’utilisation.
+- **Recommencer** se trouve dans la pause solo. En carrière, la relance demande confirmation avant l’archivage et le retour au jour 1.
+- **Continuer** rend la main au joueur. Depuis ce bouton, **↑** sélectionne la dernière option pour quitter la partie. En solo, quitter suspend la carrière ou termine le service libre.
 
 ### Musique
 
 - **Accueil.** Le morceau « Main Menu » accompagne aussi les options et le briefing. Si le navigateur bloque le démarrage automatique, cliquer sur **Activer la musique** ou appuyer sur une touche. Si le volume mémorisé est nul ou la musique coupée, **Réactiver la musique** restaure le dernier niveau non nul ou 45 % si le curseur était à zéro. Le système doit autoriser le son du jeu.
-- **Service.** Le morceau « En jeu » accompagne la carrière et le mode libre. La tablette, la pause et la reprise conservent sa position.
+- **Service.** Le morceau « En jeu » accompagne la carrière et le mode libre. La lecture continue pendant la consultation de la tablette.
+- **Pause et AFK.** Une boucle originale de musique d’ascenseur accompagne le menu. Le volume musical et la sourdine du poste s’appliquent aussi à cette boucle. Le thème instrumental de 40 secondes se répète avec un raccord de 1,9 seconde. La musique du service reprend là où elle s’était arrêtée.
 - **Bilan.** À 18 h, « Bilan de journée » prend le relais pendant le bilan, les achats de matériel et le relevé financier. Le nouveau service relance la piste de jeu.
 - **Options.** Le curseur va de 0 à 100 %, avec 45 % au départ. Cocher « Couper la musique » conserve le niveau choisi. Les deux valeurs sont conservées sous `quai07.music`, indépendamment de la sauvegarde de carrière. Si le stockage est bloqué, le réglage reste actif dans l’onglet.
-- **Raccords.** Le moteur Web Audio superpose la fin de chaque piste à son début sur une durée réglée selon le rythme du morceau. Lors d’un changement, le morceau actuel reste audible pendant le décodage du suivant. Le fondu enchaîné à puissance constante dure 2,8 secondes. En cas de retour immédiat, il repart des volumes courants.
-- **Lecture hors ligne.** L’application lit les trois MP3 embarqués sans accès à Internet. Le décodeur reçoit les trames MP3 sans la pochette ID3. Si Web Audio est indisponible, reste bloqué après une interaction ou refuse le décodage, le lecteur audio du navigateur prend le relais. Il superpose deux lectures pour la reprise du morceau et adapte les volumes pendant les changements d’écran. Le navigateur peut ralentir ces fondus de secours dans un onglet en arrière-plan.
+- **Raccords des quatre MP3.** Le moteur Web Audio superpose la fin de chaque piste à son début sur une durée réglée selon le rythme du morceau. Lors d’un changement, le morceau actuel reste audible pendant le décodage du suivant. Le fondu enchaîné dure 0,55 seconde à l’ouverture et à la fermeture de la pause, et 2,8 secondes entre les autres écrans. En cas de retour immédiat, il repart des volumes courants.
+- **Lecture hors ligne.** L’application lit les quatre MP3 embarqués sans accès à Internet. Le décodeur reçoit les trames MP3 sans la pochette ID3. Si Web Audio est indisponible, reste bloqué après une interaction ou refuse le décodage, le lecteur audio du navigateur prend le relais. Il superpose deux lectures pour la reprise du morceau et adapte les volumes pendant les changements d’écran. Le navigateur peut ralentir ces fondus de secours dans un onglet en arrière-plan.
 
 ### Bruitages
 
@@ -420,7 +432,7 @@ Le véhicule, la palette et la zone de travail sont prêts dès le départ. Le b
 | 7 · 08 | Tracteur | Attelez avec **Espace** à l’arrêt. Virez, reculez d’au moins 60 cm, dételez hors cible et réattelez. Arrêtez le centre de la remorque à 2 m ou moins du centre du cercle avant de dételer. |
 | Bonus | Porte est en mouvement | En diesel, reculez vers la cour. Attendez le début de la fermeture puis revenez dans le hall. Prenez la citerne et refaites l’aller-retour à faible hauteur. |
 
-Le relais reprend la position de L001 entre les quatre premières étapes. À chaque réussite, ouvrez **Y** et choisissez **Exercice suivant**. **Recommencer** dans le menu ou en bas de l’écran replace l’exercice au départ. **Quitter l’exercice** ouvre un nouveau service libre. Les validations restent affichées pendant la session du jeu. Lancer un nouveau relais remet le compteur à zéro. Le bonus est indépendant du bilan des sept engins. Les défis de **P** sont séparés et ne rapportent aucune prime dans l’atelier.
+Le relais reprend la position de L001 entre les quatre premières étapes. À chaque réussite, ouvrez **Y** et choisissez **Exercice suivant**. **Recommencer** dans le menu de l’exercice replace l’engin au départ. **Quitter l’exercice** ouvre un nouveau service libre. Les validations restent affichées pendant la session du jeu. Lancer un nouveau relais remet le compteur à zéro. Le bonus est indépendant du bilan des sept engins. Les défis de **P** sont séparés et ne rapportent aucune prime dans l’atelier.
 
 ### Parc de véhicules · Progression 17.7.15
 
@@ -442,7 +454,7 @@ Les rayons sont ceux du pivot en manœuvre lente à vide avec **Maj**. Les vites
 
 **Rapports de marche avant · 17.7.28.** Chaque engin démarre en première. Tournez la molette vers le haut pour la deuxième, vers le bas pour la première. Un cran supplémentaire ne change rien au rapport en butée. La seconde augmente la vitesse de pointe sur les trajets dégagés. La masse de la charge, les améliorations, l’usure et les limites de manœuvre continuent à s’appliquer. Rétrograder fait ralentir l’engin progressivement. Avec **Maj**, les deux rapports conservent la même vitesse de précision.
 
-**Marche arrière.** Maintenez **S** pour reculer sur le rapport court. Le sélecteur indique **R**, puis revient au rapport avant choisi quand le recul prend fin. En cabine, le pommeau et le tableau de bord indiquent le rapport. En vue extérieure, il apparaît à côté de la vitesse. Changer d’engin ramène en première. Reprendre une carrière restaure le rapport de conduite de chaque joueur, avec la première par défaut pour les anciennes sauvegardes.
+**Marche arrière.** Maintenez **S** pour reculer sur le rapport court. Le sélecteur indique **R**, puis revient au rapport avant choisi quand le recul prend fin. En cabine, le pommeau et le tableau de bord indiquent le rapport. Changer d’engin ramène en première. Reprendre une carrière restaure le rapport de conduite de chaque joueur, avec la première par défaut pour les anciennes sauvegardes.
 
 **Essai sur le T18.** À vide, les deux rapports atteignent 10 et 15 km/h. Avec les 740 kg de L001 dans l’exercice du menu **Y**, les vitesses de pointe en ligne droite sont de 6,19 et 9,28 km/h.
 
@@ -822,7 +834,7 @@ Le champ facultatif `campaign.pace` conserve le temps de service et les premiers
 
 - **Chariot et charges.** La position, le cap, les vitesses, la vue, les fourches, les points d’appui et la charge portée sont conservés. Les palettes gardent leur identité, leurs coordonnées, leur angle, leur travée, leur niveau, l’état des sangles et les points perdus par le contenu. Les anciennes sauvegardes sans points démarrent avec le contenu à plein état et conservent les montants déjà versés. Une chute ou une levée peut reprendre en cours de mouvement. À la reprise, le jeu recalcule la travée des palettes posées selon le niveau et la position, même pour les anciennes sauvegardes. Les positions, le passage antérieur en stock et les primes déjà attribuées sont conservés.
 - **Quais.** Chaque tapis ou camion reprend son cycle avec la même palette. Le départ d’un camion déjà compté ne déclenche aucune nouvelle livraison. L’enregistrement à 18 h conserve aussi les livraisons déjà comptées dont le camion est encore visible.
-- **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour archiver la partie lisible et commencer une nouvelle carrière. **Recommencer** demande confirmation, vide le panier et le message d’achat, puis affiche **Les débuts** au jour 1 avec 200 €. L’archive, les réglages et la peinture sont conservés. Le mode libre ne sauvegarde rien.
+- **Remplacement.** Le briefing signale la présence d’une sauvegarde et sélectionne **Retour** par défaut. Choisir **Remplacer et démarrer** pour archiver la partie lisible et commencer une nouvelle carrière avec 200 € au jour 1. **Échap → Recommencer** en carrière solo demande aussi de confirmer l’archivage avant le nouveau départ. L’archive, les réglages et la peinture sont conservés. Le mode libre ne sauvegarde rien.
 - **Sauvegardes.** Depuis le menu principal, choisir **Options → Sauvegardes** pour le solo ou **Multijoueur LAN → Sauvegardes et nouvelle carrière LAN** pour la partie hébergée. Chaque écriture est vérifiée. Le jeu garde la copie précédente, les deux derniers bilans distincts de l’entreprise et la dernière carrière archivée. Un nouveau départ confirmé archive la partie lisible puis réinitialise ses bilans de secours. Dès la restauration, les mentions **Autre carrière** et **Origine inconnue** distinguent les anciens bilans de ceux de la partie active. Choisir **Exporter** pour conserver un fichier JSON daté du jour de jeu. **Restaurer** ou importer un fichier valide du même mode demande confirmation. La reprise LAN vérifie le profil de l’hôte. Les achats restent associés à chaque pilote.
 - **Avant restauration.** Avant de remplacer une partie lisible, le jeu en conserve une copie séparée, par mode. Elle reste disponible après **Continuer**, les sauvegardes automatiques, les bilans et un redémarrage. Pour annuler un import, cliquer sur **Restaurer** sur cette ligne. La partie remplacée devient à son tour la copie de secours. Exporter la copie avant une autre restauration si l’on veut la garder plus longtemps.
 - **Positions.** Un import avec une palette active ou un chariot hors du bâtiment est refusé avec la référence ou le véhicule concerné. Le contrôle utilise les agrandissements de la sauvegarde. Il accepte les débords d’étagère et les empilements. Les tapis de réception et les remorques reprennent leur mouvement, y compris au-delà du mur.
@@ -833,7 +845,7 @@ Le champ facultatif `campaign.pace` conserve le temps de service et les premiers
 
 L’objectif est de **livrer six colis**. Une livraison directe depuis D01 ou D02 compte autant qu’une livraison après stockage. Les étapes 4 et 5 sont facultatives. Le service libre utilise le dépôt de départ à 72 places. Le prototype utilise six charges pour un service.
 
-En mode libre solo, **Échap → Équipement** permet d’installer ou de retirer gratuitement toutes les pièces du chariot dès le début. Reprendre l’essai permet de comparer la conduite sur le même service. Recentrer les fourches avec **H** avant de retirer le déport, ou redresser le mât avec **O** avant de le retirer. **Recommencer** relance le service avec les mêmes pièces. Revenir au menu termine l’essai. La carrière conserve ses propres achats.
+En mode libre solo, **Échap → Équipement** permet d’installer ou de retirer gratuitement toutes les pièces du chariot dès le début. Reprendre l’essai permet de comparer la conduite sur le même service. Recentrer les fourches avec **H** avant de retirer le déport, ou redresser le mât avec **O** avant de le retirer. Revenir au menu termine l’essai. La carrière conserve ses propres achats.
 
 **Simuler la batterie et le gazole** active la consommation et les deux bornes près du mur droit. Le plein est gratuit en mode libre. Équiper la batterie haute capacité ou le freinage régénératif active automatiquement la simulation si elle est désactivée. Le menu indique la réserve maximale et l’énergie récupérée. Relancer le service remet la batterie à plein et remet le compteur de récupération à zéro.
 
@@ -849,7 +861,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Version 0.9.9 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Version 0.9.10 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
 
 **Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Un seul badge vaut pour une journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Aux quatre indicateurs de présence s’ajoutent, pendant le geste et la confirmation, la place, le pseudo, la tenue et la progression. Chaque client produit le portrait en local. Une coupure avant lecture annule le geste. Après lecture, le pointage reste acquis au profil, y compris si le joueur change de place. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
 
@@ -899,11 +911,11 @@ En service libre comme en carrière LAN, **Échap → Peinture** permet à chacu
 
 En carrière, les joueurs ouvrent la même tablette avec **Tab**, chacun à son rythme. Les décisions de contrat, les commandes, les références en stock, les incidents et la trésorerie sont communs. Les quantités du panier restent privées jusqu’à la confirmation. Le calendrier déjà ouvert se met à jour lorsqu’un des joueurs commande ou signe un contrat. Chaque poste reçoit les sons d’ouverture, de retard et de réussite selon le résultat réel, avec son propre réglage de volume. L’hôte vérifie le prix courant et le solde de l’entreprise à chaque demande, même si plusieurs joueurs achètent au même moment. Chaque commande valide est débitée si le solde restant suffit. Une demande répétée avec le même numéro dans la session ne débite rien de plus. Si la journée a changé entre la confirmation et la réception, l’hôte refuse la demande.
 
-Les données de progression partagées suivent le journal de l’hôte. Entre deux mises à jour du journal, l’invité utilise l’heure du service déjà transmise. Les jalons et les sauts avec T actualisent le journal. Aucune sauvegarde solo n’est transmise au partenaire.
+Les données de progression partagées suivent le journal de l’hôte. Entre deux mises à jour du journal, l’invité utilise l’heure du service déjà transmise. Les jalons actualisent le journal. Aucune sauvegarde solo n’est transmise au partenaire.
 
 L’onglet **Améliorations** de la tablette permet à chacun d’équiper son chariot lorsque le bilan de 18 h est ouvert. Les pièces de conduite, les accessoires des fourches et la batterie s’appliquent à un seul véhicule. Les rayonnages C et D, les convoyeurs, l’éclairage et l’inventaire assisté équipent le dépôt entier. Tous les postes voient le même bâtiment et chaque dépense est comptabilisée sur le solde de l’entreprise.
 
-La pause est individuelle. L’hôte règle l’avance de l’horloge et ouvre le jour suivant. Quitter côté hôte ferme la session. Si un invité quitte, sa palette est déposée à sa position sur le support disponible sous elle. Le jeu conserve sa référence, son orientation et sa réservation. Les appuis instables restent soumis à la physique. Une reprise sans invité applique la même règle à une ancienne sauvegarde en pleine levée. Même au-dessus d’une zone verte, cette dépose automatique ne lance aucune expédition et ne crée aucune demande en attente. Reprendre la palette puis la déposer volontairement avec **Espace** pour déclencher le chargement. Un transfert déjà demandé poursuit son cycle. Le chariot absent libère le passage. Si sa place est occupée au retour du pilote, le jeu cherche un autre point de départ. Le passage au jour suivant conserve la charge des pilotes connectés sur les fourches. La carrière hébergée se sauvegarde automatiquement sur le PC de l’hôte et se reprend par **Héberger une carrière**. Elle conserve les progrès de l’entreprise et les améliorations de chaque joueur sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Depuis **Multijoueur LAN → Sauvegardes et nouvelle carrière LAN**, l’hôte peut confirmer un nouveau départ au jour 1. Le jeu conserve une archive de la dernière carrière LAN lisible et garde les identifiants des pilotes. Le service libre LAN reste temporaire.
+Le mode **AFK** est individuel. Quand un joueur consulte le menu, la simulation se poursuit. Dans une partie hébergée par un joueur, l’hôte ouvre le jour suivant. Quitter côté hôte ferme la session. Si un invité quitte, sa palette est déposée à sa position sur le support disponible sous elle. Le jeu conserve sa référence, son orientation et sa réservation. Les appuis instables restent soumis à la physique. Une reprise sans invité applique la même règle à une ancienne sauvegarde en pleine levée. Même au-dessus d’une zone verte, cette dépose automatique ne lance aucune expédition et ne crée aucune demande en attente. Reprendre la palette puis la déposer volontairement avec **Espace** pour déclencher le chargement. Un transfert déjà demandé poursuit son cycle. Le chariot absent libère le passage. Si sa place est occupée au retour du pilote, le jeu cherche un autre point de départ. Le passage au jour suivant conserve la charge des pilotes connectés sur les fourches. La carrière hébergée se sauvegarde automatiquement sur le PC de l’hôte et se reprend par **Héberger une carrière**. Elle conserve les progrès de l’entreprise et les améliorations de chaque joueur sous `quai07.lanCareer`. La carrière solo reste dans `quai07.career`. Depuis **Multijoueur LAN → Sauvegardes et nouvelle carrière LAN**, l’hôte peut confirmer un nouveau départ au jour 1. Le jeu conserve une archive de la dernière carrière LAN lisible et garde les identifiants des pilotes. Le service libre LAN reste temporaire.
 
 Au premier usage du LAN, le jeu crée un identifiant invisible dans le profil Windows, sous `%APPDATA%\Quai 07\lan-player-id`. Il reste le même après fermeture, mise à jour ou déplacement de l’exécutable sur ce profil. L’invité qui rejoint à nouveau la même carrière retrouve ses pièces. Un autre profil commence avec son propre chariot, tandis que les dépenses des invités précédents restent dans les comptes. Une ancienne sauvegarde LAN qui ne connaissait qu’un chariot invité conserve celui-ci pour le premier invité qui revient.
 
@@ -1010,7 +1022,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **N** | Passer au colis suivant dans la vue, ou ouvrir la fiche si elle est fermée |
 | **Clic gauche sur un carton** | En vue extérieure, consulter directement sa fiche |
 | **F** | Activer ou masquer la vue auxiliaire des fourches |
-| **Échap** | Mettre en pause, revenir des options à la pause ou reprendre |
+| **Échap** | Ouvrir la pause en solo ou le menu AFK en LAN, revenir des options ou reprendre |
 
 Sur un clavier QWERTY, **W** et **A** remplacent **Z** et **Q** au volant et à pied. Dans les vues extérieures, **←** et **→** permettent aussi de tourner. Maintenir une flèche verticale ne doit pas faire sauter plusieurs étages.
 
@@ -1036,7 +1048,7 @@ Sur les sept engins, le bas de l’écran de conduite affiche le pictogramme de 
 
 Deux petits écrans restent visibles en bas à gauche. **Mode** affiche en ambre la position choisie avec Espace. **Niveau** indique en bleu le niveau visé avec ↑ et ↓. Une flèche signale le mouvement jusqu’à l’arrêt. Sur les écrans assez larges, un pictogramme montre la position des lames et trois barres suivent le niveau le plus proche de la hauteur réelle. Lors d’un empilement, la mention **Sur colis** signale un appui intermédiaire.
 
-Le bandeau supérieur affiche la version du jeu, la vitesse, les expéditions en carrière ou les livraisons en mode libre, le stock actuel, les casses et la masse réellement portée. Le choix du mode reste indépendant de la présence d’une charge. La consigne contextuelle et le bouton **Recommencer** restent en bas. Toute l’interface doit tenir dans la fenêtre. La pause fige la simulation et présente **Continuer**, **Menu principal**, **Options** et le rappel des commandes. Si **Équipement** ou **Peinture** est disponible, les quatre boutons se répartissent sur deux rangées dans les fenêtres de 470 pixels de large ou moins. **Continuer** reprend immédiatement la partie en cours. **Menu principal** suspend la carrière ou termine le service libre.
+Le haut de l’écran est dégagé au centre. La vitesse, le rapport, les nombres de colis expédiés, en stock et cassés ainsi que la charge portée ne sont plus affichés à cet endroit. La consigne contextuelle reste en bas. Le bouton **Recommencer** a quitté le coin inférieur droit pour le menu de pause solo. Le choix du mode reste indépendant de la présence d’une charge. Le [menu de pause](#pause-et-aide-en-jeu) contient les raccourcis et les conseils.
 
 ## 4. Entrepôt, caméra et repères
 
@@ -1198,7 +1210,7 @@ La rotation continue à l’arrêt et aux trois hauteurs. Elle se fige pendant l
 
 ### Poste de conduite à la première personne
 
-Une partie libre et une nouvelle carrière commencent à pied à l’accueil. **X** près de l’engin au garage fait monter en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. **Recommencer** réinitialise également le regard. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, chaque joueur choisit sa vue indépendamment du partenaire, en cabine comme à pied.
+Une partie libre et une nouvelle carrière commencent à pied à l’accueil. **X** près de l’engin au garage fait monter en cabine. **Continuer** reprend en cabine si vous étiez au volant, ou à pied si vous aviez quitté le chariot en solo. Le joueur conserve sa vue après une pause et au passage au jour suivant. En LAN, chaque joueur choisit sa vue indépendamment du partenaire, en cabine comme à pied.
 
 **Corps en cabine · 17.7.32.** Le personnage assis porte la même tenue qu’à pied. Les semelles reposent sur le plancher à 52 cm dans le repère du véhicule. Les deux mains se posent sur la jante ou suivent les poignées du timon pendant le braquage des deux engins compacts. Le combiné est relevé pour garder la jauge lisible. Le champ vertical de base passe de 72° à 80°. La caméra pivote autour du col et réduit le déport latéral quand le regard revient vers l’épaule opposée. La physique du chariot et la portée des commandes restent inchangées.
 
@@ -1208,7 +1220,7 @@ En cabine, le siège, le volant, les montants, la grille de toit, le mât et les
 
 Le regard suit progressivement la levée, l’accélération et les virages. Le déplacement de la souris oriente la caméra. Le réticule blanc reste au centre de la vue 3D, y compris si la fenêtre change de taille. Le recentrage se fait avec **C** ou le bouton central de la souris. Maintenir **←** ou **→** pour voir sur le côté du mât. **Q** et **D** restent les commandes de direction.
 
-Le clic gauche reprend la commande **↑**, le clic droit reprend **↓**. Pour prendre une palette, engager les fourches et appuyer sur **Espace** avant de monter. Les clics de levée fonctionnent uniquement dans la scène en cabine, hors pause. Le jeu annule le menu contextuel du navigateur dans son interface. En cabine, utiliser **Échap** pour ouvrir la pause et libérer la souris. **Continuer** réactive la commande du regard. **V** rend le curseur et redonne accès au bouton **Recommencer**.
+Le clic gauche reprend la commande **↑**, le clic droit reprend **↓**. Pour prendre une palette, engager les fourches et appuyer sur **Espace** avant de monter. Les clics de levée fonctionnent uniquement dans la scène en cabine, hors pause. Le jeu annule le menu contextuel du navigateur dans son interface. En cabine, utiliser **Échap** pour ouvrir la pause et libérer la souris. **Continuer** réactive la commande du regard. **V** rend le curseur en vue extérieure.
 
 Le jeu demande le verrouillage du pointeur à l’entrée en cabine et à la reprise. La souris peut ainsi piloter le regard sans buter contre le bord de l’écran. La tablette et les vues extérieures rendent le curseur sans déclencher de pause, même lors d’un aller-retour rapide. Une perte imprévue du verrouillage en cabine met le jeu en pause. Si le navigateur refuse le verrouillage, le réticule reste centré et les mouvements sont lus dans les limites de la vue. Un clic dans la scène retente le verrouillage et conserve sa fonction de conduite.
 
@@ -1295,7 +1307,8 @@ Après confirmation, le jeu replace la palette au sol dans l’allée voisine en
 | Dépose trop avancée | La palette peut tenir sur les lames, puis tomber au retrait |
 | Dépose dans un emplacement déjà utilisé | Les volumes réels déterminent la place restante |
 | Tablette ouverte en cours de service | La levée se poursuit, les quais fonctionnent et les échéances passent. Le bilan apparaît à 18 h |
-| Pause pendant une levée | La simulation reste figée jusqu’à la reprise |
+| Pause pendant une levée en solo | La simulation reste figée jusqu’à la reprise |
+| Menu AFK en LAN | La simulation continue pour les joueurs connectés |
 
 ## 6. Organisation du code et limites
 
@@ -1303,7 +1316,7 @@ Le jeu est distribué sous forme d’application Electron portable pour Windows.
 
 | Fichier ou fonction | Rôle |
 |---|---|
-| `public/musique/` | MP3 originaux fournis par le créateur du jeu, renommés `menu.mp3`, `jeu.mp3` et `bilan.mp3` |
+| `public/musique/` | MP3 originaux fournis par le créateur du jeu, renommés `menu.mp3`, `jeu.mp3` et `bilan.mp3`, et boucle instrumentale originale `pause.mp3` créée avec Sound |
 | `musicLoops`, `prepareLoop`, `setupMusic` | Points de boucle en secondes à recalibrer si les pistes changent, raccord stéréo, fondus et préférences |
 | `public/sons.js` et [`scripts/sons.py`](scripts/sons.py) | Banque PCM intégrée au jeu et conversion des échantillons vers et depuis le format WAV |
 | `setupEffects`, `mixWarehouse`, `addTruckSound` | Lecture et mixage des sons de l’entrepôt, stéréo, distance et régime des moteurs |
@@ -1469,12 +1482,14 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 | Commande | Exécutable local |
 |---|---|
-| `npm run build:windows` | `dist/Quai-07-v0.9.9-Windows-x64.exe` |
-| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.9-Windows-x64.exe` |
+| `npm run build:windows` | `dist/Quai-07-v0.9.10-Windows-x64.exe` |
+| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.10-Windows-x64.exe` |
 
 Pour la prochaine publication, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide, les feuilles de route et les liens de téléchargement. Les portables publiés dans `windows/` précisent le rôle et la révision source.
 
 ### Vérifier une modification
+
+Pour la 0.9.10, vérifier l’absence des compteurs au centre en haut de l’écran et du bouton **Recommencer** en bas à droite. Ouvrir **Échap** en solo, consulter une catégorie de touches, puis rechercher un outil dans le manuel. Vérifier la navigation de **Continuer** à la dernière option avec **↑**. En carrière, choisir **Recommencer** et annuler la confirmation d’archivage. Vérifier que la simulation reste arrêtée jusqu’à la reprise. Modifier le volume musical et activer la sourdine pendant la boucle. En LAN, vérifier sur le poste d’un collègue que l’horloge et les mouvements continuent pendant l’absence du joueur.
 
 Pour la tablette 0.9.9, comparer les dimensions des onglets à une même résolution, y compris avec un panier vide puis rempli. Ajouter des cartons et une charge spéciale. Filtrer un produit et essayer les deux sens de tri. Dans **Panier**, changer une quantité et comparer chaque montant au prix unitaire multiplié par la quantité, puis vérifier leur somme. Contrôler le jour et l’heure annoncés avant et après le passage au lendemain, puis confirmer depuis le panier.
 
@@ -1484,7 +1499,7 @@ Pour les pictogrammes de la 0.9.7, relever le dessin et la référence dans **Co
 
 Pour le journal 0.9.6, lancer `python3 scripts/test_game.py commandes_jour etat_prix`. Comparer la commande 0045 à la vente de 171 € et à la prime de ponctualité dans **Finances**. Vérifier également les versements partiels, les retenues pour retard et la reprise d’une ancienne carrière.
 
-Pour lancer les contrôles de publication de la 0.9.9, lancez `node scripts/reference.cjs` puis `python3 scripts/test_game.py`. En carrière, faites pointer chaque opérateur présent avant de tester les livraisons. Une commande du jour est disponible au pointage. Le rangement en rayon passe par `locateStock` pour enregistrer la prime. Dans les tests de rendu, déclarez le chariot distant dans le créneau du joueur concerné avant de vérifier son éclairage ou sa géométrie.
+Pour lancer les contrôles de publication de la 0.9.10, lancez `node scripts/reference.cjs` puis `python3 scripts/test_game.py`. En carrière, faites pointer chaque opérateur présent avant de tester les livraisons. Une commande du jour est disponible au pointage. Le rangement en rayon passe par `locateStock` pour enregistrer la prime. Dans les tests de rendu, déclarez le chariot distant dans le créneau du joueur concerné avant de vérifier son éclairage ou sa géométrie.
 
 Pour les vitesses 17.7.28, lancer `python3 scripts/test_game.py vitesses energie roues atelier parc_ui pause fourches`. [Le test de conduite](tests/vitesses.py) mesure les sept vitesses de pointe en première et en seconde, le recul, la précision, les butées et les animations. Avec `node tests/lan.cjs . --parc`, contrôler l’indépendance des rapports, la vitesse de l’invité et le retour au rapport avant après le recul.
 
@@ -1556,7 +1571,7 @@ Le [scénario de synchronisation](tests/synchro.py) mesure les octets de 180 mes
 
 Pour comparer la cadence sur le même poste, lancer `npm run test:lan -- --cadence` sur cet essai puis `npm run test:lan -- --cadence chemin/vers/ancien/app.asar` avec une version antérieure. Le test ouvre deux profils temporaires, garde les sauvegardes automatiques et commande cinq accélérations simultanées. Sur le poste invité, il relève les délais entre deux positions différentes sur les 1,5 premières secondes de chaque accélération, ainsi que le délai avant le premier mouvement. La ligne **Paquets** décrit les positions reçues. La ligne **Positions** décrit les positions fournies au rendu. L’interface et le rendu GPU sont désactivés pendant cette mesure. Aucun de ces délais ne mesure le ping entre deux PC.
 
-Le test `npm run test:desktop` vérifie la fenêtre Electron, le numéro de version, le chargement des trois MP3, l’export JSON, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
+Le test `npm run test:desktop` vérifie la fenêtre Electron, le numéro de version, le chargement des quatre MP3, l’export JSON, la reprise de partie, les réglages audio et la fermeture. Pour tester une version compilée sous Windows, exécuter `npm run test:desktop -- "dist/win-unpacked/Quai 07.exe"`. Les tests de simulation ci-dessous nécessitent Python 3, le module Python `playwright` et un exécutable `chromium` accessible dans le PATH.
 
 ```sh
 python3 tests/menu.py
@@ -1619,7 +1634,7 @@ python3 scripts/comparer_effets.py /tmp/vues-effets
 - **Benchmark** vérifie les douze passages, les écarts exportés, l’annulation et l’isolation des réglages et sauvegardes. Son horloge accélérée ne fournit aucune mesure de performances réelle.
 - **Son hors ligne** bloque les requêtes de chargement, exige un geste au démarrage et teste aussi le lecteur de secours. Passer le chemin du ZIP en argument pour vérifier son HTML embarqué.
 - **Bruitages** mesure dans Chromium la fréquence et le niveau du moteur à trois vitesses, puis vérifie la pompe, les douze variantes d’impact, les contacts légers sans particules, la stéréo, les dépôts, les chutes, les actions de la tablette, les alertes et la mémorisation du volume. Les couloirs E01 et E02 sont testés sans diesel. Sur les camions E03 et E04, le test contrôle le ralenti, la distance, l’effet Doppler et le départ. Le test accepte aussi le chemin du ZIP autonome.
-- **Musique** vérifie les raccords stéréo sur les trois vrais morceaux, la continuité pendant la pause et la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
+- **Musique** vérifie les raccords stéréo des quatre MP3, la continuité pendant la consultation de la tablette, les fondus y compris un retour rapide depuis le bilan, la sourdine et la reprise du volume.
 - **Menu** vérifie les cinq choix, les options, le clavier, huit formats d’écran, la reprise avec une palette portée, le passage par le mode libre, les chargements en cours et le changement de journée.
 - **Sauvegarde** ferme et relance Chromium avec le même profil. Vérifie la restitution d’une palette de travers, d’une levée, des chutes et des tapis, l’unicité des livraisons, la protection des données et la reprise en mémoire lorsque le stockage est bloqué.
 - **État des colis.** `python3 scripts/test_game.py etat_chocs etat_ui etat_prix etat_reprise` vérifie les contacts, les jauges, les versements et la reprise. `node tests/lan.cjs --etat` vérifie le partage des points et des comptes après reconnexion avec deux instances Electron.
@@ -1655,9 +1670,13 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
 
-Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.9-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.10-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
+
+Les portables 0.9.10 de la branche `Opti-Interface` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
+
+**Archive de la version 0.9.9 · LAN 37**
 
 Portables non signés · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f) · Protocole LAN 37
 
@@ -1675,8 +1694,6 @@ Avec Git LFS, récupérez les deux fichiers depuis la branche `UP-Tablette`. Sou
 git lfs pull --include="windows/Quai-07-v0.9.9-*-2199e02-Windows-x64.exe"
 Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.9-*-2199e02-Windows-x64.exe"
 ```
-
-Les portables 0.9.9 de la branche `UP-Tablette` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.8 · LAN 37**
 
@@ -2623,3 +2640,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.9 · Tablette plein écran et panier** — Sur `UP-Tablette`, la tablette garde les mêmes dimensions dans tous les onglets. La boutique sépare les cartons et les marchandises spéciales. Le panier commun permet de corriger les quantités, de comparer les montants par ligne et le total, puis de confirmer avec le jour et l’heure d’arrivée estimés. Les conteneurs conservent leur manifeste.
 
 **1er janvier 2027 · Portables Windows v0.9.9** — [Révision commune `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f). Le jeu et le serveur de la branche `UP-Tablette` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
+
+**1er janvier 2027 · v0.9.10 · Interface et aide en jeu** — Après fusion de `UP-Tablette` dans `main` à `be6cc5a`, la branche `Opti-Interface` retire les compteurs du haut au centre et déplace **Recommencer** dans la pause solo. Le menu vertical réunit les touches par catégorie et le Manuel du Manutentionnaire avec recherche et conseils sur les outils. Une musique d’ascenseur originale accompagne la pause solo et le mode AFK en réseau, où la simulation se poursuit.

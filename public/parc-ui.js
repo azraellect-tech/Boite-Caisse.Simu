@@ -251,8 +251,7 @@ function createFleetUI() {
   buttons.id='fleet-buttons'
   buttons.innerHTML=`<button id="fleet-toggle" aria-keyshortcuts="P" aria-haspopup="dialog"
     aria-controls="fleet-dialog">${building}Garage <kbd>P</kbd></button>`
-  $('restart').before(buttons)
-  buttons.append($('restart'))
+  document.querySelector('main footer').append(buttons)
   const route=document.createElement('aside')
   route.id='fleet-route'
   route.hidden=true

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.9">
+<meta name="quai-version" content="0.9.10">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -61,15 +61,12 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 #fork-camera-screen span{position:absolute;bottom:0;left:0;padding:.28em .55em;background:#142633ed;
  color:#e4edf2;font:650 clamp(10px,1vw,13px) system-ui}
 dialog{background:#14232c;color:inherit;width:min(520px,94vw);max-width:none;max-height:96dvh;padding:clamp(16px,4vh,32px);border:1px solid #53646b;border-radius:16px;box-shadow:0 15px 70px #0007}
-#save-status{float:right;letter-spacing:0;font-size:clamp(10px,2.4vw,13px);color:#ffc45a}
 dialog::backdrop{background:#071218a8;backdrop-filter:blur(4px)}
 .brand,h3{font-weight:750;font-size:12px;letter-spacing:2px;color:#b1c6cb}
 h2{font-size:clamp(26px,5vh,42px);line-height:1.2;margin:5px 0 2.5vh}
 .actions button{flex:1;padding:12px}
 .primary{background:#ffbb40;color:#241e14;border-color:#ffc45a}
 h3{margin:3vh 0 1.6vh;padding-top:2.3vh;border-top:1px solid #344752}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:14px;color:#dae4e7}
-.controls span{display:flex;align-items:center;gap:9px}
 kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;background:#223640;color:#fff;padding:3px 6px;border-radius:5px;min-width:42px;text-align:center;white-space:nowrap}
 @media(max-width:900px),(max-height:560px){
  .meter{width:142px;padding:4px 7px 5px}
@@ -95,25 +92,19 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
  .readout svg,.ticks{display:none}
  #level-meter .readout{gap:2px}
  #travel{font-size:12px}
- #restart{padding-inline:6px;max-width:92px;font-size:11px}
 }
 @media(max-width:470px){
- .controls{grid-template-columns:1fr;gap:2px;font-size:13px}
- .controls kbd{padding-block:2px}
  kbd{min-width:68px}
 }
 @media(max-width:470px) and (max-height:650px){
  dialog{padding:14px}
  .brand{display:none}
- .controls{gap:1px}
- .controls kbd{padding:1px 6px;font-size:12px}
  .actions button{padding:8px}
  h3{margin:8px 0;padding-top:8px}
 }
 @media(max-height:500px){
  dialog{padding:12px 18px}
  .brand{display:none}
- .controls{grid-template-columns:1fr 1fr;gap:5px 8px;font-size:12px}
  kbd{padding:1px 4px;min-width:30px;font-size:11px}
  .actions button{padding:7px}
  h2,h3{margin:4px 0 8px}
@@ -121,7 +112,6 @@ kbd{font:600 13px system-ui;border:1px solid #50636d;border-bottom-width:3px;bac
 }
 @media(max-height:380px){
  dialog{padding-block:7px}
- .controls{gap:1px 6px;font-size:11px}
  h2{font-size:20px}
  h2,h3{margin:2px 0 5px}
 }
@@ -190,17 +180,6 @@ main[inert]{visibility:hidden}
 }
 #pause-settings{display:grid;gap:clamp(6px,1.3dvh,12px)}
 #pause-settings label{font-size:clamp(13px,1.9dvh,16px);line-height:1.35;color:#e3eaf0}
-#pause-main .actions{gap:clamp(4px,1.3vw,8px)}
-#pause-main .actions button{padding-inline:clamp(4px,1vw,6px)}
-@media(max-width:470px){
- #pause-main .actions:has(#pause-trial-equipment:not([hidden]),#pause-paint:not([hidden])){
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:370px),(max-width:470px) and (max-height:800px){
- #pause-main:has(#pause-trial-equipment:not([hidden]),#pause-paint:not([hidden])) .controls{
-  grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;font-size:12px}
- #pause-main:has(#pause-trial-equipment:not([hidden]),#pause-paint:not([hidden])) kbd{min-width:30px}
-}
 #trial-equipment{display:grid;gap:.75em}
 #trial-list{display:grid;gap:.45em;max-height:min(53dvh,520px);overflow:auto;scrollbar-width:thin;padding:2px}
 .trial-option{display:grid;grid-template-columns:1.15em minmax(0,1fr);align-items:start;gap:.7em;
@@ -287,7 +266,6 @@ main[inert]{visibility:hidden}
 @media(max-width:1380px){header:has(#shift:not([hidden])) #driver-help span{display:none}}
 @media(max-width:1060px){
  header:has(#shift:not([hidden])){flex-wrap:wrap;gap:6px}
- header:has(#shift:not([hidden])) output{order:1;width:100%;white-space:normal}
 }
 @media(max-width:630px){
  header:has(#shift:not([hidden])) h1{font-size:0;letter-spacing:0}
@@ -888,7 +866,6 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
  padding:.35em .6em;color:#d9f9ff;font:bold clamp(11px,1vw,14px) system-ui;pointer-events:none;z-index:1}
 #lan-status{position:static;max-width:100%;font-size:11px;text-align:center;overflow-wrap:anywhere}
 header:has(#lan-status:not([hidden])){flex-wrap:wrap;row-gap:5px}
-header:has(#lan-status:not([hidden])) output{order:2;flex:1 1 100%;white-space:normal}
 @media(max-width:850px){#lan-status{order:3;flex:1 1 100%;padding:0;border:0;background:none}}
 .version{font-size:11px;letter-spacing:.04em;color:#a6c4ce;vertical-align:middle}
 #front>.version{position:absolute;bottom:1.6vh;right:2vw;padding:.28em .62em;background:#081823ed;border-radius:4px;
@@ -1425,27 +1402,7 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 #walk-notice{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
   width:max-content;max-width:90%;padding:.65em 1em;color:#ffcf77;background:#10202ef5;border:1px solid #efae36;
   border-radius:9px;font-weight:650;text-align:center;font-size:clamp(12px,1.3vw,16px)}
-#walk-meter,.on-foot #forks,.on-foot #view :is(#inspection,#task,#job-hud,#reticle),
-.on-foot #truck-controls,body:not(.on-foot) #foot-controls{display:none}
-/* Keep the driving shortcuts together, including the optional mast controls. */
-@media(max-height:840px),(max-width:470px){
- #pause-main #truck-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2px,calc(3dvh - 16px),10px) 10px}
- #truck-controls span{gap:6px}
- #pause-main #truck-controls kbd{flex:none;min-width:32px;padding:1px 5px}
-}
-@media(max-height:680px),(max-width:470px){
- #truck-controls{font-size:12px}
- #pause-main #truck-controls kbd{padding:0 4px;font-size:12px}
-}
-@media(max-height:500px),(max-width:470px){
- #pause-main #truck-controls{gap:1px 6px;font-size:11px;line-height:1.15}
- #truck-controls span{gap:4px}
- #pause-main #truck-controls kbd{padding:1px 3px;font:600 11px/1.1 system-ui;min-width:26px;border-bottom-width:1px}
-}
-@media(max-height:380px),(max-width:370px){
- body:not(.on-foot) #pause-main h3{display:none}
- #pause-main #truck-controls{margin-top:5px}
-}
+#walk-meter,.on-foot #forks,.on-foot #view :is(#inspection,#task,#job-hud,#reticle){display:none}
 .on-foot #walk-meter{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 12px;
   font-variant-numeric:tabular-nums;background:#142731;border:1px solid #456270;border-radius:8px;
   padding:7px 16px;color:#ffbf52;min-width:144px}
@@ -1453,38 +1410,11 @@ body:has(#front[hidden],#choices[hidden]) #open-gags,.bench-scene #open-gags{dis
 #walk-meter small{font-size:11px;letter-spacing:1px;font-weight:750;color:#c9d8df}
 #walk-meter.near{border-color:#5ac9ac;color:#7ce6c4}
 #walk-shortcut{border-left:1px solid #495e69;padding-left:6px;margin-left:6px;color:#ffcf77}
-#foot-controls{gap:9px 14px}
-#foot-controls kbd{flex:none}
-#foot-controls .tool-help{grid-column:1/-1;background:#0d1d26;border-radius:8px;
-  padding:10px 12px;color:#c5d6e0;font-size:13px;line-height:1.4}
-.tool-help strong,.job-keys kbd{color:#ffcb72}
-.tool-help em{font-weight:bold;font-style:normal;color:#7fefb4}
-.tool-help em+em{color:#ff9186}
+.job-keys kbd{color:#ffcb72}
 #job-summary .job-keys{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:.7em 0 0;
   color:#d5e5ee;font-size:13px}
 .job-keys span{display:inline-flex;gap:5px;align-items:center}
 .job-keys kbd{padding:1px 5px;min-width:22px;border-bottom-width:2px;font-size:12px}
-@media (max-height:740px) or (max-width:470px){
-  #foot-controls{gap:5px 12px;font-size:13px}
-  #foot-controls .tool-help{font-size:12px;padding:7px 10px}
-  #foot-controls kbd{padding:1px 3px}
-}
-@media (max-height:420px) or (max-width:470px){
-  .on-foot #pause-menu{padding:8px 14px}
-  #pause-menu #pause-main #foot-controls{gap:2px 8px;font-size:11px}
-  #foot-controls span{gap:5px}
-  #foot-controls kbd{padding:0 3px;min-width:28px;font-size:11px;line-height:1.1}
-  #foot-controls .tool-help{padding:4px 6px;font-size:11px;line-height:1.26}
-}
-@media(max-width:470px){
-  #pause-menu #pause-main #foot-controls{grid-template-columns:1fr}
-  .on-foot #pause-menu h2,.on-foot #pause-main h3{margin:4px 0 6px}
-  .on-foot #pause-main h3{padding-top:6px}
-}
-@media(max-height:345px),(max-width:470px) and (max-height:650px){
-  .on-foot #pause-main h3{display:none}
-  .on-foot #foot-controls{margin-top:5px}
-}
 #field-switch{display:flex;gap:7px;margin:12px 0 0}
 #field-switch button{border:1px solid #456270;background:#152b39;color:#cfdee3;padding:7px 12px;font-size:14px;white-space:normal}
 #field-switch button[aria-pressed=true]{color:#10202a;background:#ffbf47;border-color:#ffbf47}
@@ -1837,6 +1767,129 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 @media(max-width:380px) {
  #wardrobe [data-mode=face] span {display:none}
 }
+/* Pause et aide. Le fond de scène reste visible autour du menu. */
+#pause-menu{--accent:#ffbe47;--mint:#90ead3;--line:#314755;--muted:#a9bfcc;
+ color:#f3f7fa;background:#10212c;border-color:#435968;box-shadow:0 20px 70px #02090fc2;
+ scrollbar-width:thin;scrollbar-color:#506877 #112532}
+#pause-menu::backdrop{background:#07101999;backdrop-filter:blur(5px)}
+#pause-menu:has(#pause-main:not([hidden])){width:min(440px,94vw);padding:0;overflow:auto}
+.pause-banner{display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;
+ padding:clamp(16px,3.2dvh,30px) 7%;background:linear-gradient(115deg,#182e3c,#193748);border-bottom:1px solid #3b5464}
+.pause-banner::before{content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(#6094a921 1px,transparent 1px),linear-gradient(90deg,#6094a921 1px,transparent 1px);
+ background-size:20px 20px;mask-image:linear-gradient(105deg,transparent 27%,#000)}
+.pause-logo{display:flex;align-items:center;gap:.45em;font-size:12px;letter-spacing:1.6px;font-weight:840}
+.pause-logo::before{content:"";width:21px;height:13px;margin-right:3px;transform:skewX(-19deg);
+ background:repeating-linear-gradient(90deg,var(--accent) 0 5px,transparent 5px 8px)}
+#menu-title{font-size:clamp(34px,6dvh,48px);line-height:1.08;letter-spacing:-.04em;margin:.21em 0 .18em;font-weight:780}
+#pause-context{font:550 14px/1.35 system-ui;color:var(--muted)}
+#pause-menu.network #pause-context{color:var(--mint)}
+.pause-sketch{width:37%;max-height:14dvh;flex:none;color:#b1ccdb}
+.pause-list{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(4px,.9dvh,8px);
+ padding:clamp(12px,2.7dvh,24px) 5%}
+.pause-list button{display:flex;align-items:center;gap:.85em;text-align:left;white-space:normal;
+ font:630 clamp(14px,2.1dvh,16px)/1.2 system-ui;min-height:clamp(40px,6.6dvh,54px);
+ background:#1b303e;border:1px solid transparent;border-radius:9px;padding:.5em 1em;color:#e5eef5;
+ transition:background .12s,border-color .12s}
+.pause-list svg,.guide-bar svg{flex:none;width:1.33em;height:1.33em;fill:none;stroke:currentColor;stroke-width:1.8;
+ stroke-linejoin:round;stroke-linecap:round}
+.pause-list svg{color:#a7c7d7}
+.pause-list [aria-controls]::after{content:"";margin-left:auto;height:.4em;width:.4em;flex:none;border:solid #8ca9ba;
+ border-width:2px 2px 0 0;transform:rotate(45deg)}
+.pause-list button:where(#restart,#quit){background:none;color:#c6d6df}
+.pause-list #restart{margin-top:.4em}
+.pause-list #resume{background:var(--accent);color:#18232b;font-weight:780;margin-bottom:.3em}
+#resume svg{color:inherit}
+#resume kbd{color:#47300c;background:#ffffff2e;border-color:#9667168a;margin-left:auto;min-width:0;font-size:.78em}
+.pause-list button:is(:hover,:focus-visible):not(#resume){background:#294758;border-color:#517689;filter:none;color:white}
+.pause-list button:is(:hover,:focus-visible) svg{color:inherit}
+.pause-list button:focus-visible{outline-offset:1px}
+#save-status{padding:10px 6%;border-top:1px solid var(--line);font-size:13px;color:var(--mint);overflow-wrap:anywhere}
+@media(max-height:600px){
+ .pause-list{padding-block:10px;gap:4px}
+ .pause-list button{min-height:clamp(32px,8.5dvh,44px);padding-block:4px}
+ .pause-banner{padding-block:12px}
+ #menu-title{margin:4px 0;font-size:30px}
+ .pause-logo{font-size:11px}
+ #save-status{padding-block:5px}
+}
+@media(max-height:440px){
+ .pause-banner{padding-block:7px}
+ .pause-banner>div{display:flex;align-items:center;gap:1em}
+ .pause-sketch,.pause-logo{display:none}
+ #menu-title{font-size:22px;margin:0}
+ #pause-context,#save-status{font-size:12px}
+ .pause-list{padding-block:6px;gap:3px}
+ .pause-list button{min-height:clamp(29px,9dvh,39px);padding-block:2px;font-size:13px}
+ .pause-list #restart,.pause-list #resume{margin:0}
+}
+@media(max-width:420px){
+ .pause-list button{font-size:13px;gap:.64em;padding-inline:.7em}
+ .pause-sketch{width:30%}
+ #menu-title{font-size:26px}
+ #pause-context{font-size:12px}
+}
+/* Le sommaire et le contenu du manuel défilent indépendamment. */
+#pause-menu:has(.guide-panel:not([hidden])){
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:min(88dvh,780px);width:min(980px,95vw);
+ padding:clamp(16px,3vw,32px);overflow:hidden}
+#pause-menu:has(.guide-panel:not([hidden])) #pause-subtitle{
+ font-size:clamp(21px,3.8vw,32px);letter-spacing:-.03em;margin:0 0 .6em}
+.guide-panel{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(8px,2dvh,18px)}
+.guide-bar,.guide-search,.guide-back{display:flex;align-items:center;gap:10px}
+.guide-bar{justify-content:space-between}
+.guide-search{flex:1;min-width:0;background:#0a1a24;color:#8daebd;border:1px solid #3a5666;
+ border-radius:8px;padding:0 12px}
+.guide-search:focus-within{border-color:var(--accent)}
+.guide-search input{font:500 15px system-ui;min-width:0;flex:1;padding:11px 0;
+ background:none;color:#f0f7fa;border:0;outline:none;color-scheme:dark}
+.guide-search input::placeholder{color:#a7bac5}
+.guide-back{border-color:#476070;background:#1a303e;padding:10px 14px}
+.guide-back kbd{font-size:11px;min-width:0;padding:1px 5px}
+.guide-body{display:grid;min-height:0;grid-template-columns:clamp(202px,24vw,245px) minmax(0,1fr);gap:1.3em}
+.guide-index,.guide-content{scrollbar-width:thin;overflow:auto;overscroll-behavior:contain;min-width:0;padding:3px 8px 4px 3px}
+.guide-index{border-right:1px solid var(--line);padding-right:14px}
+.guide-index button{display:block;width:100%;margin-bottom:3px;padding:clamp(7px,1.15dvh,10px) 10px;
+ background:transparent;border:0;text-align:left;white-space:normal;color:#bfd0db}
+.guide-index button:focus-visible,.guide-content summary:focus-visible{outline:2px solid #ffc359;outline-offset:-2px}
+.guide-index button:hover{background:#1b3444}
+.guide-index button[aria-pressed=true]{color:var(--accent);background:#263b44;box-shadow:inset 3px 0 var(--accent)}
+.guide-content h3{margin:0 0 .9em;padding:0;border:none;font-size:17px;color:var(--mint);letter-spacing:0}
+.guide-content section+section{margin-top:24px}
+.guide-content details{margin-bottom:8px;border:1px solid var(--line);border-radius:8px;background:#192f3e}
+.guide-content summary{padding:14px;cursor:pointer;font:630 15px/1.35 system-ui;display:flex;align-items:center;
+ gap:12px;justify-content:space-between;border-radius:8px;list-style:none}
+.guide-content summary::-webkit-details-marker{display:none}
+.guide-content summary::after{content:"+";font:500 21px/1 system-ui;color:var(--accent)}
+.guide-content details[open] summary::after{content:"−"}
+.guide-content summary:hover,.guide-content details[open] summary{color:#ffd27a}
+.guide-content p{color:#d1e0e9;line-height:1.58;font-size:15px}
+.guide-content details p{padding:0 14px 16px}
+.guide-content dl{display:grid;grid-template-columns:fit-content(39%) 1fr;margin:0}
+.guide-content dl>*{margin:0;border-top:1px solid var(--line);padding:11px 0;align-content:center}
+.guide-content dt{padding-right:14px}
+.guide-content dd{font:500 15px/1.4 system-ui;color:#dce7ed}
+.guide-content kbd{display:inline-block;min-width:32px;overflow-wrap:anywhere;white-space:normal;color:#ffd27a;background:#223c4d}
+@media(max-width:680px),(max-height:490px){
+ #pause-menu:has(.guide-panel:not([hidden])){height:96dvh;padding:12px}
+ .guide-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}
+ .guide-index{display:flex;border:none;gap:6px;padding:1px 2px 6px}
+ .guide-index button{flex:none;width:auto;margin:0;white-space:nowrap;padding:7px 10px;background:#172e3e;font-size:13px}
+ .guide-index button[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent)}
+ .guide-search input,.guide-content summary,.guide-content dd,.guide-content p{font-size:14px}
+ .guide-search input,.guide-back{padding-block:8px}
+ .guide-content summary{padding:11px}
+ .guide-back{padding-inline:10px}
+ .guide-back kbd{display:none}
+ .guide-content dt{padding-right:9px}
+}
+@media(max-width:460px){
+ .guide-back svg,.guide-search svg{display:none}
+ .guide-content dd{font-size:13px}
+ .guide-content kbd{font-size:12px}
+ .guide-bar{gap:6px}
+ .guide-search{padding:0 7px}
+}
 </style>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -1898,7 +1951,6 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <div id="shift" hidden>
   <div id="timepiece"><span id="day"></span><time id="clock"></time></div>
 </div>
-<output></output>
 <div id="lan-status" hidden role="status"></div>
 <div id="driver-help" hidden><b>CABINE</b><span> · Clic gauche ↑ · Clic droit ↓ · C recentrer · Changer de vue</span><kbd>V</kbd><span id="walk-shortcut">Descendre<kbd>X</kbd></span></div>
 <button id="pause">Pause · Échap</button>
@@ -2083,57 +2135,42 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   </div>
 </div>
 <p role="status"></p>
-<button id="restart">Recommencer</button>
 </footer>
 </main>
 <dialog id="pause-menu" aria-labelledby="menu-title">
-<div class="brand">QUAI <b>07</b><span id="save-status" hidden></span></div>
-<h2 id="menu-title">Pause</h2>
 <div id="pause-main">
-<div class="actions">
-<button class="primary" id="resume" autofocus>Continuer</button>
-<button id="quit">Menu principal</button>
-<button id="pause-options">Options</button>
-<button id="pause-paint" hidden>Peinture</button>
-<button id="pause-trial-equipment" hidden>Équipement</button>
+  <div class="pause-banner">
+    <div>
+      <span class="pause-logo">QUAI <b>07</b></span>
+      <h2 id="menu-title">Pause</h2>
+      <p id="pause-context"></p>
+    </div>
+    <svg class="pause-sketch" aria-hidden="true" viewBox="0 0 174 106" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 92h162M14 99h32m53 0h46" stroke="#7094a9" stroke-width="1.5"/>
+      <path d="M29 56V24h45l15 33m-8 13H59L43 54H22q-9 0-9 9v14h9m51 0H43M23 18h55l4 6H21z"/>
+      <path d="M37 33v10q0 5 5 5h10M69 53l-5-10m-5 2 11-5M20 61h14m-14 5h8"/>
+      <circle cx="33" cy="80" r="11"/><circle cx="33" cy="80" r="4"/>
+      <circle cx="86" cy="78" r="13"/><circle cx="86" cy="78" r="5"/>
+      <path d="M94 67V10h6v62h57l-4 3h-51m1-24h4v17h-4"/>
+      <g stroke="#ffbf48"><path d="M112 30h43v37h-43zM129 30v11h9V30m7 31v-9m-4 4 4-4 4 4M46 15v-5h7v5"/>
+        <path d="M50 4V1m-8 6-2-2m17 2 2-2" stroke-width="1.6"/></g>
+    </svg>
+  </div>
+  <div class="pause-list">
+    <button class="primary" id="resume" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></svg>Continuer<kbd>Échap</kbd></button>
+    <button id="pause-keys" aria-controls="pause-keys-panel"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>Touches du jeu</button>
+    <button id="pause-manual" aria-controls="pause-manual-panel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14"/></svg>Manuel du Manutentionnaire</button>
+    <button id="pause-options" aria-controls="pause-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Options</button>
+    <button id="pause-paint" aria-controls="truck-paint" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="15" height="6" rx="1"/><path d="M18 6h3v7H11v3m-1 0h2v5h-2z"/></svg>Peinture</button>
+    <button id="pause-trial-equipment" aria-controls="trial-equipment" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M8 11v3m8-3v3"/></svg>Équipement</button>
+    <button id="restart"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Recommencer</button>
+    <button id="quit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg><span>Menu principal</span></button>
+  </div>
+  <div id="save-status" hidden></div>
 </div>
-<h3>COMMANDES</h3>
-<div class="controls" id="foot-controls">
-<span><kbd>Molette</kbd>Choisir l’outil</span><span><kbd>Clic droit</kbd>Utiliser l’outil</span>
-<span><kbd>R</kbd>Changer de geste</span><span><kbd>I</kbd>Fermer la fiche</span>
-<span><kbd>E</kbd>Sortir / ranger le transpalette</span><span><kbd>Espace</kbd>Lever ou baisser la charge</span>
-<p class="tool-help">
-  <strong>Mains libres</strong> pour sangler ou dépanner.
-  <strong>Scanette</strong> pour scanner ou inspecter.
-  Avec le <strong>rouleau</strong>, clic droit puis deux tours du colis dans le même sens.<br>
-  Le voyant est <em>vert si l’outil est utilisable</em>, <em>rouge sinon</em>.
-</p>
-<span><kbd>Z S</kbd>Avancer / reculer</span><span><kbd>Q D</kbd>Pas de côté</span>
-<span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris / ← →</kbd>Regarder</span>
-<span><kbd>F2</kbd>Exercices en mode libre</span><span><kbd>C</kbd>Recentrer</span>
-<span><kbd>Y</kbd><span data-cour-help>Cour et exercices</span></span>
-<span><kbd>V</kbd>Changer de vue</span><span><kbd>X</kbd>Remonter en cabine</span>
-<span data-career><kbd>Tab</kbd>Tablette</span><span data-career><kbd>L</kbd>Rappel des livraisons</span>
-</div>
-<div class="controls" id="truck-controls">
-<span><kbd>Y</kbd><span data-cour-help>Cour et exercices</span></span><span><kbd>P</kbd>Garage</span>
-<span><kbd>Z</kbd>Avancer</span><span><kbd>S</kbd>Reculer</span>
-<span><kbd>Q / D</kbd>Gauche / droite</span><span><kbd>Molette ↑ ↓</kbd>2e / 1re</span>
-<span><kbd>Espace</kbd>Porter / Déposer</span><span><kbd>Maj</kbd>Mode précision</span>
-<span><kbd>V</kbd>Changer de vue</span><span><kbd>F</kbd>Vue des fourches</span>
-<span><kbd>↑ ↓</kbd>Changer de niveau</span>
-<span><kbd>I</kbd>Fiche colis</span><span><kbd>N</kbd>Colis suivant</span>
-<span id="orders-hint" hidden><kbd>Tab</kbd>Commandes</span>
-<span id="delivery-hint" hidden><kbd>L</kbd>Rappel des livraisons</span>
-<span id="escape-hint"><kbd>Échap</kbd>Pause / reprise</span>
-<span><kbd>Souris</kbd>Regard en cabine</span><span><kbd>← →</kbd>Se pencher</span>
-<span><kbd>G ↑ / D ↓</kbd>Clics en cabine</span><span><kbd>C / milieu</kbd>Recentrer</span>
-<span id="sideshift-hint" hidden><kbd>J / K · H</kbd>Déport · centrage</span>
-<span id="tilt-hint" hidden><kbd>U / O</kbd>Inclinaison du mât</span>
-<span id="forkcam-hint" hidden><kbd>B</kbd>Caméra fourches</span>
-<span id="walk-hint"><kbd>X</kbd>Descendre à l’arrêt</span>
-</div>
-</div>
+<h2 id="pause-subtitle" hidden></h2>
+<section id="pause-keys-panel" class="guide-panel" hidden></section>
+<section id="pause-manual-panel" class="guide-panel" hidden></section>
 <section id="pause-settings" hidden>
 <button class="primary" id="pause-options-back">Retour à la pause</button>
 </section>
@@ -2493,7 +2530,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
   <button id="new-lan">Nouvelle carrière LAN</button>
   <button id="close-saves" class="primary">Retour</button>
 </dialog>
-<div id="soundtrack" hidden data-menu="musique/menu.mp3" data-jeu="musique/jeu.mp3" data-bilan="musique/bilan.mp3"></div>
+<div id="soundtrack" hidden data-menu="musique/menu.mp3" data-jeu="musique/jeu.mp3" data-bilan="musique/bilan.mp3" data-pause="musique/pause.mp3"></div>
 <dialog id="film-dialog" aria-labelledby="film-title">
   <form method="dialog">
     <strong>QUAI 07　/　GRAPHISMES</strong>
@@ -2767,6 +2804,8 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="paliers-ui.js"></script>
 <script src="vestiaire.js"></script>
 <script src="pointage.js"></script>
+<script src="manuel.js"></script>
+<script src="aide.js"></script>
 <script src="jeu.js"></script>
 <script src="chariots.js"></script>
 <script src="salon.js"></script>

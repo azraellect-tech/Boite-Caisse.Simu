@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.9** · Windows x64 · `UP-Tablette` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** | 153,4 Mo | `707a7cbd04665f178aac4828b04679dcc84b0516544016d1967bb6c403b9f587` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** | 131,7 Mo | `34cd9294df162fc577fc6ff7f47fa7468b240e9f116383f02656da53d7d8a24a` |
-
-Portables non signés · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f) · Protocole LAN 37
+**Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,7 +11,19 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.9** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.10** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+
+### Trouver une commande ou un conseil
+
+Appuyez sur **Échap** en jeu. Dans le menu vertical, ouvrez **Touches du jeu** pour retrouver un raccourci par catégorie. Vous pouvez aussi saisir directement une touche, par exemple **Y**, ou une action comme « transpalette ». Pour apprendre à utiliser un outil, ouvrez le **Manuel du Manutentionnaire**. Saisissez un mot dans la recherche et sélectionnez une question pour lire la réponse.
+
+En **solo**, la pause arrête la simulation. C’est aussi là que vous trouverez **Recommencer**. En carrière, le jeu demande de confirmer l’archivage avant de repartir au jour 1. Pour atteindre la dernière option du menu et quitter la partie, appuyez sur **↑** depuis **Continuer**.
+
+En **LAN**, le menu passe votre poste en mode **AFK** et la journée continue pour toute l’équipe. Garez votre engin hors du passage avant de vous absenter.
+
+Le manuel contient 76 réponses classées en 12 rubriques. La recherche fonctionne aussi sans accents.
+
+Une musique d’ascenseur originale accompagne le menu. **Options → Volume de la musique** règle son niveau. **Couper la musique** la rend silencieuse.
 
 ### Commencer la journée
 
@@ -42,8 +47,6 @@ La tablette occupe tout l’écran et garde la même taille quand vous changez d
 
 **Conteneurs** ouvre le manifeste. Depuis la boutique, **Retour**, **Y** ou **Échap** vous ramènent à la boutique avec votre panier. Si vous avez ouvert la cour directement avec **Y**, fermer le menu vous ramène au jeu.
 
-[Marchandises spéciales](docs/Quai-07-Marchandises-0.9.9.png) · [Panier mixte](docs/Quai-07-Panier-0.9.9.png) · [Livraison le lendemain](docs/Quai-07-Livraison-0.9.9.png)
-
 ### Retrouver un colis
 
 Chaque marchandise a son **pictogramme**. Repérez-le dans **Commandes**, puis cherchez le même dessin sur le bandeau coloré de l’étiquette, à côté de la destination et du poids. Si deux colis portent le même dessin, comparez leur référence avec celle de la commande avant de les expédier.
@@ -56,6 +59,17 @@ Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le b
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.9 · Tablette plein écran et panier modifiable · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** | 153,4 Mo | `707a7cbd04665f178aac4828b04679dcc84b0516544016d1967bb6c403b9f587` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** | 131,7 Mo | `34cd9294df162fc577fc6ff7f47fa7468b240e9f116383f02656da53d7d8a24a` |
+
+Portables non signés · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f) · Protocole LAN 37
+
+[Marchandises spéciales](docs/Quai-07-Marchandises-0.9.9.png) · [Panier mixte](docs/Quai-07-Panier-0.9.9.png) · [Livraison le lendemain](docs/Quai-07-Livraison-0.9.9.png)
 
 **0.9.8 · Boutique et menu de la cour · LAN 37**
 
@@ -272,7 +286,7 @@ En LAN, le partenaire entend les outils à distance. Le relevé du colis reste p
 
 ### Vitesses · Essai 17.7.28
 
-Chaque engin démarre en **1re**, à la vitesse de la version précédente. Au volant, faites rouler la **molette vers le haut** pour passer en **2e** sur une ligne droite. Tournez-la **vers le bas** pour revenir en **1re** avant de manœuvrer. En vue extérieure, le rapport apparaît à côté de la vitesse. À pied, la molette change toujours d’outil.
+Chaque engin démarre en **1re**, à la vitesse de la version précédente. Au volant, faites rouler la **molette vers le haut** pour passer en **2e** sur une ligne droite. Tournez-la **vers le bas** pour revenir en **1re** avant de manœuvrer. En cabine, lisez le rapport sur le sélecteur. À pied, la molette change toujours d’outil.
 
 | Engin | 1re à vide | 2e à vide |
 |---|---:|---:|
@@ -446,11 +460,11 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 [Tarifs, défis et commandes](CONCEPT.md#parc-de-véhicules--progression-17715) · [Feuille de route](ROADMAP.md) · En LAN, utilisez la même révision sur les deux postes.
 
-## Essai UP-Tablette et publications officielles
+## Essai Opti-Interface et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.9 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `UP-Tablette`.
+Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.10 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `Opti-Interface`.
 
-Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose `Quai-07-v0.9.6-Windows-x64.exe`. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
+Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose le portable de la branche principale. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
 
 Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. Conservez cette archive pour les essais de la 17.6.
 
@@ -650,6 +664,8 @@ Dans **Options → Volume des bruitages**, réglez les effets indépendamment de
 
 ## Conduite et graphismes
 
+La vue de conduite laisse le haut de l’écran libre au centre. Les compteurs de vitesse, de rapport, de colis expédiés, en stock ou cassés et de charge ont quitté cette zone. Pour recommencer en solo, ouvrez le menu de pause avec **Échap**.
+
 En solo et en LAN, démarrez à pied à l’accueil puis montez en cabine avec **X**. Au volant, appuyez sur **V** pour passer au suivi trois-quarts, à la vue générale, puis revenir en cabine.
 
 Le profil **Ultra** est actif au premier lancement. **Options → Profil** propose aussi **Équilibré**, **Économique** et **Personnalisé**. Le jeu mémorise le choix sur chaque PC. **Options → Rendu +** donne accès aux réglages individuels, dont AgX, ACES, les matériaux et l’anticrénelage.
@@ -662,7 +678,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.9](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.10](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

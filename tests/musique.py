@@ -1,4 +1,4 @@
-"""Lecture des trois MP3, raccords audio, fondus et options persistantes."""
+"""Lecture des quatre MP3, raccords audio, fondus et options persistantes."""
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -101,29 +101,36 @@ with sync_playwright() as pw:
     p.keyboard.press('Tab')
     p.keyboard.press('Escape')
     p.keyboard.press('Escape')
+    wait('tracks.length===3 && tracks[2].gain.value>.99')
+    verify_loop('pause')
+    click('pause-manual')
+    assert ev('menu.open && tracks.length===3')
+    p.keyboard.press('Escape')
     click('pause-options')
     click('music-muted')
     wait('master.gain.value<.001')
-    assert ev('menu.open && tracks.length===2')
+    assert ev('menu.open && tracks.length===3')
     click('music-muted')
     wait('Math.abs(master.gain.value-.299)<.001')
     p.keyboard.press('Escape')
     assert ev('menu.open && pauseSettings.hidden')
+    p.wait_for_timeout(250)
     click('resume')
-    assert ev('tracks.length===2')
-    wait('tracks[1].gain.value>.999')
+    wait('tracks.length===4 && tracks[3].gain.value>.999')
+    assert ev('tracks[3].source.buffer===tracks[1].source.buffer && tracks[2].gain.value<.001')
     ev('advanceClock(closing)')
-    wait('tracks.length===3 && tracks[2].gain.value>.1')
-    assert ev("screenId==='complete' && tracks[1].gain.value>.1")
+    wait('tracks.length===5 && tracks[4].gain.value>.1')
+    assert ev("screenId==='complete' && tracks[3].gain.value>.1")
     verify_loop('bilan')
-    # Turn around during the crossfade. The previous voice must be reused.
+    # Retour rapide pendant le fondu, sans créer une autre piste de jeu.
     click('next-day')
-    wait('tracks[1].gain.value>.999 && tracks[2].gain.value<.001')
-    assert ev('tracks.length===3 && shift.day===2')
+    wait('tracks[3].gain.value>.999 && tracks[4].gain.value<.001')
+    assert ev('tracks.length===5 && shift.day===2')
     p.keyboard.press('Escape')
+    wait('tracks.length===6 && tracks[5].gain.value>.1')
     click('quit')
-    wait('tracks.length===4 && tracks[3].gain.value>.1')
-    assert ev('tracks[1].gain.value>.1')
+    wait('tracks.length===7 && tracks[6].gain.value>.1')
+    assert ev('tracks[5].gain.value>.01')
     assert not errors, errors
     print('Boucles, fondus, pause, tablette, bilan, retour rapide, volume et sourdine OK')
     browser.close()

@@ -184,8 +184,22 @@ async function shopping(slot,sku) {
 }
 
 async function orders() {
+  // J1 consulte le manuel en mode AFK pendant que J2 commande.
+  const reader=players[0]
+  await reader.keyboard.press('Escape')
+  await wait(reader,()=>menu.open && document.querySelector('#menu-title').textContent==='Mode AFK')
+  assert.ok(await reader.locator('#restart').isHidden())
+  await click(reader,'#pause-manual')
+  const before=await reader.evaluate(()=>shift.elapsed)
+  await reader.locator('#pause-manual-panel input').fill('transpalette')
   await shopping(1,'PA')
   await both(()=>statement(shift.day).cash===165 && shift.supply.lots.length===2)
+  await wait(reader,t=>menu.open && shift.elapsed>t && !keys.size && !walking.mask(),before)
+  assert.ok(await reader.locator('#pause-manual-panel details[open]').isVisible())
+  await reader.keyboard.press('Escape')
+  await reader.keyboard.press('Escape')
+  await wait(reader,()=>!menu.open && front.hidden)
+  console.log('Mode AFK · temps et achat de J2 reçus pendant la consultation du manuel par J1 OK')
   // 165 € disponibles. Deux paniers simultanés de 120 € ne doivent
   // produire qu'un seul débit, chacun avec son propre reçu.
   await Promise.all(players.map(p=>p.evaluate(()=>{

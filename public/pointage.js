@@ -245,14 +245,11 @@ function pressClock() {
   if(result.ok && lanRole==='host') sendLanState()
   if(!result.ok) walking.inform(result.text)
 }
-const shiftHints=document.querySelectorAll('#orders-hint,#delivery-hint,#foot-controls [data-career]')
 function attendanceHud() {
   const status=clockInStatus(),hidden=!careerMode || !status.active
   const card=document.getElementById('time-clock-card')
   if(card.hidden!==status.active) card.hidden=status.active
   if(ordersToggle.hidden!==hidden) ordersToggle.hidden=hidden
-  for(const node of shiftHints)
-    if(node.hidden!==hidden) node.hidden=hidden
   if(status.active) return
   const near=depotPlan.nearClock(walking.state)
   const waiting=lanLobby.players.filter((p,i)=>p?.ready && !(clockedMask() & (1<<i))).map(p=>p.name)

@@ -742,9 +742,7 @@ const walking=(()=>{
     operatorHands(camera,onFoot && !swipe,guest,onFoot && !swipe?floorWork.pose(guest) || emptyHands:null)
   }
   function label() {
-    document.querySelector('#walk-hint').hidden=benchmarkScene
     document.querySelector('#walk-shortcut').hidden=!!state || benchmarkScene
-    for(const node of document.querySelectorAll('#foot-controls [data-career]')) node.hidden=!careerMode || !mayWork()
     help.hidden=!state && wide!==driverView
     help.querySelector('b').textContent=state?'À PIED':'CABINE'
     help.querySelector('span').textContent=state?' · '+(state.first?'Vue subjective':'Suivi')+' · Changer de vue':

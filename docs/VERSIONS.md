@@ -1,6 +1,6 @@
 # Quai 07 · Historique des versions
 
-**Jeu et serveur 0.9.9** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
+**Jeu et serveur 0.9.10** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
 La version **0.9.9** du jeu et du serveur provient de [`2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
 
@@ -18,6 +18,7 @@ Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://g
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |
 |---|---|---|---|---|
+| 0.9.10 | 01/01/2027 | Interface de conduite allégée, touches par catégorie, manuel interactif et musique de pause | 37 | `Opti-Interface` |
 | 0.9.9 | 01/01/2027 | Tablette plein écran, boutique par famille, panier modifiable et estimation des arrivées | 37 | [`2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f) |
 | 0.9.8 | 01/01/2027 | Filtres et tri en boutique, retour au panier depuis les conteneurs, exercices réservés au mode libre solo | 37 | [`6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff) |
 | 0.9.7 | 01/01/2027 | Pictogrammes des 16 marchandises sur la tablette, en conduite et sur les colis | 37 | [`3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad) |
@@ -32,8 +33,8 @@ Pour jouer ensemble, utilisez le client et le serveur de la même version et de 
 
 ## Comment lire les numéros
 
-- Dans **0.9.9**, le **0** indique le développement avant la première version stable. Le premier **9** désigne la série consacrée au multijoueur à quatre. Le dernier **9** correspond à la neuvième mise à jour jouable de cette série.
-- Une évolution majeure ouvre une série. Chaque publication jouable de la série prend le numéro suivant, correctifs compris. Les deux exécutables d’une même livraison comptent pour une seule mise à jour. La suivante dans cette série porterait le numéro **0.9.10**.
+- Dans **0.9.10**, le **0** indique le développement avant la première version stable. Le **9** désigne la série consacrée au multijoueur à quatre. Le **10** correspond à la dixième mise à jour jouable de cette série.
+- Une évolution majeure ouvre une série. Chaque publication jouable de la série prend le numéro suivant, correctifs compris. Les deux exécutables d’une même livraison comptent pour une seule mise à jour. La suivante dans cette série porterait le numéro **0.9.11**.
 - Les numéros de la feuille de route, comme **17.7.32**, restent des repères de travail. Plusieurs étapes livrées ensemble partagent le même numéro de version. Les modifications de documentation seules ne le font pas avancer.
 
 ## Retrouver un ancien essai

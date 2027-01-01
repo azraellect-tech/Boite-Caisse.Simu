@@ -55,7 +55,7 @@ async function testDesktop() {
       } finally {
         await audio.close()
       }
-    }), [true, true, true])
+    }), [true, true, true, true])
 
     await page.locator('#open-bench').click()
     await page.selectOption('#bench-size','720')
@@ -188,6 +188,7 @@ async function testDesktop() {
     await page.keyboard.press('Escape')
     await page.locator('#resume').click()
     await page.keyboard.press('v')
+    await page.keyboard.press('Escape')
     await page.locator('#restart').click()
     // Depuis la 17.7.20, recommencer le service libre remet le cariste
     // à l'accueil et son E25 sur la place 01, même après un changement de vue.

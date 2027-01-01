@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.9** · Windows x64 · `UP-Tablette` · LAN 37
-
-**[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f)
+**Jeu et serveur · v0.9.10** · Windows x64 · `Opti-Interface` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,7 +16,18 @@
 | 0.9.6 | Intégration sur main et détail des paiements à la livraison | 37 |
 | 0.9.7 | Pictogrammes des 16 marchandises sur la tablette et les colis | 37 |
 | 0.9.8 | Filtres et tri en boutique, retour depuis les conteneurs | 37 |
-| **0.9.9** | **Tablette plein écran et panier modifiable** | **37** |
+| 0.9.9 | Tablette plein écran et panier modifiable | 37 |
+| **0.9.10** | **Interface de conduite, pause et Manuel du Manutentionnaire** | **37** |
+
+### 0.9.10 · Interface de conduite et aide en jeu
+
+- [x] Fusionner `UP-Tablette` sur GitHub dans `main` jusqu’à `be6cc5a` (0.9.9), puis créer `Opti-Interface`.
+- [x] Retirer les compteurs du haut au centre. Déplacer **Recommencer** du coin inférieur droit vers la pause solo, avec confirmation d’archivage en carrière.
+- [x] Organiser le menu de pause à la verticale et les **Touches du jeu** par catégorie.
+- [x] Ajouter une recherche et des conseils sur les outils dans la FAQ du **Manuel du Manutentionnaire**.
+- [x] Accompagner la pause solo et le mode AFK en LAN d’une boucle originale de musique d’ascenseur. Respecter le volume et la sourdine du joueur. Maintenir la simulation en LAN.
+- [x] Vérifier les deux guides sur six formats, les fondus et la lecture hors ligne, le pointage et les achats avec deux clients pendant le mode AFK.
+- [ ] Vérifier la lisibilité du manuel et écouter la boucle sur les postes Windows.
 
 ### 0.9.9 · Tablette et commandes de marchandises
 
@@ -96,6 +105,10 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
 
+**0.9.9 · Tablette plein écran et panier modifiable · LAN 37**
+
+**[Client Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Client-2199e02-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.9](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.9-Serveur-2199e02-Windows-x64.exe)** · [Sources `2199e02`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/2199e02c6baeb527464bb08416c36c132dd3485f)
+
 **0.9.8 · Boutique et menu de la cour · LAN 37**
 
 **[Client Windows x64 · 0.9.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Client-6e40ee8-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.8](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.8-Serveur-6e40ee8-Windows-x64.exe)** · [Sources `6e40ee8`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6e40ee88e55c0435b04dd708d7c8c78990a31dff)
@@ -161,7 +174,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.9 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.10 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -1018,7 +1031,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.9 |
+| Étape | Fonctionnalités reprises dans la v0.9.10 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

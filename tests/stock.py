@@ -208,8 +208,7 @@ with sync_playwright() as pw:
     page.reload()
     choose('continue')
     assert evaluate("""pallets[0].bay===bays[0] && pallets[0].stored && bayLabel(pallets[1])==="B01 / B02" &&
-      pallets[1].tier===1 && !pallets[1].loose && pallets[1].stored &&
-      document.querySelector('output').textContent.includes('En stock 3')""")
+      pallets[1].tier===1 && !pallets[1].loose && pallets[1].stored && stockCount()===3""")
     evaluate("""() => {
       const p=pallets[1]
       x=p.x;z=p.z+4.4;heading=-Math.PI/2

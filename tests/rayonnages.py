@@ -67,7 +67,7 @@ with sync_playwright() as playwright:
           withdraw()
           while(fork.target>0) command(-1)
         }
-        check(document.querySelector('output').textContent.includes('En stock 6'),'count')
+        check(stockCount()===6,'count')
         for(const index of [3,4,0,2,5,1]) {
           const {p,tier,px}=positions[index]
           const neighbour=pallets[index^1]
@@ -211,10 +211,10 @@ with sync_playwright() as playwright:
       const atEdge=edge(0,palletWidth/2)
       check(atEdge.bay===bays[2] && atEdge.stored,'stored on first contact')
       check(Math.abs(atEdge.z-bays[2].z-halfDepth-palletWidth/2)<1e-9,'no snapping on floor')
-      check(document.querySelector('output').textContent.includes('En stock 1'),'floor counter')
+      check(stockCount()===1,'floor counter')
       handle();run(90)
       check(cargo===atEdge && !atEdge.bay,'picked up at edge')
-      check(document.querySelector('output').textContent.includes('En stock 0'),'carried over zone')
+      check(stockCount()===0,'carried over zone')
       const outside=edge(0,palletWidth/2+.001)
       check(!outside.bay && !outside.stored,'gap after deposit')
       for(const tier of [1,2]) {
@@ -222,13 +222,13 @@ with sync_playwright() as playwright:
         check(lip.stored && lip.loose,'first contact at shelf lip without locking the load')
         const partial=edge(tier,-.25)
         check(partial.bay===bays[2] && partial.stored,'immediate stock below former threshold')
-        check(document.querySelector('output').textContent.includes('En stock 1'),'shelf counter')
+        check(stockCount()===1,'shelf counter')
         run(130)
         check(partial.bay===bays[2] && !partial.loose,'settled on shelf')
         check(Math.abs(partial.z-bays[2].z-.8)<.003,'no snapping')
         handle();run(90)
         check(cargo===partial && !partial.bay && !partial.tiedBay,'retrieve overhang')
-        check(document.querySelector('output').textContent.includes('En stock 0'),'excluded from counter')
+        check(stockCount()===0,'excluded from counter')
       }
       const floorLoad=pallets[0]
       reset();unload(5)

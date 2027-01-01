@@ -126,10 +126,9 @@ with sync_playwright() as pw:
     press('Escape')
     click('#restart')
     board_vehicle(page)
-    assert ev("""shift.day===1 && !basketTotals().count && !note.textContent &&
+    assert ev("""!menu.open && shift.day===1 && !basketTotals().count && !note.textContent &&
       document.querySelector('#game-mode').textContent===chapters[0].name &&
       parseCareer(localStorage.getItem(saveKey+'.archive')).campaign.chapter===2 && statement(1).cash===200""")
-    click('#resume')
     print('Bilans signalés avant la reprise, panier et titre réinitialisés, archive intacte OK')
 
     ev('advanceClock(closing)')
@@ -143,8 +142,12 @@ with sync_playwright() as pw:
         expected.every((o,i)=>deliveryRows.children[i].dataset.order===o.code) &&
         deliveryRows.querySelector('.backlog')?.textContent.includes('5 en retard')
     }""")
-    page.set_viewport_size({'width': 640, 'height': 380})
-    assert page.locator('#late-count').is_visible()
+    # Le bandeau allégé laisse désormais assez de hauteur pour trois lignes à 380 px.
+    # Quand la troisième ligne ne tient plus, le retard doit rester visible dans le titre.
+    assert page.locator('#delivery-rows .backlog').is_visible()
+    page.set_viewport_size({'width': 640, 'height': 320})
+    assert page.locator('#delivery-rows .backlog').is_hidden()
+    assert page.locator('#late-count').is_visible() and page.locator('#late-count').inner_text()=='5 en retard'
     press('l')
     assert ev('deliveryRows.hidden') and page.locator('#late-count').is_hidden()
     press('l')

@@ -12,7 +12,7 @@ if len(argv)>1:
         html = archive.read('Quai-07/JOUER.html').decode()
 else:
     html = standalone_html()
-    for name in ('menu','jeu','bilan'):
+    for name in ('menu','jeu','bilan','pause'):
         path = f'musique/{name}.mp3'
         html = html.replace(path, 'data:audio/mpeg;base64,'+b64encode((root/path).read_bytes()).decode())
 
@@ -89,6 +89,20 @@ with sync_playwright() as pw:
         else:
             wait("players.at(-1)!==titleMusic && players.at(-1).volume>.1 && titleMusic.volume>.05")
             wait('titleMusic.paused && players.at(-1).currentTime>2.6')
+        ev("window.gameTrack=players.at(-1);pauseGame()")
+        if mode=='standard':
+            wait("source.loopEnd>41 && source.loopEnd<42")
+            p.wait_for_timeout(850)
+            wait("heard() && !players.length")
+        else:
+            wait("players.at(-1)!==gameTrack && players.at(-1).volume>.1 && gameTrack.paused")
+            ev("window.frozenAt=gameTrack.currentTime")
+        ev("playGame()")
+        if mode=='standard':
+            wait("source.loopEnd>190 && source.loopEnd<195")
+        else:
+            wait("!gameTrack.paused && gameTrack.volume>.1 && gameTrack.currentTime>frozenAt")
+            wait("players.at(-1).paused")
         assert ev('requests===0')
         assert not errors,errors
         print(mode,'OK',flush=True)

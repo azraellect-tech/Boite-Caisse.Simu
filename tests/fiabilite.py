@@ -86,6 +86,7 @@ with sync_playwright() as pw:
     clock_in(page)
     assert ev("shift.day===3 && !!localStorage.getItem(saveKey+'.yesterday')")
     old_company = ev('companyId')
+    press('Escape')
     click('#restart')
     clock_in(page)
     assert ev("shift.day===1 && !localStorage.getItem(saveKey+'.closing') && !localStorage.getItem(saveKey+'.yesterday')")

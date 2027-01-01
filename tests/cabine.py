@@ -145,6 +145,7 @@ with sync_playwright() as pw:
     page.mouse.click(150,230,button='right')
     assert page.evaluate('contexts.length>1 && contexts.every(Boolean)')
     press('v')
+    press('Escape')
     page.click('#restart')
     board_vehicle(page)
     page.evaluate('run(1)')

@@ -79,14 +79,14 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     resume()
     assert page.evaluate('captureCareer()') == before
     assert page.evaluate('pallets[0].bay===bays[2] && cargo===pallets[1]')
-    # Leave the cab to reach the restart button with the cursor.
+    # Cancelling a career restart keeps the pause dialog and the current save.
     page.keyboard.press('v')
+    page.keyboard.press('Escape')
     before_cancel = page.evaluate('captureCareer()')
     page.once('dialog', lambda d: d.dismiss())
     choose('restart')
     assert page.evaluate('captureCareer()') == before_cancel
-    page.keyboard.press('Escape')
-    assert page.evaluate("saveStatus.textContent==='Carrière sauvegardée'")
+    assert page.evaluate("menu.open && saveStatus.textContent==='Carrière sauvegardée'")
     page.keyboard.press('Escape')
     page.keyboard.press('v')
     page.keyboard.press('v')
@@ -110,6 +110,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     print('Chute, casse et disparition OK')
 
     page.keyboard.press('v')
+    page.keyboard.press('Escape')
     page.once('dialog', lambda d: d.accept())
     choose('restart')
     board_vehicle(page)

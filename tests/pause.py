@@ -7,13 +7,15 @@ html = standalone_html()
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which('chromium'))
-    page = browser.new_page(viewport={'width': 1366, 'height': 768})
+    page = browser.new_page(viewport={'width': 1366, 'height': 768}, offline=True)
     url = 'http://quai.test/'
     page.route(url, lambda route: route.fulfill(body=html, content_type='text/html; charset=utf-8'))
+    page.route(url+'accueil.webp', lambda route: route.fulfill(path=root / 'accueil.webp'))
     page.route(url+'musique/**', lambda route: route.fulfill(path=root / route.request.url[len(url):]))
-    page.goto(url)
-    # ResizeObserver sizes the play area behind the menu. Wait for it before
-    # compiling the PBR shaders so the first frame uses the correct viewport.
+    # Keep real animation frames and physics for the pause/resume checks. The
+    # software GPU need not render the warehouse behind each modal layout.
+    page.add_init_script("addEventListener('DOMContentLoaded',()=>{renderer.render=()=>{}})")
+    page.goto(url, timeout=100000)
     page.wait_for_function('canvas.clientWidth>0 && canvas.width===canvas.clientWidth', polling=50)
     page.evaluate('launch(false)')
     press = page.keyboard.press
@@ -69,14 +71,14 @@ with sync_playwright() as playwright:
     page.click('#pause')
     frozen = page.evaluate(state)
     for font in ('system-ui', '"DejaVu Sans",system-ui'):
-        style = page.add_style_tag(content=f'#pause-main .actions button{{font-family:{font}}}')
+        style = page.add_style_tag(content=f'#pause-main button{{font-family:{font}}}')
         for w,h in [(1920,1080),(1366,768),(1280,720),(1024,600),(800,450),
                     (640,360),(568,320),(390,844),(375,667),(320,568)]:
             page.set_viewport_size({'width':w,'height':h})
             assert page.evaluate("""() => {
               const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
-              return fits(document.documentElement) && fits(menu) && fits(menu.querySelector("#pause-main .actions")) &&
-                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#view,.controls,button:not([hidden])')].every(el=>{
+              return fits(document.documentElement) && fits(menu) && fits(menu.querySelector('#pause-main')) &&
+                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#view,button:not([hidden])')].every(el=>{
                   const r=el.getBoundingClientRect()
                   return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight
                 })
@@ -86,7 +88,8 @@ with sync_playwright() as playwright:
     page.click('#resume')
     page.wait_for_function('!menu.open')
     press('Escape')
-    press('ArrowRight')
+    press('ArrowUp')
+    assert page.evaluate("document.activeElement.id==='quit'")
     press('Enter')
     assert page.locator('#start').is_visible()
     page.click('#options')

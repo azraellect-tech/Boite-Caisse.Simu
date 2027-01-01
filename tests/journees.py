@@ -33,7 +33,7 @@ with sync_playwright() as pw:
             assert evaluate("""() => {
               const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
               return fits(document.documentElement) && fits(document.querySelector('header')) &&
-                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#shift,#time-clock-card,output')].every(el=>{
+                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#shift,#time-clock-card')].every(el=>{
                   const r=el.getBoundingClientRect()
                   return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
                 })
@@ -51,7 +51,10 @@ with sync_playwright() as pw:
     assert evaluate("clockTime.textContent==='08:59' && !inlets.some(d=>d.moving)")
     evaluate("frame(last+1)")
     assert evaluate("clockTime.textContent==='09:00' && shift.pending===1 && inlets.every(d=>d.moving)")
-    assert evaluate("document.querySelector('output').textContent.includes('En attente 1')")
+    page.keyboard.press('Tab')
+    choose('show-stock')
+    assert '· 1 en attente' in page.locator('#stock-list .stock-total').inner_text()
+    page.keyboard.press('Tab')
     evaluate("run(620);storeLoad(pallets[0],0);run(620)")
     assert evaluate("!shift.pending && resting().length===3")
     # The former shortcut must be inert even with the pointer captured.

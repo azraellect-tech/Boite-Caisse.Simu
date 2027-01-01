@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     def arrival(career):
         assert ev("""career=>{
           const id=career?'elec':'base',bay=depotPlan.slot(id),p=walking.state
-          return careerMode===career && front.hidden && p?.first && !p.board && !p.seat &&
+          return careerMode===career && front.hidden && !menu.open && p?.first && !p.board && !p.seat &&
             !p.speed && !velocity && !omega && !lift && !cargo && staffHall.near(p) &&
             fittingRoom.available() && yard.current()===id && x===bay.x && z===bay.z &&
             heading===bay.heading && !yard.wire().parked.some(q=>q.id===id) &&
@@ -122,7 +122,6 @@ with sync_playwright() as pw:
     drive()
     press('Escape')
     click('#restart')
-    click('#resume')
     arrival(False)
     press('Escape')
     click('#quit')
@@ -137,7 +136,6 @@ with sync_playwright() as pw:
     assert ev('Math.abs(walking.state.x+16)<.03')
     press('Escape')
     click('#restart')
-    click('#resume')
     arrival(True)
     follow_arrow(True)
     ev('stepFrame(120)')
