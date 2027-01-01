@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.7** · Windows x64 · `UP-Tablette` · LAN 37
 
+**[Client Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)** · [Sources `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 La **0.9.7** correspond à la septième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
@@ -1639,6 +1641,23 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+Portables non signés · [Sources `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad) · Protocole LAN 37
+
+**[Client Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)** · 153 360 559 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)
+
+SHA-256 `0cfb74ef8fa373d360032b47a4d03a8983ffe7bc61c9f891a71f5fa4df569b24`
+
+**[Serveur Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)** · 131 699 265 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)
+
+SHA-256 `b327127a7dfcbf9d619813f96f6f0316c5cf15c897fc4e84f55e11c354dbac91`
+
+Avec Git LFS, récupérez les deux fichiers depuis la branche `UP-Tablette`. Sous PowerShell, comparez les deux empreintes aux valeurs ci-dessus.
+
+```powershell
+git lfs pull --include="windows/Quai-07-v0.9.7-*-3a7b7f4-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.7-*-3a7b7f4-Windows-x64.exe"
+```
+
 Les portables 0.9.7 de la branche `UP-Tablette` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.6 · LAN 37**
@@ -2538,3 +2557,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.6 · Contrôles de publication sur main** — [Le premier passage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/53121608952) a validé le lancement Windows, le LAN et 96 des 113 scénarios Chromium. Les 17 autres scénarios sont adaptés au pointage quotidien, aux réservations, au rangement des colis et aux quatre places en réseau. Ce complément touche les tests et la documentation. Les deux portables du dépôt conservent la révision `4f212cf`.
 
 **1er janvier 2027 · v0.9.7 · Pictogrammes des marchandises** — Sur `UP-Tablette`, les 16 dessins remplacent les initiales des produits dans la tablette, le budget, le rappel en conduite et le manifeste des conteneurs. Les étiquettes reprennent ces dessins sur leur bandeau coloré. Les références, les affectations, les sauvegardes et le protocole LAN 37 restent inchangés.
+
+**1er janvier 2027 · Portables Windows v0.9.7** — [Révision commune `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad). Le jeu et le serveur de la branche `UP-Tablette` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.

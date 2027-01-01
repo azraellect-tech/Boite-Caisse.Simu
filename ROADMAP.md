@@ -2,6 +2,8 @@
 
 **Jeu et serveur · v0.9.7** · Windows x64 · `UP-Tablette` · LAN 37
 
+**[Client Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)** · [Sources `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad)
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Série 0.9 · Multijoueur à quatre
@@ -22,6 +24,7 @@
 - [x] Reprendre chaque dessin dans le budget du lendemain, le rappel en conduite et le manifeste des conteneurs.
 - [x] Imprimer le même pictogramme sur le bandeau coloré de chaque étiquette 3D, à côté de la destination et de la masse. Conserver les références des colis et les codes internes.
 - [x] Séparer le bas de la référence du code-barres et contrôler les 16 dessins sur les textures des cartons et des charges spéciales.
+- [x] Vérifier les deux portables Windows issus de `3a7b7f4`, les versions, les icônes et les contenus extraits.
 - [ ] Vérifier la lisibilité des pictogrammes sur les postes Windows, de la tablette aux colis en rayon.
 
 ### 0.9.6 · Prix de livraison dans la tablette

@@ -2,6 +2,13 @@
 
 **Jeu et serveur · v0.9.7** · Windows x64 · `UP-Tablette` · LAN 37
 
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)** | 153,4 Mo | `0cfb74ef8fa373d360032b47a4d03a8983ffe7bc61c9f891a71f5fa4df569b24` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)** | 131,7 Mo | `b327127a7dfcbf9d619813f96f6f0316c5cf15c897fc4e84f55e11c354dbac91` |
+
+Portables non signés · [Sources `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad) · Protocole LAN 37
+
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
 ## Jouer à Quai 07
@@ -30,6 +37,8 @@ Le journal distingue le tarif initial, les retenues par colis et le **net versé
 Chaque marchandise a son **pictogramme**. Repérez-le dans **Commandes**, puis cherchez le même dessin sur le bandeau coloré de l’étiquette, à côté de la destination et du poids. Si deux colis portent le même dessin, comparez leur référence avec celle de la commande avant de les expédier.
 
 Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le budget du lendemain, le manifeste des conteneurs et le rappel en conduite.
+
+[Voir les 16 pictogrammes et leurs étiquettes](docs/Quai-07-Pictogrammes-0.9.7.png)
 
 <details>
 <summary>Archives des essais Windows et correspondance des versions</summary>

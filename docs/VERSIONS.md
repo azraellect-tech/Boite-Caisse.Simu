@@ -2,6 +2,8 @@
 
 **Jeu et serveur 0.9.7** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
+La version **0.9.7** du jeu et du serveur provient de [`3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
+
 La version **0.9.6** du jeu et du serveur provient de [`4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
 
 La version **0.9.5** du jeu et du serveur provient de [`b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4). Le protocole LAN 37 et les formats de sauvegarde sont conservés.
@@ -12,7 +14,7 @@ Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://g
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |
 |---|---|---|---|---|
-| 0.9.7 | 01/01/2027 | Pictogrammes des 16 marchandises sur la tablette, en conduite et sur les colis | 37 | `UP-Tablette` |
+| 0.9.7 | 01/01/2027 | Pictogrammes des 16 marchandises sur la tablette, en conduite et sur les colis | 37 | [`3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad) |
 | 0.9.6 | 01/01/2027 | Intégration sur main, tarif initial, retenues et net versé dans les commandes | 37 | [`4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416) |
 | 0.9.5 | 01/01/2027 | Badge personnel, portrait en tenue et pointage animé | 37 | [`b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4) |
 | 0.9.4 | 01/01/2027 | Pointage quotidien, expéditions libres le jour J et préparation de J+1 | 37 | [`6ed8e16`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/6ed8e168b4d85cdaad990bbc0ce7b398f8298244) |
