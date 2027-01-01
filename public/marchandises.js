@@ -91,7 +91,7 @@ const freight=(()=>{
     const diesel=available(date,true) && yard.owned('diesel')?
       `<button data-special="${date}" data-block="1">Choisir le bloc de fonte · D50 · 1 850 kg · E02 · Achat 180 € · Départ 580 €</button>`:''
     const button=available(date)?`<button data-special="${date}" class="primary">Choisir ce lot</button>`:''
-    return `<div class="freight-terms" style="--route:${item.color}"><b class="rack">${item.sku}</b>
+    return `<div class="freight-terms" style="--route:${item.color}">${goodsIcon.badge(item)}
       <div><strong>${item.goods} · ${item.mass} kg</strong> <b>${item.dock} · J${date}</b>
       <p>${item.client} · Achat ${euros.format(item.price)} · Recette ${euros.format(item.rate)}</p>
       <p>${item.handling}</p>

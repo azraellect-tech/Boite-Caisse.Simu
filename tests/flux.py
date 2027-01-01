@@ -45,7 +45,8 @@ with sync_playwright() as pw:
     page.keyboard.press('Tab')
     assert page.locator('.flow-order').count() == 5
     assert page.locator('.order-row strong').all_text_contents() == [f'Q{i:03}' for i in range(1,11)]
-    assert page.locator('.flow-order .rack').all_text_contents() == ['FO','PA','IN','IM','TE']
+    icons = page.locator('.flow-order .rack svg')
+    assert icons.evaluate_all('icons=>icons.map(icon=>icon.dataset.product)') == ['FO','PA','IN','IM','TE']
     assert evaluate('ordersOn(1).every(o=>o.size===2 && o.ready-o.arrival===72000)')
     for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
         page.set_viewport_size({'width':w,'height':h})

@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.6** · Windows x64 · `main` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** | 153,4 Mo | `ee840e6880a680f9da5f2cf541932e6e3d924628d18e95cb672d0152a2774243` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** | 131,7 Mo | `a11f66eeffb239c514f8b4d80eabfeaef4e60fb6f9add6bddd21416a96d3df58` |
-
-Portables non signés · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416) · Protocole LAN 37
+**Jeu et serveur · v0.9.7** · Windows x64 · `UP-Tablette` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,7 +11,7 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.6** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.7** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
 
 ### Commencer la journée
 
@@ -32,10 +25,25 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 
 Le journal distingue le tarif initial, les retenues par colis et le **net versé** pour la commande. Par exemple, à 56 % d’état, un colis à 180 € subit une décote de 5 % (9 €). Le client verse **171 €**. Les primes figurent à part dans **Finances**.
 
+### Retrouver un colis
+
+Chaque marchandise a son **pictogramme**. Repérez-le dans **Commandes**, puis cherchez le même dessin sur le bandeau coloré de l’étiquette, à côté de la destination et du poids. Si deux colis portent le même dessin, comparez leur référence avec celle de la commande avant de les expédier.
+
+Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le budget du lendemain, le manifeste des conteneurs et le rappel en conduite.
+
 <details>
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.6 · Journal des commandes · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** | 153,4 Mo | `ee840e6880a680f9da5f2cf541932e6e3d924628d18e95cb672d0152a2774243` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** | 131,7 Mo | `a11f66eeffb239c514f8b4d80eabfeaef4e60fb6f9add6bddd21416a96d3df58` |
+
+Portables non signés · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416) · Protocole LAN 37
 
 **0.9.5 · Badge personnel · LAN 37**
 
@@ -397,11 +405,11 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 [Tarifs, défis et commandes](CONCEPT.md#parc-de-véhicules--progression-17715) · [Feuille de route](ROADMAP.md) · En LAN, utilisez la même révision sur les deux postes.
 
-## Branche main et publications officielles
+## Essai UP-Tablette et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.6 de même révision [en tête de page](#quai-07). Le dépôt les conserve dans le dossier `windows` de `main`.
+Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.7 de même révision [en tête de page](#quai-07). Les deux fichiers de cet essai se trouvent dans le dossier `windows` de `UP-Tablette`.
 
-[Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose `Quai-07-v0.9.6-Windows-x64.exe`. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
+Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose `Quai-07-v0.9.6-Windows-x64.exe`. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
 
 Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. Conservez cette archive pour les essais de la 17.6.
 
@@ -613,7 +621,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.6](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.7](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

@@ -902,7 +902,8 @@ function attachTickets(carton) {
 }
 function assignShipment(p,bill) {
   p.bill=bill
-  freight.setup(p,productFor(bill))
+  const product=productFor(bill)
+  freight.setup(p,product)
   importsYard.packaging(p)
   handling.collar(p,bill?.half)
   p.box.scale.y=bill?.half ? .52 : 1
@@ -910,17 +911,18 @@ function assignShipment(p,bill) {
   if(!bill) return
   p.mass=bill.mass
   for(const band of p.box.children.slice(1,3)) {
-    band.material.color.set(productFor(bill).color)
+    band.material.color.set(product.color)
     band.scale.x=.095
   }
   const ctx=p.ticket.image.getContext('2d')
   const dark='#101c27'
   ctx.fillStyle='#fffcf0'
   ctx.fillRect(0,0,384,256)
-  ctx.fillStyle=productFor(bill).color
+  ctx.fillStyle=product.color
   ctx.fillRect(0,0,384,68)
   ctx.fillStyle=dark
-  ctx.font='900 62px sans-serif'
+  goodsIcon.draw(ctx,product.sku,8,4,60)
+  ctx.font='900 48px sans-serif'
   const route=handling.taskLoad(p)?(bill.s01 || (bill.half?'½ LOT':bill.incident?'SOS':'MISSION')):bill.dock || 'STOCK'
   if(!p.special) for(const side of p.box.children) {
     if(side.geometry!==ticketShape || side.rotation.x) continue
@@ -928,13 +930,14 @@ function assignShipment(p,bill) {
     side.scale.x=bill.half?w*.66:w
     side.scale.y=(side.position.x ? .61 : .45)*(bill.half?1.26:1)
   }
-  ctx.fillText(productFor(bill).sku+' · '+route,12,56,228)
+  ctx.fillText(route,82,52,155)
   ctx.font='bold 30px sans-serif'
   ctx.textAlign='right'
-  ctx.fillText(bill.mass+' kg',370,45)
+  ctx.fillText(bill.mass+' kg',370,45,120)
   ctx.textAlign='center'
-  ctx.font='900 142px sans-serif'
-  ctx.fillText(bill.ref,192,189,365)
+  // Laisser de la place à la descendante du Q avant les barres et l'alerte fragile.
+  ctx.font='900 126px sans-serif'
+  ctx.fillText(bill.ref,192,172,365)
   ctx.textAlign='left'
   // Decorative routing bars below the human-readable identifier.
   if(bill.code) {
@@ -6291,8 +6294,9 @@ function updateTask() {
   const b=p.bill
   const label=b.ref+' · '+b.goods+' · '+(b.code?'N° '+b.code:'Réserve')
   if(task.querySelector('strong').textContent!==label) {
-    task.style.setProperty('--route',productFor(b).color)
-    task.querySelector('b').textContent=productFor(b).sku
+    const product=productFor(b)
+    task.style.setProperty('--route',product.color)
+    task.querySelector('b').innerHTML=goodsIcon.svg(product.sku)
     task.querySelector('strong').textContent=label
   }
   const action=sortHint(p)
@@ -6775,7 +6779,7 @@ function orderCard(order) {
   const price=orderPrice(order,lines)
   if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}"
     data-order-code="${order.code}"${target} style="--route:${product.color}">
-    <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
+    ${goodsIcon.badge(product)}
     <div><small>N° ${order.code} · J${order.day}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div>
       ${order.mission?`<small class="mission-pay">${order.mission.label} · +${euros.format(order.mission.bonus)} / palette</small>`:''}
       ${order.group?'<small class="mission-pay">Groupage · Marchandises fournies</small>':''}
@@ -6787,6 +6791,7 @@ function orderCard(order) {
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
     <div class="order-top">
+      ${goodsIcon.badge(product)}
       <div><small>Commande n° ${order.code} · ${shippingMethod(order.dock)}</small><h3>${order.client}</h3></div>
       <b>${order.dock}</b>
     </div>
@@ -7090,7 +7095,7 @@ function renderStock(panel) {
       if(tracking && !loads.length) return ''
       const held=loads.filter(p=>!!p.bill.dock).length
       return `<section class="stock-group" style="--route:${product.color}">
-        <div><b class="rack">${product.sku}</b><strong>${product.goods}</strong>
+        <div>${goodsIcon.badge(product)}<strong>${product.goods}</strong>
           <span>${quantities(loads.length,held)}</span></div>
         ${loads.map(p=>{
           const b=p.bill
@@ -7110,7 +7115,7 @@ const note=document.querySelector('#purchase-note')
 const productList=document.querySelector('#products')
 productList.innerHTML=products.map(({sku,color,goods,price,mass,handling})=>`
   <div class="product" style="--route:${color}">
-    <b class="rack">${sku}</b>
+    ${goodsIcon.badge({sku,color,goods})}
     <div class="product-name"><strong>${goods}</strong><small>${euros.format(price)} / colis${mass?` · ${mass} kg`:''}</small>
       ${handling?`<small>${handling}</small>`:''}</div>
     <div class="product-stat"><small>En réserve</small><b class="free"></b></div>
@@ -7289,7 +7294,7 @@ function renderContracts(panel,orders) {
     const forecast=signed && day<=lastOrderDayForCommands() &&
       specialOrders(day,shift).find(order=>order.slot===offer.slot)
     return `<article class="contract" style="--route:${product.color}">
-      <div class="contract-head"><b class="rack" aria-hidden="true">${product.sku}</b>
+      <div class="contract-head">${goodsIcon.badge(product)}
         <h3>${offer.client}</h3><span class="contract-state"${signed?' data-signed':''}>${label}</span></div>
       <dl class="contract-terms">
         <div><dt>À préparer</dt><dd>${offer.size} ${offer.size===1?'palette':'palettes'} · ${product.goods}</dd></div>

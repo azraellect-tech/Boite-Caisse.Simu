@@ -67,7 +67,7 @@ function budgetPreview(balance) {
   const percent=cost?clamp(Math.round(100*balance/cost),0,100):100
   const label=count===1?'palette':'palettes'
   const detail=rows.filter(row=>row.missing).map(({item,missing})=>
-    `<span title="${item.goods}">${missing} × ${item.sku}</span>`).join('')
+    `<span>${missing} × ${goodsIcon.badge(item)}</span>`).join('')
   let advice=''
   if(shortage && suggestion) {
     const {order,item,qty,cost}=suggestion

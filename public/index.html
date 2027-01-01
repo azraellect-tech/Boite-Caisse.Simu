@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.6">
+<meta name="quai-version" content="0.9.7">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -424,6 +424,7 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
 .order-top{justify-content:space-between;gap:.5em}
 .order-top small{color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-size:.77em;font-weight:700}
 .order h3{margin:.25em 0 0;border:none;padding:0;letter-spacing:-.02em;color:white;font-size:1.4em}
+.order-top>div{flex:1;min-width:0}
 .order-top b{background:var(--route);color:#11202c;font-size:1.13em;padding:.36em .65em;border-radius:5px}
 .order-terms{justify-content:space-between;gap:.4em;border-block:1px solid var(--line);margin:1.15em 0;padding:1em 0}
 .order-terms small{display:block;color:var(--muted);font-size:.83em;margin-bottom:.3em}
@@ -637,8 +638,10 @@ body:not(.on-foot) #view:has(#inspection.left) #orders-toggle{left:auto;right:1.
 #task{position:absolute;top:calc(2% + 3.65em);left:1.5%;display:grid;grid-template-columns:auto 1fr;
  gap:.25em .8em;align-items:center;font-size:clamp(12px,1vw,15px);padding:.75em 1em;
  background:#101e29ed;border-radius:8px;pointer-events:none;box-shadow:0 6px 20px #08121844}
-.rack{display:grid;place-items:center;background:var(--route);color:#11202c;font:850 1.45em monospace;
+.rack{display:grid;place-items:center;flex:none;background:var(--route);color:#101c27;font-size:1.45em;
  width:1.8em;height:1.8em;border-radius:5px}
+.rack svg{display:block;width:78%;height:78%}
+.budget-detail .rack{display:inline-grid;vertical-align:middle;font-size:.95em;color:#101c27}
 #task b{grid-row:span 2}
 #task span{color:var(--route)}
 #sort-hint{margin:.5em 1em 0;color:var(--route);font-weight:650}
@@ -2565,6 +2568,7 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <script src="bench-lan.js"></script>
 <script src="sons.js"></script>
 <script src="sons-pieton.js"></script>
+<script src="pictogrammes.js"></script>
 <script src="marchandises.js"></script>
 <script src="remorques.js"></script>
 <script src="manutention.js"></script>

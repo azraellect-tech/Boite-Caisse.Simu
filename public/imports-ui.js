@@ -87,7 +87,8 @@ const importsUI=(()=>{
 #cour-imports .im-bays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.64em}
 #cour-imports .im-bays button{display:flex;align-items:center;text-align:left;gap:.7em;padding:.8em;border-radius:.72em}
 #cour-imports .im-bays button[aria-pressed=true]{border-color:#ffbf4a;background:#283839;color:#ffcb6b}
-#cour-imports svg{width:3.85em;flex-shrink:0}
+#cour-imports .im-bays svg{width:3.85em;flex-shrink:0}
+#cour-imports .im-row .rack{font-size:1.1em}
 #cour-imports .im-bays strong{font-size:1.16em}
 #cour-imports small{font-size:.86em;display:block;color:#b9ced8;font-weight:500;line-height:1.45}
 #cour-imports .im-body{display:grid;grid-template-columns:1.21fr 1fr;gap:1.35em;margin:1.1em 0 .72em}
@@ -148,7 +149,7 @@ const importsUI=(()=>{
     if(!s) {
       for(const sku of t.skus) {
         const p=products.find(item=>item.sku===sku),count=skus.filter(u=>u===sku).length
-        rows+=`<div class="im-row"><span>${p.goods}<small>${sku==='EL'?'Sans palette · Pinces P24':sku==='BL'?'1 850 kg · D50':sku} · ${money(p.price)} / unité</small></span>
+        rows+=`<div class="im-row">${goodsIcon.badge(p)}<span>${p.goods}<small>${sku==='EL'?'Sans palette · Pinces P24 · ':sku==='BL'?'1 850 kg · D50 · ':''}${money(p.price)} / unité</small></span>
           ${[-1,1].map(n=>`<button data-sku="${sku}" data-step="${n}" aria-label="${n<0?'Retirer':'Ajouter'} · ${p.goods}" ${confirm || (n<0?!count:skus.length>=t.max)?'disabled':''}>${n<0?'−':'+'}</button>`).join('<b>'+count+'</b>')}</div>`
       }
       const q=importStock.quote(i,skus)
@@ -167,7 +168,7 @@ const importsUI=(()=>{
         const n=bill?.first?bill.first+k:s.id===0?-101:null
         const label=n===null || s.id===0 && ['waiting','arrival'].includes(s.status)?'En route':productsLeft.some(q=>q.bill?.number===n)?'À sortir':'Sorti'
         const ref=n===null?'N° '+(k+1):n<0?'BC1':(careerMode?'Q':'L')+String(n).padStart(3,'0')
-        rows+=`<div class="im-row"><b>${ref}</b><span>${p.goods}${sku==='EL'?' · P24':''}</span><em>${label}</em></div>`
+        rows+=`<div class="im-row">${goodsIcon.badge(p)}<b>${ref}</b><span>${p.goods}${sku==='EL'?' · P24':''}</span><em>${label}</em></div>`
       }
       const status=importsYard.progress(c,i)
       const tips=d.trip?.i===i && d.trip.phase==='fold'?'Restez en retrait pendant le repli des appuis.':

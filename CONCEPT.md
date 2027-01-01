@@ -1,12 +1,10 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Jeu et serveur · v0.9.6** · Windows x64 · `main` · LAN 37
-
-**[Client Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416)
+**Jeu et serveur · v0.9.7** · Windows x64 · `UP-Tablette` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
-La **0.9.6** correspond à la sixième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
+La **0.9.7** correspond à la septième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
 
 [Compilation](#lancer-et-compiler-depuis-le-dépôt) · [Téléchargement et vérification](#télécharger-lexécutable)
 
@@ -24,6 +22,10 @@ Le journal distingue le tarif initial, les retenues par colis et le **net versé
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.6 · Journal des commandes · LAN 37**
+
+**[Client Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416)
 
 **0.9.5 · Badge personnel · LAN 37**
 
@@ -95,7 +97,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 
 Le menu de l’essai 17.7.31 affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
-**Version du jeu · v0.9.6** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.9.7** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Avancement** — Le 31 décembre 2026, `main` a intégré la 17.7 jusqu’à la révision [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846). Elle fait suite au [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La 17.7 réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
@@ -107,7 +109,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Poursuivre la série 0.9 sur `main`, à partir de la 0.9.6. La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Poursuivre la 0.9.7 sur `UP-Tablette`, créée depuis `main` à la révision `c5f4607` (0.9.6). La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -562,14 +564,16 @@ En LAN, chaque cariste possède son propre transpalette. Les deux peuvent manœu
 
 ### Étiquettes et fiche du colis
 
-Sur les quatre côtés du carton et le dessus, le code produit et la couleur du bandeau identifient le contenu. Les sangles d’origine reprennent cette couleur. Les renforts posés à la main sont orange. L’étiquette affiche la masse, la référence et **STOCK**, puis le numéro de commande et le quai prévu dès la réservation. Les références commencent par **Q001** en carrière et **L001** en mode libre. Les rangées A, B et C ont le même marquage neutre. Tous les produits peuvent occuper toutes les travées.
+Chacune des **16 marchandises** possède un pictogramme. Il figure en haut de l’étiquette, sur le bandeau coloré qui indique aussi la destination et la masse. Sur les sept produits en carton, l’étiquette couvre les quatre côtés et le dessus. Les neuf charges spéciales portent quatre plaques latérales. Les étiquettes du touret suivent sa rotation. Une marge sous la référence sépare le Q du code-barres.
+
+Le pictogramme identifie le produit. La **référence** permet de choisir le bon colis parmi plusieurs exemplaires. Les sangles d’origine reprennent la couleur du bandeau. Les renforts posés à la main sont orange. L’étiquette affiche la masse, la référence et **STOCK**, puis le numéro de commande et le quai prévu dès la réservation. Les références commencent par **Q001** en carrière et **L001** en mode libre. Les rangées A, B et C ont le même marquage neutre. Tous les produits peuvent occuper toutes les travées.
 
 **I** ouvre ou ferme la fiche sans arrêter la simulation. La fiche indique la référence, le client, le type de marchandise, la masse physique, la valeur déclarée, la fragilité, la destination, le jour et l’heure limites et la position actuelle. **N** passe au colis suivant dans la vue. La référence du colis consulté s’affiche aussi au-dessus du carton lorsqu’il est visible et que le chariot ne le porte pas.
 
 - **Vue extérieure.** Cliquer sur un carton pour le sélectionner. Un clic ailleurs dans la scène referme la fiche. Sans sélection explicite, la fiche privilégie la charge portée puis le carton proche des fourches. En approche, la fiche et le guide des fourches se placent sur des côtés opposés. S’il manque de la hauteur, le rappel des livraisons occupe la place libre entre les deux.
 - **Cabine.** Viser le carton avec le réticule et ouvrir la fiche avec **I**. La sélection automatique suit le regard. **N** permet de choisir un voisin si le mât gêne la lecture. Fermer puis rouvrir la fiche pour retrouver la sélection automatique. Les clics continuent à commander la hauteur des fourches.
 
-| Code | Produit | Couleur | Achat par colis | Client actuel | Valeur déclarée | Fragilité |
+| Code interne | Produit | Couleur | Achat par colis | Client actuel | Valeur déclarée | Fragilité |
 |---|---|---|---:|---|---:|---|
 | FO | Fournitures | Orange | 20 € | Ateliers Marceau | 1 250 € | Standard |
 | PA | Papeterie | Bleu | 15 € | Papeterie Dumas | 1 250 € | Standard |
@@ -601,12 +605,13 @@ La valeur déclarée représente la marchandise. L’électroménager pèse 1 30
 
 Pendant la consultation, le clavier et la souris commandent la tablette. Le chariot ralentit sur son élan, les fourches terminent la manœuvre engagée et une charge peut toujours basculer. **Tab**, **Échap** ou **Fermer** rend la main au conducteur. Pour mettre le jeu en pause, fermer la tablette puis appuyer sur **Échap**. La fiche du colis reste consultable en roulant avec **I**.
 
+- **Repérage des marchandises.** Les commandes, les contrats, le stock et la boutique reprennent les pictogrammes des étiquettes. Le budget du lendemain et le manifeste des conteneurs utilisent les mêmes dessins.
 - **Commandes.** Les deux cartes **Aujourd’hui** et **Demain** se parcourent au clic ou avec **← / →**. Le rappel en jeu se limite aux demandes à expédier et aux reports. La prévision sépare les besoins du lendemain et renvoie vers la boutique. Les finances restent consultables pour les jours passés.
 - **Boutique.** Choisir de 0 à 99 colis par produit avec les boutons − et + ou au clavier. Dans un champ de quantité, ↑ et ↓ modifient la valeur. Le panier indique le total, le solde restant et l’heure d’arrivée. **Commander** valide le panier complet, débite immédiatement la trésorerie et sauvegarde les lots. Un panier vide, invalide ou trop cher est refusé. À 18 h, la boutique de marchandises ferme. Le bilan conserve sa boutique d’équipement du chariot.
 - **À acheter.** Les besoins de chaque produit tiennent compte des commandes du jour, des reports, du stock disponible et des lots en route. La prévision de demain ne décompte jamais une deuxième fois le stock nécessaire aujourd’hui.
 - **Stock.** L’inventaire regroupe les colis présents par produit et indique le jour du lot, la référence, la position, la travée et le niveau éventuels, ainsi que l’affectation ou la mention « En réserve ». Un colis n’est disponible qu’après son déchargement. Les tapis bloqués conservent leur file.
 - **Réservation.** Le client obtient les plus anciennes références disponibles du produit demandé, quelle que soit la travée. Une palette au sol ou sur les fourches peut être réservée. Si une palette réservée casse ou part au mauvais quai, la commande récupère automatiquement une autre référence disponible du même produit. À défaut, le besoin réapparaît dans la boutique et reste ouvert jusqu’au réapprovisionnement. L’incident, la pénalité et l’échéance initiale restent enregistrés. **Traiter** acquitte seulement l’alerte.
-- **Conduite.** Le rappel suit la charge portée. À vide, il privilégie la référence réservée la plus urgente, puis les arrivages à ranger. Le code produit, la référence et le numéro de commande permettent de trier deux articles du même client. Aucun emplacement n’est imposé.
+- **Conduite.** Le rappel suit la charge portée. À vide, il privilégie la référence réservée la plus urgente, puis les arrivages à ranger. Le rappel affiche le pictogramme du produit. La référence et le numéro de commande permettent de trier deux articles du même client. Aucun emplacement n’est imposé.
 - **Départs.** Chaque cycle traite une palette. Le joueur peut fractionner une commande. Seul un transfert effectif de la bonne référence au quai prévu valide sa ligne. Les palettes déjà rangées en rayon puis livrées le bon jour donnent droit à la prime de rangement de 25 €.
 - **Incidents.** Une réserve destinée à demain reste au quai sans débit si elle y est déposée en avance. Pour une référence sans demande sur les deux jours, un départ sans commande reste possible. Il retire le colis, coûte 50 € et ne valide aucune demande. L’onglet **Incidents** précise l’heure, le client, la référence et le motif. **Traiter** est disponible dans ce journal et sur la ligne de commande concernée. L’alerte sort du compteur du jour et la ligne affiche **Traité**. Le journal garde le motif, et l’expédition, les pénalités et le bilan conservent leur résultat. **↑ / ↓** change d’onglet, **← / →** change de jour et **Page précédente / suivante** fait défiler le contenu. La consultation des jours futurs est réservée au calendrier.
 
@@ -830,7 +835,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Version 0.9.6 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Version 0.9.7 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
 
 **Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Un seul badge vaut pour une journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Aux quatre indicateurs de présence s’ajoutent, pendant le geste et la confirmation, la place, le pseudo, la tenue et la progression. Chaque client produit le portrait en local. Une coupure avant lecture annule le geste. Après lecture, le pointage reste acquis au profil, y compris si le joueur change de place. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
 
@@ -1389,7 +1394,9 @@ La vue générale et le chariot LAN situé à plus de huit mètres utilisent les
 
 La vue principale est calculée en HDR linéaire. Les zones très lumineuses alimentent trois niveaux de flou. La diffusion dans l’air est évaluée au tiers de la largeur et de la hauteur, le long de chaque rayon jusqu’à la première surface visible. Elle tient compte des extensions du hangar, de la direction du soleil, de la carte d’ombres si elle est active et des deux gyrophares en LAN. La composition tient compte de la profondeur pour préserver les contours du mât. La désactivation de l’option libère les cibles de rendu et les programmes associés.
 
-Chaque carton partage une même texture d’étiquette entre ses cinq faces imprimées. Elle est réécrite à l’affectation du colis et lors d’une reprise. Aucun fichier de texture à télécharger. La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
+Les pictogrammes de la tablette et de la scène partagent le même dessin vectoriel. Chaque colis réutilise une texture de 384 × 256 pixels sur toutes ses étiquettes. À chaque affectation, y compris après réemploi du modèle ou reprise de la carrière, le jeu réimprime le bandeau et les données du colis. Le changement de version de cette texture actualise aussi les étiquettes regroupées des travées éloignées. Les codes internes restent les clés du catalogue, des achats et des sauvegardes.
+
+La carte d’ombres de 2 048 × 2 048 est calculée une fois par image et partagée avec les deux rétroviseurs. Le moteur utilise WebGL avec accélération graphique pour la fluidité. Les étiquettes des rayonnages gardent leur transparence indépendamment des textures opaques des structures.
 
 **Gags des tapis.** Chaque couloir possède sa propre paroi PBR fixe. Le menu G utilise une copie indépendante du même décor. Les panneaux et les bandes lumineuses identiques sont regroupés par géométrie et matériau. Les textures procédurales de couleur, de normales et de rugosité sont partagées par finition. Seul le rendu principal en cabine applique la pose animée au modèle du colis, puis rétablit sa transformation. La physique conserve la trajectoire du tapis. Le champ facultatif `exits[].gag` contient l’identifiant de la scène en cours. Lors de la reprise d’une ancienne sauvegarde, le jeu tire un gag pour chaque palette déjà en transit sur E01 ou E02. La préférence locale `quai07.tunnelGags` reste indépendante de la carrière.
 
@@ -1448,16 +1455,18 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 | Commande | Exécutable local |
 |---|---|
-| `npm run build:windows` | `dist/Quai-07-v0.9.6-Windows-x64.exe` |
-| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.6-Windows-x64.exe` |
+| `npm run build:windows` | `dist/Quai-07-v0.9.7-Windows-x64.exe` |
+| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.7-Windows-x64.exe` |
 
 Pour la prochaine publication, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide, les feuilles de route et les liens de téléchargement. Les portables publiés dans `windows/` précisent le rôle et la révision source.
 
 ### Vérifier une modification
 
+Pour les pictogrammes de la 0.9.7, relever le dessin et la référence dans **Commandes**. Comparer le stock, le rappel en conduite et l’étiquette du même colis. Vérifier un carton filmé, un demi-lot et une bobine en mouvement. Contrôler le bandeau après réservation d’un colis en stock, à distance dans une travée, puis après reprise de la sauvegarde. Sur une même palette réutilisée, vérifier que le dessin précédent a disparu.
+
 Pour le journal 0.9.6, lancer `python3 scripts/test_game.py commandes_jour etat_prix`. Comparer la commande 0045 à la vente de 171 € et à la prime de ponctualité dans **Finances**. Vérifier également les versements partiels, les retenues pour retard et la reprise d’une ancienne carrière.
 
-Pour reproduire les contrôles de publication de la 0.9.6, lancez `node scripts/reference.cjs` puis `python3 scripts/test_game.py`. En carrière, faites pointer chaque opérateur présent avant de tester les livraisons. Une commande du jour est disponible au pointage. Le rangement en rayon passe par `locateStock` pour enregistrer la prime. Dans les tests de rendu, déclarez le chariot distant dans le créneau du joueur concerné avant de vérifier son éclairage ou sa géométrie.
+Pour lancer les contrôles de publication de la 0.9.7, lancez `node scripts/reference.cjs` puis `python3 scripts/test_game.py`. En carrière, faites pointer chaque opérateur présent avant de tester les livraisons. Une commande du jour est disponible au pointage. Le rangement en rayon passe par `locateStock` pour enregistrer la prime. Dans les tests de rendu, déclarez le chariot distant dans le créneau du joueur concerné avant de vérifier son éclairage ou sa géométrie.
 
 Pour les vitesses 17.7.28, lancer `python3 scripts/test_game.py vitesses energie roues atelier parc_ui pause fourches`. [Le test de conduite](tests/vitesses.py) mesure les sept vitesses de pointe en première et en seconde, le recul, la précision, les butées et les animations. Avec `node tests/lan.cjs . --parc`, contrôler l’indépendance des rapports, la vitesse de l’invité et le retour au rapport avant après le recul.
 
@@ -1626,9 +1635,13 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
 
-Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.6-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.7-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
+
+Les portables 0.9.7 de la branche `UP-Tablette` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
+
+**Archive de la version 0.9.6 · LAN 37**
 
 Portables non signés · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416) · Protocole LAN 37
 
@@ -1646,8 +1659,6 @@ Avec Git LFS, récupérez les deux fichiers depuis la branche `main`. Sous Power
 git lfs pull --include="windows/Quai-07-v0.9.6-*-4f212cf-Windows-x64.exe"
 Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.6-*-4f212cf-Windows-x64.exe"
 ```
-
-Les portables 0.9.6 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.5 · LAN 37**
 
@@ -2525,3 +2536,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.6** — [Révision commune `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.6 · Contrôles de publication sur main** — [Le premier passage](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/runs/53121608952) a validé le lancement Windows, le LAN et 96 des 113 scénarios Chromium. Les 17 autres scénarios sont adaptés au pointage quotidien, aux réservations, au rangement des colis et aux quatre places en réseau. Ce complément touche les tests et la documentation. Les deux portables du dépôt conservent la révision `4f212cf`.
+
+**1er janvier 2027 · v0.9.7 · Pictogrammes des marchandises** — Sur `UP-Tablette`, les 16 dessins remplacent les initiales des produits dans la tablette, le budget, le rappel en conduite et le manifeste des conteneurs. Les étiquettes reprennent ces dessins sur leur bandeau coloré. Les références, les affectations, les sauvegardes et le protocole LAN 37 restent inchangés.
