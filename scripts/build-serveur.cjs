@@ -12,6 +12,8 @@ const config = {
 module.exports = config
 if (require.main === module) {
   const {build, Platform, Arch} = require('electron-builder')
-  build({config, targets: Platform.WINDOWS.createTarget('portable', Arch.x64), publish: 'never'})
+  // Ce fichier contient déjà la configuration du client. Indiquer son chemin évite
+  // une seconde fusion avec package.json et deux copies concurrentes de l’icône.
+  build({config: __filename, targets: Platform.WINDOWS.createTarget('portable', Arch.x64), publish: 'never'})
     .catch(error=>{console.error(error);process.exitCode=1})
 }

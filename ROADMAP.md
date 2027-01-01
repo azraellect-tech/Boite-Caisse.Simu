@@ -30,6 +30,7 @@
 
 - [x] Compiler le client et le serveur dédié depuis le même commit de `main` et les publier ensemble sur GitHub Releases.
 - [x] Fournir deux [liens directs permanents](CONCEPT.md#télécharger-lexécutable) et indiquer les empreintes SHA-256 dans les notes de publication.
+- [x] Éliminer la double copie de l’icône du serveur et contrôler sa présence dans les ressources des deux applications.
 
 ### 0.9.15 · Affichage du jeu de bureau
 

@@ -1531,6 +1531,8 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 Pour la prochaine mise à jour jouable, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide et les feuilles de route. Les liens directs de GitHub Releases restent identiques d’une version à l’autre.
 
+Le serveur charge directement `scripts/build-serveur.cjs` comme fichier de configuration. Ce fichier reprend déjà les réglages du client. Une seconde fusion avec `package.json` demanderait deux copies simultanées de `quai-07.ico` sous Windows. Vérifiez la présence de cette icône à côté de `app.asar` dans les deux dossiers `win-unpacked/resources`.
+
 ### Vérifier une modification
 
 Pour la 0.9.15, lancer le jeu et vérifier que le menu principal occupe tout l’écran. Passer en mode fenêtré avec **F11**, puis revenir au plein écran. Fermer le jeu en mode fenêtré et le relancer. Il doit de nouveau occuper tout l’écran. Sur le même poste, vérifier que la console du serveur reste en fenêtre.
@@ -2842,3 +2844,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · Portables Windows v0.9.15** — [Révision commune `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
 
 **1er janvier 2027 · v0.9.15 · Publication Windows** — Le workflow de `main` publie désormais le jeu et le serveur dédié dans la même version sur GitHub Releases. Les deux liens directs restent stables. Cette correction de diffusion conserve le jeu, les sauvegardes et le protocole LAN 37.
+
+**1er janvier 2027 · v0.9.15 · Compilation du serveur** — Le premier essai Windows de publication conjointe a bloqué une version incomplète. Le chargement unique des paramètres du serveur évite le verrouillage de l’icône pendant la création du portable. Le contrôle de distribution compare aussi l’icône de chaque application à l’original.

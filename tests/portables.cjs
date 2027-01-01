@@ -1,7 +1,7 @@
 // Exécuté après les deux compilations, avant de distribuer les portables.
 const assert = require('node:assert/strict')
 const { extractFile } = require('@electron/asar')
-const { copyFileSync, mkdirSync, statSync } = require('node:fs')
+const { copyFileSync, mkdirSync, readFileSync, statSync } = require('node:fs')
 const { join } = require('node:path')
 const { main, version } = require('../package.json')
 
@@ -13,7 +13,9 @@ for (const [role, dir, prefix, entry] of [
   ['Client', 'dist', 'Quai-07', main],
   ['Serveur', 'dist/serveur', 'Quai-07-Serveur', 'desktop/server.cjs']
 ]) {
-  const asar = join(dir, 'win-unpacked/resources/app.asar')
+  const resources = join(dir, 'win-unpacked/resources')
+  assert.deepEqual(readFileSync(join(resources, 'quai-07.ico')), readFileSync('desktop/quai-07.ico'), role)
+  const asar = join(resources, 'app.asar')
   const pkg = JSON.parse(extractFile(asar, 'package.json'))
   assert.equal(pkg.version, version, role)
   assert.equal(pkg.quaiRevision, revision, role)
