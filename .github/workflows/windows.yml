@@ -76,28 +76,49 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run build:windows -- "-c.extraMetadata.quaiRevision=$($env:GITHUB_SHA.Substring(0,7))"
+      # Définir une chaîne commune, même pour un SHA qui commence par sept chiffres.
+      - run: npm pkg set "quaiRevision=$($env:GITHUB_SHA.Substring(0,7))"
+      - run: npm run build:windows
         env:
           ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
+      - run: npm run build:server
+        if: github.ref == 'refs/heads/main'
+        env:
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
+      - name: Vérifier les versions et préparer les deux portables
+        if: github.ref == 'refs/heads/main'
+        run: node tests/portables.cjs
+      - run: node tests/transport_dedie.cjs
+        if: github.ref == 'refs/heads/main'
       - run: npm run test:desktop -- "dist/win-unpacked/Quai 07.exe" | Tee-Object "$env:RUNNER_TEMP/desktop.log"
       - run: npm run test:lan -- "dist/win-unpacked/Quai 07.exe" | Tee-Object "$env:RUNNER_TEMP/lan.log"
-      - name: Vérifier le lancement du portable distribué
+      - name: Vérifier le lancement des portables distribués
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $path = (Resolve-Path "dist/Quai-07-v$version-Windows-x64.exe").Path
-          $profileDir = Join-Path $env:RUNNER_TEMP "quai-portable-test"
-          $portable = Start-Process -FilePath $path -ArgumentList "--user-data-dir=`"$profileDir`"" -PassThru
-          for ($i=0; $i -lt 90; $i++) {
-            Start-Sleep 1
-            $window = Get-Process -Name 'Quai 07' -ErrorAction SilentlyContinue |
-              Where-Object { $_.MainWindowTitle -eq "Quai 07 · v$version" } | Select-Object -First 1
-            if ($window) { break }
-            if ($portable.HasExited) { throw 'Fermeture prématurée du portable' }
+          function Test-Portable($file, $processName, $title) {
+            $path = (Resolve-Path $file).Path
+            $profileDir = Join-Path $env:RUNNER_TEMP "profil-$processName"
+            $portable = Start-Process -FilePath $path -ArgumentList "--user-data-dir=`"$profileDir`"" -PassThru
+            for ($i=0; $i -lt 90; $i++) {
+              Start-Sleep 1
+              $window = Get-Process -Name $processName -ErrorAction SilentlyContinue |
+                Where-Object { $_.MainWindowTitle -eq $title } | Select-Object -First 1
+              if ($window) { break }
+              if ($portable.HasExited) { throw "Fermeture prématurée de $file" }
+            }
+            if (-not $window) { throw "Fenêtre introuvable pour $file" }
+            if (-not $window.CloseMainWindow() -or -not $portable.WaitForExit(30000)) {
+              throw "Fermeture impossible pour $file"
+            }
+            Write-Host "Lancement et fermeture OK · $file"
           }
-          if (-not $window) { throw 'Version du portable introuvable' }
-          $window.CloseMainWindow()
-          if (-not $portable.WaitForExit(30000)) { throw 'Fermeture du portable impossible' }
+          if ($env:GITHUB_REF -eq 'refs/heads/main') {
+            Test-Portable 'dist/publication/Quai-07-Client-Windows-x64.exe' 'Quai 07' "Quai 07 · v$version"
+            Test-Portable 'dist/publication/Quai-07-Serveur-Windows-x64.exe' 'Quai 07 Serveur' 'Quai 07 Serveur'
+          } else {
+            Test-Portable "dist/Quai-07-v$version-Windows-x64.exe" 'Quai 07' "Quai 07 · v$version"
+          }
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -110,8 +131,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Quai-07-Windows-x64
-          path: dist/Quai-07-v*-Windows-x64.exe
+          path: ${{ github.ref == 'refs/heads/main' && 'dist/publication/*.exe' || 'dist/Quai-07-v*-Windows-x64.exe' }}
           if-no-files-found: error
+          overwrite: true
+          compression-level: 0
 
   release:
     if: github.ref == 'refs/heads/main'
@@ -120,29 +143,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
       - uses: actions/download-artifact@v4
         with:
           name: Quai-07-Windows-x64
-      - name: Publier le téléchargement Windows
+          path: portables
+      - name: Publier ensemble le jeu et le serveur et vérifier les téléchargements
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          latest=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
-          if [[ "$latest" != "$GITHUB_SHA" ]]; then
-            exit 0
-          fi
-          files=(Quai-07-v*-Windows-x64.exe)
-          [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
-          file="${files[0]}"
-          version=${file#Quai-07-v}
-          version=${version%-Windows-x64.exe}
-          tag="windows-${GITHUB_SHA:0:7}"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "$file" --clobber
-          else
-            gh release create "$tag" "$file" \
-              --target "$GITHUB_SHA" --latest --title "Quai 07 · v$version · Windows ${GITHUB_SHA:0:7}" \
-              --notes "Version portable pour Windows 64 bits. Lancez $file pour jouer hors ligne."
-          fi
+        run: bash scripts/publication-windows.sh

@@ -2,7 +2,7 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
-**[Client Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Serveur-4de0107-Windows-x64.exe)** · [Sources `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -1529,7 +1529,7 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 | `npm run build:windows` | `dist/Quai-07-v0.9.15-Windows-x64.exe` |
 | `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.15-Windows-x64.exe` |
 
-Pour la prochaine publication, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide, les feuilles de route et les liens de téléchargement. Les portables publiés dans `windows/` précisent le rôle et la révision source.
+Pour la prochaine mise à jour jouable, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide et les feuilles de route. Les liens directs de GitHub Releases restent identiques d’une version à l’autre.
 
 ### Vérifier une modification
 
@@ -1726,6 +1726,22 @@ Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.
 
 ### Télécharger l’exécutable
 
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)**
+
+Pour contrôler une publication de `main`, attendez le succès du [workflow Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain). Vérifiez que le tag de la [dernière publication](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) correspond à `windows-` suivi des sept premiers caractères du commit. Téléchargez les deux fichiers avec les liens directs ci-dessus.
+
+Dans le dossier de téléchargement, exécutez cette commande PowerShell et comparez chaque empreinte SHA-256 à celle des notes de publication.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -Path ".\Quai-07-Client-Windows-x64.exe", ".\Quai-07-Serveur-Windows-x64.exe"
+```
+
+Avant de rejoindre une partie, comparez la version et la révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. En cas d’écart, reprenez les deux fichiers sous le même tag.
+
+**Archive Git LFS de la version 0.9.15 · LAN 37**
+
+Les empreintes suivantes concernent uniquement les fichiers archivés dans `windows/` pour la révision `4de0107`.
+
 Portables non signés · [Sources `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) · Protocole LAN 37
 
 **[Client Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)** · 154 441 628 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)
@@ -1743,7 +1759,7 @@ git lfs pull --include="windows/Quai-07-v0.9.15-*-4de0107-Windows-x64.exe"
 Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.15-*-4de0107-Windows-x64.exe"
 ```
 
-Les portables 0.9.15 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
+Utilisez les deux portables de cette archive ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.14 · LAN 37**
 
@@ -2824,3 +2840,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.15 · Démarrage en plein écran** — Le jeu de bureau démarre en plein écran à chaque lancement. La touche **F11** permet de passer en mode fenêtré et de revenir au plein écran. La console du serveur dédié reste en fenêtre. Le doublage français du patron, les sauvegardes et le protocole LAN 37 sont conservés.
 
 **1er janvier 2027 · Portables Windows v0.9.15** — [Révision commune `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110). Le jeu et le serveur de la branche `main` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
+
+**1er janvier 2027 · v0.9.15 · Publication Windows** — Le workflow de `main` publie désormais le jeu et le serveur dédié dans la même version sur GitHub Releases. Les deux liens directs restent stables. Cette correction de diffusion conserve le jeu, les sauvegardes et le protocole LAN 37.

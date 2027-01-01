@@ -2,7 +2,7 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
-**[Client Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.15](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Serveur-4de0107-Windows-x64.exe)** · [Sources `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -25,6 +25,11 @@
 | 0.9.13 | Pointage de sortie et appel du patron à 18 h | 37 |
 | 0.9.14 | Doublage français du patron | 37 |
 | **0.9.15** | **Démarrage en plein écran et raccourci F11** | **37** |
+
+### 0.9.15 · Publication Windows du 1er janvier 2027
+
+- [x] Compiler le client et le serveur dédié depuis le même commit de `main` et les publier ensemble sur GitHub Releases.
+- [x] Fournir deux [liens directs permanents](CONCEPT.md#télécharger-lexécutable) et indiquer les empreintes SHA-256 dans les notes de publication.
 
 ### 0.9.15 · Affichage du jeu de bureau
 

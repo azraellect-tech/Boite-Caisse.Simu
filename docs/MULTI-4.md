@@ -2,7 +2,9 @@
 
 **Jeu et serveur 0.9.15 · 1 à 4 joueurs · protocole LAN 37**
 
-[Télécharger les portables Windows](../README.md) · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)** · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
+
+Pour une partie sur serveur dédié, récupérez les deux fichiers de la [même publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Évitez de mélanger un exécutable d’archive et un téléchargement récent, même si les deux affichent le même numéro de version.
 
 Installez le **Client** sur chaque PC de jeu. Un joueur peut héberger depuis le client. Si la partie doit continuer quand ce joueur quitte le jeu, lancez le **Serveur** sur un seul PC. Tous les joueurs rejoignent alors ce serveur depuis leur client.
 

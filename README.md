@@ -2,12 +2,9 @@
 
 **Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
 
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)** | 154,4 Mo | `095f7bd9c4952ad2ba9473d393612fc248eddbf4f74f9200fd066e11a097f46b` |
-| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Serveur-4de0107-Windows-x64.exe)** | 131,7 Mo | `44360a5cddadb5c36c176ac1934eb915068b75d7ff396cd7827feea669398f65` |
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-Windows-x64.exe)**
 
-Portables non signés · [Sources `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) · Protocole LAN 37
+Ces liens donnent accès aux deux portables Windows non signés de la [dernière publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Ses notes indiquent la révision commune et les empreintes SHA-256.
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -91,6 +88,15 @@ Les 16 pictogrammes servent aussi dans les contrats, le stock, la boutique, le b
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.15 · Démarrage en plein écran · Archive Git LFS `4de0107` · LAN 37**
+
+| Portable Windows x64 | Taille | SHA-256 |
+|---|---:|---|
+| **[Télécharger le client](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Client-4de0107-Windows-x64.exe)** | 154,4 Mo | `095f7bd9c4952ad2ba9473d393612fc248eddbf4f74f9200fd066e11a097f46b` |
+| **[Télécharger le serveur](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.15-Serveur-4de0107-Windows-x64.exe)** | 131,7 Mo | `44360a5cddadb5c36c176ac1934eb915068b75d7ff396cd7827feea669398f65` |
+
+Portables non signés · [Sources `4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) · Protocole LAN 37
 
 **0.9.14 · Doublage français du patron · LAN 37**
 
@@ -541,9 +547,9 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Portables de main et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.15 de même révision [en tête de page](#quai-07). Les deux fichiers se trouvent dans le dossier `windows` de `main`.
+À chaque mise à jour de `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile le jeu et le serveur depuis le même commit. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) regroupe les deux exécutables sous le tag `windows-<révision>`. Les [liens directs](#quai-07) restent les mêmes à chaque publication.
 
-Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose le portable de la branche principale. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
+Pour retrouver une révision précise, téléchargez les deux fichiers depuis la même publication. Le dossier `windows/` conserve les archives Git LFS des essais.
 
 Le [portable du garage sud 17.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) est archivé sur `main` au commit `8e67411`. Son menu affiche `0509992` et il utilise le protocole LAN 24. Conservez cette archive pour les essais de la 17.6.
 
