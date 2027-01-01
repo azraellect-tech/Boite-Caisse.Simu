@@ -2,14 +2,22 @@
 // L'appel est local au joueur qui vient de franchir 18 h sans badger.
 const bossCall=(()=>{
   const panel=document.getElementById('boss-call')
+  let stopVoice
   function show() {
     document.getElementById('boss-day').textContent='Jour '+shift.day
     panel.showModal()
     effects.play('open',.61)
     panel.classList.add('boss-live')
+    stopVoice=effects.patron(()=>{
+      // Recadrer les gestes sur le départ réel du son après décodage.
+      for(const a of panel.getAnimations({subtree:true}))
+        if(a.animationName?.startsWith('qboss-')) a.currentTime=0
+    })
   }
   function dismiss() {
     if(!panel.open) return
+    stopVoice?.()
+    stopVoice=null
     panel.classList.remove('boss-live')
     panel.close()
   }

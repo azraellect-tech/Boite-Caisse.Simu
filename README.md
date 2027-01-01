@@ -1,13 +1,6 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.13** · Windows x64 · `main` · LAN 37
-
-| Portable Windows x64 | Taille | SHA-256 |
-|---|---:|---|
-| **[Client · v0.9.13](windows/Quai-07-v0.9.13-Client-fc595d6-Windows-x64.exe)** | 154,4 Mo | `f6736d1b5a2f5807c41a3f6bd88290eff1b3ab3d99689511b6018b224a416729` |
-| **[Serveur · v0.9.13](windows/Quai-07-v0.9.13-Serveur-fc595d6-Windows-x64.exe)** | 131,7 Mo | `59e8134d42fe571203cb99709ac1aa8e16df62ceacd97310853d42cb524dccfd` |
-
-Portables non signés · Révision `fc595d6` · Protocole LAN 37
+**Jeu et serveur · v0.9.14** · Windows x64 · `main` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -18,7 +11,9 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.13** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.14** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+
+En **0.9.14**, le patron a trouvé sa voix. À 18 h, il rappelle à l’ordre les retardataires en français, d’une grosse voix bougonne. Réglez-la dans **Options → Volume des bruitages**.
 
 La **0.9.13** ajoute le pointage de sortie et [l’appel du patron](docs/Quai-07-Patron-0.9.13.png) à 18 h pour les retardataires.
 
@@ -57,7 +52,7 @@ En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage
 
 Le personnage sort son badge **Quai 07** de sa poche, le présente au lecteur et le range. Le pointage compte au contact. La borne affiche le pseudo et le portrait en tenue, une coche verte et « Au boulot Feignasse !!! ». Le message reste quatre secondes. Le joueur suivant peut pointer tout de suite et sa confirmation remplace la précédente.
 
-**Fin de service.** Dès **17 h 30**, revenez à pied à la pointeuse du garage sud et appuyez sur **E**. La borne confirme la sortie au contact du badge. Le service se termine à **18 h** pour toute l’équipe. Si vous avez oublié de pointer, le patron vous appelle sur la tablette. Cliquez sur **Valider et voir le bilan** ou appuyez sur **Entrée** ou **Espace**. Le bilan s’ouvre directement, sans pénalité.
+**Fin de service.** Dès **17 h 30**, revenez à pied à la pointeuse du garage sud et appuyez sur **E**. La borne confirme la sortie au contact du badge. Le service se termine à **18 h** pour toute l’équipe. Si vous oubliez de pointer, le patron vous appelle sur la tablette. Sa réplique reste lisible même si vous coupez le son. Cliquez sur **Valider et voir le bilan** ou appuyez sur **Entrée** ou **Espace** pour interrompre la voix et ouvrir le bilan sans pénalité.
 
 En solo, personnalisez le nom dans **Vestiaire → Tête → Visage et cheveux → Pseudo du badge**, puis choisissez **Porter cette tenue**. Par défaut, le badge reprend le dernier pseudo enregistré sur le poste, ou « Cariste 1 ». En réseau, chaque joueur choisit son pseudo dans le salon.
 
@@ -519,7 +514,7 @@ Depuis la 17.7, la porte **Accès cour** à l’est s’ouvre automatiquement. L
 
 ## Portables de main et publications officielles
 
-Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.13 de même révision [en tête de page](#quai-07). Les deux fichiers se trouvent dans le dossier `windows` de `main`.
+Pour jouer avec le serveur dédié, téléchargez les deux portables 0.9.14 de même révision [en tête de page](#quai-07). Les deux fichiers se trouvent dans le dossier `windows` de `main`.
 
 Sur `main`, [Quai 07 Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain) compile aussi le jeu seul. Après validation, [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) propose le portable de la branche principale. Cette compilation prend la révision du commit de publication. Vérifiez le tag et la version avant le téléchargement.
 
@@ -735,7 +730,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.13](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.14](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

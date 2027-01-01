@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.13">
+<meta name="quai-version" content="0.9.14">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -2307,12 +2307,12 @@ body:has(:is(#freight-dialog,#job-dialog)[open]) #pause-menu{visibility:hidden}
     .qboss-whiskers{transform-origin:251px 197px}
     .qboss-lines{transform-origin:449px 125px}
     @media(prefers-reduced-motion:no-preference){
-      .boss-live .qboss-head{animation:qboss-grumble 4.6s ease-in-out,qboss-breathe 2.8s 4.6s ease-in-out infinite}
+      .boss-live .qboss-head{animation:qboss-grumble 5.45s ease-in-out,qboss-breathe 2.8s 5.45s ease-in-out infinite}
       .boss-live .qboss-eyes{animation:qboss-blink 3.9s .5s linear infinite}
-      .boss-live .qboss-arm{animation:qboss-wag 4.6s ease-in-out,qboss-hold 3.5s 4.6s ease-in-out infinite}
-      .boss-live .qboss-lines{animation:qboss-flash 4.6s ease-out both}
-      .boss-live .qboss-mouth{animation:qboss-speak 4.6s ease-in-out both}
-      .boss-live .qboss-whiskers{animation:qboss-bristle .48s ease-in-out 9}
+      .boss-live .qboss-arm{animation:qboss-wag 5.45s ease-in-out,qboss-hold 3.5s 5.45s ease-in-out infinite}
+      .boss-live .qboss-lines{animation:qboss-flash 5.45s ease-out both}
+      .boss-live .qboss-mouth{animation:qboss-speak 5.45s ease-in-out both}
+      .boss-live .qboss-whiskers{animation:qboss-bristle .49s ease-in-out 11}
     }
     @keyframes qboss-grumble{
       0%{transform:translateY(17px) rotate(-5deg)}
@@ -2321,13 +2321,12 @@ body:has(:is(#freight-dialog,#job-dialog)[open]) #pause-menu{visibility:hidden}
       20%,57%,91%{transform:translateY(-6px) rotate(-3deg)}
       26%,63%{transform:translateY(6px) rotate(-2deg)}
     }
+    /* Repères de la réplique française, dont les pauses après « oh » et « pointer ». */
     @keyframes qboss-speak{
-      0%,17%,25%,32%,47%,60%,67%,74%,88%,97%{transform:scale(.94,.15)}
-      100%{transform:scale(.94,0)}
-      5%,22%,54%,78%,93%{transform:scale(1,1)}
-      8%,37%,43%,51%,56%,71%,80%,85%{transform:scale(.94,.36)}
-      12%,29%,40%,45%,65%,83%{transform:scale(.77,.85)}
-      34%,49%,58%,69%{transform:scale(1,.69)}
+      0%,3%,19%,23%,29%,31%,35%,41.5%,45.5%,55%,59%,69%,86%,95%,100%{transform:scale(.94,0)}
+      6%,26%,39%,57%,74%,88%{transform:scale(1,1)}
+      9%,16%,32%,47%,51%,61%,66%,78%,83%,92%{transform:scale(.86,.43)}
+      12%,33%,49%,53%,64%,72%,81%,90%{transform:scale(.75,.79)}
     }
     @keyframes qboss-bristle{40%{transform:translateY(-4px) rotate(-1deg)}75%{transform:rotate(1deg)}}
     @keyframes qboss-wag{

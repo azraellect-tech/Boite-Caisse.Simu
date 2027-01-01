@@ -5330,7 +5330,12 @@ function setupMusic() {
   }
   const loading=new Set(),voices=new Map()
   // Keep headroom for two overlapping mixes, even at full volume.
-  const level=()=>muted.checked?0:.65*slider.valueAsNumber/100
+  let speaking=false
+  const level=()=>muted.checked?0:.65*slider.valueAsNumber/100*(speaking?.3:1)
+  select.dialogue=active=>{
+    speaking=active
+    master?.gain.setTargetAtTime(level(),context.currentTime,active?.04:.18)
+  }
   function adjust() {
     label.textContent=slider.value+' %'
     if(master) master.gain.setTargetAtTime(level(),context.currentTime,.018)
@@ -8865,7 +8870,44 @@ function setupEffects() {
       loops.delete(key)
     }
   }
-  return {play,contact,mix}
+  // Une seule réplique, décodée au premier appel et sans variation aléatoire.
+  // Une validation pendant le chargement doit également annuler la lecture.
+  let line
+  function patron(onStart) {
+    if(!volume() || document.hidden || !context) return
+    let cancelled=false,current
+    function stop() {
+      cancelled=true
+      if(!current) return
+      const {gain,source}=current
+      current=null
+      playMusic.dialogue(false)
+      gain.gain.setTargetAtTime(0,context.currentTime,.008)
+      source.stop(context.currentTime+.04)
+    }
+    async function speak() {
+      if(context.state!=='running') await unlock()
+      if(cancelled || context.state!=='running') return
+      line??=musicBytes('patron.mp3').then(bytes=>context.decodeAudioData(bytes))
+        .catch(()=>{line=null;return null})
+      const buffer=await line
+      if(!buffer || cancelled || document.hidden || !volume() || context.state!=='running') return
+      samples.set('patron',buffer)
+      current=voice('patron',false)
+      current.gain.gain.value=1
+      current.source.addEventListener('ended',()=>{
+        if(!current) return
+        current=null
+        playMusic.dialogue(false)
+      },{once:true})
+      current.source.start()
+      playMusic.dialogue(true)
+      onStart()
+    }
+    speak().catch(stop)
+    return stop
+  }
+  return {play,contact,mix,patron}
 }
 if(!serverOnly) tunnelGags.registerSounds()
 const effects=serverOnly?{mix(){},play(){},contact(key,name,speed,mass,point,locate){

@@ -1,5 +1,6 @@
 """Build the offline fixture in the same script order as the game."""
 from pathlib import Path
+from base64 import b64encode
 import re
 
 root = Path(__file__).resolve().parents[2] / 'public'
@@ -11,7 +12,11 @@ def standalone_html():
         # Standalone pages have no external GLB assets or network access.
         if name in ('modeles/GLTFLoader.js', 'modeles.js'):
             return ''
-        return f'<script>{(root / name).read_text()}</script>'
+        source = (root / name).read_text()
+        if name == 'jeu.js':
+            audio = b64encode((root / 'patron.mp3').read_bytes()).decode()
+            source = source.replace("'patron.mp3'", "'data:audio/mpeg;base64," + audio + "'")
+        return f'<script>{source}</script>'
 
     html = (root / 'index.html').read_text()
     return re.sub(r'<script src="([\w./-]+\.js)"></script>', inline, html)

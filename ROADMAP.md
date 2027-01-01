@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.13** · Windows x64 · `main` · LAN 37
-
-**[Client Windows x64 · 0.9.13](windows/Quai-07-v0.9.13-Client-fc595d6-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.13](windows/Quai-07-v0.9.13-Serveur-fc595d6-Windows-x64.exe)** · Révision `fc595d6`
+**Jeu et serveur · v0.9.14** · Windows x64 · `main` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -22,7 +20,15 @@
 | 0.9.10 | Interface de conduite, pause et Manuel du Manutentionnaire | 37 |
 | 0.9.11 | Menu principal allégé et tutoriels du mode libre | 37 |
 | 0.9.12 | Raccords des quatre angles du pavillon d’accueil | 37 |
-| **0.9.13** | **Pointage de sortie et appel du patron à 18 h** | **37** |
+| 0.9.13 | Pointage de sortie et appel du patron à 18 h | 37 |
+| **0.9.14** | **Doublage français du patron** | **37** |
+
+### 0.9.14 · Voix du patron
+
+- [x] Donner au patron une voix grave et bougonne en français. Conserver la bulle de texte pendant tout l’appel.
+- [x] Régler la voix avec les bruitages sur chaque poste et arrêter la lecture dès la validation du joueur.
+- [x] Vérifier le [doublage](tests/doublage.py) à volume nul, la validation avant et pendant la lecture et le retour de la musique en fin de phrase.
+- [ ] Confirmer sur Windows que seul le joueur sans pointage de sortie entend la réplique et que le bilan reste accessible avec les bruitages à 0 %.
 
 ### 0.9.13 · Fin de service
 
@@ -213,7 +219,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.13 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.14 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -1070,7 +1076,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.13 |
+| Étape | Fonctionnalités reprises dans la v0.9.14 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

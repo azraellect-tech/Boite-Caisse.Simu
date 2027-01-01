@@ -4,7 +4,7 @@ const config = {
   appId: client.appId + '.serveur',
   productName: 'Quai 07 Serveur',
   extraMetadata: {main:'desktop/server.cjs'},
-  files: [...client.files, 'desktop/admin.*', '!public/musique/**/*', '!public/modeles/**/*',
+  files: [...client.files, 'desktop/admin.*', '!public/musique/**/*', '!public/patron.mp3', '!public/modeles/**/*',
     '!public/pbr/**/*', '!public/phase0/**/*'],
   directories: {output: 'dist/serveur'},
   win: {...client.win, artifactName:'Quai-07-Serveur-v${version}-Windows-x64.exe'}
