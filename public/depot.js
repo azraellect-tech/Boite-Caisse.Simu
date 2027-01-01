@@ -7,6 +7,12 @@ const depotPlan=(()=>{
   // Les passages se mesurent entre faces libres, le bardage finit à l'axe des poteaux.
   const entryPostWidth=.23,entryPostL=entryL-entryPostWidth/2,entryPostR=entryR+entryPostWidth/2
   const staffZ=18.75,staffHalf=.705,staffPostWidth=.096,staffPostAxis=staffHalf+staffPostWidth/2
+  // Lecteur sur le mur extérieur, à gauche en arrivant de l'accueil.
+  // Le garde-corps passe sous le boîtier. On badge depuis la passerelle.
+  const timeClock={x:left-.46,z:staffZ-1}
+  function nearClock(p) {
+    return !!p && p.x<=left && staff(p.x,p.z) && Math.hypot(p.x-timeClock.x,p.z-timeClock.z)<=1.68
+  }
   const gateZ=-12.6,gateWidth=6.4,gateHeight=4.5
   const gatePostWidth=.232,gatePostAxis=(gateWidth+gatePostWidth)/2
   // Le premier panneau emporte le joint, y compris dans le coude du rail.
@@ -64,7 +70,7 @@ const depotPlan=(()=>{
   }
   return {left,right,axis,entryL,entryR,bottom,gateZ,gateWidth,gateHeight,gatePostWidth,gatePostAxis,
     entryPostL,entryPostR,entryPostWidth,staffZ,staffHalf,staffPostAxis,staffPostWidth,
-    seal,gateSection,gateClearance,approach,slot,inside,staff,validPoint,walls}
+    timeClock,nearClock,seal,gateSection,gateClearance,approach,slot,inside,staff,validPoint,walls}
 })()
 
 // L'ancien module D occupait les 12 m derrière le mur sud. Les deux

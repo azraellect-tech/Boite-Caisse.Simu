@@ -250,11 +250,7 @@ const jack=(()=>{
     if(!ship) return
     noteCleanStorage(p)
     playSharedSound('floor',.24,p)
-    if(!handling.taskLoad(p)) {
-      const d=exits.find(d=>d.portal.visible && onExit(p,d))
-      if(d && !d.load && !dockWaiting(d)) startShipment(d,p)
-      else if(d) p.destination=d
-    }
+    if(!handling.taskLoad(p)) return offerShipment(p)
   }
   function release(guest=false) {
     const unit=units[lanSlot(guest)]
@@ -306,8 +302,8 @@ const jack=(()=>{
     }
     if(id==='jack-drop') {
       const loaded=!!current(unit)
-      drop(unit,true)
-      return loaded?'Palette déposée · Reculez pour retirer les bras.':'Bras abaissés.'
+      const notice=drop(unit,true)
+      return notice || (loaded?'Palette déposée · Reculez pour retirer les bras.':'Bras abaissés.')
     }
     clearSlot(index)
     return 'Transpalette rangé.'

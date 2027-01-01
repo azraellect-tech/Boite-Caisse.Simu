@@ -81,7 +81,7 @@ const controlDesk=(()=>{
       result.push({id:token(kind,p),label,hint:p.bill.ref+' · '+hint,seconds,x,z,
         ...(disabled?{disabled}:{})})
     }
-    offer('scan','Scanner l’étiquette','Référence, commande, destination et délai.',.68)
+    offer('scan','Scanner l’étiquette','Référence, commande, destination et jour de départ.',.68)
     const reach=p.tier?'Redescendez la palette au sol.':d>.92?'Rapprochez-vous de la palette.':''
     offer('inspect','Inspecter la charge','État, équilibre et conseils de prise.',1.15,reach)
     const stop=reach || (p.bill.half?'Regroupez les deux demi-lots à l’atelier.':'')
@@ -117,9 +117,10 @@ const controlDesk=(()=>{
         add('Destination',screen.destination)
         if(b.s01) add('Tournée',(b.semiDock || 'E03')+' · '+b.s01)
       } else {
-        screen.destination=b.dock || 'Stock disponible'
+        const tomorrow=heldForTomorrow(p)
+        screen.destination=b.dock || (tomorrow?'Réserve J'+(shift.day+1):'Stock disponible')
         add('Destination',screen.destination)
-        add('Échéance',b.due ? (b.day?'J'+(b.dueDay||b.day)+' · ':'')+b.due:'Aucune')
+        add('Expédition',b.due?dueLabel(b):tomorrow?'Après le pointage de demain':'Aucune')
       }
       add('Valeur',euros.format(b.value))
       add('Masse',b.mass+' kg')

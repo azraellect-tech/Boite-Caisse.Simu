@@ -3,7 +3,7 @@ from pathlib import Path
 from shutil import which
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle
+from standalone import board_vehicle, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -39,8 +39,8 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     choose('career')
     choose('begin')
     board_vehicle(page)
-    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=2;renderBasket();checkout.click();closeOrders()")
-    choose('skip')
+    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;quantities[1].value=1;renderBasket();checkout.click();closeOrders()")
+    page.evaluate('advanceClock(transit)')
     page.evaluate('run(200);frame(nextSave+1)')
     assert page.evaluate('JSON.parse(localStorage.getItem(saveKey)).inlets.every(i=>i.load && i.time>1)')
     reload_game()
@@ -114,8 +114,8 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     choose('restart')
     board_vehicle(page)
     assert page.evaluate('driving() && !head.yaw && head.tilt===lookHeight()')
-    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=2;renderBasket();checkout.click();closeOrders()")
-    choose('skip')
+    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;quantities[1].value=1;renderBasket();checkout.click();closeOrders()")
+    page.evaluate('advanceClock(transit)')
     page.evaluate("""() => {
       run(600)
       for(let i=0;i<2;i++){
@@ -159,8 +159,9 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
     page.reload()
     choose('career')
     choose('begin')
-    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=2;renderBasket();checkout.click();closeOrders()")
-    choose('skip')
+    clock_in(page)
+    page.evaluate("openOrders();document.querySelector('#show-shop').click();quantities[0].value=1;quantities[1].value=1;renderBasket();checkout.click();closeOrders()")
+    page.evaluate('advanceClock(transit)')
     page.evaluate('run(123)')
     page.keyboard.press('Escape')
     choose('quit')

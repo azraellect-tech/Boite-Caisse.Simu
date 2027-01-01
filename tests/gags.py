@@ -84,11 +84,11 @@ with sync_playwright() as pw:
       launch(true)
       openOrders()
       document.querySelector('#show-shop').click()
-      quantities[0].value=2
+      quantities[0].value=quantities[1].value=1
       renderBasket()
       checkout.click()
       closeOrders()
-      document.querySelector('#skip').click()
+      advanceClock(transit)
       for(let i=0;i<600;i++) simulate(physicsStep)
       x=z=0
       const ready=JSON.stringify(captureCareer())

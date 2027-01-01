@@ -27,6 +27,8 @@ with sync_playwright() as pw:
         shift.paliers={seconds,days:Array.from({length:step},(_,i)=>({step:i+1,carry:0}))}
         shift.planning.seed=321
         schedules.delete(shift.supply)
+        reservations.clear()
+        openDailyOrders()
         openOrders()
         return paliers.day(step)
       }
@@ -99,7 +101,7 @@ with sync_playwright() as pw:
       check(j && !freight.accept(7) && after.length===before.length-1,'Mission facultative')
       check(after.every(o=>o.index!==before[slot.slot].index),'Seul le lot proposé est remplacé')
       check(paliers.brief(7).total===d.total-slot.qty*d.seconds+handling.seconds(j.id,j.dock,7),'Budget réel')
-      check(!handling.removed(shift) && handling.removed({...shift,elapsed:slot.at})===1,'Heure de retrait')
+      check(handling.removed(shift)===1 && !reservations.has(before[slot.slot].index),'Retrait immédiat de la réservation')
       morning(7)
       check(freight.accept(7) && !handling.begin(7) && freight.valid(shift),'Lot spécial')
       check(paliers.brief(7).count===d.count-slot.qty+1,'Quantité de substitution')

@@ -533,7 +533,6 @@ const fittingRoom=(()=>{
   function enter() {
     if(!available() || !front.hidden || benchmarkScene || document.querySelector('dialog[open]')) return
     cancelRecovery()
-    cancelSkipWarning()
     open(pack(uniforms.current(guest())))
   }
   function open(code) {

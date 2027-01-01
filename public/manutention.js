@@ -181,7 +181,7 @@ const handling=(()=>{
     return !['sort','mix','count'].includes(task.kind) || yard.catalog.some(v=>v.tier>0 && yard.owned(v.id))
   }
   function eligible(day) {
-    if(day!==shift.day || current()) return false
+    if(day!==shift.day || shift.onDuty===false || current()) return false
     if(!assignment(day)) return freight.windowOpen(day)
     return careerMode && shift.elapsed<closing && !byDay(day) && !shift.specials?.includes(day)
   }
@@ -203,7 +203,7 @@ const handling=(()=>{
       ;(shift.jobs??=[]).push(j)
       from.forEach((site,i)=>placeUnit(j,i,site))
       schedules.delete(shift.supply)
-      refreshSkipLabel()
+      if(!assignment(day)) replaceDailyOrder(day,freight.alternative(day).slot,true)
       renderDeliveryHud()
       changed()
       return true
@@ -224,7 +224,7 @@ const handling=(()=>{
   }
   function removed(s) {
     return s.jobs?.filter(j=>!assignment(j.day,s) &&
-      (j.day<s.day || s.elapsed>=freight.alternative(j.day,s)?.at)).length || 0
+      (j.day<s.day || j.day>=s.dailyOrdersFrom || s.elapsed>=freight.alternative(j.day,s)?.at)).length || 0
   }
   function lost(p) {
     const j=current()
@@ -362,7 +362,7 @@ const handling=(()=>{
         j.day<previous.done || (j.day===previous.done && j.start<previous.time))) ||
         !offered(j.id,j.day,s,j.dock) || s.specials?.includes(j.day)) return false
       if(s.paliers && (j.drive||0)!==equipment(j.day,j.id,j.dock,s)) return false
-      const deadline=assignment(j.day,s)?closing:freight.alternative(j.day,s)?.at
+      const deadline=assignment(j.day,s) || j.day>=s.dailyOrdersFrom?closing:freight.alternative(j.day,s)?.at
       if(!Number.isFinite(deadline) || !Number.isFinite(j.start) || j.start<0 || j.start>=deadline ||
         (j.day===s.day && j.start>elapsed) || (j.done && (j.done>s.day ||
         j.done===j.day && j.time<j.start || j.done===s.day && j.time>elapsed))) return false

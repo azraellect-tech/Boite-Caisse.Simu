@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -27,7 +27,9 @@ with sync_playwright() as pw:
     def choose(button):
         page.locator('#'+button).dispatch_event('click')
         if button in ('begin','next-day'):
-            evaluate('shift.stockDay=shift.day+1;updateClock()')
+            evaluate('shift.stockDay=shift.day+1;reservations.clear();updateClock()')
+            if button == 'next-day':
+                clock_in(page)
         assert not errors, errors
 
     def resume():

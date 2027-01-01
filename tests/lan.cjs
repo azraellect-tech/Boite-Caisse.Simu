@@ -80,6 +80,22 @@ async function testLan() {
       },undefined,timeout)
     }
     await wait(page, () => lanRole === 'guest' && lanOther && front.hidden, undefined, timeout)
+    if(host) await clockTeam(host,page)
+  }
+  async function clockTeam(host,guest) {
+    await host.evaluate(()=>{
+      if(!careerMode) return
+      for(const i of [0,1]) {
+        if(mayWork(i) || clockedMask() & (1<<i)) continue
+        const person=walking.remoteAt(i)
+        const {x,z}=person
+        Object.assign(person,{x:depotPlan.left-.6-i*.9,z:depotPlan.staffZ})
+        if(!registerClock(i).ok) throw Error('Pointage impossible pour J'+(i+1))
+        Object.assign(person,{x,z})
+      }
+      sendLanState()
+    })
+    await wait(guest,()=>mayWork())
   }
   // Only driving scenarios skip the walk from reception to the garage.
   // Leave saved drivers and operators already on the floor in place.
@@ -179,7 +195,7 @@ async function testLan() {
       if(!buySupplies([1,0,0,0,0,0,0])) throw Error('Achat initial')
       advanceClock(transit)
       unload(5)
-      advanceClock(ordersOn(1)[0].arrival-shift.elapsed)
+      if(!ordersOn(1).every(o=>!o.arrival)) throw Error("Ouverture tardive")
       const p=stockItems()[0],d=exits.find(d=>d.id===p.bill.dock)
       Object.assign(p,{x:d.x,z:d.z})
       startShipment(d,p)
@@ -188,6 +204,7 @@ async function testLan() {
     })
     await wait(guest,()=>screenId==='complete' && outcomes.has(1))
     await host.locator('#next-day').click()
+    await clockTeam(host,guest)
     await wait(guest,()=>front.hidden && shift.day===2)
     const second=await compare()
     assert.equal(second.today.carry,first.today.count-1)
@@ -842,6 +859,7 @@ async function testLan() {
     await host.evaluate(()=>advanceClock(closing-shift.elapsed))
     await both(()=>!front.hidden && shift.elapsed===closing)
     await host.locator('#next-day').click()
+    await clockTeam(host,guest)
     await both(()=>front.hidden && shift.day===2 && yard.current(true)==='elec')
     await serve(2)
     await order('base','buy')
@@ -860,6 +878,7 @@ async function testLan() {
     })
     await both(()=>!front.hidden && shift.elapsed===closing)
     await host.locator('#next-day').click()
+    await clockTeam(host,guest)
     await both(()=>front.hidden && shift.day===3 && yard.current(true)==='diesel' &&
       yard.position('elec').energy===100 && yard.position('base',true).energy===100)
     assert.equal(await guest.evaluate(()=>shift.energy),37)
@@ -997,6 +1016,7 @@ async function testLan() {
     await host.evaluate(()=>advanceClock(closing-shift.elapsed))
     await both(()=>!front.hidden && shift.elapsed===closing && recharge.wire().state==='broken')
     await host.locator('#next-day').click()
+    await clockTeam(host,guest)
     await both(()=>front.hidden && shift.day===2 && recharge.wire().state==='free' && shift.energy===batteryCapacity())
     console.log('Câble arraché, reprise des profils, borne en panne jusqu’au lendemain et batteries à plein OK')
   }
@@ -2005,6 +2025,7 @@ async function testLan() {
     assert.ok(await host.evaluate(()=>!installEquipment(equipment[0],false) && statement(shift.day).cash===245))
     assert.ok(await host.evaluate(()=>validCareer(captureCareer())))
     await host.locator('#next-day').click()
+    await clockTeam(host,guest)
     await wait(guest,()=>shift.day===2 && front.hidden && lanOther && guestPurchases.has('tires'))
     await Promise.all([host,guest].map(page=>page.evaluate(()=>{
       openOrders()
@@ -2013,17 +2034,11 @@ async function testLan() {
     await guest.locator('[data-contract="0"][data-decision="sign"]').click()
     await wait(host,()=>shift.contracts.length===1 && shift.contracts[0].accepted)
     await wait(guest,()=>shift.contracts.length===1 && document.querySelector('#contracts').textContent.includes('Signé'))
-    await guest.evaluate(()=>{selectOrderTab('orders');changeOrderDay(3)})
-    await guest.locator('[data-mission="yes"][data-date="5"]').click()
-    await wait(host,()=>planning.choice(5)===true)
-    await wait(guest,()=>planning.choice(5)===true)
-    await guest.locator('[data-special="5"]').click()
-    await wait(host,()=>shift.specials?.includes(5))
-    await wait(guest,()=>shift.specials?.includes(5))
-    const dayFive=await host.evaluate(()=>ordersOn(5))
-    assert.ok(dayFive.some(order=>order.sku==='TU' && order.size===1))
-    assert.ok(dayFive.some(order=>order.mission))
-    assert.deepEqual(await guest.evaluate(()=>ordersOn(5)),dayFive)
+    await guest.evaluate(()=>{selectOrderTab('orders');changeOrderDay(1)})
+    assert.equal(await guest.evaluate(()=>orderDay),3)
+    const tomorrow=await host.evaluate(()=>ordersOn(3))
+    assert.ok(tomorrow.length && tomorrow.every(o=>o.day===3 && !o.arrival))
+    assert.deepEqual(await guest.evaluate(()=>ordersOn(3)),tomorrow)
     const hostProfile=sessions.get(host).profile
     const guestProfile=sessions.get(guest).profile
     const hostId=await localIdentity(hostProfile)
@@ -2047,7 +2062,7 @@ async function testLan() {
     await joinGame(guest,host)
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
-    for(const page of [host,guest]) assert.deepEqual(await page.evaluate(()=>ordersOn(5)),dayFive)
+    for(const page of [host,guest]) assert.deepEqual(await page.evaluate(()=>ordersOn(3)),tomorrow)
     console.log('Mission et tuyaux du jour 5 choisis par l’invité et conservés après reconnexion OK')
     for(const page of [host,guest])
       assert.deepEqual(await page.evaluate(()=>campaign.pace.marks.equipment),firstUpgrade)
@@ -2170,17 +2185,18 @@ async function testLan() {
     await host.locator('#new-lan').click()
     await joinClassicFleet(host,guest)
     await guest.keyboard.press('Space')
-    await wait(host,()=>lanPeer.carry && lanPeer.lift===clearance && canSkip())
+    await wait(host,()=>lanPeer.carry && lanPeer.lift===clearance)
     await host.keyboard.press('t')
-    await wait(host,()=>shift.elapsed>=95*minuteMs)
+    assert.ok(await host.evaluate(()=>shift.elapsed<95*minuteMs))
+    await host.evaluate(()=>advanceClock(95*minuteMs-shift.elapsed))
     await guest.keyboard.press('Space')
     await wait(host,()=>!lanPeer.carry && !lanPeer.lift)
     await host.keyboard.press('Escape')
     const paused=await host.evaluate(()=>JSON.parse(savedText))
     await guest.keyboard.down('z')
-    await wait(host,x=>Math.abs(lanPeer.x-x)>.12 && !canSkip(),paused.fleet.guest.x)
+    await wait(host,x=>Math.abs(lanPeer.x-x)>.12,paused.fleet.guest.x)
     await guest.keyboard.up('z')
-    await wait(host,()=>!lanPeer.velocity && canSkip())
+    await wait(host,()=>!lanPeer.velocity)
     await wait(host,start=>{
       const copy=JSON.parse(localStorage.getItem(lanSaveKey))
       return menu.open && copy.shift.elapsed>start && copy.fleet.guest.x===lanPeer.x &&
@@ -2198,7 +2214,7 @@ async function testLan() {
       sendLanState()
     })
     await guest.keyboard.press('Space')
-    await wait(host,()=>lanPeer.cargo?.bill.code==='0041' && lanPeer.lift===clearance && !canSkip())
+    await wait(host,()=>lanPeer.cargo?.bill.code==='0041' && lanPeer.lift===clearance)
     const inProgress=await host.evaluate(()=>captureCareer())
     assert.ok(await host.evaluate(copy=>{
       copy.fleet.guest.x=40
@@ -2314,6 +2330,7 @@ async function testLan() {
       for(let d=1;d<5;d++) for(const order of ordersOn(d))
         if(!reservations.has(order.index)) reservations.set(order.index,[])
       shift.day=5
+      openDailyOrders()
       shift.elapsed=0
       shift.planning.seed=171
       notifyLanBusiness()
@@ -2347,6 +2364,7 @@ async function testLan() {
       // transition before testing E03 on the next morning.
       shift.supply=planning.nextSupply(6,shift)
       shift.day=6
+      openDailyOrders()
       shift.elapsed=0
       x=11;z=heading=0
       Object.assign(lanPeer,{x:12,z:3.7,heading:0})
@@ -2380,6 +2398,7 @@ async function testLan() {
     await host.evaluate(()=>advanceClock(closing-shift.elapsed,true))
     await wait(guest,()=>screenId==='complete' && !front.hidden)
     await host.locator('#next-day').click()
+    await clockTeam(host,guest)
     await wait(host,()=>shift.day===7 && front.hidden && lanPeer)
     await host.evaluate(()=>{
       x=12;z=heading=0

@@ -54,6 +54,32 @@ with sync_playwright() as pw:
       const room=hall.getObjectByName('Garage sud'),passage=18.75
       posts('garage',room,axis,south+.09,true,3.2,
         [.14,.59,1.21,1.28,1.77,4.65,6.58],[-.156,-.121,-.044,.027,.093,.117,.157])
+      // La pointeuse doit être visible et accessible depuis la passerelle,
+      // sans empiéter sur le passage ni fonctionner à travers le mur.
+      const reader=room.getObjectByName('Pointeuse · Garage sud')
+      const screen=reader.getObjectByName('Afficheur de pointage')
+      const aim=screen.getWorldPosition(new THREE.Vector3())
+      const bounds=new THREE.Box3().setFromObject(reader)
+      check(bounds.max.z<passage-depotPlan.staffHalf && bounds.min.y>1.13 &&
+        bounds.max.x<left-.2,'Encombrement de la pointeuse')
+      check(!depotPlan.nearClock({x:left+.6,z:passage}) &&
+        !depotPlan.nearClock({x:left-3,z:passage}), 'Pointage hors zone')
+      for(const depth of [.35,1.1,1.6]) {
+        const x=left-depth
+        check(passages.free(x,passage) && depotPlan.nearClock({x,z:passage}), 'Accès pointeuse '+depth)
+        const eyes=new THREE.Vector3(x,1.64,passage)
+        const sight=new THREE.Raycaster(eyes,aim.clone().sub(eyes).normalize(),0,2)
+        check(sight.intersectObject(room)[0]?.object===screen,'Lecteur masqué '+depth)
+      }
+      // Deux rangs de deux caristes de 56 cm de diamètre tiennent dans la zone.
+      for(const depth of [.5,1.15]) for(const side of [-.32,.32]) {
+        const x=left-depth,z=passage+side
+        check(passages.free(x,z) && depotPlan.nearClock({x,z}),'Pointage à quatre')
+      }
+      const lcd=screen.material.map
+      const revision=lcd.version
+      garageVisuals.opening(cour.state,0)
+      check(lcd.version===revision,'Actualisation inutile de la pointeuse')
       // Vantail fermé, à mi-course, puis escamoté dans le mur, dans les deux sens.
       function staff(dt,blocked) {
         garageVisuals.opening(cour.state,dt)
@@ -150,5 +176,5 @@ with sync_playwright() as pw:
         sample.yard.trailer.z< -32,'Ancienne annexe et positions LAN')
     }""")
     assert not errors, errors
-    print('Garage · plan, franchissements, montants est/garage/personnel, vantail, caméra, extensions et reprise OK')
+    print('Garage · plan, franchissements, montants est/garage/personnel, pointeuse, vantail, caméra, extensions et reprise OK')
     browser.close()

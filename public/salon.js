@@ -99,6 +99,14 @@ const lanLobby=(()=>{
   }
   // Les fiches ne transitent que lors des changements du salon ou du groupe.
   function publish() {
+    // Réévaluer une fois les départs et attributions de sièges terminés.
+    if(running && career) queueMicrotask(()=>{
+      if(lanRole!=='host' || !running || !front.hidden) return
+      const pending=shift.onDuty===false
+      refreshAttendance()
+      if(pending && shift.onDuty) saveCareer()
+      sendLanState()
+    })
     if(running) for(const [i,p] of players.entries()) {
       if(p?.ready && (!i || lanTruckAt(i))) p.outfit=uniforms.code(i)
     }
@@ -153,15 +161,7 @@ const lanLobby=(()=>{
     const self=players[me]
     if(lanRole) {
       if(lanDedicated) {
-        for(const id of ['next-day','skip','skip-hint']) document.getElementById(id).hidden=!career || !leader()
-        if(career && leader()) refreshSkipLabel()
-        if(room.warning && leader()) {
-          const warning=document.getElementById('skip-warning')
-          warning.textContent=room.warning
-          warning.hidden=false
-          clearTimeout(skipWarning?.timer)
-          skipWarning={timer:setTimeout(cancelSkipWarning,4500)}
-        }
+        document.getElementById('next-day').hidden=!career || !leader()
         if(career && screenId==='complete') renderReport()
         updateLanStatus()
       }
@@ -233,7 +233,7 @@ const lanLobby=(()=>{
     }
     if(!ids[i] || ids[i]!==m.playerId) return true
     if(m.kind==='lobby') {
-      if(serverOnly && (m.start || m.next || m.skip || m.rescue || m.deposit || m.purchase)) {
+      if(serverOnly && (m.start || m.next || m.rescue || m.deposit || m.purchase)) {
         if(i===leadSlot()) dedicatedServer.action(m)
       } else setProfile(i,m)
       return true

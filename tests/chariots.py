@@ -95,7 +95,7 @@ with sync_playwright() as pw:
       handle(0,false)
       run(75)
       const gap=lanPeer.x-x
-      check(carryingTruck && lanPeer.truckPose?.phase==='carried' && !canSkip(),'prise')
+      check(carryingTruck && lanPeer.truckPose?.phase==='carried','prise')
       check(Math.abs(lanModel.truck.position.y+ .20-lift-.19)<1e-6,'hauteur réelle des appuis')
       const spin=lanPeer.spins[0]
       lanHeld=['z','q']

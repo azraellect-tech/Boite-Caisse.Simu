@@ -253,7 +253,7 @@ const handlingView=(()=>{
     const slot=freight.alternative(day)
     const details=j?(j.done?`Terminée à ${clockLabel(j.time)} le jour ${j.done} · +10 XP`:
       `En cours depuis J${j.day} · E pour agir à l’arrêt. La mission peut se poursuivre demain.`):
-      `À choisir le jour ${day} avant ${clockLabel(slot.at)} · Cette mission remplace ${slot.qty} × ${products[slot.owner].goods} et exclut le lot spécial. Charges fournies par le client.`
+      `À choisir le jour ${day} avant tout départ du lot · Cette mission remplace ${slot.qty} × ${products[slot.owner].goods} et exclut le lot spécial. Charges fournies par le client.`
     const road=handling.semiFor(day,shift),next=handling.catalog[road]
     const label=semi.is(j)?equipmentText(j):'Manutention'
     const pair=handling.catalog[handling.doubleId]

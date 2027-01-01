@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -23,8 +23,7 @@ with sync_playwright() as pw:
         closeOrders()
       }
       window.shipOrders=()=>{
-        while(nextEvent()<closing) {
-          advanceClock(nextEvent()-shift.elapsed)
+        do {
           do {
             unload(5)
             for(const p of stockItems().filter(p=>p.bill.dock)) {
@@ -35,7 +34,9 @@ with sync_playwright() as pw:
             }
             replenish()
           } while(inlets.some(d=>d.load))
-        }
+          if(nextEvent()===closing) break
+          advanceClock(nextEvent()-shift.elapsed)
+        } while(true)
         advanceClock(closing-shift.elapsed)
       }
       window.seedReceipt=()=>{
@@ -53,6 +54,8 @@ with sync_playwright() as pw:
     def choose(selector):
         page.locator(selector).dispatch_event('click')
         assert not errors, errors
+        if selector in ('#begin','#next-day'):
+            clock_in(page)
 
     def resume():
         assert evaluate('validCareer(captureCareer())')
@@ -77,7 +80,8 @@ with sync_playwright() as pw:
     choose('#show-contracts')
     sillage = page.locator('.contract').filter(has_text='Relais Sillage')
     offer = sillage.inner_text().replace('\u202f',' ').replace('\xa0',' ')
-    assert all(term in offer for term in ('2 palettes', 'Fournitures', 'Quai E01', '14:30', '170 €', 'Jour 3', '10:45'))
+    assert all(term in offer for term in ('2 palettes', 'Fournitures', 'Quai E01', '170 €', 'Jour 3', 'Dès le pointage'))
+    assert '14:30' not in offer and '10:45' not in offer
     assert page.get_by_role('button', name='Ouvrir la boutique').is_visible()
     choose('[data-contract-shop]')
     assert page.locator('#supply').is_visible()
@@ -101,7 +105,8 @@ with sync_playwright() as pw:
     resume()
     evaluate('buyDailyShortage();shipOrders()')
     choose('#next-day')
-    evaluate('buyDailyShortage();clockAt(165);unload(5);openOrders()')
+    assert evaluate("!shift.elapsed && reservations.has(ordersOn(3).find(o=>o.code==='C1-3').index)")
+    evaluate('buyDailyShortage();clockAt(10);unload(5);openOrders()')
     choose('#show-contracts')
     assert '0 / 2 palettes livrées' in sillage.locator('.contract-mission').inner_text()
     choose('[data-contract-order="C1-3"]')
@@ -190,7 +195,7 @@ with sync_playwright() as pw:
     for day in range(1, 14):
         assert evaluate('shift.day') == day
         if day == 7:
-            evaluate('clockAt(190);openOrders()')
+            evaluate('openOrders()')
             assert page.locator('#operation-notice').get_by_text('Commande urgente', exact=True).count() == 1
             assert evaluate("reservations.has(ordersOn(7).find(o=>o.code==='U-7').index)")
             evaluate('closeOrders()')

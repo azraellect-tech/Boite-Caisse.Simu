@@ -1,5 +1,15 @@
 # Quai 07
 
+**Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
+
+En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
+
+Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
+
+Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédié, installez aussi le portable Serveur sur la machine qui héberge. Utilisez la même révision sur tous les postes, en protocole LAN 37.
+
+**Archive précédente · Serveur dédié**
+
 Quai 07 · v0.2.11 · [Sources `25d4270`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614) · Portables Windows x64 non signés
 
 **[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** · 153 349 379 octets · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)
@@ -10,7 +20,7 @@ SHA-256 `4bf2c173487f9b9627ca89872ada3cb1eac76cddb6daea8bfda27423a3bf7171`
 
 SHA-256 `ea876d084e37523fb8e4004ebc81973411ed5498d9042dbf129a16fc8adf06ff`
 
-**Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
+**Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
 
@@ -475,7 +485,7 @@ Dans le calendrier historique, **Tab → Commandes** indique l’équipement du 
 **F2 → Choisir une mission → Démarrer la mission** permet de tester les sept activités à l’accueil ou en mode libre, sans importer de sauvegarde. En LAN, utilisez la même édition 17.3 sur les deux postes (protocole 13). L’hôte ouvre F2 après la connexion du partenaire.
 
 - La flèche indique la prochaine prise ou dépose. Retirez les lames et appuyez sur **E** à l’arrêt et à vide pour valider. Cette touche sert aussi à relever les étiquettes et à reconstituer la palette.
-- En carrière, à partir de J5, ouvrez **Tab → Commandes → Prendre la mission** le matin avant l’heure indiquée. Chaque mission remplace une commande et exclut le lot spécial du même créneau. Le client fournit les charges.
+- En carrière, à partir de J5, ouvrez **Tab → Commandes → Prendre la mission** avant d’engager les colis de la commande concernée. Chaque mission remplace une commande et exclut le lot spécial du même créneau. Le client fournit les charges.
 - Exportez votre carrière dans **Options → Sauvegardes** avant de tester. La sauvegarde reste commune aux versions de Quai 07.
 
 [Guide et tarifs des sept missions](CONCEPT.md#missions-de-manutention--essai-173) · [Roadmap](ROADMAP.md#étape-173--missions-de-manutention)

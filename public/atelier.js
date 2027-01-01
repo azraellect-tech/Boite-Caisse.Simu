@@ -218,6 +218,7 @@ const floorWork=(()=>{
     else feedback({msg,report})
   }
   function start(guest,id) {
+    if(!mayWork(lanSlot(guest))) return false
     const p=actor(guest)
     if(!p || p.board || p.seat || p.fall || motion(guest) || !permits.test(id)) return
     if(toolFor(id)!==equipped(p)) return notify(guest,'Molette · '+toolNames[toolFor(id)])
@@ -537,6 +538,10 @@ const floorWork=(()=>{
       fittingRoom.enter()
       return true
     }
+    if(!mayWork()) {
+      if(k==='e') pressClock()
+      return true
+    }
     if(motion(guest)) {
       if(k==='right' && winding(motion(guest))) {
         if(guest) sendLanInput(undefined,'unwrap')
@@ -585,6 +590,11 @@ const floorWork=(()=>{
     focus=null
     const p=walking.state,guest=lanRole==='guest'
     if(!p || p.board || p.seat || p.fall) {
+      belt.hidden=actions.hidden=guide.hidden=record.hidden=true
+      chosen=''
+      return
+    }
+    if(!mayWork() && !fittingRoom.available()) {
       belt.hidden=actions.hidden=guide.hidden=record.hidden=true
       chosen=''
       return

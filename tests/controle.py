@@ -119,7 +119,7 @@ with sync_playwright() as pw:
       renderBasket()
       checkout.click()
       closeOrders()
-      document.querySelector('#skip').click()
+      advanceClock(transit)
       for(let i=0;i<600;i++) simulate(physicsStep)
       const q=pallets[0],actor=beside(q)
       for(const kind of ['strap','wrap']) {

@@ -77,10 +77,10 @@ with sync_playwright() as pw:
     assert evaluate('driving()')
     evaluate('''window.buyTwo=()=>{
       openOrders();document.querySelector('#show-shop').click()
-      quantities[0].value=2;renderBasket();checkout.click();closeOrders()
+      quantities[0].value=1;quantities[1].value=1;renderBasket();checkout.click();closeOrders()
     }''')
     evaluate('buyTwo()')
-    choose('skip')
+    assert not page.locator('#skip').count()
     evaluate("""() => {
       advanceClock(dayPlan(shift.day).times[1]-shift.elapsed)
       window.run=n=>{for(let i=0;i<n;i++) simulate(physicsStep);update()}
@@ -111,7 +111,7 @@ with sync_playwright() as pw:
     assert evaluate('driving() && !head.yaw && head.tilt===lookHeight()')
     # Return to the menu during loading and finish both deliveries.
     evaluate("""() => {
-      reset();buyTwo();advanceClock(dayPlan(shift.day).times[1])
+      launch(true);buyTwo();advanceClock(dayPlan(shift.day).times[1])
       run(600)
       for(let i=0;i<2;i++){
         const d=exits[i]
@@ -132,10 +132,7 @@ with sync_playwright() as pw:
     assert times == evaluate('exits.map(d=>d.time)')
     evaluate('run(1000); frame(last+50)')
     assert evaluate("delivered===2 && front.hidden && exits.every(d=>!d.load)")
-    for _ in range(24):
-        if evaluate("shift.elapsed===closing"): break
-        choose('skip')
-        evaluate("run(640)")
+    evaluate('advanceClock(closing-shift.elapsed)')
     assert evaluate("screenId==='complete' && !front.hidden && shift.elapsed===closing")
     check_layout()
     press('Enter')

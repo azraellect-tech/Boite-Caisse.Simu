@@ -413,7 +413,7 @@ const contratsCour=(()=>{
   const set=(el,text)=>{if(el.textContent!==text) el.textContent=text}
   function draw(c,dt) {
     if(!hud) return
-    const j=c.job,playing=front.hidden && !benchmarkScene
+    const j=c.job,playing=front.hidden && !benchmarkScene && mayWork()
     const train=j.phase==='route' && yard.displayTrailer
     carried('lateral',j.loaded && trafic.slot(c))
     carried('transfert',train && trainSlot(train))
@@ -615,9 +615,9 @@ const contratsCour=(()=>{
     else refresh()
   }
   function open(preferred) {
+    if(!mayWork()) return
     if(!front.hidden || benchmarkScene || !cour.state || document.querySelector('dialog[open]')) return
     cancelRecovery()
-    cancelSkipWarning()
     keys.clear()
     requested=null
     message.textContent=''

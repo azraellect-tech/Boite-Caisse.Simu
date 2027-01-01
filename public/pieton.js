@@ -4,7 +4,7 @@ const walking=(()=>{
   const camera=new THREE.PerspectiveCamera(58,1,.04,195)
   camera.layers.enable(1)
   const notice=document.querySelector('#walk-notice'),meter=document.querySelector('#walk-meter')
-  const arrow=meter.querySelector('svg'),distance=meter.querySelector('strong')
+  const arrow=meter.querySelector('svg'),distance=meter.querySelector('strong'),destination=meter.querySelector('small')
   const help=document.querySelector('#driver-help')
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const followPitch=-.21,reach=3.25
@@ -228,6 +228,7 @@ const walking=(()=>{
       first,view,side,seat:1,board:false,speed:0,pace:0,steps:0,turn:0}
   }
   function change(guest,view) {
+    if(!mayWork(lanSlot(guest))) return 'Pointage requis au garage sud.'
     if(recharge.fueling(guest)) return 'Raccrochez le pistolet à la pompe avant de remonter.'
     if(recharge.held(guest)) return 'Branchez ou rangez la fiche avant de remonter.'
     if(jack.held(guest)) return 'Rangez le transpalette avec E avant de remonter.'
@@ -284,12 +285,13 @@ const walking=(()=>{
   function save(p=state) {
     if(!p) return
     const {x,z,yaw,face,pitch,first,view,tool}=p
-    return {x,z,yaw,face,pitch,first,view,tool}
+    return {x,z,yaw,face,pitch,first,view,tool,...(p.resumeSeat?{resumeSeat:true}:{})}
   }
   function valid(s) {
     const p=s.pedestrian
-    return !!p && !s.cargo && !s.load && !s.truckPose && !s.carryingTruck && !s.velocity && !s.omega &&
-      !s.carry && !s.base && !s.lift && !s.liftSpeed &&
+    return !!p && !s.velocity && !s.omega && !s.liftSpeed &&
+      (p.resumeSeat===true || (!s.cargo && !s.load && !s.truckPose && !s.carryingTruck &&
+        !s.carry && !s.base && !s.lift)) &&
       [p.x,p.z,p.yaw,p.face,p.pitch].every(Number.isFinite) && typeof p.first==='boolean' &&
       (p.tool===undefined || floorWork.tools.includes(p.tool)) &&
       [0,1,3].includes(p.view) && Math.abs(p.yaw)<=Math.PI && Math.abs(p.face)<=Math.PI &&
@@ -711,7 +713,7 @@ const walking=(()=>{
   function label() {
     document.querySelector('#walk-hint').hidden=benchmarkScene
     document.querySelector('#walk-shortcut').hidden=!!state || benchmarkScene
-    for(const node of document.querySelectorAll('#foot-controls [data-career]')) node.hidden=!careerMode
+    for(const node of document.querySelectorAll('#foot-controls [data-career]')) node.hidden=!careerMode || !mayWork()
     help.hidden=!state && wide!==driverView
     help.querySelector('b').textContent=state?'À PIED':'CABINE'
     help.querySelector('span').textContent=state?' · '+(state.first?'Vue subjective':'Suivi')+' · Changer de vue':
@@ -732,13 +734,27 @@ const walking=(()=>{
   function hud() {
     const home=yard.home(),parked=Math.hypot(x-home.x,z-home.z)<.1
     const close=passages.canBoard(state.x,state.z,guestHere())
-    const guide=staffHall.guide(state),point=guide || (parked && !close?garageGuide(state,home):null)
+    const waiting=!mayWork(),toClock=waiting && !clockInStatus().mine,guide=staffHall.guide(state)
+    const atClock=toClock && depotPlan.nearClock(state)
+    // Rester au centre de la passerelle, puis désigner le lecteur lui-même.
+    // Une fois pointé, dégager la porte en suivant le trajet du chariot.
+    let point=guide || (parked && !close?garageGuide(state,home):null)
+    if(toClock) {
+      if(atClock) point=depotPlan.timeClock
+      else if(!guide || guide.x>depotPlan.left) point={x:depotPlan.left-1.10,z:depotPlan.staffZ}
+    }
+    const target=toClock?'POINTEUSE':'CHARIOT'
+    if(destination.textContent!==target) {
+      destination.textContent=target
+      meter.setAttribute('aria-label','Direction et distance '+(toClock?'de la pointeuse':'du chariot'))
+    }
+    if(waiting) attendanceHud()
     const dx=(point?.x??x)-state.x,dz=(point?.z??z)-state.z
     const location=parked?'Garage sud · Place '+yard.place(yard.current()):'Garage sud'
     arrow.style.transform='rotate('+(Math.atan2(dz,dx)-state.yaw)+'rad)'
     const metres=Math.hypot(dx,dz).toFixed(1).replace('.',',')+' m'
     if(distance.textContent!==metres) distance.textContent=metres
-    meter.classList.toggle('near',close)
+    meter.classList.toggle('near',toClock?atClock:close)
     const hint=state.fall?(state.fall.t<2.7?'Chute · Le cariste va se relever tout seul.':'Le cariste se relève…'):
       state.board?'Montée en cabine…':state.seat?'Descente du chariot…':
       jack.held(guestHere())?'Z / S pousser ou tirer · Q / D tourner · Espace lever ou baisser · E ranger':
@@ -746,7 +762,9 @@ const walking=(()=>{
         'ZQSD marcher · Clic droit sur la trappe arrière gauche ou sur le support du pistolet'):
       recharge.held(guestHere())?(!recharge.inRange(state.x,state.z,.1)?'Câble tendu · Revenez vers la borne.':
         'ZQSD marcher · Clic droit pour brancher la fiche ou la raccrocher à la borne'):
-      fittingRoom.available()?'E · Vestiaire   /   '+location+' · Suivez la flèche':
+      fittingRoom.available()?'E · Vestiaire   /   '+(toClock?'Suivez la flèche vers la pointeuse':location+' · Suivez la flèche'):
+      waiting?(!toClock?'En attente des autres joueurs · Vous pouvez vous écarter de la porte.':
+        atClock?'E · Pointer pour commencer la journée':'Suivez la flèche vers la pointeuse du garage sud.'):
       guide?'ZQSD · Suivez le passage violet vers le garage'+(parked?' · Place '+yard.place(yard.current()):''):
       parked && state.z>south && !state.board && !state.seat && !close?location+' · Approchez du côté de votre engin puis appuyez sur X':
       cour.hint(state) || (close?'X pour remonter en cabine · ZQSD pour marcher · Maj pour accélérer le pas':

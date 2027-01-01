@@ -74,6 +74,11 @@ async function testDesktop() {
       yard.current()==='elec' && x===yard.home().x && z===yard.home().z))
     await page.waitForFunction(()=>graphics.enhanced && film.profile==='ultra' && film.fx.ao==='gtao' && film.name==='AgX' && indirect.enabled && workshop.active,null,{timeout:60000})
     await page.keyboard.press('t')
+    await page.keyboard.press('Tab')
+    assert.ok(await page.evaluate(()=>!tablet.open && shift.elapsed===0 && ordersToggle.hidden))
+    await page.evaluate(()=>Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ}))
+    await page.keyboard.press('e')
+    await page.waitForFunction(()=>shift.elapsed>0 && mayWork())
     await page.keyboard.press('Escape')
     const before = await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift)
     assert.equal(before.day, 1)
@@ -90,7 +95,7 @@ async function testDesktop() {
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('quai07.career')).shift), before)
     await page.locator('#continue').click()
     await page.locator('#shift:not([hidden])').waitFor()
-    assert.ok(await page.evaluate(()=>driving() && staffHall.near(walking.state) &&
+    assert.ok(await page.evaluate(()=>driving() && depotPlan.nearClock(walking.state) && mayWork() &&
       yard.current()==='elec' && x===yard.home().x && z===yard.home().z))
     async function readExport(button,name) {
       const destination=join(profile,name)

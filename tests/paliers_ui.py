@@ -24,7 +24,8 @@ with sync_playwright() as pw:
     ev('renderer.render=()=>{}; launch(true); openOrders()')
     brief = p.locator('#pal-plan')
     assert brief.is_visible()
-    for day in [1, 2, 3, 4, 1]:
+    assert p.locator('#calendar button').count() == 2
+    for day in [1, 2, 1]:
         click(f'#calendar [data-day="{day}"]')
         plan = ev(f'paliers.brief({day})')
         text = brief.inner_text()
@@ -33,6 +34,21 @@ with sync_playwright() as pw:
         assert ('Le programme peut évoluer' in text) == (day > 1)
         if day > 1:
             assert brief.locator('button').count() == 1
+            assert p.locator('#following-day').is_disabled()
+            press('ArrowRight')
+            assert ev('orderDay===2 && !assigned.size')
+            assert p.locator('#next-stock').is_visible()
+            assert p.locator('#order-list .forecast').count()==ev('ordersOn(2).length')
+            assert ev('[...deliveryRows.querySelectorAll("[data-order]")].every(e=>ordersOn(1).some(o=>o.code===e.dataset.order))')
+            click('#next-shop')
+            assert ev("""orderTab==='shop' && orderDay===1 && !nextStock.checkVisibility() &&
+              productRows.reduce((n,r)=>n+Number(r.querySelector('.shortage').textContent),0)===5 &&
+              productRows.reduce((n,r)=>n+(parseInt(r.querySelector('.for-tomorrow').textContent)||0),0)===6""")
+            click('#show-orders')
+        else:
+            assert p.locator('#previous-day').is_disabled()
+            assert p.locator('#next-stock').is_hidden()
+            assert not p.locator('#order-list .forecast').count()
     click('#pal-plan [data-pal=campaign]')
     assert not brief.is_visible()
     track = p.locator('#campaign-tab .pal-track')
@@ -51,12 +67,15 @@ with sync_playwright() as pw:
     assert p.locator('#campaign-content .pal-track button').count() == 7
     assert not p.locator('#campaign-content [data-pal=garage]').count()
 
-    for w,h in [(1920,1080),(1280,720),(800,450),(640,420),(375,700)]:
+    for w,h in [(1920,1080),(1280,720),(800,450),(640,420),(375,700),(320,568)]:
         p.set_viewport_size({'width': w, 'height': h})
-        for tab in ['orders', 'campaign']:
+        for tab in ['orders', 'shop', 'campaign']:
             click('#show-'+tab)
+            if tab=='orders':
+                click('#calendar [data-day="2"]')
+                assert ev("orderDay===2 && !nextStock.hidden")
             assert ev("""()=>{
-              const items=[...document.querySelectorAll('#order-content .pal-ui, #order-content .pal-ui button')]
+              const items=[tablet,...document.querySelectorAll('#order-content, #order-content .pal-ui, #order-content button, .flow-order,.product')]
                 .filter(el=>el.clientWidth)
               return items.length>0 && items.every(el=>el.scrollWidth<=el.clientWidth+1)
             }"""), (tab,w,h)
@@ -72,6 +91,16 @@ with sync_playwright() as pw:
         shift.paliers.days.at(-1).carry=carry
         orderDay=day
       }
+      atDay(13)
+      const unmet=planning.day(14)
+      if(unmet.step!==10 || unmet.step!==paliers.advance().days.at(-1).step)
+        throw Error('Le palier a changé avant la maîtrise')
+      shift.paliers.days.at(-1).skill=true
+      if(planning.day(14).step!==13 || ordersOn(14).some(o=>o.goods===freight.block.goods))
+        throw Error('Le programme prévoit de la fonte sans diesel')
+      if(ordersOn(14).length!==planning.day(14).orders.length)
+        throw Error('Prévision précédente encore en cache')
+      atDay(1)
       openOrders()
       const tempos=Array.from(document.querySelectorAll('#trip-seconds option'),o=>Number(o.value))
       if(tempos.length!==10 || tempos.some((n,i)=>n!==30+i*5)) throw Error('Rythmes du menu incomplets')
@@ -84,7 +113,7 @@ with sync_playwright() as pw:
           if(!card.textContent.includes(d.title) || !card.textContent.includes(seconds+' s / trajet') ||
             card.querySelector('[data-pal=campaign]').dataset.stage!==String(d.level) ||
             Math.abs(parseFloat(card.querySelector('.pal-meter i').style.width)-d.total/7.2)>.001 ||
-            card.textContent.includes('livré à l’heure')!==!!paliers.rate(d.activity))
+            card.textContent.includes('par colis')!==!!paliers.rate(d.activity))
             throw Error('Estimation incorrecte à '+seconds+' s au jour '+date)
         }
       }
@@ -117,4 +146,4 @@ with sync_playwright() as pw:
     assert not p.locator('#campaign-tab .pal-road').count()
     assert not errors, errors
     browser.close()
-    print('Carrière solo · 28 étapes, 10 rythmes, 7 paliers, primes, raccourcis, 5 tailles et calendrier historique OK')
+    print('Carrière solo · journal du jour, réserves du lendemain, 28 étapes, 10 rythmes, 7 paliers, raccourcis, 6 tailles et calendrier historique OK')

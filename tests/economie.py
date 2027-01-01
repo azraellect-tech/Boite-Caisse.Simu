@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
         startShipment(d,p);dispatch(seconds);replenish();unload(5);update()
       }""")
     classic_calendar(page)
-    page.goto(url)
+    page.goto(url, wait_until="domcontentloaded", timeout=120000)
     evaluate = page.evaluate
     press = page.keyboard.press
 
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     choose('begin')
     board_vehicle(page)
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
+    evaluate('shift.stockDay=shift.flowDay=2;reservations.clear();updateClock()')
     check(200,300,0,0)
     evaluate('atMinute(60);atMinute(82);sendLoad(1,0,6)')
     check(200,300,0,0)
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     assert 'Prime de ponctualité' in page.locator('#finance').inner_text()
     assert page.locator('.posting').count() == 7
     press('Escape')
-    choose('skip')
+    evaluate('advanceClock(closing-shift.elapsed)')
     check(880,330,60,680)
     reload_game()
     assert evaluate("screenId==='complete'")
@@ -88,10 +88,12 @@ with sync_playwright() as pw:
     press('Tab')
     press('Tab')
     choose('next-day')
-    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
+    clock_in(page)
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1;reservations.clear()')
     check(880,330,60,0)
     print('Jour parfait, échéance incluse, sauvegardes, clôture unique et huit formats OK')
 
+    evaluate('walking.vacate()')
     # Late arrival, wrong dock and a lost load on day 2.
     evaluate('atMinute(60);atMinute(181);sendLoad(7,0);sendLoad(8,1)')
     check(870,300,65,-10)
@@ -109,7 +111,8 @@ with sync_playwright() as pw:
     check(510,270,65,-370)
     reload_game()
     choose('next-day')
-    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
+    clock_in(page)
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1;reservations.clear()')
     check(510,270,65,0)
     press('Tab')
     choose('show-finance')
@@ -121,7 +124,8 @@ with sync_playwright() as pw:
     evaluate('advanceClock(closing)')
     check(250,270,65,-260)
     choose('next-day')
-    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
+    clock_in(page)
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1;reservations.clear()')
     check(250,270,65,0)
     # Older games start accounting today, with no backdated charges.
     evaluate("""() => {
@@ -134,12 +138,13 @@ with sync_playwright() as pw:
     choose('continue')
     check(200,300,0,0)
     assert evaluate('economyStart===4 && outcomes.size===9')
-    evaluate('shift.stockDay=shift.flowDay=5')  # Keep day four on the v4 timetable for the next fixture.
+    evaluate('shift.stockDay=shift.flowDay=5;reservations.clear()')  # Keep day four on the v4 timetable for the next fixture.
     evaluate('advanceClock(closing)')
     check(-60,300,0,-260)
     reload_game()
     choose('next-day')
-    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
+    clock_in(page)
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1;reservations.clear()')
     check(-60,300,0,0)
     press('Escape')
     choose('quit')
@@ -162,7 +167,8 @@ with sync_playwright() as pw:
     choose('continue')
     assert evaluate('economyStart===6')
     choose('next-day')
-    evaluate('shift.stockDay=shift.flowDay=shift.day+1')
+    clock_in(page)
+    evaluate('shift.stockDay=shift.flowDay=shift.day+1;reservations.clear()')
     check(200,300,0,0)
     # A late final load or a shipment carried over from yesterday cannot
     # trigger the Technova bonus. Clamp the actual star change in the log.

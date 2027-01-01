@@ -267,6 +267,25 @@ async function interruptions() {
   console.log('Visiteur en cours de partie · entrée après Prêt uniquement, retour de J4')
 }
 
+async function clockInTeam() {
+  await all(()=>!mayWork() && walking.active && clockInStatus().total===4)
+  await pages[2].evaluate(()=>requestLanOrder({action:'clock'}))
+  await wait(pages[2],()=>!lanPendingOrder && !clockInStatus().mine)
+  for(const slot of [1,3,0,2]) {
+    await host.evaluate(i=>{
+      for(let j=0;j<4;j++) Object.assign(walking.remoteAt(j),{x:depotPlan.left-(j===i?1.1:4+j),z:depotPlan.staffZ})
+      dirty=true
+      sendLanState()
+    },slot)
+    await wait(pages[slot],()=>depotPlan.nearClock(walking.state))
+    await pages[slot].keyboard.press('e')
+    await wait(pages[slot],()=>!lanPendingOrder && clockInStatus().mine)
+    if(slot!==2) assert.ok(await host.evaluate(()=>!mayWork() && shift.elapsed===0))
+  }
+  await all(()=>mayWork() && clockInStatus().count===4 && shift.elapsed>0 && !ordersToggle.hidden)
+  console.log('Pointage à distance refusé, départ à quatre au dernier badge OK')
+}
+
 async function purchase() {
   // Complete one day of real deliveries, skipping trips to each dock. The
   // extra funds let all three guests race to buy the very same machine.
@@ -555,6 +574,7 @@ async function run() {
       await reconnect(n)
     }
     await restart(true)
+    await clockInTeam()
     await purchase()
     assert.deepEqual(errors,[])
     if(process.argv.includes('--salon')) return

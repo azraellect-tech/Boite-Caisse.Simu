@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import classic_calendar
+from standalone import classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -33,7 +33,8 @@ with sync_playwright() as pw:
         for(const bay of ordered)
           for(const tier of [0,1,2]) for(const side of [-.85,.85]) {
             if(used.some(q=>q.bay===bay && q.tier===tier && q.x===bay.x+side)) continue
-            Object.assign(p,{bay,x:bay.x+side,z:bay.z,a:0,tier,stored:true})
+            Object.assign(p,{x:bay.x+side,z:bay.z,a:0,tier})
+            locateStock(p)
             return
           }
         throw Error('Travée indisponible')
@@ -69,6 +70,8 @@ with sync_playwright() as pw:
     def choose(button):
         page.locator('#'+button).dispatch_event('click')
         assert not errors, errors
+        if button in ('begin','next-day'):
+            clock_in(page)
 
     def resume():
         evaluate('saveCareer()')
@@ -82,32 +85,36 @@ with sync_playwright() as pw:
     choose('begin')
     evaluate('shift.freightDay=9;shift.operationsDay=9;shift.planning.from=9')  # Original eight-day legacy stock fixture.
     page.keyboard.press('Tab')
-    assert page.locator('#calendar button').count()==4
-    assert page.locator('.forecast').count()==5
+    assert page.locator('#calendar button').count()==2
+    assert not page.locator('.forecast').count()
+    assert page.locator('.flow-order').count()==5
     assert 'Q001' not in page.locator('#order-list').inner_text()
     for _ in range(4):
         page.keyboard.press('ArrowRight')
-    assert evaluate('orderDay===4 && !assigned.size && !shift.elapsed')
-    assert 'Maison Lenoir' in page.locator('#order-list').inner_text()
+    assert evaluate('orderDay===2 && !assigned.size && !shift.elapsed && reservations.size===5')
+    assert page.locator('.forecast').count()==6
+    assert 'Affectation au pointage' in page.locator('#order-list').inner_text()
     choose('show-finance')
     assert evaluate('orderDay===1 && statement(1).cash===200')
     page.keyboard.press('Escape')
-    evaluate('buyFirst(3);receiveUntil(94)')
-    assert evaluate("""stockItems().length===3 && !assigned.size && stockItems().every(p=>
-      p.bill.received===1 && !p.bill.dock && !p.bill.code && !p.bill.due)""")
-    evaluate('receiveUntil(95)')
+    evaluate('buyFirst(3);receiveUntil(9)')
+    assert evaluate('!stockItems().length && !assigned.size')
+    evaluate('receiveUntil(10)')
+    assert evaluate("""stockItems().length===3 && assigned.size===3 && stockItems().every(p=>
+      p.bill.received===1 && p.bill.dock && p.bill.code && p.bill.dueDay===1 && p.bill.due==='18:00')""")
     assert evaluate("""() => {
       const bad=captureCareer()
       bad.reservations[0][1]=[2]
       return !validCareer(bad)
     }""")
-    assert evaluate("assigned.size===1 && pallets[0].sorted && pallets[0].bill.code==='0041'")
-    evaluate('buyFirst();receiveUntil(148)')
-    assert evaluate("task.textContent.includes('Q002') && priorityKey(pallets[1].bill)<priorityKey(pallets[0].bill)")
+    assert evaluate("pallets[0].sorted && pallets[0].bill.code==='0041'")
+    evaluate('buyFirst();receiveUntil(20)')
+    assert evaluate("task.textContent.includes('Q001') && priorityKey(pallets[1].bill)===priorityKey(pallets[0].bill)")
+    assert evaluate("!pallets[3].bill.code && !pallets[3].bill.dock && !assigned.has(4)")
     resume()
     page.keyboard.press('Tab')
     assert not errors and evaluate('tablet.open'), (errors, evaluate('[screenId,storageIssue,orderTab]'))
-    assert page.locator('.flow-order').first.locator('.refs strong').inner_text()=='Q002'
+    assert page.locator('.flow-order').first.locator('.refs strong').inner_text()=='Q001'
     for panel in ['stock','orders']:
         choose('show-'+panel)
         for w,h in [(1920,1080),(1366,768),(1024,600),(800,450),(640,360),(568,320),(390,844),(320,568)]:
@@ -123,6 +130,7 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':1280,'height':720})
     choose('show-stock')
     assert page.locator('.stock-line').count()==4 and 'A01' in page.locator('#stock-list').inner_text()
+    assert 'Réserve J2' in page.locator('#stock-list').inner_text()
     page.keyboard.press('Escape')
     # One departure, the rest of the physical stock and an open call cross midnight.
     evaluate("""() => {
@@ -135,7 +143,8 @@ with sync_playwright() as pw:
     assert page.locator('#carry').inner_text()=='15'
     resume()
     choose('next-day')
-    assert evaluate('dispatchList(2).some(o=>o.day===1 && o.dueDay===2 && !isLate(o,2,0))')
+    assert evaluate("""dispatchList(2).filter(o=>o.day===1 && o.dueDay===1 && isLate(o,2,0)).length===4 &&
+      dispatchList(2).filter(o=>o.day===2 && !isLate(o,2,0)).length===6""")
     evaluate('seedLots();finishShift()')
     assert evaluate('stockItems().length===16 && outcomes.size===16 && reservations.size===11')
     for day in range(3,9):
@@ -178,11 +187,13 @@ with sync_playwright() as pw:
             assert evaluate('statement(1).net===545 && statement(1).cash===745')
     assert evaluate('outcomes.size===77')
     print('Six jours de boutique et 77 expéditions, dont électroménager et verrerie, OK')
-    # No order, no payment. A later call can wait for a replacement receipt.
-    evaluate('launch(true);buyFirst();receiveUntil(10);ship(pallets[0]);receiveUntil(95)')
-    assert evaluate("""statement(1).cash===130 && !assigned.size && reservations.get(0).length===0 &&
+    # Surplus outside the two-day programme still incurs a fee if sent by mistake.
+    evaluate("""launch(true);openOrders();document.getElementById('show-shop').click()
+      document.getElementById('qty-TE').value=1;renderBasket();checkout.click();closeOrders()
+      receiveUntil(10);ship(pallets[0])""")
+    assert evaluate("""statement(1).cash===120 && !assigned.size && reservations.get(0).length===0 &&
       incidentText(outcomes.get(1)).includes('sans commande')""")
-    evaluate('buyFirst();receiveUntil(109)')
+    evaluate('buyFirst();receiveUntil(20)')
     assert evaluate("assigned.get(2)===0 && !assigned.has(1) && !outcomes.get(2)")
     resume()
     # In a previous save, a single corner of Q001 touched the floor marking.
@@ -232,7 +243,7 @@ with sync_playwright() as pw:
     resume()
     # Take over a saved hourly shift and drain its queue on the original terms.
     evaluate('''() => {
-      launch(true);shift.stockDay=2
+      launch(true);shift.stockDay=2;reservations.clear();delete shift.dailyOrdersFrom
       advanceClock(hourlyPlan.times[2]);unload(5)
       const data=captureCareer()
       data.version=7
@@ -275,7 +286,8 @@ with sync_playwright() as pw:
     assert evaluate("document.querySelector('#order-content').scrollTop")==scroll
     page.keyboard.press('ArrowLeft')
     evaluate('advanceClock(431*minuteMs-shift.elapsed)')
-    assert 'Échéance dépassée' in page.locator('#order-list').inner_text()
+    assert 'Échéance dépassée' not in page.locator('#order-list').inner_text()
+    assert evaluate("dispatchList(1).every(o=>!isLate(o,1,shift.elapsed))")
     assert evaluate("tablet.open && tabletTime.textContent==='15:11'")
     page.keyboard.press('Escape')
     page.keyboard.press('Escape')

@@ -149,6 +149,21 @@ async function walk(slot) {
   await wait(page,([x,z])=>walking.state.x===x && walking.state.z===z,await read())
 }
 
+async function clockIn(slot) {
+  const page=players[slot]
+  await wait(page,()=>walking.active && !mayWork())
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(()=>!tablet.open && ordersToggle.hidden))
+  await simulation.evaluate(i=>{
+    Object.assign(walking.remoteAt(i),{x:depotPlan.left-.6-i*.9,z:depotPlan.staffZ})
+    dirty=true
+    sendLanState()
+  },slot)
+  await wait(page,()=>depotPlan.nearClock(walking.state))
+  await page.keyboard.press('e')
+  await wait(page,()=>!lanPendingOrder && clockInStatus().mine)
+}
+
 async function shopping(slot,sku) {
   const p=players[slot]
   await p.keyboard.press('Tab')
@@ -246,6 +261,9 @@ async function run() {
     await inGame(players[0],0)
     assert.ok(await players[0].evaluate(()=>!lanTrucks().length && lanLobby.leader() && statement(shift.day).cash===200))
     await walk(0)
+    assert.ok(await simulation.evaluate(()=>shift.elapsed===0 && shift.onDuty===false))
+    await clockIn(0)
+    await wait(players[0],()=>mayWork() && shift.elapsed>0)
     await shopping(0,'FO')
     await wait(players[0],()=>statement(shift.day).cash===180)
     console.log('Carrière dédiée · mot de passe, chef J1 seul, déplacement à pied et première commande OK')
@@ -253,6 +271,9 @@ async function run() {
     await joinLobby(1)
     await paired()
     await walk(1)
+    assert.ok(await simulation.evaluate(()=>mayWork(0) && !mayWork(1) && shift.elapsed>0))
+    await clockIn(1)
+    await both(()=>mayWork())
     console.log('Arrivée de J2 en cours de service, pseudos et tenue personnalisée de J1 OK')
     await orders()
     await interruptions()
@@ -275,6 +296,12 @@ async function run() {
     assert.equal(await simulation.evaluate(()=>shift.day),1)
     await click(players[0],'#next-day')
     await both(()=>shift.day===2 && front.hidden && marketView>0)
+    await both(()=>!mayWork() && !shift.elapsed)
+    await clockIn(0)
+    await sleep(350)
+    await both(()=>!mayWork() && !shift.elapsed && clockInStatus().count===1)
+    await clockIn(1)
+    await both(()=>mayWork() && shift.elapsed>0 && clockInStatus().count===2)
     await stop(true)
     console.log('Bilan à 18 h, autorité du chef et jour 2 enregistrés OK')
     assert.deepEqual(faults,[])

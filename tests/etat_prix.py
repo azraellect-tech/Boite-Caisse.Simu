@@ -19,6 +19,7 @@ with sync_playwright() as pw:
     ev("""()=>{
       launch(true)
       shift.stockDay=shift.flowDay=2
+      reservations.clear()
       updateClock()
       window.at=n=>{advanceClock(n*minuteMs-shift.elapsed);unload(5)}
       window.unit=n=>resting().find(p=>p.bill.number===n)
@@ -104,9 +105,9 @@ with sync_playwright() as pw:
       }
       const account=statement(3)
       check(account.sales===169 && account.entries.filter(e=>e.cut).length===1,'Contrat à deux palettes')
-      for(const rate of [45,50,85,155,305]) for(const elapsed of [0,closing]) for(let pct=0;pct<=100;pct++) {
-        const result=deliveryPayment({...contract,rate},{day:3,elapsed,condition:pct})
-        const base=elapsed?rate*.8:rate
+      for(const rate of [45,50,85,155,305]) for(const day of [3,4]) for(let pct=0;pct<=100;pct++) {
+        const result=deliveryPayment({...contract,rate},{day,elapsed:closing,condition:pct})
+        const base=day===4?rate*.8:rate
         check(Number.isInteger(result.amount) && result.amount+result.cut===base &&
           result.cut<=base*.25 && (pct<70?result.cut>=1:!result.cut),'Arrondi et plafond')
       }

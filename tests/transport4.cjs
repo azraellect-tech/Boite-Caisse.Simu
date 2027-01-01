@@ -8,7 +8,7 @@ const { setTimeout: sleep } = require('node:timers/promises')
 const { createLan } = require('../desktop/lan.cjs')
 
 const address = '127.0.0.1'
-const revision = 36
+const revision = 37
 const paint = ['#ffb113', '#304052', '#ffb113', '#ca5906', '#ff9508']
 const input = { paint, keys: ['z', 'q'], actions: [1], view: 0, repair: 0, marketView: 1,
   operator: { foot: false, first: true, mask: 0, view: 0, yaw: .45, pitch: .12 } }
@@ -56,7 +56,7 @@ async function tests(port) {
   // Rejected hello followed by a valid one in the same chunk must not
   // admit this socket and must leave all three slots available.
   const hello = JSON.stringify({ kind: 'hello', revision, playerId: spare.id }) + '\n'
-  old.write(hello.replace(':36', ':35') + hello)
+  old.write(hello.replace(':37', ':36') + hello)
   const [reply] = await once(old, 'data')
   assert.equal(JSON.parse(reply).kind, 'version')
   await until(() => !raw.has(old), 'ancien client')
@@ -215,7 +215,7 @@ async function tests(port) {
   await once(malformed, 'close')
   assert.deepEqual(queue, [])
   await b.open()
-  console.log('Protocole 36 · salon, limite 4, doublons, attribution, contrats, reçus privés, 10 reconnexions, client lent et limites OK')
+  console.log('Protocole 37 · salon, limite 4, doublons, attribution, contrats, reçus privés, 10 reconnexions, client lent et limites OK')
   return all
 }
 

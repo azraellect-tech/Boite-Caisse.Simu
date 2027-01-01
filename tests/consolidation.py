@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import clock_in, classic_calendar
 import json
 
 root = Path(__file__).resolve().parents[1]
@@ -14,7 +15,8 @@ with sync_playwright() as pw:
     page.on('dialog', lambda dialog: dialog.accept())
     page.route(url+'**', lambda r: r.fulfill(path=root/'public'/(r.request.url[len(url):] or 'index.html')))
     page.add_init_script('window.requestAnimationFrame=()=>0')
-    page.goto(url)
+    classic_calendar(page)
+    page.goto(url, wait_until="domcontentloaded", timeout=120000)
     ev = page.evaluate
     press = page.keyboard.press
 
@@ -25,20 +27,16 @@ with sync_playwright() as pw:
     assert ev('gameVersion') == json.loads((root/'package.json').read_text())['version']
     choose('#career')
     choose('#begin')
+    clock_in(page)
     ev('buySupplies([1,1,0,0,0,0,0]);advanceClock(transit);unload(5);advanceClock(272*minuteMs)')
-    press('t')
-    assert ev("clockLabel(shift.elapsed)==='12:42' && !document.querySelector('#skip-warning').hidden")
-    assert '3 échéances' in page.locator('#skip-warning').inner_text()
-    press('t')
-    assert ev("clockLabel(shift.elapsed)==='16:10'")
-    ev('launch(true);advanceClock(145*minuteMs)')
-    assert ev("skipLabel.textContent==='Avancer à 11:34'")
-    press('t')
-    assert ev('shift.elapsed===214*minuteMs')
-    ev('advanceClock(490*minuteMs-shift.elapsed)')
-    press('t')
-    assert ev("clockLabel(shift.elapsed)==='17:00'")
-    print('Arrêt préventif et avance volontaire OK')
+    assert not page.locator('#skip,#skip-warning').count()
+    assert ev("clockLabel(shift.elapsed)==='12:42' && stockItems().every(p=>p.bill.code)")
+    for minute in [282,490,540]:
+        ev('n=>advanceClock(n*minuteMs-shift.elapsed)',minute)
+        press('t')
+        assert ev('shift.elapsed/minuteMs') == minute
+        assert ev("stockItems().every(p=>!isLate(p.bill,shift.day,shift.elapsed))")
+    print('Aucune avance par T ni pénalité en cours de journée OK')
 
     # A slow renderer gets the same treatment as a fast one, even near a deadline.
     for rate in (5, 30, 60, 'gel'):
@@ -119,9 +117,11 @@ with sync_playwright() as pw:
     choose('#rescue')
     assert ev("statement(1).cash===200 && validCareer(captureCareer())")
     choose('#next-day')
+    clock_in(page)
     ev('advanceClock(closing)')
     assert ev("statement(2).cash===-60 && !document.querySelector('#rescue')")
     choose('#next-day')
+    clock_in(page)
     assert ev("statement(3).cash===-60 && campaign.rescue.day===1")
     assert ev("""()=>{
       const bad=captureCareer(),before=localStorage.getItem(saveKey)
@@ -153,7 +153,8 @@ with sync_playwright() as pw:
     print('Aide unique, arrivage en route, validation, secours, export, import et rejet de copie invalide OK')
 
     choose('#next-day')
-    ev("purchases.set('forkcam',equipment.find(i=>i.id==='forkcam'));syncEquipment();renderer.render=()=>{}")
+    clock_in(page)
+    ev("walking.vacate();purchases.set('forkcam',equipment.find(i=>i.id==='forkcam'));syncEquipment();renderer.render=()=>{}")
     assert ev('wide===driverView')
     press('b')
     for w,h in [(640,420),(1024,600),(1280,720),(1366,768),(1920,1080)]:

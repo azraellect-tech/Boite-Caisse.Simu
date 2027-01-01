@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     click('career')
     click('begin')
     board_vehicle(page)
-    assert ev('!dayPlan(1).times.length && nextEvent()===95*minuteMs')
+    assert ev('!dayPlan(1).times.length && nextEvent()===closing && reservations.size===5')
     shop()
     assert ev('products.map(p=>p.sku)') == skus
     assert ev('new Set(products.map(p=>p.color)).size') == len(skus)
@@ -82,19 +82,19 @@ with sync_playwright() as pw:
     ev('advanceClock(transit-1)')
     assert ev('!issuedCount(shift) && !stockItems().length')
     ev('advanceClock(1);unload(5);replenish()')
-    assert ev("""shift.pending===3 && stockItems().length===2 && !assigned.size &&
+    assert ev("""shift.pending===3 && stockItems().length===2 && assigned.size===2 &&
       stockItems().every(p=>p.box.children[1].material.color.getHexString()===productFor(p.bill).color.slice(1))""")
     shop()
-    check_counts('.free',1,1)
+    check_counts('.free')
     check_counts('.transit',0,0,2,1)
     ev("""() => {
       const p=pallets[0],bay=bays.at(-1)
-      Object.assign(p,{bay,x:bay.x,z:bay.z,stored:true})
-      advanceClock(95*minuteMs-shift.elapsed)
+      Object.assign(p,{x:bay.x,z:bay.z,a:0})
+      locateStock(p)
     }""")
     assert ev("assigned.get(1)===0 && pallets[0].sorted && pallets[0].bill.dock==='E01'")
     check_counts('.shortage')
-    ev('replenish();unload(5);advanceClock(214*minuteMs-shift.elapsed)')
+    ev('replenish();unload(5)')
     assert ev("assigned.get(3)===2 && assigned.get(2)===1 && statement(1).cash===20")
     ev('advanceClock(595*minuteMs-shift.elapsed)')
     buy('PA',1)
@@ -105,6 +105,7 @@ with sync_playwright() as pw:
     assert ev('checkout.disabled && quantities.every(i=>i.disabled)')
     page.keyboard.press('Escape')
     click('next-day')
+    clock_in(page)
     assert ev('nextEvent()===5*minuteMs && shift.pending===2')
     page.reload()
     click('continue')
@@ -116,6 +117,9 @@ with sync_playwright() as pw:
     ev("""() => {
       launch(true)
       delete shift.supply
+      reservations.clear()
+      reservations.set(0,[]) // Seule la commande 0041 était ouverte à 09:35 dans la v8.
+      delete shift.dailyOrdersFrom
       advanceClock(95*minuteMs);unload(5)
       const data=captureCareer()
       data.version=8
@@ -124,7 +128,7 @@ with sync_playwright() as pw:
     page.reload()
     click('continue')
     assert ev("""shift.supply.base===3 && shift.pending===1 && assigned.get(1)===0 &&
-      statement(1).cash===200 && nextEvent()===145*minuteMs""")
+      statement(1).cash===200 && nextEvent()===closing && assigned.size===2""")
     shop()
     buy('TE',1)
     ev('advanceClock(transit)')
@@ -137,10 +141,13 @@ with sync_playwright() as pw:
       launch(true)
       shift.freightDay=999
       shift.planning.from=9
-      for(let day=1;day<=5;day++) {
-        advanceClock(closing)
-        if(day<5) document.querySelector('#next-day').click()
-      }
+    }""")
+    for day in range(1,6):
+        ev('advanceClock(closing)')
+        if day<5:
+            click('next-day')
+            clock_in(page)
+    ev("""() => {
       const record=captureCareer()
       record.version=9
       delete record.legacyRowC

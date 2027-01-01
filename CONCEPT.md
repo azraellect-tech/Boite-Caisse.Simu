@@ -1,8 +1,18 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
+**Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
+
+En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
+
+Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
+
+Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédié, installez aussi le portable Serveur sur la machine qui héberge. Utilisez la même révision sur tous les postes, en protocole LAN 37.
+
+**Archive précédente · Serveur dédié**
+
 **[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** · **[Serveur Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614)
 
-**Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
+**Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
 
@@ -117,7 +127,7 @@ En partie, **Échap → Options** donne accès aux mêmes réglages. Les changem
 - **Camions E03 et E04.** Les diesels restent au ralenti pendant la manutention à quai. On entend la montée en régime puis l’éloignement du tracteur au départ. En carrière, la semi de collecte des commandes E03 recule jusqu’à la porte à chaque appel.
 - **Écoute depuis le chariot.** La source sonore suit la cabine du camion. En s’éloignant, on entend moins le claquement des injecteurs et le volume baisse. La vitesse relative du chariot et du camion modifie légèrement la hauteur du son par effet Doppler. La direction stéréo suit la vue du joueur.
 - **Mécanismes des quais.** À E01 et E02, le tapis accompagne le transfert. Les bruitages du gag viennent du fond du couloir et se déclenchent seulement si le conducteur regarde la scène. À E03 et E04, le bruit des rouleaux accompagne le transfert des camions équipés. Les tapis restent silencieux quand les fourches bloquent leur départ ou pendant une coupure de courant.
-- **Tablette.** Les ouvertures, changements d’onglet ou de jour et réglages de quantité répondent par un clic. Les achats et les livraisons conformes ont un son de confirmation. Un son signale l’ouverture d’une commande et un autre le passage de son échéance quand il reste du travail. Une avance de l’horloge regroupe les alertes du même type.
+- **Tablette.** Un clic accompagne les onglets, les changements de jour et les quantités. Le pointage, les achats et les livraisons conformes ont un signal de confirmation. Un son annonce l’ouverture du service.
 - **Options.** Le volume des bruitages démarre à 65 %. À 0 %, ils sont coupés. La préférence `quai07.effects` est indépendante de la musique et de la sauvegarde. Les sons fonctionnent hors ligne après une interaction. Les boucles d’entrepôt s’estompent à la pause et au bilan.
 - **Banque sonore.** Les 21 échantillons de [`public/sons.js`](public/sons.js) proviennent de sons originaux générés avec Sound, découpés, filtrés et mixés pour le jeu. Le cri de douleur part du point d’impact et se règle avec les bruitages. Les signaux de commande, les mécanismes des quais et les autres effets courts restent synthétisés par Web Audio. Utiliser `python3 scripts/sons.py extraire dossier` pour ouvrir les prises en WAV mono PCM 16 bits à 24 kHz. Après édition, `python3 scripts/sons.py importer dossier` reconstruit la banque. Préserver le raccord des cinq boucles et le silence en fin d’impact.
 
@@ -137,13 +147,13 @@ Le bruit du carton, l’avertisseur de recul et les signaux de la tablette sont 
 
 ### Journées de carrière
 
-- **8 h.** Le dépôt ouvre. Le bandeau affiche le jour, l’heure et une barre de progression. Une minute de jeu dure 1,2 seconde réelle. Une journée complète dure donc 12 minutes hors pause. L’horloge avance même à l’arrêt et se fige en pause, au menu, lorsque la page est masquée et à la fermeture du jeu.
+- **Prise de service.** Chaque matin, partez de l’accueil et pointez avec **E** à la porte piétonne du garage sud. La flèche mène au lecteur, puis au chariot. Le vestiaire reste accessible. L’horloge, les arrivages, les mouvements des quais et la tablette attendent le dernier badge. Une minute de service dure 1,2 seconde réelle, soit douze minutes pour la journée de 8 h à 18 h.
 - **Réception.** Le joueur commande ses marchandises dans **Tab → Boutique**. Chaque colis acheté occupe une palette. Les lots arrivent dix minutes de jeu après validation, soit douze secondes réelles hors pause. Une commande à 17 h 55 arrive donc le lendemain à 8 h 05. Les quais D01 et D02 alternent quand ils sont disponibles. Si les deux sont occupés, **En attente** compte les palettes en file. Libérer les tapis pour recevoir la suite du panier. Le groupage de Transit du Port est fourni par le client.
-- **Sorties.** Le calendrier historique compte sur les quatre premiers jours respectivement 5, 11, 13 et 16 colis demandés hors contrats récurrents. Les demandes se chevauchent et peuvent avoir une échéance le lendemain. Le joueur choisit le volume de sa réserve.
-- **Avancer à.** À l’arrêt et à vide, une fois les manœuvres terminées, cliquer ou appuyer sur **T**, y compris en cabine. Si le saut entre dans les 20 dernières minutes avant une échéance ou la dépasse, le bouton propose d’abord un arrêt au début de cette période. Ainsi, pour la commande 0042 de 12 h 45, le saut de 11 h 34 s’arrête à 12 h 25, même si le prochain événement est à 12 h 42. Dans ce dernier intervalle, une alerte précise le client, l’heure et le nombre d’échéances menacées. Appuyer de nouveau sur **T** ou cliquer dans les 4,5 secondes pour forcer le saut. En LAN, l’hôte contrôle cette avance. Les deux chariots doivent être à l’arrêt et sans charge. Les fourches immobiles en mode Porter à vide sont autorisées pour chaque pilote.
+- **Sorties.** Toutes les demandes de la journée sont disponibles au pointage. Chaque commande conserve son mode d’expédition et son quai. Jusqu’à la fermeture, l’ordre des départs et l’heure de livraison sont libres. Les véritables reports des journées précédentes restent à traiter avec une remise de 20 % et sans prime de ponctualité.
+- **Préparation.** Les demandes de J+1 sont visibles pour anticiper les achats et le rangement. Le niveau du lendemain et les contrats peuvent ajuster cette prévision. Il faut attendre le pointage du jour concerné pour les expédier. La commande d’avance rapide a été retirée, y compris côté serveur.
 - **Ralentissements.** Les quais, la conduite et l’horloge traitent la même durée par image, plafonnée à 250 ms. Un gel prolongé ralentit ainsi tout le service. Seules les expéditions effectivement transmises sont réglées.
 - **18 h.** Le jeu fige la scène et enregistre la clôture. L’écran **Bilan de la journée** affiche les commandes, les incidents, les reports et les résultats financiers. Le bouton **Détail financier** ou **Tab** ouvre le relevé après déduction des frais. On peut enchaîner sur le jour suivant ou revenir au menu. La reprise d’une sauvegarde à 18 h affiche de nouveau cet écran.
-- **Le lendemain à 8 h.** Les compteurs d’expéditions et de casses repartent à zéro. Le chariot, les fourches, les charges et les camions reprennent à la position exacte de la veille. Les colis en attente restent dans la file. Une expédition est attribuée au jour du transfert vers le traitement ou du départ du camion, même si le chargement a commencé la veille.
+- **Le lendemain.** Le bilan ouvre une nouvelle matinée à l’accueil. Les véhicules restent sur place à l’arrêt. Les fourches, les charges et les files en cours sont conservées. Si une charge, un attelage, le mât ou un obstacle empêche de quitter le poste normalement, le conducteur le retrouve après le pointage. Le transpalette manuel est rangé et son éventuelle palette reste sur place.
 
 ### Carrière en sept paliers · 17.7.17
 
@@ -184,16 +194,16 @@ Dans **Tab → Commandes**, choisissez un des quatre jours visibles. Dès J2, le
 | Soutenue | 6 | 16 à 18 | Une offre facultative et davantage de départs. |
 | Groupage | 6 | 19 à 21 | Six palettes fournies par Transit du Port, comprises dans le total. |
 
-Une nouvelle carrière commence la série par une journée régulière ou soutenue en J5, un groupage en J6 puis une journée calme en J7. Chaque bloc de quatre comporte une fois chaque profil. L’ordre varie ensuite sans répéter le profil de la veille. Les horaires, les produits et les quantités varient aussi. Les contrats, une urgence ou une annulation peuvent modifier les totaux affichés.
+Une nouvelle carrière commence la série par une journée régulière ou soutenue en J5, un groupage en J6 puis une journée calme en J7. Chaque bloc de quatre comporte une fois chaque profil. L’ordre varie ensuite sans répéter le profil de la veille. Les produits et les quantités varient aussi. Les contrats, une urgence ou une annulation peuvent modifier les totaux affichés.
 
-**Mission facultative.** En service, choisissez **Accepter** ou **Refuser** avant l’ouverture de la commande, y compris depuis un jour antérieur. Le premier choix est définitif. Le refus ou l’expiration maintient la demande habituelle sans pénalité. L’acceptation conserve le produit, le volume, la référence et le tarif de base. Vérifiez le nouveau client, le quai et le délai. Si l’offre est encore ouverte, **T** prévoit un arrêt 45 minutes de jeu avant la décision.
+**Mission facultative.** En service, choisissez **Accepter** ou **Refuser** pour aujourd’hui ou demain tant que la ligne peut encore être remplacée. Le premier choix est définitif. Le refus ou l’expiration maintient la demande habituelle sans pénalité. L’acceptation conserve le produit, le volume, la référence et le tarif de base. Vérifiez le nouveau client, le quai et le délai. Si l’offre est encore ouverte, **T** prévoit un arrêt 45 minutes de jeu avant la décision.
 
 | Clients | Condition en plus du bon quai et du départ à temps | Prime par palette |
 |---|---|---:|
-| Festival Lumen, Clinique du Lac | Départ express dans les 95 minutes de jeu suivant l’ouverture | 40 € |
-| Hôtel des Rives, Archives du Canal | Palette en rayon à l’ouverture, départ sous 170 minutes | 35 € |
-| Musée du Port | Verrerie intacte, départ sous 170 minutes | 55 € |
-| Salon Pixel | Informatique intacte, départ sous 170 minutes | 45 € |
+| Festival Lumen, Clinique du Lac | Départ le jour prévu | 40 € |
+| Hôtel des Rives, Archives du Canal | Palette rangée en rayon avant le départ | 35 € |
+| Musée du Port | Verrerie intacte au départ | 55 € |
+| Salon Pixel | Informatique intacte au départ | 45 € |
 
 **Groupage.** À 8 h 10, les six palettes rejoignent la file de réception sans débit. Avec deux tapis libres, deux arrivent aussitôt et quatre attendent. Le budget de la veille et le calcul **À acheter** du jour tiennent déjà compte du lot. Les références sont attribuées par ordre de réception, reports compris. Transit du Port attend six départs à 45 € la palette avant la fin de la minute de 14 h 10, au quai indiqué.
 
@@ -201,7 +211,7 @@ Une nouvelle carrière commence la série par une journée régulière ou souten
 
 **Essai immédiat.** Depuis l’accueil, appuyez sur **F1** ou cliquez sur **Marchandises spéciales**. Choisissez une carte pour recevoir une unité sur **D01**. La fiche **I** rappelle la masse et la précaution à prendre. Après la dépose, reculez pour libérer le tapis. Le jeu indique si le quai était le bon. **F1** permet de choisir une autre charge ou de recommencer. **Échap** ferme le sélecteur. Choisir une carte réinitialise le service libre en cours, y compris pour le second pilote. La carrière reste intacte.
 
-**Carrière.** Dans **Tab → Commandes**, sélectionnez la journée en cours puis **Choisir ce lot** avant l’ouverture de la commande concernée. Le choix définitif remplace une seule ligne par une unité spéciale. Le code, l’heure d’ouverture et l’échéance sont conservés. Une offre ponctuelle de la 17.1 peut être acceptée en parallèle. Sans intervention, les commandes habituelles restent en place. Le choix n’effectue aucun achat. Consultez **Boutique → Marchandises spéciales** et vérifiez la quantité à acheter. Un produit acheté à l’avance attend en réserve jusqu’à son affectation.
+**Carrière.** Dans **Tab → Commandes**, sélectionnez la journée en cours puis **Choisir ce lot** avant d’engager les colis de la commande concernée. Le choix définitif remplace une seule ligne par une unité spéciale. Le code et le jour de livraison sont conservés. Une offre ponctuelle de la 17.1 peut être acceptée en parallèle. Sans intervention, les commandes habituelles restent en place. Le choix n’effectue aucun achat. Consultez **Boutique → Marchandises spéciales** et vérifiez la quantité à acheter. Un produit acheté à l’avance attend en réserve jusqu’à son affectation.
 
 **Avec les sept paliers**, les offres de substitution commencent au palier 3 les jours ordinaires, selon le temps disponible. Seule la journée en cours peut être modifiée. Les journées techniques et les journées de consolidation gardent leur programme.
 
@@ -228,7 +238,7 @@ L’hôte conduit les deux chariots à vitesse réduite et la charge reste basse
 
 **Essai immédiat.** Appuyez sur **F2** à l’accueil ou en mode libre. Cliquez sur une mission ou parcourez la liste avec ↑ et ↓, consultez le plan puis cliquez sur **Démarrer la mission**. En LAN, l’hôte effectue ce choix après connexion du partenaire. Une nouvelle sélection relance le service libre pour les deux pilotes. L’essai laisse la carrière intacte.
 
-**En carrière.** Ouvrez **Tab → Commandes** le matin. Les missions internes deviennent disponibles au palier 3 quand une commande ordinaire peut être remplacée dans le temps prévu. Avec le calendrier historique, elles commencent à J5. La tablette présente les prévisions des trois prochains jours. **Prendre la mission** est disponible le jour même avant l’ouverture de la commande concernée. Le client fournit les charges et les reprend à la validation. Le calendrier alterne les sept activités dans l’ordre du tableau et change les emplacements à chaque cycle. Les départs, créneaux, missions ponctuelles et contrats des autres clients sont conservés. Une mission peut continuer le lendemain, y compris après le rachat du dépôt.
+**En carrière.** Ouvrez **Tab → Commandes** le matin. Les missions internes deviennent disponibles au palier 3 quand une commande ordinaire peut être remplacée dans le temps prévu. Avec le calendrier historique, elles commencent à J5. La tablette présente la prévision du lendemain. **Prendre la mission** est disponible le jour même avant d’engager les colis de la commande concernée. Le client fournit les charges et les reprend à la validation. Le calendrier alterne les sept activités dans l’ordre du tableau et change les emplacements à chaque cycle. Les départs, missions ponctuelles et contrats des autres clients sont conservés. Une mission peut continuer le lendemain, y compris après le rachat du dépôt.
 
 **Choix du créneau.** Conservez la commande prévue en laissant passer l’offre ou choisissez **Prendre la mission** ou **Choisir ce lot**. Ces deux choix sont exclusifs et définitifs pour ce créneau. Un lot spécial réservé à l’avance est prioritaire. Une seule mission de manutention peut rester ouverte. Si les emplacements de départ sont tous occupés, le dépôt conserve les commandes prévues. Dégagez les accès avant de réessayer.
 
@@ -276,7 +286,7 @@ Les références **M01 à M04** identifient les charges confiées pour les missi
 
 **Carrière et LAN.** Dans **Tab → Commandes**, le parcours propose E04 motorisée à l’étape 6, E03 manuelle à l’étape 8, un échange à E04 à l’étape 17, une double tournée à l’étape 24 puis E04 motorisée à l’étape 28. Ces missions ont déjà leur place dans le programme. Les accepter ne retire aucune autre commande. Un conflit avec une collecte sous contrat à E03 reporte la leçon concernée.
 
-Les missions facultatives sur les journées ordinaires remplacent une demande et excluent le lot spécial et la manutention interne du même créneau. Le calendrier historique les propose dès J5. Réservez avant l’heure indiquée. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
+Les missions facultatives sur les journées ordinaires remplacent une demande et excluent le lot spécial et la manutention interne du même créneau. Le calendrier historique les propose dès J5. Réservez avant d’engager les colis de la demande à remplacer. Le client fournit les charges. En LAN, l’hôte choisit le parcours libre. En carrière, les deux pilotes peuvent réserver la mission et commander leur quai. L’hôte synchronise les deux transferts. Les sauvegardes de l’essai S01 conservent leur semi à plancher plat à l’est. Exportez votre carrière avant de revenir à une ancienne version.
 
 **Contrats E03.** L’expansion donne accès aux collectes automatiques des commandes de Galerie Vermeil et Maison Aubépine. Leurs camions ont toujours un tapis embarqué. Une mission de semi et une collecte de commande utilisent la même porte à E03. Terminez l’opération en cours avant d’entamer la suivante. E04 reste indépendant.
 
@@ -560,14 +570,14 @@ La valeur déclarée représente la marchandise. L’électroménager pèse 1 30
 
 Pendant la consultation, le clavier et la souris commandent la tablette. Le chariot ralentit sur son élan, les fourches terminent la manœuvre engagée et une charge peut toujours basculer. **Tab**, **Échap** ou **Fermer** rend la main au conducteur. Pour mettre le jeu en pause, fermer la tablette puis appuyer sur **Échap**. La fiche du colis reste consultable en roulant avec **I**.
 
-- **Commandes.** Le calendrier indique les entrées et les quantités demandées aujourd’hui et les trois jours suivants. Cliquer sur un jour ou utiliser **← / →**. Les prévisions indiquent client, produit, quantité, heure de demande, rémunération, quai et échéance. Les références précises sont attribuées à l’ouverture. Les demandes en cours apparaissent en tête, par échéance, avec les commandes antérieures encore à servir. Les prévisions viennent ensuite, puis les commandes terminées.
+- **Commandes.** Les deux cartes **Aujourd’hui** et **Demain** se parcourent au clic ou avec **← / →**. Le rappel en jeu se limite aux demandes à expédier et aux reports. La prévision sépare les besoins du lendemain et renvoie vers la boutique. Les finances restent consultables pour les jours passés.
 - **Boutique.** Choisir de 0 à 99 colis par produit avec les boutons − et + ou au clavier. Dans un champ de quantité, ↑ et ↓ modifient la valeur. Le panier indique le total, le solde restant et l’heure d’arrivée. **Commander** valide le panier complet, débite immédiatement la trésorerie et sauvegarde les lots. Un panier vide, invalide ou trop cher est refusé. À 18 h, la boutique de marchandises ferme. Le bilan conserve sa boutique d’équipement du chariot.
-- **À acheter.** La boutique additionne les quantités encore sans référence des commandes ouvertes, des reports et des prévisions du jour. Elle déduit la réserve disponible et les colis en route, y compris ceux en file ou sur un tapis. Les demandes des jours suivants sont consultables dans **Commandes** pour anticiper des achats. Les colis déjà réservés ne peuvent servir une seconde fois.
+- **À acheter.** Les besoins de chaque produit tiennent compte des commandes du jour, des reports, du stock disponible et des lots en route. La prévision de demain ne décompte jamais une deuxième fois le stock nécessaire aujourd’hui.
 - **Stock.** L’inventaire regroupe les colis présents par produit et indique le jour du lot, la référence, la position, la travée et le niveau éventuels, ainsi que l’affectation ou la mention « En réserve ». Un colis n’est disponible qu’après son déchargement. Les tapis bloqués conservent leur file.
 - **Réservation.** Le client obtient les plus anciennes références disponibles du produit demandé, quelle que soit la travée. Une palette au sol ou sur les fourches peut être réservée. Si une palette réservée casse ou part au mauvais quai, la commande récupère automatiquement une autre référence disponible du même produit. À défaut, le besoin réapparaît dans la boutique et reste ouvert jusqu’au réapprovisionnement. L’incident, la pénalité et l’échéance initiale restent enregistrés. **Traiter** acquitte seulement l’alerte.
 - **Conduite.** Le rappel suit la charge portée. À vide, il privilégie la référence réservée la plus urgente, puis les arrivages à ranger. Le code produit, la référence et le numéro de commande permettent de trier deux articles du même client. Aucun emplacement n’est imposé.
-- **Départs.** Chaque cycle d’expédition traite une palette. Le joueur choisit l’ordre de traitement et peut fractionner une commande. Seul un départ avec une référence réservée au quai prévu valide sa ligne. Un départ tardif au bon quai compte avec une remise. L’heure du transfert ou du départ du camion fait foi, jusqu’à la fin de la minute affichée. La commande reste suivie si elle passe la nuit dans l’entrepôt.
-- **Incidents.** Un départ sans commande reste possible. Il retire le colis, coûte 50 € et ne valide aucune demande. L’onglet **Incidents** précise l’heure, le client, la référence et le motif. **Traiter** est disponible dans ce journal et sur la ligne de commande concernée. L’alerte sort du compteur du jour et la ligne affiche **Traité**. Le journal garde le motif, et l’expédition, les pénalités et le bilan conservent leur résultat. **↑ / ↓** change d’onglet, **← / →** change de jour et **Page précédente / suivante** fait défiler le contenu. La consultation des jours futurs est réservée au calendrier.
+- **Départs.** Chaque cycle traite une palette. Le joueur peut fractionner une commande. Seul un transfert effectif de la bonne référence au quai prévu valide sa ligne. Les palettes déjà rangées en rayon puis livrées le bon jour donnent droit à la prime de rangement de 25 €.
+- **Incidents.** Une réserve destinée à demain reste au quai sans débit si elle y est déposée en avance. Pour une référence sans demande sur les deux jours, un départ sans commande reste possible. Il retire le colis, coûte 50 € et ne valide aucune demande. L’onglet **Incidents** précise l’heure, le client, la référence et le motif. **Traiter** est disponible dans ce journal et sur la ligne de commande concernée. L’alerte sort du compteur du jour et la ligne affiche **Traité**. Le journal garde le motif, et l’expédition, les pénalités et le bilan conservent leur résultat. **↑ / ↓** change d’onglet, **← / →** change de jour et **Page précédente / suivante** fait défiler le contenu. La consultation des jours futurs est réservée au calendrier.
 
 | Demande du jour 1 | Ouverture | Produit à fournir | Départ au plus tard | Tarif |
 |---|---|---|---|---:|
@@ -610,7 +620,7 @@ Dans **Tab → Campagne**, au bilan de 18 h dans **Campagne et succès** ou apr�
 | Contrats de transport à E03 | Accès aux collectes au passage au chapitre 4. Les premières commandes concernées arrivent le lendemain. |
 | Rachat du dépôt | Paiement du solde final, après zéro, un ou deux acomptes. |
 
-Le temps de service suit les secondes de simulation pendant la journée, y compris dans la tablette. Les sauts avec **T**, la pause solo, le temps hors jeu et les bilans sont exclus. L’entreprise LAN continue de tourner pendant une pause individuelle. L’hôte compte le temps une seule fois et distingue les secondes avec un second pilote connecté.
+Le temps de service suit les secondes de simulation pendant la journée, y compris dans la tablette. L’attente du pointage, la pause solo, le temps hors jeu et les bilans sont exclus. L’entreprise LAN continue de tourner pendant une pause individuelle. L’hôte compte le temps une seule fois et distingue les secondes avec un second pilote connecté.
 
 Pour comparer, commencer une carrière solo et héberger une carrière LAN sur le même PC. Chaque poste lit sa propre sauvegarde solo. En réseau, les pilotes voient les mêmes temps d’entreprise. La colonne **Écart LAN** soustrait la durée totale solo de la durée totale LAN pour chaque jalon comparable. Une valeur négative indique un jalon atteint plus tôt en LAN. Sans partenaire avant ce jalon, sans mesure dans l’un des modes ou avec un suivi partiel, la colonne affiche un tiret.
 
@@ -788,7 +798,9 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Protocole 36 · de deux à quatre joueurs, hôte compris.** Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Protocole 37 · de deux à quatre joueurs, hôte compris.** Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+
+**Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Un seul badge vaut pour une journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Le réseau diffuse seulement quatre indicateurs de présence. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
 
 **Garage.** Une nouvelle carrière réserve un T18 par pilote. Le service libre et les anciennes carrières commencées sur E25 gardent le classique comme véhicule personnel. L’achat de chaque autre engin ajoute un seul exemplaire au parc. Pour le céder, arrêtez-le à vide, fourches basses, sans attelage ni branchement. Descendez avec **X**. Le collègue monte avec **X** au marchepied. L’hôte traite chaque prise à son tour. En cas de départ d’un invité, le véhicule commun est remis à disposition avec son énergie restante. [Places et vérifications](docs/MULTI-4.md).
 
@@ -808,11 +820,11 @@ L’essai à quatre `a294639` utilise le protocole 35, incompatible avec le salo
 
 Les versions précédentes utilisent les protocoles 21 (état des colis et renforts), 20 (chutes), 19 (transpalette de poche), 18 (outils), 17 (premier essai groupé), 16 (marche en LAN), 15 (quatre quais et 17.5.1), 14 (premier essai à un seul quai), 13 (17.3), 12 (17.2), 11 (17.1) et 10 (version de `main`).
 
-#### Hébergement dédié · extension 1 du protocole 36
+#### Hébergement dédié · extension 1 du protocole 37
 
 Le serveur occupe un processus séparé. Il conserve l’autorité sur les quatre chariots, les collisions, le stock, le calendrier, les transactions et la sauvegarde. Il réutilise le moteur du dépôt sans contexte WebGL, musique ni rendu de scène. Les clients gardent leur caméra, leurs sons et leurs réglages. L’horloge vise 60 mises à jour par seconde avec des pas physiques de 1/120 s en mouvement. Le réseau vise 30 états par seconde en mouvement avec des envois supplémentaires lors des actions. Chaque connexion a sa propre file d’accusés de réception.
 
-Le chef est le joueur présent au numéro le plus bas, parmi les joueurs en jeu une fois le service lancé. Le serveur ne prend aucune place. Le groupe peut commencer avec un seul joueur prêt. Les collègues peuvent arriver ensuite. Si le chef quitte, le suivant récupère les décisions de calendrier et de fin de journée. L’horloge s’arrête quand plus personne ne joue. En service libre, l’arrêt du serveur termine la partie.
+Le chef est le joueur présent au numéro le plus bas, parmi les joueurs en jeu une fois le service lancé. Le serveur ne prend aucune place. Le groupe peut commencer avec un seul joueur prêt. Les collègues peuvent arriver ensuite. Si le chef quitte, le suivant récupère les décisions de fin de journée. L’horloge s’arrête quand plus personne ne joue. En service libre, l’arrêt du serveur termine la partie.
 
 **Carrières dédiées.** Trois emplacements indépendants résident dans `%APPDATA%\Quai 07 Serveur\carrieres`. Le serveur valide une carrière avant de l’enregistrer et peut relire sa copie de secours. Les sauvegardes solo et LAN classiques restent sur le PC de leur hôte. Voir le [guide LAN](docs/MULTI-4.md) et la [méthode de mesure](docs/BENCH-SERVEUR.md).
 
@@ -940,7 +952,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 | **C** ou **clic molette** | À pied, rétablir l’inclinaison de départ de la caméra. En cabine, recentrer le regard vers les fourches |
 | **← / →** | En cabine, se pencher à gauche ou à droite. À pied, tourner |
 | **Tab** | En carrière, ouvrir ou fermer la tablette des commandes sans interrompre le service |
-| **T** | En carrière, avancer au prochain horaire lorsque le bouton **Avancer à** est disponible |
+| **E** devant la pointeuse | Pointer à pied à la porte du personnel du garage sud, une fois par jour de carrière |
 | **L** | Replier ou afficher le rappel des livraisons en carrière |
 | **I** au volant | Afficher ou masquer la fiche du colis |
 | **R** dans la fiche | Demander le dégagement d’une palette coincée près d’une étagère. **R** confirme et **I** annule |
@@ -1574,6 +1586,8 @@ Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte l
 Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.2.11-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
+
+**Archive du premier serveur dédié · protocole 36**
 
 Quai 07 · v0.2.11 · [Sources `25d4270`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614) · Portables Windows x64 non signés
 
@@ -2372,3 +2386,6 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **Après `6998c62` · Serveur dédié LAN** — Deux portables, quatre clients simultanés, chef transférable, sauvegardes séparées et pause sans joueurs. Contrôles de reconnexion, de concurrence, de capacité et de charge. [Mesures et protocole de comparaison](docs/BENCH-SERVEUR.md).
 
 **Portables dédiés · `25d4270`** — **[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** et **[Serveur Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)**. Sources, icônes et points d’entrée vérifiés sur les deux archives Windows.
+
+
+**Après `55cee25` · Pointage et expéditions à la journée** — Ouverture de toutes les commandes du jour au même moment, suppression des créneaux et de l’avance rapide. Prévisions et achats pour demain, protection des réserves, missions remplaçables tant que la ligne reste disponible. Pointeuse à gauche de la porte du personnel, attente de l’équipe, accès individuel des arrivants tardifs et reprise des badges. Protocole LAN 37. Le mode libre et les exercices restent accessibles sans pointage.

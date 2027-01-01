@@ -14,7 +14,12 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script("""window.requestAnimationFrame=()=>0
       window.check=(ok,what)=>{if(!ok) throw Error(what+' J'+shift.day+' '+clockLabel(shift.elapsed))}
-      window.nextDay=()=>document.querySelector('#next-day').click()
+      window.nextDay=()=>{
+        document.querySelector('#next-day').click()
+        Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
+        pressClock()
+        check(mayWork(),'Pointage')
+      }
       window.opening=()=>planning.day(5).orders[2][0]*minuteMs
       window.work=()=>{
         // Only skip the actual driving. Allocate real receipts, load the
@@ -27,7 +32,8 @@ with sync_playwright() as pw:
             unload(5)
             for(const [index,p] of stockItems().entries()) {
               const bay=bays[Math.floor(index/2)]
-              Object.assign(p,{x:bay.x+(index%2 ? .85 : -.85),z:bay.z,bay,tier:0,stored:true})
+              Object.assign(p,{x:bay.x+(index%2 ? .85 : -.85),z:bay.z,bay,tier:0})
+              locateStock(p)
             }
             replenish()
           }
@@ -80,7 +86,8 @@ with sync_playwright() as pw:
             changed.every((o,i)=>o.special?!o.cancelled && !o.mission && (!info.group || offer.slot>0) &&
               o.code===orders[i].code && o.arrival===orders[i].arrival && o.due===orders[i].due:
               JSON.stringify(o)===JSON.stringify(orders[i])),'Remplacement isolé J'+d)
-          check(orders.every(o=>o.arrival<closing && o.size>0 && o.day===d && o.dock && o.rate),'Commande')
+          check(orders.every(o=>o.arrival===0 && o.dueDay===d && o.due==='18:00' &&
+            o.size>0 && o.day===d && o.dock && o.rate),'Commande')
           const volume=info.orders.reduce((n,row)=>n+row[2],0)
           const [low,high]={Calme:[10,12],Régulière:[14,15],Soutenue:[16,18],Groupage:[19,21]}[info.name]
           check(volume>=low && volume<=high,'Quantités')
@@ -123,7 +130,8 @@ with sync_playwright() as pw:
       window.morning=captureCareer()
       window.ordinary=ordersOn(5)
       window.cost=supplyNeeds(dispatchList(5)).cost
-      check(shift.elapsed===0 && dayPlan(5).events.includes(opening()-45*minuteMs),'Alerte')
+      check(shift.elapsed===0 && !dayPlan(5).events.includes(opening()-45*minuteMs) &&
+        ordinary.every(o=>reservations.has(o.index)),'Réservation de toutes les commandes dès le matin')
     }""")
     assert 'E03 · Au chariot' in p.locator('[data-start-semi="5"]').inner_text()
     assert 'E04 · Tapis embarqué' in p.locator('[data-start-west="5"]').inner_text()
@@ -148,7 +156,7 @@ with sync_playwright() as pw:
       }
       check(step(),'Déployer')
       run(110)
-      check(!canSkip() && validCareer(captureCareer()),'Sauvegarde en mouvement')
+      check(handling.current().ramp>0 && validCareer(captureCareer()),'Sauvegarde en mouvement')
       launch(true,captureCareer())
       run(150)
       x=18.6
@@ -264,7 +272,7 @@ with sync_playwright() as pw:
       const j=handling.current(),slot=freight.alternative(5)
       check(j?.id===0 && !handling.begin(5) && !freight.accept(5) && !handling.begin(6) &&
         !document.querySelector('[data-special]') && !storageIssue,'Choix exclusif')
-      check(ordersOn(5).length===ordinary.length-1 && !dayPlan(5).openings.includes(slot.at) &&
+      check(ordersOn(5).length===ordinary.length-1 && !reservations.has(beforeDay(5).orders+slot.slot) &&
         !stockItems().length && pallets.filter(handling.taskLoad).length===2,'Stock client')
       closeOrders()
       check(planning.decide(5,true),'Mission ponctuelle conservée')
@@ -306,7 +314,7 @@ with sync_playwright() as pw:
       check(handling.begin(6) && validCareer(captureCareer()),'Nouvelle mission après paiement')
       launch(true,morning)
       advanceClock(slot.at)
-      check(!handling.begin(5) && JSON.stringify(ordersOn(5))===JSON.stringify(ordinary),'Offre expirée')
+      check(handling.begin(5) && validCareer(captureCareer()),'Mission disponible après l’ancien créneau')
       launch(true,morning)
       openOrders()
     }""")
@@ -315,7 +323,7 @@ with sync_playwright() as pw:
     assert ev("""planning.choice(5)===false && !planning.decide(5,true) &&
       JSON.stringify(ordinary)===JSON.stringify(ordersOn(5)) && !storageIssue""")
     ev('closeOrders();launch(true,morning);advanceClock(opening())')
-    assert ev("!planning.decide(5,true) && JSON.stringify(ordinary)===JSON.stringify(ordersOn(5))")
+    assert ev("planning.decide(5,true) && ordersOn(5).some(o=>o.mission) && validCareer(captureCareer())")
     ev('launch(true,morning);openOrders()')
     p.locator('[data-mission="yes"]').dispatch_event('click')
     assert ev("""planning.choice(5)===true && !planning.decide(5,false) && !storageIssue &&
@@ -366,5 +374,5 @@ with sync_playwright() as pw:
     assert ev("""shift.pending===4 && inlets.every(d=>d.load) && shift.supply.lots.filter(l=>!l.price).length===1 &&
       shift.supply.lots.at(-1).qty===6 && !storageIssue && validCareer(captureCareer())""")
     assert not errors, errors
-    print('Offre acceptée, refusée et expirée, paiement, groupage, reprise et tablette OK')
+    print('Offre acceptée ou refusée sans créneau, paiement, groupage, reprise et tablette OK')
     browser.close()

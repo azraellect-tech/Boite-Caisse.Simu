@@ -17,6 +17,7 @@ with sync_playwright() as pw:
     ev("""()=>{
       launch(true)
       shift.stockDay=shift.flowDay=2
+      reservations.clear()
       advanceClock(60*minuteMs)
       unload(5)
       const [a,b]=pallets

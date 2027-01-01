@@ -8,12 +8,12 @@ const planning=(()=>{
     {name:'Groupage',calls:6,min:19,spread:3}
   ]
   const offers=[
-    {client:'Festival Lumen',owner:3,dock:'E02',bonus:40,rule:'express',label:'Départ express'},
-    {client:'Hôtel des Rives',owner:4,dock:'E01',bonus:35,rule:'stored',label:'À ranger en rayon avant l’ouverture'},
+    {client:'Festival Lumen',owner:3,dock:'E02',bonus:40,rule:'express',label:'Départ prioritaire'},
+    {client:'Hôtel des Rives',owner:4,dock:'E01',bonus:35,rule:'stored',label:'À ranger en rayon avant le départ'},
     {client:'Musée du Port',owner:6,dock:'E02',bonus:55,rule:'intact',label:'Verrerie intacte, sans choc'},
-    {client:'Clinique du Lac',owner:0,dock:'E02',bonus:40,rule:'express',label:'Départ express'},
+    {client:'Clinique du Lac',owner:0,dock:'E02',bonus:40,rule:'express',label:'Départ prioritaire'},
     {client:'Salon Pixel',owner:2,dock:'E01',bonus:45,rule:'intact',label:'Matériel intact, sans choc'},
-    {client:'Archives du Canal',owner:1,dock:'E01',bonus:35,rule:'stored',label:'À ranger en rayon avant l’ouverture'}
+    {client:'Archives du Canal',owner:1,dock:'E01',bonus:35,rule:'stored',label:'À ranger en rayon avant le départ'}
   ]
   const cache=new WeakMap()
   function create(from) {
@@ -84,7 +84,7 @@ const planning=(()=>{
     if(group) owners[0]=group.product
     if(mission) owners[2]=mission.owner
     // Keep a comparable share of high-margin electronics despite the
-    // reserved slots. Randomise the times at which the priority calls open.
+    // reserved slots. Retain the old draw sequence for existing saves.
     const slots=shuffle(Array.from({length:n},(_,i)=>i).filter(i=>owners[i]===undefined),draw)
     const second=n===6 && (!group || draw(2))
     const priority=Number(second)+Number(mission?.owner!==2)
@@ -188,17 +188,17 @@ const planning=(()=>{
   }
   function canDecide(date) {
     if(shift.paliers && date!==shift.day) return false
-    if(!careerMode || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+3 ||
+    if(!careerMode || shift.onDuty===false || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+1 ||
        shift.elapsed>=closing || choice(date)!==undefined) return false
     const info=day(date)
-    return !!info?.mission && (date>shift.day || shift.elapsed<info.orders[2][0]*minuteMs)
+    return !!info?.mission && canReplaceOrder(date,2)
   }
   function decide(date,accepted) {
     if(lanRole==='guest' || typeof accepted!=='boolean' || !canDecide(date)) return false
     shift.planning.choices.push({day:date,accepted})
     schedules.delete(shift.supply)
     tabletDirty=true
-    refreshSkipLabel()
+    if(accepted) replaceDailyOrder(date,2)
     renderDeliveryHud()
     saveCareer()
     if(lanRole==='host') notifyLanBusiness()
@@ -213,7 +213,7 @@ const planning=(()=>{
   }
   function badge() {
     const info=day(shift.day)
-    if(info?.mission && shift.elapsed<info.orders[2][0]*minuteMs && choice(shift.day)===undefined) return 'Mission'
+    if(info?.mission && canDecide(shift.day)) return 'Mission'
     if(operationsEvent(shift.day)) return 'Imprévu'
     return info?.group?'Groupage':''
   }
@@ -235,16 +235,16 @@ const planning=(()=>{
       return `<div><strong>Transit du Port · Groupage</strong>
         <p>${group.qty} palettes · ${order.goods} · Réception à ${clockLabel(transit)} sur D01 et D02, selon les places libres.
         La boutique déduit déjà cet arrivage des besoins.</p></div>
-        <b>${order.dock} · ${order.due} · ${euros.format(order.rate)} / palette</b>`
+        <b>${order.dock} · ${euros.format(order.rate)} / palette</b>`
     }
     if(!m && shift.paliers) return ''
     if(!m) return '<div><strong>Journée calme</strong><p>Profitez des creux pour ranger les réserves et préparer les prochaines commandes.</p></div>'
-    const [at,owner,qty]=info.orders[2]
-    const arrival=at*minuteMs,opening=clockLabel(arrival),decision=choice(date)
-    const expired=date<shift.day || (date===shift.day && shift.elapsed>=arrival)
+    const [,owner,qty]=info.orders[2]
+    const decision=choice(date)
+    const expired=date<shift.day || (date===shift.day && (shift.elapsed>=closing || !canReplaceOrder(date,2)))
     if(decision===false || (decision===undefined && expired))
       return `<div><strong>Offre ${decision===false?'refusée':'expirée'} · ${m.client}</strong>
-        <p>La commande habituelle de ${opening} est maintenue sans pénalité.</p></div>`
+        <p>La commande habituelle est maintenue sans pénalité.</p></div>`
     const accepted=decision===true
     const original=clients[owner] || products[owner]
     const actions=canDecide(date)?`<div class="mission-actions">
@@ -252,9 +252,9 @@ const planning=(()=>{
       <button class="primary" data-mission="yes" data-date="${date}">Accepter</button></div>`:''
     return `<div><div class="mission-head"><strong>${accepted?'Mission acceptée':'Mission facultative'} · ${m.client}</strong>
         <b>+${euros.format(m.bonus)} / palette</b></div>
-      <p>${qty} × ${original.goods} · ${opening} → ${m.dock} à ${deadline(m,arrival)} au plus tard</p>
-      <p>${m.label} · Prime par palette conforme et livrée à temps.</p>
-      ${accepted?'':`<small>${actions?'Décidez':'Décision possible en service'} avant J${date} à ${opening}. Sans accord, ${original.client} conserve ce lot, sans pénalité.</small>`}
+      <p>${qty} × ${original.goods} · Départ J${date} · ${m.dock}</p>
+      <p>${m.label} · Prime par palette conforme et livrée le jour prévu.</p>
+      ${accepted?'':`<small>${actions?'Décidez avant de déposer ce lot au départ.':'Choix en service le jour prévu.'} Sans accord, ${original.client} conserve ce lot, sans pénalité.</small>`}
       </div>${actions}`
   }
   return {create,start,day,event,counts,valid,choice,decorate,bonus,canDecide,decide,nextSupply,badge,summary,card}

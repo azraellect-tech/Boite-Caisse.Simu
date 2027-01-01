@@ -3,8 +3,8 @@ const { networkInterfaces } = require('node:os')
 const { randomBytes, createHmac, timingSafeEqual, scrypt, scryptSync } = require('node:crypto')
 
 const port = 47007
-const revision = 36
-// Classic hosts still accept v36 clients. A dedicated server needs
+const revision = 37
+// Clock-in requires the same protocol on all clients. A dedicated server needs
 // explicit support for slot zero, challenge/response and lobby actions.
 const dedicatedRevision = 1
 const guestSlots = [1, 2, 3]
@@ -91,7 +91,7 @@ function lobbyFields(data, dedicated) {
         typeof data.outfit !== 'string' || data.outfit.length > 96 || typeof data.ready !== 'boolean') return
     Object.assign(fields, { name: data.name, outfit: data.outfit, ready: data.ready })
   }
-  if (dedicated) for (const key of ['start', 'next', 'skip', 'rescue', 'purchase', 'deposit']) {
+  if (dedicated) for (const key of ['start', 'next', 'rescue', 'purchase', 'deposit']) {
     if (data[key] === undefined) continue
     if (typeof data[key] !== 'boolean') return
     fields[key] = data[key]
@@ -132,6 +132,7 @@ function validCommand(message) {
   if (!message || !Number.isSafeInteger(message.id) || message.id < 1 ||
       !Number.isSafeInteger(message.day) || message.day < 1) return false
   switch (message.action) {
+    case 'clock': return true
     case 'job':
     case 'jobStep':
       return Number.isSafeInteger(message.date) && message.date>0 && message.date<=message.day &&

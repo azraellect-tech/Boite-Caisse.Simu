@@ -469,9 +469,9 @@ function createFleetUI() {
     } else result(response)
   }
   function open() {
+    if(!mayWork()) return
     if(!front.hidden || benchmarkScene || document.querySelector('dialog[open]')) return
     cancelRecovery()
-    cancelSkipWarning()
     keys.clear()
     panel.showModal()
     syncDriverPointer()
@@ -537,7 +537,8 @@ function createFleetUI() {
     }
     const p=walking.state,id=yard.current()
     const staff=p && depotPlan.staff(p.x,p.z)
-    if(p) text($('walk-meter').querySelector('small'),staff?(p.z<16?'SORTIE':'GARAGE'):short[id].toUpperCase())
+    $('fleet-toggle').hidden=!mayWork()
+    if(p) text($('walk-meter').querySelector('small'),!mayWork()?'POINTEUSE':staff?(p.z<16?'SORTIE':'GARAGE'):short[id].toUpperCase())
     const wanted=yard.target
     const dest=wanted || yard.goal
     route.hidden=!dest || !!staff || !!p?.fall || !!benchmarkScene

@@ -21,15 +21,15 @@ const paliers=(()=>{
     ['Reprise en rayon',8,2,35,0,'Préparer deux colis en avance, puis livrer les deux tapis.'],
     ['Rangement libre',6,0,0,0,'Service court sur les tapis. Garder du temps pour les achats et le garage.'],
     ['Semi motorisée',6,2,20,30,'Décharger deux palettes au seuil de la semi E04 et les poser en réception.'],
-    ['Rotation rapide',9,0,0,0,'Trois vagues de commandes entre les réceptions et les tapis E01 et E02.'],
+    ['Rotation rapide',9,0,0,0,'Répartir les colis entre les réceptions et les tapis E01 et E02.'],
     ['Chargement manuel',6,3,40,45,'Charger trois palettes dans la semi E03, du fond vers la porte.'],
     ['Premier groupage',7,0,0,0,'Lot fourni par le client en deux vagues. Départ par le tapis E02.'],
     ['Double profondeur',7,2,55,0,'Ranger deux palettes au troisième étage de A04, fond puis façade. Les reprendre en ordre inverse.'],
-    ['Flux régulier',10,0,0,0,'D01 et D02 vers les deux tapis. Répartir les départs sur trois créneaux.'],
+    ['Flux régulier',10,0,0,0,'D01 et D02 vers les deux tapis. Organiser les départs dans l’ordre souhaité.'],
     ['Conteneur C01',6,4,30,120,'Ouvrir les deux battants à pied. Extraire quatre colis, les expédier sur tapis et rendre le vide.'],
     ['Réserve haute',8,2,50,0,'Prélever deux colis en hauteur avant leur départ par E01.'],
     ['Fonte en C03',6,2,55,120,'Réceptionner deux blocs de 1 850 kg au D50 et les expédier par E02.'],
-    ['Tapis en alternance',10,0,0,0,'Commandes courantes en lots espacés sur E01 et E02.'],
+    ['Tapis en alternance',10,0,0,0,'Alterner les lots vers E01 et E02 pour libérer les réceptions.'],
     ['Semi latérale L1',7,1,0,180,'Prendre les tuyaux en cour et charger par le flanc de la semi débâchée.',true],
     ['Échange en semi',8,3,35,45,'Décharger une palette en E04, puis en charger deux dans le même camion.'],
     ['Fragiles en C02',6,3,40,120,'Sortir trois charges au P24, dont un appareil sur cales. Contrôler leur état à pied.'],
@@ -40,7 +40,7 @@ const paliers=(()=>{
     ['Réceptions simples',10,0,0,0,'Revenir aux deux tapis, sans opération extérieure.'],
     ['Deux tournées',7,4,35,75,'Charger deux palettes à E03, puis deux à E04. Un seul camion à traiter à la fois.'],
     ['Journée calme',8,0,0,0,'Réception et traitement sur tapis. Créneau libre pour ranger et réviser les engins.'],
-    ['Pointe sur tapis',12,0,0,0,'Uniquement des trajets directs. Répartir les commandes sur trois vagues sans urgence.'],
+    ['Pointe sur tapis',12,0,0,0,'Uniquement des trajets directs. Grouper les commandes par destination.'],
     ['Nouvel arrivage C01',6,4,30,120,'Réceptionner quatre colis en C01, les acheminer vers E01 et E02 et faire reprendre le vide.'],
     ['Service autonome',9,3,20,30,'Préparer trois palettes pour un départ par semi motorisée, puis terminer sur tapis.']
   ]
@@ -61,16 +61,34 @@ const paliers=(()=>{
     waves[0]+=offer.size
     return waves[0]<=5 && waves.includes(0)
   }
-  function forecast(date,path) {
+  function nextStep(last,{level,waiting,mastered,owned}) {
+    if(waiting && !mastered) return stages[level-1].from
+    if((waiting && !owned) || last.pause) return last.step
+    return next(last.step)
+  }
+  const projections=new WeakMap()
+  function forecast(date,s) {
+    const path=s.paliers
     const row=path.days[date-1]
     if(row) return row
     const last=path.days.at(-1)
+    if(s===shift && date===s.day+1) {
+      // En journée on suppose les expéditions terminées, mais jamais un achat
+      // d'engin futur. Au bilan, reprendre exactement les reports du passage à J+1.
+      if(s.elapsed===closing) {
+        if(!projections.has(s)) projections.set(s,advance().days.at(-1))
+        return projections.get(s)
+      }
+      const step=last.pause?last.step:last.step===stages[levelOf(last.step)-1].to?
+        nextStep(last,status()):next(last.step)
+      return {step,carry:0}
+    }
     const index=last.step+date-path.days.length-Number(!!last.pause)
     return {step:index>28?22+(index-29)%7:index,carry:0}
   }
   function program(date,s=shift) {
     const {seconds}=s.paliers
-    const row=forecast(date,s.paliers)
+    const row=forecast(date,s)
     const {step,carry}=row,level=levelOf(step)
     const commitments=due(date,s),contracts=sum(commitments)
     let [title,max,n,extra,fixed,guide,flat]=plan[step-1]
@@ -115,8 +133,11 @@ const paliers=(()=>{
         dock:s.campaignDockDay,days:s.paliers.days.length,cache:new Map()}
       calendars.set(s.paliers,c)
     }
-    const row=s.paliers.days[date-1],hit=c.cache.get(date)
-    if(hit && (!row || hit.step===row.step && hit.carry===row.carry && hit.pause===!!row.pause)) return hit
+    const hit=c.cache.get(date)
+    if(hit) {
+      const row=forecast(date,s)
+      if(hit.step===row.step && hit.carry===row.carry && hit.pause===!!row.pause) return hit
+    }
     const info=day(date,s,offers)
     if(info) c.cache.set(date,info)
     return info
@@ -153,7 +174,7 @@ const paliers=(()=>{
       units-=qty
     }
     if(!activity && lines.length>1) lines.unshift(lines.splice(1,1)[0])
-    // Les appels techniques restent ouverts jusqu'au dernier tiers du service.
+    // Horaires historiques, utilisés seulement pour relire les anciens comptes.
     const orders=lines.map(([owner,qty],i)=>{
       const start=storage?155:15
       const at=start+Math.round(i*(380-start)/Math.max(1,lines.length-1))
@@ -207,7 +228,7 @@ const paliers=(()=>{
   }
   function mastered(row,level) {
     if(row.skill) return true
-    if(level===1) return campaignMetrics().complete>0
+    if(level===1) return campaignMetrics({}).complete>0
     if(level===3) return !!shift.jobs?.some(j=>j.done===shift.day && ['unload','load','swap','double'].includes(handling.definition(j).kind))
     if(level===7) return !!cour.state?.job?.ledger.some(e=>e.day===shift.day && e.kind==='transfert')
     return false
@@ -234,12 +255,8 @@ const paliers=(()=>{
   function advance() {
     const path=shift.paliers
     if(!path) return null
-    const last=path.days.at(-1),{level,waiting,mastered:done,owned}=status()
-    let step=last.pause?last.step:next(last.step)
-    if(waiting && (!owned || !done)) {
-      // Une nouvelle occasion de réussir une mission manquée, sans verrou de date.
-      step=!done?stages[level-1].from:last.step
-    }
+    const state=status(),{level,mastered:done}=state
+    const step=nextStep(path.days.at(-1),state)
     let carry=0
     for(const id of reservations.keys()) {
       const order=orderInfo(id)

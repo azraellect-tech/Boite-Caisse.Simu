@@ -60,11 +60,11 @@ const freight=(()=>{
         (!s.paliers || date<=s.day && fits(date,s,seconds(date,s))))
   }
   function windowOpen(date) {
-    if(!careerMode || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+3 ||
+    if(!careerMode || shift.onDuty===false || !Number.isSafeInteger(date) || date<shift.day || date>shift.day+1 ||
        shift.elapsed>=closing || shift.specials?.includes(date) || handling.byDay(date)) return false
     if(date!==shift.day && shift.paliers) return false
     const offer=alternative(date)
-    return !!offer && (date>shift.day || shift.elapsed<offer.at)
+    return !!offer && canReplaceOrder(date,offer.slot)
   }
   function available(date,heavy=false) {
     return windowOpen(date) && fits(date,shift,seconds(date,shift,heavy))
@@ -75,7 +75,7 @@ const freight=(()=>{
     if(heavy) (shift.blocks??=[]).push(date)
     ;(shift.specials??=[]).push(date)
     tabletDirty=true
-    refreshSkipLabel()
+    replaceDailyOrder(date,alternative(date).slot)
     renderDeliveryHud()
     saveCareer()
     if(lanRole==='host') notifyLanBusiness()
@@ -85,20 +85,18 @@ const freight=(()=>{
     if(handling.byDay(date)) return ''
     const offer=alternative(date)
     if(!offer) return ''
-    const {item,qty,owner,slot,at}=offer
+    const {item,qty,owner}=offer
     const accepted=shift.specials?.includes(date)
     if(!accepted && !available(date)) return ''
-    const order=orderInfo(beforeDay(date).orders+slot)
-    const when=clockLabel(at)
     const diesel=available(date,true) && yard.owned('diesel')?
       `<button data-special="${date}" data-block="1">Choisir le bloc de fonte · D50 · 1 850 kg · E02 · Achat 180 € · Départ 580 €</button>`:''
     const button=available(date)?`<button data-special="${date}" class="primary">Choisir ce lot</button>`:''
     return `<div class="freight-terms" style="--route:${item.color}"><b class="rack">${item.sku}</b>
-      <div><strong>${item.goods} · ${item.mass} kg</strong> <b>${item.dock} · ${dueLabel(order)}</b>
-      <p>${item.client} · Achat ${euros.format(item.price)} · Départ à temps ${euros.format(item.rate)}</p>
+      <div><strong>${item.goods} · ${item.mass} kg</strong> <b>${item.dock} · J${date}</b>
+      <p>${item.client} · Achat ${euros.format(item.price)} · Recette ${euros.format(item.rate)}</p>
       <p>${item.handling}</p>
       <small>${accepted?'Lot choisi · 1 unité à prévoir dans la boutique.':
-        `Option avant J${date} à ${when} · Remplace ${qty} × ${products[owner].goods} par une seule charge. Choix définitif.`}</small>
+        `Avant tout départ de ce lot · Remplace ${qty} × ${products[owner].goods} par une seule charge. Choix définitif.`}</small>
       </div><div>${button}${diesel}</div></div>`
   }
   const span=p=>p?.special?.span ?? 1.4

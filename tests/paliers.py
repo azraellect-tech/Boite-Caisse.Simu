@@ -32,7 +32,8 @@ with sync_playwright() as pw:
           check(info.count===units+(jobs.includes(info.activity)?info.technical:0),'colis J'+date+' '+sec)
           check(info.total<=540 && info.total>=units*sec && !info.overflow,'marge J'+date)
           if(sec===45) check(expected[date-1]===info.count,'volume J'+date)
-          check(actual.every(o=>o.goods && o.rate>0 && o.size>0 && o.due && o.arrival<closing),'tarifs J'+date)
+          check(actual.every(o=>o.goods && o.rate>0 && o.size>0 &&
+            o.due==='18:00' && o.dueDay===date && o.arrival===0),'service complet J'+date)
           if(date===24 && sec===75) check(units===0,'double seule')
         }
       }
@@ -71,6 +72,13 @@ with sync_playwright() as pw:
       advanceClock(closing)
       document.querySelector('#next-day').click()
       check(shift.day===2 && paliers.day(2).carry===5 && requested(ordersOn(2))===1,'report')
+      window.punch=()=>{
+        if(mayWork()) return
+        Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
+        pressClock()
+        check(mayWork(),'Pointage')
+      }
+      punch()
       advanceClock(closing)
       document.querySelector('#next-day').click()
       check(paliers.status().level===1 && paliers.day(3).carry===6 && !ordersOn(3).length,'attente sans achat')
@@ -81,6 +89,9 @@ with sync_playwright() as pw:
     assert not errors, errors
     ev("""()=>{
       window.service=(sign)=>{
+        // Ce parcours simule la conduite. Le pointage, les réservations,
+        // le passage au lendemain, les contrats et les paiements sont réels.
+        punch()
         const date=shift.day
         if(sign) for(const offer of contractOffers) decideContract(offer.slot,true)
         const d=paliers.day(date),level=d.level

@@ -12,8 +12,8 @@ const dedicatedServer=(()=>{
     if(message!==undefined) note=message
     const playing=lanLobby.running, group=admin()
     const status=!playing?'lobby':active()?'playing':'paused'
-    lanBridge.report({status,career:config.career,players:lanLobby.players.map(p=>p && {name:p.name,ready:p.ready}),
-      day:playing?shift.day:0,time:playing && careerMode?clockLabel(shift.elapsed):'',
+    lanBridge.report({status,career:config.career,players:lanLobby.players.map((p,i)=>p && {name:p.name,ready:p.ready,clocked:playing && careerMode && !!(clockedMask() & (1<<i))}),
+      day:playing?shift.day:0,time:playing && careerMode?(shift.onDuty===false?'Pointage':clockLabel(shift.elapsed)):'',
       stock:playing?stockCount():0,hz,netHz,stepMs,saved,note,
       canStart:!playing && group.length>0 && group.every(p=>p.ready),
       canNext:playing && active() && screenId==='complete' && !!suspended})
@@ -52,14 +52,9 @@ const dedicatedServer=(()=>{
       renderReport()
     } else if(m.next && screenId==='complete') {
       document.getElementById('next-day').click()
-      report('Jour '+shift.day+' · reprise du service.')
+      report('Jour '+shift.day+' · pointage au garage sud.')
     } else if(m.rescue && screenId==='complete') document.getElementById('rescue')?.click()
-    else if(m.skip && front.hidden) {
-      advanceToNextEvent()
-      const i=lanLobby.leadSlot()
-      if(skipWarning && i>=0) lanBridge.sendLobby({to:i,toPlayerId:lanLobby.ids[i],
-        room:{career:true,running:true,players:lanLobby.players,warning:document.getElementById('skip-warning').textContent}})
-    } else return
+    else return
     notifyLanBusiness()
     fullFrame=0
     sendLanState()
@@ -247,7 +242,7 @@ const dedicatedServer=(()=>{
   }
   return {read,persist,action,report,endDay,claim,bind,admit,message,fail,
     get active(){return active()},
-    launched(){last=performance.now();report('Service lancé.')},
+    launched(){last=performance.now();report(careerMode && !shift.onDuty?'Pointage au garage sud.':'Service lancé.')},
     measured(cost,n){ms+=cost;steps+=n},
     sample(){states++;return {ms,steps}},
     resetSamples(){previous=null},

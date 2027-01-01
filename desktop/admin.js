@@ -93,7 +93,7 @@ function roster(state, stats) {
     seat.classList.toggle('taken', !!player)
     seat.classList.toggle('ready', online)
     seat.querySelector('strong').textContent = player ? player.name : 'Place libre'
-    seat.querySelector('.state').textContent = !player ? '' : !online ? 'En attente' : lobby ? 'Prêt' : 'Connecté'
+    seat.querySelector('.state').textContent = !player ? '' : !online ? 'En attente' : lobby ? 'Prêt' : !state.career ? 'Connecté' : player.clocked ? 'Pointé' : 'À pointer'
     seat.querySelector('.ping').textContent = !player ? '' : Number.isFinite(info?.ping) ? Math.round(info.ping) + ' ms' : '—'
     const kick = seat.querySelector('.kick')
     kick.disabled = !player || !info?.connection || status === 'stopping'

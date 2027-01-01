@@ -75,11 +75,11 @@ async function main() {
     console.log('Serveur dédié · quatre places, refus du cinquième, contrôle du profil et du mot de passe · ping en ms',
       server.stats().map(p=>p.ping))
 
-    const actions = { start:true, next:false, skip:true, rescue:false, purchase:true, deposit:false }
+    const actions = { start:true, next:false, rescue:false, purchase:true, deposit:false }
     first.client.sendLobby({ start: 'yes' })
     second.client.sendLobby({ start: 1 })
     for (const [slot,p] of team.entries()) {
-      p.client.sendLobby({ ...lobby, ...actions, slot: 0, playerId: hostId, room: {}, fake: true })
+      p.client.sendLobby({ ...lobby, ...actions, skip:true, slot: 0, playerId: hostId, room: {}, fake: true })
       p.client.sendLobby({ next: true })
       p.client.sendInput({ ...controls, slot: 3, playerId: hostId })
       p.client.sendCommand({ id: 1, day: 1, action: 'contract', slot: 4, accepted: true })

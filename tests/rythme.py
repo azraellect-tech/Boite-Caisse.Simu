@@ -10,6 +10,7 @@ url = 'http://quai.test/'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
     p = browser.new_page(viewport={'width': 1366, 'height': 768}, offline=True)
+    p.set_default_navigation_timeout(120000)
     p.route(url+'**', lambda r: r.fulfill(path=root/(r.request.url[len(url):].split('?')[0] or 'index.html')))
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
@@ -19,6 +20,13 @@ with sync_playwright() as pw:
       window.workDay=()=>{
         // Only the driving and the clock are simulated. The calendar,
         // checkout, contracts, stock, trucks and ledger are the game's.
+        if(!mayWork()) {
+          for(let i=0;i<(lanRole?2:1);i++) {
+            Object.assign(walking.remoteAt(i),{x:depotPlan.left-1.10,z:depotPlan.staffZ})
+            check(registerClock(i).ok,'pointage '+i)
+          }
+          check(mayWork(),'ouverture du service')
+        }
         for(const offer of contractOffers) decideContract(offer.slot,true)
         const plan=supplyNeeds(dispatchList(shift.day))
         check(buySupplies(plan.rows.map(r=>r.missing)),'budget '+plan.cost)
@@ -58,10 +66,11 @@ with sync_playwright() as pw:
     p.goto(url)
     ev = p.evaluate
     ev("""()=>{
+      renderer.render=()=>{}
       launch(true)
       stepFrame(1000)
-      advanceToNextEvent()
-      check(shift.elapsed>1000 && campaign.pace.ms===1000,'saut avec T')
+      window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}))
+      check(shift.elapsed===1000 && campaign.pace.ms===1000,'pas de saut avec T')
       pauseGame()
       frame(last+100)
       check(campaign.pace.ms===1000,'pause')
@@ -69,10 +78,11 @@ with sync_playwright() as pw:
       saveCareer()
     }""")
     p.reload()
+    ev("renderer.render=()=>{}")
     p.locator('#continue').dispatch_event('click')
     assert ev('campaign.pace.ms===1000')
     # One uninterrupted timeline, then the same schedule with a guest after
-    # minute 5 and a single skip. This is a clock test, not a playing speed.
+    # minute 5. This is a clock test, not a playing speed.
     runs = []
     for online in [False, True]:
         results = ev("""online=>{
@@ -83,12 +93,13 @@ with sync_playwright() as pw:
           }
           launch(true)
           shift.planning.seed=171  // Identical draws for solo and host.
+          advanceClock(5*minuteMs)
           if(online) {
-            advanceClock(5*minuteMs)
             lanConnectionId='a356ab90-be23-4321-8000-772d951a0222'
             lanConnected=true
+            lanLobby.ids.push(lanHostId,lanConnectionId)
+            lanLobby.players.push({name:'Hôte',ready:true,code:''},{name:'Invité',ready:true,code:''})
             spawnLanPeer()
-            advanceToNextEvent()
           }
           const skipped=shift.elapsed-campaign.pace.ms
           for(let i=0;i<70 && !campaign.acquiredDay;i++) workDay()
@@ -111,7 +122,7 @@ with sync_playwright() as pw:
         print('LAN simulé' if online else 'Solo simulé',results)
         assert not errors, errors
     assert runs[0]['count'] == runs[1]['count'] and runs[0]['cash'] == runs[1]['cash']
-    assert runs[0]['skipped'] == 0 and runs[1]['skipped'] == 108000
+    assert runs[0]['skipped'] == runs[1]['skipped'] == 0
     p.locator('#ending-pace').click()
     assert p.locator('#campaign-content .pace-fast').count() == 4
     for w,h in [(1366,768),(800,450),(390,844),(320,568)]:
@@ -123,7 +134,7 @@ with sync_playwright() as pw:
     with downloading.value.path().open(encoding='utf-8-sig') as file:
         data=list(csv.reader(file, delimiter=';'))
     assert len(data)==9 and all(len(row)==11 for row in data)
-    assert all(row[10]=='-108' and int(row[8])-int(row[9])==6 for row in data[2::2])
+    assert all(row[10]=='0' and int(row[8])-int(row[9])==6 for row in data[2::2])
     ev("""()=>{
       const lanSave=localStorage.getItem(lanSaveKey)
       const old=captureCareer()
@@ -149,5 +160,5 @@ with sync_playwright() as pw:
         !document.querySelector('#campaign-content .pace-fast'),'LAN sans partenaire')
     }""")
     assert not errors, errors
-    print('Temps actif, T, pause, reprise, quatre jalons, comparaison, CSV et migration OK')
+    print('Temps actif, pointage, pause, reprise, quatre jalons, comparaison, CSV et migration OK')
     browser.close()

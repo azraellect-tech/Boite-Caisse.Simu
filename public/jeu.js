@@ -1442,7 +1442,6 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   truckPose=null
   carryingTruck=false
   particles.reset()
-  cancelSkipWarning()
   clearBasket()
   freeSerial=0
   freight.result=null
@@ -1468,6 +1467,9 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   setInspection(false)
   companyId=newCompanyId()
   shift=newShift()
+  dailyPunches.clear()
+  // Les scènes de conduite ouvertes directement sans accueil utilisent un service en cours.
+  if(!reception) delete shift.onDuty
   if(careerMode) {
     shift.planning=planning.create(shift.stockDay+4)
     if(document.getElementById('progressive').checked) shift.paliers=paliers.create(+document.getElementById('trip-seconds').value)
@@ -1637,7 +1639,11 @@ function locateStock(p,matches=baysFor(footprint(p),p.tier)) {
   if(p.bay!==bay || p.tiedBay!==tiedBay) tabletDirty=true
   p.bay=bay
   p.tiedBay=tiedBay
-  if(p.bay) p.stored=true
+  if(p.bay) {
+    p.stored=true
+    // A prepared pallet can be stored before or after being assigned.
+    if(p.bill?.received && p.bill.code && p.bill.day>=shift.dailyOrdersFrom) p.sorted=true
+  }
 }
 const bayLabel=p=>(p.tiedBay?p.bay.id+' / '+p.tiedBay.id:p.bay.id)+
   (p.tier===3?(p.z<p.bay.upper.z?' · fond':' · avant'):'')
@@ -1856,6 +1862,21 @@ function resetExit(d) {
   d.belt.visible=false
   for(const slat of d.slats) slat.visible=false
 }
+function heldForTomorrow(p,orders=null) {
+  const b=p?.bill
+  return careerMode && b?.received && !b.code && shift.day>=shift.stockDay &&
+    (orders || ordersOn(shift.day+1)).some(order=>order.goods===b.goods)
+}
+function offerShipment(p) {
+  const d=exits.find(d=>d.portal.visible && onExit(p,d))
+  if(!d) return
+  if(heldForTomorrow(p)) {
+    p.destination=null
+    return p.bill.ref+' · Départ demain. Reprenez la palette pour dégager le quai.'
+  }
+  if(!d.load && !dockWaiting(d)) startShipment(d,p)
+  else p.destination=d
+}
 function startShipment(d,p,gag) {
   d.load=p
   if(d.tunnel) d.gag=gag??tunnelGags.roll()
@@ -1921,7 +1942,7 @@ function dispatch(dt) {
   for(const d of exits) {
     if(!d.load && d.portal.visible && !dockWaiting(d)) {
       const queued=resting().find(p=>p.destination===d && p.tier===0 && onExit(p,d))
-      if(queued) startShipment(d,queued)
+      if(queued) instruction=offerShipment(queued) || instruction
     }
     const p=d.load
     if(!p) continue
@@ -1963,7 +1984,7 @@ function dispatch(dt) {
       resetExit(d)
       // A new deposit made after retraction waits for the hangar to close.
       const next=resting().find(q=>q.destination===d && q.tier===0 && onExit(q,d))
-      if(next && !dockWaiting(d)) startShipment(d,next)
+      if(next && !dockWaiting(d)) instruction=offerShipment(next) || instruction
     }
   }
   tunnelGags.pair()
@@ -2642,11 +2663,8 @@ function lower(tier,base=tiers[tier],{requestShipment=true}={}) {
     }
     if(requestShipment) yard.deposit(cargo,tier)
     cargo.destination=null
-    if(requestShipment && tier===0 && !handling.taskLoad(cargo)) {
-      const d=exits.find(d=>d.portal.visible && onExit(cargo,d))
-      if(d && !d.load && !dockWaiting(d)) startShipment(d,cargo)
-      else if(d) cargo.destination=d
-    }
+    if(requestShipment && tier===0 && !handling.taskLoad(cargo))
+      instruction=offerShipment(cargo) || instruction
   }
   cargo=null
 }
@@ -2980,6 +2998,7 @@ function advanceForkAdjustments(dt) {
   if(cargo) Object.assign(cargo,{x:moved.load.x,z:moved.load.z})
 }
 function simulate(dt) {
+  if(careerMode && shift.onDuty===false) {walking.step(dt);return}
   parcelHealth.advance(dt)
   handling.advanceDock(dt)
   const pair=lanRole==='host' && lanPeer?lanPhysics.beforeStep():null
@@ -3055,7 +3074,7 @@ function refreshMeters(node,p,tag=false) {
 }
 const markerPoint=new THREE.Vector3()
 const markerObstacles=document.querySelectorAll('#inspection,#pin,#orders-toggle,#delivery-hud,#guide,#fork-camera-screen,'+
-  '#job-hud,#task,#walk-notice,#field-action,#field-report,#field-tools,#field-guide,#reticle,#skip-warning')
+  '#job-hud,#task,#walk-notice,#field-action,#field-report,#field-tools,#field-guide,#reticle')
 let activeTags=[]
 function indicators() {
   const foot=walking.state,guest=lanRole==='guest',cab=!foot && wide===driverView
@@ -3174,6 +3193,12 @@ function recordOccupancy(count) {
     if(lanRole==='host') notifyLanBusiness()
   }
 }
+function arrivalsHint() {
+  const next=dayPlan(shift.day).times.find(t=>t>shift.elapsed)
+  if(next) return 'Prochain arrivage à '+clockLabel(next)+' à la réception.'
+  return shift.day>=shift.stockDay?'Tab · Consultez les commandes du jour et préparez le stock de demain.':
+    'Plus d’arrivage prévu. Fermeture à 18 h.'
+}
 function update() {
   dirty=true
   // The E03 contract lane and its booked trailer share one opening.
@@ -3232,7 +3257,8 @@ function update() {
     cargo && !handling.taskLoad(cargo) && semi.active(handling.latest(),semi.east) && onExit(cargo,reliefDock)?
       'E03 réservé à la mission. Attendez le départ de la semi avant de déposer une commande.':
     cargo?.bill?.received && !cargo.bill.code && exits.some(d=>onExit(cargo,d))?
-      'Aucune commande · Un départ maintenant coûte 50 €.':
+      (heldForTomorrow(cargo)?'Stock pour demain · Départ bloqué, rangez la palette.':
+        'Aucune commande · Un départ maintenant coûte 50 €.'):
     cargo && exits.some(d=>onExit(cargo,d))?'Espace pour déposer le colis, puis S pour dégager le tapis.':
     cargo?.bill?.received && !cargo.bill.code?cargo.bill.ref+' · '+cargo.bill.goods+' · Stockage libre en rayon.':
     cargo?.bill?.code?cargo.bill.ref+' · '+cargo.bill.goods+' · Quai '+cargo.bill.dock+'.':
@@ -3240,11 +3266,7 @@ function update() {
     cargo?'Livrez au fond sur E01 ou E02, ou rangez la palette en rayon avec ↑ ↓.':
     target?'Sélectionnez l’étage avec ↑ ↓ et engagez les fourches sous la palette.':
     inlets.some(i=>i.load) && !resting().some(p=>!p.bay)?'Déchargement en cours · Attendez la sortie de la palette.':
-    careerMode && !resting().length && !inlets.some(d=>d.moving) && !exits.some(d=>d.load)?
-      (shift.day>=shift.stockDay && !dayPlan(shift.day).times.some(t=>t>shift.elapsed)?'Tab · Consultez les commandes et achetez vos produits dans la boutique.':
-        nextEvent()===closing?'Plus d’arrivage prévu. Fermeture à 18 h.':
-        dayPlan(shift.day).times.includes(nextEvent())?'Prochain arrivage à '+clockLabel(nextEvent())+' à la réception.':
-        'Prochaine demande client à '+clockLabel(nextEvent())+'.'):
+    careerMode && !resting().length && !inlets.some(d=>d.moving) && !exits.some(d=>d.load)?arrivalsHint():
     'Engagez les fourches sous une palette et appuyez sur Espace.')
   if(message.textContent!==hint) message.textContent=hint
 }
@@ -5489,8 +5511,8 @@ const owners=[
   [1,2,3,4,0,2,1,3,4,0,2,3,1,4,2,0],
   [2,3,1,4,2,0,4,1,3,2,0,3,2,1,0,4]
 ]
-// Minutes since opening, client, quantity, deadline (after 600 = tomorrow).
-// Three introductory days, followed by a four-day rotation.
+// The original minute and deadline columns remain for historical payments.
+// Current orders use the customer and quantity, with dailyTerms below.
 const calls=[
   [[95,0,1,430],[145,1,1,285],[214,2,1,465],[282,3,1,560],[490,2,1,735]],
   [[23,3,2,295],[72,2,2,395],[163,0,2,325],[240,1,3,560],[375,3,1,715],[448,2,1,800]],
@@ -5544,6 +5566,8 @@ function dockWaiting(dock) {
 function eventDescription(day) {
   const event=operationsEvent(day)
   if(!event) return ''
+  if(event.id==='urgent' || event.id==='cancel')
+    return `<section class="operations-note"><strong>${event.title}</strong><p>${event.description}</p></section>`
   const past=day<shift.day || (day===shift.day && shift.elapsed>=event.until*minuteMs)
   const time=clockLabel(event.at*minuteMs)
   const end=clockLabel(event.until*minuteMs)
@@ -5564,6 +5588,16 @@ const specialOrderSlots=contractOffers.length+1
 function contractDock(offer,day,s=shift) {
   return day>=(s.campaignDockDay ?? Infinity) && [2,4].includes(offer.slot)?'E03':offer.dock
 }
+// Read the old schedules only to reconstruct pre-migration accounts. A
+// request now belongs to one day, including contracts and optional jobs.
+function dailyTerms(order,s) {
+  if(order?.dueDay>=s.dailyOrdersFrom) {
+    order.arrival=0
+    order.dueDay=Math.max(s.dailyOrdersFrom,order.day)
+    order.due='18:00'
+  }
+  return order
+}
 function specialOrderInfo(index,s) {
   const offset=-index-1,slot=offset%specialOrderSlots
   const day=Math.floor(offset/specialOrderSlots)+1
@@ -5571,14 +5605,14 @@ function specialOrderInfo(index,s) {
   if(!offer) {
     const event=operationsEvent(day,s)
     if(event?.id!=='urgent') return null
-    return {...clients[1],client:'Papeterie Dumas · Urgence',index,code:'U-'+day,day,size:1,rate:110,
-      arrival:event.at*minuteMs,dueDay:day,due:clockLabel(event.until*minuteMs)}
+    return dailyTerms({...clients[1],client:'Papeterie Dumas · Urgence',index,code:'U-'+day,day,size:1,rate:110,
+      arrival:event.at*minuteMs,dueDay:day,due:clockLabel(event.until*minuteMs)},s)
   }
   const agreement=s.contracts?.find(c=>c.slot===offer.slot && c.accepted)
   if(!agreement || day<=agreement.day || (day-agreement.day-1)%contractCycle!==0) return null
-  return {...products.find(product=>product.sku===offer.sku),...offer,index,day,
+  return dailyTerms({...products.find(product=>product.sku===offer.sku),...offer,index,day,
     dock:contractDock(offer,day,s),
-    code:`C${offer.slot+1}-${day}`,arrival:offer.at*minuteMs,dueDay:day,due:clockLabel(offer.deadline*minuteMs)}
+    code:`C${offer.slot+1}-${day}`,arrival:offer.at*minuteMs,dueDay:day,due:clockLabel(offer.deadline*minuteMs)},s)
 }
 function specialOrders(day,s) {
   if(!s.contracts?.length && operationsEvent(day,s)?.id!=='urgent') return []
@@ -5601,6 +5635,8 @@ function dayPlan(day,s=shift) {
   if(!s.supply) return plan
   let cache=schedules.get(s.supply)
   if(!cache) schedules.set(s.supply,cache=new Map())
+  if(s===shift && s.paliers && day===s.day+1 && cache.has(day) &&
+      cache.get(day).orders!==planning.day(day,s)?.orders) cache.delete(day)
   if(!cache.has(day)) {
     const times=[]
     for(const lot of s.supply.lots) {
@@ -5612,19 +5648,15 @@ function dayPlan(day,s=shift) {
       for(let i=0;i<info.group.qty;i++) times.push(transit)
     const orders=info?.orders || plan.orders
     const event=operationsEvent(day,s)
-    const regular=event?.id==='cancel'?orders.slice(0,-1):orders
-    const openings=[...regular.filter((_,i)=>!handling.replaced(day,i,s)).map(([at])=>at*minuteMs),
-      ...specialOrders(day,s).map(o=>o.arrival)]
-    const notices=event?[event.at*minuteMs,event.until*minuteMs]:[]
-    if(info?.mission && planning.choice(day,s)===undefined) notices.push((orders[2][0]-45)*minuteMs)
-    const events=[...times,...openings,...notices].sort((a,b)=>a-b)
-    cache.set(day,{...plan,orders,times,events,openings})
+    const notices=event && !['urgent','cancel'].includes(event.id)?[event.at*minuteMs,event.until*minuteMs]:[]
+    const events=[...times,...notices].sort((a,b)=>a-b)
+    cache.set(day,{...plan,orders,times,events})
   }
   return cache.get(day)
 }
 const dailyLoads=plan=>plan.times.length*plan.perArrival
 const newShift=(day=1,pending=0,flowDay=1,stockDay=1,supply={base:0,lots:[]},freightDay=stockDay+4)=>
-  ({day,elapsed:0,pending,flowDay,stockDay,supply,freightDay,contracts:[],energy:100,operationsDay:stockDay+6,damagedReceipt:null})
+  ({day,elapsed:0,onDuty:false,dailyOrdersFrom:1,pending,flowDay,stockDay,supply,freightDay,contracts:[],energy:100,operationsDay:stockDay+6,damagedReceipt:null})
 let shift=newShift()
 function beforeDay(day,s=shift) {
   const oldDays=Math.min(day-1,(s.flowDay??day)-1)
@@ -5712,17 +5744,17 @@ function orderInfo(index,s=shift) {
       const cancelled=slot===info.orders.length-1 && operationsEvent(day,s)?.id==='cancel'
       const order={...client,index,code,day,size,cancelled,arrival:at*minuteMs,
         dueDay:day+Number(deadline>600),due:clockLabel(deadline>600?(deadline-600)*minuteMs:deadline*minuteMs)}
-      return freight.substitute(planning.decorate(info,slot,order,s),slot,s)
+      return dailyTerms(freight.substitute(planning.decorate(info,slot,order,s),slot,s),s)
     }
     const [at,owner,size,deadline]=stockPlan(day-s.stockDay).orders[slot]
     const freightOffset=day-Math.max(s.freightDay ?? Infinity,s.stockDay+4)
-    // Keep references and opening times stable by replacing one ordinary
+    // Keep references stable by replacing one ordinary
     // order on each of the first two days of the cycle.
     const extra=slot===0 && freightOffset>=0 ? [heavyAppliance,glassware][freightOffset%4] : null
     const client=extra || clients[owner]
     const cancelled=operationsEvent(day,s)?.id==='cancel' && slot===stockPlan(day-s.stockDay).orders.length-1
-    return {...client,index,code,day,size,cancelled,arrival:at*minuteMs,
-      dueDay:day+Number(deadline>600),due:clockLabel((deadline>600?deadline-600:deadline)*minuteMs)}
+    return dailyTerms({...client,index,code,day,size,cancelled,arrival:at*minuteMs,
+      dueDay:day+Number(deadline>600),due:clockLabel((deadline>600?deadline-600:deadline)*minuteMs)},s)
   }
   const start=beforeDay(s.flowDay??s.day+1,s)
   const old=index<start.orders
@@ -5757,6 +5789,45 @@ function orderRefs(order) {
 function stockItems() {
   return pallets.filter(p=>p.active && !p.lost && !p.loose?.broken && !p.lanBroken && !p.shipped && p.bill?.received)
 }
+function openDailyOrders() {
+  if(shift.dailyOrdersFrom===undefined) {
+    shift.dailyOrdersFrom=shift.day
+    // A resumed timed save may already have entries at today's old rates.
+    if(shift.elapsed>0) shift.timedThrough=shift.elapsed
+    for(const p of pallets) {
+      if(!p.bill?.received || !p.bill.code) continue
+      const {due,dueDay}=orderFor(p.bill.number)
+      p.bill={...p.bill,due,dueDay}
+    }
+  }
+  if(shift.day<shift.stockDay) return
+  for(const order of ordersOn(shift.day))
+    if(!reservations.has(order.index)) reservations.set(order.index,[])
+  reserveStock()
+}
+// A change of mission can reassign unused stock, never rewrite a payment,
+// a broken-load history or a pallet already moving on a departure conveyor.
+function canReplaceOrder(day,slot) {
+  if(day!==shift.day) return day===shift.day+1
+  const refs=reservations.get(beforeDay(day).orders+slot)
+  return !refs || refs.every(n=>!outcomes.has(n) && pallets.some(p=>
+    p.bill?.number===n && p.active && !p.destination && !p.outbound && !p.fall && !p.lost))
+}
+function replaceDailyOrder(day,slot,remove=false) {
+  if(day!==shift.day) return
+  const index=beforeDay(day).orders+slot
+  const refs=reservations.get(index) || []
+  for(const n of refs) {
+    assigned.delete(n)
+    const p=pallets.find(item=>item.bill?.number===n)
+    p.sorted=false
+    assignShipment(p,shipment(n,p.mass,true))
+  }
+  if(remove) reservations.delete(index)
+  else reservations.set(index,[])
+  reserveStock()
+  if(lanRole==='host') notifyLanBusiness(true)
+}
 function reserveStock() {
   const available=stockItems().filter(p=>!outcomes.has(p.bill.number) && !p.bill.code && !p.outbound && !p.destination)
     .sort((a,b)=>a.bill.number-b.bill.number)
@@ -5770,9 +5841,8 @@ function reserveStock() {
       const n=p.bill.number
       refs.push(n)
       assigned.set(n,index)
-      p.sorted=p!==cargo && !!p.bay
-      Object.assign(p.bill,{client:order.client,day:order.day,dueDay:order.dueDay,due:order.due,dock:order.dock,code:order.code})
-      assignShipment(p,p.bill)
+      p.sorted=p.stored || (p!==cargo && !!p.bay)
+      assignShipment(p,{...p.bill,client:order.client,day:order.day,dueDay:order.dueDay,due:order.due,dock:order.dock,code:order.code})
       if(selected===p) selected=null
       if(lanRole==='host') notifyLanBusiness()
       if(--needed===0) break
@@ -5782,8 +5852,6 @@ function reserveStock() {
 const sortingBonus=25
 const clockPanel=document.querySelector('#shift')
 const clockTime=document.querySelector('#clock')
-const skip=document.querySelector('#skip')
-const skipLabel=document.querySelector('#skip-label')
 function nextEvent() {
   const plan=dayPlan(shift.day)
   return (plan.events || plan.times).find(at=>at>shift.elapsed) ?? closing
@@ -5796,13 +5864,8 @@ function clockLabel(ms) {
 function truckBusy(load,speed,turn,height,base,carry) {
   return !!load || !!speed || !!turn || height!==base+(carry?clearance:0)
 }
-function canSkip() {
-  return !walking.state?.fall && !floorWork.busy && !semi.moving() && !(lanRole==='host' && lanPeer && lanManeuvering()) && !keys.size &&
-    !truckBusy(cargo,velocity,omega,lift,fork.base,fork.carry) &&
-    (activeEvent('outage') || (!inlets.some(d=>d.moving) && !exits.some(d=>d.load))) &&
-    !pallets.some(p=>p.fall || p.vx || p.vz || (p.loose && (p.loose.broken || p.loose.stackRest<=.45)))
-}
 function updateClock() {
+  attendanceHud()
   if(clockPanel.hidden===careerMode) clockPanel.hidden=!careerMode
   if(!careerMode) return
   const label=clockLabel(shift.elapsed)
@@ -5815,40 +5878,26 @@ function updateClock() {
     document.querySelector('#day').textContent=day
     clockTime.textContent=label
     clockPanel.style.setProperty('--progress',shift.elapsed/closing*100+'%')
-    if(lanRole!=='guest' || lanDedicated && lanLobby.leader()) refreshSkipLabel()
     renderDeliveryHud()
   }
-  const disabled=!canSkip()
-  if(disabled && skipWarning) cancelSkipWarning()
-  if(skip.disabled!==disabled) skip.disabled=disabled
 }
-function advanceClock(ms,skipTime=false) {
+function advanceClock(ms) {
+  if(!mayWorkDay() || lanRole==='guest' || ms<=0) return
   const before=shift.elapsed
   shift.elapsed=Math.min(closing,before+ms)
-  if(careerMode && lanRole!=='guest') {
-    if(!skipTime) careerPace.tick(shift.elapsed-before,lanRole==='host' && lanPeer)
-    else if(lanRole==='host') notifyLanBusiness()
-  }
+  if(careerMode) careerPace.tick(shift.elapsed-before,lanRole==='host' && lanPeer)
   // issuedCount uses the final clock time. Queue all crossed arrivals
   // before numbering any new load, including during a long frame.
   const plan=dayPlan(shift.day)
   const due=plan.times.filter(at=>before<at && at<=shift.elapsed).length
-  const opened=shift.day>=shift.stockDay &&
-    (plan.openings || plan.orders.map(([at])=>at*minuteMs)).some(at=>before<at && at<=shift.elapsed)
-  if(opened) {
-    for(const o of ordersOn(shift.day)) {
-      if(before<o.arrival && o.arrival<=shift.elapsed) reservations.set(o.index,[])
-    }
-    reserveStock()
-  }
   const operating=operationsEvent(shift.day)
   const changed=operating && [operating.at,operating.until].some(t=>before<t*minuteMs && t*minuteMs<=shift.elapsed)
-  if(lanRole==='host' && (due || opened || changed)) notifyLanBusiness()
+  if(lanRole==='host' && (due || changed)) notifyLanBusiness()
   if(changed) {
     tabletDirty=true
     dirty=true
   }
-  if(due || opened) {
+  if(due) {
     // A migrated hourly contract retains its original two-load bonus.
     if(plan===hourlyPlan) for(const p of pallets) {
       if(!p.active || p===cargo || !p.bill?.sort || p.bill.day!==shift.day || !p.bay) continue
@@ -5863,13 +5912,6 @@ function advanceClock(ms,skipTime=false) {
   if(changed && !activeEvent('outage')) {
     replenish()
     dispatch(0)
-  }
-  if(Math.floor(before/minuteMs)!==Math.floor(shift.elapsed/minuteMs)) {
-    const orders=dispatchList(shift.day)
-    if(orders.some(o=>o.day===shift.day && before<o.arrival && o.arrival<=shift.elapsed))
-      playSharedSound('order',.68)
-    if(orders.some(o=>!isLate(o,shift.day,before) && isLate(o,shift.day,shift.elapsed) && unfinished(o)))
-      playSharedSound('late',.67)
   }
   updateClock()
   if(shift.elapsed===closing) closeDay()
@@ -6049,7 +6091,7 @@ function renderReport() {
   }
   document.querySelector('#overnight').textContent=storageIssue?
     'Reprise dans cet onglet seulement. Gardez-le ouvert.':
-    'Partie sauvegardée · Le stock et les chargements reprendront demain à 8 h.'
+    'Partie sauvegardée · Reprise du stock et des chargements après le pointage de demain.'
   document.querySelector('#open-campaign').hidden=lanRole==='guest' && !lanLobby.leader()
   showCatalog(false)
 }
@@ -6179,7 +6221,7 @@ function closeDay() {
   saveCareer()
   lastChoice='continue'
   document.querySelector('#closed-day').textContent='Jour '+shift.day+'   /   18:00'
-  document.querySelector('#next-day').textContent='Jour '+(shift.day+1)+' à 8 h'
+  document.querySelector('#next-day').textContent='Jour '+(shift.day+1)+' · Aller pointer'
   renderReport()
   showScreen('complete',lanRole==='guest'?'review-day':'next-day')
   if(lanRole==='host') {
@@ -6187,57 +6229,6 @@ function closeDay() {
     if(serverOnly) dedicatedServer.endDay()
   }
 }
-let skipWarning=null
-function cancelSkipWarning() {
-  if(skipWarning) clearTimeout(skipWarning.timer)
-  skipWarning=null
-  document.querySelector('#skip-warning').hidden=true
-}
-function deliveryStop(order) {
-  const [hour,minute]=order.due.split(':').map(Number)
-  return ((hour-8)*60+minute-20)*minuteMs
-}
-function skipPlan() {
-  const target=nextEvent()
-  const atRisk=dispatchList(shift.day).filter(o=>unfinished(o) && (o.dueDay || o.day)===shift.day &&
-    !isLate(o,shift.day,shift.elapsed) && target>deliveryStop(o))
-  atRisk.sort((a,b)=>priorityKey(a)-priorityKey(b))
-  if(atRisk.length) {
-    const stop=deliveryStop(atRisk[0])
-    if(stop>shift.elapsed) return {target:stop,atRisk:[],stopFor:atRisk[0]}
-  }
-  return {target,atRisk}
-}
-function refreshSkipLabel() {
-  const {target,stopFor,atRisk}=skipPlan()
-  skipLabel.textContent='Avancer à '+clockLabel(target)
-  skip.title=stopFor?'Arrêt 20 min avant la livraison de '+stopFor.client+' à '+stopFor.due:
-    atRisk.length?'Échéances menacées · '+atRisk.length+' · Confirmation nécessaire':'Prochain événement'
-}
-function advanceToNextEvent() {
-  if(lanDedicated && lanRole==='guest' && lanLobby.leader() && front.hidden && !menu.open && !tablet.open && !skip.disabled) return lanBridge.sendLobby({skip:true})
-  if(!careerMode || lanRole==='guest' || !front.hidden || menu.open || tablet.open || !canSkip()) return
-  skip.blur()
-  const {target,atRisk}=skipPlan()
-  const signature=atRisk.map(o=>o.code).join(',')
-  const force=skipWarning?.target===target && skipWarning.signature===signature
-  cancelSkipWarning()
-  if(atRisk.length && !force) {
-    const first=atRisk[0]
-    const warning=document.querySelector('#skip-warning')
-    const count=atRisk.length===1?'1 échéance menacée':atRisk.length+' échéances menacées'
-    warning.textContent=first.client+' · '+first.due+' · '+count+'. Appuyez encore sur T ou cliquez à nouveau pour avancer à '+clockLabel(target)+'.'
-    warning.hidden=false
-    skipWarning={target,signature,timer:setTimeout(cancelSkipWarning,4500)}
-    return
-  }
-  advanceClock(target-shift.elapsed,true)
-  if(front.hidden) {
-    last=performance.now()
-    saveCareer()
-  }
-}
-skip.onclick=advanceToNextEvent
 document.querySelector('#next-day').onclick=()=>{
   if(lanDedicated && lanRole==='guest' && lanLobby.leader()) return lanBridge.sendLobby({next:true})
   if(screenId!=='complete' || !suspended || lanRole==='guest') return
@@ -6250,6 +6241,7 @@ document.querySelector('#next-day').onclick=()=>{
   launch(true,{...suspended,recharge:undefined,shift:{...newShift(day+1,pending,flowDay,stockDay,supply,freightDay),
     planning:shift.planning,...(path?{paliers:path}:{}),...(shift.imports?{imports:shift.imports}:{}),...(shift.specials?{specials:shift.specials}:{}),...(shift.blocks?{blocks:shift.blocks}:{}),...(shift.jobs?{jobs:shift.jobs}:{}),
     ...(shift.rounds?{rounds:shift.rounds}:{}),
+    dailyOrdersFrom:shift.dailyOrdersFrom,...(shift.timedThrough===undefined?{}:{timedThrough:shift.timedThrough}),
     contracts:shift.contracts,energy:yard.spec().fuel?shift.energy:batteryCapacity(),operationsDay:shift.operationsDay,
     ...(dockHasOpened(shift)?{campaignDockDay:shift.campaignDockDay}:{})},delivered:0,broken:0},wide)
 }
@@ -6274,7 +6266,9 @@ function sortHint(p) {
   return from+b.dock+' · '+(isLate(b,shift.day,shift.elapsed)?'En retard':dueLabel(b))
 }
 function dueLabel(o) {
-  return (o.dueDay && o.dueDay!==shift.day?'J'+o.dueDay+' · ':'')+o.due
+  const day=o.dueDay || o.day
+  if(o.due!=='18:00') return (day!==shift.day?'J'+day+' · ':'')+o.due
+  return day===shift.day?'Aujourd’hui':day===shift.day+1?'Demain':'J'+day
 }
 function priorityKey(b) {
   if(!b.dock) return Infinity
@@ -6291,7 +6285,7 @@ function updateTask() {
          (priorityKey(item.bill)===priorityKey(p.bill) && item.bill.number<p.bill.number)) p=item
     }
   }
-  const hidden=!careerMode || p?.bill?.code===undefined || !!p.lost
+  const hidden=!careerMode || p?.bill?.code===undefined || !!p.lost || !mayWork()
   if(task.hidden!==hidden) task.hidden=hidden
   if(task.hidden) return
   const b=p.bill
@@ -6315,12 +6309,17 @@ function isLate(order,day,elapsed) {
   const limit=order.dueDay || order.day
   return day>limit || (day===limit && clockLabel(elapsed)>order.due)
 }
+function settledLate(order,event,s=shift) {
+  if(event.day===s.dailyOrdersFrom && event.elapsed<=s.timedThrough)
+    order=orderInfo(order.index,{...s,dailyOrdersFrom:undefined})
+  return isLate(order,event.day,event.elapsed)
+}
 function incidentText(event,s=shift,links=assigned) {
   const order=orderFor(event.number,s,links)
   if(!event.dock) return 'Colis cassé avant expédition'
   if(!order.dock) return 'Expédition sans commande'
   if(event.dock!==order.dock) return 'Mauvais quai · '+event.dock+' au lieu de '+order.dock
-  if(isLate(order,event.day,event.elapsed)) return 'Livraison tardive · échéance J'+(order.dueDay || order.day)+' à '+order.due
+  if(settledLate(order,event,s)) return 'Livraison tardive · commande du jour '+order.day
   return ''
 }
 function incidentsFor(day) {
@@ -6357,7 +6356,6 @@ function recordOutcome(p,dock) {
   updateCash(account)
   advanceCampaign(account)
   renderDeliveryHud()
-  refreshSkipLabel()
   const issue=incidentText(event)
   if(issue) {
     instruction=incidentInstruction(event.number,issue)
@@ -6381,7 +6379,7 @@ const signedMoney=n=>(n>0?'+':'')+euros.format(n)
 // first, keep bonuses separate and book a single net payment. Whole-euro
 // rounding must neither erase a small reduction nor exceed the 25% cap.
 function deliveryPayment(order,event) {
-  const late=isLate(order,event.day,event.elapsed)
+  const late=settledLate(order,event)
   const base=late?order.rate*.8:order.rate
   const rate=parcelHealth.rate(event.condition??100)
   const amount=rate?Math.max(Math.ceil(base*.75),Math.min(base-1,Math.round(base*(100-rate)/100))):base
@@ -6678,7 +6676,7 @@ function renderFinance() {
     </div>
     <div class="terms">
       <div><b>Primes</b> +${euros.format(punctuality)} pour la commande Technova à temps.
-        ${orderDay>=shift.stockDay?'+'+euros.format(sortingBonus)+' par colis en rayon au moment de la demande, livré à temps.':dayPlan(orderDay)===hourlyPlan?'+'+euros.format(sortingBonus)+' par rangement demandé suivi d’une livraison à temps.':''}
+        ${orderDay>=shift.stockDay?'+'+euros.format(sortingBonus)+' par colis rangé en rayon puis livré le jour prévu.':dayPlan(orderDay)===hourlyPlan?'+'+euros.format(sortingBonus)+' par rangement demandé suivi d’une livraison à temps.':''}
         +${euros.format(safetyBonus)} à 18 h sans casse avec au moins une livraison au bon quai.</div>
       <div><b>Frais à 18 h · ${euros.format(currentExpenses(orderDay).reduce((sum,[,cost])=>sum+cost,0))}</b>
         ${currentExpenses(orderDay).map(([name,cost])=>name+' '+euros.format(cost)).join(' · ')}
@@ -6751,16 +6749,16 @@ function renderOrderLine(line) {
 const shippingMethod=dock=>dock==='E03'?'Camion avec tapis':'Tapis vers traitement'
 function orderCard(order) {
   const lines=orderHistory(order).map(n=>orderLine(order,n))
-  const forecast=order.dueDay && !reservations.has(order.index)
+  const forecast=order.day>shift.day
   const missing=order.size-orderRefs(order).length
   const replaced=lines.length+missing>order.size
   const count=lines.filter(line=>line.valid).length
   const late=count<order.size && isLate(order,shift.day,shift.elapsed)
-  const status=forecast?'Prévision':count===order.size?'Terminée':late?'Échéance dépassée':
+  const status=forecast?'Prévision':count===order.size?'Terminée':late?'Report à livrer':
     replaced?(missing?'À remplacer':'Remplacement réservé'):
     lines.some(line=>line.issue)?'Incomplète':missing?'Stock insuffisant':
     !order.dueDay && shift.elapsed<order.arrival?'À venir':'En cours'
-  if(missing) lines.push({ref:'×'+missing,text:forecast?'À réserver':replaced?'Remplacement à prévoir · Boutique':'En attente de stock'})
+  if(missing) lines.push({ref:'×'+missing,text:forecast?'Affectation au pointage':replaced?'Remplacement à prévoir · Boutique':'En attente de stock'})
   const product=productFor(order)
   const target=order.code===contractOrderFocus?' data-contract-target tabindex="-1"':''
   const settled=count===order.size && lines.some(line=>line.payment?.cut)
@@ -6768,14 +6766,14 @@ function orderCard(order) {
   if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}"
     data-order-code="${order.code}"${target} style="--route:${product.color}">
     <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
-    <div><small>N° ${order.code} · ${order.dueDay?'J'+order.day+' à '+clockLabel(order.arrival):order.goods}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div>
+    <div><small>N° ${order.code} · J${order.day}</small><strong>${order.client}</strong><div>${order.size} × ${order.goods}</div>
       ${order.mission?`<small class="mission-pay">${order.mission.label} · +${euros.format(order.mission.bonus)} / palette</small>`:''}
       ${order.group?'<small class="mission-pay">Groupage · Marchandises fournies</small>':''}
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
     <div class="refs">${lines.map(renderOrderLine).join('')}</div>
     <div class="route-time"><small>${euros.format(payment)}${settled?' versés':''}</small>
-      ${product.handling?`<small>Tarif · ${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock} · ${dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
-    <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${count} / ${order.size} colis</strong></div>
+      ${product.handling?`<small>Tarif · ${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock}${order.dueDay?'':' · '+dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
+    <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${forecast?'J'+order.day+' uniquement':count+' / '+order.size+' colis'}</strong></div>
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
     <div class="order-top">
@@ -6784,7 +6782,7 @@ function orderCard(order) {
     </div>
     <div class="order-terms">
       <div><small>Marchandise</small><span>${order.goods}</span></div>
-      <div><small>Échéance</small><span>${order.due}</span></div>
+      <div><small>Expédition</small><span>${dueLabel(order)}</span></div>
       <div><small>${settled?'Versé hors primes':'Rémunération'}</small><span>${euros.format(payment)}</span></div>
     </div>
     <div class="order-progress">
@@ -6836,17 +6834,16 @@ const deliveryHudKey='quai07.deliveryHud'
 let deliveryHudVisible=true
 try { deliveryHudVisible=localStorage.getItem(deliveryHudKey)!=='hidden' } catch {}
 function renderDeliveryHud() {
-  deliveryHud.hidden=!careerMode
+  deliveryHud.hidden=!careerMode || !mayWork()
   deliveryRows.hidden=!deliveryHudVisible
   deliveryToggle.setAttribute('aria-expanded',String(deliveryHudVisible))
   deliveryToggle.title=deliveryHudVisible?'Masquer le rappel · L':'Afficher le rappel · L'
-  if(!careerMode || !deliveryHudVisible) return
-  const today=dispatchList(shift.day).filter(unfinished)
-  const pending=today.concat(ordersOn(shift.day+1)).sort((a,b)=>priorityKey(a)-priorityKey(b))
+  if(deliveryHud.hidden || !deliveryHudVisible) return
+  const pending=dispatchList(shift.day).filter(unfinished).sort((a,b)=>priorityKey(a)-priorityKey(b))
   const lateCount=pending.findIndex(o=>!isLate(o,shift.day,shift.elapsed))
   const overdue=lateCount<0?pending.length:lateCount
   document.querySelector('#late-count').textContent=overdue?overdue+' en retard':''
-  // The compact cab can show only one row. Keep the next deadline first.
+  // Les prévisions de demain restent sur la tablette, hors du rappel de livraison.
   const orders=pending.slice(overdue,overdue+(overdue?2:3))
   if(overdue===1) orders.push(pending[0])
   const backlog=overdue>1?
@@ -6855,15 +6852,15 @@ function renderDeliveryHud() {
     const refs=orderRefs(o)
     const remaining=o.size-refs.filter(n=>outcomes.get(n)?.dock===o.dock).length
     const late=isLate(o,shift.day,shift.elapsed)
-    const planned=o.day>shift.day || (o.day===shift.day && shift.elapsed<o.arrival)
-    const status=late?'En retard':planned?'Prévue':'À livrer'
+    const status=late?'Report · J'+o.day:o.dueDay?o.goods:dueLabel(o)
     return `<div class="delivery-row" data-order="${o.code}">
       <strong title="${o.client} · N° ${o.code}">${o.client}</strong><b>${o.dock}</b>
-      <small class="${late?'warning':''}">${dueLabel(o)} · ${status}</small>
+      <small class="${late?'warning':''}">${status}</small>
       <small>${remaining} à livrer</small></div>`
-  }).join('')+backlog || '<small>Aucune livraison prévue.</small>'
+  }).join('')+backlog || '<small>Aucun départ restant. Tab · Préparer demain</small>'
 }
 function toggleDeliveryHud() {
+  if(!mayWork()) return
   deliveryHudVisible=!deliveryHudVisible
   try { localStorage.setItem(deliveryHudKey,deliveryHudVisible?'visible':'hidden') } catch {}
   renderDeliveryHud()
@@ -6990,6 +6987,28 @@ document.querySelector('#keep-driving').onclick=()=>{
 }
 const calendar=document.querySelector('#calendar')
 const servicePlan=document.querySelector('#service-plan')
+const nextStock=document.querySelector('#next-stock')
+const nextShop=document.querySelector('#next-shop')
+nextShop.onclick=()=>{
+  selectOrderTab('shop')
+  document.querySelector('#show-shop').focus({preventScroll:true})
+}
+// Affecter les réserves au jour courant en premier, y compris les reports.
+// Les lignes de demain utilisent seulement ce qui reste et les lots fournis.
+function tomorrowShortages(today,rows=supplyNeeds(today).rows) {
+  const tomorrow=shift.day+1
+  const both=supplyNeeds(today.concat(ordersOn(tomorrow)),tomorrow)
+  return rows.map(({item,missing},i)=>({item,qty:Math.max(0,both.rows[i].missing-missing)}))
+}
+function renderNextStock() {
+  nextStock.hidden=orderTab!=='orders' || orderDay!==shift.day+1
+  if(nextStock.hidden) return
+  const missing=tomorrowShortages(dispatchList(shift.day))
+  const needs=missing.filter(r=>r.qty).map(({item,qty})=>qty+' × '+item.goods)
+  nextStock.querySelector('strong').textContent=needs.length?'À acheter pour demain':'Aucun achat supplémentaire pour demain'
+  nextStock.querySelector('span').textContent=needs.join(' · ') || 'Les réserves et les arrivages prévus couvrent ces besoins.'
+  nextShop.hidden=!needs.length || !front.hidden || shift.elapsed>=closing
+}
 let renderedPlan=''
 servicePlan.onclick=e=>{
   const button=e.target.closest('button[data-mission]')
@@ -7006,6 +7025,7 @@ calendar.onclick=e=>{
   if(button) changeOrderDay(Number(button.dataset.day)-orderDay)
 }
 function renderCalendar() {
+  renderNextStock()
   calendar.hidden=orderTab!=='orders' || orderDay<shift.stockDay
   const card=calendar.hidden?'':planning.card(orderDay)
   servicePlan.hidden=!card
@@ -7015,27 +7035,18 @@ function renderCalendar() {
   }
   paliersUI.orders(orderDay,!calendar.hidden)
   if(calendar.hidden) return
-  // Keep the focus and scroll position of the open tablet on remote purchases.
-  if(calendar.childElementCount===4 && calendar.firstElementChild.dataset.day===String(shift.day)) {
-    for(const button of calendar.children) {
-      const day=Number(button.dataset.day)
-      button.setAttribute('aria-pressed',String(day===orderDay))
-      const [inbound,outbound]=button.querySelectorAll('span')
-      const name=planning.day(day)?.name || ''
-      const profile=button.querySelector('em')
-      if(profile.textContent!==name) profile.textContent=name
-      const a='↓ '+dailyLoads(dayPlan(day))+' ',b='↑ '+requested(ordersOn(day))+' '
-      if(inbound.firstChild.data!==a) inbound.firstChild.data=a
-      if(outbound.firstChild.data!==b) outbound.firstChild.data=b
-    }
-    return
-  }
-  calendar.innerHTML=Array.from({length:4},(_,i)=>{
+  for(const [i,button] of [...calendar.children].entries()) {
     const day=shift.day+i
-    return `<button data-day="${day}" aria-pressed="${day===orderDay}">
-      <strong>Jour ${day}</strong><em>${planning.day(day)?.name || ''}</em><span>↓ ${dailyLoads(dayPlan(day))} <small>entrées</small></span>
-      <span>↑ ${requested(ordersOn(day))} <small>demandés</small></span></button>`
-  }).join('')
+    button.dataset.day=String(day)
+    button.setAttribute('aria-pressed',String(day===orderDay))
+    button.querySelector('strong').textContent=(i?'Demain':'Aujourd’hui')+' · J'+day
+    button.querySelector('em').textContent=planning.day(day)?.name || paliers.day(day)?.name || ''
+    const orders=dispatchList(day)
+    const sent=i?0:orders.reduce((sum,o)=>sum+orderRefs(o).filter(n=>outcomes.get(n)?.dock===o.dock).length,0)
+    const arrivals=dailyLoads(dayPlan(day))
+    const label=i?'à préparer':shift.elapsed>=closing?'en report':'à expédier'
+    button.querySelector('span').textContent=(requested(orders)-sent)+' colis '+label+(arrivals?' · '+arrivals+' entrées prévues':'')
+  }
 }
 const stockSearch=document.querySelector('#stock-search')
 const stockState=document.querySelector('#stock-state')
@@ -7057,6 +7068,7 @@ function renderStock(panel) {
     return prepareStockText([bill.ref,bill.goods,bill.client || '',p.bay?bayLabel(p):importsYard.at(p),tierName[p.tier]].join(' ')).includes(query)
   })
   const free=items.filter(p=>!p.bill.dock).length
+  const tomorrow=free?ordersOn(shift.day+1):[]
   const quantities=(total,held)=>(total-held)+' en réserve · '+held+(held>1?' réservés':' réservé')
   document.querySelector('#order-summary').textContent=quantities(items.length,items.length-free)
   const next=dayPlan(shift.day).times.find(t=>t>shift.elapsed)
@@ -7075,7 +7087,7 @@ function renderStock(panel) {
           const order=orderFor(b.number)
           const location=orderLine(order,b.number,true).text
           return `<div class="stock-line"><strong>${b.ref}</strong><small>Lot J${b.received || b.day}</small>
-            <span>${location}</span><b>${b.dock?'N° '+order.code+' · '+b.dock:'En réserve'}</b>
+            <span>${location}</span><b>${b.dock?'N° '+order.code+' · '+b.dock:heldForTomorrow(p,tomorrow)?'Réserve J'+(shift.day+1):'En réserve'}</b>
             <div class="stock-state">${parcelMeters(p)}</div></div>`
         }).join('')}
       </section>`
@@ -7093,7 +7105,7 @@ productList.innerHTML=products.map(({sku,color,goods,price,mass,handling})=>`
       ${handling?`<small>${handling}</small>`:''}</div>
     <div class="product-stat"><small>En réserve</small><b class="free"></b></div>
     <div class="product-stat"><small>En route</small><b class="transit"></b></div>
-    <div class="product-stat"><small>À acheter</small><b class="shortage"></b></div>
+    <div class="product-stat"><small>À acheter</small><b class="shortage"></b><small class="for-tomorrow" hidden></small></div>
     <div class="stepper">
       <button aria-label="Retirer un colis de ${goods}" data-step="-1">−</button>
       <input type="number" id="qty-${sku}" min="0" max="99" step="1" value="0" aria-label="Quantité de ${goods}">
@@ -7138,6 +7150,7 @@ function renderBasket() {
 }
 function renderSupply(orders) {
   const {rows}=supplyNeeds(orders)
+  const extra=shift.day>=shift.stockDay?tomorrowShortages(orders,rows):[]
   productRows.forEach((row,i)=>{
     const {free,pending,missing}=rows[i]
     if(products[i]===freight.block) row.hidden=!yard.owned('diesel')
@@ -7146,6 +7159,10 @@ function renderSupply(orders) {
     const shortage=row.querySelector('.shortage')
     shortage.textContent=missing
     shortage.classList.toggle('needed',missing>0)
+    const tomorrow=row.querySelector('.for-tomorrow')
+    const amount=extra[i]?.qty || 0
+    tomorrow.hidden=!amount
+    tomorrow.textContent=amount?'+'+amount+' pour demain':''
   })
   renderBasket()
 }
@@ -7160,7 +7177,7 @@ productList.onclick=e=>{
   renderBasket()
 }
 function buySupplies(qty) {
-  if(!careerMode || shift.elapsed>=closing || shift.day<shift.stockDay ||
+  if(!careerMode || shift.onDuty===false || shift.elapsed>=closing || shift.day<shift.stockDay ||
     !Array.isArray(qty) || ![7,15,products.length].includes(qty.length) ||
     (qty[products.indexOf(freight.block)] && !yard.owned('diesel')) ||
     !qty.every(q=>Number.isInteger(q) && q>=0 && q<=99)) return null
@@ -7208,7 +7225,7 @@ function contractStatus(offer,rating) {
   if(active) {
     const first=active.day+1, elapsed=Math.max(0,shift.day-first)
     let next=first+Math.ceil(elapsed/contractCycle)*contractCycle
-    if(next===shift.day && shift.elapsed>=offer.at*minuteMs) next+=contractCycle
+    if(next===shift.day) next+=contractCycle
     return {label:'Signé',signed:true,day:next}
   }
   const rejected=records.findLast(c=>c.slot===offer.slot)
@@ -7221,21 +7238,21 @@ function contractStatus(offer,rating) {
     return {label:'Offre fermée',text:'Les signatures reprennent pendant le prochain service.'}
   if(rating<offer.rating)
     return {label:'À débloquer',text:`Réputation requise · ${stars(offer.rating)} ★`}
-  if(!paliers.canSign(offer)) return {label:'Créneau complet',text:'Créneau réservé aux opérations longues ou déjà complet. Réessayez demain.'}
+  if(!paliers.canSign(offer)) return {label:'Programme complet',text:'La charge prévue est déjà élevée. Réessayez demain.'}
   return {label:'À signer',offered:true,day:shift.day+1}
 }
 const contractOrderButton=(order,label)=>`<button type="button" data-contract-order="${order.code}"
-  data-order-day="${order.day}">${label}</button>`
+  data-order-day="${Math.max(order.day,shift.day)}">${label}</button>`
 function renderContractMission(order) {
   const refs=orderRefs(order)
   const delivered=refs.filter(n=>outcomes.get(n)?.dock===order.dock).length
   const missing=order.size-refs.length
   const late=delivered<order.size && isLate(order,shift.day,shift.elapsed)
   return `<section class="contract-mission">
-    <div><strong>Commande ${order.code}</strong><small>Jour ${order.day} · Quai ${order.dock} · ${shippingMethod(order.dock)} · Échéance ${order.due}</small></div>
+    <div><strong>Commande ${order.code}</strong><small>Jour ${order.day} · Quai ${order.dock} · ${shippingMethod(order.dock)}</small></div>
     <div class="contract-progress"><strong>${delivered} / ${order.size} palettes livrées</strong>
       ${missing?`<small>${missing} à réserver</small>`:''}
-      ${late?'<small class="warning">Échéance dépassée</small>':''}</div>
+      ${late?'<small class="warning">Report à livrer</small>':''}</div>
     ${contractOrderButton(order,'Voir la commande')}
   </section>`
 }
@@ -7249,7 +7266,7 @@ function renderContracts(panel,orders) {
     <p>Signez pour recevoir une commande le lendemain, puis tous les ${contractCycle} jours.</p>
     <ol>
       <li><strong>Stock.</strong> Achetez les produits manquants et gardez-les en réserve.</li>
-      <li><strong>Réservation.</strong> À l’ouverture, repérez les références dans <b>Commandes</b>.</li>
+      <li><strong>Réservation.</strong> Après le pointage, repérez les références dans <b>Commandes</b>.</li>
       <li><strong>Expédition.</strong> Déposez les palettes au quai indiqué. Le paiement se fait au transfert du colis.</li>
     </ol>
     <button type="button" data-contract-shop>Ouvrir la boutique</button>
@@ -7266,13 +7283,13 @@ function renderContracts(panel,orders) {
         <h3>${offer.client}</h3><span class="contract-state"${signed?' data-signed':''}>${label}</span></div>
       <dl class="contract-terms">
         <div><dt>À préparer</dt><dd>${offer.size} ${offer.size===1?'palette':'palettes'} · ${product.goods}</dd></div>
-        <div><dt>À expédier</dt><dd>Quai ${dock} · ${shippingMethod(dock)} · Échéance ${clockLabel(offer.deadline*minuteMs)}</dd></div>
-        <div><dt>Recette à l’heure</dt><dd>${euros.format(offer.rate*offer.size)} par commande</dd><small>Retard · −20 %<br>État sous 70 % · jusqu’à −25 % par colis</small></div>
+        <div><dt>À expédier</dt><dd>Quai ${dock} · ${shippingMethod(dock)}</dd></div>
+        <div><dt>Recette le jour prévu</dt><dd>${euros.format(offer.rate*offer.size)} par commande</dd><small>Report · −20 %<br>État sous 70 % · jusqu’à −25 % par colis</small></div>
       </dl>
       ${missions.map(renderContractMission).join('')}
       <div class="contract-status">
         <div>${day?`<strong>${signed?'Prochaine commande':'Première commande'}</strong>
-          <small>Jour ${day} · Ouverture à ${clockLabel(offer.at*minuteMs)}</small>`:`<span>${text}</span>`}</div>
+          <small>Jour ${day} · Dès le pointage</small>`:`<span>${text}</span>`}</div>
         ${offered?`<div class="contract-actions">
           <button type="button" data-contract="${offer.slot}" data-decision="refuse">Refuser l’offre</button>
           <button type="button" class="primary" data-contract="${offer.slot}" data-decision="sign">Signer le contrat</button></div>`:''}
@@ -7287,7 +7304,7 @@ function renderContracts(panel,orders) {
 }
 function decideContract(slot,accepted) {
   const offer=contractOffers[slot]
-  if(!careerMode || !offer || typeof accepted!=='boolean' ||
+  if(!careerMode || shift.onDuty===false || !offer || typeof accepted!=='boolean' ||
     !contractStatus(offer,statement(shift.day).rating).offered) return false
   shift.contracts??=[]
   shift.contracts.push({slot,day:shift.day,accepted})
@@ -7325,7 +7342,10 @@ document.querySelector('#contracts').onclick=e=>{
   document.querySelector('#show-contracts').focus({preventScroll:true})
 }
 function lastOrderDayForCommands() {
-  return shift.day>=shift.stockDay?shift.day+3:shift.day
+  return shift.day>=shift.stockDay?shift.day+1:shift.day
+}
+function firstOrderDay() {
+  return orderTab==='orders'?shift.day:1
 }
 function lastOrderDay() {
   return orderTab==='orders'?lastOrderDayForCommands():shift.day
@@ -7338,7 +7358,7 @@ function renderOrders(live=false) {
   const focusedIncident=live?document.activeElement?.dataset.handleIncident:null
   const currentOnly=['stock','shop','contracts','campaign','equipment'].includes(orderTab)
   if(currentOnly) orderDay=shift.day
-  orderDay=Math.min(orderDay,lastOrderDay())
+  orderDay=clamp(orderDay,firstOrderDay(),lastOrderDay())
   renderCalendar()
   freightUi.render()
   handlingView.renderOffer()
@@ -7347,11 +7367,11 @@ function renderOrders(live=false) {
   const cards=orders.map(orderCard)
   const total=cards.reduce((sum,c)=>sum+c.count,0)
   document.querySelector('#order-day').textContent='Jour '+orderDay
-  document.querySelector('#previous-day').disabled=orderDay===1 || currentOnly
+  document.querySelector('#previous-day').disabled=orderDay===firstOrderDay() || currentOnly
   document.querySelector('#following-day').disabled=orderDay===lastOrderDay()
   tabletTime.textContent=clockLabel(shift.elapsed)
   document.querySelector('#order-summary').textContent=orderDay>shift.day?
-    orders.length+' demandes prévues':total+' / '+requested(orders)+' colis conformes'
+    requested(orders)+' colis à préparer':total+' / '+requested(orders)+' colis conformes'
   for(const name of orderTabs)
     document.querySelector('#show-'+name).setAttribute('aria-pressed',String(orderTab===name))
   const badge=document.querySelector('#incident-count')
@@ -7394,9 +7414,10 @@ function renderOrders(live=false) {
   if(orderTab==='finance') renderFinance()
   document.querySelector('#tablet-hint').textContent={
     contracts:'Cinq signatures débloquent les contrats à E03 au chapitre L’expansion.',
-    shop:'« À acheter » indique les besoins du jour, reports inclus. La réserve et les colis en route sont déjà déduits.',
-    stock:'Un coin de palette suffit à tout niveau. À égalité, les deux travées sont indiquées. Départ sans commande · −50 €.',
-    orders:orderDay>=shift.stockDay?'Achetez les produits dans la boutique. +25 € par colis en rayon à l’ouverture de la commande et livré à temps.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
+    shop:'« À acheter » couvre le jour et les reports. Le supplément pour demain tient compte du stock et des arrivages.',
+    stock:'Les réserves utiles demain restent au dépôt. Autre départ sans commande · −50 €.',
+    orders:orderDay>shift.day?'Gardez les colis en réserve. Les expéditions de J'+orderDay+' commencent après le pointage de demain.':
+      orderDay>=shift.stockDay?'Expédiez dans l’ordre de votre choix au quai indiqué. +'+sortingBonus+' € par colis rangé en rayon puis livré le jour prévu.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au transfert du colis, au quai prévu.',
     incidents:'Traitez les alertes une par une. Les incidents traités restent dans le journal.',
     finance:'Retard −20 % · Mauvais quai −50 € · Casse −100 €',
@@ -7415,6 +7436,7 @@ function renderOrders(live=false) {
   content.scrollTop=scroll
 }
 function openOrders() {
+  if(!mayWork()) {walking.inform('Pointez au garage sud avant de consulter la tablette.');return}
   cancelRecovery()
   if(!careerMode || (!front.hidden && screenId!=='complete') || menu.open || tablet.open) return
   lanUpgrade=null
@@ -7445,7 +7467,7 @@ function closeOrders() {
   document.activeElement.blur()
 }
 function changeOrderDay(step) {
-  const day=clamp(orderDay+step,1,lastOrderDay())
+  const day=clamp(orderDay+step,firstOrderDay(),lastOrderDay())
   if(day!==orderDay) effects.play('click',.50)
   orderDay=day
   contractOrderFocus=null
@@ -7545,7 +7567,7 @@ function captureCareer() {
   const data={
     version:10,depotLayout:2,cour:structuredClone(cour.state),companyId,legacyRowC,reservations:[...reservations].map(([id,refs])=>[id,[...refs]]),
     purchases:[...purchases.values()].map(({id,price,day})=>({id,price,day})),
-    shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
+    ...attendanceSave(),shift:snapshot,economyStart,legacyThrough,outcomes:[...outcomes.values()],
     handledIncidents:[...handledIncidents],campaign:structuredClone(campaign),
     ...(lanRole==='host'?{fleet:captureLanFleet()}:{}),
     ...(walking.active?{pedestrian:walking.save()}:{}),
@@ -7644,7 +7666,7 @@ function savedPositionIssue(s,rowCount,savedExits) {
 }
 let verifiedJournal=null
 function validCareer(s,reuseJournal=false,reportIssue=null) {
-  if(!s?.shift || !floorWork.valid(s) || !floorWork.validRounds(s.shift) || !recharge.validSave(s)) return false
+  if(!s?.shift || !validAttendance(s) || !floorWork.valid(s) || !floorWork.validRounds(s.shift) || !recharge.validSave(s)) return false
   if(s.cour!==undefined && !cour.valid(s.cour,s.shift.day)) return false
   if(!Array.isArray(s.pallets) || !contratsCour.validLoads(s.cour?.job,s.pallets)) return false
   if(s.yard!==undefined && (!yard.valid(s.yard,s.shift.day) || !s.fleet && s.yard.active.slice(1).some(id=>id!==yard.starter(s.yard)))) return false
@@ -7740,14 +7762,22 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
   const currentPlan=dayPlan(s.shift.day,s.shift)
   const prior=planning.counts(s.shift.day,s.shift)
   const operation=operationsEvent(s.shift.day,s.shift)
+  const {dailyOrdersFrom,timedThrough}=s.shift
+  const daily=dailyOrdersFrom!==undefined
+  if(daily && (!Number.isSafeInteger(dailyOrdersFrom) || dailyOrdersFrom<1 || dailyOrdersFrom>s.shift.day)) return false
+  if(timedThrough!==undefined && (!daily || !Number.isFinite(timedThrough) || timedThrough<=0 ||
+     timedThrough>(dailyOrdersFrom===s.shift.day?s.shift.elapsed:closing))) return false
+  // Timed saves are checked against the exact set that existed at save time.
+  // The next capture always includes every live request for this day.
+  const through=daily?closing:s.shift.elapsed
   const cancelledNow=operation?.id==='cancel' &&
-    currentPlan.orders.at(-1)[0]*minuteMs<=s.shift.elapsed
+    currentPlan.orders.at(-1)[0]*minuteMs<=through
   const count=s.shift.day<s.shift.stockDay?0:beforeDay(s.shift.day,s.shift).orders-first+
-    currentPlan.orders.filter(([t])=>t*minuteMs<=s.shift.elapsed).length-prior.missing-prior.cancel-Number(cancelledNow)-handling.removed(s.shift)
+    currentPlan.orders.filter(([t])=>t*minuteMs<=through).length-prior.missing-prior.cancel-Number(cancelledNow)-handling.removed(s.shift)
   const decisions=s.shift.contracts===undefined?[]:s.shift.contracts
   if(!Array.isArray(decisions)) return false
   const lastDecision=new Map()
-  let contractCount=prior.urgent+Number(operation?.id==='urgent' && s.shift.elapsed>=operation.at*minuteMs)
+  let contractCount=prior.urgent+Number(operation?.id==='urgent' && through>=operation.at*minuteMs)
   for(const decision of decisions) {
     const offer=contractOffers[decision?.slot]
     const last=lastDecision.get(decision?.slot)
@@ -7757,7 +7787,7 @@ function validCareer(s,reuseJournal=false,reportIssue=null) {
     lastDecision.set(decision.slot,decision)
     const offset=s.shift.day-decision.day-1
     if(decision.accepted && offset>=0)
-      contractCount+=Math.floor(offset/contractCycle)+Number(offset%contractCycle!==0 || s.shift.elapsed>=offer.at*minuteMs)
+      contractCount+=Math.floor(offset/contractCycle)+Number(offset%contractCycle!==0 || through>=offer.at*minuteMs)
   }
   if(count+contractCount!==s.reservations.length) return false
   // Only live writes can reuse a journal. Imports and reads always rebuild
@@ -8749,7 +8779,6 @@ function showScreen(id,focusId) {
   exercices.reset()
   fittingRoom.close()
   fleetUI.close()
-  cancelSkipWarning()
   cancelLanSave()
   cancelAnimationFrame(animationFrame)
   clearTimeout(lanFrameTimer)
@@ -8799,14 +8828,13 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   careerMode=career
   freight.trial=career?null:trial
   reset(false,career?null:exercise,!restore && view==='accueil')
-  if(restore) {
-    restoreCareer(restore,view)
-    if(career && lanRole!=='guest') reserveStock()
-  }
+  if(restore) restoreCareer(restore,view)
+  if(career && lanRole!=='guest') openDailyOrders()
   if(lanRole==='host') {
     resumeLanPeer()
     if(serverOnly) dedicatedServer.bind()
   }
+  prepareAttendance(restore)
   if(career) {
     const account=statement(shift.day)
     advanceCampaign(account)
@@ -8814,10 +8842,8 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   }
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
-  document.querySelector('#skip-hint').hidden=!career || lanRole==='guest' && !lanLobby.leader()
   document.querySelector('#next-day').hidden=lanRole==='guest' && !lanLobby.leader()
   document.querySelector('#show-equipment').hidden=!career || !lanRole
-  document.querySelector('#skip').hidden=lanRole==='guest' && !lanLobby.leader()
   document.querySelector('#delivery-hint').hidden=!career
   document.querySelector('#escape-hint').hidden=career
   saveStatus.hidden=!career
@@ -8825,6 +8851,7 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
   updateGameMode()
   front.hidden=true
   game.inert=false
+  if(career && shift.onDuty===false) refreshAttendance()
   updateClock()
   renderDeliveryHud()
   if(career && shift.elapsed===closing) return closeDay()
@@ -8957,7 +8984,7 @@ document.querySelector('#restart').onclick=()=>{
   if(exercices.active) return exercices.retry()
   if(careerMode && (!confirm('Archiver cette carrière et recommencer au jour 1 ?') || !archiveSolo())) return
   reset(!careerMode && !lanRole,floorWork.training?{field:floorWork.training.n}:shift.exercise,true)
-  if(careerMode) updateCash()
+  if(careerMode) {openDailyOrders();updateCash()}
   updateGameMode()
   updateClock()
   renderDeliveryHud()
@@ -9214,7 +9241,7 @@ function updateInspection() {
     const fields={reference:b.ref,dock:!b.dock?'Réserve':'Quai '+b.dock,client:b.dock?b.client:'Non attribué',
       goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
-      deadline:!b.dock?'Aucune demande':b.day?'J'+(b.dueDay || b.day)+' · '+b.due:'Mode libre'}
+      deadline:b.dock?(b.day?dueLabel(b):'Mode libre'):heldForTomorrow(p)?'Prévu J'+(shift.day+1):'Aucune demande'}
     if(contratsCour.is(p)) Object.assign(fields,{dock:contratsCour.destination(),client:b.client,deadline:'Contrat de cour · Y'})
     else if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai '+(b.semiDock || 'E03'):'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
     if(b.s01) {
@@ -9385,7 +9412,6 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
-  if(e.key.toLowerCase()!=='t') cancelSkipWarning()
   if(e.key.toLowerCase()!=='r') cancelRecovery()
   if(e.key==='Tab' && careerMode && !menu.open) {
     e.preventDefault()
@@ -9414,8 +9440,8 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat && !freightUi.open && !handlingView.open) walking.toggle()
     return
   }
-  if(walking.active && !(careerMode && ['t','l'].includes(key(e)))) {
-    if(key(e)==='e' && !e.repeat && cour.manual()) return e.preventDefault()
+  if(walking.active && !(careerMode && key(e)==='l')) {
+    if(key(e)==='e' && !e.repeat && mayWork() && cour.manual()) return e.preventDefault()
     if(!e.repeat && floorWork.input(key(e))) return e.preventDefault()
     return walking.keyDown(e)
   }
@@ -9456,11 +9482,6 @@ window.addEventListener('keydown',e=>{
   if(k==='l' && careerMode) {
     e.preventDefault()
     if(!e.repeat) toggleDeliveryHud()
-    return
-  }
-  if(k==='t' && careerMode) {
-    e.preventDefault()
-    if(!e.repeat) advanceToNextEvent()
     return
   }
   if(k==='r' && !info.hidden) {
@@ -9559,7 +9580,7 @@ function frame(now,simulationOnly=false) {
   const until=shift.elapsed+duration
   let refresh=false
   for(let i=0;i<slices;i++) {
-    const ms=careerMode && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
+    const ms=careerMode && shift.onDuty!==false && lanRole!=='guest' && i===slices-1?until-shift.elapsed:duration/slices
     if(stepFrame(ms,slices>1)) refresh=true
     if(!front.hidden) return
   }
@@ -9581,10 +9602,11 @@ function frame(now,simulationOnly=false) {
   mixWarehouse(duration/1000)
   scheduleFrame()
 }
+const mayWorkDay=()=>!careerMode || shift.onDuty!==false
 function stepFrame(activeMs,deferUpdate=false) {
   const dt=activeMs/1000
   let refresh=false
-  if(lanRole!=='guest') cour.step(dt)
+  if(lanRole!=='guest' && mayWorkDay()) cour.step(dt)
   if(lanRole==='guest') {
     if(walking.active) walking.guestStep(dt)
     else if(wide===driverView && needsHeadUpdate()) {
@@ -9608,7 +9630,7 @@ function stepFrame(activeMs,deferUpdate=false) {
       if(careerMode) recordOccupancy(stockCount())
       refresh=true
     } else update()
-  } else if(dt>0 && handling.current()?.drive) {
+  } else if(dt>0 && mayWorkDay() && handling.current()?.drive) {
     // Both trucks may be stationary when a pallet becomes available
     // (opening, saved game, hand-off or restored power). Start the belt
     // without waking the whole physics world while the threshold is busy.

@@ -25,11 +25,24 @@ def classic_calendar(page):
     },{once:true})""")
 
 
+def clock_in(page):
+    """Use the physical reader on a solo testing fixture."""
+    page.evaluate("""()=>{
+      if(!careerMode || mayWork()) return
+      Object.assign(walking.state,{x:depotPlan.left-1.10,z:depotPlan.staffZ})
+      pressClock()
+      if(!mayWork()) throw Error('Pointage refusé')
+    }""")
+
+
 def board_vehicle(page):
     """Driving fixtures start at receiving. The full walk is in accueil.py."""
     page.evaluate("""()=>{
       if(!staffHall.near(walking.state) || x!==yard.home().x || z!==yard.home().z)
         throw Error('Départ attendu à l’accueil avec le véhicule garé')
+    }""")
+    clock_in(page)
+    page.evaluate("""()=>{
       const seat=passages.exit()
       if(!seat) throw Error('Accès au véhicule bloqué')
       Object.assign(walking.state,seat)

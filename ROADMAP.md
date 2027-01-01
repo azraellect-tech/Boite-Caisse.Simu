@@ -1,8 +1,27 @@
 # Quai 07 — De cariste à patron
 
+**Essai en cours · Pointage et expéditions à la journée** · `multi-3-4-joueurs` · [Guide du réseau local](docs/MULTI-4.md)
+
+En carrière, suivez le chemin violet jusqu’à la porte du personnel du garage sud. Appuyez sur **E** devant la pointeuse à gauche de la porte. Au dernier pointage des joueurs présents, l’horloge démarre à 8 h et **Tab** ouvre la tablette.
+
+Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
+
+Le client suffit en solo ou pour héberger depuis le jeu. Pour un serveur dédié, installez aussi le portable Serveur sur la machine qui héberge. Utilisez la même révision sur tous les postes, en protocole LAN 37.
+
+### Carrière · Organisation du service
+
+- [x] Ouvrir les demandes du jour ensemble. Respecter les quais, les modes de transport et la fermeture. Conserver les paiements des anciennes sauvegardes.
+- [x] Distinguer les départs de la journée et la préparation de J+1 sur la tablette, la fiche de stock et la scanette. Protéger les réserves du lendemain contre un envoi anticipé.
+- [x] Remplacer l’avance rapide par le pointage quotidien au garage sud, avec flèche de guidage et témoin d’équipe. Conserver le vestiaire accessible.
+- [x] Synchroniser les badges par profil, fermer la tablette avant la prise de service et gérer les retours sur le serveur et chez un joueur hôte.
+- [x] Contrôler le [parcours à pied](tests/accueil.py), [trois journées](tests/pointage.py), les [départs et les reprises](tests/commandes_jour.py) et la [carrière sur serveur dédié](tests/serveur.cjs). Le [salon avec quatre postes](tests/multi4.cjs) refuse un badge à distance et attend les quatre pointages.
+- [ ] **Essai sur les postes Windows** · Tester la portée de la borne à quatre et la lisibilité du tableau J+1 à la résolution de chaque joueur.
+
+**Archive précédente · Serveur dédié**
+
 **[Client Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Client-25d4270-Windows-x64.exe)** · **[Serveur Windows x64 · 25d4270](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.2.11-Serveur-25d4270-Windows-x64.exe)** · [Sources](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/25d4270bf4ffd082e34d57b8a55ec6697d4df614)
 
-**Essai en cours · Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
+**Serveur dédié LAN** · `multi-3-4-joueurs` · [Installation](docs/MULTI-4.md) · [Comparatif F10 et mesures](docs/BENCH-SERVEUR.md)
 
 Lancez **Quai 07 Serveur** sur un seul PC, choisissez **Carrière** ou **Libre**, puis **Démarrer le serveur**. Chaque joueur lance le **Client**. Sur le PC du serveur, utilisez **Multijoueur LAN → Rejoindre le serveur de ce PC**. Les autres saisissent l’IPv4 affichée dans la console. L’hébergement classique et le solo restent accessibles depuis le client.
 

@@ -61,7 +61,7 @@ const paliersUI=(()=>{
     const rate=paliers.rate(activity)
     if(!rate) return ''
     const rule=activity.startsWith('C')?'issu du conteneur '+activity:'de la première commande rangé en rayon'
-    return ` <small><b>+${euros.format(rate)}</b> par colis ${rule} et livré à l’heure.</small>`
+    return ` <small><b>+${euros.format(rate)}</b> par colis ${rule} et livré le jour prévu.</small>`
   }
   function shortcut(plan) {
     const a=plan.activity

@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     board_vehicle(page)
     # This two-wave career uses an E25 to retrieve stock from the second
     # level. The starting T18 can only pick up pallets at ground level.
-    evaluate('yard.restore();shift.stockDay=shift.flowDay=2;updateClock()')
+    evaluate('yard.restore();shift.stockDay=shift.flowDay=2;reservations.clear();updateClock()')
     assert evaluate('yard.current()') == 'base'
     press('Tab')
     assert evaluate('tablet.open && !menu.open')
@@ -74,7 +74,8 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width':1280,'height':800})
     press('Escape')
     assert evaluate('!menu.open && !tablet.open')
-    choose('skip')
+    assert not page.locator('#skip').count()
+    evaluate('advanceClock(legacyPlan.times[0])')
     evaluate('run(610);draw()')
     check_pointer(True)
     evaluate('openOrders();closeOrders()')
@@ -195,13 +196,18 @@ with sync_playwright() as pw:
     reload_game()
     assert evaluate('screenId==="complete" && handledIncidents.has(4)')
     choose('next-day')
+    clock_in(page)
     reload_game()
     press('Tab')
-    assert 'Prévision' in page.locator('#order-list').inner_text() and evaluate('receiptFor(7)===null')
-    assert evaluate('!incidentsFor(2).length')
+    assert evaluate('orderDay===2 && receiptFor(7)===null')
+    assert page.locator('#previous-day').is_disabled()
+    choose('following-day')
+    assert 'Prévision' in page.locator('#order-list').inner_text() and evaluate('orderDay===3')
     choose('previous-day')
-    assert 'Q001' in page.locator('#order-list').inner_text()
+    assert evaluate('orderDay===2 && !incidentsFor(2).length')
     choose('show-incidents')
+    choose('previous-day')
+    assert evaluate('orderDay===1')
     assert page.locator('.incident').count() == 3
     assert page.locator('.incident.handled').count() == 2
     assert page.locator('#incident-count').text_content() == '1'
@@ -220,6 +226,9 @@ with sync_playwright() as pw:
       old.version=3
       delete old.outcomes
       delete old.legacyThrough
+      delete old.shift.dailyOrdersFrom
+      delete old.attendance
+      delete old.shift.onDuty
       localStorage.setItem(saveKey,JSON.stringify(old))
     }""")
     page.reload()
@@ -227,7 +236,7 @@ with sync_playwright() as pw:
     press('Tab')
     press('ArrowLeft')
     assert evaluate('legacyThrough===6 && !outcomes.size')
-    assert 'Historique indisponible' in page.locator('.order').first.inner_text()
+    assert evaluate("""orderDay===2 && orderLine(orderInfo(0),1).text==='Historique indisponible'""")
     assert 'Réception' in page.locator('.order').last.inner_text()
     press('Escape')
     press('Escape')

@@ -49,16 +49,18 @@ with sync_playwright() as pw:
             yard.wire().parked.length===(career?0:6) && passages.free(p.x,p.z)
         }""", career), ev('[walking.state,x,z,heading,yard.current(),yard.wire().parked]')
 
-    def drive():
-        ev("""()=>{
+    def follow_arrow(clock=False):
+        ev("""clock=>{
           // Follow the same arrow the new player sees. It must guide us
           // past the door frame and the parked forks to a usable step.
           const p=walking.state,arrow=document.querySelector('#walk-meter svg')
           keys.add('walk:z')
           for(let i=0;i<3500;i++) {
             if(i%5===0) {
-              if(passages.canBoard(p.x,p.z)) break
+              if(clock?depotPlan.nearClock(p):passages.canBoard(p.x,p.z)) break
               walking.hud()
+              if(document.querySelector('#walk-meter small').textContent!==(clock?'POINTEUSE':'CHARIOT'))
+                throw Error('Mauvaise cible de guidage')
               const angle=p.yaw+parseFloat(arrow.style.transform.slice(7))
               p.yaw=Math.atan2(Math.sin(angle),Math.cos(angle))
             }
@@ -67,7 +69,10 @@ with sync_playwright() as pw:
           }
           keys.clear()
           tick(35)
-        }""")
+        }""", clock)
+
+    def drive():
+        follow_arrow()
         assert ev("passages.canBoard(walking.state.x,walking.state.z)")
         press('x')
         # X may become available a full metre before reaching the step.
@@ -134,6 +139,15 @@ with sync_playwright() as pw:
     click('#restart')
     click('#resume')
     arrival(True)
+    follow_arrow(True)
+    ev('stepFrame(120)')
+    assert ev("""shift.elapsed===0 && !clockInStatus().active && depotPlan.nearClock(walking.state)
+        && document.querySelector('#walk-meter').classList.contains('near')
+        && !document.getElementById('time-clock-card').hidden""")
+    press('e')
+    ev('stepFrame(120)')
+    assert ev("""clockInStatus().active && clockInStatus().mine && shift.elapsed>0
+        && document.getElementById('time-clock-card').hidden"""), ev('[clockInStatus(), shift.elapsed, walking.state]')
     drive()
     press('Escape')
     click('#quit')
@@ -141,4 +155,4 @@ with sync_playwright() as pw:
     assert ev('!walking.active && wide===driverView && x<yard.home().x-.3')
     assert not errors, errors
     browser.close()
-    print('Accueil, garage sud, E25 et T18, accès à pied, conduite, reprise au poste ou en route OK')
+    print('Accueil, pointage et guidage au garage sud, E25 et T18, accès à pied, conduite et reprise OK')

@@ -112,7 +112,8 @@ function finishPeerShift() {
   walking.expire()
   notifyLanBusiness()
 }
-function notifyLanBusiness() {
+function notifyLanBusiness(resetLedger=false) {
+  if(resetLedger===true) {sentMarket=null;fullFrame=0}
   marketDirty=true
   tabletDirty=true
 }
@@ -217,7 +218,7 @@ function resumeLanPeer() {
 function resumeDriver() {
   // A snapshot may have been taken while the guest was still driving.
   // Wait until the docks and pallet bodies have also been restored.
-  if(lanConnectionId) spawnLanPeer()
+  if(lanConnectionId) spawnLanPeer(true)
   else if(lanParked) {
     lanPeer=lanParked
     dropDisconnectedLoad()
@@ -286,7 +287,7 @@ function chargeGuestBattery() {
   else if(lanPeer || lanParked) (lanPeer || lanParked).energy=150
 }
 function businessSnapshot() {
-  const calendar={...shift}
+  const calendar={...shift,clockMask:clockedMask()}
   delete calendar.elapsed
   delete calendar.energy
   return {calendar,economyStart,legacyThrough,campaign,legacyRowC,
@@ -302,7 +303,7 @@ function nextLanMarket() {
   const base=sentMarket?.day===shift.day?sentMarket:null
   sentMarket={day:shift.day,north,lots:shift.supply.lots.length,results:outcomes.size,handled:handledIncidents.size,
     sizes:new Map(snapshot.reservations.map(([id,refs])=>[id,refs.length]))}
-  if(base) {
+  if(base && ![...base.sizes.keys()].some(id=>!reservations.has(id))) {
     snapshot.deltaFrom=marketRevision
     snapshot.calendar.supply={...shift.supply,lots:shift.supply.lots.slice(base.lots)}
     snapshot.reservations=snapshot.reservations.filter(([id,refs])=>base.sizes.get(id)!==refs.length)
@@ -318,6 +319,9 @@ function applyLanBusiness(market,elapsed) {
      !market.outcomes.every(validOutcomeCondition) ||
      !Array.isArray(market.handled) || !Array.isArray(market.purchases) || !Array.isArray(market.guestPurchases) ||
      !Array.isArray(market.priorGuestPurchases) || !market.campaign || typeof market.legacyRowC!=='boolean') return false
+  if(market.calendar.onDuty!==undefined && (typeof market.calendar.onDuty!=='boolean' ||
+    !Number.isInteger(market.calendar.clockMask) || market.calendar.clockMask<0 ||
+    market.calendar.clockMask>15 || !market.calendar.onDuty && elapsed!==0)) return false
   if(!Number.isSafeInteger(market.revision) || !careerPace.valid(market.campaign.pace,market.calendar.day) ||
      !planning.valid(market.calendar) || !freight.valid(market.calendar) ||
      !handling.valid(market.calendar,elapsed) || !floorWork.validRounds(market.calendar,elapsed)) return false
@@ -376,7 +380,11 @@ function doLanCommand(message,pilot=false) {
   }
   let ok=false,text=''
   if(message.day!==shift.day) text='La journée a changé. Vérifiez votre commande.'
+  else if(message.action!=='clock' && !mayWork(selectedLanSlot)) text='Pointage requis au garage sud.'
   else switch(message.action) {
+    case 'clock':
+      ({ok,text}=registerClock(selectedLanSlot))
+      break
     case 'import':
       ({ok,text}=importsYard.control(cour.state,message,!pilot))
       if(ok && message.type==='door' && careerMode) autoSaveCareer()
@@ -451,6 +459,7 @@ function showLanReceipt(message) {
     if(pending.action==='upgrade') lanUpgrade=null
   }
   lanMarketNote.textContent=typeof message.text==='string'?message.text.slice(0,160):''
+  if(pending.action==='clock') walking.inform(lanMarketNote.textContent)
   if(pending.action==='cour' && pending.item!=='manuel') contratsCour.result({ok:message.ok,text:lanMarketNote.textContent})
   if(pending.action==='import') {
     if(pending.type==='door') instruction=lanMarketNote.textContent
@@ -782,7 +791,7 @@ function clearStream(slot) {
 function canSend(slot=selectedLanSlot) {
   return (lanRoster[slot].stream?.queue.length || 0)<3
 }
-function spawnLanPeer() {
+function spawnLanPeer(restoring=false) {
   if(lanPeer || !lanConnectionId) return
   clearStream(selectedLanSlot)
   sentMarket=null
@@ -814,10 +823,14 @@ function spawnLanPeer() {
       walking.restore(lanPeer.pedestrian,true)
       delete lanPeer.pedestrian
     }
-    if(!walking.remote) floorWork.release(true)
+    if(!walking.remote) {
+      floorWork.release(true)
+      if(!restoring && !mayWork(selectedLanSlot)) walking.arrive(true)
+    }
     paintLanTruck(lanPeer)
     updateLanStatus()
     notifyLanBusiness()
+    if(restoring) return
     if(careerMode) writeCareer(captureCareer())
     sendLanState()
     return
@@ -850,6 +863,7 @@ function spawnLanPeer() {
   paintLanTruck(lanPeer)
   updateLanStatus()
   notifyLanBusiness()
+  if(restoring) return
   if(careerMode) writeCareer(captureCareer())
   sendLanState()
 }
@@ -1245,8 +1259,7 @@ function applyLanWorld(state) {
     }
     if(state.market && !applyLanBusiness(state.market,state.elapsed)) return requestLanRepair(state)
     if(exits.length!==state.exits.length) return requestLanRepair(state)
-    // Clock jumps and milestones arrive with the ledger. Between them both
-    // pilots are connected and already receive the authoritative shift time.
+    // Le temps de service est partagé, y compris si un collègue arrive après le départ.
     if(!state.market) careerPace.tick(state.elapsed-shift.elapsed,true)
     shift.elapsed=state.elapsed
   }
@@ -1273,7 +1286,7 @@ function applyLanWorld(state) {
   for(const data of state.loads) {
     const i=data.slot
     const p=pallets[i]
-    const identity=data.number+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')+
+    const identity=data.number+':'+(data.number>0 && careerMode?shift.planning?.choices?.length:0)+':'+(assigned.get(data.number) ?? '')+':'+(state.trial || '')+
       (data.number<0 && !contratsCour.number(data.number)?':'+job.day+':'+job.id+':'+job.packed+':'+(job.dock || ''):'')
     // The limit depends on the product, known only after merging the
     // current order book. Never trust a capacity supplied by the sender.

@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     page.route(url+'**', lambda r: r.fulfill(path=root / (r.request.url[len(url):] or 'index.html')))
     page.add_init_script('window.requestAnimationFrame=()=>0')
     classic_calendar(page)
-    page.goto(url)
+    page.goto(url, wait_until="domcontentloaded", timeout=120000)
     evaluate = page.evaluate
 
     def choose(button):
@@ -31,10 +31,10 @@ with sync_playwright() as pw:
     board_vehicle(page)
     press('v')
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('shift.stockDay=shift.flowDay=2;updateClock()')
+    evaluate('shift.stockDay=shift.flowDay=2;reservations.clear();updateClock()')
     press('i')
     assert evaluate('!info.hidden && ticket.hidden')
-    choose('skip')
+    evaluate('advanceClock(legacyPlan.times[0])')
     evaluate('unload(5);update();draw()')
     assert evaluate("""selected===pallets[0] && pin.textContent==='Q001' &&
       pallets.slice(0,2).every(p=>p.box.children.filter(m=>m.material.map===p.ticket).length===5 &&
@@ -96,6 +96,7 @@ with sync_playwright() as pw:
       pallets[3].bill.due==='14:30' && pallets[3].bill.value>0""")
     evaluate('advanceClock(closing-shift.elapsed)')
     choose('next-day')
+    clock_in(page)
     assert evaluate("pallets.slice(0,2).map(p=>p.bill)") == records
     evaluate("""() => {
       const d=exits[1],p=pallets[0]

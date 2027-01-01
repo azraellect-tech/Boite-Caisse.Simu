@@ -165,7 +165,99 @@ const garageVisuals=(()=>{
     part(plate,0,0,.044,print,new THREE.PlaneGeometry(w,h))
   }
 
-  let staffDoor
+  // Le boîtier surplombe la lisse, sans rétrécir le passage. Son support
+  // oriente le lecteur vers les caristes qui arrivent de l'accueil.
+  function timeClock(room) {
+    const {x,z}=depotPlan.timeClock
+    const shell=material(navy,'enamel'),metal=material(0x899aa4,'metal')
+    const mount=box(room,depotPlan.left-.223,1.52,z,.05,.42,.34,metal)
+    mount.userData.bevel=.012
+    box(room,x+.135,1.52,z,.19,.27,.15,shell)
+    const reader=new THREE.Group()
+    reader.name='Pointeuse · Garage sud'
+    reader.position.set(x,1.52,z)
+    reader.rotation.y=-quarter+.61
+    room.add(reader)
+    box(reader,0,0,0,.512,.634,.112,shell).userData.bevel=.029
+    box(reader,0,.01,.059,.468,.556,.042,rubber).userData.bevel=.016
+    box(reader,0,.305,.06,.515,.025,.13,yellow).userData.bevel=.009
+    const led=new THREE.MeshBasicMaterial({toneMapped:false})
+    part(reader,0,.275,.081,led,new THREE.BoxGeometry(.37,.012,.007))
+    detailParts(reader,'pointeuse',(bar,pin)=>{
+      for(const side of [-1,1]) {
+        pin(side*.213,-.286,.056,.008,.006,metal,'z')
+        for(let i=0;i<6;i++) bar(side*(.026+i*.019),-.286,.056,.011,.019,.005,rubber)
+      }
+    })
+    // Une seule texture pour l'afficheur et le pictogramme sans contact.
+    // Aucun changement de texture tant que le même message reste affiché.
+    const map=canvasMap(512,576,()=>{})
+    const screen=part(reader,0,-.006,.082,new THREE.MeshBasicMaterial({map,toneMapped:false}),
+      new THREE.PlaneGeometry(.432,.486))
+    screen.name='Afficheur de pointage'
+    const c=map.image.getContext('2d')
+    const dot=(a,b,r,col)=>{
+      c.fillStyle=col
+      c.beginPath()
+      c.arc(a,b,r,0,2*halfTurn)
+      c.fill()
+    }
+    let previous
+    return ()=>{
+      const state=careerMode?clockInStatus():null
+      if(previous===state || state && previous && state.day===previous.day &&
+         state.active===previous.active && state.mine===previous.mine &&
+         state.count===previous.count && state.total===previous.total) return
+      previous=state?{...state}:null
+      const {day,active,mine,count,total}=state || {}
+      const tone=!state?'#9fb5bd':active || mine?mint:amber
+      led.color.set(tone)
+      c.fillStyle='#0a1a25'
+      c.fillRect(0,0,512,576)
+      c.fillStyle=tone
+      c.fillRect(0,0,512,96)
+      dot(61,48,32,ink)
+      dot(61,48,26,tone)
+      c.lineCap=c.lineJoin='round'
+      c.lineWidth=7
+      c.strokeStyle=ink
+      c.beginPath()
+      c.moveTo(61,31)
+      c.lineTo(61,48)
+      c.lineTo(75,55)
+      c.stroke()
+      lettering(c,'POINTAGE',291,52,58,ink,355)
+      lettering(c,state?'JOUR '+day:'QUAI 07',256,166,68,ivory,446)
+      if(!state || active || mine) {
+        lettering(c,!state?'EN VEILLE':active?'EN SERVICE':'POINTÉ',256,269,68,tone,448)
+      } else {
+        c.fillStyle=tone
+        c.beginPath()
+        c.roundRect(45,228,78,78,12)
+        c.fill()
+        lettering(c,'E',84,271,59,ink,66)
+        lettering(c,'POINTER',303,271,64,tone,304)
+      }
+      lettering(c,state?'ÉQUIPE   '+count+' / '+total:'MODE LIBRE',256,377,46,ivory,408)
+      c.fillStyle=ink
+      c.fillRect(0,435,512,141)
+      c.strokeStyle=tone
+      c.lineWidth=8
+      c.beginPath()
+      c.roundRect(178,473,91,65,8)
+      c.moveTo(180,493)
+      c.lineTo(267,493)
+      c.stroke()
+      for(const r of [22,43,64]) {
+        c.beginPath()
+        c.arc(276,505,r,-.72,.72)
+        c.stroke()
+      }
+      map.needsUpdate=true
+    }
+  }
+
+  let staffDoor,refreshClock
   function garage() {
     const {left,right,entryL,entryR,axis,bottom,entryPostL,entryPostR,entryPostWidth,
       staffZ:passage,staffPostAxis,staffPostWidth}=depotPlan
@@ -245,6 +337,7 @@ const garageVisuals=(()=>{
       box(staffDoor,.068*s,1.58,0,.017,.95,1.05,0x83a6b0)
       box(staffDoor,.068*s,.9,0,.046,.065,1.04,yellow)
     }
+    if(!serverOnly) refreshClock=timeClock(room)
     wall(right,mid+.09,-quarter,length-.18,5,1)
     wall(axis,bottom,halfTurn,width,1,8)
     for(const x of [left+.054,right-.054]) {
@@ -345,6 +438,7 @@ const garageVisuals=(()=>{
   }
   function opening(c,dt) {
     if(!overhead) return
+    refreshClock?.()
     let nearby=false
     for(let n=0;n<4 && !nearby;n++) {
       const p=walking.remoteAt(n)

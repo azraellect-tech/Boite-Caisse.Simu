@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
+from standalone import clock_in, classic_calendar
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -20,7 +21,8 @@ with sync_playwright() as pw:
         keys.clear()
         update();updateClock()
       }""")
-    page.goto(url)
+    classic_calendar(page)
+    page.goto(url, wait_until="domcontentloaded", timeout=120000)
     ev = page.evaluate
     press = page.keyboard.press
 
@@ -30,16 +32,15 @@ with sync_playwright() as pw:
 
     click('#career')
     click('#begin')
+    clock_in(page)
     ev('renderer.render=()=>{};buySupplies([0,1,0,0,0,0,0]);advanceClock(transit);unload(5)')
-    for expected in ['09:35', '10:25', '11:34', '12:25']:
+    assert not page.locator('#skip,#skip-warning').count()
+    for minute in [95,145,214,265,282]:
+        ev('n=>advanceClock(n*minuteMs-shift.elapsed)',minute)
         press('t')
-        assert ev('clockLabel(shift.elapsed)') == expected
-    click('#skip')
-    assert ev("clockLabel(shift.elapsed)==='12:25' && !!skipWarning")
-    assert '12:45' in page.locator('#skip-warning').inner_text()
-    press('t')
-    assert ev("clockLabel(shift.elapsed)==='12:42' && !skipWarning")
-    print('Arrêt avant la fenêtre de livraison de 0042 et confirmation pour entrer dans cette fenêtre OK')
+        assert ev('shift.elapsed/minuteMs') == minute
+        assert ev("ordersOn(1).every(o=>o.arrival===0 && o.due==='18:00')")
+    print('Commandes ouvertes sur toute la journée, aucune avance par T OK')
 
     ev('launch(true);buySupplies([1,0,0,0,0,0,0]);advanceClock(transit);unload(5);saveCareer()')
     press('Escape')
@@ -79,11 +80,14 @@ with sync_playwright() as pw:
     print('Casse sans réservation, un incident et une seule pénalité OK')
 
     click('#next-day')
+    clock_in(page)
     ev('advanceClock(closing)')
     click('#next-day')
+    clock_in(page)
     assert ev("shift.day===3 && !!localStorage.getItem(saveKey+'.yesterday')")
     old_company = ev('companyId')
     click('#restart')
+    clock_in(page)
     assert ev("shift.day===1 && !localStorage.getItem(saveKey+'.closing') && !localStorage.getItem(saveKey+'.yesterday')")
     ev('advanceClock(closing)')
     assert ev("""id=>companyId!==id && parseCareer(localStorage.getItem(saveKey+'.archive')).companyId===id &&
@@ -161,13 +165,13 @@ with sync_playwright() as pw:
       handle(-1);run(270);handle();run(70)
       run(120,'s');run(150);handle(-1);run(260)
     }""")
-    assert ev('pallets[0].loose && !cargo && !broken && canSkip()')
-    press('t')
+    assert ev('pallets[0].loose && !cargo && !broken && Math.abs(pallets[0].loose.body.velocity.y)<.1')
+    ev('advanceClock(95*minuteMs-shift.elapsed);saveCareer()')
     assert ev("clockLabel(shift.elapsed)==='09:35'")
     ev('launch(true,parseCareer(savedText));run(90)')
-    assert ev('canSkip() && !!pallets[0].loose')
+    assert ev('pallets[0].loose && Math.abs(pallets[0].loose.body.velocity.y)<.1')
     ev('pallets[1].x+=4;run(15)')
-    assert ev('!canSkip() && pallets[0].loose.body.velocity.y<-.5')
+    assert ev('pallets[0].loose.body.velocity.y<-.5')
     print('Pile stable, reprise et perte de l’appui physique OK')
 
     ev("""launch(true);buySupplies([1,0,0,0,0,0,0]);advanceClock(transit);unload(5)

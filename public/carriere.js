@@ -71,7 +71,7 @@ function budgetPreview(balance) {
   let advice=''
   if(shortage && suggestion) {
     const {order,item,qty,cost}=suggestion
-    const when=order.day<=shift.day?'report':clockLabel(order.arrival)
+    const when=order.day<=shift.day?'report':'J'+order.day
     advice=`<div class="first-lot">Pour commencer · <b>${qty} × ${item.goods}</b> pour <b>${euros.format(cost)}</b>
       <span>${order.client} · ${order.code} · ${when}</span></div>`
   } else if(shortage) {
@@ -90,7 +90,7 @@ function budgetPreview(balance) {
 }
 
 // Service time follows the running simulation, independently of rendering.
-// The host measures it once for the team. A jump with T is not time played.
+// The host measures it once for the team after clock-in.
 const careerPace=(()=>{
   const stages=[
     ['equipment','Première amélioration'],
@@ -177,7 +177,7 @@ const careerPace=(()=>{
           <td class="${diff===null?'pace-empty':diff<=0?'pace-fast':'pace-slow'}">${delta}</td></tr>`
       }).join('')}</tbody></table>
       <div class="pace-current">${solo?'<span data-solo></span>':''}${lan?'<span data-lan></span>':''}</div>
-      <div class="pace-note">${note} Les sauts avec T et les bilans sont exclus.</div>
+      <div class="pace-note">${note} Le temps avant pointage et les bilans sont exclus.</div>
     </section>`
   }
   function refresh(panel) {

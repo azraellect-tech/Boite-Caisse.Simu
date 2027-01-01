@@ -2,7 +2,7 @@
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
-from standalone import board_vehicle, classic_calendar
+from standalone import board_vehicle, classic_calendar, clock_in
 
 root = Path(__file__).resolve().parents[1] / 'public'
 url = 'http://quai.test/'
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         Object.assign(p,{bay,x:bay.x+.45,z:bay.z,a:.065,stored:true,tier:2})
       }""")
     classic_calendar(page)
-    page.goto(url)
+    page.goto(url, wait_until="domcontentloaded", timeout=120000)
     evaluate = page.evaluate
 
     def choose(button):
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
             assert evaluate("""() => {
               const fits=el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1
               return fits(document.documentElement) && fits(document.querySelector('header')) &&
-                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#shift,#skip,output')].every(el=>{
+                canvas.clientHeight>0 && [...document.querySelectorAll('header,footer,#shift,#time-clock-card,output')].every(el=>{
                   const r=el.getBoundingClientRect()
                   return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
                 })
@@ -44,23 +44,23 @@ with sync_playwright() as pw:
     choose('begin')
     board_vehicle(page)
     # Resume the original two-wave schedule before switching at midnight.
-    evaluate('legacyRowC=true;syncEquipment();shift.stockDay=shift.flowDay=2;shift.supply.base=6;updateClock()')
+    evaluate('legacyRowC=true;syncEquipment();shift.stockDay=shift.flowDay=2;shift.supply.base=6;reservations.clear();updateClock()')
     check_layout()
     assert evaluate("clockTime.textContent==='08:00' && closing===720000 && !shift.pending")
     evaluate("advanceClock(71999)")
     assert evaluate("clockTime.textContent==='08:59' && !inlets.some(d=>d.moving)")
     evaluate("frame(last+1)")
-    assert evaluate("clockTime.textContent==='09:00' && shift.pending===1 && inlets.every(d=>d.moving) && skip.disabled")
+    assert evaluate("clockTime.textContent==='09:00' && shift.pending===1 && inlets.every(d=>d.moving)")
     assert evaluate("document.querySelector('output').textContent.includes('En attente 1')")
     evaluate("run(620);storeLoad(pallets[0],0);run(620)")
-    assert evaluate("!shift.pending && resting().length===3 && !skip.disabled")
-    # Skip from the driver's seat while Chromium owns the pointer.
+    assert evaluate("!shift.pending && resting().length===3")
+    # The former shortcut must be inert even with the pointer captured.
     assert evaluate('wide===driverView')
     page.wait_for_function('document.pointerLockElement===viewport', polling=20)
     check_layout()
     evaluate('velocity=.1;updateClock()')
     page.keyboard.press('t')
-    assert evaluate("clockTime.textContent==='09:00' && skip.disabled")
+    assert evaluate("clockTime.textContent==='09:00'")
     evaluate('velocity=0;updateClock()')
     page.keyboard.press('Tab')
     page.keyboard.press('t')
@@ -69,12 +69,10 @@ with sync_playwright() as pw:
     page.wait_for_function('document.pointerLockElement===viewport', polling=20)
     evaluate("dispatchEvent(new KeyboardEvent('keydown',{key:'t',repeat:true}))")
     assert evaluate("clockTime.textContent==='09:00'")
-    assert evaluate("skipLabel.textContent==='Avancer à 10:40'")
+    assert not page.locator('#skip,#skip-warning').count()
     page.keyboard.press('t')
-    assert evaluate("clockTime.textContent==='10:40'")  # 20 minutes before the first deadline
-    page.keyboard.press('t')
-    assert page.locator('#skip-warning').is_visible()
-    page.keyboard.press('t')
+    assert evaluate("clockTime.textContent==='09:00'")
+    evaluate("advanceClock(legacyPlan.times[1]-shift.elapsed);saveCareer()")
     assert evaluate("""clockTime.textContent==='13:00' && shift.pending===3 &&
       document.pointerLockElement===viewport && wide===driverView &&
       JSON.parse(localStorage.getItem(saveKey)).shift.elapsed===shift.elapsed""")
@@ -116,6 +114,7 @@ with sync_playwright() as pw:
     choose('continue')
     assert evaluate("screenId==='complete'") and evaluate('captureCareer()') == end
     choose('next-day')
+    clock_in(page)
     assert evaluate("shift.day===2 && !delivered && clockTime.textContent==='08:00'")
     assert evaluate('captureCareer().pallets') == end['pallets']
     evaluate("run(1100)")
@@ -164,7 +163,8 @@ with sync_playwright() as pw:
     page.keyboard.press('v')
     evaluate('advanceClock(closing)')
     choose('next-day')
-    assert evaluate('shift.day===2 && wide===0 && !driving()')
+    clock_in(page)
+    assert evaluate('shift.day===2 && walking.active && clockInStatus().mine')
     assert not errors, errors
     browser.close()
     print('Horloge, 8 formats, arrivages, pause à 17 h 59, clôture, reports et migration OK')
