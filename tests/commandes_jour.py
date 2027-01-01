@@ -59,6 +59,35 @@ with sync_playwright() as pw:
     print('Départs libres, prix plein, quai obligatoire et intégrité des réservations OK')
     ev("""()=>{
       launch(true)
+      const [,damaged]=two('IN')
+      const order=orderFor(damaged.bill.number)
+      check(order.code==='0045' && order.rate===180,'Tarif informatique avant livraison')
+      damaged.wear=Math.floor(parcelHealth.max(damaged)*.44)
+      const before=statement(1)
+      check(send(damaged)?.condition===56,'État conservé au départ')
+      const after=statement(1)
+      const payments=after.entries.filter(e=>e.category==='delivery')
+      check(payments.length===1 && payments[0].cut===9 && payments[0].amount===171 &&
+        after.sales-before.sales===171,'Un seul versement net')
+      const bonuses=after.entries.filter(e=>e.category==='bonus')
+      check(bonuses.length===1 && bonuses[0].amount===100 && after.cash-before.cash===271,
+        'Prime de ponctualité comptabilisée séparément')
+      check(validCareer(captureCareer()),'Sauvegarde avec décote')
+      launch(true,parseCareer(serializeCareer(captureCareer())))
+      check(statement(1).cash===after.cash,'Reprise sans nouvelle retenue')
+    }""")
+    clock_in(p)
+    ev('openOrders()')
+    card = p.locator('#order-list [data-order-code="0045"]')
+    text = ' '.join(card.inner_text().split())
+    assert 'Tarif initial 180 €' in text and 'Décote −5 % (−9 €)' in text, text
+    assert 'Net versé 171 €' in text and text.count('171 €') == 1, text
+    assert not p.locator('#order-list [data-order-code="0043"] .order-paid').count()
+    assert 'hors primes' in p.locator('#tablet-hint').text_content()
+    ev('closeOrders()')
+    print('Commande 0045 · 180 € au départ, 9 € de décote et 171 € versés une seule fois après reprise OK')
+    ev("""()=>{
+      launch(true)
       const [today,extra]=two('IM')
       check(!heldForTomorrow(today) && heldForTomorrow(extra),'Réserve')
       check(!send(extra,'E01') && extra.active && !extra.destination && !extra.outbound &&
@@ -103,6 +132,9 @@ with sync_playwright() as pw:
       check(migrated && validCareer(migrated) && !storageIssue,'Écriture après migration')
       launch(true,migrated)
       check(reservations.size===5 && statement(1).sales===40 && !storageIssue,'Migration non répétée')
+      const card=orderCard(orderInfo(0)).html
+      check(card.includes('Tarif initial '+euros.format(50)) && card.includes('Net versé '+euros.format(40)) &&
+        card.includes('Livré en retard (−'+euros.format(10)+')'),'Retard sans dégâts')
     }""")
     print('Compatibilité des parties horaires et conservation des paiements OK')
     assert not errors, errors

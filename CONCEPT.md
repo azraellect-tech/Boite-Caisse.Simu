@@ -1,12 +1,10 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Jeu et serveur · v0.9.5** · Windows x64 · `multi-3-4-joueurs` · LAN 37
-
-**[Client Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Client-b07e81e-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Serveur-b07e81e-Windows-x64.exe)** · [Sources `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4)
+**Jeu et serveur · v0.9.6** · Windows x64 · `main` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
-La **0.9.5** correspond à la cinquième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
+La **0.9.6** correspond à la sixième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
 
 [Compilation](#lancer-et-compiler-depuis-le-dépôt) · [Téléchargement et vérification](#télécharger-lexécutable)
 
@@ -18,10 +16,16 @@ En solo, personnalisez le nom dans **Vestiaire → Tête → Visage et cheveux �
 
 Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voulu, au quai et selon le mode demandés. **Demain** indique les colis à préparer et les achats à prévoir, déduction faite du stock et des arrivages. Les colis de demain restent en réserve jusqu’au prochain service. La journée se termine à 18 h. Le bouton d’avance et le raccourci T ont été retirés.
 
+Le journal distingue le tarif initial, les retenues par colis et le **net versé** pour la commande. Par exemple, à 56 % d’état, un colis à 180 € subit une décote de 5 % (9 €). Le client verse **171 €**. Les primes figurent à part dans **Finances**.
+
 <details>
 <summary>Archives des essais Windows et correspondance des versions</summary>
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
+
+**0.9.5 · Badge personnel · LAN 37**
+
+**[Client Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Client-b07e81e-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.5](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/multi-3-4-joueurs/windows/Quai-07-v0.9.5-Serveur-b07e81e-Windows-x64.exe)** · [Sources `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4)
 
 **0.9.4 · Pointage quotidien · LAN 37**
 
@@ -89,7 +93,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 
 Le menu de l’essai 17.7.31 affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
-**Version du jeu · v0.9.5** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.9.6** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu, dans **Multijoueur LAN** ou sur le bandeau de conduite. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Avancement** — Le 31 décembre 2026, `main` a intégré la 17.7 jusqu’à la révision [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846). Elle fait suite au [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La 17.7 réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
@@ -101,7 +105,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Poursuivre la série 0.9 sur `multi-3-4-joueurs`, à partir de la 0.9.5. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Poursuivre la série 0.9 sur `main`, à partir de la 0.9.6. La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -704,6 +708,7 @@ La carrière commence avec **200 €**, une réputation de **3 étoiles sur 5** 
 Le transfert au traitement ou le départ du camion déclenche le paiement ou la pénalité de quai. La casse est enregistrée dès la rupture. Chaque référence produit un seul de ces résultats. La réputation est limitée à l’intervalle de 0 à 5 étoiles. Les charges peuvent rendre la trésorerie négative. Le joueur peut encore livrer ses réserves, mais il doit disposer du montant de ses achats pour se réapprovisionner. Si la trésorerie ne suffit plus à acheter le produit le moins cher et qu’il ne reste aucune palette en stock, en route ou à expédier, le bilan signale l’arrêt de l’entreprise. **Redresser l’entreprise** permet une fois par carrière de ramener le solde à 200 € après confirmation, en solo ou par l’hôte LAN. Les équipements et les contrats sont conservés. Une sauvegarde antérieure ou une nouvelle carrière restent possibles depuis le menu.
 
 - **État à la livraison.** À partir de 70 % d’état, le client paie le plein tarif. En dessous, la décote augmente jusqu’à 25 % du montant dû après un éventuel retard. Le calcul se fait par colis au bon quai, contrats compris. Le jeu arrondit à l’euro avec au moins 1 € de réduction dès que le seuil est franchi, en respectant le plafond. Exemple à 50 % d’état, une prestation à 50 € rapporte 46 €. Les primes et les forfaits de manutention restent séparés. Une mission qui exige une livraison intacte conserve sa condition sans choc. Une perte pour casse entraîne la pénalité habituelle sans décote supplémentaire.
+- **Journal des commandes.** La colonne du prix conserve le tarif initial lorsqu’une retenue s’applique. Le détail du colis donne la perte liée au retard et la décote liée à son état. **Déjà versé** additionne les livraisons conformes pendant le traitement d’une commande groupée. **Net versé** donne le total hors primes à la dernière livraison. Les remplacements restent rattachés à la commande. La casse et les erreurs de quai sont des pénalités distinctes.
 - **Rangement.** Chaque colis qui compte en stock dans une travée au moment de la réservation rapporte **25 €** de plus si l’expédition a lieu à temps au bon quai. Les trois niveaux conviennent. Un colis gardé au sol peut être livré au tarif normal après réservation.
 - **Ponctualité.** Chaque commande prioritaire d’informatique livrée entièrement à temps au quai demandé rapporte **100 €** au dernier départ, même si les départs ont lieu sur deux jours. Les primes de mission se cumulent avec les primes habituelles.
 - **Sans casse.** À 18 h, le joueur reçoit **150 €** s’il a livré au moins un colis au bon quai et n’a rien cassé ce jour-là. Une journée sans activité ne donne aucune prime.
@@ -823,7 +828,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Version 0.9.5 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Version 0.9.6 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
 
 **Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Un seul badge vaut pour une journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Aux quatre indicateurs de présence s’ajoutent, pendant le geste et la confirmation, la place, le pseudo, la tenue et la progression. Chaque client produit le portrait en local. Une coupure avant lecture annule le geste. Après lecture, le pointage reste acquis au profil, y compris si le joueur change de place. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
 
@@ -1441,12 +1446,14 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 | Commande | Exécutable local |
 |---|---|
-| `npm run build:windows` | `dist/Quai-07-v0.9.5-Windows-x64.exe` |
-| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.5-Windows-x64.exe` |
+| `npm run build:windows` | `dist/Quai-07-v0.9.6-Windows-x64.exe` |
+| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.6-Windows-x64.exe` |
 
 Pour la prochaine publication, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide, les feuilles de route et les liens de téléchargement. Les portables publiés dans `windows/` précisent le rôle et la révision source.
 
 ### Vérifier une modification
+
+Pour le journal 0.9.6, lancer `python3 scripts/test_game.py commandes_jour etat_prix`. Comparer la commande 0045 à la vente de 171 € et à la prime de ponctualité dans **Finances**. Vérifier également les versements partiels, les retenues pour retard et la reprise d’une ancienne carrière.
 
 Pour les vitesses 17.7.28, lancer `python3 scripts/test_game.py vitesses energie roues atelier parc_ui pause fourches`. [Le test de conduite](tests/vitesses.py) mesure les sept vitesses de pointe en première et en seconde, le recul, la précision, les butées et les animations. Avec `node tests/lan.cjs . --parc`, contrôler l’indépendance des rapports, la vitesse de l’invité et le retour au rapport avant après le recul.
 
@@ -1615,9 +1622,13 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
 
-Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.5-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-v0.9.6-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
+
+Les portables 0.9.6 de la branche `main` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
+
+**Archive de la version 0.9.5 · LAN 37**
 
 Portables non signés · [Sources `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4) · Protocole LAN 37
 
@@ -1635,8 +1646,6 @@ Avec Git LFS, récupérez les deux fichiers depuis la branche `multi-3-4-joueurs
 git lfs pull --include="windows/Quai-07-v0.9.5-*-b07e81e-Windows-x64.exe"
 Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.9.5-*-b07e81e-Windows-x64.exe"
 ```
-
-Les portables 0.9.5 de la branche `multi-3-4-joueurs` s’utilisent ensemble. Installez le client sur chaque PC de jeu. Pour héberger sur un serveur dédié, lancez le portable Serveur sur une seule machine. Comparez les sept caractères de la révision affichée avant de vous connecter.
 
 **Archive de la version 0.9.4 · LAN 37**
 
@@ -1915,7 +1924,7 @@ Get-FileHash -Algorithm SHA256 -Path ".\windows\Quai-07-v0.2.11-Personnages-17.7
 
 **Ancien plan du dépôt · LAN 23.** **[Télécharger le portable Windows x64 · 17.6 · 9f59bcf](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.6/windows/Quai-07-v0.2.11-Parc-17.6-9f59bcf-Windows-x64.exe)** · v0.2.11 · non signé · 136,0 Mo · [Fichier sur la branche `essai-17.6`](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.6/windows/Quai-07-v0.2.11-Parc-17.6-9f59bcf-Windows-x64.exe) · 135 966 713 octets. SHA-256 `3d4e215c9016ce49181ba48b56b763a55dbb986510a0f2dc0d42280a7a06d235`. Ouvrir **Service libre → P · Garage**. En LAN, utiliser la révision `9f59bcf` sur les deux postes.
 
-**[Dernière publication Windows x64 · v0.2.11](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-v0.2.11-Windows-x64.exe)** · Les deux postes en LAN doivent utiliser la même révision. Les liens ci-dessous conservent les essais précédents.
+**[Publications Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases)** · En réseau, utilisez les portables de même révision en tête de cette section. Les liens ci-dessous conservent les essais précédents.
 
 **Essai 17.5.8 · Recharge manuelle.** **[Télécharger le portable Windows x64 · v0.2.11 · a8df184](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-journees-17-1/windows/Quai-07-v0.2.11-Recharge-17-5-8-a8df184-Windows-x64.exe)** · Portable non signé · 158,2 Mo. [Fichier sur la branche d’essai](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-journees-17-1/windows/Quai-07-v0.2.11-Recharge-17-5-8-a8df184-Windows-x64.exe) de 158 185 087 octets. SHA-256 `7e19cdce7839348d13b6e3bb044f339f6865bdffa1bd6907f1b118e5acaa4f4d`. Essayez **F2 → Travail à pied → 08 · Recharger le chariot**. En LAN, utilisez la révision `a8df184` sur les deux postes.
 
@@ -2489,3 +2498,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.5 · Badge personnel** — Le cariste sort sa carte, pointe et la range. L’hôte valide chaque passage au contact. La borne reprend le portrait du vestiaire et le pseudo. Une nouvelle lecture remplace immédiatement la confirmation pour quatre secondes. Le choix du pseudo solo est commun au salon. La carrière conserve le pointage du jour sans enregistrer le geste ni la photo.
 
 **1er janvier 2027 · Portables Windows v0.9.5** — [Révision commune `b07e81e`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b07e81e1c34ef78ff28f44491a093fc87d5efff4). Le client et le serveur dédiés à la branche `multi-3-4-joueurs` sont disponibles dans [la section de téléchargement](#télécharger-lexécutable). Les exécutables de l’essai précédent restent disponibles sous leurs noms d’origine.
+
+**1er janvier 2027 · v0.9.6 · Journal des commandes** — Après intégration de `multi-3-4-joueurs` sur `main` (`c1ada9a` à `de26177`), la tablette distingue le tarif initial et le montant net hors primes. Elle affiche la décote de chaque colis et tient compte du retard même si le colis est intact. Les écritures comptables et le protocole LAN 37 sont inchangés. Le scénario LAN contrôle le rangement des cinq colis avec les primes correspondantes, le pointage avant la conduite et l’ouverture des commandes du jour.

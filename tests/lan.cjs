@@ -1924,7 +1924,7 @@ async function testLan() {
       checkout.click()
     })
     await wait(host,()=>shift.supply.lots.length===4 && statement(shift.day).cash===20 &&
-      calendar.firstElementChild.textContent.includes('↓ 5'))
+      calendar.firstElementChild.textContent.includes('5 entrées prévues'))
     await wait(guest,()=>statement(shift.day).cash===20 && lanMarketNote.textContent.includes('Commande confirmée'))
     // Replay the last request and send a stale order. Both would fit the
     // remaining budget if the host did not check their identity and day.
@@ -1973,18 +1973,17 @@ async function testLan() {
     console.log('Choc sonorisé, achats des deux joueurs, trésorerie et stock partagés OK')
 
     const closeCash=await host.evaluate(()=>{
-      const store=()=>{
-        for(const p of stockItems().filter(p=>!p.bay)) {
-          const bay=bays.find(b=>!stockItems().some(q=>q.bay===b))
-          Object.assign(p,{x:bay.x,z:bay.z,bay,tier:0,a:0})
-        }
-      }
-      store()
-      while(nextEvent()<closing) {
-        advanceClock(nextEvent()-shift.elapsed)
+      // J1 orders are assigned on receipt. Use the same storage check as
+      // the truck, even if the first batch is also the last of the day.
+      for(;;) {
         do {
           unload(5)
-          store()
+          for(const p of stockItems().filter(p=>!p.bay)) {
+            const bay=bays.find(b=>!stockItems().some(q=>q.bay===b))
+            Object.assign(p,{x:bay.x-.85,z:bay.z,tier:0,a:0})
+            locateStock(p)
+            if(!p.sorted) throw Error('Rangement non reconnu '+p.bill.ref)
+          }
           replenish()
         } while(inlets.some(d=>d.load))
         for(const p of stockItems().filter(p=>p.bill.dock)) {
@@ -1993,6 +1992,9 @@ async function testLan() {
           startShipment(dock,p)
           dispatch(12.4)
         }
+        const next=nextEvent()
+        if(next===closing) break
+        advanceClock(next-shift.elapsed)
       }
       advanceClock(closing-shift.elapsed)
       return statement(shift.day).cash
@@ -2026,6 +2028,7 @@ async function testLan() {
     assert.ok(await host.evaluate(()=>validCareer(captureCareer())))
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
+    await boardOperators(host,guest)
     await wait(guest,()=>shift.day===2 && front.hidden && lanOther && guestPurchases.has('tires'))
     await Promise.all([host,guest].map(page=>page.evaluate(()=>{
       openOrders()
@@ -2063,7 +2066,7 @@ async function testLan() {
     await wait(host,()=>shift.day===2 && careerMode && front.hidden)
     await wait(guest,()=>shift.contracts[0]?.accepted && guestPurchases.has('tires'))
     for(const page of [host,guest]) assert.deepEqual(await page.evaluate(()=>ordersOn(3)),tomorrow)
-    console.log('Mission et tuyaux du jour 5 choisis par l’invité et conservés après reconnexion OK')
+    console.log('Contrat et commandes du lendemain conservés après reconnexion OK')
     for(const page of [host,guest])
       assert.deepEqual(await page.evaluate(()=>campaign.pace.marks.equipment),firstUpgrade)
     for(const page of [host,guest]) assert.ok(await page.evaluate(()=>wide===driverView && driving()))
@@ -2133,16 +2136,20 @@ async function testLan() {
     assert.ok(await host.evaluate(()=>!lanRole && savesDialog.open && parseCareer(localStorage.getItem(lanSaveKey)).shift.day===2))
     await host.evaluate(()=>{window.confirm=()=>true})
     await host.locator('#new-lan').click()
-    await joinClassicFleet(host,guest)
-    await wait(host,()=>lanRole==='host' && shift.day===1 && front.hidden)
-    assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey+'.archive')).shift.day===2 &&
-      !localStorage.getItem(lanSaveKey+'.closing') && !localStorage.getItem(lanSaveKey+'.yesterday') &&
-      !localStorage.getItem(saveKey) && !purchases.size))
     await Promise.all([host,guest].map(page=>page.evaluate(()=>{
       window.auditSounds=[]
       const play=effects.play
       effects.play=(kind,...args)=>{window.auditSounds.push(kind);return play(kind,...args)}
     })))
+    await joinClassicFleet(host,guest)
+    await wait(host,()=>lanRole==='host' && shift.day===1 && front.hidden)
+    assert.ok(await host.evaluate(()=>parseCareer(localStorage.getItem(lanSaveKey+'.archive')).shift.day===2 &&
+      !localStorage.getItem(lanSaveKey+'.closing') && !localStorage.getItem(lanSaveKey+'.yesterday') &&
+      !localStorage.getItem(saveKey) && !purchases.size))
+    // Orders open at the last badge. A wrong dock later in the day must
+    // neither confirm a sale nor trigger the old hourly deadline alert.
+    await wait(guest,()=>window.auditSounds.includes('order'))
+    await guest.evaluate(()=>{window.auditSounds.length=0})
     await host.evaluate(()=>{
       buySupplies([1,0,0,0,0,0,0])
       advanceClock(transit);unload(5)
@@ -2170,8 +2177,8 @@ async function testLan() {
       dispatch(13)
       advanceClock(290*minuteMs-shift.elapsed)
     })
-    await wait(guest,()=>outcomes.has(1) && window.auditSounds.includes('late'))
-    assert.ok(await guest.evaluate(()=>window.auditSounds.includes('order') && !window.auditSounds.includes('confirm') &&
+    await wait(guest,()=>outcomes.has(1) && shift.elapsed>=290*minuteMs)
+    assert.ok(await guest.evaluate(()=>!window.auditSounds.includes('late') && !window.auditSounds.includes('confirm') &&
       incidentText(outcomes.get(1)).includes('Mauvais quai')))
     await host.evaluate(()=>advanceClock(closing))
     await wait(guest,()=>screenId==='complete')
@@ -2203,7 +2210,7 @@ async function testLan() {
         saveStatus.textContent.includes(clockLabel(copy.shift.elapsed))
     },paused.shift.elapsed)
     await host.keyboard.press('Escape')
-    console.log('Avance à vide en mode Porter et sauvegarde des manœuvres pendant la pause de l’hôte OK')
+    console.log('Pas de saut horaire avec T et sauvegarde des manœuvres pendant la pause de l’hôte OK')
 
     await host.evaluate(()=>{
       buySupplies([1,0,0,0,0,0,0])
@@ -2330,9 +2337,11 @@ async function testLan() {
       for(let d=1;d<5;d++) for(const order of ordersOn(d))
         if(!reservations.has(order.index)) reservations.set(order.index,[])
       shift.day=5
-      openDailyOrders()
       shift.elapsed=0
+      // Fix the plan before reserving J5, including any cached forecast.
       shift.planning.seed=171
+      schedules.delete(shift.supply)
+      openDailyOrders()
       notifyLanBusiness()
       sendLanState()
     })
@@ -2399,6 +2408,7 @@ async function testLan() {
     await wait(guest,()=>screenId==='complete' && !front.hidden)
     await host.locator('#next-day').click()
     await clockTeam(host,guest)
+    await boardOperators(host,guest)
     await wait(host,()=>shift.day===7 && front.hidden && lanPeer)
     await host.evaluate(()=>{
       x=12;z=heading=0

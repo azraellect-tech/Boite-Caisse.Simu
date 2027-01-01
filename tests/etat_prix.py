@@ -49,8 +49,10 @@ with sync_playwright() as pw:
       const day=statement(1),lines=day.entries.filter(e=>e.category==='delivery')
       check(lines.map(e=>e.amount).join()==='50,50,46' && day.sales===146 && day.net===146 &&
         lines[2].cut===4 && day.rating===315 && day.xp===30,'Une seule palette dépréciée')
-      check(!incidentsFor(1).length && orderCard(order).html.includes('Décote −8 %') &&
-        orderCard(order).html.includes('146'),'Commande terminée')
+      const card=orderCard(order).html
+      check(!incidentsFor(1).length && card.includes('Décote −8 %') &&
+        card.includes('Tarif initial '+euros.format(150)) && card.includes('Net versé '+euros.format(146)) &&
+        !card.includes(' '+euros.format(46)),'Une seule somme nette sur la commande groupée')
       check(validCareer(captureCareer()),'Sauvegarde des trois valeurs')
       const data=JSON.parse(JSON.stringify(captureCareer()))
       for(const value of [-1,0,101,12.5,'70',null,true]) {
@@ -73,6 +75,10 @@ with sync_playwright() as pw:
       const late=statement(1).entries.find(e=>e.label.startsWith('Q004'))
       check(late.amount===108 && late.cut===36 && late.label.includes('Retard') &&
         late.label.includes('Décote −25 %'),'Retard puis décote')
+      const partial=orderCard(orderFor(4)).html
+      check(partial.includes('Déjà versé '+euros.format(108)) && !partial.includes('Net versé') &&
+        partial.includes('Livré en retard (−'+euros.format(36)+')') &&
+        partial.includes('Décote −25 % (−'+euros.format(36)+')'),'Retenues et versement partiel')
       unit(5).wear=parcelHealth.max(unit(5))-1
       deliver(5,0)
       const wrong=statement(1).entries.find(e=>e.label.startsWith('Q005'))

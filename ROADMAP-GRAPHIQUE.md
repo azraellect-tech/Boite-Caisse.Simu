@@ -1,8 +1,8 @@
 # QUAI 07 — Roadmap graphique
 
-**Jeu et serveur · v0.9.5** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
+**Jeu et serveur · v0.9.6** · [Téléchargements Windows](README.md) · [Historique des versions](docs/VERSIONS.md) · [Comparatif LAN avec F10](docs/BENCH-SERVEUR.md)
 
-Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.5 conserve les réglages graphiques et le profil Ultra par défaut.
+Les exports F10 identifient la version et la révision de la mesure. Pour comparer deux essais, conservez le même profil, la même résolution et le même scénario. Les résultats précédents restent associés à leur révision d’origine. La 0.9.6 conserve les réglages graphiques et le profil Ultra par défaut.
 
 ## Archives graphiques · Série 0.8 et essais antérieurs
 

@@ -6383,7 +6383,7 @@ function deliveryPayment(order,event) {
   const base=late?order.rate*.8:order.rate
   const rate=parcelHealth.rate(event.condition??100)
   const amount=rate?Math.max(Math.ceil(base*.75),Math.min(base-1,Math.round(base*(100-rate)/100))):base
-  return {late,amount,rate,cut:base-amount}
+  return {late,amount,rate,cut:base-amount,lateCut:order.rate-base}
 }
 function conditionDetail(condition,payment) {
   if(condition===undefined || condition===100) return ''
@@ -6695,11 +6695,11 @@ function orderLine(order,n,locationOnly=false) {
     const status=!event.dock?'Cassé':!valid?'Mauvais quai '+event.dock:issue?'Livré en retard':'Livré'
     const payment=valid && event.day>=economyStart?deliveryPayment(order,event):null
     const detail=payment?conditionDetail(event.condition,payment):''
-    const amount=payment?.cut?' · '+euros.format(payment.amount)+' versés':
+    const penalty=payment?.late?' (−'+euros.format(payment.lateCut)+')':
       !event.dock && event.day>=economyStart?' · Perte −100 €':''
-    const bonus=event.sorted && !issue?' · +'+sortingBonus+' €':''
+    const bonus=event.sorted && !issue?' · Prime +'+sortingBonus+' €':''
     return {ref,valid,issue,payment,incidentNumber:issue?n:null,
-      text:status+' · '+time+(detail?' · '+detail:'')+amount+bonus}
+      text:status+penalty+' · '+time+(detail?' · '+detail:'')+bonus}
   }
   const p=pallets.find(item=>item.bill?.number===n)
   const loose=p?.loose || (lanRole==='guest' && p?.lanLoose)
@@ -6747,6 +6747,17 @@ function renderOrderLine(line) {
     ${line.incidentNumber?incidentAction(line.incidentNumber,line.ref):''}</div></div>`
 }
 const shippingMethod=dock=>dock==='E03'?'Camion avec tapis':'Tapis vers traitement'
+function orderPrice(order,lines) {
+  const tariff=order.rate*order.size
+  const paid=lines.filter(line=>line.payment)
+  // Les anciennes livraisons sans écriture comptable ne valent pas 0 €.
+  if(!paid.length || lines.some(line=>line.valid && !line.payment))
+    return `<small>Tarif ${euros.format(tariff)}</small>`
+  const total=paid.reduce((sum,line)=>sum+line.payment.amount,0)
+  const partial=paid.length<order.size
+  const initial=partial || total!==tariff?`<small>Tarif initial ${euros.format(tariff)}</small>`:''
+  return initial+`<span class="order-paid success" title="Montant versé hors primes">${partial?'Déjà versé':'Net versé'} ${euros.format(total)}</span>`
+}
 function orderCard(order) {
   const lines=orderHistory(order).map(n=>orderLine(order,n))
   const forecast=order.day>shift.day
@@ -6761,8 +6772,7 @@ function orderCard(order) {
   if(missing) lines.push({ref:'×'+missing,text:forecast?'Affectation au pointage':replaced?'Remplacement à prévoir · Boutique':'En attente de stock'})
   const product=productFor(order)
   const target=order.code===contractOrderFocus?' data-contract-target tabindex="-1"':''
-  const settled=count===order.size && lines.some(line=>line.payment?.cut)
-  const payment=settled?lines.reduce((sum,line)=>sum+(line.payment?.amount || 0),0):order.rate*order.size
+  const price=orderPrice(order,lines)
   if(order.day>=shift.flowDay) return {count,html:`<article class="flow-order${forecast?' forecast':''}"
     data-order-code="${order.code}"${target} style="--route:${product.color}">
     <b class="rack" aria-label="${order.goods}">${productFor(order).sku}</b>
@@ -6771,8 +6781,8 @@ function orderCard(order) {
       ${order.group?'<small class="mission-pay">Groupage · Marchandises fournies</small>':''}
       ${product.handling?`<small>${product.mass} kg / palette · ${product.handling}</small>`:''}</div>
     <div class="refs">${lines.map(renderOrderLine).join('')}</div>
-    <div class="route-time"><small>${euros.format(payment)}${settled?' versés':''}</small>
-      ${product.handling?`<small>Tarif · ${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock}${order.dueDay?'':' · '+dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
+    <div class="route-time">${price}
+      ${product.handling && order.size>1?`<small>${euros.format(order.rate)} / palette</small>`:''}<strong>${order.dock}${order.dueDay?'':' · '+dueLabel(order)}</strong><small>${shippingMethod(order.dock)}</small></div>
     <div class="progress"><small class="${late?'warning':''}">${status}</small><strong>${forecast?'J'+order.day+' uniquement':count+' / '+order.size+' colis'}</strong></div>
   </article>`}
   return {count,html:`<article class="order" data-dock="${order.dock}" data-order-code="${order.code}"${target}>
@@ -6783,7 +6793,7 @@ function orderCard(order) {
     <div class="order-terms">
       <div><small>Marchandise</small><span>${order.goods}</span></div>
       <div><small>Expédition</small><span>${dueLabel(order)}</span></div>
-      <div><small>${settled?'Versé hors primes':'Rémunération'}</small><span>${euros.format(payment)}</span></div>
+      <div>${price}</div>
     </div>
     <div class="order-progress">
       <span class="${late?'warning':''}">${status}</span>
@@ -7417,6 +7427,7 @@ function renderOrders(live=false) {
     shop:'« À acheter » couvre le jour et les reports. Le supplément pour demain tient compte du stock et des arrivages.',
     stock:'Les réserves utiles demain restent au dépôt. Autre départ sans commande · −50 €.',
     orders:orderDay>shift.day?'Gardez les colis en réserve. Les expéditions de J'+orderDay+' commencent après le pointage de demain.':
+      total?'Montants hors primes. Retrouvez les primes et les pénalités dans Finances.':
       orderDay>=shift.stockDay?'Expédiez dans l’ordre de votre choix au quai indiqué. +'+sortingBonus+' € par colis rangé en rayon puis livré le jour prévu.':hourly?'+'+sortingBonus+' € si le premier colis est en rayon à l’heure du second, puis expédié à temps au bon quai.':
       'Validation au transfert du colis, au quai prévu.',
     incidents:'Traitez les alertes une par une. Les incidents traités restent dans le journal.',
