@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai 07 · Gestion d’entrepôt</title>
-<meta name="quai-version" content="0.9.7">
+<meta name="quai-version" content="0.9.8">
 <style>
 *{box-sizing:border-box}
 body{background:#10181d;color:#eef3ed;font:16px system-ui;margin:0}
@@ -1071,9 +1071,31 @@ body:has(#front[hidden],#choices[hidden]) #open-freight,.bench-scene #open-freig
 .freight-terms p{margin:.18em 0;font-size:inherit;color:#e1edf1}
 .freight-terms small{color:#b5c8d5;font-size:.9em}
 #tablet .freight-terms button{padding:.68em .8em}
-#supply-jump{display:flex;gap:.55em;flex-wrap:wrap;margin-bottom:.6em}
-#tablet #supply-jump button{font-size:.87em;padding:.5em .9em;background:#1c3543;border-color:#567480}
-#tablet #supply-jump button:hover{color:#ffca66}
+#supply-jump{display:flex;align-items:stretch;gap:.6em;background:#101b25;padding:.35em 0 .75em}
+.supply-choice{display:flex;align-items:center;gap:.55em;min-width:0;padding-left:.75em;
+ color:#cedee6;border:1px solid #456073;border-radius:7px;background:#192b38}
+.supply-choice:nth-child(2){margin-right:auto}
+.supply-choice:focus-within,.supply-choice:hover{border-color:#ffbf47}
+.supply-choice select{font:600 .94em system-ui;color:inherit;color-scheme:dark;min-width:0;flex:1;
+ padding:.66em .25em .66em 0;margin-right:.45em;background:#192b38;border:0;cursor:pointer}
+.supply-choice>svg,#type-icon svg{display:block;width:1.28em;height:1.28em;flex:none}
+.supply-choice>svg,#type-icon>svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#type-icon .rack{font-size:.93em;border-radius:4px}
+#tablet #supply-jump button,#tablet #filtered-cart button{font-size:.94em;padding:.52em .9em;background:#1c3543;border-color:#567480}
+#tablet #supply-jump button:hover,#tablet #filtered-cart button:hover{color:#ffca66}
+#filtered-cart{display:flex;align-items:center;gap:.65em;justify-content:space-between;color:#ffcf80;font-size:.95em}
+@media(min-height:600px){#supply-jump{position:sticky;top:0;z-index:1}.product{scroll-margin-top:4.4em}}
+@media(max-width:770px){
+ #supply-jump{display:grid;grid-template-columns:1.15fr 1fr}
+ .supply-choice:nth-child(2){margin-right:0}
+ .product{scroll-margin-top:7.8em}
+}
+@media(max-width:540px){
+ #supply-jump{grid-template-columns:1fr 1fr;position:static}
+ .supply-choice{grid-column:span 2}
+ .product{scroll-margin-top:0}
+ #filtered-cart{flex-wrap:wrap}
+}
 @media(max-width:800px){#freight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  #open-freight{font-size:13px;padding:8px;bottom:calc(10vh + 5em)}}
 @media(max-width:670px){#open-freight{top:2vh;left:calc(4vw + 10em);right:auto;bottom:auto;font-size:12px;padding:5px}
@@ -2012,12 +2034,12 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
 <span><kbd>Z S</kbd>Avancer / reculer</span><span><kbd>Q D</kbd>Pas de côté</span>
 <span><kbd>Maj</kbd>Pas rapide</span><span><kbd>Souris / ← →</kbd>Regarder</span>
 <span><kbd>F2</kbd>Exercices en mode libre</span><span><kbd>C</kbd>Recentrer</span>
-<span><kbd>Y</kbd>Cour et exercices véhicules</span>
+<span><kbd>Y</kbd><span data-cour-help>Cour et exercices</span></span>
 <span><kbd>V</kbd>Changer de vue</span><span><kbd>X</kbd>Remonter en cabine</span>
 <span data-career><kbd>Tab</kbd>Tablette</span><span data-career><kbd>L</kbd>Rappel des livraisons</span>
 </div>
 <div class="controls" id="truck-controls">
-<span><kbd>Y</kbd>Cour et exercices</span><span><kbd>P</kbd>Garage</span>
+<span><kbd>Y</kbd><span data-cour-help>Cour et exercices</span></span><span><kbd>P</kbd>Garage</span>
 <span><kbd>Z</kbd>Avancer</span><span><kbd>S</kbd>Reculer</span>
 <span><kbd>Q / D</kbd>Gauche / droite</span><span><kbd>Molette ↑ ↓</kbd>2e / 1re</span>
 <span><kbd>Espace</kbd>Porter / Déposer</span><span><kbd>Maj</kbd>Mode précision</span>
@@ -2123,8 +2145,29 @@ body:not(.on-foot) :is(#field-deck,#field-guide,#field-report){display:none}
         <div><small>Approvisionnement</small><strong>Produits sur palette</strong></div>
         <div><small>Trésorerie</small><strong id="budget"></strong></div>
       </div>
-      <div id="supply-jump"><button id="show-imports">Conteneurs</button><button id="special-goods">Marchandises spéciales ↓</button><button id="see-cart">Voir le panier ↓</button></div>
+      <div id="supply-jump">
+        <label class="supply-choice">
+          <span id="type-icon" aria-hidden="true"></span>
+          <select id="product-type" aria-label="Type de colis" aria-controls="products">
+            <option value="all">Tous les types</option>
+            <option value="cartons">Cartons</option>
+            <option value="special">Marchandises spéciales</option>
+            <optgroup label="Par produit"></optgroup>
+          </select>
+        </label>
+        <label class="supply-choice">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4H12M2 10H9M2 16H6M16 3V17M13 14L16 17L19 14"/></svg>
+          <select id="product-sort" aria-label="Trier les colis" aria-controls="products">
+            <option value="catalog">Ordre du catalogue</option>
+            <option value="az">Type de A à Z</option>
+            <option value="za">Type de Z à A</option>
+          </select>
+        </label>
+        <button id="show-imports">Conteneurs</button>
+        <button id="see-cart">Voir le panier ↓</button>
+      </div>
       <div id="products"></div>
+      <div id="filtered-cart" hidden><span></span><button>Tout afficher</button></div>
       <div class="checkout">
         <div><strong id="basket"></strong><small id="delivery-time"></small></div>
         <button id="buy-products" disabled>Commander</button>

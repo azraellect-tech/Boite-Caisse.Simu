@@ -60,11 +60,20 @@ function createExercicesUI(panel,close,refreshContracts) {
 `
   document.head.append(style)
   const ready=()=>!careerMode && !lanRole
+  // Le même dialogue sert à toutes les parties, y compris après un relais.
+  function syncMode() {
+    tab.hidden=tab.disabled=careerMode
+    if(!careerMode) return
+    tab.setAttribute('aria-pressed','false')
+    root.hidden=true
+    root.replaceChildren()
+  }
   function leave(action) {
     close()
     action()
   }
   function select(show) {
+    if(show && careerMode) return
     importsUI.hide()
     root.hidden=!show
     find('cour-contrats').hidden=show
@@ -80,7 +89,7 @@ function createExercicesUI(panel,close,refreshContracts) {
   find('cour-tabs').onkeydown=event=>{
     if(!['ArrowLeft','ArrowRight'].includes(event.key) || contracts.disabled) return
     event.preventDefault()
-    const options=[contracts,tab,find('cour-tab-imports')].filter(el=>!el.disabled)
+    const options=[contracts,tab,find('cour-tab-imports')].filter(el=>!el.hidden && !el.disabled)
     const other=options[(options.indexOf(event.target)+(event.key==='ArrowRight'?1:-1)+options.length)%options.length]
     other.click()
     other.focus()
@@ -183,7 +192,9 @@ function createExercicesUI(panel,close,refreshContracts) {
     }
   }
   return {
+    syncMode,
     open(){
+      syncMode()
       contracts.disabled=exercices.active
       select(exercices.active)
     },

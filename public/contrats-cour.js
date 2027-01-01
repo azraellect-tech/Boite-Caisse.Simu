@@ -390,7 +390,7 @@ const contratsCour=(()=>{
     if(j.phase==='attente') d.label='L1 · Attendez l’ouverture'
     return d
   }
-  let pin,panel,hud,arrow,name,detail,message,requested,training
+  let pin,panel,hud,arrow,name,detail,message,requested,training,onBack
   function marker(target) {
     if(!target) {if(pin) pin.visible=false;return}
     if(!pin) {
@@ -524,7 +524,6 @@ const contratsCour=(()=>{
     hud.id='cour-hud'
     hud.hidden=true
     hud.setAttribute('aria-keyshortcuts','Y')
-    hud.title='Y · Contrats de la cour et exercices véhicules'
     hud.innerHTML='<kbd>Y</kbd><svg hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 21 22 12 17 3 22Z"/></svg><span><strong></strong><small></small></span>'
     document.getElementById('view').append(hud)
     arrow=hud.querySelector('svg')
@@ -561,8 +560,8 @@ const contratsCour=(()=>{
     training=createExercicesUI(panel,close,refresh)
     importsUI.init(panel)
     message=panel.querySelector('#cour-message')
-    panel.querySelector('#cour-close').onclick=close
-    panel.oncancel=e=>{e.preventDefault();close()}
+    panel.querySelector('#cour-close').onclick=back
+    panel.oncancel=e=>{e.preventDefault();back()}
     for(const b of panel.querySelectorAll('[data-setting],[data-task]')) {
       b.onclick=()=>{
         if(exercices.active || lanRole==='guest' && lanPendingOrder) return
@@ -571,6 +570,10 @@ const contratsCour=(()=>{
         cour.order(id)
       }
     }
+  }
+  function syncMode() {
+    hud.title=careerMode?'Y · Contrats de cour et conteneurs':'Y · Contrats de cour, exercices véhicules et conteneurs'
+    training.syncMode()
   }
   function refresh() {
     if(importsUI.visible) return importsUI.refresh()
@@ -614,12 +617,14 @@ const contratsCour=(()=>{
     if(response.ok && offer(requested)) close()
     else refresh()
   }
-  function open(preferred) {
+  function open(preferred,returnTo=null) {
     if(!mayWork()) return
     if(!front.hidden || benchmarkScene || !cour.state || document.querySelector('dialog[open]')) return
     cancelRecovery()
     keys.clear()
     requested=null
+    onBack=returnTo
+    set(panel.querySelector('#cour-close'),onBack?'Retour boutique · Y':'Retour · Y')
     message.textContent=''
     training.open()
     panel.showModal()
@@ -631,14 +636,21 @@ const contratsCour=(()=>{
     syncDriverPointer()
     effects.play('open',.61)
   }
-  function close() {
+  // Seul un retour volontaire restaure la tablette, jamais une déconnexion
+  // ou le départ automatique vers un contrat de cour.
+  function back() {
+    close(onBack)
+  }
+  function close(resume=null) {
     if(!panel?.open) return
+    onBack=null
     panel.close()
     keys.clear()
+    if(typeof resume==="function" && front.hidden && careerMode && mayWork()) resume()
+    else document.activeElement.blur()
     syncDriverPointer()
-    document.activeElement.blur()
   }
-  return {initial,valid,validLoads,number,is,bill,action,arrive,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,draw,open,close,result,
+  return {initial,valid,validLoads,number,is,bill,action,arrive,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,syncMode,draw,open,back,close,result,
     destination(){
       const j=cour.state?.job
       if(!j?.kind) return 'Contrat de cour'

@@ -1,8 +1,6 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.7** · Windows x64 · `UP-Tablette` · LAN 37
-
-**[Client Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)** · [Sources `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad)
+**Jeu et serveur · v0.9.8** · Windows x64 · `UP-Tablette` · LAN 37
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -16,7 +14,16 @@
 | 0.9.4 | Pointage quotidien et commandes du jour, avec préparation de J+1 | 37 |
 | 0.9.5 | Badge personnel, geste de pointage et portrait sur la borne | 37 |
 | 0.9.6 | Intégration sur main et détail des paiements à la livraison | 37 |
-| **0.9.7** | **Pictogrammes des 16 marchandises sur la tablette et les colis** | **37** |
+| 0.9.7 | Pictogrammes des 16 marchandises sur la tablette et les colis | 37 |
+| **0.9.8** | **Filtres et tri en boutique, retour depuis les conteneurs** | **37** |
+
+### 0.9.8 · Boutique et menu de la cour
+
+- [x] Filtrer le catalogue par famille ou par produit et proposer le tri par type de A à Z ou de Z à A, avec retour à l’ordre du catalogue.
+- [x] Conserver les quantités et le total de tout le panier pendant le filtrage. Réserver le bloc de fonte aux propriétaires du D50.
+- [x] Depuis **Boutique → Conteneurs**, retrouver le panier et la vue de départ avec **Retour**, **Y** ou **Échap**. Garder le retour au jeu quand la cour a été ouverte directement avec **Y**.
+- [x] Masquer et bloquer les exercices véhicules en carrière. Conserver l’atelier de conduite en mode libre solo.
+- [ ] Vérifier le retour à la boutique sur les postes Windows, au clavier et à la souris.
 
 ### 0.9.7 · Pictogrammes des marchandises
 
@@ -76,6 +83,10 @@ Dans **Commandes**, choisissez **Aujourd’hui** pour livrer dans l’ordre voul
 
 Les fichiers ci-dessous portent le numéro affiché à leur publication. Le [tableau des versions](docs/VERSIONS.md) rattache chaque essai à sa série et à sa révision. Pour la version actuelle, utilisez les deux téléchargements en haut de page.
 
+**0.9.7 · Pictogrammes des marchandises · LAN 37**
+
+**[Client Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Client-3a7b7f4-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.7](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/UP-Tablette/windows/Quai-07-v0.9.7-Serveur-3a7b7f4-Windows-x64.exe)** · [Sources `3a7b7f4`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/3a7b7f45935c5a5ef6d2da5480b7eefe1a11f2ad)
+
 **0.9.6 · Journal des commandes · LAN 37**
 
 **[Client Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Client-4f212cf-Windows-x64.exe)** · **[Serveur Windows x64 · 0.9.6](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.9.6-Serveur-4f212cf-Windows-x64.exe)** · [Sources `4f212cf`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4f212cf1870f76dcbc38180804490e22904d9416)
@@ -133,7 +144,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.7 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.8 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -990,7 +1001,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.7 |
+| Étape | Fonctionnalités reprises dans la v0.9.8 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

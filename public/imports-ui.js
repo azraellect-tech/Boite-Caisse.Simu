@@ -46,17 +46,29 @@ const importsUI=(()=>{
     panel.scrollTop=0
     refresh()
   }
+  function fromTablet(preferred) {
+    if(!tablet.open || !front.hidden || !mayWork() || !cour.state || benchmarkScene) return
+    const content=get('order-content')
+    const scroll=orderTab==='shop'?content.scrollTop:0
+    // Passer d'un dialogue à l'autre sans reprendre la conduite entre les deux.
+    tablet.close()
+    contratsCour.open(null,()=>{
+      orderTab='shop'
+      contractOrderFocus=null
+      tablet.showModal()
+      renderOrders()
+      content.scrollTop=scroll
+      get('show-imports').focus({preventScroll:true})
+      effects.play('click',.45)
+    })
+    open(preferred)
+  }
   function init(el) {
     panel=el
     get('cour-tabs').insertAdjacentHTML('beforeend','<button id="cour-tab-imports" aria-controls="cour-imports" aria-pressed="false">Conteneurs</button>')
     tab=get('cour-tab-imports')
     tab.onclick=open
-    get('show-imports').onclick=()=>{
-      if(!front.hidden) return
-      closeOrders()
-      contratsCour.open()
-      open()
-    }
+    get('show-imports').onclick=()=>fromTablet()
     panel.insertAdjacentHTML('beforeend','<div id="cour-imports" hidden></div>')
     root=get('cour-imports')
     root.onclick=e=>{
@@ -195,5 +207,5 @@ const importsUI=(()=>{
     root.innerHTML=html
     if(focused>=0) root.querySelectorAll('button')[focused]?.focus({preventScroll:true})
   }
-  return {init,open,hide,result,refresh,get visible(){return !!panel?.open && !root.hidden}}
+  return {init,open,fromTablet,hide,result,refresh,get visible(){return !!panel?.open && !root.hidden}}
 })()

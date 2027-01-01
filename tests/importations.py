@@ -47,6 +47,9 @@ with sync_playwright() as pw:
     assert ev('shift.imports.length===1 && statement(1).cash===100 && !pallets.some(q=>q.active)')
     capture('reserved')
     p.keyboard.press('y')
+    assert ev("tablet.open && orderTab==='shop' && !contratsCour.opened && basketTotals().cash===100")
+    p.keyboard.press('Tab')
+    assert ev('!tablet.open && !contratsCour.opened')
     ev("""()=>{
       window.check=(ok,what)=>{if(!ok) throw Error(what+' '+JSON.stringify([cour.state.imports,storageIssue,instruction]))}
       window.until=test=>{

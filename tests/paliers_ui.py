@@ -130,7 +130,8 @@ with sync_playwright() as pw:
         assert ev('importsUI.visible && !tablet.open')
         assert p.locator('#cour-imports [aria-pressed=true][data-select]').get_attribute('data-select') == str(slot)
         press('Escape')
-        ev('openOrders()')
+        assert ev("tablet.open && orderTab==='shop' && !contratsCour.opened")
+        click('#show-orders')
     for day, action in [(16,'lateral'),(22,'transfert')]:
         ev(f'atDay({day}); renderOrders()')
         click(f'#pal-plan [data-pal={action}]')

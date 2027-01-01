@@ -92,11 +92,9 @@ const paliersUI=(()=>{
       offer.querySelector('button:not(:disabled)')?.focus()
       return
     }
+    if(action.startsWith('C')) return importsUI.fromTablet(Number(action.slice(1))-1)
     closeOrders()
-    if(action.startsWith('C')) {
-      contratsCour.open()
-      importsUI.open(Number(action.slice(1))-1)
-    } else contratsCour.open(action)
+    contratsCour.open(action)
   }
   let brief
   function orders(date,visible) {

@@ -1435,6 +1435,7 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   yard.reset()
   cour.reset()
   cour.init()
+  contratsCour.syncMode()
   fittingRoom.close()
   fleetUI.reset()
   walking.reset()
@@ -1446,6 +1447,9 @@ function reset(keepTrialEquipment=false,exercise=null,reception=false) {
   carryingTruck=false
   particles.reset()
   clearBasket()
+  productType.value='all'
+  productSort.value='catalog'
+  sortProducts()
   freeSerial=0
   freight.result=null
   if(!keepTrialEquipment) {
@@ -7129,6 +7133,52 @@ productList.innerHTML=products.map(({sku,color,goods,price,mass,handling})=>`
   </div>`).join('')
 const productRows=[...productList.children]
 const quantities=productRows.map(row=>row.querySelector('input'))
+const productType=document.querySelector('#product-type')
+const productSort=document.querySelector('#product-sort')
+const filteredCart=document.querySelector('#filtered-cart')
+// Changer l'ordre des nœuds, jamais les indices du catalogue, du panier ou du réseau.
+const alphabeticalProducts=products.map((item,i)=>i).sort((a,b)=>
+  products[a].goods.localeCompare(products[b].goods,'fr'))
+for(const i of alphabeticalProducts) {
+  const item=products[i]
+  productType.querySelector('optgroup').append(new Option(item.goods,item.sku))
+}
+function sortProducts() {
+  const rows=productSort.value==='catalog'?productRows:alphabeticalProducts.map(i=>productRows[i])
+  productList.replaceChildren(...(productSort.value==='za'?rows.slice().reverse():rows))
+}
+function filterProducts() {
+  const diesel=yard.owned('diesel')
+  const block=productType.querySelector('option[value="BL"]')
+  if(!diesel && block.selected) productType.value='all'
+  block.disabled=block.hidden=!diesel
+  const type=productType.value
+  const current=products.find(item=>item.sku===type)
+  const icon=document.querySelector('#type-icon')
+  if(icon.dataset.type!==type) {
+    icon.dataset.type=type
+    icon.innerHTML=current?goodsIcon.badge(current):
+      '<svg viewBox="0 0 20 20"><path d="M2 2H8V8H2ZM12 2H18V8H12ZM2 12H8V18H2ZM12 12H18V18H12Z"/></svg>'
+  }
+  productRows.forEach((row,i)=>{
+    const item=products[i]
+    const matches=type==='all' || item===current || (item.special?type==='special':type==='cartons')
+    row.hidden=!matches || (item===freight.block && !diesel)
+  })
+}
+function updateCatalogue() {
+  filterProducts()
+  renderBasket()
+  document.querySelector('#order-content').scrollTop=0
+}
+productType.onchange=updateCatalogue
+productSort.onchange=()=>{sortProducts();updateCatalogue()}
+filteredCart.querySelector('button').onclick=()=>{
+  productType.value='all'
+  updateCatalogue()
+  productType.focus({preventScroll:true})
+}
+document.querySelector('#see-cart').onclick=()=>checkout.scrollIntoView({block:'center'})
 function clearBasket() {
   for(const input of quantities) input.value='0'
   note.textContent=''
@@ -7157,18 +7207,24 @@ function renderBasket() {
   eta.textContent=error || (count?'Arrivée prévue à '+arrivalLabel()+' · D01 / D02':'Livraison en 10 min de jeu · D01 / D02')
   eta.classList.toggle('warning',!!error)
   checkout.disabled=!!error || !count
+  const hidden=[]
   productRows.forEach((row,i)=>{
+    if(row.hidden && qty[i]!==0) hidden.push(qty[i]+' × '+products[i].goods)
     quantities[i].disabled=closed
     row.querySelector('[data-step="-1"]').disabled=closed || qty[i]<=0
     row.querySelector('[data-step="1"]').disabled=closed || qty[i]>=99
   })
+  filteredCart.hidden=!hidden.length
+  if(hidden.length) filteredCart.querySelector('span').textContent=valid?
+    'Aussi dans le panier · '+hidden.join(', '):
+    'Vérifiez aussi les quantités masquées par le filtre.'
 }
 function renderSupply(orders) {
   const {rows}=supplyNeeds(orders)
   const extra=shift.day>=shift.stockDay?tomorrowShortages(orders,rows):[]
+  filterProducts()
   productRows.forEach((row,i)=>{
     const {free,pending,missing}=rows[i]
-    if(products[i]===freight.block) row.hidden=!yard.owned('diesel')
     row.querySelector('.free').textContent=free
     row.querySelector('.transit').textContent=pending
     const shortage=row.querySelector('.shortage')
@@ -8862,6 +8918,8 @@ function launch(career,restore=null,view=driverView,trial=null,exercise=null) {
     advanceCampaign(account)
     updateCash(account)
   }
+  for(const label of document.querySelectorAll('[data-cour-help]'))
+    label.textContent=career?'Cour et conteneurs':'Cour et exercices'
   ordersToggle.hidden=!career
   document.querySelector('#orders-hint').hidden=!career
   document.querySelector('#next-day').hidden=lanRole==='guest' && !lanLobby.leader()
@@ -9401,7 +9459,7 @@ window.addEventListener('keydown',e=>{
   if(contratsCour.opened) {
     if(e.key==='Escape' || key(e)==='y') {
       e.preventDefault()
-      if(!e.repeat) contratsCour.close()
+      if(!e.repeat) contratsCour.back()
     }
     return
   }
@@ -9412,7 +9470,7 @@ window.addEventListener('keydown',e=>{
   }
   if(!front.hidden && !tablet.open && !(screenId==='complete' && e.key==='Tab')) return navigateMenu(e)
   if(tablet.open) {
-    if(e.target.matches?.('#stock-search,#stock-state') && !['Tab','Escape','PageUp','PageDown'].includes(e.key)) return
+    if(e.target.matches?.('#stock-search,#stock-state,#supply-jump select') && !['Tab','Escape','PageUp','PageDown'].includes(e.key)) return
     if(e.target.matches?.('#products input') && e.key.startsWith('Arrow')) return
     if(e.key==='PageUp' || e.key==='PageDown') {
       e.preventDefault()

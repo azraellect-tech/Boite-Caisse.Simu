@@ -126,7 +126,9 @@ with sync_playwright() as pw:
         click('#cour-imports [data-step="-1"]:enabled')
         const other=(index+1)%3
         click('#cour-imports [data-select="'+other+'"]')
-        contratsCour.close()
+        click('#cour-close')
+        check(tablet.open && orderTab==='shop' && !contratsCour.opened,'Retour boutique depuis '+activity)
+        closeOrders()
         contratsCour.open()
         click('#cour-tab-imports')
         check(document.querySelector('#cour-imports [aria-pressed=true]').dataset.select==other,'Choix volontaire conservé')

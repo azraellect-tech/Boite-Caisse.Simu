@@ -72,10 +72,5 @@ const freightUi=(()=>{
       renderOrders(true)
     }
   }
-  document.querySelector('#special-goods').onclick=()=>{
-    document.querySelector('#qty-TU').closest('.product').scrollIntoView({block:'start'})
-    document.querySelector('#qty-TU').focus({preventScroll:true})
-  }
-  document.querySelector('#see-cart').onclick=()=>checkout.scrollIntoView({block:'center'})
   return {render,get open(){return dialog.open}}
 })()

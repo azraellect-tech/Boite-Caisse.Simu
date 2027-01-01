@@ -88,15 +88,50 @@ with sync_playwright() as pw:
     assert ev("!contratsCour.opened && cour.state.job.kind==='conteneur' && !exercices.active")
     assert ev("cour.order('annuler').ok")
 
-    # La carrière et le service partagé ne peuvent pas être remplacés par un exercice.
-    for mode in ('host', 'career'):
-        ev("lanRole='host'" if mode == 'host' else "lanRole=null;launch(true)")
+    # Un service libre partagé permet de consulter la liste, jamais de relancer la scène.
+    for role in ('host', 'guest'):
+        ev('role=>{lanRole=role}', role)
         press('y')
         click('#cour-tab-exercices')
-        assert dialog.locator('#exercices-serie').is_disabled(), mode
-        assert dialog.locator('[data-exercice]:enabled').count() == 0, mode
+        assert dialog.locator('#exercices-serie').is_disabled(), role
+        assert dialog.locator('[data-exercice]:disabled').count() == 8, role
+        assert ev("!exercices.start('base') && !exercices.prepare({id:'elec'}) && !exercices.active")
         press('Escape')
         assert ev('!contratsCour.opened && !exercices.active')
-    assert ev('careerMode') and not errors, errors
+
+    # Le dialogue est réutilisé après le changement de mode, sans les cartes du libre.
+    ev('lanRole=null;launch(true)')
+    help_labels = page.locator('[data-cour-help]')
+    assert help_labels.all_text_contents() == ['Cour et conteneurs'] * 2
+    assert 'exercice' not in page.locator('#cour-hud').get_attribute('title').lower()
+    for role in (None, 'host', 'guest'):
+        ev('role=>{lanRole=role}', role)
+        press('y')
+        assert dialog.locator('#cour-tab-exercices').is_hidden(), role
+        assert not dialog.locator('#cour-exercices').inner_text().strip(), role
+        assert exercises.count()==0 and dialog.locator('[data-task]:visible').count()==3
+        dialog.locator('#cour-tab-exercices').dispatch_event('click')
+        assert dialog.locator('#cour-contrats').is_visible() and exercises.count()==0
+        dialog.locator('#cour-tab-contrats').focus()
+        press('ArrowRight')
+        assert dialog.locator('#cour-tab-imports:focus').count()==1
+        assert dialog.locator('#cour-imports').is_visible()
+        press('ArrowLeft')
+        assert dialog.locator('#cour-tab-contrats:focus').count()==1
+        assert dialog.locator('#cour-contrats').is_visible()
+        press('Escape')
+        assert ev('careerMode && !contratsCour.opened && !exercices.active')
+
+    ev('lanRole=null;launch(false)')
+    assert help_labels.all_text_contents() == ['Cour et exercices'] * 2
+    press('y')
+    dialog.locator('#cour-tab-contrats').focus()
+    press('ArrowRight')
+    assert dialog.locator('#cour-tab-exercices:focus').count()==1
+    assert dialog.locator('[data-exercice]:enabled').count()==8
+    click('[data-exercice="elec"]')
+    click('#exercices-confirmer')
+    assert ev("!careerMode && exercices.active && exercices.id==='elec'")
+    assert not errors, errors
     browser.close()
     print('Y · deux résolutions, série, annulation, reprise, relance, exercice isolé, contrats et protections LAN/carrière OK')

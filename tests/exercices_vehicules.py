@@ -171,8 +171,15 @@ with sync_playwright() as pw:
       }
       lab.start('pince');launch(false)
       check(!lab.active && !purchases.has('sideshift'),'Équipement temporaire')
+      lab.start('elec',true)
       launch(true)
-      check(!lab.start('diesel') && careerMode,'Carrière protégée')
+      const before=JSON.stringify(captureCareer())
+      for(const {id} of lab.list) {
+        check(!lab.start(id) && !lab.start(id,true),'Lancement interdit en carrière · '+id)
+        lab.prepare({id})
+        check(!lab.active && !lab.retry() && !lab.next() && careerMode,'Carrière protégée · '+id)
+      }
+      check(JSON.stringify(captureCareer())===before,'Partie inchangée')
     }""")
     assert not errors, errors
     browser.close()

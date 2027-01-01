@@ -24,8 +24,9 @@ const exercices=(()=>{
   const passed=new Set()
   let s=null
   const allowed=()=>!careerMode && !lanRole && !benchmarkScene && front.hidden
+  const canStart=id=>allowed() && list.some(v=>v.id===id)
   function start(id,series=false,source=null) {
-    if(!allowed() || !list.some(v=>v.id===id)) return false
+    if(!canStart(id)) return false
     if(series && id==='elec') passed.clear()
     const sku=id==='diesel'?'BL':id==='porte'?'CI':null
     launch(false,null,driverView,sku,{fleet:{id,series,source}})
@@ -48,6 +49,7 @@ const exercices=(()=>{
   const range=(p,b)=>Math.hypot(p.x-b.x,p.z-b.z)
   const mark=p=>({x:p.x,z:p.z,y:tiers[p.tier] || 0})
   function prepare({id,series,source}) {
+    if(!canStart(id)) return false
     const rack=bays.find(b=>b.id==='A04')
     const first=position(inlets[0].x,0),second=position(first.x+6,0),third=position(first.x+12,0)
     // Tout le diamètre du cercle de dépose doit laisser la palette
