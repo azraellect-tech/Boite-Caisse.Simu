@@ -7454,7 +7454,10 @@ function renderContracts(panel,orders) {
       <li><strong>Réservation.</strong> Après le pointage, repérez les références dans <b>Commandes</b>.</li>
       <li><strong>Expédition.</strong> Déposez les palettes au quai indiqué. Le paiement se fait au transfert du colis.</li>
     </ol>
-    <button type="button" data-contract-shop>Ouvrir la boutique</button>
+    <div class="contract-actions">
+      <button type="button" data-contract-shop>Ouvrir la boutique</button>
+      ${front.hidden && mayWork()?'<button type="button" data-contract-cour aria-haspopup="dialog">Contrats de cour</button>':''}
+    </div>
   </section>`
   const html=intro+contractOffers.map(offer=>{
     const product=products.find(product=>product.sku===offer.sku)
@@ -7503,6 +7506,7 @@ function decideContract(slot,accepted) {
 document.querySelector('#contracts').onclick=e=>{
   const button=e.target.closest('button')
   if(!button || !tablet.open || orderTab!=='contracts') return
+  if(button.hasAttribute('data-contract-cour')) return contratsCour.fromTablet('contracts')
   if(button.hasAttribute('data-contract-shop')) {
     selectOrderTab('shop')
     document.querySelector('#show-shop').focus({preventScroll:true})
@@ -9542,7 +9546,7 @@ function updateInspection() {
       goods:b.code?b.goods+' · N° '+b.code:b.goods,
       mass:b.mass+' kg',value:euros.format(b.value),fragility:b.fragility,
       deadline:b.dock?(b.day?dueLabel(b):'Mode libre'):heldForTomorrow(p)?'Prévu J'+(shift.day+1):'Aucune demande'}
-    if(contratsCour.is(p)) Object.assign(fields,{dock:contratsCour.destination(),client:b.client,deadline:'Contrat de cour · Y'})
+    if(contratsCour.is(p)) Object.assign(fields,{dock:contratsCour.destination(),client:b.client,deadline:careerMode?'Contrat de cour':'Contrat de cour · Y'})
     else if(handling.taskLoad(p)) Object.assign(fields,{dock:b.s01?'Quai '+(b.semiDock || 'E03'):'Mission',client:b.client,deadline:b.s01 || 'Manutention interne'})
     if(b.s01) {
       const j=handling.current(),i=-1-b.number,d=semi.assigned(j,i)
@@ -9680,16 +9684,17 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat && (e.key==='Enter' || e.key===' ')) bossCall.dismiss()
     return
   }
+  const yardShortcut=!careerMode && key(e)==='y'
   if(contratsCour.opened) {
-    if(e.key==='Escape' || key(e)==='y') {
+    if(e.key==='Escape' || yardShortcut) {
       e.preventDefault()
       if(!e.repeat) contratsCour.back()
     }
     return
   }
-  if(key(e)==='y' && !benchmarkScene && front.hidden && !document.querySelector('dialog[open]')) {
+  if(yardShortcut && !benchmarkScene && front.hidden && !document.querySelector('dialog[open]')) {
     e.preventDefault()
-    if(!e.repeat) {keys.clear();contratsCour.open()}
+    if(!e.repeat) contratsCour.open()
     return
   }
   if(!front.hidden && !tablet.open && !(screenId==='complete' && e.key==='Tab')) return navigateMenu(e)

@@ -90,7 +90,7 @@ const sideVisuals=(()=>{
       leaves.push({door,bars})
     }
     lower(shade,0,rear,3.6,1.34)
-    return {box,roof,shade,leaves,draw(p,perspective,driver) {
+    return {box,roof,shade,draw(p,perspective,driver) {
       box.visible=!!p
       const landed=!!p && p.y<.001
       shade.visible=landed

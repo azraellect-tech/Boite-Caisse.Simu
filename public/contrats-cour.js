@@ -95,7 +95,7 @@ const contratsCour=(()=>{
   // The T18 cannot reach the side-loading bed. Keep floor contracts open.
   const canLift=()=>yard.catalog.some(v=>v.tier>0 && yard.owned(v.id))
   const fail=text=>({ok:false,text})
-  function action(c,id,guest=false) {
+  function action(c,id) {
     const j=c.job
     if(lanRole==='guest' || careerMode && now()>=closing) return fail('Service terminé.')
     const p=load()
@@ -411,7 +411,12 @@ const contratsCour=(()=>{
   }
   const time=seconds=>Math.floor(seconds/60)+' min '+String(Math.floor(seconds%60)).padStart(2,'0')+' s'
   const set=(el,text)=>{if(el.textContent!==text) el.textContent=text}
-  function draw(c,dt) {
+  function blockedLoad(c) {
+    const waiting=trafic.ready(c) && pallets.find(p=>p.active && onDeck(p) && !holding(p))
+    return waiting?'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.':''
+  }
+  const blockedTruck=c=>c.job.loaded && c.traffic.l1.docked && c.traffic.l1.brake?'L1 · Reculez hors des hachures':''
+  function draw(c) {
     if(!hud) return
     const j=c.job,playing=front.hidden && !benchmarkScene && mayWork()
     const train=j.phase==='route' && yard.displayTrailer
@@ -421,11 +426,10 @@ const contratsCour=(()=>{
     const exercise=playing && exercices.active && exercices.guide()
     const target=exercise?exercise.target:active(j) && playing && guide(j)
     marker(target)
-    hud.hidden=!playing
-    if(!playing) return
+    hud.hidden=careerMode || !playing
+    if(hud.hidden) return
     hud.classList.toggle('training',!!exercise)
     hud.classList.toggle('passed',!!exercise && exercices.done)
-    const waiting=trafic.ready(c) && pallets.find(p=>p.active && onDeck(p) && !holding(p))
     arrow.toggleAttribute('hidden',!target)
     if(target) {
       const current=walking.state || {x,z}
@@ -435,7 +439,7 @@ const contratsCour=(()=>{
       arrow.style.transform='rotate('+bearing.toFixed(3)+'rad)'
       if(!exercise) {
         set(name,target.label+' · '+Math.round(Math.hypot(dx,dz))+' m')
-        set(detail,time(j.seconds)+' · État '+j.condition+' %'+(careerMode?' · '+amount(j)+' €':''))
+        set(detail,time(j.seconds)+' · État '+j.condition+' %')
       }
     }
     if(exercise) {
@@ -443,7 +447,7 @@ const contratsCour=(()=>{
       set(detail,exercise.text)
       return
     }
-    const obstruction=waiting?'L1 · Reprenez '+waiting.bill.ref+' pour libérer la semi.':''
+    const obstruction=blockedLoad(c)
     if(target) {
       if(obstruction) set(detail,obstruction)
       return
@@ -454,8 +458,8 @@ const contratsCour=(()=>{
       set(detail,importsYard.progress(c,trip.i))
       return
     }
-    set(name,j.loaded && c.traffic.l1.docked && c.traffic.l1.brake?'L1 · Reculez hors des hachures':j.phase==='livre'?'Livré'+(careerMode?' · +'+amount(j)+' €':' · '+j.condition+' %'):
-      j.phase==='perdu'?'Perte · Recommencer':'Cour')
+    set(name,blockedTruck(c) || (j.phase==='livre'?'Livré · '+j.condition+' %':
+      j.phase==='perdu'?'Perte · Recommencer':'Cour'))
     set(detail,obstruction || (slots.some(Boolean)?'Conteneurs · '+slots.map((s,i)=>s?'C0'+(i+1):'').filter(Boolean).join(' / '):''))
   }
   function init() {
@@ -501,6 +505,8 @@ const contratsCour=(()=>{
 #cour-dialog .cour-conditions{flex-wrap:wrap;margin:.9em 0 1.3em;background:#0b1c27;border-radius:.62em;
  padding:.65em .8em;justify-content:flex-start;font-size:.92em}
 #cour-dialog .cour-conditions span{margin-right:auto;color:#96ead8;font-weight:680}
+#cour-dialog .cour-conditions strong{color:#ffcb6c}
+#cour-dialog .cour-conditions strong:empty{display:none}
 #cour-dialog .cour-conditions button{padding:.35em .62em}
 #cour-dialog .cour-eyebrow{display:block;color:#96ead8;font-size:.77em;font-weight:760;text-transform:uppercase;letter-spacing:.13em}
 #cour-dialog .cour-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9em;margin:1.1em 0}
@@ -523,25 +529,23 @@ const contratsCour=(()=>{
     hud=document.createElement('button')
     hud.id='cour-hud'
     hud.hidden=true
-    hud.setAttribute('aria-keyshortcuts','Y')
     hud.innerHTML='<kbd>Y</kbd><svg hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 21 22 12 17 3 22Z"/></svg><span><strong></strong><small></small></span>'
     document.getElementById('view').append(hud)
     arrow=hud.querySelector('svg')
     name=hud.querySelector('strong')
     detail=hud.querySelector('small')
-    hud.onclick=open
     panel=document.createElement('dialog')
     panel.id='cour-dialog'
     panel.setAttribute('aria-labelledby','cour-title')
     panel.innerHTML=`
       <div class="cour-top"><div><span class="cour-eyebrow">Quai 07 · Exploitation</span>
-      <h2 id="cour-title">Cour extérieure</h2></div><button id="cour-close">Retour · Y</button></div>
+      <h2 id="cour-title">Cour extérieure</h2></div><button id="cour-close">Retour</button></div>
       <div id="cour-tabs" role="group" aria-label="Activités">
         <button id="cour-tab-contrats" aria-controls="cour-contrats" aria-pressed="true">Contrats de cour</button>
         <button id="cour-tab-exercices" aria-controls="cour-exercices" aria-pressed="false">Exercices véhicules</button>
       </div>
       <div id="cour-contrats">
-      <div class="cour-conditions"><span></span>
+      <div class="cour-conditions"><span></span><strong role="status"></strong>
        <button data-setting="pluie">Pluie</button><button data-setting="nuit">Nuit</button><button data-setting="panne">Panne de porte</button>
       </div>
       <p>Porte est entre A et B · E à pied en cas de panne</p>
@@ -572,7 +576,12 @@ const contratsCour=(()=>{
     }
   }
   function syncMode() {
-    hud.title=careerMode?'Y · Contrats de cour et conteneurs':'Y · Contrats de cour, exercices véhicules et conteneurs'
+    hud.hidden=true
+    hud.disabled=careerMode
+    hud.onclick=careerMode?null:open
+    hud.title=careerMode?'':'Y · Contrats de cour, exercices véhicules et conteneurs'
+    if(careerMode) hud.removeAttribute('aria-keyshortcuts')
+    else hud.setAttribute('aria-keyshortcuts','Y')
     training.syncMode()
   }
   function refresh() {
@@ -581,6 +590,7 @@ const contratsCour=(()=>{
     const c=cour.state,j=c.job
     set(panel.querySelector('.cour-conditions span'),[c.rain?'Pluie':'Temps sec',c.night?'Nuit':'Jour',
       c.fault || !!activeEvent('outage')?'Porte en panne':'Porte automatique'].join(' · '))
+    set(panel.querySelector('.cour-conditions strong'),careerMode?blockedLoad(c) || blockedTruck(c):'')
     for(const b of panel.querySelectorAll('[data-setting]')) {
       b.hidden=careerMode
       const key={pluie:'rain',nuit:'night',panne:'fault'}[b.dataset.setting]
@@ -600,7 +610,8 @@ const contratsCour=(()=>{
       card.classList.toggle('planned',kind===planned)
       set(card.querySelector('h3'),(kind===planned?'Mission du jour · ':'')+task.name)
       set(card.querySelector('.cour-rate'),(careerMode?task.reward+' € · ':'')+time(task.limit))
-      set(card.querySelector('.cour-target'),current?guide(j).label+' · '+j.condition+' %':route)
+      set(card.querySelector('.cour-target'),current?
+        guide(j).label+' · '+time(j.seconds)+' · '+j.condition+' %'+(careerMode?' · '+amount(j)+' €':''):route)
       const driving=current && j.phase==='route'
       b.disabled=done || driving || !current && (busy || unavailable || kind==='lateral' && j.loaded)
       set(b,done?'Déjà réglé':driving?'En livraison':current?'Annuler le contrat':busy?'Indisponible':
@@ -618,14 +629,14 @@ const contratsCour=(()=>{
     else refresh()
   }
   function open(preferred,returnTo=null) {
-    if(!mayWork()) return
+    if(!mayWork() || (careerMode && !returnTo && !offer(preferred))) return
     if(!front.hidden || benchmarkScene || !cour.state || document.querySelector('dialog[open]')) return
     cancelRecovery()
     keys.clear()
     requested=null
     onBack=returnTo
     panel.classList.toggle('from-tablet',!!returnTo)
-    set(panel.querySelector('#cour-close'),onBack?'Retour boutique · Y':'Retour · Y')
+    set(panel.querySelector('#cour-close'),careerMode?'Retour · Échap':'Retour · Y')
     message.textContent=''
     training.open()
     panel.showModal()
@@ -636,6 +647,24 @@ const contratsCour=(()=>{
     }
     syncDriverPointer()
     effects.play('open',.61)
+  }
+  function fromTablet(tab,preferred) {
+    if(!tablet.open || !front.hidden || !mayWork() || !cour.state || benchmarkScene) return
+    const shop=tab==='shop',content=document.getElementById('order-content')
+    const scroll=orderTab===tab?content.scrollTop:0
+    // Les boutons sont recréés lors des mises à jour du stock ou des contrats.
+    tablet.close()
+    open(null,()=>{
+      orderTab=tab
+      contractOrderFocus=null
+      tablet.showModal()
+      renderOrders()
+      content.scrollTop=scroll
+      tablet.querySelector(shop?'#show-imports':'[data-contract-cour]')?.focus({preventScroll:true})
+      effects.play('click',.45)
+    })
+    set(panel.querySelector('#cour-close'),shop?'Retour boutique · Échap':'Retour aux contrats · Échap')
+    if(shop) importsUI.open(preferred)
   }
   // Seul un retour volontaire restaure la tablette, jamais une déconnexion
   // ou le départ automatique vers un contrat de cour.
@@ -651,7 +680,7 @@ const contratsCour=(()=>{
     else document.activeElement.blur()
     syncDriverPointer()
   }
-  return {initial,valid,validLoads,number,is,bill,action,arrive,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,syncMode,draw,open,back,close,result,
+  return {initial,valid,validLoads,number,is,bill,action,arrive,step,pay,approachDeck,deckContact,blocks,onDeck,restoreDeck,init,syncMode,draw,open,fromTablet,back,close,result,
     destination(){
       const j=cour.state?.job
       if(!j?.kind) return 'Contrat de cour'

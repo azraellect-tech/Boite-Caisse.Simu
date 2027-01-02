@@ -760,7 +760,6 @@ function anyLanPeer(predicate) {
   return found
 }
 const lanDriverBusy=()=>anyLanPeer(driverBusy)
-const lanManeuvering=()=>anyLanPeer(driverMoving)
 function driverBusy() {
   return driverMoving() || (!walking.remote && lanPeer.steeringInput) ||
     (batteryActive() && recharge.phase(true)==='connected' && lanPeer.energy<batteryCapacity(true) &&

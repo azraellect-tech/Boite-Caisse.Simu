@@ -70,8 +70,8 @@ const paliersUI=(()=>{
       if(!job && !handling.eligible(shift.day)) return ''
       return job?.done?'<b>Mission terminée</b>':go('semi',job?'Suivre la mission':'Voir la mission')
     }
-    if(['lateral','transfert'].includes(a)) return go(a,a==='lateral'?'Quai L1 · Y':'Navette · Y')
-    if(/^C0[123]$/.test(a)) return go(a,'Conteneur '+a+' · Y')
+    if(['lateral','transfert'].includes(a)) return go(a,a==='lateral'?'Quai L1':'Navette')
+    if(/^C0[123]$/.test(a)) return go(a,'Conteneur '+a)
     if(['rack','deep'].includes(a)) return go('stock','Voir le stock')
     return ''
   }
@@ -92,7 +92,7 @@ const paliersUI=(()=>{
       offer.querySelector('button:not(:disabled)')?.focus()
       return
     }
-    if(action.startsWith('C')) return importsUI.fromTablet(Number(action.slice(1))-1)
+    if(action.startsWith('C')) return contratsCour.fromTablet('shop',Number(action.slice(1))-1)
     closeOrders()
     contratsCour.open(action)
   }

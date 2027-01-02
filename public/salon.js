@@ -305,7 +305,7 @@ const lanLobby=(()=>{
     clearTimeout(copyTimer)
     copyTimer=setTimeout(()=>{el('invite').textContent=lanDedicated?'Adresse du serveur':'Adresse de l’hôte'},2000)
   }
-  return {begin,reset,message,back,leader,leadSlot,launchGroup,publish,get running(){return running},
+  return {begin,reset,message,back,leader,launchGroup,get running(){return running},
     personalName,validName:valid,cleanName:clean,saveName,
     get players(){return players},get ids(){return ids},name:i=>players[i]?.name || '',get starting(){return starting},
     get guest(){return role==='guest'},install(){

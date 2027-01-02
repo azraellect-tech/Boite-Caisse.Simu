@@ -15,7 +15,6 @@ const walking=(()=>{
   const guestHere=()=>lanRole==='guest'
   const remoteAt=i=>i===lanSelf()?state:bodies[i]
   const gazeAt=i=>i===lanSelf()?gaze():gazes[i]
-  const other=guest=>lanSlot(guest)===lanSelf()?remoteAt(lanRemoteSlot()):state
   function syncRemote(i,truck) {
     bodies[i]=truck?.pedestrian||null
     gazes[i]=truck?.gaze||null
@@ -808,6 +807,6 @@ const walking=(()=>{
     get busy(){return !!(settle>0 || badgeSwipe.moving || masks.some(Boolean) || moving(state) || bodies.some(moving))},
     get parked(){return !!(drivingGuestTruck?bodies[lanRemoteSlot()]:state)},get state(){return state},get speed(){return state?.speed||0},
     get remoteMoving(){return !!(masks[lanRemoteSlot()] || moving(bodies[lanRemoteSlot()]))},
-    expire(){masks[lanRemoteSlot()]=0},remoteAt,gazeAt,syncRemote,other,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
+    expire(){masks[lanRemoteSlot()]=0},remoteAt,syncRemote,disconnect,save,snapshot,input,receive,sync,same,mask,blend,validPose,guestStep,
     camera,reset,toggle,valid,restore,arrive,look,centre,keyDown,keyUp,step,prepare,label,hud,inform,palletHit,truckHit,sound,voice}
 })()

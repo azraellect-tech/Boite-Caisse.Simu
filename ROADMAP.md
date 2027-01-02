@@ -1,8 +1,8 @@
 # Quai 07 — De cariste à patron
 
-**Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
+**Jeu et serveur · v0.9.16** · Windows x64 · `main` · LAN 37
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.16-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.16-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
@@ -24,7 +24,15 @@
 | 0.9.12 | Raccords des quatre angles du pavillon d’accueil | 37 |
 | 0.9.13 | Pointage de sortie et appel du patron à 18 h | 37 |
 | 0.9.14 | Doublage français du patron | 37 |
-| **0.9.15** | **Démarrage en plein écran et raccourci F11** | **37** |
+| 0.9.15 | Démarrage en plein écran et raccourci F11 | 37 |
+| **0.9.16** | **Accès à la cour par la tablette en campagne et nettoyage du code** | **37** |
+
+### 0.9.16 · Cour en campagne · 2 janvier 2027
+
+- [x] Retirer le bouton central et désactiver **Y** en campagne solo et LAN, y compris pour fermer un dialogue de cour.
+- [x] Après le pointage, ouvrir les missions via **Tab → Contrats → Contrats de cour** et les importations via **Tab → Boutique → Conteneurs**. Conserver les raccourcis des paliers et les repères au sol.
+- [x] Rétablir le bouton et **Y** en repassant en mode libre. Vérifier le retour à l’onglet de départ et les commandes d’un invité en LAN.
+- [x] Retirer les styles écrasés, les paramètres sans effet et les données inutilisées du client et du serveur. Conserver les fonctions utilisées par les essais et les mesures.
 
 ### 0.9.15 · Noms des portables du 2 janvier 2027
 
@@ -105,7 +113,7 @@
 
 - [x] Filtrer le catalogue par famille ou par produit et proposer le tri par type de A à Z ou de Z à A, avec retour à l’ordre du catalogue.
 - [x] Conserver les quantités et le total de tout le panier pendant le filtrage. Réserver le bloc de fonte aux propriétaires du D50.
-- [x] Depuis **Boutique → Conteneurs**, retrouver le panier et la vue de départ avec **Retour**, **Y** ou **Échap**. Garder le retour au jeu quand la cour a été ouverte directement avec **Y**.
+- [x] Depuis **Boutique → Conteneurs**, retrouver le panier et la vue de départ avec **Retour boutique** ou **Échap**. En service libre, fermer la cour avec **Y** pour reprendre le jeu.
 - [x] Masquer et bloquer les exercices véhicules en carrière. Conserver l’atelier de conduite en mode libre solo.
 - [x] Vérifier les deux portables Windows issus de `6e40ee8`, les versions, les icônes et les contenus extraits.
 - [ ] Vérifier le retour à la boutique sur les postes Windows, au clavier et à la souris.
@@ -241,7 +249,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 | Repère | État vérifié |
 |---|---|
 | Archive d’essai | `essai-17.7` · [code `53e4f26`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/53e4f267a61be10254fdb22b3b5272f258d0fa01) · [exécutable archivé par `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605) |
-| Menu en LAN | Client et serveur v0.9.15 de même révision · LAN 37 · extension dédiée 1 |
+| Menu en LAN | Client et serveur v0.9.16 de même révision · LAN 37 · extension dédiée 1 |
 | Prochaine validation | Essai sur quatre PC Windows en réseau local avec stock plein |
 | Intégration sur `main` | 1er janvier 2027 · multijoueur à quatre, salon, serveur dédié et badge jusqu’à `de26177` |
 | Intégration de la cour | 31 décembre 2026 · avance rapide de `8e67411` à [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846) |
@@ -726,7 +734,7 @@ Les essais automatisés couvrent [les plateaux et les reprises](tests/plateaux_c
 [Plan interactif à l’échelle des trois manœuvres](docs/Quai-07-17.7.16-Manoeuvres.html) · Téléchargez le fichier HTML et ouvrez-le dans un navigateur. Sélectionnez une place et lancez la lecture pour suivre le camion depuis le portail. Le bouton **Dépose** montre les appuis déployés.
 
 - [x] Vérifier la [trajectoire du Side Loader](tests/side_route.cjs) sur le site validé sans déplacer les quais, les halls ni les lampadaires. Les 12 scénarios couvrent les trois emplacements, les portails, la circulation, la marche arrière et la pluie. Au pas de 2 cm, rétroviseurs inclus, les marges en mouvement atteignent au minimum 45 cm en C01 et 52 cm en C02 et C03. Les appuis déployés conservent au moins 14 cm.
-- [x] Ajouter les lots C01, C02 et C03, les remises et les prérequis T18, P24 et D50 dans la boutique et **Y → Conteneurs**. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716).
+- [x] Ajouter les lots C01, C02 et C03, les remises et les prérequis T18, P24 et D50 dans la boutique et, en mode libre, dans **Y → Conteneurs**. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716).
 - [x] Partager la file de livraison et d’enlèvement avec le contrat BC1. Animer la semi articulée, les appuis, les bras de levage, les verrous et les deux battants avec leurs collisions. Arrêter la manœuvre en cas d’obstacle.
 - [x] [Réceptionner les lots](tests/import_stock.py) à la dépose, conserver les arrivages D01 et D02, affecter les articles aux commandes et limiter les frais à 45 € par conteneur.
 - [x] [Extraire les six charges de C01](tests/importations.py), [les cinq charges de C02 et les trois blocs de C03](tests/import_engins.py). Tester la reprise du vide et la sauvegarde en cours de levage. Contrôler les anciennes cours à trois conteneurs ouverts.
@@ -1098,7 +1106,7 @@ Les essais LAN automatisés utilisent jusqu’à quatre clients sur le même pos
 
 ## Étapes déjà publiées
 
-| Étape | Fonctionnalités reprises dans la v0.9.15 |
+| Étape | Fonctionnalités reprises dans la v0.9.16 |
 |---|---|
 | 01 à 03 | Menu, mode libre, carrière, sauvegarde automatique, reprise, service de 8 h à 18 h après pointage. |
 | 04 et 05 | Identification des colis, commandes du jour, préparation du lendemain et signalement des incidents. |

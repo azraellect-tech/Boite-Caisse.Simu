@@ -1,8 +1,8 @@
 # Quai 07 · Jouer en réseau local
 
-**Jeu et serveur 0.9.15 · 1 à 4 joueurs · protocole LAN 37**
+**Jeu et serveur 0.9.16 · 1 à 4 joueurs · protocole LAN 37**
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)** · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.16-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.16-Windows-x64.exe)** · [Historique des versions](VERSIONS.md) · [Comparatif F10](BENCH-SERVEUR.md)
 
 Pour une partie sur serveur dédié, récupérez les deux fichiers de la [même publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest). Vérifiez que leurs noms portent le même numéro de version. Les notes de publication indiquent aussi la révision commune, utile pour distinguer deux compilations de la même version.
 
@@ -10,17 +10,19 @@ Installez le **Client** sur chaque PC de jeu. Un joueur peut héberger depuis le
 
 Le client de bureau s’ouvre en plein écran à chaque lancement. Si le serveur tourne sur le même PC, appuyez sur **F11** pour passer le jeu en fenêtre et consulter la console. **F11** rétablit le plein écran du jeu. La console reste en fenêtre.
 
-Avant le premier essai, comparez **v0.9.15** et les sept caractères de révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. Le protocole 37 existait déjà dans l’essai du pointage `6ed8e16`, distribué sous le numéro 0.2.11. Le premier serveur dédié `25d4270` utilisait le protocole 36, incompatible avec le protocole 37. Utilisez la même révision sur tous les postes.
+Avant le premier essai, comparez **v0.9.16** et les sept caractères de révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. Le protocole 37 existait déjà dans l’essai du pointage `6ed8e16`, distribué sous le numéro 0.2.11. Le premier serveur dédié `25d4270` utilisait le protocole 36, incompatible avec le protocole 37. Utilisez la même révision sur tous les postes.
 
 ## Pointage quotidien en carrière
 
 Le bouton **Prêt** confirme votre participation au salon. À l’accueil, suivez la flèche vers le garage sud. Appuyez sur **E** près de la borne, à gauche de la porte piétonne. Votre personnage sort son badge et le range après lecture. La borne montre votre pseudo du salon et le portrait de votre tenue actuelle, avec une coche verte et « Au boulot Feignasse !!! ». Le collègue suivant peut pointer pendant les quatre secondes d’affichage. Sa photo prend aussitôt la place de la vôtre, puis la borne revient au compteur. Écartez-vous pour laisser la place aux autres.
 
-La simulation vérifie la présence au lecteur au moment du contact. Chaque client calcule localement le portrait à partir de la tenue. Utilisez la version 0.9.15 sur tous les postes pour voir le geste et la confirmation.
+La simulation vérifie la présence au lecteur au moment du contact. Chaque client calcule localement le portrait à partir de la tenue. Utilisez la version 0.9.16 sur tous les postes pour voir le geste et la confirmation.
 
 La journée commence quand tous les joueurs en jeu ont pointé. Un départ avant l’ouverture retire le joueur de l’effectif attendu. Un joueur qui rejoint le dépôt déjà ouvert doit pointer pour utiliser sa tablette. Une reconnexion du même profil dans la journée conserve son badge.
 
 Ouvrez **Tab → Commandes**. Expédiez dans l’ordre voulu les colis d’aujourd’hui et les reports, avec le mode et le quai indiqués. Préparez ceux de demain dès maintenant. Les lots de la boutique mettent dix minutes de jeu à arriver. Le bilan de 18 h donne accès au matin suivant, avec un nouveau pointage pour chacun. Le service libre reste sans pointage.
+
+**Cour extérieure.** En carrière, le bouton et le raccourci **Y** sont retirés sur tous les postes. Après le pointage, utilisez **Tab → Contrats → Contrats de cour** ou **Tab → Boutique → Conteneurs**. Appuyez sur **Échap** ou cliquez sur **Retour** pour retrouver l’onglet de départ.
 
 **Fin de service.** Dès **17 h 30**, revenez à pied à la pointeuse du garage sud et appuyez sur **E**. La borne confirme la sortie au contact du badge. Le service se termine à **18 h** pour toute l’équipe. Si vous oubliez de pointer, le patron vous appelle sur la tablette. Sa réplique reste lisible même si vous coupez le son. Cliquez sur **Valider et voir le bilan** ou appuyez sur **Entrée** ou **Espace** pour interrompre la voix et ouvrir le bilan sans pénalité.
 
@@ -31,6 +33,8 @@ La sortie suit le profil, même si le joueur se reconnecte en changeant de place
 En partie, **Échap** ouvre le menu **AFK** sur votre poste. La simulation continue, y compris si vous hébergez la partie. Garez le chariot hors du passage avant de vous absenter. Vous pouvez consulter **Touches du jeu** et rechercher un conseil dans le **Manuel du Manutentionnaire**. La musique du menu suit le volume et la sourdine de votre poste. Choisissez **Continuer** pour reprendre les commandes.
 
 ## S’entraîner en service libre
+
+**Y** ouvre le menu de la cour en service libre. Les exercices de conduite sont réservés au mode libre solo.
 
 Si vous hébergez un service libre sur votre PC de jeu, ouvrez **Échap → Tutoriels**. **F1** ouvre **Marchandises spéciales**. **F2** ouvre **Missions et travail à pied**, qui comprend aussi les semi-remorques. Les deux touches fonctionnent directement pendant le service libre.
 
@@ -50,7 +54,7 @@ Le serveur peut tourner sur un PC de jeu ou sur une autre machine du réseau. Un
 
 Les fichiers `carriere-1.json` à `carriere-3.json` se trouvent dans `%APPDATA%\Quai 07 Serveur\carrieres` sur la machine du serveur. Chaque emplacement dispose d’une copie `.json.bak` après rotation. Les préférences sont dans `serveur.json` sans mot de passe. Les sauvegardes du client restent séparées.
 
-Le [comparatif F10](BENCH-SERVEUR.md) fonctionne en partie. Pour développer, lancez `npm start -- --server` et `npm start` dans deux terminaux. La commande `npm run build:windows` produit `dist/Quai-07-Client-v0.9.15-Windows-x64.exe` et `npm run build:server` produit `dist/serveur/Quai-07-Serveur-v0.9.15-Windows-x64.exe`. Exécutez `npm run test:server` et `npm run test:lan4` successivement, port 47007 libre.
+Le [comparatif F10](BENCH-SERVEUR.md) fonctionne en partie. Pour développer, lancez `npm start -- --server` et `npm start` dans deux terminaux. La commande `npm run build:windows` produit `dist/Quai-07-Client-v0.9.16-Windows-x64.exe` et `npm run build:server` produit `dist/serveur/Quai-07-Serveur-v0.9.16-Windows-x64.exe`. Exécutez `npm run test:server` et `npm run test:lan4` successivement, port 47007 libre.
 
 ## Avec un joueur hôte
 
@@ -77,9 +81,9 @@ Pour passer un engin commun à un collègue, arrêtez-le à vide, fourches basse
 
 **Repérage.** À pied en vue subjective et en cabine, le pseudo suit la tête du collègue. Il s’estompe entre 14 et 24 m. Les obstacles sont évalués avec des volumes simplifiés. Si deux étiquettes se superposent, celle du collègue le plus proche reste affichée.
 
-## Vérifier le salon en 0.9.15 · protocole 37
+## Vérifier le salon en 0.9.16 · protocole 37
 
-Le test `node tests/multi4.cjs --salon` connecte quatre instances Electron sur la même machine en TCP local. Il vérifie les quatre pseudos, le refus des doublons, le changement de modèle, l’annulation de la préparation et le lancement. En carrière, il vérifie que le serveur refuse un pointage à distance et attend le quatrième badge avant de démarrer l’horloge et de déverrouiller la tablette. Les quatre postes comparent les pseudos et les tenues à chaque passage, puis contrôlent le retour au compteur. Le test coupe la connexion de J4 avec le menu Y ouvert, puis avec Rendu + ouvert, et vérifie les deux retours automatiques. Un nouveau profil rejoint ensuite une place libre et ne reçoit les états du jeu qu’après sa validation. Les contrôles visuels des portraits et des pseudos utilisent le moteur 3D séparément.
+Le test `node tests/multi4.cjs --salon` connecte quatre instances Electron sur la même machine en TCP local. Il vérifie les quatre pseudos, le refus des doublons, le changement de modèle, l’annulation de la préparation et le lancement. En carrière, il vérifie que le serveur refuse un pointage à distance et attend le quatrième badge avant de démarrer l’horloge et de déverrouiller la tablette. Les quatre postes comparent les pseudos et les tenues à chaque passage, puis contrôlent le retour au compteur. En service libre, le test coupe la connexion de J4 avec le menu **Y** ouvert, puis avec **Rendu +** ouvert, et vérifie les deux retours automatiques. Un nouveau profil rejoint ensuite une place libre et ne reçoit les états du jeu qu’après sa validation. Les contrôles visuels des portraits et des pseudos utilisent le moteur 3D séparément.
 
 ## Mesures du salon · jalon 0.9.2 · protocole 36
 
@@ -117,7 +121,7 @@ Le dernier scénario force le double de la cadence normale. Le P99 a atteint 124
 
 Les essais Electron désactivent le dessin et la préparation des shaders pour isoler la simulation et les échanges. Les quatre instances réunies montrent des à-coups marqués. L’objectif réseau de 30 Hz n’est pas garanti. Ces fréquences ne sont pas des images par seconde. Après regroupement des mouvements du parc pour les clients en retard, un nouveau passage avec **un hôte et trois clients TCP** a donné de 25,51 à 27,01 mises à jour/s, avec un P95 de 4,0 à 8,1 ms par pas physique. Les intervalles entre états ont atteint 204 ms au P99. Lors du retard imposé à J4, les deux autres clients ont reçu 30,00 et 29,50 mises à jour/s. J4 a récupéré les deux lignes en 20,8 ms. Les fenêtres sont courtes et la vérification s’effectue par sondage toutes les 20 ms. Ces variations ne suffisent pas à établir un gain de vitesse.
 
-## Reproduire les contrôles en 0.9.15
+## Reproduire les contrôles en 0.9.16
 
 Depuis le dépôt avec les dépendances de développement installées, exécutez les commandes l’une après l’autre. Les essais réseau utilisent le même port TCP.
 

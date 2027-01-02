@@ -12,10 +12,10 @@ const freightModels=(()=>{
     const oak=material(0xe4ac69,'wood1'),darkWood=material(0x98592c,'woodBlock')
     const paint=material(0xf8ac21,'paint'),black=material(0x242f39,'rubber')
     const blue=material(0x29748c,'paint'),red=material(0xc5482c,'paint')
-    function child(name,x,y,z) {
+    function child(name,y) {
       const o=new THREE.Group()
       o.name=name
-      o.position.set(x,y,z)
+      o.position.y=y
       group.add(o)
       return o
     }
@@ -56,7 +56,7 @@ const freightModels=(()=>{
         }
       }
     } else if(item.sku==='BO') {
-      const reel=child('tour',0,.52,0)
+      const reel=child('tour',.52)
       const cable=material(0xa34b20,'paint')
       cyl(0,0,0,.382,.84,black,'z',reel,40)
       for(let j=-9;j<=9;j++) ring(0,0,j*.042,.379,.021,cable,reel)
@@ -73,7 +73,7 @@ const freightModels=(()=>{
         for(const k of sides) bar(s*.52,.059,k*.44,.145,.12,.17,darkWood)
       }
     } else if(item.sku==='FU') {
-      const rack=child('futs',0,0,0)
+      const rack=child('futs',0)
       for(const a of sides) for(const b of sides) {
         const x=a*.312,z=b*.312,coat=a===b?blue:iron
         cyl(x,.475,z,.288,.95,coat,'y',rack)
@@ -90,7 +90,7 @@ const freightModels=(()=>{
       bar(0,.055,0,1.2,.11,1.2,iron)
       const shell=new THREE.MeshPhongMaterial({color:0xccf5ff,transparent:true,opacity:.2,depthWrite:false,shininess:85})
       bar(0,.535,0,1.12,.85,1.12,shell)
-      const fluid=child('liquide',0,.383,0)
+      const fluid=child('liquide',.383)
       // Vertices on the free surface move, the bottom remains flat.
       bar(0,0,0,1.106,.54,1.106,new THREE.MeshPhongMaterial({color:0x258fa8,shininess:95}),fluid)
       for(const y of [.15,.39,.66,.94]) for(const s of sides) {
@@ -180,7 +180,7 @@ const freightModels=(()=>{
       })
       const canvas=new THREE.MeshLambertMaterial({color:0xf7deab,map:finish.paper})
       for(let i=0;i<5;i++) {
-        const row=child('rang'+i,0,.104+i*.18,0)
+        const row=child('rang'+i,.104+i*.18)
         if(i%2) row.rotation.y=Math.PI/2
         for(const side of sides) {
           const obj=part(row,.305*side,0,0,canvas,sack)

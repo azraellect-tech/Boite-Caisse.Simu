@@ -229,7 +229,7 @@ const importsYard=(()=>{
       if(!sale.ok) return sale
       reserve(c,i,sale.id)
       importStock.refresh()
-      return good(sale.text+' Fermez avec Y pour suivre le camion.')
+      return good(sale.text+' Fermez le menu pour suivre le camion.')
     }
     if(!s || m.n!==s.n || s.status!=='yard') return fail('L’état de cet emplacement a changé.')
     if(folding(c,i)) return fail('Attendez le repli des appuis du camion.')

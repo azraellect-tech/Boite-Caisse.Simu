@@ -207,7 +207,7 @@ const dedicatedServer=(()=>{
     if(data.action==='stop') {
       stopped=true
       if(!save()) return fail('Arrêt · enregistrement refusé. La copie précédente est conservée.')
-      lanBridge.report({status:'closed',saved})
+      lanBridge.report({status:'closed'})
     } else if(data.action==='start' && !config) {
       config=data
       if(config.career) {

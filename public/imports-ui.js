@@ -1,4 +1,4 @@
-// Le raccourci de la boutique et l'onglet Y partagent le même manifeste.
+// La boutique et la cour partagent le même manifeste.
 const importsUI=(()=>{
   let panel,tab,root,active=0,confirm=false,notice='',error=false,last='',owner
   const get=id=>document.getElementById(id)
@@ -26,7 +26,7 @@ const importsUI=(()=>{
   function open(preferred) {
     if(!panel?.open || exercices.active) return
     // Première visite du jour ou raccourci explicite de la tablette.
-    // Un retour par Y conserve la baie et les quantités choisies.
+    // Une réouverture conserve la baie et les quantités choisies.
     if(!drafts || shift!==owner) {
       owner=shift
       drafts=defaults()
@@ -46,29 +46,12 @@ const importsUI=(()=>{
     panel.scrollTop=0
     refresh()
   }
-  function fromTablet(preferred) {
-    if(!tablet.open || !front.hidden || !mayWork() || !cour.state || benchmarkScene) return
-    const content=get('order-content')
-    const scroll=orderTab==='shop'?content.scrollTop:0
-    // Passer d'un dialogue à l'autre sans reprendre la conduite entre les deux.
-    tablet.close()
-    contratsCour.open(null,()=>{
-      orderTab='shop'
-      contractOrderFocus=null
-      tablet.showModal()
-      renderOrders()
-      content.scrollTop=scroll
-      get('show-imports').focus({preventScroll:true})
-      effects.play('click',.45)
-    })
-    open(preferred)
-  }
   function init(el) {
     panel=el
     get('cour-tabs').insertAdjacentHTML('beforeend','<button id="cour-tab-imports" aria-controls="cour-imports" aria-pressed="false">Conteneurs</button>')
     tab=get('cour-tab-imports')
     tab.onclick=open
-    get('show-imports').onclick=()=>fromTablet()
+    get('show-imports').onclick=()=>contratsCour.fromTablet('shop')
     panel.insertAdjacentHTML('beforeend','<div id="cour-imports" hidden></div>')
     root=get('cour-imports')
     root.onclick=e=>{
@@ -157,7 +140,7 @@ const importsUI=(()=>{
     const why=delivered?importsYard.lockout(i):''
     const productsLeft=delivered?pallets.filter(p=>p.active && overlaps(footprint(p),b.area)):[]
     const cargoLabel=delivered?productsLeft.length+' encore dedans':s?.status==='pickup' || s?.status==='return'?'À vide':skus.length+' colis'
-    let rows='',info='',buttons=''
+    let rows='',info,buttons=''
     if(!s) {
       for(const sku of t.skus) {
         const p=products.find(item=>item.sku===sku),count=skus.filter(u=>u===sku).length
@@ -207,5 +190,5 @@ const importsUI=(()=>{
     root.innerHTML=html
     if(focused>=0) root.querySelectorAll('button')[focused]?.focus({preventScroll:true})
   }
-  return {init,open,fromTablet,hide,result,refresh,get visible(){return !!panel?.open && !root.hidden}}
+  return {init,open,hide,result,refresh,get visible(){return !!panel?.open && !root.hidden}}
 })()

@@ -1,8 +1,12 @@
 # Quai 07 · Historique des versions
 
-**Jeu et serveur 0.9.15** · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
+**Jeu et serveur 0.9.16** · `main` · LAN 37 · [Téléchargements](../README.md) · [Guide du réseau local](MULTI-4.md) · [Feuille de route](../ROADMAP.md)
 
-Depuis le **2 janvier 2027**, tous les portables Windows portent la version du jeu dans leur nom, y compris sur `main`. Pour la **0.9.15**, les fichiers sont `Quai-07-Client-v0.9.15-Windows-x64.exe` et `Quai-07-Serveur-v0.9.15-Windows-x64.exe`. Le jeu et le protocole LAN 37 restent inchangés.
+Le **2 janvier 2027**, la **0.9.16** retire le bouton central et le raccourci **Y** de la carrière en solo et en LAN. La tablette donne accès aux **Contrats de cour** depuis **Contrats** et aux **Conteneurs** depuis la **Boutique**. **Échap** et **Retour** ramènent à l’onglet d’origine. **Y** reste disponible en mode libre, avec les exercices de conduite en solo. Cette version supprime aussi du code inutilisé dans le jeu et le serveur.
+
+Les deux portables Windows de la **0.9.16** sont `Quai-07-Client-v0.9.16-Windows-x64.exe` et `Quai-07-Serveur-v0.9.16-Windows-x64.exe`. Utilisez la même révision sur chaque poste.
+
+La règle des noms versionnés s’applique depuis le **2 janvier 2027** sur toutes les branches, y compris `main`. La **0.9.15** a ainsi reçu les noms `Quai-07-Client-v0.9.15-Windows-x64.exe` et `Quai-07-Serveur-v0.9.15-Windows-x64.exe` sans changement du jeu ni du protocole LAN 37.
 
 Le 1er janvier 2027, la diffusion de la **0.9.15** évolue sans changement du jeu, des sauvegardes ni du protocole LAN 37. [GitHub Releases](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) réunit le jeu et le serveur sous le même tag `windows-<révision>`. La révision d’origine [`4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) reste disponible dans les archives Git LFS.
 
@@ -32,6 +36,7 @@ Les deux portables qui affichent **v0.9.4** proviennent de [`9df5987`](https://g
 
 | Version | Date | Nouveautés | Protocole LAN | Révision d’origine |
 |---|---|---|---|---|
+| 0.9.16 | 02/01/2027 | Accès à la cour par la tablette en carrière, touche Y réservée au mode libre et nettoyage du code inutilisé | 37 | `main` · révision indiquée dans le menu LAN |
 | 0.9.15 | 01/01/2027 | Jeu de bureau en plein écran au lancement, bascule avec F11, console du serveur en fenêtre | 37 | [`4de0107`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/4de010714dff23f99b30283496925d5b321e4110) |
 | 0.9.14 | 01/01/2027 | Doublage français du patron et arrêt de la voix dès la validation | 37 | [`e92e66b`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e92e66b24c43cf2b1ba0da7754170d031ceb4a4c) |
 | 0.9.13 | 01/01/2027 | Pointage individuel de sortie et appel du patron avant le bilan de 18 h | 37 | [`fc595d6`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/fc595d60a6f568cbb9de245d229fab88f29cc81b) |
@@ -52,8 +57,8 @@ Pour jouer ensemble, utilisez le client et le serveur de la même version et de 
 
 ## Comment lire les numéros
 
-- Dans **0.9.15**, le **0** indique le développement avant la première version stable. Le **9** désigne la série consacrée au multijoueur à quatre. Le **15** correspond à la quinzième mise à jour jouable de cette série.
-- Une évolution majeure ouvre une série. Chaque publication jouable de la série prend le numéro suivant, correctifs compris. Les deux exécutables d’une même livraison comptent pour une seule mise à jour. La suivante dans cette série porterait le numéro **0.9.16**.
+- Dans **0.9.16**, le **0** indique le développement avant la première version stable. Le **9** désigne la série consacrée au multijoueur à quatre. Le **16** correspond à la seizième mise à jour jouable de cette série.
+- Une évolution majeure ouvre une série. Chaque publication jouable de la série prend le numéro suivant, correctifs compris. Les deux exécutables d’une même livraison comptent pour une seule mise à jour. La suivante dans cette série porterait le numéro **0.9.17**.
 - Les numéros de la feuille de route, comme **17.7.32**, restent des repères de travail. Plusieurs étapes livrées ensemble partagent le même numéro de version. Les modifications de documentation seules ne le font pas avancer.
 
 ## Retrouver un ancien essai

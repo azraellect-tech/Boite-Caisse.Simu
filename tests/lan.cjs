@@ -363,9 +363,19 @@ async function testLan() {
       await boardOperators(host,guest)
       await both(mode=>front.hidden && careerMode===mode && !!cour.state,career)
     }
-    async function send(selector) {
-      if(!await guest.evaluate(()=>contratsCour.opened)) await guest.keyboard.press('y')
+    async function openCourt() {
+      if(await guest.evaluate(()=>contratsCour.opened)) return
+      await guest.keyboard.press('y')
+      if(await guest.evaluate(()=>careerMode)) {
+        assert.ok(await guest.evaluate(()=>!contratsCour.opened && document.getElementById('cour-hud').hidden))
+        await guest.keyboard.press('Tab')
+        await guest.locator('#show-contracts').click()
+        await guest.locator('[data-contract-cour]').click()
+      }
       await wait(guest,()=>contratsCour.opened && !driving() && !document.pointerLockElement)
+    }
+    async function send(selector) {
+      await openCourt()
       await guest.locator('#cour-dialog '+selector).click()
       await wait(guest,()=>!lanPendingOrder)
       const reply=await host.evaluate(()=>lastReceipt)
@@ -384,8 +394,7 @@ async function testLan() {
       await both(i=>cour.state.imports.slots[i]?.status==='yard' && !cour.state.imports.trip,i)
     }
     async function order(i) {
-      await guest.keyboard.press('y')
-      await wait(guest,()=>contratsCour.opened && !driving())
+      await openCourt()
       await guest.locator('#cour-tab-imports').click()
       await guest.locator('#cour-imports [data-select="'+i+'"]').click()
       await guest.locator('#cour-imports [data-cmd="order"]').click()
@@ -396,8 +405,9 @@ async function testLan() {
       await both(i=>shift.imports?.length===1 && shift.imports[0].bay===i && shift.imports[0].first===null,i)
       await deliver(i)
       await wait(guest,()=>document.getElementById('cour-imports').innerText.includes('encore dedans'))
-      await guest.keyboard.press('y')
+      await guest.keyboard.press('Escape')
       await wait(guest,()=>!contratsCour.opened)
+      if(await guest.evaluate(()=>tablet.open)) await guest.keyboard.press('Tab')
     }
     // Hors contrat, la palette doit rester sur le plateau à sa position réelle.
     // Seules la mise à quai et la position de départ sont préparées par l'hôte.

@@ -82,11 +82,13 @@ with sync_playwright() as pw:
     ev("document.querySelector('#order-content').scrollTop=72")
     offset=ev("document.querySelector('#order-content').scrollTop")
     assert offset>0
-    for action in ['Retour','Escape','y']:
+    for action in ['Retour','Escape']:
         click('show-imports')
         assert ev('importsUI.visible && !tablet.open')
         viewport()
-        ev('contratsCour.draw(cour.state,1/60)')
+        ev('contratsCour.draw(cour.state)')
+        p.keyboard.press('y')
+        assert ev('importsUI.visible && !tablet.open')
         assert 'boutique' in p.locator('#cour-close').inner_text()
         if action=='Retour':
             p.locator('#cour-imports [data-select="1"]').click()
@@ -151,13 +153,11 @@ with sync_playwright() as pw:
     sort.select_option('catalog')
     assert visible()==catalog[:7]
     capture('catalogue')
-    # Le raccourci direct Y et la fermeture imposée par le jeu ne rouvrent jamais la tablette.
+    # Une fermeture imposée ne restaure pas la tablette. Y reste inactif en campagne.
     p.locator('#show-imports').click()
     ev('contratsCour.close()')
     assert ev('!tablet.open && !contratsCour.opened')
     p.keyboard.press('y')
-    p.locator('#cour-tab-imports').click()
-    p.locator('#cour-close').click()
     assert ev('!tablet.open && !contratsCour.opened')
     # Le D50 débloque la fonte dans le filtre et dans la liste.
     ev('''()=>{

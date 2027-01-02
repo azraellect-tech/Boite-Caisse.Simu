@@ -79,7 +79,7 @@ with sync_playwright() as pw:
                 cour.step(1/60)
                 check(c.traffic.l1.brake && trafic.ready(c),'Départ avec une charge étrangère')
               }
-              contratsCour.draw(c,0)
+              contratsCour.draw(c)
               check(document.querySelector('#cour-hud').textContent.includes(q.bill.ref),'Référence hors commande')
               testDrive('z',400);stroke()
               check(cargo===q && lift===tiers[1]+clearance,'Reprise à hauteur')
@@ -101,6 +101,14 @@ with sync_playwright() as pw:
       check(cargo===unit && fork.carry && lift===tiers[1]+clearance,'Descente en mode Porter')
       stroke()
       check(!cargo && !cour.state.job.ledger.length && unit.tier===1,'Pose en carrière')
+      openOrders()
+      document.getElementById('show-contracts').click()
+      document.querySelector('[data-contract-cour]').click()
+      contratsCour.draw(cour.state)
+      check(document.getElementById('cour-hud').hidden,'Bandeau en campagne')
+      check(document.querySelector('.cour-conditions strong').textContent.includes(unit.bill.ref),'Alerte L1 sur la tablette')
+      contratsCour.back()
+      closeOrders()
       const s=captureCareer(),id=unit.id
       for(const legacy of [false,true]) {
         if(legacy) {

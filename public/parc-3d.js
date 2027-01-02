@@ -4,7 +4,7 @@
 function createFleetVisuals() {
   const V=THREE.Vector3,pi=Math.PI,S=[-1,1]
   const steel=0x465b68,dark=0x182833,black=0x10191e,rubber=0x252d34,chrome=0xc4d2d5
-  const frost=0xe5eeed,amber=0xffbc22,red=0xe63c2b,cyan=0x36e7cf,white=0xffffff
+  const frost=0xe5eeed,amber=0xffbc22,red=0xe63c2b,white=0xffffff
   const models={
     base:[0xffaf1b,'E25','ÉLECTRIQUE'],
     elec:[0x04b8ab,'T18','TRANSPALETTE'],
@@ -34,12 +34,12 @@ function createFleetVisuals() {
       ctx.fillStyle=color
       ctx.fillRect(x,y,w,h)
     }
-    function text(label,size,x,y,color,width=228) {
+    function text(label,size,x,y,color) {
       ink.fillStyle=color
       ink.font='900 '+size+'px system-ui'
       ink.textAlign='center'
       ink.textBaseline='middle'
-      ink.fillText(label,x,y,width)
+      ink.fillText(label,x,y,228)
     }
     for(let k=0;k<32;k++) {
       for(const ctx of sheets) {

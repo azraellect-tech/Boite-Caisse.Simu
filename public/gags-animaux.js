@@ -157,7 +157,7 @@
       const tail=group(scarf,-.292,0,0)
       box(tail,-.255,0,0,.53,.129,.072,sock,.035)
       box(tail,-.399,0,0,.058,.132,.076,white,.014)
-      if(judge) return {skater,torso,face,feet,wings,gaze,tail}
+      if(judge) return {skater,face,wings,gaze}
       // Broom pivots at the bristles. Sweep by yaw only, so the blade
       // does not float off the ice when moving side to side.
       const brush=group(skater,.113,0,.44)
@@ -251,7 +251,7 @@
   }
 
   tunnelActs.snail=(kit,root)=>{
-    const {group,ball,box,cyl,ring,rod,tag,mat,ease}=kit
+    const {group,ball,box,cyl,rod,tag,mat,ease}=kit
     const lime=mat(0x9ceb40,'rubber'),belly=mat(0xf4ee74,'rubber')
     const navy=mat(0x103554),white=mat(0xfff8d4),orange=mat(0xff5716)
     const lamp=mat(0xffbe28,'glow'),flame=mat(0x7affff,'glow'),steel=mat(0xb1cbd2,'steel')

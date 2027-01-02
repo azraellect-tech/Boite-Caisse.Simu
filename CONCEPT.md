@@ -1,12 +1,12 @@
 # Quai 07 — Concept du jeu et guide de reprise
 
-**Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
+**Jeu et serveur · v0.9.16** · Windows x64 · `main` · LAN 37
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.16-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.16-Windows-x64.exe)** · [Révision et empreintes SHA-256](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 
 [Historique des versions](docs/VERSIONS.md) · [Jouer en réseau](docs/MULTI-4.md) · [Comparer les performances avec F10](docs/BENCH-SERVEUR.md)
 
-La **0.9.15** correspond à la quinzième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
+La **0.9.16** correspond à la seizième mise à jour du multijoueur à quatre. La numérotation est commune au jeu, au serveur, à la page web et aux exports de mesures. Les sauvegardes, les identifiants des applications et le protocole restent ceux de l’essai du pointage `6ed8e16`.
 
 [Compilation](#lancer-et-compiler-depuis-le-dépôt) · [Téléchargement et vérification](#télécharger-lexécutable)
 
@@ -135,7 +135,7 @@ L’hôte peut accueillir trois invités. Chacun dispose de son véhicule de dé
 
 Le menu de l’essai 17.7.31 affiche **v0.2.11 · 53e4f26**. L’exécutable a été ajouté dans `windows/` au [commit `b8cc4bc`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/b8cc4bca94574506b885d6ce4a385ad40b672605). En LAN, utilisez le même fichier sur les deux PC, protocole 33.
 
-**Version du jeu · v0.9.15** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu ou dans **Multijoueur LAN**. Sur les éditions publiées, le menu indique aussi la révision Git.
+**Version du jeu · v0.9.16** — Les pilotes peuvent [se pousser et se soulever en LAN](#pousser-et-soulever-un-autre-chariot). Le rendu **Détaillé · PBR** inclut par défaut **Éclairage immersif** sur les PC compatibles. Décochez cette option pour retrouver le PBR de la v0.2.5. **Options → Graphismes → Classique** rétablit le rendu de la v0.2.3. Une nouvelle carrière ou un service libre commence à pied face au casier de l’accueil. L’engin attend dans le garage sud. Au volant, **V** donne accès aux deux vues extérieures. Vérifier la version en bas à droite du menu ou dans **Multijoueur LAN**. Sur les éditions publiées, le menu indique aussi la révision Git.
 
 **Avancement** — Le 31 décembre 2026, `main` a intégré la 17.7 jusqu’à la révision [`12cc596`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/12cc596828dd2cd7dec9910d0bcde4d99cd68846). Elle fait suite au [garage sud](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/main/windows/Quai-07-v0.2.11-Garage-sud-17.6-0509992-Windows-x64.exe) (code `0509992`, archive `8e67411`). La 17.7 réunit la [cour extérieure](#cour-extérieure--essai-177), ses correctifs, les exercices de conduite, les sept véhicules rééquilibrés, les conteneurs, la [carrière en sept paliers](#carrière-en-sept-paliers--17717) et le [départ à l’accueil avec choix du cariste](README.md#accueil-et-caristes--essai-17720). Le plan et la courbe ont été validés. Le [suivi des essais](ROADMAP.md#carrière-17717--sept-paliers-de-progression) distingue les contrôles automatisés des validations en jeu encore attendues.
 
@@ -147,7 +147,7 @@ Joindre ce fichier et donner accès au dépôt, ou joindre une copie des sources
 
 > On reprend **Quai 07**. Lis `CONCEPT.md` et `ROADMAP.md`, vérifie la branche, les changements locaux et les commits plus récents que la version documentée. Conserve la conduite fluide, la cabine par défaut, les vues trois-quarts et générale, la liberté de placement et les conséquences physiques des erreurs. Travaille en français. Mets à jour `CONCEPT.md` et `ROADMAP.md` à chaque changement, dans le même commit. Après chaque mise à jour, indique les changements, les vérifications et les limites, puis donne-moi l’exécutable Windows pour essai. Attends ma validation avant tout push Git. Une demande explicite « git push » vaut validation.
 
-Poursuivre la 0.9.15 sur `main`. La fusion de `Opti-Interface` a intégré la 0.9.11 à la révision `0e3fd52`. La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
+Poursuivre la 0.9.16 sur `main`. La fusion de `Opti-Interface` a intégré la 0.9.11 à la révision `0e3fd52`. La branche `multi-3-4-joueurs` conserve le point de comparaison `de26177`. Consulter [la correspondance entre versions et révisions](docs/VERSIONS.md). La branche `main` inclut la cour et les sept paliers. La branche `essai-17.7` conserve le point de comparaison avant le correctif des tests LAN. Les branches `essai-reflets-1.1`, `essai-bruitages` et `essai-chariots-lan` conservent les essais graphiques, sonores et multijoueurs. Vérifier la branche et les révisions avec `git status -sb` et `git log -5 --oneline` avant de reprendre.
 
 ## 1. Expérience recherchée
 
@@ -261,9 +261,9 @@ Le palier suivant s’ouvre le matin après la dernière journée du palier, si 
 
 **Temps et reports.** Le programme vise au plus 540 secondes de travail sur 720. Il compte d’abord les colis restant à livrer et les contrats du jour, puis les opérations techniques et enfin les trajets simples. Un travail commencé la veille réserve son forfait. Si les engagements dépassent à eux seuls la capacité estimée, les nouvelles demandes s’arrêtent et le surplus est indiqué. Une incompatibilité de quai ou un manque de temps reporte la leçon. Les signatures gardent au moins une journée libre de tournées récurrentes par cycle de quatre jours, avec au plus cinq colis sous contrat par jour. Une offre reportée peut être signée un autre jour.
 
-**Exemple.** À 45 secondes, la navette de J22 réserve 6 minutes. Les quatre trajets restants prennent 3 minutes, pour une marge estimée de 3 minutes. À 75 secondes, la double tournée de J24 prend à elle seule 8 min 35 s. Les missions supplémentaires proposées dans la tablette remplacent un appel compatible et respectent le budget. Les activités libres lancées à l’initiative du joueur dans Y peuvent prendre davantage de temps.
+**Exemple.** À 45 secondes, la navette de J22 réserve 6 minutes. Les quatre trajets restants prennent 3 minutes, pour une marge estimée de 3 minutes. À 75 secondes, la double tournée de J24 prend à elle seule 8 min 35 s. Les missions supplémentaires proposées dans la tablette remplacent un appel compatible et respectent le budget. Les activités libres lancées à l’initiative du joueur dans les contrats de cour peuvent prendre davantage de temps.
 
-**Missions.** Acceptez les semi dans la tablette. Le transporteur définit le quai et le tapis embarqué. En J28, la semi motorisée traite les trois palettes de sa mission, puis six trajets ordinaires complètent les neuf colis à 45 s. Les raccourcis des conteneurs ouvrent **Y** sur un lot proposé, modifiable avant l’achat. Le camion livre le conteneur. Ouvrez les battants à pied et sortez les marchandises. Les commandes clients correspondent aux lots proposés, dont les deux blocs de C03 pour E02. Une autre source d’approvisionnement reste possible.
+**Missions.** Acceptez les semi dans la tablette. Le transporteur définit le quai et le tapis embarqué. En J28, la semi motorisée traite les trois palettes de sa mission, puis six trajets ordinaires complètent les neuf colis à 45 s. Les raccourcis des conteneurs ouvrent le manifeste sur un lot proposé, modifiable avant l’achat. Le camion livre le conteneur. Ouvrez les battants à pied et sortez les marchandises. Les commandes clients correspondent aux lots proposés, dont les deux blocs de C03 pour E02. Une autre source d’approvisionnement reste possible.
 
 **Primes.** La première commande des journées de rangement rapporte 40 € supplémentaires par colis déjà en rayon lors de son affectation, ou 65 € en réserve haute. Chaque colis issu du conteneur indiqué rapporte 65 € de plus. Dans les deux cas, il faut livrer à temps. Ces montants figurent dans le détail financier. Les semi, L1 et la navette conservent leurs forfaits.
 
@@ -378,6 +378,8 @@ Les missions facultatives sur les journées ordinaires remplacent une demande et
 
 ### Cour extérieure · Essai 17.7
 
+En **campagne**, une fois le service commencé, ouvrez **Tab → Contrats → Contrats de cour**. Sélectionnez une mission ou consultez la cible, le temps écoulé, l’état de la charge et la prime estimée. Le repère au sol reste visible pendant le trajet. **Retour aux contrats** ou **Échap** vous ramène à la tablette. Accepter une mission rend directement la main au joueur. En solo comme en LAN, le bouton central est absent et la touche **Y** est inactive.
+
 En **service libre**, appuyez sur **Y** pour ouvrir la cour. Sélectionnez un contrat et suivez la flèche. La cible au sol ou sur le plateau indique le point de prise ou de dépose. Le bandeau affiche la distance, le temps écoulé et l’état du colis. **Y** permet aussi de provoquer la pluie, la nuit ou une panne de porte. Ces trois réglages sont indépendants. En carrière, les conditions dépendent de la journée et de l’heure.
 
 **Pavillon d’accueil.** Dans [casier.js](public/casier.js), la plinthe, le mur clair, l’appui de fenêtre et le bandeau occupent des hauteurs distinctes. Sur chaque angle, le côté couvre toute l’épaisseur de son profil et la traverse vient en butée. Un montant carré ferme les deux vitrages. Ces raccords utilisent les mêmes matériaux et lots de rendu que le reste de la façade.
@@ -412,7 +414,7 @@ En cas de panne, garez-vous, descendez avec **X**, rejoignez le boîtier rouge *
 
 **Paiement et reprise.** Les entraînements sont gratuits. En carrière, l’équipe réalise un contrat de cour à la fois et peut toucher chaque prime une fois par jour. La prime dépend du pourcentage d’état restant. Passé le temps cible, la part liée au délai diminue progressivement jusqu’à 40 % de réduction au double du temps cible. Un contrat terminé à 90 % d’état en 3 minutes sur L1 rapporte 140 €. Les écritures apparaissent au bilan. La sauvegarde contient la mission, la porte, le trafic, la météo et les règlements. Les parties antérieures sans champ `cour` commencent avec une cour libre.
 
-**Essai sur deux postes.** Lancez la même révision sur les deux PC. L’hôte attribue le passage, calcule le trafic et règle la prime commune. L’invité peut choisir un contrat avec **Y**. Pour vérifier le passage unique, sortez avec le tracteur et sa remorque lorsque l’autre pilote revient du hall 02. Le second attend hors du dégagement, puis entre après le passage du dernier essieu.
+**Essai sur deux postes.** Lancez la même révision sur les deux PC. L’hôte attribue le passage, calcule le trafic et règle la prime commune. L’invité peut choisir un contrat dans **Tab → Contrats → Contrats de cour** en carrière ou avec **Y** en service libre. Pour vérifier le passage unique, sortez avec le tracteur et sa remorque lorsque l’autre pilote revient du hall 02. Le second attend hors du dégagement, puis entre après le passage du dernier essieu.
 
 **Contrôler les saccades.** Au menu principal, ouvrez **F10 → Cour · Transitions et saccades · 45 s**. Pour le premier essai, conservez Ultra, 1 920 × 1 080, jour sec, 2 palettes, LED allumées et solo. Le chargement et la préparation graphique sont mesurés séparément. Le trajet démarre dans le hall sans boucle de chauffe. Le jeu passe deux fois la commande d’ouverture, franchit le seuil, prend et repose TU1 à L1, reprend la charge et la lève. À 31 s, la caméra des fourches s’allume pendant 1,5 s. Elle s’éteint une seconde, puis se rallume à 33,5 s pendant 1,5 s. Le chariot et la charge restent dans la même position. Le panorama commence à 35 s. Cet essai scénarisé laisse la carrière et les préférences intactes.
 
@@ -428,7 +430,7 @@ Un lot recalculé correspond à une travée dont les instances changent. Un atla
 
 ### Importations par conteneur · 17.7.16
 
-**Commander.** Ouvrez **Tab → Boutique → Conteneurs** en carrière, ou **Y → Conteneurs** dans les deux modes. Composez le lot avec les touches + et −. Vérifiez le total après remise, le solde et l’engin nécessaire, puis confirmez. Chaque emplacement accepte une réservation à la fois. L’entreprise règle le lot à la commande. En mode libre, tous les essais sont gratuits.
+**Commander.** Ouvrez **Tab → Boutique → Conteneurs** en carrière, ou **Y → Conteneurs** en mode libre. Composez le lot avec les touches + et −. Vérifiez le total après remise, le solde et l’engin nécessaire, puis confirmez. Chaque emplacement accepte une réservation à la fois. L’entreprise règle le lot à la commande. En mode libre, tous les essais sont gratuits.
 
 | Emplacement | Contenu | Quantité | Engin requis | Remise |
 |---|---|---:|---|---:|
@@ -436,13 +438,13 @@ Un lot recalculé correspond à une travée dont les instances changent. Un atla
 | C02 · 40 pieds | Électroménager sur cales, verrerie et vitrage | 3 à 5 | P24 à pinces | 25 % |
 | C03 · 20 pieds | Blocs de fonte de 1 850 kg | 2 à 3 | D50 diesel | 30 % |
 
-**Revenir à la boutique.** **Conteneurs** ouvre le manifeste. Depuis **Tab → Boutique → Conteneurs**, le bouton **Retour**, la touche **Y** et **Échap** rouvrent la boutique avec son panier, son filtre et son tri. La réservation d’un conteneur et la validation du panier sont deux achats distincts. Depuis **Y → Conteneurs**, la fermeture du menu rend la main au joueur.
+**Revenir à la boutique.** **Conteneurs** ouvre le manifeste. Depuis **Tab → Boutique → Conteneurs**, le bouton **Retour boutique** et **Échap** rouvrent la boutique avec son panier, son filtre et son tri. La réservation d’un conteneur et la validation du panier sont deux achats distincts. Depuis **Y → Conteneurs**, la fermeture du menu rend la main au joueur.
 
 **Observer l’arrivée.** Le [plan animé de la cour](docs/Quai-07-17.7.16-Manoeuvres.html) reprend les trajectoires de la révision `1999f86`. En solo, fermez le menu de la cour pour reprendre la simulation. Si vous retrouvez la boutique, appuyez sur **Tab** pour la quitter. Le Side Loader traite une demande à la fois, dans l’ordre des réservations et des retours. Il traverse le portail nord-est, suit la voie de contournement et se range à l’ouest de la place. Comptez environ une à deux minutes de simulation à partir de son départ, hors attente. Gardez libres la voie, le volume de levage et les zones d’appui. Le camion attend si une personne, un engin ou une charge gêne le passage. Il se stabilise, soulève la caisse fermée et la dépose latéralement avec ses deux bras. Il se dégage en marche arrière, puis repart par le portail nord-ouest.
 
-**Réceptionner.** Les articles du manifeste passent de la commande en attente au stock lors de la dépose. Le jeu leur attribue alors des références individuelles et les rapproche des commandes clients. Les arrivées D01 et D02 gardent leur calendrier. Descendez avec **X**, attendez le repli des appuis et restez à deux mètres devant le battant gauche. Appuyez sur **E**, décalez-vous à droite et répétez. Un obstacle arrête la porte. Écartez-vous pour la laisser finir ou appuyez à nouveau sur **E** pour inverser son mouvement. Choisissez la scanette à la molette et faites un clic droit sur le colis pour vérifier la référence, l’emplacement et la prise. Les appareils sur cales exigent les pinces. Entrez dans l’axe, levez avec **Espace** et reculez avec **S** avant de tourner. Consultez le manifeste dans **Y** pour suivre ce qui reste à sortir.
+**Réceptionner.** Les articles du manifeste passent de la commande en attente au stock lors de la dépose. Le jeu leur attribue alors des références individuelles et les rapproche des commandes clients. Les arrivées D01 et D02 gardent leur calendrier. Descendez avec **X**, attendez le repli des appuis et restez à deux mètres devant le battant gauche. Appuyez sur **E**, décalez-vous à droite et répétez. Un obstacle arrête la porte. Écartez-vous pour la laisser finir ou appuyez à nouveau sur **E** pour inverser son mouvement. Choisissez la scanette à la molette et faites un clic droit sur le colis pour vérifier la référence, l’emplacement et la prise. Les appareils sur cales exigent les pinces. Entrez dans l’axe, levez avec **Espace** et reculez avec **S** avant de tourner. Consultez le manifeste dans **Conteneurs** pour suivre ce qui reste à sortir.
 
-**Rendre le vide.** Sortez tous les colis et les engins, vérifiez que votre collègue est sorti puis refermez chaque porte à pied avec **E**. Choisissez **Y → Conteneurs → Demander l’enlèvement** et confirmez. Le camion revient à vide et reprend la caisse. La place redevient disponible après sa sortie. En carrière, un conteneur acheté et déposé le jour 1 coûte 15 € au matin du jour 3, puis 15 € les jours 4 et 5 au maximum. Demander l’enlèvement arrête les frais, même si le camion est encore occupé. Les conteneurs des contrats de cour et ceux des anciennes parties sont exempts.
+**Rendre le vide.** Sortez tous les colis et les engins, vérifiez que votre collègue est sorti puis refermez chaque porte à pied avec **E**. Dans **Conteneurs**, choisissez **Demander l’enlèvement** et confirmez. Le camion revient à vide et reprend la caisse. La place redevient disponible après sa sortie. En carrière, un conteneur acheté et déposé le jour 1 coûte 15 € au matin du jour 3, puis 15 € les jours 4 et 5 au maximum. Demander l’enlèvement arrête les frais, même si le camion est encore occupé. Les conteneurs des contrats de cour et ceux des anciennes parties sont exempts.
 
 **Contrat BC1.** La bobine réserve la première place disponible à partir de celle du jour. Le camion la livre dans un conteneur fermé. Le joueur peut annuler la demande en file avant le départ du camion. La prime dépend du délai à partir de la dépose et de l’état de la bobine. Faites aussi reprendre ce conteneur après usage.
 
@@ -903,7 +905,7 @@ En mode libre solo, **Échap → Équipement** permet d’installer ou de retire
 
 ### Multijoueur LAN
 
-**Version 0.9.15 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
+**Version 0.9.16 · protocole 37.** Le salon classique accueille deux à quatre joueurs en comptant l’hôte. Un serveur dédié peut lancer une session avec un à quatre joueurs et n’occupe aucune place. Chaque invité entre sur la première place libre. Une cinquième connexion, un profil déjà présent ou un protocole incompatible sont refusés. Installez la même révision partout. La carrière hébergée conserve les profils et leurs équipements même si les invités reviennent dans un autre ordre.
 
 **Pointage LAN.** Le joueur hôte ou le serveur vérifie la date, le profil, la présence à pied et la proximité du lecteur. Chaque profil peut pointer une fois à l’arrivée et une fois à la sortie par journée. Seuls les joueurs prêts et en jeu comptent pour le départ. Une arrivée après l’ouverture laisse l’équipe travailler et nécessite un pointage personnel. La sauvegarde associe les badges aux profils. Aux quatre indicateurs de présence s’ajoutent, pendant le geste et la confirmation, la place, le pseudo, la tenue et la progression. Chaque client produit le portrait et lit la voix du patron en local. Le serveur transmet les états de pointage sans envoyer de son. Une coupure avant lecture annule le geste. Après lecture, le pointage reste acquis au profil, y compris si le joueur change de place. Une ancienne partie en cours se poursuit jusqu’au prochain matin.
 
@@ -1032,7 +1034,7 @@ La sauvegarde conserve le gag et le temps écoulé sur chaque tapis. En LAN, l�
 
 | Commande | Effet |
 |---|---|
-| **Y** | Ouvrir les contrats de cour et, en mode libre solo, les exercices véhicules |
+| **Y** | Mode libre uniquement · Cour et conteneurs, exercices véhicules en solo |
 | **P** | Ouvrir ou fermer le garage du parc |
 | **M** | Sortir ou rentrer le mât rétractable |
 | **F1** en mode libre | Ouvrir le tutoriel **Marchandises spéciales** |
@@ -1526,8 +1528,8 @@ Les deux compilations Windows utilisent la version de `package.json`. Les fichie
 
 | Commande | Exécutable local |
 |---|---|
-| `npm run build:windows` | `dist/Quai-07-Client-v0.9.15-Windows-x64.exe` |
-| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.15-Windows-x64.exe` |
+| `npm run build:windows` | `dist/Quai-07-Client-v0.9.16-Windows-x64.exe` |
+| `npm run build:server` | `dist/serveur/Quai-07-Serveur-v0.9.16-Windows-x64.exe` |
 
 Pour la prochaine mise à jour jouable, choisir le numéro dans [l’historique](docs/VERSIONS.md), puis mettre à jour `package.json`, les deux entrées de version du projet dans `package-lock.json` et la balise `quai-version` de `public/index.html`. La préparation des deux compilations s’arrête si les valeurs diffèrent. Exécuter `npm run test:desktop` et `npm run test:server` pour contrôler l’affichage dans le client et la console. Mettre à jour le guide et les feuilles de route. Actualiser les liens directs et les exemples de noms de fichiers du client et du serveur dans le guide, le README et la feuille de route.
 
@@ -1535,7 +1537,9 @@ Le serveur charge directement `scripts/build-serveur.cjs` comme fichier de confi
 
 ### Vérifier une modification
 
-Pour la 0.9.15, lancer le jeu et vérifier que le menu principal occupe tout l’écran. Passer en mode fenêtré avec **F11**, puis revenir au plein écran. Fermer le jeu en mode fenêtré et le relancer. Il doit de nouveau occuper tout l’écran. Sur le même poste, vérifier que la console du serveur reste en fenêtre.
+Pour la 0.9.16, tester les deux accès depuis la tablette en campagne solo et LAN. Vérifier l’absence du bandeau et l’inactivité de **Y** et de **Maj + Y** pendant le jeu, puis de **Y** dans le dialogue de cour. Repasser en mode libre pour vérifier le bouton en vue extérieure, le raccourci et l’atelier. Lancer `python3 scripts/test_game.py exercices_ui boutique_tri importations paliers_ui paliers_activites contrats_cour plateaux_cour pause_interface progression exercices_vehicules` et `node tests/lan.cjs --cour`.
+
+Pour le plein écran de la 0.9.15, lancer le jeu et vérifier que le menu principal occupe tout l’écran. Passer en mode fenêtré avec **F11**, puis revenir au plein écran. Fermer le jeu en mode fenêtré et le relancer. Il doit de nouveau occuper tout l’écran. Sur le même poste, vérifier que la console du serveur reste en fenêtre.
 
 Pour contrôler le doublage de la 0.9.14, lancer `python3 scripts/test_game.py patron doublage musique son_hors_ligne pointage bilan journees`. Vérifier une fermeture avec et sans sortie, la dernière image à 18 h, le retour au bilan, la reprise et J+1. En réseau, un seul des deux joueurs badge à 17 h 30. Vérifier que seul l’autre reçoit l’appel et que le responsable peut lancer J+1. Écouter la phrase jusqu’au bout, puis tester une validation pendant la réplique. Refaire le test avec les bruitages à 0 % pour vérifier que la bulle reste lisible et le bilan accessible.
 
@@ -1547,13 +1551,13 @@ Pour la 0.9.10, vérifier l’absence des compteurs au centre en haut de l’éc
 
 Pour la tablette 0.9.9, comparer les dimensions des onglets à une même résolution, y compris avec un panier vide puis rempli. Ajouter des cartons et une charge spéciale. Filtrer un produit et essayer les deux sens de tri. Dans **Panier**, changer une quantité et comparer chaque montant au prix unitaire multiplié par la quantité, puis vérifier leur somme. Contrôler le jour et l’heure annoncés avant et après le passage au lendemain, puis confirmer depuis le panier.
 
-Vérifier la disponibilité du bloc de fonte avant et après acquisition du D50. Depuis la boutique, ouvrir **Conteneurs** puis faire un aller-retour avec chacune des trois commandes de fermeture. Vérifier les quantités, le filtre et le tri. Ouvrir ensuite la cour directement avec **Y** et vérifier le retour au jeu. Comparer les onglets disponibles en carrière et en mode libre solo.
+Vérifier la disponibilité du bloc de fonte avant et après acquisition du D50. Depuis la boutique, ouvrir **Conteneurs** puis faire un aller-retour avec **Retour boutique** puis **Échap**. Vérifier les quantités, le filtre et le tri. Passer en service libre, ouvrir la cour avec **Y** et vérifier le retour au jeu. Comparer les onglets disponibles en carrière et en mode libre solo.
 
 Pour les pictogrammes de la 0.9.7, relever le dessin et la référence dans **Commandes**. Comparer le stock, le rappel en conduite et l’étiquette du même colis. Vérifier un carton filmé, un demi-lot et une bobine en mouvement. Contrôler le bandeau après réservation d’un colis en stock, à distance dans une travée, puis après reprise de la sauvegarde. Sur une même palette réutilisée, vérifier que le dessin précédent a disparu.
 
 Pour le journal 0.9.6, lancer `python3 scripts/test_game.py commandes_jour etat_prix`. Comparer la commande 0045 à la vente de 171 € et à la prime de ponctualité dans **Finances**. Vérifier également les versements partiels, les retenues pour retard et la reprise d’une ancienne carrière.
 
-Pour lancer les contrôles de publication de la 0.9.15, lancez `node scripts/reference.cjs` puis `python3 scripts/test_game.py`. En carrière, faites pointer chaque opérateur présent avant de tester les livraisons. Une commande du jour est disponible au pointage. Le rangement en rayon passe par `locateStock` pour enregistrer la prime. Dans les tests de rendu, déclarez le chariot distant dans le créneau du joueur concerné avant de vérifier son éclairage ou sa géométrie.
+Pour lancer les contrôles de publication de la 0.9.16, lancez `node scripts/reference.cjs` puis `python3 scripts/test_game.py`. En carrière, faites pointer chaque opérateur présent avant de tester les livraisons. Une commande du jour est disponible au pointage. Le rangement en rayon passe par `locateStock` pour enregistrer la prime. Dans les tests de rendu, déclarez le chariot distant dans le créneau du joueur concerné avant de vérifier son éclairage ou sa géométrie.
 
 Pour les vitesses 17.7.28, lancer `python3 scripts/test_game.py vitesses energie roues atelier parc_ui pause fourches`. [Le test de conduite](tests/vitesses.py) mesure les sept vitesses de pointe en première et en seconde, le recul, la précision, les butées et les animations. Avec `node tests/lan.cjs . --parc`, contrôler l’indépendance des rapports, la vitesse de l’invité et le retour au rapport avant après le recul.
 
@@ -1724,18 +1728,18 @@ Après une modification visuelle, contrôler aussi une capture en approche, en h
 
 Depuis l’[essai 17.7.25](README.md#icône--essai-17725), l’E25 jaune porte le numéro 07 et un gyrophare orange. Windows peut choisir parmi dix définitions de 16 à 256 pixels. La fenêtre utilise le même [fichier ICO](desktop/quai-07.ico) que les deux exécutables. Il est livré dans le répertoire `resources` hors de l’archive ASAR. Pour épingler le jeu, la barre des tâches reçoit l’identité `tech.azraellect.quai07` et le chemin du portable lancé par le joueur. Conserver ce fichier à son emplacement après épinglage.
 
-Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-Client-v0.9.15-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
+Le fichier ICO est versionné. Si l’[illustration originale](docs/Quai-07-E25.png) change, `node scripts/icone.cjs` le régénère avec ImageMagick 7. La compilation habituelle reste indépendante d’ImageMagick. Après `npm run build:windows`, exécuter `node tests/icone.cjs "dist/Quai-07-Client-v0.9.16-Windows-x64.exe" "dist/win-unpacked/Quai 07.exe"` pour comparer chaque taille aux ressources des deux exécutables. Sur Windows, le test de bureau vérifie aussi que l’icône de la fenêtre est lisible.
 
 ### Télécharger l’exécutable
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)**
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.16-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.16-Windows-x64.exe)**
 
 Pour contrôler une publication de `main`, attendez le succès du [workflow Windows](https://github.com/azraellect-tech/Boite-Caisse.Simu/actions/workflows/windows.yml?query=branch%3Amain). Vérifiez que le tag de la [dernière publication](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) correspond à `windows-` suivi des sept premiers caractères du commit. Conservez cette page en favori. Les noms des deux fichiers incluent le numéro complet du jeu. Pour retrouver une révision précise, utilisez les liens directs de ses notes de publication.
 
 Dans le dossier de téléchargement, exécutez cette commande PowerShell et comparez chaque empreinte SHA-256 à celle des notes de publication.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path ".\Quai-07-Client-v0.9.15-Windows-x64.exe", ".\Quai-07-Serveur-v0.9.15-Windows-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\Quai-07-Client-v0.9.16-Windows-x64.exe", ".\Quai-07-Serveur-v0.9.16-Windows-x64.exe"
 ```
 
 Avant de rejoindre une partie, comparez la version et la révision dans le menu **Multijoueur LAN** et en bas de la console du serveur. En cas d’écart, reprenez les deux fichiers sous le même tag.
@@ -2848,3 +2852,5 @@ Les contrôles de carrière couvrent les 16 références de la boutique, les ret
 **1er janvier 2027 · v0.9.15 · Compilation du serveur** — Le premier essai Windows de publication conjointe a bloqué une version incomplète. Le chargement unique des paramètres du serveur évite le verrouillage de l’icône pendant la création du portable. Le contrôle de distribution compare aussi l’icône de chaque application à l’original.
 
 **2 janvier 2027 · v0.9.15 · Noms des portables Windows** — La règle de développement impose désormais le numéro du jeu dans les deux noms de fichiers sur toutes les branches, y compris `main`. Les contrôles de publication bloquent tout lot incomplet, sans version ou associé à une autre version. La page de la dernière publication reste le point d’accès permanent.
+
+**2 janvier 2027 · v0.9.16 · Cour et nettoyage** — En campagne solo et LAN, suppression du bouton central et du raccourci **Y**. La tablette donne accès aux contrats de cour et aux conteneurs après le pointage. Le service libre conserve son raccourci et ses exercices en solo. Nettoyage des styles, des paramètres de rendu, des fonctions et des champs réseau sans utilisateur. Les sauvegardes et le protocole LAN 37 restent compatibles.

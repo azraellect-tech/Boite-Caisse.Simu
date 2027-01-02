@@ -1,8 +1,8 @@
 # Quai 07
 
-**Jeu et serveur · v0.9.15** · Windows x64 · `main` · LAN 37
+**Jeu et serveur · v0.9.16** · Windows x64 · `main` · LAN 37
 
-**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.15-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.15-Windows-x64.exe)**
+**[Télécharger le jeu](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Client-v0.9.16-Windows-x64.exe)** · **[Télécharger le serveur dédié](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest/download/Quai-07-Serveur-v0.9.16-Windows-x64.exe)**
 
 Pour retrouver les prochaines versions, ajoutez la page [Dernière publication GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest) à vos favoris. Ses notes donnent les liens directs vers les deux portables Windows non signés, leur révision commune et leurs empreintes SHA-256.
 
@@ -15,7 +15,9 @@ Conduisez votre chariot, préparez les palettes et gérez un entrepôt en solo o
 - **Solo ou partie hébergée par un joueur** — Lancez le client sur chaque poste de jeu.
 - **Serveur dédié** — Lancez le serveur une seule fois, puis rejoignez-le depuis le client sur chaque PC de jeu. Le PC qui héberge peut aussi servir à jouer.
 
-Vérifiez **v0.9.15** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+Vérifiez **v0.9.16** et les sept caractères de révision dans le menu multijoueur et au bas de la console du serveur. Les sauvegardes et les profils du premier essai du pointage restent utilisables.
+
+En **0.9.16**, la campagne se joue sans le bouton central **Y**. En solo comme en LAN, la touche **Y** est désactivée en carrière. Après le pointage, ouvrez **Tab → Contrats → Contrats de cour** pour choisir une mission ou **Tab → Boutique → Conteneurs** pour gérer les importations. **Échap** ou **Retour** vous ramène à l’onglet de départ.
 
 Depuis la **0.9.15**, le jeu de bureau démarre en **plein écran** à chaque lancement. Appuyez sur **F11** pour passer en mode fenêtré et sur **F11** à nouveau pour revenir au plein écran. La console du serveur dédié reste en fenêtre.
 
@@ -36,11 +38,13 @@ Choisissez **Mode libre** au menu principal. Une fois dans l’entrepôt, appuye
 | **F1** | Marchandises spéciales | Choisissez une des huit charges, récupérez-la à D01 et consultez sa fiche avec **I**. |
 | **F2** | Missions et travail à pied | Choisissez une mission de manutention, une semi-remorque ou un exercice à pied. Pour apprendre à scanner un colis, ouvrez **Travail à pied → 01**. |
 
-Lancer un tutoriel remplace le service libre en cours et conserve votre carrière. En LAN classique, seul l’hôte peut le lancer pour toute l’équipe. Pour apprendre à conduire chaque véhicule en solo, ouvrez **Y → Exercices véhicules** en mode libre.
+Lancer un tutoriel remplace le service libre en cours et conserve votre carrière. En LAN classique, seul l’hôte peut le lancer pour toute l’équipe.
+
+En mode libre, **Y** ouvre et ferme le menu de la cour. En solo, choisissez **Y → Exercices véhicules** pour apprendre à conduire chaque engin.
 
 ### Trouver une commande ou un conseil
 
-Appuyez sur **Échap** en jeu. Dans le menu vertical, ouvrez **Touches du jeu** pour retrouver un raccourci par catégorie. Vous pouvez aussi saisir directement une touche, par exemple **Y**, ou une action comme « transpalette ». Pour apprendre à utiliser un outil, ouvrez le **Manuel du Manutentionnaire**. Saisissez un mot dans la recherche et sélectionnez une question pour lire la réponse.
+Appuyez sur **Échap** en jeu. Dans le menu vertical, ouvrez **Touches du jeu** pour retrouver un raccourci par catégorie. Vous pouvez aussi saisir directement une touche, par exemple **X**, ou une action comme « transpalette ». Pour apprendre à utiliser un outil, ouvrez le **Manuel du Manutentionnaire**. Saisissez un mot dans la recherche et sélectionnez une question pour lire la réponse.
 
 En **solo**, la pause arrête la simulation. C’est aussi là que vous trouverez **Recommencer**. En carrière, le jeu demande de confirmer l’archivage avant de repartir au jour 1. Pour atteindre la dernière option du menu et quitter la partie, appuyez sur **↑** depuis **Continuer**.
 
@@ -74,7 +78,7 @@ La tablette occupe tout l’écran et garde la même taille quand vous changez d
 2. Ouvrez **Panier** pour retrouver les articles des deux catégories. Vous pouvez encore modifier les quantités. Vérifiez le montant de chaque ligne et le total de la commande.
 3. Consultez le jour et l’heure d’arrivée estimés, puis confirmez depuis le panier. Comptez dix minutes de jeu pour l’arrivée aux quais D01 et D02. Une commande validée à 17 h 55 est prévue le lendemain à 8 h 05.
 
-**Conteneurs** ouvre le manifeste. Depuis la boutique, **Retour**, **Y** ou **Échap** vous ramènent à la boutique avec votre panier. Si vous avez ouvert la cour directement avec **Y**, fermer le menu vous ramène au jeu.
+**Conteneurs** ouvre le manifeste. Appuyez sur **Échap** ou cliquez sur **Retour** pour retrouver la boutique avec votre panier intact.
 
 ### Retrouver un colis
 
@@ -324,7 +328,7 @@ Au vestiaire de l’accueil, choisissez **Gants → Mains nues** avec la tenue d
 
 ### Guidons du T18 et du G16 · Essai 17.7.34
 
-Dans le menu **Y**, essayez le transpalette électrique T18 puis le gerbeur G16. En cabine, baissez les yeux vers les poignées. Maintenez **Q** pour tourner le guidon à gauche, relâchez pour le recentrer, puis essayez **D** à droite. Les mains restent sur les poignées. Vérifiez aussi le geste en vue extérieure ou depuis le poste du partenaire en LAN.
+En mode libre solo, ouvrez **Y → Exercices véhicules**. Essayez le transpalette électrique T18 puis le gerbeur G16. En cabine, baissez les yeux vers les poignées. Maintenez **Q** pour tourner le guidon à gauche, relâchez pour le recentrer, puis essayez **D** à droite. Les mains restent sur les poignées. Vérifiez aussi le geste en vue extérieure ou depuis le poste du partenaire en LAN.
 
 La conduite reste identique, y compris en marche arrière. Les cinq véhicules à volant et le transpalette manuel conservent leur fonctionnement.
 
@@ -332,14 +336,14 @@ La conduite reste identique, y compris en marche arrière. Les cinq véhicules �
 
 1. Immobilisez le véhicule à vide, fourches au sol. En vue cabine, appuyez sur **X**. La caméra montre le cariste de côté pendant 1,05 seconde. Il quitte les commandes, prend appui et pose un pied puis l’autre. Vous retrouvez ensuite la vue subjective à pied.
 2. Remontez avec **X**, passez en vue extérieure puis redescendez. Vous devez retrouver la vue de suivi à pied. Essayez aussi à proximité d’une palette sur la gauche pour voir la sortie à droite.
-3. Dans **Y**, comparez le transpalette électrique, le gerbeur et les postes à volant. En LAN, demandez à votre partenaire de descendre à son tour. Sa tenue et ses appuis doivent rester visibles pendant le geste.
+3. En mode libre solo, ouvrez **Y → Exercices véhicules** et comparez le transpalette électrique, le gerbeur et les postes à volant. En LAN, demandez à votre partenaire de descendre à son tour. Sa tenue et ses appuis doivent rester visibles pendant le geste.
 
 ### Corps en vue subjective · Essai 17.7.32
 
 1. À l’accueil, choisissez une tenue au vestiaire. Baissez les yeux, marchez puis courez. Vérifiez le haut, la ceinture, le pantalon et les chaussures.
 2. Sortez la scanette puis le film. Alternez les vues avec **V**. Chaque outil doit apparaître une seule fois.
 3. Montez avec **X**. En cabine, baissez les yeux, braquez puis regardez de côté avec **←** ou **→**. Vérifiez les mains, les genoux et les pieds sur le plancher. **C** recentre le regard.
-4. Dans **Y**, comparez les deux engins à timon aux cinq postes à volant. En LAN, utilisez le même portable sur les deux PC et vérifiez que le partenaire reste visible en entier.
+4. En mode libre solo, ouvrez **Y → Exercices véhicules** et comparez les deux engins à timon aux cinq postes à volant. En LAN, utilisez le même portable sur les deux PC et vérifiez que le partenaire reste visible en entier.
 
 ### Voix du cariste · Essai 17.7.31
 
@@ -476,7 +480,7 @@ Pour les voir de près, ouvrez **F2 → Travail à pied → Parcours complet**. 
 Lancez une nouvelle carrière. Laissez **Carrière en 7 paliers** cochée et choisissez votre temps moyen pour un aller-retour simple. Commencez à **45 s** ou sélectionnez **60 s** pour prendre davantage de temps. La journée dure toujours 12 minutes. **Continuer** conserve le calendrier de la sauvegarde. Pour conserver une copie indépendante, exportez votre partie dans **Options → Sauvegardes** avant de la remplacer.
 
 - **Tab → Commandes** affiche le travail du jour et sa durée estimée. Les commandes en retard et les tournées signées passent en premier. Les trois dates suivantes sont des prévisions.
-- **Tab → Campagne** présente les sept engins et le geste à réussir en service. Ouvrez **P** pour acquérir le prochain véhicule. Le palier suivant s’ouvre le matin après la dernière journée du palier, si vous avez réussi le geste en carrière et acheté le prochain engin. Les exercices de **Y** permettent de vous entraîner.
+- **Tab → Campagne** présente les sept engins et le geste à réussir en service. Ouvrez **P** pour acquérir le prochain véhicule. Le palier suivant s’ouvre le matin après la dernière journée du palier, si vous avez réussi le geste en carrière et acheté le prochain engin. Pour vous entraîner, passez en **Mode libre** solo et ouvrez **Y → Exercices véhicules**.
 - Pour commencer, livrez une commande complète avec le T18. Achetez le gerbeur avant la fin du deuxième jour pour aborder le premier rangement dès le troisième matin. Les [sept paliers et leurs conditions](CONCEPT.md#carrière-en-sept-paliers--17717) détaillent la suite.
 
 En LAN, utilisez le même portable sur les deux postes. L’hôte choisit le rythme à la création du dépôt partagé. Le volume reste celui d’un joueur en cas de déconnexion.
@@ -506,7 +510,7 @@ En LAN, utilisez le même portable sur les deux postes. L’hôte choisit le ryt
 
 **Conteneurs 17.7.16** — Dans **Mode libre → Y → Conteneurs**, commandez gratuitement un lot C01, fermez avec **Y** et regardez le Side Loader entrer par le nord. Laissez libres la voie et les appuis. Quand le camion se replie, restez en retrait. Descendez avec **X**, placez-vous à environ deux mètres de chaque battant et utilisez **E** sur chacun. Sortez les charges, refermez les deux portes puis demandez l’enlèvement dans le même onglet.
 
-En carrière, passez par **Tab → Boutique → Conteneurs** ou **Y**. C01 propose des produits courants dès le T18, C02 demande les pinces P24 et C03 le diesel D50. La remise varie de 20 à 30 %. Deux nuits après la dépose, la location coûte 15 € par jour dans la limite de 45 €. La demande de reprise arrête les frais. Sur une ancienne sauvegarde avec des conteneurs déjà à poste, libérez d’abord une place en faisant reprendre le vide. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716). L’archive 17.7.16 utilise le protocole LAN 27. Pour la carrière en sept paliers, utilisez la 17.7.17 sur les deux postes.
+En carrière, passez par **Tab → Boutique → Conteneurs**. C01 propose des produits courants dès le T18, C02 demande les pinces P24 et C03 le diesel D50. La remise varie de 20 à 30 %. Deux nuits après la dépose, la location coûte 15 € par jour dans la limite de 45 €. La demande de reprise arrête les frais. Sur une ancienne sauvegarde avec des conteneurs déjà à poste, libérez d’abord une place en faisant reprendre le vide. [Guide des importations](CONCEPT.md#importations-par-conteneur--17716). L’archive 17.7.16 utilise le protocole LAN 27. Pour la carrière en sept paliers, utilisez la 17.7.17 sur les deux postes.
 
 **Progression 17.7.15** — Une nouvelle carrière démarre sur le transpalette électrique. Ouvrez **P** pour acheter successivement le gerbeur, le classique, le mât rétractable, le gros diesel, le chariot à pinces et le tracteur. **X** permet de descendre et de changer d’engin à pied. Les anciennes carrières conservent le classique et leurs achats. En LAN, utilisez le même portable sur les deux postes.
 
@@ -763,7 +767,7 @@ Dans **Options → Graphismes**, le rendu **Détaillé · PBR** donne à chaque 
 
 ## Téléchargements et documentation
 
-- [Jeu et serveur 0.9.15](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
+- [Jeu et serveur 0.9.16](#quai-07) · [Guide LAN](docs/MULTI-4.md) · [Versions et révisions](docs/VERSIONS.md)
 - [Archive d’essai · Voix du cariste 17.7.31 · Windows x64](https://github.com/azraellect-tech/Boite-Caisse.Simu/raw/refs/heads/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe) · [Fichier sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/blob/essai-17.7/windows/Quai-07-v0.2.11-Voix-17.7.31-53e4f26-Windows-x64.exe)
 - [Publication de la branche main sur GitHub](https://github.com/azraellect-tech/Boite-Caisse.Simu/releases/latest)
 - [Archive v0.2.11 dans le dépôt](windows/Quai-07-v0.2.11-Windows-x64.exe) · révision [`e86aa35`](https://github.com/azraellect-tech/Boite-Caisse.Simu/commit/e86aa35df177f2bf336b45508845e549f233ce79) · Git LFS

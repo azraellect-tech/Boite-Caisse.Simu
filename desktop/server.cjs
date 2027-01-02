@@ -249,8 +249,9 @@ function secure(win) {
   win.webContents.on('will-navigate', event => event.preventDefault())
 }
 function command(action) {
-  simulation?.webContents.send('simulation:command', { action, career: config.career,
-    slot: config.slot, name: config.names[config.slot - 1] })
+  simulation?.webContents.send('simulation:command', action === 'start'
+    ? { action, career: config.career, slot: config.slot }
+    : { action })
 }
 async function start(options) {
   if (simulation || closing || !options || !slots.includes(options.slot) ||
@@ -309,7 +310,7 @@ function finish(error) {
   closing = false
   password = ''
   startedAt = 0
-  report = { status: error ? 'error' : 'closed', note: error || '', saved: report.saved }
+  report = { status: error ? 'error' : 'closed', note: error || '' }
   lan.leave()
   peers.clear()
   if (win && !win.isDestroyed()) win.destroy()

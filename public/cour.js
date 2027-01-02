@@ -151,11 +151,11 @@ const cour=(()=>{
     const t=vehicleAt(guest)
     if(!t) return null
     const p=walking.remoteAt(lanSlot(guest))
-    let held=false,wants=false,tooTall=false,from=0,crossing=false
+    let held=false,wants=false,from=0,crossing=false
     if(Math.abs(t.x-doorX)<8 && Math.abs(t.z-doorZ)<7) {
       const parts=shapes(rect(t.x,t.z,t.heading),t.cargo,t.sideShift,t.mastTilt,t.lift,yard.current(guest))
       held=parts.all.some(b=>overlaps(b,sensor))
-      tooTall=convoyTop(t,guest)>gateHeight
+      const tooTall=convoyTop(t,guest)>gateHeight
       const approach=Math.abs(t.x-doorX)<6.65 && Math.abs(t.z-doorZ)<2.57 && Math.abs(Math.cos(t.heading))>.60
       wants=!p && !t.truckPose && approach && !tooTall
       crossing=t.x<doorX && t.x>11.9 && Math.abs(t.z-doorZ)<4.4 && Math.abs(Math.sin(t.heading))>.80
@@ -225,7 +225,7 @@ const cour=(()=>{
       dirty=true
       return {ok:true,text:'Conditions de la cour mises à jour.'}
     }
-    return contratsCour.action(state,id,guest)
+    return contratsCour.action(state,id)
   }
   function order(id) {
     if(lanRole==='guest') {
@@ -294,7 +294,7 @@ const cour=(()=>{
     garageVisuals.opening(c,dt)
     courVisuel.draw(c,dt)
     trafic.draw(c,dt)
-    contratsCour.draw(c,dt)
+    contratsCour.draw(c)
   }
   function sync(c) {
     gateMoving=c.gate!==state?.gate

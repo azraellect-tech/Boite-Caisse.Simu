@@ -1186,7 +1186,7 @@ function hallWindows(parent,x,z,yaw,length) {
   group.position.set(x,0,z)
   group.rotation.y=yaw
   parent.add(group)
-  detailParts(group,'clerestory-'+length,(bar,pin)=>{
+  detailParts(group,'clerestory-'+length,bar=>{
     const frame=material(0x466071,'metal'),pane=material(0xadd7ed,'glass')
     pane.emissive.setHex(0x325464)
     const n=Math.floor((length-.4)/2.8),w=(length-.52)/n

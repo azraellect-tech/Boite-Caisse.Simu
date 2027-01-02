@@ -106,10 +106,25 @@ with sync_playwright() as pw:
       .filter(([key])=>key==='Y').map(([,label])=>label.toLowerCase())""")
     assert help_labels and all('conteneurs' in label and 'exercices' in label and
                                'mode libre solo' in label for label in help_labels), help_labels
-    assert 'exercice' not in page.locator('#cour-hud').get_attribute('title').lower()
+    hud = page.locator('#cour-hud')
+    assert hud.is_disabled() and hud.get_attribute('aria-keyshortcuts') is None
+    assert not hud.get_attribute('title')
     for role in (None, 'host', 'guest'):
         ev('role=>{lanRole=role}', role)
+        ev('contratsCour.draw(cour.state)')
+        assert hud.is_hidden(), role
+        for key in ('y', 'Shift+y'):
+            press(key)
+            assert ev('!contratsCour.opened && !tablet.open'), role
+        hud.dispatch_event('click')
+        assert ev('!contratsCour.opened && !tablet.open'), role
+        press('Tab')
+        page.click('#show-contracts')
+        page.click('[data-contract-cour]')
+        assert ev('contratsCour.opened && !tablet.open')
+        assert 'Y' not in dialog.locator('#cour-close').inner_text()
         press('y')
+        assert ev('contratsCour.opened && !tablet.open')
         assert dialog.locator('#cour-tab-exercices').is_hidden(), role
         assert not dialog.locator('#cour-exercices').inner_text().strip(), role
         assert exercises.count()==0 and dialog.locator('[data-task]:visible').count()==3
@@ -122,11 +137,23 @@ with sync_playwright() as pw:
         press('ArrowLeft')
         assert dialog.locator('#cour-tab-contrats:focus').count()==1
         assert dialog.locator('#cour-contrats').is_visible()
-        press('Escape')
+        if role=='guest':
+            click('#cour-close')
+        else:
+            press('Escape')
         assert ev('careerMode && !contratsCour.opened && !exercices.active')
+        assert ev("tablet.open && orderTab==='contracts' && document.activeElement.matches('[data-contract-cour]')")
+        press('Tab')
 
     ev('lanRole=null;launch(false)')
-    assert 'exercice' in page.locator('#cour-hud').get_attribute('title').lower()
+    ev('contratsCour.draw(cour.state)')
+    assert hud.is_visible() and hud.is_enabled() and hud.get_attribute('aria-keyshortcuts')=='Y'
+    assert 'exercice' in hud.get_attribute('title').lower()
+    # En vue extérieure le pointeur est libre, le bandeau est cliquable.
+    press('v')
+    hud.click()
+    press('y')
+    assert ev('!contratsCour.opened')
     press('y')
     dialog.locator('#cour-tab-contrats').focus()
     press('ArrowRight')
